@@ -302,4 +302,11 @@ export default {
     'M-264': 'Eine Gruppe, die Berechtigungen vergibt, kann ihre Mitglieder nicht aus Antworten nehmen, die die '
         + 'Mitglieder selbst geben. Dafür taugen nur Felder der Wache, die für Mitglieder schreibgeschützt sind',
     'M-265': 'Deine E-Mail-Adresse ist noch nicht bestätigt. Fordere unten eine neue Bestätigungsmail an',
+    'M-266': 'Für die Suche nach einer Person wird ein Wort ihres Namens mit mindestens drei Buchstaben gebraucht',
+    'M-267': TOO_MANY_ATTEMPTS,
+    'M-268': 'Diese Person lässt sich von hier aus nicht finden, es wurde niemand eingeladen',
+    'M-269': 'Diese Person gehört schon zu dieser Wache, eventuell als ehemaliges Mitglied',
+    'M-270': 'Diese Person wurde schon gefragt und hat noch nicht geantwortet',
+    'M-271': 'Diese Person hat vor Kurzem abgelehnt und wird deshalb noch nicht wieder gefragt',
+    'M-272': 'Diese Person wurde heute schon von hier eingeladen',
 }

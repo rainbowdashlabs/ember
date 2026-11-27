@@ -970,7 +970,35 @@ public enum MemberRefusal implements Refusal {
     ADDRESS_NOT_CONFIRMED(
             265,
             HttpStatus.UNAUTHORIZED,
-            "Your address is not confirmed yet. Request a new confirmation mail on the sign-in page");
+            "Your address is not confirmed yet. Request a new confirmation mail on the sign-in page"),
+
+    /** A search for people to invite by name that is too short to narrow anything down. */
+    INVITE_SEARCH_TOO_SHORT(
+            266,
+            HttpStatus.BAD_REQUEST,
+            "A search for somebody to invite needs a word of at least three letters of their name"),
+
+    /** More searches for people to invite by name than one account may make in a while. */
+    INVITE_SEARCHING_TOO_OFTEN(267, HttpStatus.TOO_MANY_REQUESTS, Sentences.TOO_MANY_ATTEMPTS),
+
+    /** An invitation naming an account the inviting manager cannot find by name, or none at all. */
+    INVITE_ACCOUNT_NOT_FINDABLE(
+            268, HttpStatus.NOT_FOUND, "That person cannot be found from here, so nobody was invited"),
+
+    /** An invitation naming an account that is a member of the station already. */
+    INVITE_ACCOUNT_ALREADY_HERE(
+            269, HttpStatus.CONFLICT, "That person belongs to this station already, perhaps as a former member"),
+
+    /** An invitation naming an account the station already waits on to answer a link request. */
+    INVITE_ACCOUNT_ALREADY_ASKED(
+            270, HttpStatus.CONFLICT, "That person has been asked already and has not answered yet"),
+
+    /** An invitation naming an account that declined a link request of the station in the last 30 days. */
+    INVITE_ACCOUNT_DECLINED_LATELY(
+            271, HttpStatus.CONFLICT, "That person declined lately, so they are not asked again yet"),
+
+    /** A second invitation by name of the same account into the station within a day. */
+    INVITE_ACCOUNT_INVITED_LATELY(272, HttpStatus.TOO_MANY_REQUESTS, "That person was invited from here today already");
 
     private final Definition definition;
 
