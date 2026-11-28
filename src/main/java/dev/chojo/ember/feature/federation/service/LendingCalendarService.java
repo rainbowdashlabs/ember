@@ -58,9 +58,13 @@ public class LendingCalendarService {
     }
 
     /**
-     * The calendar of a station from one day to another.
+     * The calendar of a station from one day to another, read on the station's day, which decides what is
+     * overdue.
      *
-     * @param today the station's day, which decides what is overdue
+     * @param stationId the station
+     * @param from      the first day
+     * @param to        the last day
+     * @return the rows, the bars of the requests and the block periods
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the window runs backwards or longer than a quarter
      */
     public LendingCalendar calendar(int stationId, LocalDate from, LocalDate to) {
