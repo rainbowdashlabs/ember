@@ -379,7 +379,16 @@ public enum FederationRefusal implements Refusal {
     LENDING_STEP_NOT_ALLOWED(92, HttpStatus.CONFLICT, "The lending request cannot take this step from where it is"),
 
     /** A piece set aside for a request on days a block covers it, its inventory or the station. */
-    LENDING_PIECE_BLOCKED(93, HttpStatus.CONFLICT, "The piece is blocked on the days of the request");
+    LENDING_PIECE_BLOCKED(93, HttpStatus.CONFLICT, "The piece is blocked on the days of the request"),
+
+    /** A change of several offers at once, one of which names no inventory, kind or piece. */
+    SHARE_LEVEL_MISSING(
+            94,
+            HttpStatus.BAD_REQUEST,
+            "Say whether each change is for an inventory, a kind or a piece, so nothing was saved"),
+
+    /** A change of more offers at once than one call takes. */
+    SHARE_BULK_TOO_LARGE(95, HttpStatus.BAD_REQUEST, "Change at most 1000 offers at once, so nothing was saved");
 
     private final Definition definition;
 

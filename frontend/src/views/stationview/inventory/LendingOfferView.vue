@@ -41,24 +41,24 @@ const selected = ref(new Set<string>())
 
 const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
   if (!loaded.value) return
-  const [offered, partnerList] = await Promise.all([
-    lending.getOffer(viewAs.value ? Number(viewAs.value) : undefined),
-    federation.listPartners(),
-  ])
+  const offered = await lending.getOffer(viewAs.value ? Number(viewAs.value) : undefined)
   if (!isCurrent()) return
   products.value = offered
-  partners.value = partnerList.map(entry => ({value: String(entry.partner.id), label: entry.partnerStationName}))
 })
 watch([loaded, viewAs], () => { void reload() })
+
+/** The partners to offer to and to view the offer as, read once: a change of the offer does not touch them. */
+const {failure: partnersFailure, reload: loadPartners} = useAsyncLoader(async (isCurrent) => {
+  if (!loaded.value) return
+  const partnerList = await federation.listPartners()
+  if (!isCurrent()) return
+  partners.value = partnerList.map(entry => ({value: String(entry.partner.id), label: entry.partnerStationName}))
+})
+watch(loaded, () => { void loadPartners() })
 
 const shown = computed(() => products.value.filter(product => matchesFilter(product, filter.value)))
 const selectedRows = computed<OfferRow[]>(() => shown.value.flatMap(rowsOf).filter(row => selected.value.has(row.key)))
 watch(filter, () => { selected.value = new Set() })
-
-function childrenOf(row: OfferRow): OfferRow[] {
-  const product = products.value.find(entry => entry.inventoryId === row.inventoryId)
-  return product ? rowsOf(product).filter(child => child.depth > 0) : []
-}
 
 function toggle(key: string, value: boolean) {
   const next = new Set(selected.value)
@@ -96,9 +96,9 @@ const drawerOpen = computed({
         </SelectInput>
       </div>
     </div>
-    <BulkActions v-if="selectedRows.length > 0" :rows="selectedRows" :partners="partners" :children-of="childrenOf" class="mb-4"
+    <BulkActions v-if="selectedRows.length > 0" :rows="selectedRows" :partners="partners" class="mb-4"
                  @done="bulkDone"/>
-    <AsyncSection :failure="failure" :loading="loading" :empty="shown.length === 0" :empty-message="t('lendingOffer.empty')">
+    <AsyncSection :failure="failure ?? partnersFailure" :loading="loading" :empty="shown.length === 0" :empty-message="t('lendingOffer.empty')">
       <div class="space-y-3">
         <OfferCard v-for="product in shown" :key="product.inventoryId" :product="product" :selected="selected" :editable="editable"
                      @toggle="toggle" @edit="editing = $event" @changed="reload()"/>

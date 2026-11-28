@@ -4,7 +4,8 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, onBeforeUnmount, ref} from 'vue'
+import {useDebounceFn, useEventListener} from '@vueuse/core'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
@@ -25,7 +26,7 @@ import {useLendingCart} from '@/composables/useLendingCart'
 import CartDetailsForm from './lendingcartview/CartDetailsForm.vue'
 import CartLineRow from './lendingcartview/CartLineRow.vue'
 import CheckoutOutcome from './lendingcartview/CheckoutOutcome.vue'
-import {checkoutBlock, groupByStation} from './lendingcartview/cartGroups'
+import {checkoutBlock, groupByStation, recount} from './lendingcartview/cartGroups'
 
 const {t} = useI18n()
 const route = useRoute()
@@ -33,7 +34,14 @@ const router = useRouter()
 const routes = useInventoryRoutes()
 const cart = useLendingCart()
 
+const STALE_AFTER_MS = 60_000
+const RECHECK_DELAY_MS = 400
+
 const checks = ref<Map<number, CartLineCheck> | null>(null)
+const checkedAt = ref(0)
+const daysPending = ref(false)
+const left = ref(false)
+onBeforeUnmount(() => { left.value = true })
 const outcome = ref<CheckoutView | null>(null)
 
 const {loading, failure} = useAsyncLoader(async (isCurrent) => {
@@ -56,17 +64,48 @@ async function adoptCatalogDays(loaded: CartView) {
 }
 
 const {run: recheck, running: checking, failure: checkFailure} = useAsyncAction(async () => {
+  daysPending.value = false
   checks.value = null
   if (cart.lines.value.length === 0) return
   const answer = await carts.checkCart()
   checks.value = new Map(answer.map(check => [check.lineId, check]))
+  checkedAt.value = Date.now()
 }, {coalesce: true})
+const recheckSoon = useDebounceFn(() => { if (!left.value) void recheck() }, RECHECK_DELAY_MS)
+
+/**
+ * Each line's check as it stands now: the free count of the last check against the line's current
+ * quantity, so a quantity changed since, or while a check was on its way, needs no partner asked again.
+ */
+const lineChecks = computed(() => {
+  if (!checks.value) return null
+  const current = new Map<number, CartLineCheck>()
+  for (const line of cart.lines.value) {
+    const check = checks.value.get(line.id)
+    if (check) current.set(line.id, recount(check, line.quantity))
+  }
+  return current
+})
+
+function recheckWhenStale() {
+  if (document.visibilityState !== 'visible' || cart.lines.value.length === 0) return
+  if (Date.now() - checkedAt.value > STALE_AFTER_MS) void recheck()
+}
+useEventListener(document, 'visibilitychange', recheckWhenStale)
+useEventListener(window, 'focus', recheckWhenStale)
 
 const {run: change, running: changing, failure: changeFailure} = useAsyncAction(async (step: () => Promise<unknown>) => {
   outcome.value = null
   await step()
-  void recheck()
 })
+
+function setQuantity(lineId: number, quantity: number) {
+  void change(() => cart.setQuantity(lineId, quantity))
+}
+
+function remove(lineId: number) {
+  void change(() => cart.remove(lineId))
+}
 
 const {run: checkout, running: sending, failure: sendFailure} = useAsyncAction(async () => {
   try {
@@ -84,7 +123,9 @@ const details = computed(() => ({
   occasion: cart.cart.value?.occasion ?? '',
   note: cart.cart.value?.note ?? '',
 }))
-const block = computed(() => checking.value ? 'unchecked' : checkoutBlock(cart.lines.value, details.value.dateFrom || null, checks.value))
+const block = computed(() => checking.value || daysPending.value
+  ? 'unchecked'
+  : checkoutBlock(cart.lines.value, details.value.dateFrom || null, lineChecks.value))
 const blockHint = computed(() => {
   switch (block.value) {
     case 'noDay': return t('lendingCartPage.needsDay')
@@ -96,7 +137,13 @@ const blockHint = computed(() => {
 const busy = computed(() => changing.value || sending.value)
 
 function saveDetails(next: CartDetails) {
-  void change(() => cart.setDetails(next))
+  const daysChanged = next.dateFrom !== details.value.dateFrom || (next.dateTo ?? '') !== details.value.dateTo
+  void change(async () => {
+    await cart.setDetails(next)
+    if (!daysChanged) return
+    daysPending.value = true
+    void recheckSoon()
+  })
 }
 
 function backToCatalog() {
@@ -118,9 +165,9 @@ function backToCatalog() {
             <StationBadge :station-name="group.stationName"/>
           </div>
           <ul class="divide-y divide-(--border) rounded-theme border border-(--border)">
-            <CartLineRow v-for="line in group.lines" :key="line.id" :line="line" :check="checks?.get(line.id)" :busy="busy"
-                         @quantity="quantity => change(() => cart.setQuantity(line.id, quantity))"
-                         @remove="change(() => cart.remove(line.id))"/>
+            <CartLineRow v-for="line in group.lines" :key="line.id" :line="line" :check="lineChecks?.get(line.id)" :busy="busy"
+                         @quantity="quantity => setQuantity(line.id, quantity)"
+                         @remove="remove(line.id)"/>
           </ul>
         </section>
         <section class="space-y-2">

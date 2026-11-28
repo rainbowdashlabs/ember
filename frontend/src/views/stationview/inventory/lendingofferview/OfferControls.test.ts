@@ -18,9 +18,12 @@ import type {OfferRow} from './offerRows'
 
 const setShare = vi.fn()
 const removeShare = vi.fn()
+const setSharesInBulk = vi.fn()
 vi.mock('@/api/lending', () => ({
     setShare: (...args: unknown[]) => setShare(...args),
     removeShare: (...args: unknown[]) => removeShare(...args),
+    setSharesInBulk: (...args: unknown[]) => setSharesInBulk(...args),
+    SHARE_LEVEL_OF: {inventory: 'INVENTORY', art: 'ART', item: 'ITEM'},
 }))
 const describeInventory = vi.fn()
 const describeArt = vi.fn()
@@ -44,6 +47,7 @@ describe('offer page controls', () => {
     beforeEach(() => {
         setShare.mockReset().mockResolvedValue({})
         removeShare.mockReset().mockResolvedValue(undefined)
+        setSharesInBulk.mockReset().mockResolvedValue(undefined)
         describeInventory.mockReset().mockResolvedValue({})
         describeArt.mockReset().mockResolvedValue({})
         describeItem.mockReset().mockResolvedValue({})
@@ -78,24 +82,28 @@ describe('offer page controls', () => {
         expect(control.findComponent(LendingShareModal).props('modelValue')).toBe(true)
     })
 
-    it('withdraws a product by removing its rule and a piece by holding it back', async () => {
-        const granted = {...row('art', 4), share: {grant: 'GRANT' as const, scope: 'ALL_PARTNERS' as const, partnerIds: []}}
+    it('withdraws a product by removing its rule and a piece by holding it back, in one call', async () => {
         const bulk = shallowMount(BulkActions, {
-            props: {rows: [row('inventory', 1), row('item', 9)], partners: [], childrenOf: () => [granted, row('art', 5)]},
+            props: {rows: [row('inventory', 1), row('item', 9)], partners: []},
             global: {...global, renderStubDefaultSlot: true},
         })
 
         await bulk.findComponent(ErrorButton).vm.$emit('click')
         await flushPromises()
-        expect(removeShare).toHaveBeenCalledWith('inventory', 1)
-        expect(removeShare).toHaveBeenCalledWith('art', 4)
-        expect(removeShare).not.toHaveBeenCalledWith('art', 5)
-        expect(setShare).toHaveBeenCalledWith('item', 9, {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []})
+        expect(setSharesInBulk).toHaveBeenCalledTimes(1)
+        expect(setSharesInBulk).toHaveBeenLastCalledWith([
+            {level: 'INVENTORY', id: 1, grant: null},
+            {level: 'ITEM', id: 9, grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []},
+        ])
         expect(bulk.emitted('done')).toHaveLength(1)
 
         await bulk.findComponent(PrimaryButton).vm.$emit('click')
         await flushPromises()
-        expect(setShare).toHaveBeenCalledWith('inventory', 1, {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []})
+        expect(setSharesInBulk).toHaveBeenLastCalledWith([
+            {level: 'INVENTORY', id: 1, grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []},
+            {level: 'ITEM', id: 9, grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []},
+        ])
+        expect(setShare).not.toHaveBeenCalled()
     })
 
     it('saves a text through the call of its level', async () => {

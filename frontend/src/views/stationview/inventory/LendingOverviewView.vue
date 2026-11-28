@@ -77,9 +77,10 @@ const declineOpen = computed({
   set: (value: boolean) => { if (!value) declining.value = null },
 })
 
+/** Answers a request from the overview. Only the requests change, so the gear here and the offer stay as loaded. */
 const {run: answer, running: answering, failure: answerFailure} = useAsyncAction(async (step: () => Promise<unknown>) => {
   await step()
-  await reload()
+  if (asks.value) requests.value = await lending.listRequests()
   void refreshCounts()
 })
 

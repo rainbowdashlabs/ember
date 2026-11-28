@@ -98,13 +98,14 @@ describe('LendingOverviewView', () => {
         expect(wrapper.findComponent(BorrowColumn).props('reads')).toBe(false)
     })
 
-    it('approves and declines right on the overview', async () => {
+    it('approves and declines right on the overview, loading only the requests again', async () => {
         const wrapper = await overview()
 
         wrapper.findComponent(LendColumn).vm.$emit('approve', 1)
         await flushPromises()
         expect(approveRequest).toHaveBeenCalledWith(1)
         expect(listRequests).toHaveBeenCalledTimes(2)
+        expect(listBorrowed).toHaveBeenCalledTimes(1)
 
         wrapper.findComponent(LendColumn).vm.$emit('decline', 1)
         await flushPromises()

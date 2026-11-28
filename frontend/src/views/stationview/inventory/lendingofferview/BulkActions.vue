@@ -18,19 +18,18 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import * as lending from '@/api/lending'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import type {ShareChange} from '@/api/generated/schema'
 import type {OfferRow} from './offerRows'
 
 /**
- * What can be done with every selected row at once: offer to all partners, offer to chosen partners,
- * or withdraw. Withdrawing a product removes its rule and the offering rules of the kinds and pieces
- * the offer page lists under it; single pieces of an inventory of copies keep their rules, which live on
- * the inventory's page. Withdrawing a kind or a piece holds it back.
+ * What can be done with every selected row at once, sent as one call: offer to all partners, offer to
+ * chosen partners, or withdraw. Withdrawing a product removes its rule, and the server takes back what
+ * its kinds and pieces grant with it; single pieces of an inventory of copies keep their rules, which
+ * live on the inventory's page. Withdrawing a kind or a piece holds it back.
  */
 const props = defineProps<{
   rows: OfferRow[]
   partners: {value: string; label: string}[]
-  /** The rows below each product, so withdrawing a product also takes back what its kinds and pieces grant. */
-  childrenOf: (row: OfferRow) => OfferRow[]
 }>()
 
 const emit = defineEmits<{
@@ -42,34 +41,29 @@ const pickerOpen = ref(false)
 const chosen = ref<string[]>([])
 const pickerId = useId()
 
-const {run, running, failure} = useAsyncAction(async (change: (row: OfferRow) => Promise<unknown>) => {
-  for (const row of props.rows) await change(row)
+const {run, running, failure} = useAsyncAction(async (change: (row: OfferRow) => ShareChange) => {
+  await lending.setSharesInBulk(props.rows.map(change))
   pickerOpen.value = false
   emit('done')
 })
 
+function levelOf(row: OfferRow) {
+  return lending.SHARE_LEVEL_OF[row.target]
+}
+
 function offerToAll() {
-  void run(row => lending.setShare(row.target, row.id, {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}))
+  void run(row => ({level: levelOf(row), id: row.id, grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}))
 }
 
 function offerToChosen() {
   const partnerIds = chosen.value.map(Number)
-  void run(row => lending.setShare(row.target, row.id, {grant: 'GRANT', scope: 'SPECIFIC', partnerIds}))
-}
-
-async function withdrawOne(row: OfferRow) {
-  if (row.target !== 'inventory') {
-    await lending.setShare(row.target, row.id, {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []})
-    return
-  }
-  await lending.removeShare(row.target, row.id)
-  for (const child of props.childrenOf(row)) {
-    if (child.share?.grant === 'GRANT') await lending.removeShare(child.target, child.id)
-  }
+  void run(row => ({level: levelOf(row), id: row.id, grant: 'GRANT', scope: 'SPECIFIC', partnerIds}))
 }
 
 function withdraw() {
-  void run(withdrawOne)
+  void run(row => row.target === 'inventory'
+    ? {level: levelOf(row), id: row.id, grant: null}
+    : {level: levelOf(row), id: row.id, grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []})
 }
 </script>
 

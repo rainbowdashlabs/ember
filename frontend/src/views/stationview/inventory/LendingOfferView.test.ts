@@ -14,7 +14,8 @@ import LendingOfferView from './LendingOfferView.vue'
 
 const getOffer = vi.fn()
 vi.mock('@/api/lending', () => ({getOffer: (partnerId?: number) => getOffer(partnerId)}))
-vi.mock('@/api/federation', () => ({listPartners: () => Promise.resolve([{partner: {id: 9}, partnerStationName: 'Nord'}])}))
+const listPartners = vi.fn()
+vi.mock('@/api/federation', () => ({listPartners: () => listPartners()}))
 vi.mock('@/composables/useSession', () => ({useSession: () => ({loaded: ref(true), hasPermission: () => true})}))
 const query = {filter: ref('all'), viewAs: ref('')}
 vi.mock('@/composables/useRouteQueryRef', () => ({useRouteQueryRef: (key: 'filter' | 'viewAs') => query[key]}))
@@ -38,6 +39,16 @@ describe('LendingOfferView', () => {
         query.filter.value = 'all'
         query.viewAs.value = ''
         getOffer.mockReset().mockResolvedValue([product(1, true), product(2, false)])
+        listPartners.mockReset().mockResolvedValue([{partner: {id: 9}, partnerStationName: 'Nord'}])
+    })
+
+    it('reads the offer again after a change and the partners only once', async () => {
+        const wrapper = await view()
+        wrapper.findAllComponents(OfferCard)[0]!.vm.$emit('changed')
+        await flushPromises()
+
+        expect(getOffer).toHaveBeenCalledTimes(2)
+        expect(listPartners).toHaveBeenCalledTimes(1)
     })
 
     it('narrows to what the filter asks for', async () => {

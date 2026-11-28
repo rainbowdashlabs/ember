@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {CartLineCheck, CartLineView} from '@/api/generated/schema'
-import {checkoutBlock, groupByStation} from './cartGroups'
+import {checkoutBlock, groupByStation, recount} from './cartGroups'
 
 function line(id: number, stationId: string, stationName = stationId): CartLineView {
     return {id, stationId, stationName, inventoryId: 7, artId: null, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null}
@@ -33,5 +33,13 @@ describe('cartGroups', () => {
         expect(checkoutBlock(lines, '2030-06-12', checks([1, 'FREE']))).toBe('unchecked')
         expect(checkoutBlock(lines, '2030-06-12', checks([1, 'FREE'], [2, 'SHORT']))).toBe('notFree')
         expect(checkoutBlock(lines, '2030-06-12', checks([1, 'FREE'], [2, 'FREE']))).toBeNull()
+    })
+
+    it('counts a new quantity against what was free, and leaves a gone or unchecked line as it was', () => {
+        const free: CartLineCheck = {lineId: 1, free: 2, state: 'FREE'}
+        expect(recount(free, 3).state).toBe('SHORT')
+        expect(recount({...free, state: 'SHORT'}, 2).state).toBe('FREE')
+        expect(recount({lineId: 1, free: 0, state: 'GONE'}, 1).state).toBe('GONE')
+        expect(recount({lineId: 1, free: 0, state: 'UNREACHABLE'}, 1).state).toBe('UNREACHABLE')
     })
 })

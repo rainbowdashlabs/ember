@@ -36730,6 +36730,25 @@
         }
       }
     },
+    "/api/v1/lending/shares/bulk" : {
+      "put" : {
+        "summary" : "Changes several offers at once: all are saved, or none where one is refused",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkShareRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/shares/inventory/{inventoryId}" : {
       "get" : {
         "responses" : {
@@ -60379,6 +60398,17 @@
           }
         },
         "required" : [ "updated" ]
+      },
+      "BulkShareRequest" : {
+        "type" : "object",
+        "properties" : {
+          "changes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/ShareChange"
+            }
+          }
+        }
       },
       "BulkTagsRequest" : {
         "type" : "object",
@@ -89833,6 +89863,43 @@
         },
         "required" : [ "type", "host", "port", "username", "knownHostsPinned", "basePath", "credentialFingerprint" ]
       },
+      "ShareChange" : {
+        "type" : "object",
+        "properties" : {
+          "level" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareLevel"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "grant" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareGrant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "scope" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareScope"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "partnerIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
       "ShareCount" : {
         "type" : "object",
         "properties" : {
@@ -89888,6 +89955,10 @@
       "ShareGrant" : {
         "type" : "string",
         "enum" : [ "GRANT", "WITHHOLD" ]
+      },
+      "ShareLevel" : {
+        "type" : "string",
+        "enum" : [ "INVENTORY", "ART", "ITEM" ]
       },
       "SharePartner" : {
         "type" : "object",

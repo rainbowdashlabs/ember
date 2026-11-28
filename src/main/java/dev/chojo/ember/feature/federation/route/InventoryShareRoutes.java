@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService.ShareDetail;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
+import dev.chojo.ember.feature.federation.service.InventoryShareService.ShareChange;
 import dev.chojo.ember.feature.federation.service.LendingOfferService;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferSummary;
@@ -77,6 +78,11 @@ public class InventoryShareRoutes implements Routes {
         routes.get(
                 prefix + "/lending/shares/inventory/{inventoryId}",
                 this::getInventoryShare,
+                StationPermission.INVENTORY_LENDING_MANAGER,
+                StationModule.INVENTORY_LENDING);
+        routes.put(
+                prefix + "/lending/shares/bulk",
+                this::setSharesInBulk,
                 StationPermission.INVENTORY_LENDING_MANAGER,
                 StationModule.INVENTORY_LENDING);
         routes.put(
@@ -269,6 +275,30 @@ public class InventoryShareRoutes implements Routes {
         var session = StationSession.from(ctx);
         service.removeItemShare(session.stationId(), pathInt(ctx, "itemId"));
         ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/shares/bulk",
+            methods = HttpMethod.PUT,
+            summary = "Changes several offers at once: all are saved, or none where one is refused",
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BulkShareRequest.class)),
+            responses = @OpenApiResponse(status = "204"))
+    private void setSharesInBulk(Context ctx) {
+        var body = ctx.bodyAsClass(BulkShareRequest.class);
+        service.applyAll(StationSession.from(ctx).stationId(), body.changeList());
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    /**
+     * Several offer changes at once.
+     *
+     * @param changes the changes, applied in order
+     */
+    public record BulkShareRequest(@Nullable List<ShareChange> changes) {
+        /** The changes, none where the list is missing. */
+        public List<ShareChange> changeList() {
+            return changes != null ? changes : List.of();
+        }
     }
 
     private SetShareRequest readBody(Context ctx) {

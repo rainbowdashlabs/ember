@@ -38,3 +38,12 @@ export function checkoutBlock(
     if (!checks || lines.some(line => !checks.has(line.id))) return 'unchecked'
     return lines.every(line => checks.get(line.id)?.state === 'FREE') ? null : 'notFree'
 }
+
+/**
+ * The check of a line whose quantity changed, counted again from what the last check found free, so no
+ * partner is asked. A line that is gone or could not be checked stays so.
+ */
+export function recount(check: CartLineCheck, quantity: number): CartLineCheck {
+    if (check.state === 'GONE' || check.state === 'UNREACHABLE') return check
+    return {...check, state: check.free >= quantity ? 'FREE' : 'SHORT'}
+}

@@ -118,6 +118,29 @@ public class InventoryShareRepository {
                 .changed();
     }
 
+    /**
+     * Removes what the kinds of an inventory grant, and with {@code pieces} what its single pieces grant,
+     * in one statement. What they hold back stays.
+     *
+     * @param stationId   the station
+     * @param inventoryId the inventory
+     * @param pieces      whether the grants of its pieces go too
+     * @return how many rules were removed
+     */
+    public int deleteGrantsBelow(int stationId, int inventoryId, boolean pieces) {
+        return query("""
+                DELETE FROM federation_inventory_share
+                WHERE station_id = :station_id
+                  AND share_grant = 'GRANT'
+                  AND (art_id IN (SELECT id FROM inventory_art WHERE inventory_id = :inventory_id)
+                       OR (:pieces AND item_id IN (SELECT id FROM inventory_item WHERE inventory_id = :inventory_id)));""")
+                .single(call().bind("station_id", stationId)
+                        .bind("inventory_id", inventoryId)
+                        .bind("pieces", pieces))
+                .delete()
+                .rows();
+    }
+
     public boolean deleteArtShare(int stationId, int artId) {
         return query("""
                 DELETE FROM federation_inventory_share

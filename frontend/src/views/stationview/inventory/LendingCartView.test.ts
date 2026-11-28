@@ -4,15 +4,18 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 /** @vitest-environment happy-dom */
-import {flushPromises, shallowMount} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, shallowMount} from '@vue/test-utils'
 import {computed, ref} from 'vue'
 import {createI18n} from 'vue-i18n'
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {CartLineView, CartView, CheckoutView} from '@/api/generated/schema'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import CartDetailsForm from './lendingcartview/CartDetailsForm.vue'
 import CartLineRow from './lendingcartview/CartLineRow.vue'
 import CheckoutOutcome from './lendingcartview/CheckoutOutcome.vue'
 import LendingCartView from './LendingCartView.vue'
+
+enableAutoUnmount(afterEach)
 
 const checkCart = vi.fn()
 const checkoutCart = vi.fn()
@@ -33,8 +36,14 @@ vi.mock('@/composables/useLendingCart', () => ({
         lines: computed(() => held.value?.lines ?? []),
         load: () => Promise.resolve(held.value),
         reload,
-        setQuantity: vi.fn(),
-        remove: vi.fn(),
+        setQuantity: (lineId: number, quantity: number) => {
+            held.value = {...held.value!, lines: held.value!.lines.map(entry => entry.id === lineId ? {...entry, quantity} : entry)}
+            return Promise.resolve()
+        },
+        remove: (lineId: number) => {
+            held.value = {...held.value!, lines: held.value!.lines.filter(entry => entry.id !== lineId)}
+            return Promise.resolve()
+        },
         setDetails: (details: unknown) => setDetails(details),
     }),
 }))
@@ -112,6 +121,72 @@ describe('LendingCartView', () => {
         expect(checkoutCart).toHaveBeenCalled()
         expect(reload).toHaveBeenCalled()
         expect(wrapper.findComponent(CheckoutOutcome).props('outcome')).toEqual(outcome)
+    })
+
+    it('counts a changed quantity from the last check without asking the stations again', async () => {
+        const wrapper = await page()
+
+        await wrapper.findAllComponents(CartLineRow)[0]!.vm.$emit('quantity', 2)
+        await flushPromises()
+
+        expect(checkCart).toHaveBeenCalledTimes(1)
+        expect(wrapper.findAllComponents(CartLineRow).map(row => row.props('check')?.state)).toEqual(['SHORT', 'SHORT'])
+    })
+
+    it('asks the stations again when the days change, and not for a note', async () => {
+        const wrapper = await page()
+        const form = wrapper.findComponent(CartDetailsForm)
+
+        await form.vm.$emit('change', {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: 'Abholung freitags'})
+        await new Promise(resolve => setTimeout(resolve, 450))
+        await flushPromises()
+        expect(checkCart).toHaveBeenCalledTimes(1)
+
+        await form.vm.$emit('change', {dateFrom: '2030-06-13', dateTo: null, occasion: '', note: 'Abholung freitags'})
+        await new Promise(resolve => setTimeout(resolve, 450))
+        await flushPromises()
+        expect(checkCart).toHaveBeenCalledTimes(2)
+    })
+
+    it('holds sending back while changed days wait for their check', async () => {
+        checkCart.mockResolvedValue([{lineId: 1, free: 1, state: 'FREE'}, {lineId: 2, free: 1, state: 'FREE'}])
+        const wrapper = await page()
+        expect(sendable(wrapper)).toBe(true)
+
+        await wrapper.findComponent(CartDetailsForm).vm.$emit('change', {dateFrom: '2030-06-13', dateTo: null, occasion: '', note: ''})
+        await flushPromises()
+        expect(sendable(wrapper)).toBe(false)
+
+        await new Promise(resolve => setTimeout(resolve, 450))
+        await flushPromises()
+        expect(sendable(wrapper)).toBe(true)
+    })
+
+    it('checks again on coming back to the page only once the last check is older than a minute', async () => {
+        await page()
+        window.dispatchEvent(new Event('focus'))
+        await flushPromises()
+        expect(checkCart).toHaveBeenCalledTimes(1)
+
+        const now = Date.now()
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 61_000)
+        try {
+            window.dispatchEvent(new Event('focus'))
+            await flushPromises()
+            expect(checkCart).toHaveBeenCalledTimes(2)
+        } finally {
+            clock.mockRestore()
+        }
+    })
+
+    it('drops a removed line from what is checked', async () => {
+        const wrapper = await page()
+        await wrapper.findAllComponents(CartLineRow)[1]!.vm.$emit('remove')
+        await flushPromises()
+
+        expect(wrapper.findAllComponents(CartLineRow).map(row => row.props('check')?.state)).toEqual(['FREE'])
+        expect(sendable(wrapper)).toBe(true)
+        expect(checkCart).toHaveBeenCalledTimes(1)
     })
 
     it('holds a cart without a first day back without asking anybody to send', async () => {

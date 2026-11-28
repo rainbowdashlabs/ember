@@ -109,4 +109,6 @@ export default {
     'X-091': 'Die Ausrüstung ist noch nicht überfällig',
     'X-092': 'Die Anfrage kann diesen Schritt gerade nicht gehen. Lade die Seite neu, um den aktuellen Stand zu sehen',
     'X-093': 'Das Stück ist an den Tagen der Anfrage gesperrt',
+    'X-094': 'Sag bei jeder Änderung, ob sie für ein Inventar, eine Art oder ein Stück gilt, es wurde nichts gespeichert',
+    'X-095': 'Ändere höchstens 1000 Angebote auf einmal, es wurde nichts gespeichert',
 }

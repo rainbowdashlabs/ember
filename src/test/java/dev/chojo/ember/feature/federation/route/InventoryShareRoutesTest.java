@@ -9,16 +9,21 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.entity.ShareGrant;
+import dev.chojo.ember.feature.federation.entity.ShareLevel;
+import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService.ShareDetail;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService.SharePartner;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
+import dev.chojo.ember.feature.federation.service.InventoryShareService.ShareChange;
 import dev.chojo.ember.feature.federation.service.LendingOfferService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.body;
 import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,5 +83,34 @@ class InventoryShareRoutesTest {
         var refused =
                 harness.request(client -> client.get(PREFIX + "/lending/offer?partnerId=nord", harness.as(manager)));
         assertEquals(FederationRefusal.LENDING_PARTNER_NOT_A_NUMBER, refusalOf(refused));
+    }
+
+    /** Bulk changes are the lending manager's and reach the service as one call for the station. */
+    @Test
+    void bulkChangesAreOneCall() {
+        var shares = mock(InventoryShareService.class);
+        var harness = RouteHarness.serving(new InventoryShareRoutes(
+                shares, mock(InventoryShareOverviewService.class), mock(LendingOfferService.class)));
+        String changes =
+                "{\"changes\": [{\"level\": \"INVENTORY\", \"id\": 4, \"grant\": null}, {\"level\": \"ART\", \"id\": 5, "
+                        + "\"grant\": \"GRANT\", \"scope\": \"ALL_PARTNERS\"}]}";
+
+        var forbidden = harness.request(client -> client.put(
+                PREFIX + "/lending/shares/bulk",
+                body(changes),
+                harness.as(TestSessions.member(3, StationPermission.INVENTORY_LENDING_REQUEST))));
+        assertEquals(403, forbidden.code());
+
+        var done = harness.request(client -> client.put(
+                PREFIX + "/lending/shares/bulk",
+                body(changes),
+                harness.as(TestSessions.member(3, StationPermission.INVENTORY_LENDING_MANAGER))));
+        assertEquals(204, done.code());
+        verify(shares)
+                .applyAll(
+                        3,
+                        List.of(
+                                new ShareChange(ShareLevel.INVENTORY, 4, null, null, null),
+                                new ShareChange(ShareLevel.ART, 5, ShareGrant.GRANT, ShareScope.ALL_PARTNERS, null)));
     }
 }

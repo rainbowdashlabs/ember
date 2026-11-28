@@ -45109,6 +45109,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/shares/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes several offers at once: all are saved, or none where one is refused */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BulkShareRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/shares/inventory/{inventoryId}": {
         parameters: {
             query?: never;
@@ -73642,6 +73680,9 @@ export interface components {
             /** Format: int32 */
             updated: number;
         };
+        BulkShareRequest: {
+            changes?: components["schemas"]["ShareChange"][] | null;
+        };
         BulkTagsRequest: {
             addTags?: string[];
             fileIds?: number[];
@@ -83644,6 +83685,14 @@ export interface components {
             type: "SFTP";
             username: string;
         };
+        ShareChange: {
+            grant?: components["schemas"]["ShareGrant"] | null;
+            /** Format: int32 */
+            id?: number;
+            level?: components["schemas"]["ShareLevel"] | null;
+            partnerIds?: number[] | null;
+            scope?: components["schemas"]["ShareScope"] | null;
+        };
         ShareCount: {
             /** Format: int32 */
             count: number;
@@ -83718,6 +83767,8 @@ export interface components {
         };
         /** @enum {string} */
         ShareGrant: "GRANT" | "WITHHOLD";
+        /** @enum {string} */
+        ShareLevel: "INVENTORY" | "ART" | "ITEM";
         SharePartner: {
             /** Format: int32 */
             partnerId: number;
@@ -86113,6 +86164,7 @@ export type BulkPreviewResponse = components['schemas']['BulkPreviewResponse'];
 export type BulkRetireResponse = components['schemas']['BulkRetireResponse'];
 export type BulkSetRequest = components['schemas']['BulkSetRequest'];
 export type BulkSetResponse = components['schemas']['BulkSetResponse'];
+export type BulkShareRequest = components['schemas']['BulkShareRequest'];
 export type BulkTagsRequest = components['schemas']['BulkTagsRequest'];
 export type CacheStats = components['schemas']['CacheStats'];
 export type CalendarBar = components['schemas']['CalendarBar'];
@@ -87502,6 +87554,7 @@ export type SetValuesRequest = components['schemas']['SetValuesRequest'];
 export type Sftp = components['schemas']['Sftp'];
 export type SftpRequest = components['schemas']['SftpRequest'];
 export type SftpSummary = components['schemas']['SftpSummary'];
+export type ShareChange = components['schemas']['ShareChange'];
 export type ShareCount = components['schemas']['ShareCount'];
 export type SharedBrand = components['schemas']['SharedBrand'];
 export type ShareDetail = components['schemas']['ShareDetail'];
@@ -87511,6 +87564,7 @@ export type SharedPage = components['schemas']['SharedPage'];
 export type SharedProtocolView = components['schemas']['SharedProtocolView'];
 export type SharedQuizCatalog = components['schemas']['SharedQuizCatalog'];
 export type ShareGrant = components['schemas']['ShareGrant'];
+export type ShareLevel = components['schemas']['ShareLevel'];
 export type SharePartner = components['schemas']['SharePartner'];
 export type ShareScope = components['schemas']['ShareScope'];
 export type ShareSetting = components['schemas']['ShareSetting'];
@@ -89237,6 +89291,12 @@ export const SetupMailKind = {
 export const ShareGrant = {
     GRANT: "GRANT",
     WITHHOLD: "WITHHOLD",
+} as const;
+
+export const ShareLevel = {
+    ART: "ART",
+    INVENTORY: "INVENTORY",
+    ITEM: "ITEM",
 } as const;
 
 export const ShareScope = {

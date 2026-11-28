@@ -10,6 +10,8 @@ import type {
     AvailableItemDetail,
     OfferProduct,
     OfferSummary,
+    ShareChange,
+    ShareLevel,
     components,
     CreateBlockRequest,
     CreateLendingRequest,
@@ -150,6 +152,14 @@ export async function setShare(target: ShareTarget, id: number, payload: SetShar
 
 export async function removeShare(target: ShareTarget, id: number): Promise<void> {
     await client.delete(`/lending/shares/${target}/${id}`)
+}
+
+/** The level a share target is written at in a bulk change. */
+export const SHARE_LEVEL_OF: Readonly<Record<ShareTarget, ShareLevel>> = {inventory: 'INVENTORY', art: 'ART', item: 'ITEM'}
+
+/** Several offer changes in one call: all are saved, or none where one is refused. A change without a grant removes the setting. */
+export async function setSharesInBulk(changes: ShareChange[]): Promise<void> {
+    await client.put('/lending/shares/bulk', {changes})
 }
 
 const requests = createCrudResource<
