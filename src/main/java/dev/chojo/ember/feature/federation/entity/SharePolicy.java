@@ -7,7 +7,10 @@ package dev.chojo.ember.feature.federation.entity;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * What one station offers one partner, resolved into a form that answers a single piece of gear
@@ -31,6 +34,29 @@ public record SharePolicy(
         Map<Integer, Boolean> byInventory,
         Map<Integer, Boolean> byArt,
         Map<Integer, Boolean> byItem) {
+
+    /**
+     * The policy a station's rules make for whoever they reach. A rule counts where it grants and the
+     * test says it reaches the one asking; a rule that does not still decides its level, as holding back.
+     *
+     * @param shares  the station's rules
+     * @param reaches whether a rule is for the one asking
+     * @return the policy
+     */
+    public static SharePolicy of(List<InventoryShare> shares, Predicate<InventoryShare> reaches) {
+        var byInventory = new HashMap<Integer, Boolean>();
+        var byArt = new HashMap<Integer, Boolean>();
+        var byItem = new HashMap<Integer, Boolean>();
+        for (var share : shares) {
+            boolean grants = share.shareGrant() == ShareGrant.GRANT && reaches.test(share);
+            switch (share.level()) {
+                case ITEM -> byItem.put(share.itemId(), grants);
+                case ART -> byArt.put(share.artId(), grants);
+                case INVENTORY -> byInventory.put(share.inventoryId(), grants);
+            }
+        }
+        return new SharePolicy(true, Map.copyOf(byInventory), Map.copyOf(byArt), Map.copyOf(byItem));
+    }
 
     /** Offers nothing at all, which is what a station that is not a partner gets. */
     public static SharePolicy closed() {

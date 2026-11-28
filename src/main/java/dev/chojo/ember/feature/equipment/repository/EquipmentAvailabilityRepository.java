@@ -35,8 +35,9 @@ public class EquipmentAvailabilityRepository {
      *
      * <p>The predicate is {@link ItemCustodySql#atHand(String, String)} rather than free stock: radios
      * permanently handed to a group leader are the ordinary case, and a list reporting them missing
-     * because somebody at the station is holding them is worse than no list. Gear that is lost, in the post or with a partner is out, because it cannot
-     * be brought along.
+     * because somebody at the station is holding them is worse than no list. Gear that is lost or in the post
+     * is out, because it cannot be brought along. Gear lent to a partner counts, and its loan's claim takes it
+     * out for the days it is gone.
      *
      * @param stationId the station asking
      * @param target    what is being asked about
@@ -56,6 +57,40 @@ public class EquipmentAvailabilityRepository {
                 ItemCustodySql.joinInventory("ii", "iinv"),
                 ItemCustodySql.atHand("ii", "iinv"));
     }
+
+    /**
+     * How many pieces a station could put its hands on, per inventory and kind, read at once: what
+     * {@link #stockOf(int, LineTarget)} counts for each inventory and kind of the station.
+     *
+     * @param stationId the station asking
+     * @return one count per inventory and kind with stock; {@code artId} is {@code null} for the pieces
+     *     without a kind
+     */
+    public List<StockCount> stockByStation(int stationId) {
+        return query(
+                        """
+                SELECT ii.inventory_id, ii.art_id, count(*) AS cnt FROM inventory_item ii
+                %1$s
+                WHERE (iinv.station_id = :%3$s OR ii.custody_station_id = :%3$s)
+                  AND %2$s
+                GROUP BY ii.inventory_id, ii.art_id;""",
+                        ItemCustodySql.joinInventory("ii", "iinv"),
+                        ItemCustodySql.atHand("ii", "iinv"),
+                        ItemCustodySql.STATION_BIND)
+                .single(call().bind(ItemCustodySql.STATION_BIND, stationId))
+                .map(row -> new StockCount(
+                        row.getInt("inventory_id"), (Integer) row.getObject("art_id"), row.getInt("cnt")))
+                .all();
+    }
+
+    /**
+     * How many pieces of one kind of one inventory a station has at hand.
+     *
+     * @param inventoryId the inventory
+     * @param artId       the kind, or {@code null} for the pieces without one
+     * @param count       the count
+     */
+    public record StockCount(int inventoryId, @Nullable Integer artId, int count) {}
 
     /**
      * The pieces of one target a station could put its hands on, in a stable order.
@@ -129,20 +164,26 @@ public class EquipmentAvailabilityRepository {
                        ri.item_id,
                        ri.art_id,
                        ri.inventory_id,
-                       r.requested_date_from    AS date_from,
-                       r.requested_date_to      AS date_to,
+                       held.date_from,
+                       held.date_to,
                        coalesce(s.name, '')     AS partner_name
                 FROM federation_lending_request_item ri
                 JOIN federation_lending_request r ON r.id = ri.request_id
                 JOIN station owner ON owner.uid = r.owning_station_uid
                 LEFT JOIN federation_lending_request_item_assignment a ON a.request_item_id = ri.id
                 LEFT JOIN station s ON s.uid = r.requesting_station_uid
+                CROSS JOIN LATERAL (SELECT station_day(owner.timezone) AS day) owner_today
+                CROSS JOIN LATERAL (SELECT CASE WHEN r.status = 'LENT'
+                                                THEN least(r.requested_date_from, owner_today.day)
+                                                ELSE r.requested_date_from END    AS date_from,
+                                           CASE WHEN r.status = 'LENT'
+                                                THEN greatest(r.requested_date_to, owner_today.day)
+                                                ELSE r.requested_date_to END      AS date_to) held
                 WHERE owner.id = :station_id
                   AND r.status IN ('APPROVED', 'LENT')
                   AND (:ignore_request::INT IS NULL OR r.id <> :ignore_request::INT)
-                  AND (:date_to::DATE IS NULL OR r.requested_date_from <= :date_to::DATE)
-                  AND (r.requested_date_to IS NULL OR :date_from::DATE IS NULL
-                       OR r.requested_date_to >= :date_from::DATE)
+                  AND (:date_to::DATE IS NULL OR held.date_from <= :date_to::DATE)
+                  AND (:date_from::DATE IS NULL OR held.date_to >= :date_from::DATE)
                 ORDER BY ri.id, a.item_id;""")
                 .single(call().bind("station_id", stationId)
                         .bind("date_from", from)

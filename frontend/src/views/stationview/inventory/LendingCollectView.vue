@@ -15,7 +15,7 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import PartnerOffers from './lendingcollectview/PartnerOffers.vue'
 import CollectedList, {type CollectedEntry} from './lendingcollectview/CollectedList.vue'
 import {equipment, events as eventsApi, lending} from '@/api'
-import type {AvailableInventoryEntry, LineCheck, NeedCoverage} from '@/api/generated/schema'
+import type {KindOffer, LineCheck, NeedCoverage} from '@/api/generated/schema'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {describeFailure, type Failure} from '@/util/failure'
@@ -27,7 +27,7 @@ const route = useRoute()
 const eventId = computed(() => (route.query.eventId ? Number(route.query.eventId) : null))
 const date = computed(() => (typeof route.query.date === 'string' ? route.query.date : null))
 
-const offers = ref<AvailableInventoryEntry[]>([])
+const offers = ref<KindOffer[]>([])
 const emptyReason = ref<string | null>(null)
 const open = ref<NeedCoverage[]>([])
 const entries = ref<CollectedEntry[]>([])
@@ -45,8 +45,8 @@ const pageTitle = computed(() => (occasion.value
     : t('pages.inventory-lending-collect.title')))
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const answer = await lending.listAvailable(date.value ? {from: date.value, to: date.value} : undefined)
-  offers.value = answer.entries
+  const answer = await lending.listKindOffers(date.value ? {from: date.value, to: date.value} : undefined)
+  offers.value = answer.offers
   emptyReason.value = answer.emptyReason
   if (eventId.value && date.value) await loadOccasion(eventId.value, date.value)
 })
@@ -71,7 +71,7 @@ async function loadOccasion(id: number, day: string) {
 onMounted(reload)
 
 /** The line of an appointment's needs a picked offer would fill, matched by what it is called. */
-function needFor(offer: AvailableInventoryEntry): number | null {
+function needFor(offer: KindOffer): number | null {
   const match = open.value.find(line => line.label === (offer.artName ?? offer.inventoryName))
   return match ? match.need.id : null
 }
@@ -155,7 +155,7 @@ async function send() {
 
 const actionFailure = computed(() => sendFailure.value ?? recheckFailure.value)
 
-async function pick(offer: AvailableInventoryEntry) {
+async function pick(offer: KindOffer) {
   const key = `${offer.stationId}-${offer.inventoryId}-${offer.artId ?? 'all'}`
   if (entries.value.some(entry => entry.key === key)) return
   entries.value.push({

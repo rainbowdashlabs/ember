@@ -15,12 +15,17 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService.ShareDetail;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
+import dev.chojo.ember.feature.federation.service.InventoryShareService.ShareChange;
+import dev.chojo.ember.feature.federation.service.LendingOfferService;
+import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
+import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferSummary;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
+import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -41,15 +46,30 @@ public class InventoryShareRoutes implements Routes {
 
     private final InventoryShareService service;
     private final InventoryShareOverviewService overviewService;
+    private final LendingOfferService offerService;
 
     @Inject
-    public InventoryShareRoutes(InventoryShareService service, InventoryShareOverviewService overviewService) {
+    public InventoryShareRoutes(
+            InventoryShareService service,
+            InventoryShareOverviewService overviewService,
+            LendingOfferService offerService) {
         this.service = service;
         this.overviewService = overviewService;
+        this.offerService = offerService;
     }
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
+        routes.get(
+                prefix + "/lending/offer",
+                this::offer,
+                StationPermission.INVENTORY_LENDING_MANAGER,
+                StationModule.INVENTORY_LENDING);
+        routes.get(
+                prefix + "/lending/offer/summary",
+                this::offerSummary,
+                StationPermission.INVENTORY_LENDING_MANAGER,
+                StationModule.INVENTORY_LENDING);
         routes.get(
                 prefix + "/lending/shares",
                 this::listShares,
@@ -58,6 +78,11 @@ public class InventoryShareRoutes implements Routes {
         routes.get(
                 prefix + "/lending/shares/inventory/{inventoryId}",
                 this::getInventoryShare,
+                StationPermission.INVENTORY_LENDING_MANAGER,
+                StationModule.INVENTORY_LENDING);
+        routes.put(
+                prefix + "/lending/shares/bulk",
+                this::setSharesInBulk,
                 StationPermission.INVENTORY_LENDING_MANAGER,
                 StationModule.INVENTORY_LENDING);
         routes.put(
@@ -100,6 +125,37 @@ public class InventoryShareRoutes implements Routes {
                 this::deleteItemShare,
                 StationPermission.INVENTORY_LENDING_MANAGER,
                 StationModule.INVENTORY_LENDING);
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/offer",
+            methods = HttpMethod.GET,
+            summary = "The station's own offer, product by product, read through one partner where one is named",
+            queryParams =
+                    @OpenApiParam(
+                            name = "partnerId",
+                            type = Integer.class,
+                            description = "A partnership to read the offer through"),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = OfferProduct[].class)))
+    private void offer(Context ctx) {
+        var session = StationSession.from(ctx);
+        String partner = ctx.queryParam("partnerId");
+        Integer partnerId;
+        try {
+            partnerId = partner == null || partner.isBlank() ? null : Integer.valueOf(partner);
+        } catch (NumberFormatException e) {
+            throw FederationRefusal.LENDING_PARTNER_NOT_A_NUMBER.raise();
+        }
+        ctx.json(offerService.offer(session.stationId(), partnerId));
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/offer/summary",
+            methods = HttpMethod.GET,
+            summary = "How many products the station offers, and how many lack a text or a photo",
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = OfferSummary.class)))
+    private void offerSummary(Context ctx) {
+        ctx.json(offerService.summary(StationSession.from(ctx).stationId()));
     }
 
     @OpenApi(
@@ -219,6 +275,30 @@ public class InventoryShareRoutes implements Routes {
         var session = StationSession.from(ctx);
         service.removeItemShare(session.stationId(), pathInt(ctx, "itemId"));
         ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/shares/bulk",
+            methods = HttpMethod.PUT,
+            summary = "Changes several offers at once: all are saved, or none where one is refused",
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BulkShareRequest.class)),
+            responses = @OpenApiResponse(status = "204"))
+    private void setSharesInBulk(Context ctx) {
+        var body = ctx.bodyAsClass(BulkShareRequest.class);
+        service.applyAll(StationSession.from(ctx).stationId(), body.changeList());
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    /**
+     * Several offer changes at once.
+     *
+     * @param changes the changes, applied in order
+     */
+    public record BulkShareRequest(@Nullable List<ShareChange> changes) {
+        /** The changes, none where the list is missing. */
+        public List<ShareChange> changeList() {
+            return changes != null ? changes : List.of();
+        }
     }
 
     private SetShareRequest readBody(Context ctx) {

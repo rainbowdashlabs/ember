@@ -9,6 +9,7 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
@@ -35,6 +36,7 @@ import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -52,7 +54,7 @@ class LendingRoutesTest {
     private static final UUID OWNER = UUID.fromString("00000000-0000-0000-0000-000000000099");
     private static final LendingRequest REQUEST = request(LendingStatus.APPROVED);
     private static final LendingRequestResponse VIEW =
-            new LendingRequestResponse(REQUEST, "Wache Süd", "Wache Nord", true, "2 Zelte", false);
+            new LendingRequestResponse(REQUEST, "Wache Süd", "Wache Nord", true, "2 Zelte", false, List.of());
 
     private LendingService lending;
     private LendingRequestViewService views;
@@ -78,7 +80,8 @@ class LendingRoutesTest {
     void setup() {
         lending = mock(LendingService.class);
         views = mock(LendingRequestViewService.class);
-        when(views.describe(any(LendingRequest.class), eq(STATION))).thenReturn(VIEW);
+        when(views.describe(any(LendingRequest.class), eq(STATION), anyBoolean()))
+                .thenReturn(VIEW);
         when(views.requireParty(5, STATION)).thenReturn(REQUEST);
         when(views.requireOwner(5, STATION)).thenReturn(REQUEST);
         when(lending.findRequest(5)).thenReturn(Optional.of(REQUEST));
@@ -147,7 +150,7 @@ class LendingRoutesTest {
 
     @Test
     void aRequestIsReadWithItsLines() {
-        when(views.describeItems(5)).thenReturn(List.of());
+        when(views.describeItems(any())).thenReturn(List.of());
 
         var answer = harness.request(client -> client.get(PREFIX + "/lending/requests/5", manager()));
 
@@ -190,7 +193,7 @@ class LendingRoutesTest {
         verify(lending).approveRequest(5, STATION);
         verify(lending).declineRequest(5, STATION, "voll");
         verify(lending).markLent(5, STATION);
-        verify(lending).assignItem(1, 9, STATION);
+        verify(lending).assignItem(5, 1, 9, STATION);
     }
 
     @Test
@@ -201,11 +204,11 @@ class LendingRoutesTest {
                 client -> client.post(PREFIX + "/lending/requests/5/assign-items", body("{\"items\": []}"), manager()));
 
         assertEquals(FederationRefusal.LENDING_REQUEST_NOT_APPROVED, refusalOf(answer));
-        verify(lending, never()).assignItem(anyInt(), anyInt(), anyInt());
+        verify(lending, never()).assignItem(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     @Test
-    void eitherPartyReturnsClosesAndTalks() {
+    void eitherPartyClosesAndTalks() {
         var message = new LendingMessage(1, 5, OWNER, 11, "Hallo", false, Instant.EPOCH);
         when(lending.getMessages(5, STATION)).thenReturn(List.of(message));
         when(views.describe(message, STATION)).thenReturn(new EnrichedMessage(message, "Mara", "Wache Nord"));
@@ -213,10 +216,6 @@ class LendingRoutesTest {
                 .thenReturn(message);
 
         harness.run((server, client) -> {
-            assertEquals(
-                    200,
-                    client.post(PREFIX + "/lending/requests/5/returned", null, manager())
-                            .code());
             assertEquals(
                     200,
                     client.post(PREFIX + "/lending/requests/5/close", null, manager())
@@ -233,7 +232,6 @@ class LendingRoutesTest {
                             .code());
         });
 
-        verify(lending).markReturned(5, STATION);
         verify(lending).closeRequest(5, STATION);
     }
 
@@ -256,5 +254,29 @@ class LendingRoutesTest {
 
         assertEquals(
                 "Wache Süd", json(answer).path(0).path("requestingStationName").asString());
+    }
+
+    /**
+     * A station that only asks for gear withdraws its own request, but declining what it lends is a
+     * lending manager's.
+     */
+    @Test
+    void aRequesterWithdrawsItsOwnRequestOnly() {
+        var asker = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_REQUEST));
+        when(views.requireBorrower(5, STATION)).thenReturn(REQUEST);
+        when(views.requireBorrower(6, STATION)).thenThrow(GeneralRefusal.ROUTE_PERMISSION_MISSING.raise());
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    200,
+                    client.post(PREFIX + "/lending/requests/5/decline", body("{\"reason\": null}"), asker)
+                            .code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/lending/requests/6/decline", body("{\"reason\": null}"), asker)
+                            .code());
+        });
+        verify(lending).declineRequest(5, STATION, null);
+        verify(lending, never()).declineRequest(eq(6), anyInt(), any());
     }
 }

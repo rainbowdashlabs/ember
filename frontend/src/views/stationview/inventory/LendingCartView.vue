@@ -1,0 +1,191 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {computed, onBeforeUnmount, ref} from 'vue'
+import {useDebounceFn, useEventListener} from '@vueuse/core'
+import {useI18n} from 'vue-i18n'
+import {useRoute, useRouter} from 'vue-router'
+import ViewContent from '@/components/layout/ViewContent.vue'
+import AsyncSection from '@/components/feedback/AsyncSection.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
+import StationBadge from '@/components/badge/StationBadge.vue'
+import MutedText from '@/components/typography/MutedText.vue'
+import SubHeader from '@/components/typography/SubHeader.vue'
+import * as carts from '@/api/lendingCart'
+import type {CartDetails, CartLineCheck, CartView, CheckoutView} from '@/api/generated/schema'
+import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
+import {useLendingCart} from '@/composables/useLendingCart'
+import CartDetailsForm from './lendingcartview/CartDetailsForm.vue'
+import CartLineRow from './lendingcartview/CartLineRow.vue'
+import CheckoutOutcome from './lendingcartview/CheckoutOutcome.vue'
+import {checkoutBlock, groupByStation, recount} from './lendingcartview/cartGroups'
+
+const {t} = useI18n()
+const route = useRoute()
+const router = useRouter()
+const routes = useInventoryRoutes()
+const cart = useLendingCart()
+
+const STALE_AFTER_MS = 60_000
+const RECHECK_DELAY_MS = 400
+
+const checks = ref<Map<number, CartLineCheck> | null>(null)
+const checkedAt = ref(0)
+const daysPending = ref(false)
+const left = ref(false)
+onBeforeUnmount(() => { left.value = true })
+const outcome = ref<CheckoutView | null>(null)
+
+const {loading, failure} = useAsyncLoader(async (isCurrent) => {
+  const loaded = await cart.load()
+  if (!isCurrent()) return
+  await adoptCatalogDays(loaded)
+  void recheck()
+})
+
+/**
+ * Takes the days chosen in the catalog into a cart that has none yet, so the cart is checked and sent
+ * for the days its gear was picked for.
+ */
+async function adoptCatalogDays(loaded: CartView) {
+  const from = typeof route.query.from === 'string' ? route.query.from : ''
+  if (loaded.dateFrom || !from) return
+  const to = typeof route.query.to === 'string' ? route.query.to : ''
+  await cart.setDetails({dateFrom: from, dateTo: to || null, occasion: loaded.occasion, note: loaded.note})
+      .catch(() => undefined)
+}
+
+const {run: recheck, running: checking, failure: checkFailure} = useAsyncAction(async () => {
+  daysPending.value = false
+  checks.value = null
+  if (cart.lines.value.length === 0) return
+  const answer = await carts.checkCart()
+  checks.value = new Map(answer.map(check => [check.lineId, check]))
+  checkedAt.value = Date.now()
+}, {coalesce: true})
+const recheckSoon = useDebounceFn(() => { if (!left.value) void recheck() }, RECHECK_DELAY_MS)
+
+/**
+ * Each line's check as it stands now: the free count of the last check against the line's current
+ * quantity, so a quantity changed since, or while a check was on its way, needs no partner asked again.
+ */
+const lineChecks = computed(() => {
+  if (!checks.value) return null
+  const current = new Map<number, CartLineCheck>()
+  for (const line of cart.lines.value) {
+    const check = checks.value.get(line.id)
+    if (check) current.set(line.id, recount(check, line.quantity))
+  }
+  return current
+})
+
+function recheckWhenStale() {
+  if (document.visibilityState !== 'visible' || cart.lines.value.length === 0) return
+  if (Date.now() - checkedAt.value > STALE_AFTER_MS) void recheck()
+}
+useEventListener(document, 'visibilitychange', recheckWhenStale)
+useEventListener(window, 'focus', recheckWhenStale)
+
+const {run: change, running: changing, failure: changeFailure} = useAsyncAction(async (step: () => Promise<unknown>) => {
+  outcome.value = null
+  await step()
+})
+
+function setQuantity(lineId: number, quantity: number) {
+  void change(() => cart.setQuantity(lineId, quantity))
+}
+
+function remove(lineId: number) {
+  void change(() => cart.remove(lineId))
+}
+
+const {run: checkout, running: sending, failure: sendFailure} = useAsyncAction(async () => {
+  try {
+    outcome.value = await carts.checkoutCart()
+    await cart.reload()
+  } finally {
+    void recheck()
+  }
+})
+
+const groups = computed(() => groupByStation(cart.lines.value))
+const details = computed(() => ({
+  dateFrom: cart.cart.value?.dateFrom ?? '',
+  dateTo: cart.cart.value?.dateTo ?? '',
+  occasion: cart.cart.value?.occasion ?? '',
+  note: cart.cart.value?.note ?? '',
+}))
+const block = computed(() => checking.value || daysPending.value
+  ? 'unchecked'
+  : checkoutBlock(cart.lines.value, details.value.dateFrom || null, lineChecks.value))
+const blockHint = computed(() => {
+  switch (block.value) {
+    case 'noDay': return t('lendingCartPage.needsDay')
+    case 'notFree': return t('lendingCartPage.needsFree')
+    case 'unchecked': return checkFailure.value ? t('lendingCartPage.checkFailed') : t('lendingCartPage.checking')
+    default: return ''
+  }
+})
+const busy = computed(() => changing.value || sending.value)
+
+function saveDetails(next: CartDetails) {
+  const daysChanged = next.dateFrom !== details.value.dateFrom || (next.dateTo ?? '') !== details.value.dateTo
+  void change(async () => {
+    await cart.setDetails(next)
+    if (!daysChanged) return
+    daysPending.value = true
+    void recheckSoon()
+  })
+}
+
+function backToCatalog() {
+  void router.push({name: routes.lendingCatalog, query: route.query})
+}
+
+</script>
+
+<template>
+  <ViewContent :title="t('pages.inventory-lending-cart.title')" :subtitle="t('pages.inventory-lending-cart.subtitle')">
+    <SecondaryButton :icon="['fas', 'chevron-left']" class="mb-4" @click="backToCatalog">{{ t('lendingProduct.back') }}</SecondaryButton>
+    <CheckoutOutcome v-if="outcome" :outcome="outcome" class="mb-4"/>
+    <AsyncSection :failure="failure" :loading="loading" :empty="cart.lines.value.length === 0"
+                  :empty-message="t('lendingCartPage.empty')">
+      <div class="space-y-6">
+        <section v-for="group in groups" :key="group.stationId" class="space-y-2" data-testid="lending-cart-station">
+          <div class="flex flex-wrap items-center gap-2">
+            <SubHeader>{{ t('lendingCartPage.requestTo') }}</SubHeader>
+            <StationBadge :station-name="group.stationName"/>
+          </div>
+          <ul class="divide-y divide-(--border) rounded-theme border border-(--border)">
+            <CartLineRow v-for="line in group.lines" :key="line.id" :line="line" :check="lineChecks?.get(line.id)" :busy="busy"
+                         @quantity="quantity => setQuantity(line.id, quantity)"
+                         @remove="remove(line.id)"/>
+          </ul>
+        </section>
+        <section class="space-y-2">
+          <SubHeader>{{ t('lendingCartPage.forAll') }}</SubHeader>
+          <CartDetailsForm :details="details" :disabled="busy" @change="saveDetails"/>
+        </section>
+        <FailureAlert :failure="changeFailure ?? checkFailure ?? sendFailure"/>
+        <MutedText v-if="blockHint" tag="p" data-testid="lending-cart-block">{{ blockHint }}</MutedText>
+        <ButtonRow align="end">
+          <SecondaryButton :icon="['fas', 'rotate']" :disabled="checking || busy" @click="recheck()">
+            {{ t('lendingCartPage.recheck') }}
+          </SecondaryButton>
+          <PrimaryButton :icon="['fas', 'paper-plane']" :disabled="block !== null || busy" data-testid="lending-cart-send"
+                         @click="checkout()">
+            {{ groups.length === 1 ? t('lendingCartPage.sendOne') : t('lendingCartPage.send', {count: groups.length}) }}
+          </PrimaryButton>
+        </ButtonRow>
+      </div>
+    </AsyncSection>
+  </ViewContent>
+</template>

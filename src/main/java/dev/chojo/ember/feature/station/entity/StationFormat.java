@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Locale;
@@ -33,6 +34,16 @@ public final class StationFormat {
      */
     public static ZoneId timezoneOf(@Nullable Station station) {
         return station == null ? ZoneOffset.UTC : timezoneOf(station.id(), station.timezone());
+    }
+
+    /**
+     * The day it is at a station, in its own time zone.
+     *
+     * @param station the station, or {@code null} for UTC
+     * @return today there
+     */
+    public static LocalDate today(@Nullable Station station) {
+        return LocalDate.now(timezoneOf(station));
     }
 
     /**

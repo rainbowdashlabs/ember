@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.equipment.service;
 
 import dev.chojo.ember.feature.equipment.entity.ClaimOrigin;
+import dev.chojo.ember.feature.equipment.entity.ClaimSnapshot;
 import dev.chojo.ember.feature.equipment.entity.EquipmentAvailability;
 import dev.chojo.ember.feature.equipment.entity.EquipmentClaim;
 import dev.chojo.ember.feature.equipment.entity.EquipmentHandover;
@@ -17,6 +18,8 @@ import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventRepository;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.OccurrenceWindows;
+import dev.chojo.ember.feature.inventory.entity.Inventory;
+import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.entity.ResolvedTarget;
 import jakarta.inject.Inject;
@@ -25,9 +28,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,11 +60,6 @@ public class EquipmentAvailabilityService {
      */
     static final int MAX_LEAD_TRAIL_DAYS = 60;
 
-    /**
-     * How far a window reaches when nobody said where it ends.
-     */
-    private static final int OPEN_END_DAYS = 366;
-
     private final EquipmentAvailabilityRepository availabilityRepository;
     private final EquipmentNeedRepository needRepository;
     private final EventRepository eventRepository;
@@ -87,22 +85,6 @@ public class EquipmentAvailabilityService {
      */
     public Optional<ResolvedTarget> resolve(LineTarget target) {
         return availabilityRepository.resolve(target);
-    }
-
-    /**
-     * The far end of a window whose end nobody wrote down.
-     *
-     * <p>A loan with no return date runs until the gear comes back, which is not a date. A window is
-     * nonetheless read as days and walked day by day, so the far end has to be a day the arithmetic
-     * can reach and the walk can finish on. The largest instant there is answers neither: it names a
-     * year no date can hold, so the first question about which day it falls on throws, and a walk
-     * towards it would not end.
-     *
-     * @param from the first moment of the window
-     * @return a far but real end
-     */
-    public static Instant openEndAfter(Instant from) {
-        return from.plus(OPEN_END_DAYS, ChronoUnit.DAYS);
     }
 
     /**
@@ -163,11 +145,111 @@ public class EquipmentAvailabilityService {
                 .resolve(target)
                 .orElseThrow(() -> new IllegalArgumentException("The equipment does not exist"));
         int stock = availabilityRepository.stockOf(stationId, target);
-        List<EquipmentClaim> claims = claims(stationId, from, to, ignoreNeedId, ignoreRequestId).stream()
-                .filter(claim -> claim.touches(question, from, to))
-                .map(claim -> sizeAgainst(claim, stock))
-                .toList();
+        List<EquipmentClaim> claims = new ClaimSnapshot(claims(stationId, from, to, ignoreNeedId, ignoreRequestId))
+                .against(question, stock, from, to);
         return new EquipmentAvailability(question, from, to, stock, claims);
+    }
+
+    /**
+     * Every claim on a station's stock over a span, read once, for a caller that counts many windows or
+     * many things inside it.
+     *
+     * @param stationId the station
+     * @param from      the first moment of the span
+     * @param to        the last moment of the span
+     * @return the claims
+     */
+    public ClaimSnapshot snapshot(int stationId, Instant from, Instant to) {
+        return snapshot(stationId, from, to, null);
+    }
+
+    /**
+     * The same, leaving one lending request out, for that request asking what it can still find.
+     *
+     * @param ignoreRequestId the lending request not to count, or {@code null} to count every one
+     */
+    public ClaimSnapshot snapshot(int stationId, Instant from, Instant to, @Nullable Integer ignoreRequestId) {
+        return new ClaimSnapshot(claims(stationId, from, to, null, ignoreRequestId));
+    }
+
+    /**
+     * Whether a block takes something over a window: one on the station, its inventory or, for a piece,
+     * the piece itself.
+     *
+     * @param stationId the station
+     * @param target    what is asked about
+     * @param from      the first moment of the window
+     * @param to        the last moment of the window
+     * @return {@code true} when a block covers it, or when it no longer exists
+     */
+    public boolean blocked(int stationId, LineTarget target, Instant from, Instant to) {
+        return availabilityRepository
+                .resolve(target)
+                .map(resolved -> snapshot(stationId, from, to).blocked(resolved, from, to))
+                .orElse(true);
+    }
+
+    /**
+     * The clock a station keeps its days by, the one its loans and blocks are counted on.
+     *
+     * @param stationId the station
+     * @return its time zone
+     */
+    public ZoneId zoneOf(int stationId) {
+        return occurrenceCalendar.zoneOf(stationId);
+    }
+
+    /**
+     * The questions about every inventory and kind given, with the stock of all of them read at once:
+     * the same as {@link #question(int, LineTarget)} for each, in one query.
+     *
+     * @param stationId   the station
+     * @param inventories inventories of the station
+     * @param kinds       kinds of those inventories
+     * @return one question per inventory and kind
+     */
+    public Map<LineTarget, ClaimSnapshot.Question> questionsAt(
+            int stationId, Collection<Inventory> inventories, Collection<InventoryArt> kinds) {
+        var perInventory = new HashMap<Integer, Integer>();
+        var perKind = new HashMap<Integer, Integer>();
+        for (var stock : availabilityRepository.stockByStation(stationId)) {
+            perInventory.merge(stock.inventoryId(), stock.count(), Integer::sum);
+            if (stock.artId() != null) perKind.merge(stock.artId(), stock.count(), Integer::sum);
+        }
+        var questions = new HashMap<LineTarget, ClaimSnapshot.Question>();
+        for (var inventory : inventories) {
+            var target = LineTarget.inventory(inventory.id());
+            questions.put(
+                    target,
+                    new ClaimSnapshot.Question(
+                            target,
+                            new ResolvedTarget(null, null, inventory.id(), inventory.name()),
+                            perInventory.getOrDefault(inventory.id(), 0)));
+        }
+        for (var kind : kinds) {
+            var target = LineTarget.art(kind.id());
+            questions.put(
+                    target,
+                    new ClaimSnapshot.Question(
+                            target,
+                            new ResolvedTarget(null, kind.id(), kind.inventoryId(), kind.name()),
+                            perKind.getOrDefault(kind.id(), 0)));
+        }
+        return questions;
+    }
+
+    /**
+     * One thing to ask a snapshot about, resolved with its stock.
+     *
+     * @param stationId the station
+     * @param target    what is asked about
+     * @return the question, or empty where the thing no longer exists
+     */
+    public Optional<ClaimSnapshot.Question> question(int stationId, LineTarget target) {
+        return availabilityRepository
+                .resolve(target)
+                .map(resolved -> new ClaimSnapshot.Question(
+                        target, resolved, availabilityRepository.stockOf(stationId, target)));
     }
 
     /**
@@ -176,7 +258,8 @@ public class EquipmentAvailabilityService {
      * <p>Loose claims name no pieces, so they cannot take one out of this list; they take a count out
      * of {@link EquipmentAvailability#free()} instead. What is dropped here is what a piece-level
      * claim points at: a piece already handed over for another date, a piece set aside for a
-     * partner, and a piece a block names.
+     * partner, and a piece a block names. A block on the whole target, its inventory or the station
+     * leaves nothing.
      *
      * @param stationId the station asking
      * @param target    what is being asked about
@@ -185,12 +268,21 @@ public class EquipmentAvailabilityService {
      * @return the piece IDs, in a stable order
      */
     public List<Integer> freePieces(int stationId, LineTarget target, Instant from, Instant to) {
-        var spoken = claims(stationId, from, to, null).stream()
-                .filter(claim -> claim.from().isBefore(to) && claim.to().isAfter(from))
-                .map(EquipmentClaim::target)
-                .filter(claimed -> claimed != null && claimed.itemId() != null)
-                .map(ResolvedTarget::itemId)
-                .toList();
+        return freePieces(stationId, target, from, to, null);
+    }
+
+    /**
+     * The same, leaving one lending request out, which is that request filling itself: the pieces its own
+     * lines name are not taken from it by its own claim.
+     *
+     * @param ignoreRequestId the lending request not to count, or {@code null} to count every one
+     */
+    public List<Integer> freePieces(
+            int stationId, LineTarget target, Instant from, Instant to, @Nullable Integer ignoreRequestId) {
+        var snapshot = snapshot(stationId, from, to, ignoreRequestId);
+        var resolved = availabilityRepository.resolve(target).orElse(null);
+        if (resolved == null || snapshot.blocked(resolved, from, to)) return List.of();
+        var spoken = snapshot.named(from, to);
         return availabilityRepository.piecesOf(stationId, target).stream()
                 .filter(id -> !spoken.contains(id))
                 .toList();
@@ -229,8 +321,9 @@ public class EquipmentAvailabilityService {
         var resolved = new HashMap<LineTarget, ResolvedTarget>();
         var claims = new ArrayList<EquipmentClaim>();
         claims.addAll(ownClaims(stationId, from, to, ignoreNeedId, resolved));
-        claims.addAll(loanClaims(stationId, from, to, ignoreRequestId, resolved));
-        claims.addAll(blockClaims(stationId, from, to, resolved));
+        ZoneId zone = zoneOf(stationId);
+        claims.addAll(loanClaims(stationId, zone, from, to, ignoreRequestId, resolved));
+        claims.addAll(blockClaims(stationId, zone, from, to, resolved));
         return claims;
     }
 
@@ -247,8 +340,8 @@ public class EquipmentAvailabilityService {
      */
     public static List<LocalDate> occurrencesIn(
             StationEvent event, StationCalendar calendar, Instant from, Instant to, int slack) {
-        LocalDate first = from.atZone(ZoneOffset.UTC).toLocalDate().minusDays(slack + 1L);
-        LocalDate last = to.atZone(ZoneOffset.UTC).toLocalDate().plusDays(slack + 1L);
+        LocalDate first = from.atZone(calendar.zone()).toLocalDate().minusDays(slack + 1L);
+        LocalDate last = to.atZone(calendar.zone()).toLocalDate().plusDays(slack + 1L);
         if (event.isRecurring()) return calendar.between(event, first, last);
         LocalDate single = OccurrenceWindows.singleDateOf(event, calendar.zone());
         if (single != null && !single.isBefore(first) && !single.isAfter(last)) return List.of(single);
@@ -354,12 +447,13 @@ public class EquipmentAvailabilityService {
 
     private List<EquipmentClaim> loanClaims(
             int stationId,
+            ZoneId zone,
             Instant from,
             Instant to,
             @Nullable Integer ignoreRequestId,
             Map<LineTarget, ResolvedTarget> resolved) {
-        LocalDate dayFrom = from.atZone(ZoneOffset.UTC).toLocalDate();
-        LocalDate dayTo = to.atZone(ZoneOffset.UTC).toLocalDate();
+        LocalDate dayFrom = from.atZone(zone).toLocalDate();
+        LocalDate dayTo = to.atZone(zone).toLocalDate();
         var claims = new ArrayList<EquipmentClaim>();
         for (var loan : availabilityRepository.loanClaims(stationId, dayFrom, dayTo, ignoreRequestId)) {
             LineTarget target = loan.assignedItemId() != null
@@ -373,17 +467,17 @@ public class EquipmentAvailabilityService {
                     null,
                     null,
                     loan.assignedItemId() != null ? 1 : loan.quantity(),
-                    dayStart(loan.dateFrom()),
-                    dayEnd(loan.dateTo()),
+                    dayStart(loan.dateFrom(), zone),
+                    dayEnd(loan.dateTo(), zone),
                     loan.assignedItemId() != null));
         }
         return claims;
     }
 
     private List<EquipmentClaim> blockClaims(
-            int stationId, Instant from, Instant to, Map<LineTarget, ResolvedTarget> resolved) {
-        LocalDate dayFrom = from.atZone(ZoneOffset.UTC).toLocalDate();
-        LocalDate dayTo = to.atZone(ZoneOffset.UTC).toLocalDate();
+            int stationId, ZoneId zone, Instant from, Instant to, Map<LineTarget, ResolvedTarget> resolved) {
+        LocalDate dayFrom = from.atZone(zone).toLocalDate();
+        LocalDate dayTo = to.atZone(zone).toLocalDate();
         var claims = new ArrayList<EquipmentClaim>();
         for (var block : availabilityRepository.blockClaims(stationId, dayFrom, dayTo)) {
             LineTarget target = targetOf(block.itemId(), null, block.inventoryId());
@@ -395,8 +489,8 @@ public class EquipmentAvailabilityService {
                     null,
                     null,
                     quantity,
-                    dayStart(block.blockFrom()),
-                    dayEnd(block.blockTo()),
+                    dayStart(block.blockFrom(), zone),
+                    dayEnd(block.blockTo(), zone),
                     block.itemId() != null));
         }
         return claims;
@@ -409,20 +503,6 @@ public class EquipmentAvailabilityService {
     private @Nullable ResolvedTarget resolvedOrNull(LineTarget target, Map<LineTarget, ResolvedTarget> resolved) {
         return resolved.computeIfAbsent(
                 target, key -> availabilityRepository.resolve(key).orElse(null));
-    }
-
-    private static EquipmentClaim sizeAgainst(EquipmentClaim claim, int stock) {
-        if (claim.origin() != ClaimOrigin.BLOCK || claim.firm()) return claim;
-        return new EquipmentClaim(
-                claim.origin(),
-                claim.target(),
-                claim.label(),
-                claim.eventId(),
-                claim.eventDate(),
-                stock,
-                claim.from(),
-                claim.to(),
-                claim.firm());
     }
 
     private static @Nullable LineTarget targetOf(
@@ -444,21 +524,26 @@ public class EquipmentAvailabilityService {
     /**
      * A day-grained window read as the whole day, which is what a day means. That is the one place
      * where the two granularities meet: the blocks and the lending requests are days, and a claim is
-     * instants, so a day becomes the day it stands for rather than a moment inside it.
+     * instants, so a day becomes the day it stands for rather than a moment inside it. The day is the
+     * one of the station whose gear it is, midnight to midnight on its clock.
+     *
+     * @param date the first day
+     * @param zone the time zone of the station whose gear it is
+     * @return the first moment of it
      */
-    private static Instant dayStart(LocalDate date) {
-        return date == null ? Instant.EPOCH : date.atStartOfDay(ZoneOffset.UTC).toInstant();
+    public static Instant dayStart(LocalDate date, ZoneId zone) {
+        return date.atStartOfDay(zone).toInstant();
     }
 
     /**
-     * The end of a day-grained window. A request with no return date reaches forward without an end,
-     * which is what an open end means: the piece is not offered to a second borrower until it is known
-     * to be back.
+     * The end of a day-grained window: the start of the day after its last day.
+     *
+     * @param date the last day
+     * @param zone the time zone of the station whose gear it is
+     * @return the first moment after it
      */
-    private static Instant dayEnd(LocalDate date) {
-        return date == null
-                ? Instant.MAX
-                : date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    public static Instant dayEnd(LocalDate date, ZoneId zone) {
+        return date.plusDays(1).atStartOfDay(zone).toInstant();
     }
 
     private record HandoverKey(int needId, LocalDate date) {}

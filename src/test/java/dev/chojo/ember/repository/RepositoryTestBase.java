@@ -129,6 +129,7 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
@@ -147,6 +148,7 @@ import dev.chojo.ember.feature.inventory.repository.InventoryContainerKindReposi
 import dev.chojo.ember.feature.inventory.repository.InventoryContainerRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryFieldDefinitionRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryTagRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementDocumentRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementItemRepository;
@@ -160,6 +162,7 @@ import dev.chojo.ember.feature.inventory.service.InventoryArtService;
 import dev.chojo.ember.feature.inventory.service.InventoryCheckService;
 import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
+import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.InventoryTagService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
@@ -232,6 +235,7 @@ import dev.chojo.ember.feature.restriction.repository.RestrictionRepository;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.signing.repository.AccountSignatureRepository;
 import dev.chojo.ember.feature.signing.service.SignatureImageService;
+import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationApplicationRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
@@ -276,6 +280,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
@@ -1410,13 +1416,44 @@ public abstract class RepositoryTestBase {
      */
     protected static LendingService newLendingService(
             DomainEventBus eventBus, EquipmentAvailabilityService availability, FederationHttpClient httpClient) {
+        return newLending(eventBus, availability, httpClient).lending();
+    }
+
+    /**
+     * Puts stations on the clock the test reads, so the day the database works out for a station is the
+     * day {@link LocalDate#now()} gives the test, at any hour of it.
+     *
+     * @param stations the stations a test reads today for
+     */
+    protected static void onTheTestClock(Station... stations) {
+        for (var station : stations)
+            stationRepo.updateTimezone(station.id(), ZoneId.systemDefault().getId());
+    }
+
+    /**
+     * A lending service with its catalog over this class's repositories, both answering partners on this
+     * instance as in the application.
+     *
+     * @param lending the lending service
+     * @param catalog the catalog built on it
+     */
+    protected record LendingWithCatalog(LendingService lending, LendingCatalogService catalog) {}
+
+    /** Builds {@link LendingWithCatalog} with a stubbed remote half. */
+    protected static LendingWithCatalog newLendingWithCatalog(
+            DomainEventBus eventBus, EquipmentAvailabilityService availability) {
+        return newLending(eventBus, availability, Mockito.mock(FederationHttpClient.class));
+    }
+
+    private static LendingWithCatalog newLending(
+            DomainEventBus eventBus, EquipmentAvailabilityService availability, FederationHttpClient httpClient) {
         var federationRepo = new FederationRepository();
+        var federation = TestFederationServices.of(federationRepo, stationRepo);
         var transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
         var lending = new LendingService(
                 new LendingRepository(),
                 transport.transport(),
-                TestFederationServices.of(federationRepo, stationRepo),
-                new FederationFanout(new TaskScheduler()),
+                federation,
                 stationRepo,
                 inventoryRepo,
                 clusterRepo,
@@ -1426,9 +1463,20 @@ public abstract class RepositoryTestBase {
                 artRepo,
                 lineTargetService,
                 availability,
-                eventBus);
-        transport.serve(lending);
-        return lending;
+                eventBus,
+                new InventorySearchService(new InventorySearchRepository(), stationRepo));
+        var catalog = new LendingCatalogService(
+                lending,
+                inventoryShareService,
+                inventoryRepo,
+                artRepo,
+                stationRepo,
+                availability,
+                federation,
+                transport.transport(),
+                new FederationFanout(new TaskScheduler()));
+        transport.serve(lending, catalog);
+        return new LendingWithCatalog(lending, catalog);
     }
 
     /**

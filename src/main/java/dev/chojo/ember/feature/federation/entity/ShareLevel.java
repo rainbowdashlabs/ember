@@ -6,7 +6,7 @@
 package dev.chojo.ember.feature.federation.entity;
 
 /**
- * What a sharing row speaks about. Listed widest first, and the narrowest row that exists is the one
+ * What a sharing row is about. Listed widest first, and the narrowest row that exists is the one
  * that decides: a piece beats its kind, and a kind beats the inventory holding it.
  */
 public enum ShareLevel {

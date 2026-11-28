@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.federation.service;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
@@ -22,20 +23,24 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
+import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,7 +50,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -67,14 +76,15 @@ class LendingRequestViewServiceTest {
     private EventCrudService events;
     private LendingRequestViewService service;
 
-    private static LendingRequest request(int id, UUID asking, UUID owning, LendingStatus status, LocalDate to) {
+    private static LendingRequest request(
+            int id, UUID asking, UUID owning, LendingStatus status, @Nullable LocalDate to) {
         return new LendingRequest(
                 id,
                 asking,
                 owning,
                 status,
                 LocalDate.of(2020, 1, 1),
-                to,
+                to == null ? LocalDate.of(2020, 1, 1) : to,
                 11,
                 Instant.EPOCH,
                 Instant.EPOCH,
@@ -127,6 +137,21 @@ class LendingRequestViewServiceTest {
                 refusal(() -> service.requireParty(4, STATION)));
     }
 
+    /** Only the borrowing side withdraws as a borrower; the lending side's decline is a manager's. */
+    @Test
+    void onlyTheBorrowingSideWithdraws() {
+        when(lending.findRequest(1)).thenReturn(Optional.of(request(1, HERE, PARTNER, LendingStatus.APPROVED, null)));
+        when(lending.findRequest(2)).thenReturn(Optional.of(request(2, PARTNER, HERE, LendingStatus.APPROVED, null)));
+        when(lending.findRequest(3))
+                .thenReturn(Optional.of(request(3, PARTNER, STRANGER, LendingStatus.APPROVED, null)));
+
+        assertEquals(1, service.requireBorrower(1, STATION).id());
+        assertEquals(GeneralRefusal.ROUTE_PERMISSION_MISSING, refusal(() -> service.requireBorrower(2, STATION)));
+        assertEquals(
+                FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                refusal(() -> service.requireBorrower(3, STATION)));
+    }
+
     @Test
     void onlyTheOwnerActsOnARequest() {
         when(lending.findRequest(1)).thenReturn(Optional.of(request(1, HERE, PARTNER, LendingStatus.LENT, null)));
@@ -162,32 +187,93 @@ class LendingRequestViewServiceTest {
 
     @Test
     void aRequestIsDescribedWithItsPartiesAndWhetherItIsOverdue() {
-        when(lending.buildItemSummary(anyInt())).thenReturn("2 Zelte");
+        when(lending.buildItemSummaries(any())).thenAnswer(call -> {
+            List<LendingRequest> asked = call.getArgument(0);
+            return asked.stream().collect(Collectors.toMap(LendingRequest::id, request -> "2 Zelte"));
+        });
         var past = LocalDate.of(2020, 1, 3);
 
-        var overdue = service.describe(request(1, PARTNER, HERE, LendingStatus.LENT, past), STATION);
+        var overdue = service.describe(request(1, PARTNER, HERE, LendingStatus.LENT, past), STATION, true);
         assertTrue(overdue.overdue());
         assertTrue(overdue.isOwner());
         assertEquals("Station " + PARTNER, overdue.requestingStationName());
         assertEquals("2 Zelte", overdue.itemSummary());
 
-        assertTrue(service.describe(request(2, PARTNER, HERE, LendingStatus.APPROVED, past), STATION)
+        assertFalse(service.describe(request(2, PARTNER, HERE, LendingStatus.APPROVED, past), STATION, true)
                 .overdue());
-        assertFalse(service.describe(request(3, HERE, PARTNER, LendingStatus.RETURNED, past), STATION)
+        assertFalse(service.describe(request(3, HERE, PARTNER, LendingStatus.RETURNED, past), STATION, true)
                 .overdue());
-        assertFalse(service.describe(request(4, HERE, PARTNER, LendingStatus.LENT, null), STATION)
+        assertTrue(service.describe(request(4, HERE, PARTNER, LendingStatus.LENT, null), STATION, true)
                 .overdue());
-        assertFalse(service.describe(request(5, HERE, PARTNER, LendingStatus.LENT, LocalDate.of(2999, 1, 1)), STATION)
-                .overdue());
+        assertFalse(
+                service.describe(request(5, HERE, PARTNER, LendingStatus.LENT, LocalDate.of(2999, 1, 1)), STATION, true)
+                        .overdue());
+    }
+
+    /** A list of requests reads the line summaries once and each station's name once, however many requests. */
+    @Test
+    void aListReadsWhatItsRequestsShareOnce() {
+        var past = LocalDate.of(2020, 1, 3);
+        var requests = List.of(
+                request(1, PARTNER, HERE, LendingStatus.LENT, past),
+                request(2, PARTNER, HERE, LendingStatus.APPROVED, past),
+                request(3, PARTNER, HERE, LendingStatus.REQUESTED, past));
+        when(lending.findRequestsByStation(STATION)).thenReturn(requests);
+        when(lending.buildItemSummaries(requests)).thenReturn(Map.of(1, "1x Funk", 2, "2x Funk", 3, "3x Funk"));
+
+        var described = service.requestsFor(STATION, true);
+
+        assertEquals(
+                List.of("1x Funk", "2x Funk", "3x Funk"),
+                described.stream()
+                        .map(LendingRequestViewService.LendingRequestResponse::itemSummary)
+                        .toList());
+        verify(lending, times(1)).buildItemSummaries(any());
+        verify(lending, times(1)).stationName(eq(PARTNER), anyInt());
+        verify(lending, times(1)).stationName(eq(HERE), anyInt());
+    }
+
+    /**
+     * A line goes by what the lending station called it where that station is on another instance, or
+     * where the inventory it names is not the lending station's.
+     */
+    @Test
+    void aLineGoesByItsLabelWhereItsInventoryIsNotTheLendersHere() {
+        var line = new LendingRequestItem(1, 5, 2, null, null, 1, null, "Zelte (Nord)");
+        var elsewhere = request(5, HERE, PARTNER, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
+        var here = request(6, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
+        var foreign = new Inventory(2, 99, "Fremd", InventoryType.INTERNAL, false, true, false, null, null, null, "");
+        var namer = new LendingService.LineNamer(Map.of(HERE, STATION), Map.of(2, foreign));
+
+        assertEquals("Zelte (Nord)", namer.nameOf(elsewhere, line), "the lender is on another instance");
+        assertEquals("Zelte (Nord)", namer.nameOf(here, line), "the inventory is another station's");
+        assertEquals("?", namer.nameOf(here, new LendingRequestItem(2, 6, 2, null, null, 1, null, null)));
     }
 
     @Test
     void theLinesCarryTheNameOfTheirInventory() {
         var line = new LendingRequestItem(1, 5, 2, null, null, 1, null, null);
+        var request = request(5, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
         when(lending.findRequestItems(5)).thenReturn(List.of(line));
-        when(lending.inventoryName(line)).thenReturn("Zelte");
+        when(lending.lineNamer(any(), any()))
+                .thenReturn(new LendingService.LineNamer(
+                        Map.of(HERE, STATION),
+                        Map.of(
+                                2,
+                                new Inventory(
+                                        2,
+                                        STATION,
+                                        "Zelte",
+                                        InventoryType.INTERNAL,
+                                        false,
+                                        true,
+                                        false,
+                                        null,
+                                        null,
+                                        null,
+                                        ""))));
 
-        assertEquals("Zelte", service.describeItems(5).getFirst().inventoryName());
+        assertEquals("Zelte", service.describeItems(request).getFirst().inventoryName());
     }
 
     @Test
@@ -202,7 +288,9 @@ class LendingRequestViewServiceTest {
         var plain = mock(InventoryItem.class);
         when(plain.id()).thenReturn(10);
         when(plain.sizeId()).thenReturn(null);
-        when(lending.findAssignableItems(STATION, 2)).thenReturn(List.of(sized, plain));
+        when(lending.findAssignableItems(
+                        eq(STATION), argThat(line -> Integer.valueOf(2).equals(line.inventoryId()))))
+                .thenReturn(List.of(sized, plain));
         when(lending.findRequestItems(5))
                 .thenReturn(List.of(
                         new LendingRequestItem(1, 5, 2, 9, null, 1, null, null),

@@ -25,9 +25,8 @@ import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.SharePolicy;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.federation.repository.LendingRepository.OfferedIds;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
-import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteAvailability;
-import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteAvailableEntry;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingAccepted;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingLine;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingNotice;
@@ -37,18 +36,19 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendin
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
-import dev.chojo.ember.feature.federation.transport.PathParams;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.BorrowedPiece;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.InventoryMatch;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.BorrowedGearService;
+import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
 import dev.chojo.ember.feature.inventory.service.LineTargetService;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
@@ -63,15 +63,23 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeParseException;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Business logic for cross-station inventory lending. Internally peer references travel as
@@ -86,7 +94,6 @@ public class LendingService implements FederationServer {
     private final LendingRepository repository;
     private final FederationTransport transport;
     private final FederationService federationService;
-    private final FederationFanout fanout;
     private final StationRepository stationRepository;
     private final InventoryRepository inventoryRepository;
     private final ClusterRepository clusterRepository;
@@ -97,13 +104,13 @@ public class LendingService implements FederationServer {
     private final LineTargetService lineTargets;
     private final EquipmentAvailabilityService availability;
     private final DomainEventBus eventBus;
+    private final InventorySearchService searchService;
 
     @Inject
     public LendingService(
             LendingRepository repository,
             FederationTransport transport,
             FederationService federationService,
-            FederationFanout fanout,
             StationRepository stationRepository,
             InventoryRepository inventoryRepository,
             ClusterRepository clusterRepository,
@@ -113,8 +120,8 @@ public class LendingService implements FederationServer {
             InventoryArtRepository artRepository,
             LineTargetService lineTargets,
             EquipmentAvailabilityService availability,
-            DomainEventBus eventBus) {
-        this.fanout = fanout;
+            DomainEventBus eventBus,
+            InventorySearchService searchService) {
         this.artRepository = artRepository;
         this.lineTargets = lineTargets;
         this.availability = availability;
@@ -128,6 +135,7 @@ public class LendingService implements FederationServer {
         this.borrowedGearService = borrowedGearService;
         this.shareService = shareService;
         this.eventBus = eventBus;
+        this.searchService = searchService;
     }
 
     /**
@@ -136,10 +144,6 @@ public class LendingService implements FederationServer {
      */
     @Override
     public void serveOn(FederationEndpoints endpoints) {
-        endpoints.serve(
-                RemoteLendingRoutes.GET_AVAILABLE,
-                (partner, params, body) -> serveAvailability(
-                        partner, params.query("q").orElse(null), day(params, "from"), day(params, "to")));
         endpoints.<RemoteLendingRequest, RemoteLendingAccepted>serve(
                 RemoteLendingRoutes.CREATE_REQUEST, (partner, params, body) -> serveRequest(partner, body));
         endpoints.<RemoteLendingStatus, Void>serve(RemoteLendingRoutes.CHANGE_STATUS, (partner, params, body) -> {
@@ -153,17 +157,6 @@ public class LendingService implements FederationServer {
             serveNotice(partner, params.uuid("requestUid"), body);
             return null;
         });
-    }
-
-    private static LocalDate day(PathParams params, String name) {
-        try {
-            return params.query(name)
-                    .filter(value -> !value.isBlank())
-                    .map(LocalDate::parse)
-                    .orElse(null);
-        } catch (DateTimeParseException e) {
-            throw FederationRefusal.LENDING_DAY_NOT_A_DAY.raise();
-        }
     }
 
     /**
@@ -222,9 +215,18 @@ public class LendingService implements FederationServer {
             @Nullable LocalDate eventDate,
             String occasion,
             List<RequestLine> lines) {
+        if (dateTo.isBefore(dateFrom)) throw FederationRefusal.LENDING_WINDOW_BACKWARDS.raise();
         UUID requestingUid = stationRepository.requireUid(requestingStationId);
         var partner = requireLendingPartner(requestingStationId, owningUid);
         Integer lendingStationHere = stationHere(owningUid);
+        if (lendingStationHere != null) {
+            requireOffered(
+                    lendingStationHere,
+                    requestingUid,
+                    lines.stream()
+                            .map(line -> new AskedLine(line.inventoryId(), line.itemId(), line.artId()))
+                            .toList());
+        }
         var request = repository.createRequest(
                 UUID.randomUUID(), requestingUid, owningUid, dateFrom, dateTo, createdBy, eventId, eventDate, occasion);
         for (var line : lines) {
@@ -232,7 +234,14 @@ public class LendingService implements FederationServer {
                 repository.addRequestItem(
                         request.id(), line.inventoryId(), line.itemId(), line.artId(), line.quantity(), line.needId());
             } else {
-                repository.addRequestItem(request.id(), null, null, null, line.quantity(), line.needId());
+                repository.addRequestItem(
+                        request.id(),
+                        null,
+                        null,
+                        null,
+                        line.quantity(),
+                        line.needId(),
+                        new OfferedIds(line.inventoryId(), line.artId(), line.itemId()));
             }
         }
         var sent = new RemoteLendingRequest(
@@ -258,7 +267,7 @@ public class LendingService implements FederationServer {
                 lendingStationHere == null ? 0 : lendingStationHere,
                 request.id(),
                 stationName(requestingStationId),
-                buildItemSummary(request.id())));
+                buildItemSummary(request)));
         log.info(
                 "Created lending request {} from station {} to station {}",
                 request.id(),
@@ -280,11 +289,23 @@ public class LendingService implements FederationServer {
      * @throws RefusalResponse when the two stations do not lend with each other
      */
     private FederationPartner requireLendingPartner(int requestingStationId, UUID owningUid) {
-        var partner = findPartnerForStation(requestingStationId, owningUid);
-        if (partner == null || !lendsWith(partner)) {
-            throw FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise();
-        }
+        var partner = lendingPartnerOf(requestingStationId, owningUid);
+        if (partner == null) throw FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise();
         return partner;
+    }
+
+    /**
+     * The active partnership two stations lend along, which is the one rule every lending question
+     * asks first: the catalog, the request list and every request.
+     *
+     * @param stationId        the station asking
+     * @param partnerStationUid the station it wants to borrow from
+     * @return the partnership, or {@code null} when the two are not partners or lending is off for it
+     */
+    @Nullable
+    FederationPartner lendingPartnerOf(int stationId, UUID partnerStationUid) {
+        var partner = findPartnerForStation(stationId, partnerStationUid);
+        return partner != null && lendsWith(partner) ? partner : null;
     }
 
     /**
@@ -309,20 +330,23 @@ public class LendingService implements FederationServer {
             }
             return new RemoteLendingAccepted(labelsOf(request.id()));
         }
+        LocalDate dateFrom = body.dateFrom();
+        if (dateFrom == null) throw FederationRefusal.LENDING_FIRST_DAY_MISSING.raise();
+        LocalDate dateTo = Objects.requireNonNullElse(body.dateTo(), dateFrom);
+        if (dateTo.isBefore(dateFrom)) throw FederationRefusal.LENDING_WINDOW_BACKWARDS.raise();
         var lines = body.lines() == null ? List.<RemoteLendingLine>of() : body.lines();
-        for (var line : lines) {
-            var target =
-                    new LendingRequestItem(0, 0, line.inventoryId(), line.itemId(), line.artId(), 0, null, "").target();
-            if (target == null || !ownsTarget(partner.servingStationId(), target)) {
-                throw FederationRefusal.LENDING_LINE_NAMES_FOREIGN_GEAR.raise();
-            }
-        }
+        requireOffered(
+                partner.servingStationId(),
+                partner.askingStationUid(),
+                lines.stream()
+                        .map(line -> new AskedLine(line.inventoryId(), line.itemId(), line.artId()))
+                        .toList());
         var request = repository.createRequest(
                 body.uid(),
                 partner.askingStationUid(),
                 lendingUid,
-                body.dateFrom(),
-                body.dateTo(),
+                dateFrom,
+                dateTo,
                 null,
                 null,
                 null,
@@ -332,7 +356,7 @@ public class LendingService implements FederationServer {
                     request.id(), line.inventoryId(), line.itemId(), line.artId(), line.quantity(), null);
         }
         eventBus.publish(new LendingRequested(
-                0, partner.servingStationId(), request.id(), partnerName(partner), buildItemSummary(request.id())));
+                0, partner.servingStationId(), request.id(), partnerName(partner), buildItemSummary(request)));
         log.info("Wrote down lending request {} of partner {}", request.id(), partner.partnerId());
         return new RemoteLendingAccepted(labelsOf(request.id()));
     }
@@ -396,7 +420,7 @@ public class LendingService implements FederationServer {
      * @param partner the partnership seen from the asking station
      * @return {@code true} when gear may travel along it
      */
-    private boolean lendsWith(FederationPartner partner) {
+    boolean lendsWith(FederationPartner partner) {
         return federationService.hasCapability(partner, CapabilityType.INVENTORY_LEND, Direction.IMPORT);
     }
 
@@ -456,7 +480,14 @@ public class LendingService implements FederationServer {
     private int withdraw(List<LendingRequest> requests, int stationId) {
         int withdrawn = 0;
         for (var request : requests) {
-            if (declineRequest(request.id(), stationId, "Der Termin wurde abgesagt")) withdrawn++;
+            try {
+                if (declineRequest(request.id(), stationId, "Der Termin wurde abgesagt")) withdrawn++;
+            } catch (RefusalResponse e) {
+                log.info(
+                        "Lending request {} stays as it is after its appointment was called off: {}",
+                        request.id(),
+                        e.refusal());
+            }
         }
         return withdrawn;
     }
@@ -471,18 +502,32 @@ public class LendingService implements FederationServer {
      * <p>This is the path a person drives, so it refuses out loud. The automatic path cannot, and
      * quietly passes over what it may not lend instead.
      *
-     * @param requestItemId  the line of the request being filled
+     * @param requestId      the request being filled
+     * @param requestItemId  the line of that request being filled
      * @param assignedItemId the piece being set aside
      * @param stationId      the station doing the lending, whose gear it has to be
-     * @throws RefusalResponse when the piece is not this station's to lend, is reported missing, an open
+     * @throws RefusalResponse when the line is not one of the request's, the piece is not this
+     *                         station's to lend or does not fit the line, is reported missing, an open
      *                         movement carries it, or another loan holds it
      */
-    public boolean assignItem(int requestItemId, int assignedItemId, int stationId) {
+    public boolean assignItem(int requestId, int requestItemId, int assignedItemId, int stationId) {
+        var line = repository
+                .findRequestItem(requestItemId)
+                .filter(found -> found.requestId() == requestId)
+                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
+        var request = repository
+                .findRequestById(requestId)
+                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
+        if (request.status() != LendingStatus.APPROVED) throw FederationRefusal.LENDING_REQUEST_NOT_APPROVED.raise();
         requireLendable(stationId, assignedItemId);
-        repository
-                .findRequestIdOfLine(requestItemId)
-                .ifPresent(requestId -> custodyService.requireFreeToActOn(
-                        assignedItemId, ItemCustodyService.Allowance.lending(requestId)));
+        var piece = inventoryRepository.findItemById(assignedItemId).orElse(null);
+        if (piece != null && !fitsLine(line, piece)) throw FederationRefusal.LENDING_PIECE_NOT_FOR_LINE.raise();
+        ZoneId zone = availability.zoneOf(stationId);
+        if (availability.blocked(
+                stationId, LineTarget.item(assignedItemId), dayStart(request, zone), dayEnd(request, zone))) {
+            throw FederationRefusal.LENDING_PIECE_BLOCKED.raise();
+        }
+        custodyService.requireFreeToActOn(assignedItemId, ItemCustodyService.Allowance.lending(requestId));
         boolean assigned = repository.assignItem(requestItemId, assignedItemId);
         if (assigned) log.info("Item {} was set aside for lending request item {}", assignedItemId, requestItemId);
         else log.warn("Assign of item {} to lending request item {} affected zero rows", assignedItemId, requestItemId);
@@ -490,20 +535,56 @@ public class LendingService implements FederationServer {
     }
 
     /**
-     * The gear of one inventory a station may offer a partner, which is what the picker behind a
-     * manual assignment shows. A piece an open movement carries or a loan already holds is left out, as
-     * filling a loan by itself leaves it out.
+     * The gear a station may hand over for one line of a request, which is what the picker behind a
+     * manual assignment shows: pieces of the line's inventory, of its kind where it counts a kind, and
+     * only the named piece where it names one. A piece an open movement carries or a loan already holds
+     * is left out, as filling a loan by itself leaves it out.
      *
-     * @param stationId   the station doing the lending
-     * @param inventoryId the inventory being picked from
-     * @return the free pieces that are this station's to lend
+     * @param stationId the station doing the lending
+     * @param line      the line being filled
+     * @return the free pieces that are this station's to lend for that line
      */
-    public List<InventoryItem> findAssignableItems(int stationId, int inventoryId) {
+    public List<InventoryItem> findAssignableItems(int stationId, LendingRequestItem line) {
+        Integer inventoryId = line.inventoryId();
+        if (inventoryId == null || !ownsInventory(stationId, inventoryId)) return List.of();
+        var request = repository.findRequestById(line.requestId()).orElse(null);
+        if (request == null) return List.of();
+        ZoneId zone = availability.zoneOf(stationId);
+        var free = Set.copyOf(availability.freePieces(
+                stationId,
+                LineTarget.inventory(inventoryId),
+                dayStart(request, zone),
+                dayEnd(request, zone),
+                request.id()));
         var lender = lenderAt(stationId);
-        if (!ownsInventory(stationId, inventoryId)) return List.of();
-        return inventoryRepository.findFreeToHandOut(inventoryId).stream()
+        return inventoryRepository.findLendable(inventoryId).stream()
+                .filter(item -> free.contains(item.id()))
                 .filter(lender::owns)
+                .filter(item -> fitsLine(line, item))
+                .filter(item ->
+                        custodyService.isFreeToActOn(item.id(), ItemCustodyService.Allowance.lending(request.id())))
                 .toList();
+    }
+
+    private static Instant dayStart(LendingRequest request, ZoneId zone) {
+        return EquipmentAvailabilityService.dayStart(request.requestedDateFrom(), zone);
+    }
+
+    private static Instant dayEnd(LendingRequest request, ZoneId zone) {
+        return EquipmentAvailabilityService.dayEnd(request.requestedDateTo(), zone);
+    }
+
+    /**
+     * Whether a piece answers a line: the line's piece where the line names one, wherever it lies now,
+     * as approving fills such a line; otherwise a piece of the line's inventory, of the line's kind
+     * where the line counts a kind.
+     */
+    static boolean fitsLine(LendingRequestItem line, InventoryItem item) {
+        Integer itemId = line.itemId();
+        if (itemId != null) return itemId == item.id();
+        if (!Objects.equals(line.inventoryId(), item.inventoryId())) return false;
+        Integer artId = line.artId();
+        return artId == null || artId.equals(item.artId());
     }
 
     /**
@@ -553,6 +634,17 @@ public class LendingService implements FederationServer {
     }
 
     /**
+     * Whether a piece is the station's to lend at all, before anything about sharing: owned by the
+     * station, or by the association it is home to, and not a partner's piece on loan here.
+     *
+     * @param stationId the station doing the lending
+     * @return the test, read once for the station
+     */
+    Predicate<InventoryItem> lendableBy(int stationId) {
+        return lenderAt(stationId)::owns;
+    }
+
+    /**
      * Resolves once, per station, what that station counts as its own.
      *
      * @param stationId the station doing the lending
@@ -589,9 +681,23 @@ public class LendingService implements FederationServer {
         return moveOn(requestId, stationId, LendingStatus.APPROVED, "Anfrage genehmigt", null);
     }
 
+    /**
+     * Declines a request as the lending station, or withdraws it as the borrowing one, until the gear
+     * is handed over. The thread shows which of the two it was.
+     *
+     * @param requestId the request
+     * @param stationId the station declining or withdrawing
+     * @param reason    why, or {@code null}
+     * @return {@code true} when the request moved, {@code false} when there is no such request
+     */
     public boolean declineRequest(int requestId, int stationId, @Nullable String reason) {
-        String msg = "Anfrage abgelehnt" + (reason != null && !reason.isBlank() ? ": " + reason : "");
-        return moveOn(requestId, stationId, LendingStatus.DECLINED, msg, reason);
+        String why = reason != null && !reason.isBlank() ? ": " + reason : "";
+        return moveOn(
+                requestId,
+                stationId,
+                LendingStatus.DECLINED,
+                lender -> (lender ? "Anfrage abgelehnt" : "Anfrage zurückgezogen") + why,
+                reason);
     }
 
     /**
@@ -659,6 +765,11 @@ public class LendingService implements FederationServer {
     /**
      * Moves a request on as one of its two stations, and notifies the other one.
      *
+     * <p>The step has to be one {@link LendingStatus} allows from where the request is, and one the
+     * acting station may take: agreeing, handing over and taking back are the lending station's. The
+     * write itself only happens from an allowed status, so two steps racing each other move the
+     * request once and refuse the second.
+     *
      * <p>The change is made here, with its consequences for the gear, the station's own note in the
      * thread and the notice to the other station's managers, and then handed to the other station.
      * A station on this instance reads the same row and finds the change already made; a station on
@@ -669,23 +780,51 @@ public class LendingService implements FederationServer {
      * @param status        where it moves to
      * @param systemMessage what the station's thread shows about it
      * @param reason        why, where it was declined, or {@code null}
-     * @return {@code true} when the request moved
+     * @return {@code true} when the request moved, {@code false} when there is no such request
+     * @throws RefusalResponse when the step is not the acting station's or not allowed from where the
+     *                         request is
      */
     private boolean moveOn(
             int requestId, int stationId, LendingStatus status, String systemMessage, @Nullable String reason) {
-        if (!repository.updateRequestStatus(requestId, status)) {
-            log.warn("Moving lending request {} to {} by station {} affected no row", requestId, status, stationId);
+        return moveOn(requestId, stationId, status, lender -> systemMessage, reason);
+    }
+
+    /**
+     * The same, with the thread's message chosen by whether the lending station takes the step.
+     *
+     * <p>A borrowing station's withdraw has to reach the lending station before it stands: the lending
+     * station's copy is the truth about whether the gear is out, and a withdraw it never heard of would
+     * split the two copies. See {@link #confirmWithdraw}.
+     *
+     * @param message the thread's message, given whether the acting station is the lending one
+     */
+    private boolean moveOn(
+            int requestId,
+            int stationId,
+            LendingStatus status,
+            Function<Boolean, String> message,
+            @Nullable String reason) {
+        var before = repository.findRequestById(requestId).orElse(null);
+        if (before == null) {
+            log.warn("Moving lending request {} to {} by station {} found no request", requestId, status, stationId);
             return false;
         }
-        var request = repository.findRequestById(requestId).orElse(null);
-        if (request == null) return true;
         UUID actingUid = stationRepository.requireUid(stationId);
+        boolean lender = before.owningStationUid().equals(actingUid);
+        requireStep(before, status, actingUid);
+        if (!repository.moveStatus(requestId, status)) throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
+        var partner = findPartnerForStation(stationId, before.otherParty(actingUid));
+        boolean confirmed = !lender
+                && status == LendingStatus.DECLINED
+                && partner != null
+                && stationHere(before.owningStationUid()) == null;
+        if (confirmed) confirmWithdraw(partner, before, reason);
+        var request = repository.findRequestById(requestId).orElse(before);
         var handedOver = applyConsequences(request, status);
-        repository.createMessage(requestId, actingUid, null, systemMessage, true);
+        repository.createMessage(requestId, actingUid, null, message.apply(lender), true);
         publishStatusChange(
                 request, stationId, stationName(stationId), stationOf(request.otherParty(actingUid)), status);
-        var partner = findPartnerForStation(stationId, request.otherParty(actingUid));
-        if (partner != null) {
+        if (partner != null && !confirmed) {
             transport.notify(
                     partner,
                     RemoteLendingRoutes.CHANGE_STATUS.at(request.uid()),
@@ -696,6 +835,31 @@ public class LendingService implements FederationServer {
     }
 
     /**
+     * Hands a withdraw to the lending station and waits for it, taking the withdraw back here when the
+     * lending station refuses it or cannot be reached.
+     *
+     * <p>Only a lending station on another instance is asked: one on this instance shares the row and
+     * has nothing to agree to. The other instance checks the step against its own copy, which refuses
+     * once the gear is out.
+     *
+     * @param partner the partnership to the lending station
+     * @param before  the request as it was before the withdraw
+     * @param reason  why, or {@code null}
+     * @throws RuntimeException the lending station's refusal, or that it did not answer
+     */
+    private void confirmWithdraw(FederationPartner partner, LendingRequest before, @Nullable String reason) {
+        try {
+            transport.deliver(
+                    partner,
+                    RemoteLendingRoutes.CHANGE_STATUS.at(before.uid()),
+                    new RemoteLendingStatus(LendingStatus.DECLINED, reason, List.of()));
+        } catch (RuntimeException e) {
+            repository.moveStatus(before.id(), EnumSet.of(LendingStatus.DECLINED), before.status());
+            throw e;
+        }
+    }
+
+    /**
      * A request moved on by the partner station, made on this instance's copy.
      *
      * <p>Only the lending station agrees to a request and hands the gear over; either of the two may
@@ -703,22 +867,76 @@ public class LendingService implements FederationServer {
      * this instance share, and nothing further happens. Gear handed over by a lending station on
      * another instance is written down here from the pieces it lists.
      *
+     * <p>A step of the lending station reaches a copy that is behind on the lending station's path
+     * (a message that came late or never) and moves it straight there; a close from the lending station
+     * takes gear the copy still shows as out back first.
+     *
      * @param partner the partnership the change arrived on
      * @param uid     the request's identity between the two stations
      * @param body    what it moved to
      */
     public void serveStatus(ServingPartner partner, UUID uid, RemoteLendingStatus body) {
         var request = sharedRequest(partner, uid);
-        boolean lendersOnly = body.status() == LendingStatus.APPROVED || body.status() == LendingStatus.LENT;
-        if (lendersOnly && !request.owningStationUid().equals(partner.askingStationUid())) {
+        if (body.status().lenderOnly() && !request.owningStationUid().equals(partner.askingStationUid())) {
             throw FederationRefusal.LENDING_NOT_THE_OWNING_STATION.raise();
         }
         if (request.status() == body.status()) return;
-        if (!repository.updateRequestStatus(request.id(), body.status())) return;
+        boolean fromLender = request.owningStationUid().equals(partner.askingStationUid());
+        if (fromLender && body.status() == LendingStatus.CLOSED && request.status() == LendingStatus.LENT) {
+            serveStatus(partner, uid, new RemoteLendingStatus(LendingStatus.RETURNED, null));
+            request = sharedRequest(partner, uid);
+        }
+        var catchUp = LendingStatus.catchUpFrom(body.status());
+        if (catchUp.contains(request.status())) {
+            if (!repository.moveStatus(request.id(), catchUp, body.status())) {
+                throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
+            }
+        } else {
+            requireStep(request, body.status(), partner.askingStationUid());
+            if (!repository.moveStatus(request.id(), body.status())) {
+                throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
+            }
+        }
         applyConsequences(request, body.status());
         if (body.status() == LendingStatus.LENT) receiveHandedOver(request, body.handedOver());
         publishStatusChange(request, 0, partnerName(partner), partner.servingStationId(), body.status());
         log.info("Lending request {} moved to {} by partner {}", request.id(), body.status(), partner.partnerId());
+    }
+
+    /**
+     * Refuses a step the acting station may not take, or one the request cannot take from where it is.
+     *
+     * @param request   the request as it is now
+     * @param next      the status asked for
+     * @param actingUid the station taking the step
+     * @throws RefusalResponse with {@link FederationRefusal#LENDING_NOT_THE_OWNING_STATION} for a lending
+     *                         station's step taken by the borrower, and
+     *                         {@link FederationRefusal#LENDING_STEP_NOT_ALLOWED} for a step the table refuses
+     */
+    private static void requireStep(LendingRequest request, LendingStatus next, UUID actingUid) {
+        if (next.lenderOnly() && !request.owningStationUid().equals(actingUid)) {
+            throw FederationRefusal.LENDING_NOT_THE_OWNING_STATION.raise();
+        }
+        if (!request.status().canMoveTo(next)) throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
+    }
+
+    /**
+     * The steps a station may take on a request now, for the screen to offer exactly those.
+     *
+     * <p>Every step of the lending station is a lending manager's; the borrowing station's members who
+     * may ask for gear may also withdraw and close.
+     *
+     * @param request    the request as it is now
+     * @param stationUid the station looking at it
+     * @param manager    whether the reader manages the station's lending
+     * @return the statuses it may move the request to
+     */
+    public static List<LendingStatus> allowedSteps(LendingRequest request, UUID stationUid, boolean manager) {
+        boolean lender = request.owningStationUid().equals(stationUid);
+        return Arrays.stream(LendingStatus.values())
+                .filter(next -> request.status().canMoveTo(next))
+                .filter(next -> lender ? manager : !next.lenderOnly())
+                .toList();
     }
 
     /**
@@ -830,8 +1048,31 @@ public class LendingService implements FederationServer {
 
     public LendingMessage sendMessage(
             int requestId, int senderStationId, int senderMemberId, String senderName, String message) {
+        return deliver(requestId, senderStationId, senderMemberId, senderName, message, false);
+    }
+
+    /**
+     * Writes a message in a station's own name rather than a member's, such as a reminder sent on
+     * its own, and lets the other station know as any message does.
+     *
+     * @param requestId       the request
+     * @param senderStationId the station writing
+     * @param message         what it writes
+     * @return the stored message
+     */
+    public LendingMessage sendStationMessage(int requestId, int senderStationId, String message) {
+        return deliver(requestId, senderStationId, null, stationName(senderStationId), message, true);
+    }
+
+    private LendingMessage deliver(
+            int requestId,
+            int senderStationId,
+            @Nullable Integer senderMemberId,
+            String senderName,
+            String message,
+            boolean fromStation) {
         UUID senderStationUid = stationRepository.requireUid(senderStationId);
-        var msg = repository.createMessage(requestId, senderStationUid, senderMemberId, message, false);
+        var msg = repository.createMessage(requestId, senderStationUid, senderMemberId, message, fromStation);
         repository.findRequestById(requestId).ifPresent(r -> {
             UUID targetStationUid = r.otherParty(senderStationUid);
             eventBus.publish(new LendingMessageSent(
@@ -940,81 +1181,90 @@ public class LendingService implements FederationServer {
         return repository.findBlocksByStation(stationId);
     }
 
-    public boolean isBlocked(
-            int stationId,
-            @Nullable Integer inventoryId,
-            @Nullable Integer itemId,
-            LocalDate dateFrom,
-            LocalDate dateTo) {
-        return repository.isBlocked(stationId, inventoryId, itemId, dateFrom, dateTo);
-    }
-
-    /**
-     * Finds available inventory across all active federation partners, with parallel fetching.
-     *
-     * <p>An empty answer shows which of two situations it is, and no more than that. Listing the
-     * inventories that were held back would be the more helpful search and the wrong product: it
-     * would reveal to another station what you own and which of it you are deliberately keeping.
-     */
-    public AvailableInventoryResult findAvailableInventory(
-            int stationId, @Nullable String query, @Nullable LocalDate dateFrom, LocalDate dateTo) {
-        var partners = federationService.findPartners(stationId).stream()
-                .filter(p -> p.status() == FederationPartner.FederationStatus.ACTIVE)
-                .filter(this::lendsWith)
-                .toList();
-
-        var answers = fanout.fanOut(partners, partner -> List.of(availabilityAt(partner, query, dateFrom, dateTo)))
-                .items();
-
-        var results = new ArrayList<AvailableInventoryEntry>();
-        boolean anyOffer = false;
-        for (var availability : answers) {
-            results.addAll(availability.entries());
-            anyOffer |= availability.offersAnything();
-        }
-        var entries = enrichWithDistance(stationId, results);
-        if (!entries.isEmpty()) return new AvailableInventoryResult(entries, null);
-        return new AvailableInventoryResult(entries, anyOffer ? EmptyReason.NOTHING_FREE : EmptyReason.NOTHING_SHARED);
-    }
-
     private String stationName(int stationId) {
         return stationRepository.findById(stationId).map(Station::name).orElse("?");
     }
 
     /**
-     * Builds a compact comma-separated summary of the items on a lending request, in the
-     * form {@code "2x Ladder, 1x Drill"}, resolving inventory names, falling back to what the
-     * lending station called a line where its inventory is on another instance, and to {@code "?"}
-     * for unknown entries.
+     * A compact summary of the lines of a request, in the form {@code "2x Ladder, 1x Drill"}, each
+     * named as {@link LineNamer} names it.
      *
-     * @param requestId the lending request id
+     * @param request the lending request
      * @return the item summary line
      */
-    public String buildItemSummary(int requestId) {
-        var items = repository.findItemsByRequest(requestId);
-        var parts = new ArrayList<String>();
-        for (var item : items) {
-            parts.add(item.quantity() + "x " + inventoryName(item));
-        }
-        return String.join(", ", parts);
+    public String buildItemSummary(LendingRequest request) {
+        return buildItemSummaries(List.of(request)).getOrDefault(request.id(), "");
     }
 
     /**
-     * The inventory a line draws from, by name, or what the lending station called the line where
-     * that inventory is not on this instance.
+     * The line summaries of several requests, such as "2x Funk, 1x Zelte", with their lines and the
+     * inventories they name read once for all of them.
      *
-     * @param item the line
-     * @return the name, {@code "?"} where nothing names it
+     * @param requests the requests
+     * @return each request's summary by its id
      */
-    public String inventoryName(LendingRequestItem item) {
-        Integer inventoryId = item.inventoryId();
-        if (inventoryId != null) {
-            return inventoryRepository
-                    .findById(inventoryId)
-                    .map(Inventory::name)
-                    .orElse("?");
+    public Map<Integer, String> buildItemSummaries(List<LendingRequest> requests) {
+        var lines = repository.findItemsByRequests(
+                requests.stream().map(LendingRequest::id).toList());
+        var namer = lineNamer(
+                requests, lines.values().stream().flatMap(List::stream).toList());
+        var summaries = new HashMap<Integer, String>();
+        for (var request : requests) {
+            summaries.put(
+                    request.id(),
+                    lines.getOrDefault(request.id(), List.of()).stream()
+                            .map(line -> line.quantity() + "x " + namer.nameOf(request, line))
+                            .collect(Collectors.joining(", ")));
         }
-        return item.label() == null || item.label().isBlank() ? "?" : item.label();
+        return summaries;
+    }
+
+    /**
+     * The namer for the lines of some requests, with the lending stations on this instance and the
+     * inventories the lines name read once.
+     *
+     * @param requests the requests
+     * @param lines    their lines
+     * @return the namer
+     */
+    public LineNamer lineNamer(Collection<LendingRequest> requests, Collection<LendingRequestItem> lines) {
+        var lendersHere = new HashMap<UUID, Integer>();
+        for (UUID lender :
+                requests.stream().map(LendingRequest::owningStationUid).collect(Collectors.toSet())) {
+            stationRepository.findHereByUid(lender).ifPresent(station -> lendersHere.put(lender, station.id()));
+        }
+        var inventoryIds = lines.stream()
+                .map(LendingRequestItem::inventoryId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return new LineNamer(lendersHere, inventoryRepository.findByIds(inventoryIds));
+    }
+
+    /**
+     * Names the line of a request by the inventory it draws from, where the lending station is on this
+     * instance and that inventory is its own. Otherwise the inventory id is the lending station's own
+     * numbering, which means nothing here, and the line goes by what the lending station called it.
+     *
+     * @param lendersHere the lending stations on this instance, by uid
+     * @param inventories the inventories the lines name, by id
+     */
+    public record LineNamer(Map<UUID, Integer> lendersHere, Map<Integer, Inventory> inventories) {
+        /**
+         * The name of one line.
+         *
+         * @param request the request
+         * @param line    one of its lines
+         * @return the name, {@code "?"} where nothing names it
+         */
+        public String nameOf(LendingRequest request, LendingRequestItem line) {
+            Integer lender = lendersHere.get(request.owningStationUid());
+            Integer inventoryId = line.inventoryId();
+            if (lender != null && inventoryId != null) {
+                Inventory inventory = inventories.get(inventoryId);
+                if (inventory != null && inventory.stationId() == lender) return inventory.name();
+            }
+            return line.label() == null || line.label().isBlank() ? "?" : line.label();
+        }
     }
 
     private void publishStatusChange(
@@ -1055,11 +1305,9 @@ public class LendingService implements FederationServer {
                 stationRepository.findHereByUid(request.owningStationUid()).orElse(null);
         if (owningStation == null) return;
         var lender = lenderAt(owningStation.id());
-        Instant from = request.requestedDateFrom().atStartOfDay(ZoneOffset.UTC).toInstant();
-        LocalDate until = request.requestedDateTo();
-        Instant to = until == null
-                ? EquipmentAvailabilityService.openEndAfter(from)
-                : until.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        ZoneId zone = availability.zoneOf(owningStation.id());
+        Instant from = dayStart(request, zone);
+        Instant to = dayEnd(request, zone);
         for (var ri : repository.findItemsByRequest(requestId)) {
             int alreadySet = repository.findAssignedItems(ri.id()).size();
             if (alreadySet >= ri.quantity()) continue;
@@ -1070,13 +1318,13 @@ public class LendingService implements FederationServer {
                         .filter(item -> isLendable(lender, item))
                         .filter(item -> custodyService.isFreeToActOn(
                                 item.id(), ItemCustodyService.Allowance.lending(requestId)))
-                        .filter(item -> isFree(owningStation.id(), LineTarget.item(item.id()), from, to))
+                        .filter(item -> isFree(owningStation.id(), LineTarget.item(item.id()), from, to, requestId))
                         .ifPresent(item -> repository.assignItem(ri.id(), item.id()));
                 continue;
             }
             LineTarget target = ri.target();
             if (target == null || !ownsTarget(lender.stationId(), target)) continue;
-            var free = availability.freePieces(owningStation.id(), target, from, to).stream()
+            var free = availability.freePieces(owningStation.id(), target, from, to, requestId).stream()
                     .map(inventoryRepository::findItemById)
                     .flatMap(Optional::stream)
                     .filter(lender::owns)
@@ -1106,9 +1354,81 @@ public class LendingService implements FederationServer {
      * @param to        the last moment of the window
      * @return {@code true} when nobody has it and nobody has spoken for it
      */
-    private boolean isFree(int stationId, LineTarget target, Instant from, Instant to) {
-        return !availability.freePieces(stationId, target, from, to).isEmpty();
+    private boolean isFree(int stationId, LineTarget target, Instant from, Instant to, int requestId) {
+        return !availability.freePieces(stationId, target, from, to, requestId).isEmpty();
     }
+
+    /**
+     * Refuses lines that ask for gear the lending station does not offer the asking one.
+     *
+     * <p>Every line has to name gear of the lending station that its share policy offers the asking
+     * station: the named piece itself, or at least one piece of the kind or inventory a count is drawn
+     * from. Every id a line carries is kept and shown later, so the wider ones have to agree with the
+     * narrowest: a piece's inventory and kind, a kind's inventory. Gear that is not shared is refused
+     * with the same refusal as gear of another station, so a request cannot tell what a station holds
+     * back from what it does not have. Each inventory is read once, however many lines draw on it.
+     *
+     * @param lendingStationId the station asked for the gear
+     * @param askingUid        the station asking
+     * @param lines            the lines as asked for
+     * @throws RefusalResponse when one line names gear that is not offered
+     */
+    private void requireOffered(int lendingStationId, UUID askingUid, List<AskedLine> lines) {
+        if (lines.isEmpty()) return;
+        var policy = shareService.policyFor(lendingStationId, askingUid);
+        var lender = lenderAt(lendingStationId);
+        Map<Integer, List<InventoryItem>> offeredByInventory = new HashMap<>();
+        Function<Integer, List<InventoryItem>> offeredIn = inventoryId -> offeredByInventory.computeIfAbsent(
+                inventoryId,
+                id -> shareService.filterShared(
+                        policy,
+                        inventoryRepository.findItems(id).stream()
+                                .filter(lender::owns)
+                                .toList()));
+        for (var line : lines) {
+            if (!offers(lendingStationId, line, offeredIn)) {
+                throw FederationRefusal.LENDING_LINE_NAMES_FOREIGN_GEAR.raise();
+            }
+        }
+    }
+
+    private boolean offers(int lendingStationId, AskedLine line, Function<Integer, List<InventoryItem>> offeredIn) {
+        var target =
+                new LendingRequestItem(0, 0, line.inventoryId(), line.itemId(), line.artId(), 0, null, "").target();
+        if (target == null || !ownsTarget(lendingStationId, target)) return false;
+        Integer itemId = line.itemId();
+        if (itemId != null) {
+            var item = inventoryRepository.findItemById(itemId).orElse(null);
+            return item != null
+                    && agrees(line.inventoryId(), item.inventoryId())
+                    && agrees(line.artId(), item.artId())
+                    && offeredIn.apply(item.inventoryId()).stream().anyMatch(piece -> piece.id() == itemId);
+        }
+        Integer artId = line.artId();
+        if (artId != null) {
+            var art = artRepository.findById(artId).orElse(null);
+            return art != null
+                    && agrees(line.inventoryId(), art.inventoryId())
+                    && offeredIn.apply(art.inventoryId()).stream().anyMatch(piece -> artId.equals(piece.artId()));
+        }
+        return !offeredIn.apply(Objects.requireNonNull(line.inventoryId())).isEmpty();
+    }
+
+    private static boolean agrees(@Nullable Integer asked, @Nullable Integer actual) {
+        return asked == null || asked.equals(actual);
+    }
+
+    /**
+     * One line of a request as the asking station wrote it, before any of its ids are trusted.
+     *
+     * @param inventoryId the inventory it names, or {@code null}
+     * @param itemId      the piece it names, or {@code null}
+     * @param artId       the kind it names, or {@code null}
+     */
+    private record AskedLine(
+            @Nullable Integer inventoryId,
+            @Nullable Integer itemId,
+            @Nullable Integer artId) {}
 
     /**
      * Whether what a line names is the lending station's to offer at all.
@@ -1125,7 +1445,8 @@ public class LendingService implements FederationServer {
         }
     }
 
-    private @Nullable FederationPartner findPartnerForStation(int localStationId, UUID partnerStationUid) {
+    @Nullable
+    FederationPartner findPartnerForStation(int localStationId, UUID partnerStationUid) {
         var partners = federationService.findPartners(localStationId);
         for (var p : partners) {
             if (Objects.equals(p.partnerStationId(), partnerStationUid)
@@ -1137,222 +1458,113 @@ public class LendingService implements FederationServer {
     }
 
     /**
-     * Decorates each result with the great-circle distance from the local station's
-     * coordinates (if both ends have them) and sorts entries by distance ascending, with
-     * {@code null} distances pushed to the end. The original collection order is preserved
-     * among entries that share a null distance.
-     */
-    private List<AvailableInventoryEntry> enrichWithDistance(int stationId, List<AvailableInventoryEntry> results) {
-        var local = stationRepository.findById(stationId).orElse(null);
-        if (local == null || local.latitude() == null || local.longitude() == null) {
-            return results;
-        }
-        double localLat = local.latitude().doubleValue();
-        double localLon = local.longitude().doubleValue();
-
-        var decorated = new ArrayList<AvailableInventoryEntry>(results.size());
-        for (var entry : results) {
-            Double distance = null;
-            var partnerStation =
-                    stationRepository.findHereByUid(entry.stationId()).orElse(null);
-            if (partnerStation != null && partnerStation.latitude() != null && partnerStation.longitude() != null) {
-                distance = StationLocationService.distanceKm(
-                        localLat,
-                        localLon,
-                        partnerStation.latitude().doubleValue(),
-                        partnerStation.longitude().doubleValue());
-            }
-            decorated.add(new AvailableInventoryEntry(
-                    entry.inventoryId(),
-                    entry.inventoryName(),
-                    entry.artId(),
-                    entry.artName(),
-                    entry.stationId(),
-                    entry.stationName(),
-                    entry.availableCount(),
-                    distance,
-                    entry.pictureKey(),
-                    entry.icon(),
-                    entry.color(),
-                    entry.homogeneous()));
-        }
-        decorated.sort(Comparator.comparing(
-                AvailableInventoryEntry::distanceKm, Comparator.nullsLast(Comparator.naturalOrder())));
-        return decorated;
-    }
-
-    /**
-     * What one partner offers the asking station, asked of the partner wherever it lives.
-     */
-    private PartnerAvailability availabilityAt(
-            FederationPartner partner, String query, LocalDate dateFrom, LocalDate dateTo) {
-        var request = RemoteLendingRoutes.GET_AVAILABLE.at();
-        if (query != null && !query.isBlank()) request = request.query("q", query);
-        if (dateFrom != null) request = request.query("from", dateFrom);
-        if (dateTo != null) request = request.query("to", dateTo);
-        var answer = transport.get(partner, request, RemoteAvailability.class);
-        String name = FederationDisplayNames.partnerName(stationRepository, partner, "?");
-        var entries = answer.entries().stream()
-                .map(entry -> new AvailableInventoryEntry(
-                        entry.inventoryId(),
-                        entry.inventoryName(),
-                        entry.artId(),
-                        entry.artName(),
-                        partner.partnerStationId(),
-                        name,
-                        entry.availableCount(),
-                        null,
-                        entry.pictureKey(),
-                        entry.icon(),
-                        entry.color(),
-                        entry.homogeneous()))
-                .toList();
-        return new PartnerAvailability(entries, answer.offersAnything());
-    }
-
-    /**
-     * What this station offers a partner: the inventories with something free in them, counted per
-     * kind of thing, and whether it offers the partner anything at all. Free is what lending accepts:
-     * on the shelf, carried by no open movement and held by no loan, so a partner is not offered a piece
-     * it could only be refused.
+     * The great-circle distance from a station to a partner station on this instance, computed here so
+     * the partner never has to give its coordinates away.
      *
-     * @param partner  the partnership the question arrived on
-     * @param query    part of an inventory's name to narrow by, or {@code null}
-     * @param dateFrom the first day the gear is wanted, or {@code null}
-     * @param dateTo   the last day, or {@code null}
-     * @return what is offered
+     * @param local             the asking station, or {@code null}
+     * @param partnerStationUid the partner station
+     * @return the distance in kilometres, or {@code null} where either station gives no location
      */
-    public RemoteAvailability serveAvailability(
-            ServingPartner partner, String query, LocalDate dateFrom, LocalDate dateTo) {
-        int lendingStationId = partner.servingStationId();
-        var policy = shareService.policyFor(lendingStationId, partner.askingStationUid());
-        if (!policy.offersAnything()) return new RemoteAvailability(List.of(), false);
-        if (dateFrom != null && isBlocked(lendingStationId, null, null, dateFrom, dateTo)) {
-            return new RemoteAvailability(List.of(), true);
-        }
-        var entries = offeredGroups(lendingStationId, policy, null, query, dateFrom, dateTo).stream()
-                .map(group -> new RemoteAvailableEntry(
-                        group.inventory().id(),
-                        group.inventory().name(),
-                        group.artId(),
-                        group.artName(),
-                        group.count(),
-                        group.pictureKey(),
-                        group.icon(),
-                        group.color(),
-                        group.inventory().homogeneous()))
-                .toList();
-        return new RemoteAvailability(entries, true);
+    @Nullable
+    Double distanceKm(@Nullable Station local, UUID partnerStationUid) {
+        if (local == null || local.latitude() == null || local.longitude() == null) return null;
+        var partner = stationRepository.findHereByUid(partnerStationUid).orElse(null);
+        if (partner == null || partner.latitude() == null || partner.longitude() == null) return null;
+        return StationLocationService.distanceKm(
+                local.latitude().doubleValue(),
+                local.longitude().doubleValue(),
+                partner.latitude().doubleValue(),
+                partner.longitude().doubleValue());
     }
 
     /**
-     * Whether a partner may see a photo: it belongs to an inventory or a kind with something on offer
-     * to the partner right now, whatever the day, and is the photo that offer is shown with. Only the
-     * inventory holding the key is looked at.
+     * What a station offers under a policy, per inventory: the pieces it can lend at all (on the shelf
+     * or out on a loan and coming back, carried by no open movement), owned by the station and shared
+     * with the partner. Whether a piece is free on given days is the claims' question, asked by the
+     * caller. An inventory with nothing on offer is left out, and so is one the search does not reach
+     * through something on offer.
      *
-     * @param partner    the partnership the question arrived on
-     * @param pictureKey the key asked for
-     * @return whether the photo may be sent
+     * @param lendingStationId the station doing the lending
+     * @param policy           what the station shares with the asking partner
+     * @param onlyInventory    one inventory to look at, or {@code null} for every one
+     * @param query            a search over names and descriptions, or {@code null}
+     * @return one entry per inventory with something on offer, in the station's order
      */
-    public boolean isPictureOffered(ServingPartner partner, String pictureKey) {
-        int lendingStationId = partner.servingStationId();
-        var inventoryId = artRepository.inventoryOfPicture(lendingStationId, pictureKey);
-        if (inventoryId.isEmpty()) return false;
-        var policy = shareService.policyFor(lendingStationId, partner.askingStationUid());
-        if (!policy.offersAnything()) return false;
-        return offeredGroups(lendingStationId, policy, inventoryId.get(), null, null, null).stream()
-                .anyMatch(group -> pictureKey.equals(group.pictureKey()));
-    }
-
-    /**
-     * What a station has free to offer under a policy, counted per inventory and kind, of one
-     * inventory where {@code onlyInventory} is given.
-     */
-    private List<OfferedGroup> offeredGroups(
-            int lendingStationId,
-            SharePolicy policy,
-            @Nullable Integer onlyInventory,
-            @Nullable String query,
-            @Nullable LocalDate dateFrom,
-            @Nullable LocalDate dateTo) {
+    List<OfferedStock> offeredStock(
+            int lendingStationId, SharePolicy policy, @Nullable Integer onlyInventory, @Nullable String query) {
         var lender = lenderAt(lendingStationId);
-        var groups = new ArrayList<OfferedGroup>();
+        var result = new ArrayList<OfferedStock>();
+        Map<Integer, InventoryMatch> matches =
+                query == null || query.isBlank() ? null : searchService.match(lendingStationId, query);
+        Map<Integer, List<InventoryItem>> lendable = onlyInventory == null
+                ? inventoryRepository.findLendableByStation(lendingStationId)
+                : Map.of(onlyInventory, inventoryRepository.findLendable(onlyInventory));
         for (var inv : inventoryRepository.findByStation(lendingStationId)) {
             if (onlyInventory != null && inv.id() != onlyInventory) continue;
-            if (query != null && !query.isBlank()) {
-                if (!inv.name().toLowerCase().contains(query.toLowerCase())) {
-                    continue;
-                }
-            }
-            if (dateFrom != null && isBlocked(lendingStationId, inv.id(), null, dateFrom, dateTo)) {
-                continue;
-            }
-
-            var offered = shareService
-                    .filterShared(
-                            policy,
-                            inventoryRepository.findFreeToHandOut(inv.id()).stream()
-                                    .filter(lender::owns)
-                                    .toList())
-                    .stream()
-                    .filter(item -> dateFrom == null || !isBlocked(lendingStationId, null, item.id(), dateFrom, dateTo))
-                    .toList();
-
-            var perArt = new LinkedHashMap<Integer, Integer>();
-            for (var item : offered) {
-                perArt.merge(item.artId(), 1, Integer::sum);
-            }
-            for (var group : perArt.entrySet()) {
-                Integer artId = group.getKey();
-                InventoryArt art =
-                        artId == null ? null : artRepository.findById(artId).orElse(null);
-                groups.add(new OfferedGroup(inv, artId, art, group.getValue()));
-            }
+            InventoryMatch match = matches == null ? null : matches.get(inv.id());
+            if (matches != null && match == null) continue;
+            var offered = shareService.filterShared(
+                    policy,
+                    lendable.getOrDefault(inv.id(), List.of()).stream()
+                            .filter(lender::owns)
+                            .toList());
+            if (offered.isEmpty()) continue;
+            if (match != null && !matchesAnyOffered(match, offered)) continue;
+            result.add(new OfferedStock(inv, offered, match));
         }
-        return groups;
+        return result;
     }
 
     /**
-     * One inventory, or one kind of it, with how many of its pieces are on offer. It is shown with the
-     * kind's photo and icon where the kind has them, otherwise the inventory's. The kind's id stays
-     * even where the kind itself could not be read, as it did before.
+     * The blocks of a station that touch any of the days, read once.
+     *
+     * @param stationId the station
+     * @param first     the first day
+     * @param last      the last day, inclusive
+     * @return the blocks
      */
-    private record OfferedGroup(
+    List<InventoryBlock> blocksBetween(int stationId, LocalDate first, LocalDate last) {
+        return repository.findActiveBlocks(stationId, first, last);
+    }
+
+    /**
+     * One inventory with the pieces of it on offer to a partner, and how a search reached it.
+     *
+     * @param inventory the inventory
+     * @param pieces    the pieces on offer, never empty
+     * @param match     how the search reached it, or {@code null} where nothing was searched for
+     */
+    record OfferedStock(
             Inventory inventory,
-            @Nullable Integer artId,
-            @Nullable InventoryArt art,
-            int count) {
-        @Nullable
-        String artName() {
-            return art == null ? null : art.name();
+            List<InventoryItem> pieces,
+            @Nullable InventoryMatch match) {
+
+        /** The kinds at least one offered piece is of. */
+        Set<Integer> offeredArtIds() {
+            return pieces.stream()
+                    .map(InventoryItem::artId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
         }
 
-        @Nullable
-        String pictureKey() {
-            return firstNamed(art == null ? null : art.pictureKey(), inventory.pictureKey());
-        }
-
-        @Nullable
-        String icon() {
-            return firstNamed(art == null ? null : art.icon(), inventory.icon());
-        }
-
-        @Nullable
-        String color() {
-            return firstNamed(art == null ? null : art.color(), inventory.color());
-        }
-
-        private static @Nullable String firstNamed(@Nullable String first, @Nullable String second) {
-            return first != null && !first.isBlank() ? first : second;
+        /** The ids of the offered pieces. */
+        Set<Integer> offeredPieceIds() {
+            return pieces.stream().map(InventoryItem::id).collect(Collectors.toSet());
         }
     }
 
     /**
-     * What one partner offers the asking station: the inventories with something free in them, and
-     * whether that partner offers anything at all. The second answer is what separates "nothing is
-     * shared with you" from "nothing is free just now".
+     * Whether a search reaches the inventory through something actually on offer: the inventory
+     * itself, or a kind or a piece among the offered pieces. A match on a piece held back must not
+     * bring the inventory into the answer, or the search would reveal to the partner that it exists.
      */
-    private record PartnerAvailability(List<AvailableInventoryEntry> entries, boolean offersAnything) {}
+    private static boolean matchesAnyOffered(InventoryMatch match, List<InventoryItem> offered) {
+        if (match.itself()) return true;
+        var kinds = match.kinds().stream().map(InventoryMatch.Hit::id).collect(Collectors.toSet());
+        var pieces = match.pieces().stream().map(InventoryMatch.Hit::id).collect(Collectors.toSet());
+        return offered.stream()
+                .anyMatch(item -> pieces.contains(item.id()) || (item.artId() != null && kinds.contains(item.artId())));
+    }
 
     /**
      * One line of a request as the borrowing station writes it.
@@ -1368,59 +1580,4 @@ public class LendingService implements FederationServer {
             @Nullable Integer artId,
             int quantity,
             @Nullable Integer needId) {}
-
-    /**
-     * One thing a partner offers, counted.
-     *
-     * <p>A row per kind of thing rather than per drawer, because a count out of the radio drawer is
-     * the granularity that fails: asking for four out of it may be answered with the charging station
-     * and the case. Where a piece carries no kind the row is the drawer, as it always was.
-     *
-     * @param artId   the kind counted, or {@code null} where the row counts a whole inventory
-     * @param artName what that kind is called, or {@code null}
-     * @param pictureKey  the key of the photo it is shown with at the partner, to ask for through this
-     *                    instance, or {@code null} for none
-     * @param icon        the icon it is drawn with, or {@code null} for the plain shape
-     * @param color       the colour of that icon, or {@code null}
-     * @param homogeneous whether the partner's inventory holds one thing in many copies
-     *
-     * @param distanceKm great-circle distance from the searching station to the offering
-     *                   station, or {@code null} when either side hasn't published
-     *                   coordinates. Distance is computed locally; the partner is never
-     *                   asked to reveal exact coordinates over the wire.
-     */
-    public record AvailableInventoryEntry(
-            int inventoryId,
-            String inventoryName,
-            @Nullable Integer artId,
-            @Nullable String artName,
-            UUID stationId,
-            String stationName,
-            int availableCount,
-            @Nullable Double distanceKm,
-            @Nullable String pictureKey,
-            @Nullable String icon,
-            @Nullable String color,
-            boolean homogeneous) {}
-
-    /**
-     * The browse answer, with the reason an empty one is empty.
-     *
-     * @param entries     what is free at the partners right now
-     * @param emptyReason why nothing came back, or {@code null} when something did
-     */
-    public record AvailableInventoryResult(
-            List<AvailableInventoryEntry> entries, @Nullable EmptyReason emptyReason) {}
-
-    /**
-     * The two situations an empty browse answer can mean. It shows nothing finer on purpose: which
-     * inventories a station holds back is its own business, and naming them would defeat the point
-     * of holding them back.
-     */
-    public enum EmptyReason {
-        /** No partner offers this station anything at all. */
-        NOTHING_SHARED,
-        /** Something is offered, but nothing of it is free in the window that was asked for. */
-        NOTHING_FREE
-    }
 }

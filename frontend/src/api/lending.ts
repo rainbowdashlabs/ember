@@ -6,18 +6,28 @@
 import client from './client'
 import {createCrudResource} from './crud'
 import type {
-    AvailableInventoryResult,
+    KindOffers,
     AvailableItemDetail,
+    OfferProduct,
+    OfferSummary,
+    ShareChange,
+    ShareLevel,
     components,
     CreateBlockRequest,
     CreateLendingRequest,
     EnrichedMessage,
     InventoryBlock,
     ItemAssignment,
+    LendingCalendar,
     LendingMessage,
     LendingRequestDetail,
     LendingRequestResponse,
     LentOutItem,
+    LoanPiece,
+    PieceCheck,
+    ProductDetail,
+    ProductList,
+    RemoteProductDays,
     SetShareRequest,
     ShareDetail,
     ShareSetting,
@@ -44,12 +54,63 @@ export async function getLentOutByInventory(inventoryId: number): Promise<LentOu
     return res.data
 }
 
-export async function listAvailable(options?: { q?: string; from?: string; to?: string }): Promise<AvailableInventoryResult> {
+/** What every lending partner offers, one product per inventory; best match first where something was searched. */
+export async function listProducts(options?: { q?: string; from?: string; to?: string }): Promise<ProductList> {
     const params: Record<string, string> = {}
     if (options?.q) params.q = options.q
     if (options?.from) params.from = options.from
     if (options?.to) params.to = options.to
-    const res = await client.get<AvailableInventoryResult>('/federated/lending/available', {params})
+    const res = await client.get<ProductList>('/federated/lending/products', {params})
+    return res.data
+}
+
+/** One product of a lending partner with its kinds, single pieces and where the gear is kept. */
+export async function getProduct(
+    stationUid: string, inventoryId: number, options?: { from?: string; to?: string },
+): Promise<ProductDetail> {
+    const params: Record<string, string> = {}
+    if (options?.from) params.from = options.from
+    if (options?.to) params.to = options.to
+    const res = await client.get<ProductDetail>(`/federated/lending/products/${stationUid}/${inventoryId}`, {params})
+    return res.data
+}
+
+/** What is free of a partner's product on each day of a month, as `yyyy-MM`; of one piece where given. */
+export async function getProductDays(
+    stationUid: string, inventoryId: number, month: string, itemId?: number,
+): Promise<RemoteProductDays> {
+    const params: Record<string, string> = {month}
+    if (itemId != null) params.itemId = String(itemId)
+    const res = await client.get<RemoteProductDays>(`/federated/lending/products/${stationUid}/${inventoryId}/days`, {params})
+    return res.data
+}
+
+/** The station's own offer, product by product; read through one partnership where one is given. */
+export async function getOffer(partnerId?: number): Promise<OfferProduct[]> {
+    const params: Record<string, string> = {}
+    if (partnerId != null) params.partnerId = String(partnerId)
+    const res = await client.get<OfferProduct[]>('/lending/offer', {params})
+    return res.data
+}
+
+/** How many products the station offers, and how many lack a text or a photo. */
+export async function getOfferSummary(): Promise<OfferSummary> {
+    const res = await client.get<OfferSummary>('/lending/offer/summary')
+    return res.data
+}
+
+/** The station's products, the requests for its gear and its block periods from one day to another. */
+export async function getCalendar(from: string, to: string): Promise<LendingCalendar> {
+    const res = await client.get<LendingCalendar>('/lending/calendar', {params: {from, to}})
+    return res.data
+}
+
+/** What lending partners have free per kind over some days, today's when none are given. */
+export async function listKindOffers(options?: { from?: string; to?: string }): Promise<KindOffers> {
+    const params: Record<string, string> = {}
+    if (options?.from) params.from = options.from
+    if (options?.to) params.to = options.to
+    const res = await client.get<KindOffers>('/federated/lending/kinds', {params})
     return res.data
 }
 
@@ -93,6 +154,14 @@ export async function removeShare(target: ShareTarget, id: number): Promise<void
     await client.delete(`/lending/shares/${target}/${id}`)
 }
 
+/** The level a share target is written at in a bulk change. */
+export const SHARE_LEVEL_OF: Readonly<Record<ShareTarget, ShareLevel>> = {inventory: 'INVENTORY', art: 'ART', item: 'ITEM'}
+
+/** Several offer changes in one call: all are saved, or none where one is refused. A change without a grant removes the setting. */
+export async function setSharesInBulk(changes: ShareChange[]): Promise<void> {
+    await client.put('/lending/shares/bulk', {changes})
+}
+
 const requests = createCrudResource<
     LendingRequestResponse,
     CreateLendingRequest,
@@ -121,11 +190,6 @@ export async function markLent(id: number): Promise<LendingRequestResponse> {
     return res.data
 }
 
-export async function markReturned(id: number): Promise<LendingRequestResponse> {
-    const res = await client.post<LendingRequestResponse>(`/lending/requests/${id}/returned`)
-    return res.data
-}
-
 export async function closeRequest(id: number): Promise<LendingRequestResponse> {
     const res = await client.post<LendingRequestResponse>(`/lending/requests/${id}/close`)
     return res.data
@@ -138,6 +202,22 @@ export async function getAvailableItems(requestId: number): Promise<AvailableIte
 
 export async function assignItems(requestId: number, items: ItemAssignment[]): Promise<void> {
     await client.post(`/lending/requests/${requestId}/assign-items`, {items})
+}
+
+/** The pieces a loan of this station holds, to check back one by one. */
+export async function getReturnPieces(requestId: number): Promise<LoanPiece[]> {
+    const res = await client.get<LoanPiece[]>(`/lending/requests/${requestId}/return-check`)
+    return res.data
+}
+
+/** Takes the gear of a loan back with how each piece came back. */
+export async function checkReturn(requestId: number, pieces: PieceCheck[]): Promise<void> {
+    await client.post(`/lending/requests/${requestId}/return-check`, {pieces})
+}
+
+/** Reminds the borrowing station of gear past its last day. */
+export async function remind(requestId: number): Promise<void> {
+    await client.post(`/lending/requests/${requestId}/remind`)
 }
 
 export async function getMessages(requestId: number): Promise<EnrichedMessage[]> {

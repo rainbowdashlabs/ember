@@ -7,6 +7,7 @@ import { computed, ref, type Ref } from 'vue'
 import { isQuarterMonthOf, isRecurringEvent } from '@/api/events'
 import { EventType, type EventBreak, type EventSummary } from '@/api/generated/schema'
 import { shiftIsoDate, toIsoDate } from '@/util/format'
+import { assignLanes } from '@/util/calendarLanes'
 
 /**
  * One cell of the month grid. Cells outside the visible month are still rendered so the grid
@@ -180,19 +181,11 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
     return starts
   }
 
-  /**
-   * Stacks overlapping bars so none is drawn on top of another; each takes the first lane whose
-   * previous bar has already ended.
-   */
-  function assignLanes(bars: MultiDayBar[]) {
+  /** Stacks overlapping bars so none is drawn on top of another, in order of their first column. */
+  function placeInLanes(bars: MultiDayBar[]) {
     bars.sort((a, b) => a.startCol - b.startCol || a.endCol - b.endCol)
-    const laneEnds: number[] = []
-    for (const bar of bars) {
-      let lane = 0
-      while (lane < laneEnds.length && laneEnds[lane]! >= bar.startCol) lane++
-      laneEnds[lane] = bar.endCol
-      bar.lane = lane
-    }
+    const lanes = assignLanes(bars.map(bar => ({start: bar.startCol, end: bar.endCol})))
+    bars.forEach((bar, index) => { bar.lane = lanes[index]! })
   }
 
   function buildMultiDayBars(weekDays: DayCell[]): MultiDayBar[] {
@@ -211,7 +204,7 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
       }
     }
 
-    assignLanes(bars)
+    placeInLanes(bars)
     return bars
   }
 

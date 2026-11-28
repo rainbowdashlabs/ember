@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -27,6 +28,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +56,7 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
         account = accountRepo.create("availsvc@test.example", "Avail", "Service");
         station = stationRepo.create("AvailSvcStation");
         partner = stationRepo.create("AvailSvcPartner");
+        onTheTestClock(station, partner);
         member = stationMemberRepo.create(station.id(), account.id());
         lendingRepo = new LendingRepository();
 
@@ -251,6 +255,81 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.CLOSED);
     }
 
+    /** A block on the inventory or on the whole station leaves no free piece in it, not only no free count. */
+    @Test
+    void aBlockOnTheInventoryOrTheStationLeavesNoFreePiece() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(133);
+        var target = LineTarget.art(blue.id());
+        assertFalse(availability
+                .freePieces(station.id(), target, from(day, 10), from(day, 12))
+                .isEmpty());
+
+        var drawerBlock = lendingRepo.createBlock(station.id(), drawer.id(), null, day, day, "Inspektion");
+        assertEquals(List.of(), availability.freePieces(station.id(), target, from(day, 10), from(day, 12)));
+        lendingRepo.deleteBlock(drawerBlock.id(), station.id());
+
+        var stationBlock = lendingRepo.createBlock(station.id(), null, null, day, day, "Wache geschlossen");
+        assertEquals(List.of(), availability.freePieces(station.id(), target, from(day, 10), from(day, 12)));
+        lendingRepo.deleteBlock(stationBlock.id(), station.id());
+    }
+
+    /**
+     * Gear handed over is out until it is back: a loan past its last day still claims its piece today,
+     * and an agreed loan claims nothing before its first day.
+     */
+    @Test
+    void lentGearIsOutUntilItIsBackAndAgreedGearOnlyOnItsDays() {
+        var pieces = equipmentAvailabilityRepo.piecesOf(station.id(), LineTarget.art(blue.id()));
+        LocalDate today = LocalDate.now();
+        var overdue = lendingRepo.createRequest(
+                partner.uid(), station.uid(), today.minusDays(5), today.minusDays(2), member.id(), null, null, "");
+        lendingRepo.assignItem(
+                lendingRepo
+                        .addRequestItem(overdue.id(), drawer.id(), null, blue.id(), 1, null)
+                        .id(),
+                pieces.get(0));
+        lendingRepo.updateRequestStatus(overdue.id(), LendingStatus.LENT);
+        var later = lendingRepo.createRequest(
+                partner.uid(), station.uid(), today.plusDays(20), today.plusDays(22), member.id(), null, null, "");
+        lendingRepo.assignItem(
+                lendingRepo
+                        .addRequestItem(later.id(), drawer.id(), null, blue.id(), 1, null)
+                        .id(),
+                pieces.get(1));
+        lendingRepo.updateRequestStatus(later.id(), LendingStatus.APPROVED);
+
+        var custodyBefore =
+                inventoryRepo.findItemById(pieces.get(0)).orElseThrow().custody();
+        inventoryRepo.updateCustody(pieces.get(0), ItemCustody.WITH_PARTNER, station.id(), null, null, partner.id());
+
+        var target = LineTarget.art(blue.id());
+        var free = availability.freePieces(station.id(), target, from(today, 10), from(today, 12));
+        assertFalse(free.contains(pieces.get(0)), "the overdue piece is still out");
+        assertTrue(free.contains(pieces.get(1)), "the piece agreed for later is on the shelf today");
+        assertEquals(
+                pieces.size() - 1,
+                availability
+                        .availability(station.id(), target, from(today, 10), from(today, 12), null)
+                        .free(),
+                "the piece out is taken once, by its loan, not again by the stock");
+        LocalDate nextWeek = today.plusDays(7);
+        assertTrue(
+                availability
+                        .freePieces(station.id(), target, from(nextWeek, 10), from(nextWeek, 12))
+                        .contains(pieces.get(0)),
+                "gear out today counts again once its loan no longer holds it");
+
+        inventoryRepo.updateCustody(
+                pieces.get(0),
+                custodyBefore,
+                custodyBefore == ItemCustody.WITH_OWNER ? null : station.id(),
+                null,
+                null,
+                null);
+        lendingRepo.updateRequestStatus(overdue.id(), LendingStatus.CLOSED);
+        lendingRepo.updateRequestStatus(later.id(), LendingStatus.CLOSED);
+    }
+
     @Test
     void aHandedOverPieceReplacesTheLooseClaimItCameFrom() {
         LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(140);
@@ -313,5 +392,51 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
                         from(EquipmentTestSupport.SATURDAY, 10),
                         from(EquipmentTestSupport.SATURDAY, 12)));
         assertTrue(availability.resolve(LineTarget.art(-1)).isEmpty());
+    }
+
+    /**
+     * A block's day runs midnight to midnight on the clock of the station whose gear it is: at a station
+     * fourteen hours ahead of UTC, the early hours of the blocked day are blocked, and the evening before
+     * is not, though in UTC both lie on the day before.
+     */
+    @Test
+    void aBlockedDayRunsOnTheStationsClock() {
+        var east = stationRepo.create("AvailSvcEast");
+        ZoneId zone = ZoneId.of("Pacific/Kiritimati");
+        stationRepo.updateTimezone(east.id(), zone.getId());
+        try {
+            var tents = inventoryRepo.create(east.id(), "AvailSvcZelte", InventoryType.INTERNAL, false);
+            LocalDate day = LocalDate.of(2031, 3, 10);
+            lendingRepo.createBlock(east.id(), tents.id(), null, day, day, "Prüfung");
+            var target = LineTarget.inventory(tents.id());
+
+            Instant early = day.atTime(1, 0).atZone(zone).toInstant();
+            Instant evening = day.minusDays(1).atTime(22, 0).atZone(zone).toInstant();
+            assertTrue(availability.blocked(east.id(), target, early, early.plusSeconds(3600)));
+            assertFalse(availability.blocked(east.id(), target, evening, evening.plusSeconds(3600)));
+
+            LocalDate loanDay = day.plusDays(7);
+            var request = lendingRepo.createRequest(
+                    partner.uid(), east.uid(), loanDay, loanDay, member.id(), null, null, "Zeltlager");
+            lendingRepo.addRequestItem(request.id(), tents.id(), null, null, 1, null);
+            lendingRepo.updateRequestStatus(request.id(), LendingStatus.APPROVED);
+            Instant loanEarly = loanDay.atTime(1, 0).atZone(zone).toInstant();
+            Instant loanEvening =
+                    loanDay.minusDays(1).atTime(22, 0).atZone(zone).toInstant();
+            assertEquals(
+                    1,
+                    availability
+                            .availability(east.id(), target, loanEarly, loanEarly.plusSeconds(3600))
+                            .claimed(),
+                    "the loan's day starts at midnight on the station's clock");
+            assertEquals(
+                    0,
+                    availability
+                            .availability(east.id(), target, loanEvening, loanEvening.plusSeconds(3600))
+                            .claimed());
+        } finally {
+            lendingRepo.findRequestsByStation(east.uid()).forEach(found -> lendingRepo.deleteRequest(found.uid()));
+            stationRepo.delete(east.id());
+        }
     }
 }

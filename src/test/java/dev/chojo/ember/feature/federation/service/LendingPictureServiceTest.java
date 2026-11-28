@@ -65,7 +65,7 @@ class LendingPictureServiceTest {
     @TempDir
     Path root;
 
-    private LendingService lending;
+    private LendingCatalogService lending;
     private InventoryPictureService pictures;
     private FederationService federation;
     private FederationTransport transport;
@@ -85,7 +85,7 @@ class LendingPictureServiceTest {
 
     @BeforeEach
     void setUp() {
-        lending = mock(LendingService.class);
+        lending = mock(LendingCatalogService.class);
         pictures = mock(InventoryPictureService.class);
         federation = mock(FederationService.class);
         transport = mock(FederationTransport.class);

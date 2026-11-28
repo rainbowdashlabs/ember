@@ -20,6 +20,7 @@ import {
     instantToLocalInput,
     localInputToInstant,
     placeLine,
+    isoWeekday,
     shiftIsoDate,
     stationClock,
     stationDayOf,
@@ -343,6 +344,13 @@ describe('the UTC day of a moment', () => {
 
     it('writes a short year out in four digits, as a date field holds it', () => {
         expect(utcDayOf(new Date(Date.UTC(900, 0, 5)))).toBe('0900-01-05')
+    })
+})
+
+describe('the weekday of a calendar date', () => {
+    it('counts Monday as one and Sunday as seven', () => {
+        expect(isoWeekday('2026-11-30')).toBe(1)
+        expect(isoWeekday('2026-11-29')).toBe(7)
     })
 })
 

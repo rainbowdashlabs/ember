@@ -9,17 +9,17 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
-import type {AvailableInventoryEntry} from '@/api/generated/schema'
+import type {KindOffer} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
 
 defineProps<{
-  offers: AvailableInventoryEntry[]
+  offers: KindOffer[]
   /** Why an empty answer is empty, which the browse call reports and the screen repeats. */
   emptyReason: string | null
 }>()
 
 const emit = defineEmits<{
-  pick: [offer: AvailableInventoryEntry]
+  pick: [offer: KindOffer]
 }>()
 
 const {t} = useI18n()
