@@ -31,11 +31,27 @@ public record ClaimSnapshot(List<EquipmentClaim> claims) {
      * @return the free count, negative where more is spoken for than there is
      */
     public int free(Question question, Instant from, Instant to) {
-        int claimed = claims.stream()
-                .filter(claim -> claim.touches(question.resolved(), from, to))
-                .mapToInt(claim -> sized(claim, question.stock()).quantity())
+        int claimed = against(question.resolved(), question.stock(), from, to).stream()
+                .mapToInt(EquipmentClaim::quantity)
                 .sum();
         return question.stock() - claimed;
+    }
+
+    /**
+     * The claims that take some of one thing over a window, each with its count as it counts against
+     * the stock.
+     *
+     * @param target what is asked about
+     * @param stock  how much of it the station has
+     * @param from   the first moment of the window
+     * @param to     the last moment of the window
+     * @return the claims, in the snapshot's order
+     */
+    public List<EquipmentClaim> against(ResolvedTarget target, int stock, Instant from, Instant to) {
+        return claims.stream()
+                .filter(claim -> claim.touches(target, from, to))
+                .map(claim -> sized(claim, stock))
+                .toList();
     }
 
     /**

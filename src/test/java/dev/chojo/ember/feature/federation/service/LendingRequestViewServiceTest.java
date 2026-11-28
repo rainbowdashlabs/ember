@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
+import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -36,8 +37,10 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -50,6 +53,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -182,7 +187,10 @@ class LendingRequestViewServiceTest {
 
     @Test
     void aRequestIsDescribedWithItsPartiesAndWhetherItIsOverdue() {
-        when(lending.buildItemSummary(anyInt())).thenReturn("2 Zelte");
+        when(lending.buildItemSummaries(any())).thenAnswer(call -> {
+            List<LendingRequest> asked = call.getArgument(0);
+            return asked.stream().collect(Collectors.toMap(LendingRequest::id, request -> "2 Zelte"));
+        });
         var past = LocalDate.of(2020, 1, 3);
 
         var overdue = service.describe(request(1, PARTNER, HERE, LendingStatus.LENT, past), STATION, true);
@@ -202,13 +210,70 @@ class LendingRequestViewServiceTest {
                         .overdue());
     }
 
+    /** A list of requests reads the line summaries once and each station's name once, however many requests. */
+    @Test
+    void aListReadsWhatItsRequestsShareOnce() {
+        var past = LocalDate.of(2020, 1, 3);
+        var requests = List.of(
+                request(1, PARTNER, HERE, LendingStatus.LENT, past),
+                request(2, PARTNER, HERE, LendingStatus.APPROVED, past),
+                request(3, PARTNER, HERE, LendingStatus.REQUESTED, past));
+        when(lending.findRequestsByStation(STATION)).thenReturn(requests);
+        when(lending.buildItemSummaries(requests)).thenReturn(Map.of(1, "1x Funk", 2, "2x Funk", 3, "3x Funk"));
+
+        var described = service.requestsFor(STATION, true);
+
+        assertEquals(
+                List.of("1x Funk", "2x Funk", "3x Funk"),
+                described.stream()
+                        .map(LendingRequestViewService.LendingRequestResponse::itemSummary)
+                        .toList());
+        verify(lending, times(1)).buildItemSummaries(any());
+        verify(lending, times(1)).stationName(eq(PARTNER), anyInt());
+        verify(lending, times(1)).stationName(eq(HERE), anyInt());
+    }
+
+    /**
+     * A line goes by what the lending station called it where that station is on another instance, or
+     * where the inventory it names is not the lending station's.
+     */
+    @Test
+    void aLineGoesByItsLabelWhereItsInventoryIsNotTheLendersHere() {
+        var line = new LendingRequestItem(1, 5, 2, null, null, 1, null, "Zelte (Nord)");
+        var elsewhere = request(5, HERE, PARTNER, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
+        var here = request(6, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
+        var foreign = new Inventory(2, 99, "Fremd", InventoryType.INTERNAL, false, true, false, null, null, null, "");
+        var namer = new LendingService.LineNamer(Map.of(HERE, STATION), Map.of(2, foreign));
+
+        assertEquals("Zelte (Nord)", namer.nameOf(elsewhere, line), "the lender is on another instance");
+        assertEquals("Zelte (Nord)", namer.nameOf(here, line), "the inventory is another station's");
+        assertEquals("?", namer.nameOf(here, new LendingRequestItem(2, 6, 2, null, null, 1, null, null)));
+    }
+
     @Test
     void theLinesCarryTheNameOfTheirInventory() {
         var line = new LendingRequestItem(1, 5, 2, null, null, 1, null, null);
+        var request = request(5, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
         when(lending.findRequestItems(5)).thenReturn(List.of(line));
-        when(lending.inventoryName(line)).thenReturn("Zelte");
+        when(lending.lineNamer(any(), any()))
+                .thenReturn(new LendingService.LineNamer(
+                        Map.of(HERE, STATION),
+                        Map.of(
+                                2,
+                                new Inventory(
+                                        2,
+                                        STATION,
+                                        "Zelte",
+                                        InventoryType.INTERNAL,
+                                        false,
+                                        true,
+                                        false,
+                                        null,
+                                        null,
+                                        null,
+                                        ""))));
 
-        assertEquals("Zelte", service.describeItems(5).getFirst().inventoryName());
+        assertEquals("Zelte", service.describeItems(request).getFirst().inventoryName());
     }
 
     @Test

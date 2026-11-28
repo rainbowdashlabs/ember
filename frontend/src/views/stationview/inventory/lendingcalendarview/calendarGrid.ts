@@ -5,6 +5,7 @@
  */
 import type {CalendarBar, CalendarBlock} from '@/api/generated/schema'
 import {shiftIsoDate} from '@/util/format'
+import {assignLanes} from '@/util/calendarLanes'
 
 /** How many days the calendar shows at once: four weeks. */
 export const CALENDAR_DAYS = 28
@@ -46,17 +47,14 @@ export function barsOf(bars: readonly CalendarBar[], row: RowRef): CalendarBar[]
 
 /** The bars of a row placed in lanes, each bar in the first lane free over its days. */
 export function placeBars(bars: readonly CalendarBar[], days: readonly string[]): PlacedBar[] {
-    const lanes: number[] = []
-    const placed: PlacedBar[] = []
-    for (const bar of [...bars].sort((a, b) => a.from.localeCompare(b.from))) {
-        const columns = columnsOf(bar.from, bar.to, days)
-        if (!columns) continue
-        let lane = lanes.findIndex(lastEnd => lastEnd < columns.start)
-        if (lane === -1) lane = lanes.length
-        lanes[lane] = columns.end
-        placed.push({bar, ...columns, lane})
-    }
-    return placed
+    const shown = [...bars]
+        .sort((a, b) => a.from.localeCompare(b.from))
+        .flatMap(bar => {
+            const columns = columnsOf(bar.from, bar.to, days)
+            return columns ? [{bar, ...columns}] : []
+        })
+    const lanes = assignLanes(shown)
+    return shown.map((placed, index) => ({...placed, lane: lanes[index]!}))
 }
 
 /** The statuses that hold pieces on a day: asked for, agreed, or out. */

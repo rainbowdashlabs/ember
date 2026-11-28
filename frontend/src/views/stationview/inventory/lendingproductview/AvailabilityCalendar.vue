@@ -81,7 +81,7 @@ const STATE_CLASS: Record<string, string> = {
   all: 'bg-success/25',
   some: 'bg-info/30',
   none: 'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)',
-  blocked: 'calendar-blocked text-(--text-muted)',
+  blocked: 'blocked-hatch text-(--text-muted)',
 }
 
 function chosen(day: string): boolean {
@@ -125,9 +125,3 @@ function pick(day: string) {
     <MutedText tag="p">{{ t('lendingCalendar.pickHint') }}</MutedText>
   </section>
 </template>
-
-<style scoped>
-.calendar-blocked {
-  background-image: repeating-linear-gradient(45deg, var(--border) 0 3px, transparent 3px 7px);
-}
-</style>

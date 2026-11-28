@@ -65,22 +65,55 @@ public class LendingOfferService {
         var lendable = lendingService.lendableBy(stationId);
         SharePolicy policy = partnerId == null ? null : shareService.policyForPartnership(stationId, partnerId);
         var targets = shareService.findTargetsByStation(stationId);
-        var rules = Rules.of(shareService.findShares(stationId), id -> targets.getOrDefault(id, List.of()));
+        var shares = shareService.findShares(stationId);
+        var rules = Rules.of(shares, id -> targets.getOrDefault(id, List.of()));
+        SharePolicy anyPartner = SharePolicy.of(shares, share -> true);
+        var presentations = inventoryRepository.findItemPresentationsByStation(stationId);
+        return lendableStock(stationId).stream()
+                .map(stock -> product(stock, presentations, rules, anyPartner, policy))
+                .toList();
+    }
+
+    /**
+     * What a station may lend, inventory by inventory in its order, before anything about sharing: the
+     * pieces of its stock that are its own to lend, and the kinds that have at least one of them, with
+     * how many. The offer page and the lending calendar both draw their rows from it, read once.
+     *
+     * @param stationId the lending station
+     * @return one entry per inventory with something to lend
+     */
+    public List<LendableInventory> lendableStock(int stationId) {
+        var lendable = lendingService.lendableBy(stationId);
         var stock = inventoryRepository.findStockByStation(stationId);
         var kinds = artRepository.findByStation(stationId).stream()
                 .collect(Collectors.groupingBy(InventoryArt::inventoryId));
-        var presentations = inventoryRepository.findItemPresentationsByStation(stationId);
-        var products = new ArrayList<OfferProduct>();
+        var result = new ArrayList<LendableInventory>();
         for (Inventory inventory : inventoryRepository.findByStation(stationId)) {
             var pieces = stock.getOrDefault(inventory.id(), List.of()).stream()
                     .filter(lendable)
                     .toList();
             if (pieces.isEmpty()) continue;
-            products.add(product(
-                    inventory, pieces, kinds.getOrDefault(inventory.id(), List.of()), presentations, rules, policy));
+            Map<Integer, Integer> perKind = pieces.stream()
+                    .filter(piece -> piece.artId() != null)
+                    .collect(Collectors.groupingBy(InventoryItem::artId, Collectors.summingInt(piece -> 1)));
+            var withPieces = kinds.getOrDefault(inventory.id(), List.of()).stream()
+                    .filter(kind -> perKind.containsKey(kind.id()))
+                    .toList();
+            result.add(new LendableInventory(inventory, pieces, withPieces, perKind));
         }
-        return products;
+        return result;
     }
+
+    /**
+     * One inventory as a station may lend from it.
+     *
+     * @param inventory the inventory
+     * @param pieces    its pieces the station may lend, never empty
+     * @param kinds     its kinds with at least one of those pieces, in the inventory's order
+     * @param perKind   how many of those pieces each kind has, by kind id
+     */
+    public record LendableInventory(
+            Inventory inventory, List<InventoryItem> pieces, List<InventoryArt> kinds, Map<Integer, Integer> perKind) {}
 
     /**
      * The figures the lending overview shows of the station's offer, counted as the offer page's
@@ -103,23 +136,20 @@ public class LendingOfferService {
     }
 
     private OfferProduct product(
-            Inventory inventory,
-            List<InventoryItem> pieces,
-            List<InventoryArt> inventoryKinds,
+            LendableInventory stock,
             Map<Integer, ItemPresentation> presentations,
             Rules rules,
+            SharePolicy anyPartner,
             @Nullable SharePolicy policy) {
-        Map<Integer, Long> perKind = pieces.stream()
-                .filter(piece -> piece.artId() != null)
-                .collect(Collectors.groupingBy(InventoryItem::artId, Collectors.counting()));
-        var kinds = inventoryKinds.stream()
-                .filter(art -> perKind.containsKey(art.id()))
+        Inventory inventory = stock.inventory();
+        List<InventoryItem> pieces = stock.pieces();
+        var kinds = stock.kinds().stream()
                 .map(art -> new OfferKind(
                         art.id(),
                         art.name(),
                         art.description(),
                         art.pictureKey(),
-                        perKind.get(art.id()).intValue(),
+                        stock.perKind().get(art.id()),
                         rules.forArt(art.id()),
                         policy == null ? null : anyAllowed(policy, pieces, art.id())))
                 .toList();
@@ -135,7 +165,7 @@ public class LendingOfferService {
                 inventory.homogeneous(),
                 pieces.size(),
                 rules.forInventory(inventory.id()),
-                pieces.stream().anyMatch(piece -> rules.grants(piece)),
+                pieces.stream().anyMatch(piece -> allows(anyPartner, piece)),
                 policy == null ? null : pieces.stream().anyMatch(piece -> allows(policy, piece)),
                 kinds,
                 offeredPieces);
@@ -172,7 +202,10 @@ public class LendingOfferService {
         return policy.allows(piece.inventoryId(), piece.artId(), piece.id());
     }
 
-    /** The share rules of a station, by the level they are written at. */
+    /**
+     * The share rules of a station, by the level they are written at, as the offer page shows each
+     * level's own rule. Which rule decides for a piece is {@link SharePolicy}'s question.
+     */
     private record Rules(
             Map<Integer, OfferShare> inventories, Map<Integer, OfferShare> arts, Map<Integer, OfferShare> items) {
 
@@ -202,17 +235,6 @@ public class LendingOfferService {
         @Nullable
         OfferShare forItem(int itemId) {
             return items.get(itemId);
-        }
-
-        /**
-         * Whether the narrowest rule over a piece offers it, the way a partner's policy resolves it:
-         * the piece's own rule, else its kind's, else its inventory's. Who a rule is for is left aside.
-         */
-        boolean grants(InventoryItem piece) {
-            OfferShare rule = items.get(piece.id());
-            if (rule == null && piece.artId() != null) rule = arts.get(piece.artId());
-            if (rule == null) rule = inventories.get(piece.inventoryId());
-            return rule != null && rule.grant() == ShareGrant.GRANT;
         }
     }
 

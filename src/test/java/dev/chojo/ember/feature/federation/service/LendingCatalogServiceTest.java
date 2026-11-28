@@ -27,7 +27,7 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduc
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductQuery;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProducts;
-import dev.chojo.ember.feature.federation.service.LendingService.EmptyReason;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService.EmptyReason;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
@@ -243,7 +243,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         assertEquals(2, funk.kinds());
         assertEquals(3, funk.free());
         assertEquals(0, funk.pieces());
-        assertEquals("Digitale Handfunkgeräte mit Akku mit Clip", funk.teaser());
+        assertEquals("Digitale Handfunkgeräte • mit Akku • mit Clip", funk.teaser());
         var spiele = summaryOf(products.products(), games);
         assertEquals(0, spiele.kinds());
         assertEquals(1, spiele.pieces(), "the withheld game is not counted");

@@ -12,9 +12,10 @@ import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
-import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferKind;
-import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
+import dev.chojo.ember.feature.inventory.entity.Inventory;
+import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,28 +75,28 @@ class LendingCalendarServiceTest {
 
     private LendingRepository requests;
 
+    private static InventoryItem radio(int id) {
+        var piece = mock(InventoryItem.class);
+        when(piece.id()).thenReturn(id);
+        when(piece.inventoryId()).thenReturn(1);
+        when(piece.artId()).thenReturn(10);
+        when(piece.name()).thenReturn("FuG " + id);
+        return piece;
+    }
+
     @BeforeEach
     void setUp() {
         lending = mock(LendingService.class);
         inventories = mock(InventoryRepository.class);
-        var offer = mock(LendingOfferService.class);
         var stations = mock(StationRepository.class);
         when(stations.requireUid(STATION)).thenReturn(OWN);
-        when(offer.offer(STATION, null))
-                .thenReturn(List.of(new OfferProduct(
-                        1,
-                        "Funk",
-                        "",
-                        null,
-                        null,
-                        null,
-                        true,
-                        4,
-                        null,
-                        true,
-                        null,
-                        List.of(new OfferKind(10, "FuG", "", null, 4, null, null)),
-                        List.of())));
+        var offer = mock(LendingOfferService.class);
+        var funk = new Inventory(1, STATION, "Funk", InventoryType.INTERNAL, false, true, false, null, null, null, "");
+        var fug = new InventoryArt(10, 1, "FuG", "", 0, "fug", null, null, null, "");
+        var radios = List.of(radio(1), radio(2), radio(3), radio(4));
+        when(offer.lendableStock(STATION))
+                .thenReturn(
+                        List.of(new LendingOfferService.LendableInventory(funk, radios, List.of(fug), Map.of(10, 4))));
         when(lending.stationName(any(), anyInt())).thenReturn("Nord");
         var piece = mock(InventoryItem.class);
         when(piece.inventoryId()).thenReturn(1);
@@ -130,6 +131,10 @@ class LendingCalendarServiceTest {
         var calendar = service.calendar(STATION, FROM, TO, LocalDate.of(2030, 6, 5));
 
         assertEquals(1, calendar.rows().size());
+        assertEquals(4, calendar.rows().getFirst().pieceCount());
+        assertEquals(
+                List.of(new LendingCalendarService.CalendarKind(10, "FuG", 4)),
+                calendar.rows().getFirst().kinds());
         assertEquals(
                 List.of(1, 5), calendar.bars().stream().map(b -> b.requestId()).toList());
         assertEquals(false, calendar.bars().get(1).overdue());

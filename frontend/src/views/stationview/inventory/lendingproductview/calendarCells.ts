@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {RemoteDay, RemoteDayCount} from '@/api/generated/schema'
+import {isoWeekday} from '@/util/format'
 
 /** How much of what is looked at is free on a day. */
 export type DayState = 'all' | 'some' | 'none' | 'blocked'
@@ -49,8 +50,7 @@ export function monthCells(days: RemoteDay[], choice: string): CalendarCell[] {
     const cells: CalendarCell[] = []
     const start = days[0]
     if (!start) return cells
-    const first = new Date(`${start.day}T00:00:00Z`)
-    const leading = (first.getUTCDay() + 6) % 7
+    const leading = isoWeekday(start.day) - 1
     for (let index = 0; index < leading; index++) cells.push({kind: 'blank', key: `blank-${index}`})
     for (const day of days) {
         cells.push({

@@ -36,7 +36,6 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendin
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
-import dev.chojo.ember.feature.federation.transport.PathParams;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.BorrowedPiece;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
@@ -64,10 +63,10 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeParseException;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -158,17 +157,6 @@ public class LendingService implements FederationServer {
             serveNotice(partner, params.uuid("requestUid"), body);
             return null;
         });
-    }
-
-    static LocalDate day(PathParams params, String name) {
-        try {
-            return params.query(name)
-                    .filter(value -> !value.isBlank())
-                    .map(LocalDate::parse)
-                    .orElse(null);
-        } catch (DateTimeParseException e) {
-            throw FederationRefusal.LENDING_DAY_NOT_A_DAY.raise();
-        }
     }
 
     /**
@@ -279,7 +267,7 @@ public class LendingService implements FederationServer {
                 lendingStationHere == null ? 0 : lendingStationHere,
                 request.id(),
                 stationName(requestingStationId),
-                buildItemSummary(request.id())));
+                buildItemSummary(request)));
         log.info(
                 "Created lending request {} from station {} to station {}",
                 request.id(),
@@ -368,7 +356,7 @@ public class LendingService implements FederationServer {
                     request.id(), line.inventoryId(), line.itemId(), line.artId(), line.quantity(), null);
         }
         eventBus.publish(new LendingRequested(
-                0, partner.servingStationId(), request.id(), partnerName(partner), buildItemSummary(request.id())));
+                0, partner.servingStationId(), request.id(), partnerName(partner), buildItemSummary(request)));
         log.info("Wrote down lending request {} of partner {}", request.id(), partner.partnerId());
         return new RemoteLendingAccepted(labelsOf(request.id()));
     }
@@ -534,7 +522,9 @@ public class LendingService implements FederationServer {
         requireLendable(stationId, assignedItemId);
         var piece = inventoryRepository.findItemById(assignedItemId).orElse(null);
         if (piece != null && !fitsLine(line, piece)) throw FederationRefusal.LENDING_PIECE_NOT_FOR_LINE.raise();
-        if (availability.blocked(stationId, LineTarget.item(assignedItemId), dayStart(request), dayEnd(request))) {
+        ZoneId zone = availability.zoneOf(stationId);
+        if (availability.blocked(
+                stationId, LineTarget.item(assignedItemId), dayStart(request, zone), dayEnd(request, zone))) {
             throw FederationRefusal.LENDING_PIECE_BLOCKED.raise();
         }
         custodyService.requireFreeToActOn(assignedItemId, ItemCustodyService.Allowance.lending(requestId));
@@ -559,8 +549,13 @@ public class LendingService implements FederationServer {
         if (inventoryId == null || !ownsInventory(stationId, inventoryId)) return List.of();
         var request = repository.findRequestById(line.requestId()).orElse(null);
         if (request == null) return List.of();
+        ZoneId zone = availability.zoneOf(stationId);
         var free = Set.copyOf(availability.freePieces(
-                stationId, LineTarget.inventory(inventoryId), dayStart(request), dayEnd(request), request.id()));
+                stationId,
+                LineTarget.inventory(inventoryId),
+                dayStart(request, zone),
+                dayEnd(request, zone),
+                request.id()));
         var lender = lenderAt(stationId);
         return inventoryRepository.findLendable(inventoryId).stream()
                 .filter(item -> free.contains(item.id()))
@@ -571,15 +566,12 @@ public class LendingService implements FederationServer {
                 .toList();
     }
 
-    private static Instant dayStart(LendingRequest request) {
-        return request.requestedDateFrom().atStartOfDay(ZoneOffset.UTC).toInstant();
+    private static Instant dayStart(LendingRequest request, ZoneId zone) {
+        return EquipmentAvailabilityService.dayStart(request.requestedDateFrom(), zone);
     }
 
-    private static Instant dayEnd(LendingRequest request) {
-        return request.requestedDateTo()
-                .plusDays(1)
-                .atStartOfDay(ZoneOffset.UTC)
-                .toInstant();
+    private static Instant dayEnd(LendingRequest request, ZoneId zone) {
+        return EquipmentAvailabilityService.dayEnd(request.requestedDateTo(), zone);
     }
 
     /**
@@ -1194,39 +1186,85 @@ public class LendingService implements FederationServer {
     }
 
     /**
-     * Builds a compact comma-separated summary of the items on a lending request, in the
-     * form {@code "2x Ladder, 1x Drill"}, resolving inventory names, falling back to what the
-     * lending station called a line where its inventory is on another instance, and to {@code "?"}
-     * for unknown entries.
+     * A compact summary of the lines of a request, in the form {@code "2x Ladder, 1x Drill"}, each
+     * named as {@link LineNamer} names it.
      *
-     * @param requestId the lending request id
+     * @param request the lending request
      * @return the item summary line
      */
-    public String buildItemSummary(int requestId) {
-        var items = repository.findItemsByRequest(requestId);
-        var parts = new ArrayList<String>();
-        for (var item : items) {
-            parts.add(item.quantity() + "x " + inventoryName(item));
-        }
-        return String.join(", ", parts);
+    public String buildItemSummary(LendingRequest request) {
+        return buildItemSummaries(List.of(request)).getOrDefault(request.id(), "");
     }
 
     /**
-     * The inventory a line draws from, by name, or what the lending station called the line where
-     * that inventory is not on this instance.
+     * The line summaries of several requests, such as "2x Funk, 1x Zelte", with their lines and the
+     * inventories they name read once for all of them.
      *
-     * @param item the line
-     * @return the name, {@code "?"} where nothing names it
+     * @param requests the requests
+     * @return each request's summary by its id
      */
-    public String inventoryName(LendingRequestItem item) {
-        Integer inventoryId = item.inventoryId();
-        if (inventoryId != null) {
-            return inventoryRepository
-                    .findById(inventoryId)
-                    .map(Inventory::name)
-                    .orElse("?");
+    public Map<Integer, String> buildItemSummaries(List<LendingRequest> requests) {
+        var lines = repository.findItemsByRequests(
+                requests.stream().map(LendingRequest::id).toList());
+        var namer = lineNamer(
+                requests, lines.values().stream().flatMap(List::stream).toList());
+        var summaries = new HashMap<Integer, String>();
+        for (var request : requests) {
+            summaries.put(
+                    request.id(),
+                    lines.getOrDefault(request.id(), List.of()).stream()
+                            .map(line -> line.quantity() + "x " + namer.nameOf(request, line))
+                            .collect(Collectors.joining(", ")));
         }
-        return item.label() == null || item.label().isBlank() ? "?" : item.label();
+        return summaries;
+    }
+
+    /**
+     * The namer for the lines of some requests, with the lending stations on this instance and the
+     * inventories the lines name read once.
+     *
+     * @param requests the requests
+     * @param lines    their lines
+     * @return the namer
+     */
+    public LineNamer lineNamer(Collection<LendingRequest> requests, Collection<LendingRequestItem> lines) {
+        var lendersHere = new HashMap<UUID, Integer>();
+        for (UUID lender :
+                requests.stream().map(LendingRequest::owningStationUid).collect(Collectors.toSet())) {
+            stationRepository.findHereByUid(lender).ifPresent(station -> lendersHere.put(lender, station.id()));
+        }
+        var inventoryIds = lines.stream()
+                .map(LendingRequestItem::inventoryId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return new LineNamer(lendersHere, inventoryRepository.findByIds(inventoryIds));
+    }
+
+    /**
+     * Names the line of a request by the inventory it draws from, where the lending station is on this
+     * instance and that inventory is its own. Otherwise the inventory id is the lending station's own
+     * numbering, which means nothing here, and the line goes by what the lending station called it.
+     *
+     * @param lendersHere the lending stations on this instance, by uid
+     * @param inventories the inventories the lines name, by id
+     */
+    public record LineNamer(Map<UUID, Integer> lendersHere, Map<Integer, Inventory> inventories) {
+        /**
+         * The name of one line.
+         *
+         * @param request the request
+         * @param line    one of its lines
+         * @return the name, {@code "?"} where nothing names it
+         */
+        public String nameOf(LendingRequest request, LendingRequestItem line) {
+            Integer lender = lendersHere.get(request.owningStationUid());
+            Integer inventoryId = line.inventoryId();
+            if (lender != null && inventoryId != null) {
+                Inventory inventory = inventories.get(inventoryId);
+                if (inventory != null && inventory.stationId() == lender) return inventory.name();
+            }
+            return line.label() == null || line.label().isBlank() ? "?" : line.label();
+        }
     }
 
     private void publishStatusChange(
@@ -1267,8 +1305,9 @@ public class LendingService implements FederationServer {
                 stationRepository.findHereByUid(request.owningStationUid()).orElse(null);
         if (owningStation == null) return;
         var lender = lenderAt(owningStation.id());
-        Instant from = dayStart(request);
-        Instant to = dayEnd(request);
+        ZoneId zone = availability.zoneOf(owningStation.id());
+        Instant from = dayStart(request, zone);
+        Instant to = dayEnd(request, zone);
         for (var ri : repository.findItemsByRequest(requestId)) {
             int alreadySet = repository.findAssignedItems(ri.id()).size();
             if (alreadySet >= ri.quantity()) continue;
@@ -1541,16 +1580,4 @@ public class LendingService implements FederationServer {
             @Nullable Integer artId,
             int quantity,
             @Nullable Integer needId) {}
-
-    /**
-     * The two situations an empty catalog answer can mean. It shows nothing finer on purpose: which
-     * inventories a station holds back is its own business, and naming them would defeat the point
-     * of holding them back.
-     */
-    public enum EmptyReason {
-        /** No partner offers this station anything at all. */
-        NOTHING_SHARED,
-        /** Something is offered, but nothing of it is free in the window that was asked for. */
-        NOTHING_FREE
-    }
 }

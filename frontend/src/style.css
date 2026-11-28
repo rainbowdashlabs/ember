@@ -10,6 +10,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@utility blocked-hatch {
+  background-image: repeating-linear-gradient(45deg, var(--border) 0 3px, transparent 3px 7px);
+}
+
 @theme {
     /* Primary */
     --color-primary: #FF6421;

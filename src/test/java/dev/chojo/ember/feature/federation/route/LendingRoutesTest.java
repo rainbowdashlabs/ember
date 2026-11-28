@@ -150,7 +150,7 @@ class LendingRoutesTest {
 
     @Test
     void aRequestIsReadWithItsLines() {
-        when(views.describeItems(5)).thenReturn(List.of());
+        when(views.describeItems(any())).thenReturn(List.of());
 
         var answer = harness.request(client -> client.get(PREFIX + "/lending/requests/5", manager()));
 

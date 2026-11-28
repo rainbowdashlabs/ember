@@ -23,7 +23,6 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduc
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductQuery;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProducts;
-import dev.chojo.ember.feature.federation.service.LendingService.EmptyReason;
 import dev.chojo.ember.feature.federation.service.LendingService.OfferedStock;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
@@ -39,9 +38,11 @@ import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.entity.ResolvedTarget;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.notifications.service.NotificationText;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.Markdown;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -51,7 +52,7 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -135,15 +136,15 @@ public class LendingCatalogService implements FederationServer {
                 (partner, params, body) -> serveProducts(
                         partner,
                         params.query("q").orElse(null),
-                        LendingService.day(params, "from"),
-                        LendingService.day(params, "to")));
+                        LendingDays.parse(params.query("from").orElse(null)),
+                        LendingDays.parse(params.query("to").orElse(null))));
         endpoints.serve(
                 RemoteLendingRoutes.GET_PRODUCT,
                 (partner, params, body) -> serveProduct(
                         partner,
                         params.integer("inventoryId"),
-                        LendingService.day(params, "from"),
-                        LendingService.day(params, "to")));
+                        LendingDays.parse(params.query("from").orElse(null)),
+                        LendingDays.parse(params.query("to").orElse(null))));
         endpoints.<RemoteProductQuery, RemoteProductBatch>serve(
                 RemoteLendingRoutes.PRODUCT_BATCH, (partner, params, body) -> serveProductBatch(partner, body));
         endpoints.serve(
@@ -601,11 +602,10 @@ public class LendingCatalogService implements FederationServer {
      * whatever the days, answered from the claims (loans, the station's own needs, blocks) read once.
      */
     private Counter counter(int stationId, @Nullable Window window) {
-        Window days = window != null
-                ? window
-                : Window.today(StationFormat.today(
-                        stationRepository.findById(stationId).orElse(null)));
-        return new Counter(stationId, days, availability.snapshot(stationId, days.from(), days.to()));
+        Station station = stationRepository.findById(stationId).orElse(null);
+        ZoneId zone = StationFormat.timezoneOf(station);
+        Window days = window != null ? window : Window.today(StationFormat.today(station));
+        return new Counter(stationId, zone, days, availability.snapshot(stationId, days.from(zone), days.to(zone)));
     }
 
     private static LineTarget target(int inventoryId, @Nullable Integer artId) {
@@ -617,26 +617,30 @@ public class LendingCatalogService implements FederationServer {
      * block covers it, its inventory or the station; a row is free up to what the claims leave of it.
      *
      * @param stationId the station counting
+     * @param zone      its time zone, which the days are read in
      * @param window    the days
      * @param snapshot  the claims over the window
      */
     private final class Counter {
         private final int stationId;
+        private final ZoneId zone;
         private final Window window;
         private final ClaimSnapshot snapshot;
         private final Map<LineTarget, Optional<ClaimSnapshot.Question>> questions;
         private @Nullable Set<Integer> named;
 
-        private Counter(int stationId, Window window, ClaimSnapshot snapshot) {
-            this(stationId, window, snapshot, new LinkedHashMap<>());
+        private Counter(int stationId, ZoneId zone, Window window, ClaimSnapshot snapshot) {
+            this(stationId, zone, window, snapshot, new LinkedHashMap<>());
         }
 
         private Counter(
                 int stationId,
+                ZoneId zone,
                 Window window,
                 ClaimSnapshot snapshot,
                 Map<LineTarget, Optional<ClaimSnapshot.Question>> questions) {
             this.stationId = stationId;
+            this.zone = zone;
             this.window = window;
             this.snapshot = snapshot;
             this.questions = questions;
@@ -661,20 +665,21 @@ public class LendingCatalogService implements FederationServer {
 
         /** The same claims narrowed to one day, sharing what was resolved already. */
         Counter on(LocalDate day) {
-            return new Counter(stationId, new Window(day, day), snapshot, questions);
+            return new Counter(stationId, zone, new Window(day, day), snapshot, questions);
         }
 
         /** Whether a block takes the whole inventory over the window, its own or the station's. */
         boolean inventoryBlocked(int inventoryId) {
-            return snapshot.blocked(new ResolvedTarget(null, null, inventoryId, ""), window.from(), window.to());
+            return snapshot.blocked(
+                    new ResolvedTarget(null, null, inventoryId, ""), window.from(zone), window.to(zone));
         }
 
         /** Whether a block covers a single piece over the window: its own, its inventory's or the station's. */
         boolean pieceBlocked(InventoryItem piece) {
             return snapshot.blocked(
                     new ResolvedTarget(piece.id(), piece.artId(), piece.inventoryId(), piece.name()),
-                    window.from(),
-                    window.to());
+                    window.from(zone),
+                    window.to(zone));
         }
 
         /** Whether a single piece is free over the window. */
@@ -689,12 +694,12 @@ public class LendingCatalogService implements FederationServer {
                     pieces.stream().filter(piece -> !named.contains(piece.id())).count();
             var question = questions.computeIfAbsent(target, key -> availability.question(stationId, key));
             if (question.isEmpty()) return 0;
-            int left = snapshot.free(question.get(), window.from(), window.to());
+            int left = snapshot.free(question.get(), window.from(zone), window.to(zone));
             return Math.max(0, Math.min(unclaimed, left));
         }
 
         private Set<Integer> named() {
-            if (named == null) named = snapshot.named(window.from(), window.to());
+            if (named == null) named = snapshot.named(window.from(zone), window.to(zone));
             return named;
         }
     }
@@ -832,15 +837,8 @@ public class LendingCatalogService implements FederationServer {
      */
     static String teaser(@Nullable String description) {
         if (description == null || description.isBlank()) return "";
-        String plain = description
-                .replaceAll("!?\\[([^\\]]*)]\\([^)]*\\)", "$1")
-                .replaceAll("[#*_`>~|]", "")
-                .replaceAll("(?m)^\\s*[-+]\\s+", "")
-                .replaceAll("\\s+", " ")
-                .strip();
-        if (plain.length() <= TEASER_LENGTH) return plain;
-        int cut = plain.lastIndexOf(' ', TEASER_LENGTH);
-        return plain.substring(0, cut > TEASER_LENGTH / 2 ? cut : TEASER_LENGTH).strip() + "…";
+        String plain = Markdown.toPlainText(description).replaceAll("\\s+", " ").strip();
+        return NotificationText.truncateSnippet(plain, TEASER_LENGTH);
     }
 
     @SafeVarargs
@@ -873,8 +871,8 @@ public class LendingCatalogService implements FederationServer {
     }
 
     /**
-     * The days gear is wanted for, as the request rules read them: whole days in UTC, the last one
-     * included.
+     * The days gear is wanted for, as the request rules read them: whole days on the serving station's
+     * clock, the last one included.
      */
     private record Window(LocalDate first, LocalDate last) {
         /** Today alone at the counting station, the window counted when nobody asked about days. */
@@ -894,12 +892,12 @@ public class LendingCatalogService implements FederationServer {
             return new Window(from, to == null ? from : to);
         }
 
-        Instant from() {
-            return first.atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant from(ZoneId zone) {
+            return EquipmentAvailabilityService.dayStart(first, zone);
         }
 
-        Instant to() {
-            return last.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant to(ZoneId zone) {
+            return EquipmentAvailabilityService.dayEnd(last, zone);
         }
     }
 
@@ -975,4 +973,16 @@ public class LendingCatalogService implements FederationServer {
      */
     public record ProductDetail(
             UUID stationId, String stationName, @Nullable Double distanceKm, RemoteProduct product) {}
+
+    /**
+     * The two situations an empty catalog answer can mean. It shows nothing finer on purpose: which
+     * inventories a station holds back is its own business, and naming them would defeat the point
+     * of holding them back.
+     */
+    public enum EmptyReason {
+        /** No partner offers this station anything at all. */
+        NOTHING_SHARED,
+        /** Something is offered, but nothing of it is free in the window that was asked for. */
+        NOTHING_FREE
+    }
 }

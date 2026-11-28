@@ -92,7 +92,7 @@ function inDrag(day: string): boolean {
                                                       draggable ? 'cursor-crosshair' : '']"
          :style="{gridColumn: index + 1, gridRow: `1 / span ${lanes}`}"
          @pointerdown.prevent="start($event, day)" @pointerenter="emit('dragOver', day)"/>
-    <div v-for="{block, columns} in blockSpans" :key="`block-${block.id}`" class="calendar-block pointer-events-none rounded-theme"
+    <div v-for="{block, columns} in blockSpans" :key="`block-${block.id}`" class="blocked-hatch pointer-events-none rounded-theme opacity-80"
          :style="{gridColumn: `${columns!.start} / ${columns!.end + 1}`, gridRow: `1 / span ${lanes}`}" data-testid="lending-calendar-block"/>
     <component :is="link(item.bar) ? RouterLink : 'span'" v-for="item in placed" :key="`${item.bar.requestId}-${item.bar.artId}-${item.lane}`"
                :to="link(item.bar)" :title="barLabel(item.bar)" :aria-label="barLabel(item.bar)"
@@ -105,10 +105,3 @@ function inDrag(day: string): boolean {
     <span v-for="day in [...clashes]" :key="`clash-${day}`" class="sr-only">{{ t('lendingCalendarPage.clash', {day: formatDate(day)}) }}</span>
   </div>
 </template>
-
-<style scoped>
-.calendar-block {
-  background-image: repeating-linear-gradient(45deg, var(--border) 0 3px, transparent 3px 7px);
-  opacity: 0.8;
-}
-</style>

@@ -57,7 +57,7 @@ describe('AvailabilityCalendar', () => {
         const wrapper = await calendar()
 
         expect(getProductDays).toHaveBeenCalledWith('b1', 7, '2030-06', undefined)
-        expect(dayCell(wrapper, '2030-06-12').classes()).toContain('calendar-blocked')
+        expect(dayCell(wrapper, '2030-06-12').classes()).toContain('blocked-hatch')
         expect(dayCell(wrapper, '2030-06-01').classes()).toContain('bg-info/30')
         expect(dayCell(wrapper, '2030-06-10').classes()).toContain('ring-2')
     })

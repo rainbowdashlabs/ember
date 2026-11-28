@@ -28,9 +28,12 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * A station's side of its lending requests: which requests it may see and act on, and each request,
@@ -76,13 +79,58 @@ public class LendingRequestViewService {
      * @return the requests, described
      */
     public List<LendingRequestResponse> requestsFor(int stationId, boolean manager) {
-        var stream = lendingService.findRequestsByStation(stationId).stream();
-        if (!manager) {
-            UUID stationUid = stationRepository.resolveUid(stationId);
-            stream = stream.filter(r -> Objects.equals(r.requestingStationUid(), stationUid));
-        }
-        LocalDate today = todayAt(stationId);
-        return stream.map(r -> describe(r, stationId, manager, today)).toList();
+        UUID stationUid = stationRepository.resolveUid(stationId);
+        var requests = lendingService.findRequestsByStation(stationId).stream()
+                .filter(r -> manager || Objects.equals(r.requestingStationUid(), stationUid))
+                .toList();
+        return describeAll(requests, stationId, stationUid, manager);
+    }
+
+    /**
+     * Several requests as one station reads them, with what they share read once.
+     *
+     * @param requests         the requests
+     * @param currentStationId the station viewing them
+     * @param manager          whether the reader manages the station's lending
+     * @return the requests, described, in the order given
+     */
+    public List<LendingRequestResponse> describeAll(
+            List<LendingRequest> requests, int currentStationId, boolean manager) {
+        return describeAll(requests, currentStationId, stationRepository.resolveUid(currentStationId), manager);
+    }
+
+    private List<LendingRequestResponse> describeAll(
+            List<LendingRequest> requests, int stationId, @Nullable UUID stationUid, boolean manager) {
+        var viewer = new Viewer(
+                stationId,
+                stationUid,
+                manager,
+                todayAt(stationId),
+                lendingService.buildItemSummaries(requests),
+                new HashMap<>());
+        return requests.stream().map(r -> describe(r, viewer)).toList();
+    }
+
+    /**
+     * Who reads a list of requests, with what is the same for every request of it read once.
+     *
+     * @param stationId  the station viewing
+     * @param stationUid its uid, or {@code null} where it has none
+     * @param manager    whether the reader manages the station's lending
+     * @param today      the viewing station's day
+     * @param summaries  the line summaries by request id
+     * @param names      the station names read so far, by uid
+     */
+    private record Viewer(
+            int stationId,
+            @Nullable UUID stationUid,
+            boolean manager,
+            LocalDate today,
+            Map<Integer, String> summaries,
+            Map<UUID, String> names) {}
+
+    private String nameOf(UUID station, Viewer viewer) {
+        return viewer.names().computeIfAbsent(station, uid -> lendingService.stationName(uid, viewer.stationId()));
     }
 
     private LocalDate todayAt(int stationId) {
@@ -189,19 +237,27 @@ public class LendingRequestViewService {
      * @return the description
      */
     public LendingRequestResponse describe(LendingRequest request, int currentStationId, boolean manager) {
-        return describe(request, currentStationId, manager, todayAt(currentStationId));
+        return describe(
+                request,
+                new Viewer(
+                        currentStationId,
+                        stationRepository.resolveUid(currentStationId),
+                        manager,
+                        todayAt(currentStationId),
+                        lendingService.buildItemSummaries(List.of(request)),
+                        new HashMap<>()));
     }
 
-    private LendingRequestResponse describe(
-            LendingRequest request, int currentStationId, boolean manager, LocalDate today) {
-        String requestingName = lendingService.stationName(request.requestingStationUid(), currentStationId);
-        String owningName = lendingService.stationName(request.owningStationUid(), currentStationId);
-        UUID currentStationUid = stationRepository.resolveUid(currentStationId);
+    private LendingRequestResponse describe(LendingRequest request, Viewer viewer) {
+        String requestingName = nameOf(request.requestingStationUid(), viewer);
+        String owningName = nameOf(request.owningStationUid(), viewer);
+        UUID currentStationUid = viewer.stationUid();
         boolean isOwner = Objects.equals(request.owningStationUid(), currentStationUid);
+        boolean manager = viewer.manager();
 
-        String itemSummary = lendingService.buildItemSummary(request.id());
+        String itemSummary = viewer.summaries().getOrDefault(request.id(), "");
 
-        boolean overdue = LendingReturnService.isOverdue(request, today);
+        boolean overdue = LendingReturnService.isOverdue(request, viewer.today());
 
         return new LendingRequestResponse(
                 request,
@@ -218,12 +274,14 @@ public class LendingRequestViewService {
     /**
      * The lines of a request, each with the name of the inventory it asks from.
      *
-     * @param requestId the request
+     * @param request the request
      * @return the lines, described
      */
-    public List<EnrichedItem> describeItems(int requestId) {
-        return lendingService.findRequestItems(requestId).stream()
-                .map(item -> new EnrichedItem(item, lendingService.inventoryName(item)))
+    public List<EnrichedItem> describeItems(LendingRequest request) {
+        var lines = lendingService.findRequestItems(request.id());
+        var namer = lendingService.lineNamer(List.of(request), lines);
+        return lines.stream()
+                .map(item -> new EnrichedItem(item, namer.nameOf(request, item)))
                 .toList();
     }
 
@@ -243,15 +301,16 @@ public class LendingRequestViewService {
             var inv = inventoryRepository.findById(inventoryId).orElse(null);
             if (inv == null) continue;
             Integer preselected = ri.itemId();
+            Map<Integer, String> sizes = null;
             for (var item : lendingService.findAssignableItems(stationId, ri)) {
                 String sizeName = null;
                 Integer sizeId = item.sizeId();
                 if (sizeId != null) {
-                    sizeName = inventoryRepository.findSizes(inventoryId).stream()
-                            .filter(s -> s.id() == sizeId)
-                            .map(InventorySize::label)
-                            .findFirst()
-                            .orElse(null);
+                    if (sizes == null) {
+                        sizes = inventoryRepository.findSizes(inventoryId).stream()
+                                .collect(Collectors.toMap(InventorySize::id, InventorySize::label, (a, b) -> a));
+                    }
+                    sizeName = sizes.get(sizeId);
                 }
                 result.add(new AvailableItemDetail(
                         item.id(),

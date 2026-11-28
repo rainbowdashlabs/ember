@@ -71,6 +71,22 @@ public class InventoryRepository {
     }
 
     /**
+     * Several inventories at once.
+     *
+     * @param ids the inventory IDs
+     * @return the inventories found, by id
+     */
+    public Map<Integer, Inventory> findByIds(Collection<Integer> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return query("SELECT %s FROM inventory WHERE id = ANY(:ids::INT[]);", INVENTORY_COLUMNS)
+                .single(call().bind("ids", List.copyOf(ids), PostgreSqlTypes.INTEGER))
+                .map(Inventory.map())
+                .all()
+                .stream()
+                .collect(Collectors.toMap(Inventory::id, Function.identity()));
+    }
+
+    /**
      * Finds all inventories belonging to a station.
      *
      * @param stationId the station ID

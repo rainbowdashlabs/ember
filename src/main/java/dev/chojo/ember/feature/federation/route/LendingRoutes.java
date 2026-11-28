@@ -204,7 +204,7 @@ public class LendingRoutes implements Routes {
         int id = pathInt(ctx, "id");
         var request = views.requireParty(id, session.stationId());
         ctx.json(new LendingRequestDetail(
-                views.describe(request, session.stationId(), lendingManager(session)), views.describeItems(id)));
+                views.describe(request, session.stationId(), lendingManager(session)), views.describeItems(request)));
     }
 
     @OpenApi(

@@ -10,7 +10,8 @@ import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
-import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
+import dev.chojo.ember.feature.inventory.entity.Inventory;
+import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -75,9 +76,8 @@ public class LendingCalendarService {
         if (to.isBefore(from)) throw FederationRefusal.LENDING_WINDOW_BACKWARDS.raise();
         if (from.plusDays(MAX_DAYS - 1).isBefore(to)) throw FederationRefusal.LENDING_CALENDAR_TOO_LONG.raise();
         UUID own = stationRepository.requireUid(stationId);
-        var products = offer.offer(stationId, null);
-        var rows = products.stream().map(LendingCalendarService::row).toList();
-        var pieces = new Pieces(products);
+        var pieces = new Pieces();
+        var rows = rows(stationId, pieces);
         Map<UUID, String> partners = new HashMap<>();
         var bars = new ArrayList<CalendarBar>();
         var requests = lendingRepository.findRequestsTouching(own, from, to);
@@ -128,20 +128,35 @@ public class LendingCalendarService {
     }
 
     /**
-     * The pieces a calendar names by id, read from the offer where it lists them and from the
+     * One row per inventory the station may lend something of, with a row below for each of its kinds
+     * that has a piece, as the offer page counts them. The pieces counted are made known to the calendar.
+     */
+    private List<CalendarRow> rows(int stationId, Pieces pieces) {
+        var rows = new ArrayList<CalendarRow>();
+        for (var stock : offer.lendableStock(stationId)) {
+            stock.pieces().forEach(pieces::know);
+            Inventory inventory = stock.inventory();
+            rows.add(new CalendarRow(
+                    inventory.id(),
+                    inventory.name(),
+                    stock.pieces().size(),
+                    stock.kinds().stream()
+                            .map(kind -> new CalendarKind(
+                                    kind.id(), kind.name(), stock.perKind().get(kind.id())))
+                            .toList()));
+        }
+        return rows;
+    }
+
+    /**
+     * The pieces a calendar names by id, known from the stock the rows count and read from the
      * inventory once each otherwise, so a request for many pieces asks once per piece at most.
      */
     private final class Pieces {
         private final Map<Integer, Optional<PieceRef>> known = new HashMap<>();
 
-        Pieces(List<OfferProduct> products) {
-            for (var product : products) {
-                for (var piece : product.pieces()) {
-                    known.put(
-                            piece.itemId(),
-                            Optional.of(new PieceRef(product.inventoryId(), piece.artId(), piece.name())));
-                }
-            }
+        void know(InventoryItem piece) {
+            known.put(piece.id(), Optional.of(new PieceRef(piece.inventoryId(), piece.artId(), piece.name())));
         }
 
         @Nullable
@@ -161,16 +176,6 @@ public class LendingCalendarService {
     }
 
     private record PieceRef(int inventoryId, @Nullable Integer artId, String name) {}
-
-    private static CalendarRow row(OfferProduct product) {
-        return new CalendarRow(
-                product.inventoryId(),
-                product.name(),
-                product.pieceCount(),
-                product.kinds().stream()
-                        .map(kind -> new CalendarKind(kind.artId(), kind.name(), kind.pieceCount()))
-                        .toList());
-    }
 
     /**
      * What the calendar shows over its window.

@@ -186,9 +186,7 @@ public class LendingCartRoutes implements Routes {
                 session.member().id(),
                 NameParts.of(session.user().account()).called());
         ctx.json(new CheckoutView(
-                result.sent().stream()
-                        .map(request -> views.describe(request, session.stationId(), lendingManager(session)))
-                        .toList(),
+                views.describeAll(result.sent(), session.stationId(), lendingManager(session)),
                 result.failed(),
                 result.notesMissing()));
     }

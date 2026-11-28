@@ -8,9 +8,9 @@ package dev.chojo.ember.feature.federation.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
-import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.service.LendingCalendarService;
 import dev.chojo.ember.feature.federation.service.LendingCalendarService.LendingCalendar;
+import dev.chojo.ember.feature.federation.service.LendingDays;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -23,7 +23,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 
 /** The lending station's calendar of requests and block periods, for whoever manages lending. */
 @Singleton
@@ -59,12 +58,6 @@ public class LendingCalendarRoutes implements Routes {
     }
 
     private static LocalDate day(Context ctx, String name) {
-        String value = ctx.queryParam(name);
-        try {
-            if (value == null) throw FederationRefusal.LENDING_DAY_NOT_A_DAY.raise();
-            return LocalDate.parse(value);
-        } catch (DateTimeParseException e) {
-            throw FederationRefusal.LENDING_DAY_NOT_A_DAY.raise();
-        }
+        return LendingDays.require(ctx.queryParam(name));
     }
 }

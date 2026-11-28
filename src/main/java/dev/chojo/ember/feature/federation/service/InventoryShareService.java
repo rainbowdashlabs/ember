@@ -108,18 +108,7 @@ public class InventoryShareService {
             targets.computeIfAbsent(target.shareId(), id -> new HashSet<>()).add(target.partnerId());
         }
 
-        var byInventory = new HashMap<Integer, Boolean>();
-        var byArt = new HashMap<Integer, Boolean>();
-        var byItem = new HashMap<Integer, Boolean>();
-        for (var share : repository.findByStation(ownerStationId)) {
-            boolean grants = share.shareGrant() == ShareGrant.GRANT && reaches(share, targets, partner.id());
-            switch (share.level()) {
-                case ITEM -> byItem.put(share.itemId(), grants);
-                case ART -> byArt.put(share.artId(), grants);
-                case INVENTORY -> byInventory.put(share.inventoryId(), grants);
-            }
-        }
-        return new SharePolicy(true, Map.copyOf(byInventory), Map.copyOf(byArt), Map.copyOf(byItem));
+        return SharePolicy.of(repository.findByStation(ownerStationId), share -> reaches(share, targets, partner.id()));
     }
 
     private static boolean reaches(InventoryShare share, Map<Integer, Set<Integer>> targets, int partnerId) {

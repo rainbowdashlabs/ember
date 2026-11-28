@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 
@@ -391,5 +392,51 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
                         from(EquipmentTestSupport.SATURDAY, 10),
                         from(EquipmentTestSupport.SATURDAY, 12)));
         assertTrue(availability.resolve(LineTarget.art(-1)).isEmpty());
+    }
+
+    /**
+     * A block's day runs midnight to midnight on the clock of the station whose gear it is: at a station
+     * fourteen hours ahead of UTC, the early hours of the blocked day are blocked, and the evening before
+     * is not, though in UTC both lie on the day before.
+     */
+    @Test
+    void aBlockedDayRunsOnTheStationsClock() {
+        var east = stationRepo.create("AvailSvcEast");
+        ZoneId zone = ZoneId.of("Pacific/Kiritimati");
+        stationRepo.updateTimezone(east.id(), zone.getId());
+        try {
+            var tents = inventoryRepo.create(east.id(), "AvailSvcZelte", InventoryType.INTERNAL, false);
+            LocalDate day = LocalDate.of(2031, 3, 10);
+            lendingRepo.createBlock(east.id(), tents.id(), null, day, day, "Prüfung");
+            var target = LineTarget.inventory(tents.id());
+
+            Instant early = day.atTime(1, 0).atZone(zone).toInstant();
+            Instant evening = day.minusDays(1).atTime(22, 0).atZone(zone).toInstant();
+            assertTrue(availability.blocked(east.id(), target, early, early.plusSeconds(3600)));
+            assertFalse(availability.blocked(east.id(), target, evening, evening.plusSeconds(3600)));
+
+            LocalDate loanDay = day.plusDays(7);
+            var request = lendingRepo.createRequest(
+                    partner.uid(), east.uid(), loanDay, loanDay, member.id(), null, null, "Zeltlager");
+            lendingRepo.addRequestItem(request.id(), tents.id(), null, null, 1, null);
+            lendingRepo.updateRequestStatus(request.id(), LendingStatus.APPROVED);
+            Instant loanEarly = loanDay.atTime(1, 0).atZone(zone).toInstant();
+            Instant loanEvening =
+                    loanDay.minusDays(1).atTime(22, 0).atZone(zone).toInstant();
+            assertEquals(
+                    1,
+                    availability
+                            .availability(east.id(), target, loanEarly, loanEarly.plusSeconds(3600))
+                            .claimed(),
+                    "the loan's day starts at midnight on the station's clock");
+            assertEquals(
+                    0,
+                    availability
+                            .availability(east.id(), target, loanEvening, loanEvening.plusSeconds(3600))
+                            .claimed());
+        } finally {
+            lendingRepo.findRequestsByStation(east.uid()).forEach(found -> lendingRepo.deleteRequest(found.uid()));
+            stationRepo.delete(east.id());
+        }
     }
 }

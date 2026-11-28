@@ -1506,8 +1506,7 @@ class LendingServiceTest extends RepositoryTestBase {
         var lines = service.findRequestItems(request.id());
         assertEquals(1, lines.size());
         assertNull(lines.getFirst().inventoryId());
-        assertEquals("Funkgeräte", service.inventoryName(lines.getFirst()));
-        assertEquals("2x Funkgeräte", service.buildItemSummary(request.id()));
+        assertEquals("2x Funkgeräte", service.buildItemSummary(request));
         assertEquals("Funkgeräte", service.lineLabel(lines.getFirst()));
 
         when(httpClient.post(

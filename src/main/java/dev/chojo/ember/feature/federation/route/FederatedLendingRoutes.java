@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.KindOffers;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
+import dev.chojo.ember.feature.federation.service.LendingDays;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -31,7 +32,6 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.UUID;
 
 /**
@@ -186,13 +186,7 @@ public class FederatedLendingRoutes implements Routes {
     }
 
     private static @Nullable LocalDate dayParam(Context ctx, String name) {
-        String value = ctx.queryParam(name);
-        if (value == null || value.isBlank()) return null;
-        try {
-            return LocalDate.parse(value);
-        } catch (DateTimeParseException e) {
-            throw FederationRefusal.LENDING_DAY_NOT_A_DAY.raise();
-        }
+        return LendingDays.parse(ctx.queryParam(name));
     }
 
     @OpenApi(
