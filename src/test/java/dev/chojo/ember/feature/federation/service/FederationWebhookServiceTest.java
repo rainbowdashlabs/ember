@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.federation.service;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpServer;
 import dev.chojo.ember.api.FederationHeaders;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.board.route.RemoteBoardRoutes.RemoteBoardRenamedWebhook;
 import dev.chojo.ember.feature.board.route.RemoteBoardWebhookRoutes;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
@@ -193,6 +194,23 @@ class FederationWebhookServiceTest {
                         eq("body"),
                         eq(PARTNER_STATION_UID),
                         eq(LOCAL_STATION_ID));
+    }
+
+    /** A partner that refuses a webhook with a federation refusal is not asked again: it would answer the same. */
+    @Test
+    void aRefusedWebhookIsNotRetried() {
+        var client = signingClient();
+        when(client.post(anyString(), any(), any(), any(), anyInt()))
+                .thenThrow(FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise());
+        var service = new FederationWebhookService(
+                partners(partner("https://partner.example", FederationStatus.ACTIVE, null)),
+                client,
+                Runnable::run,
+                List.of(Duration.ZERO, Duration.ZERO));
+
+        service.notifyPartner(PARTNER_ID, RemoteBoardWebhookRoutes.BOARD_UNSHARED.at(), "body");
+
+        verify(client, times(1)).post(anyString(), any(), any(), any(), anyInt());
     }
 
     @Test
