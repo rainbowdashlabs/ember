@@ -32,7 +32,6 @@ const permissions = ref<string[]>([])
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({loaded: ref(true), hasPermission: (permission: string) => permissions.value.includes(permission)}),
 }))
-vi.mock('@/composables/useSidebarCounts', () => ({useSidebarCounts: () => ({refresh: vi.fn()})}))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 

@@ -23,7 +23,6 @@ import {
 import * as lending from '@/api/lending'
 import {showToast} from '@/util/toast'
 import {useSession} from '@/composables/useSession'
-import {useSidebarCounts} from '@/composables/useSidebarCounts'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import LendingRequestHeader from './lendingrequestview/LendingRequestHeader.vue'
@@ -42,7 +41,6 @@ const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
 const {loaded, hasPermission} = useSession()
-const {refresh: refreshSidebarCounts} = useSidebarCounts()
 
 const detail = ref<LendingRequestDetail | null>(null)
 const canBorrowAgain = computed(() => !!detail.value && !detail.value.request.isOwner
@@ -131,7 +129,6 @@ const {running: assigning, run: handleAssignAndLend} = useAsyncAction(async () =
   await lending.assignItems(requestId, items)
   await lending.markLent(requestId)
   await loadData()
-  refreshSidebarCounts()
 })
 
 watch(loaded, (v) => {
@@ -164,7 +161,6 @@ async function answer(action: () => Promise<unknown>) {
     answering.value = false
   }
   await loadData()
-  refreshSidebarCounts()
 }
 
 function handleApprove() {
@@ -183,7 +179,6 @@ const checkingReturn = ref(false)
 async function returnChecked() {
   checkingReturn.value = false
   await loadData()
-  refreshSidebarCounts()
 }
 
 function handleRemind() {

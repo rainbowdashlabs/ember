@@ -6,7 +6,6 @@
 import {computed, readonly} from 'vue'
 import * as carts from '@/api/lendingCart'
 import type {CartLineView, CartView, NewCartLine} from '@/api/generated/schema'
-import {useSidebarCounts} from '@/composables/useSidebarCounts'
 
 /** What the cart holds of one product: its lines and how many pieces they ask for together. */
 export interface CartProductShare {
@@ -24,12 +23,10 @@ function productKey(stationId: string, inventoryId: number): string {
  */
 export function useLendingCart() {
     const cart = useState<CartView | null>('useLendingCart', () => null)
-    const {refresh: refreshCounts} = useSidebarCounts()
 
     async function apply(change: Promise<CartView>): Promise<CartView> {
         const next = await change
         cart.value = next
-        void refreshCounts()
         return next
     }
 

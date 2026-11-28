@@ -22,7 +22,6 @@ import {
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
-import {useSidebarCounts} from '@/composables/useSidebarCounts'
 import {todayIsoDate} from '@/util/format'
 import DeclineRequestModal from './lendingrequestview/DeclineRequestModal.vue'
 import BorrowColumn from './lendingoverviewview/BorrowColumn.vue'
@@ -40,7 +39,6 @@ import {useRequestsTable} from './lendingoverviewview/requestsTable'
  */
 const {t} = useI18n()
 const {loaded, hasPermission} = useSession()
-const {refresh: refreshCounts} = useSidebarCounts()
 
 const lends = computed(() => hasPermission(StationPermission.INVENTORY_LENDING_MANAGER))
 const asks = computed(() => lends.value || hasPermission(StationPermission.INVENTORY_LENDING_REQUEST))
@@ -81,7 +79,6 @@ const declineOpen = computed({
 const {run: answer, running: answering, failure: answerFailure} = useAsyncAction(async (step: () => Promise<unknown>) => {
   await step()
   if (asks.value) requests.value = await lending.listRequests()
-  void refreshCounts()
 })
 
 function remind(requestId: number) {
