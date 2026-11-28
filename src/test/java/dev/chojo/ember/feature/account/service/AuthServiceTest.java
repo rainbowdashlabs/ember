@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -429,7 +430,8 @@ class AuthServiceTest extends RepositoryTestBase {
 
         var mailed = ArgumentCaptor.forClass(String.class);
         verify(emailService)
-                .sendPasswordResetEmail(eq("forgot-flow@test.com"), anyString(), mailed.capture(), anyString());
+                .sendPasswordResetEmail(
+                        eq("forgot-flow@test.com"), anyString(), mailed.capture(), any(Duration.class), anyString());
         String link = mailed.getValue();
 
         assertEquals(
@@ -458,13 +460,15 @@ class AuthServiceTest extends RepositoryTestBase {
         service.requestPasswordReset("Capital-Reset@Test.com");
 
         verify(emailService)
-                .sendPasswordResetEmail(eq("capital-reset@test.com"), anyString(), anyString(), anyString());
+                .sendPasswordResetEmail(
+                        eq("capital-reset@test.com"), anyString(), anyString(), any(Duration.class), anyString());
         accountRepo.delete(capitalised.id());
     }
 
     /**
      * An invitation waits for the evening somebody next reads their mail, a reset does not. The two
-     * links are therefore given their own lifetimes, and the setup one is the long one.
+     * links are therefore given their own lifetimes, and the setup one is the long one. Each mail
+     * carries the lifetime its own link has, so the text in it is the one the link keeps to.
      */
     @Test
     @Order(18)
@@ -477,9 +481,19 @@ class AuthServiceTest extends RepositoryTestBase {
         var setupMail = ArgumentCaptor.forClass(String.class);
         var resetMail = ArgumentCaptor.forClass(String.class);
         verify(emailService)
-                .sendPasswordSetupEmail(eq("setup-window@test.com"), anyString(), setupMail.capture(), anyString());
+                .sendPasswordSetupEmail(
+                        eq("setup-window@test.com"),
+                        anyString(),
+                        setupMail.capture(),
+                        eq(Duration.ofDays(30)),
+                        anyString());
         verify(emailService)
-                .sendPasswordResetEmail(eq("setup-window@test.com"), anyString(), resetMail.capture(), anyString());
+                .sendPasswordResetEmail(
+                        eq("setup-window@test.com"),
+                        anyString(),
+                        resetMail.capture(),
+                        eq(Duration.ofHours(1)),
+                        anyString());
 
         var setup = accountRepo.findToken(setupMail.getValue()).orElseThrow().expiresAt();
         var reset = accountRepo.findToken(resetMail.getValue()).orElseThrow().expiresAt();
@@ -576,7 +590,8 @@ class AuthServiceTest extends RepositoryTestBase {
         service.requestPasswordReset("unreachable@import.local");
 
         verify(emailService, never())
-                .sendPasswordResetEmail(eq("unreachable@import.local"), anyString(), anyString(), anyString());
+                .sendPasswordResetEmail(
+                        eq("unreachable@import.local"), anyString(), anyString(), any(Duration.class), anyString());
 
         accountRepo.delete(unreachable.id());
     }
@@ -1865,8 +1880,9 @@ class AuthServiceTest extends RepositoryTestBase {
 
         var claimToken = ArgumentCaptor.forClass(String.class);
         verify(emailService)
-                .sendEmailChangeClaimRequest(eq(wanted), anyString(), any(), claimToken.capture(), anyString());
-        verify(emailService, never()).sendEmailChangeReleaseRequest(any(), any(), any(), any(), any());
+                .sendEmailChangeClaimRequest(
+                        eq(wanted), anyString(), any(), claimToken.capture(), any(Duration.class), anyString());
+        verify(emailService, never()).sendEmailChangeReleaseRequest(any(), any(), any(), any(), any(), any());
 
         assertEquals(AuthService.EmailChangeResult.COMMITTED, service.confirmEmailChange(claimToken.getValue()));
         assertEquals(
@@ -1889,10 +1905,16 @@ class AuthServiceTest extends RepositoryTestBase {
         var claimToken = ArgumentCaptor.forClass(String.class);
         var releaseToken = ArgumentCaptor.forClass(String.class);
         verify(emailService)
-                .sendEmailChangeClaimRequest(eq(wanted), anyString(), any(), claimToken.capture(), anyString());
+                .sendEmailChangeClaimRequest(
+                        eq(wanted), anyString(), any(), claimToken.capture(), any(Duration.class), anyString());
         verify(emailService)
                 .sendEmailChangeReleaseRequest(
-                        eq(fixture.email()), anyString(), eq(wanted), releaseToken.capture(), anyString());
+                        eq(fixture.email()),
+                        anyString(),
+                        eq(wanted),
+                        releaseToken.capture(),
+                        any(Duration.class),
+                        anyString());
 
         assertEquals(AuthService.EmailChangeResult.WAITING, service.confirmEmailChange(claimToken.getValue()));
         assertEquals(
