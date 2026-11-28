@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
@@ -45,7 +46,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.mockito.ArgumentCaptor;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -337,17 +337,6 @@ class LendingServiceTest extends RepositoryTestBase {
     }
 
     @Test
-    @Order(42)
-    void isBlocked() {
-        assertTrue(service.isBlocked(
-                stationA.id(),
-                inventoryIdA,
-                itemIdA,
-                LocalDate.now(),
-                LocalDate.now().plusDays(1)));
-    }
-
-    @Test
     @Order(43)
     void deleteBlock() {
         var blocks = service.findBlocks(stationA.id());
@@ -355,12 +344,7 @@ class LendingServiceTest extends RepositoryTestBase {
         for (var block : blocks) {
             assertTrue(service.deleteBlock(block.id(), stationA.id()));
         }
-        assertFalse(service.isBlocked(
-                stationA.id(),
-                inventoryIdA,
-                itemIdA,
-                LocalDate.now(),
-                LocalDate.now().plusDays(1)));
+        assertTrue(service.findBlocks(stationA.id()).isEmpty());
     }
 
     @Test
@@ -431,17 +415,6 @@ class LendingServiceTest extends RepositoryTestBase {
         assertTrue(service.declineRequest(req.id(), stationA.id(), ""));
         var found = service.findRequest(req.id()).orElseThrow();
         assertEquals(LendingStatus.DECLINED, found.status());
-    }
-
-    @Test
-    @Order(55)
-    void isBlockedReturnsFalseWhenNotBlocked() {
-        assertFalse(service.isBlocked(
-                stationA.id(),
-                inventoryIdA,
-                itemIdA,
-                LocalDate.now().plusYears(5),
-                LocalDate.now().plusYears(5).plusDays(1)));
     }
 
     @Test
@@ -534,39 +507,6 @@ class LendingServiceTest extends RepositoryTestBase {
     }
 
     @Test
-    @Order(200)
-    void findAvailableInventoryFromPartner() {
-        var results = service.findAvailableInventory(stationB.id(), null, null, null);
-        assertFalse(results.entries().isEmpty());
-        assertNull(results.emptyReason());
-        assertTrue(results.entries().stream()
-                .anyMatch(e -> e.inventoryId() == inventoryIdA && stationA.uid().equals(e.stationId())));
-    }
-
-    @Test
-    @Order(201)
-    void findAvailableInventoryWithQuery() {
-        var results = service.findAvailableInventory(stationB.id(), "LendSvc", null, null)
-                .entries();
-        assertFalse(results.isEmpty());
-        assertTrue(results.stream().anyMatch(e -> e.inventoryId() == inventoryIdA));
-
-        var empty = service.findAvailableInventory(stationB.id(), "NonExistentXYZ", null, null);
-        assertTrue(empty.entries().stream().noneMatch(e -> e.inventoryId() == inventoryIdA));
-        assertEquals(LendingService.EmptyReason.NOTHING_FREE, empty.emptyReason());
-    }
-
-    @Test
-    @Order(202)
-    void findAvailableInventoryNoItems() {
-        var emptyInv = inventoryRepo.create(stationA.id(), "EmptyInvForLending", InventoryType.INTERNAL, false);
-        var results = service.findAvailableInventory(stationB.id(), "EmptyInvForLending", null, null)
-                .entries();
-        assertTrue(results.stream().noneMatch(e -> e.inventoryId() == emptyInv.id()));
-        inventoryRepo.delete(emptyInv.id());
-    }
-
-    @Test
     @Order(203)
     void getMessagesLocalPartner() {
         var req = service.createRequest(
@@ -591,52 +531,6 @@ class LendingServiceTest extends RepositoryTestBase {
                     messages.get(i).createdAt().isBefore(messages.get(i - 1).createdAt()),
                     "Messages should be sorted by createdAt");
         }
-    }
-
-    @Test
-    @Order(204)
-    void availableInventoryEntryRecord() {
-        var station = UUID.randomUUID();
-        var entry = new LendingService.AvailableInventoryEntry(
-                42, "Test Inv", 9, "Blau", station, "Station X", 5, null, null, null, null, true);
-        assertEquals(42, entry.inventoryId());
-        assertEquals("Test Inv", entry.inventoryName());
-        assertEquals(9, entry.artId());
-        assertEquals("Blau", entry.artName());
-        assertEquals(station, entry.stationId());
-        assertEquals("Station X", entry.stationName());
-        assertEquals(5, entry.availableCount());
-        assertNull(entry.distanceKm());
-    }
-
-    @Test
-    @Order(204)
-    void findAvailableInventoryDistanceEnrichment() {
-        var before = service.findAvailableInventory(stationB.id(), "LendSvc", null, null)
-                .entries();
-        assertTrue(before.stream().anyMatch(e -> e.inventoryId() == inventoryIdA));
-        assertTrue(before.stream().allMatch(e -> e.distanceKm() == null));
-
-        stationRepo.updateLocation(
-                stationB.id(), null, null, null, null, new BigDecimal("52.520008"), new BigDecimal("13.404954"));
-        stationRepo.updateLocation(
-                stationA.id(), null, null, null, null, new BigDecimal("48.137154"), new BigDecimal("11.576124"));
-
-        var enriched = service.findAvailableInventory(stationB.id(), "LendSvc", null, null)
-                .entries();
-        var aEntry = enriched.stream()
-                .filter(e -> e.inventoryId() == inventoryIdA)
-                .findFirst()
-                .orElseThrow();
-        assertNotNull(aEntry.distanceKm());
-        assertTrue(aEntry.distanceKm() > 400 && aEntry.distanceKm() < 600);
-
-        stationRepo.updateLocation(stationA.id(), null, null, null, null, null, null);
-        var partial = service.findAvailableInventory(stationB.id(), "LendSvc", null, null)
-                .entries();
-        assertTrue(partial.stream().filter(e -> e.inventoryId() == inventoryIdA).allMatch(e -> e.distanceKm() == null));
-
-        stationRepo.updateLocation(stationB.id(), null, null, null, null, null, null);
     }
 
     @Test
@@ -692,44 +586,6 @@ class LendingServiceTest extends RepositoryTestBase {
 
         federationService.endFederation(partnerR.id());
         stationRepo.delete(stationR.id());
-    }
-
-    @Test
-    @Order(206)
-    void findAvailableInventoryWithDateRange() {
-        var results = service.findAvailableInventory(
-                        stationB.id(), null, LocalDate.now(), LocalDate.now().plusDays(7))
-                .entries();
-        assertTrue(results.stream().anyMatch(e -> e.inventoryId() == inventoryIdA));
-    }
-
-    @Test
-    @Order(207)
-    void findAvailableInventoryBlockedStation() {
-        var block = service.createBlock(
-                stationA.id(), null, null, LocalDate.now(), LocalDate.now().plusDays(7), "Test");
-        var results = service.findAvailableInventory(
-                        stationB.id(), null, LocalDate.now(), LocalDate.now().plusDays(7))
-                .entries();
-        assertTrue(results.stream().noneMatch(e -> stationA.uid().equals(e.stationId())));
-        service.deleteBlock(block.id(), stationA.id());
-    }
-
-    @Test
-    @Order(208)
-    void findAvailableInventoryBlockedInventory() {
-        var block = service.createBlock(
-                stationA.id(),
-                inventoryIdA,
-                null,
-                LocalDate.now(),
-                LocalDate.now().plusDays(7),
-                "Inv block");
-        var results = service.findAvailableInventory(
-                        stationB.id(), null, LocalDate.now(), LocalDate.now().plusDays(7))
-                .entries();
-        assertTrue(results.stream().noneMatch(e -> e.inventoryId() == inventoryIdA));
-        service.deleteBlock(block.id(), stationA.id());
     }
 
     @Test
@@ -1087,18 +943,10 @@ class LendingServiceTest extends RepositoryTestBase {
         inventoryRepo.createItem(inv.id(), "OH-001", "Kreis-Zelt", null, null, ItemOwner.CLUSTER, clusterId);
         shareService.setInventoryShare(stationA.id(), inv.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
 
-        var results = service.findAvailableInventory(stationB.id(), "LendSvcOfferHeld", null, null)
-                .entries();
-        assertTrue(results.stream().noneMatch(e -> e.inventoryId() == inv.id()));
+        assertFalse(offeredToB(null).contains(inv.id()));
 
-        inventoryRepo.createItem(inv.id(), "OH-002", "Wachen-Zelt", null, null);
-        var again = service.findAvailableInventory(stationB.id(), "LendSvcOfferHeld", null, null)
-                .entries();
-        var entry = again.stream()
-                .filter(e -> e.inventoryId() == inv.id())
-                .findFirst()
-                .orElseThrow();
-        assertEquals(1, entry.availableCount());
+        var own = inventoryRepo.createItem(inv.id(), "OH-002", "Wachen-Zelt", null, null);
+        assertEquals(List.of(own.id()), offeredPiecesToB(inv.id()));
     }
 
     @Test
@@ -1120,9 +968,7 @@ class LendingServiceTest extends RepositoryTestBase {
     void lendingSwitchedOffHidesThePartnerAndRefusesTheRequest() {
         federationService.setCapability(partnerIdBtoA, CapabilityType.INVENTORY_LEND, Direction.IMPORT, false);
         try {
-            var results = service.findAvailableInventory(stationB.id(), "LendSvc", null, null)
-                    .entries();
-            assertTrue(results.stream().noneMatch(e -> stationA.uid().equals(e.stationId())));
+            assertNull(service.lendingPartnerOf(stationB.id(), stationA.uid()), "the catalog does not ask A");
             assertThrows(
                     RefusalResponse.class,
                     () -> service.createRequest(
@@ -1137,9 +983,7 @@ class LendingServiceTest extends RepositoryTestBase {
         } finally {
             federationService.setCapability(partnerIdBtoA, CapabilityType.INVENTORY_LEND, Direction.IMPORT, true);
         }
-        var restored = service.findAvailableInventory(stationB.id(), "LendSvc", null, null)
-                .entries();
-        assertTrue(restored.stream().anyMatch(e -> stationA.uid().equals(e.stationId())));
+        assertNotNull(service.lendingPartnerOf(stationB.id(), stationA.uid()));
     }
 
     @Test
@@ -1209,14 +1053,11 @@ class LendingServiceTest extends RepositoryTestBase {
         var inventory = inventoryRepo.create(stationA.id(), "LendSvcOptIn", InventoryType.INTERNAL, false);
         inventoryRepo.createItem(inventory.id(), "OPT-001", "Opt In Item", null, null);
 
-        var before = service.findAvailableInventory(stationB.id(), "LendSvcOptIn", null, null);
-        assertTrue(before.entries().isEmpty());
-        assertEquals(LendingService.EmptyReason.NOTHING_FREE, before.emptyReason());
+        assertFalse(offeredToB(null).contains(inventory.id()));
 
         shareService.setInventoryShare(
                 stationA.id(), inventory.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
-        assertTrue(service.findAvailableInventory(stationB.id(), "LendSvcOptIn", null, null).entries().stream()
-                .anyMatch(e -> e.inventoryId() == inventory.id()));
+        assertTrue(offeredToB(null).contains(inventory.id()));
     }
 
     /** The drawer goes out, the one good radio stays: the narrower row wins over the wider one. */
@@ -1227,17 +1068,13 @@ class LendingServiceTest extends RepositoryTestBase {
         var kept = inventoryRepo.createItem(inventory.id(), "WH-001", "Gutes Funkgerät", null, null);
         shareService.setInventoryShare(
                 stationA.id(), inventory.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
-        assertTrue(service.findAvailableInventory(stationB.id(), "LendSvcWithheld", null, null).entries().stream()
-                .anyMatch(e -> e.inventoryId() == inventory.id()));
+        assertTrue(offeredToB(null).contains(inventory.id()));
 
         shareService.setItemShare(stationA.id(), kept.id(), ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD, List.of());
-        var results = service.findAvailableInventory(stationB.id(), "LendSvcWithheld", null, null);
-        assertTrue(results.entries().isEmpty());
-        assertEquals(LendingService.EmptyReason.NOTHING_FREE, results.emptyReason());
+        assertFalse(offeredToB(null).contains(inventory.id()));
 
         shareService.removeItemShare(stationA.id(), kept.id());
-        assertTrue(service.findAvailableInventory(stationB.id(), "LendSvcWithheld", null, null).entries().stream()
-                .anyMatch(e -> e.inventoryId() == inventory.id()));
+        assertTrue(offeredToB(null).contains(inventory.id()));
     }
 
     /**
@@ -1339,14 +1176,10 @@ class LendingServiceTest extends RepositoryTestBase {
     @Order(402)
     void aPartnerWithoutLendingSeesNothing() {
         federationService.setCapability(partnerIdAtoB, CapabilityType.INVENTORY_LEND, Direction.EXPORT, false);
-        var results = service.findAvailableInventory(stationB.id(), null, null, null);
-        assertTrue(results.entries().isEmpty());
-        assertEquals(LendingService.EmptyReason.NOTHING_SHARED, results.emptyReason());
+        assertTrue(offeredToB(null).isEmpty());
 
         federationService.setCapability(partnerIdAtoB, CapabilityType.INVENTORY_LEND, Direction.EXPORT, true);
-        assertFalse(service.findAvailableInventory(stationB.id(), null, null, null)
-                .entries()
-                .isEmpty());
+        assertFalse(offeredToB(null).isEmpty());
     }
 
     /**
@@ -1378,9 +1211,7 @@ class LendingServiceTest extends RepositoryTestBase {
                 .isEmpty());
 
         shareService.removeInventoryShare(stationA.id(), inventory.id());
-        assertTrue(service.findAvailableInventory(stationB.id(), "LendSvcRunsToEnd", null, null)
-                .entries()
-                .isEmpty());
+        assertFalse(offeredToB(null).contains(inventory.id()));
         assertTrue(service.markLent(request.id(), stationA.id()));
         assertTrue(service.markReturned(request.id(), stationA.id()));
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.CLOSED);
@@ -1395,13 +1226,10 @@ class LendingServiceTest extends RepositoryTestBase {
 
         shareService.setInventoryShare(
                 stationA.id(), inventory.id(), ShareScope.SPECIFIC, ShareGrant.GRANT, List.of(partnerIdAtoB));
-        assertTrue(service.findAvailableInventory(stationB.id(), "LendSvcNamed", null, null).entries().stream()
-                .anyMatch(e -> e.inventoryId() == inventory.id()));
+        assertTrue(offeredToB(null).contains(inventory.id()));
 
         shareService.setInventoryShare(stationA.id(), inventory.id(), ShareScope.SPECIFIC, ShareGrant.GRANT, List.of());
-        var results = service.findAvailableInventory(stationB.id(), "LendSvcNamed", null, null);
-        assertTrue(results.entries().isEmpty());
-        assertEquals(LendingService.EmptyReason.NOTHING_FREE, results.emptyReason());
+        assertFalse(offeredToB(null).contains(inventory.id()));
     }
 
     /** A request for one day is approved and filled like any other. */
@@ -1488,31 +1316,6 @@ class LendingServiceTest extends RepositoryTestBase {
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.CLOSED);
     }
 
-    /** A partner is not offered a piece another loan holds, since lending it would be refused. */
-    @Test
-    @Order(607)
-    void aPartnerIsNotOfferedAPieceAnotherLoanHolds() {
-        var held = inventoryRepo.create(stationA.id(), "LendSvcOfferHeldInv", InventoryType.INTERNAL, false);
-        inventoryRepo.createItem(held.id(), "OH-001", "Gehaltene Leiter", null, null);
-        var first = requestOn(stationA);
-        lendingRepo.addRequestItem(first, held.id(), null, null, 1, null);
-        assertTrue(service.approveRequest(first, stationA.id()));
-        var free = inventoryRepo.create(stationA.id(), "LendSvcOfferFreeInv", InventoryType.INTERNAL, false);
-        inventoryRepo.createItem(free.id(), "OF-001", "Freie Leiter", null, null);
-        for (int shared : List.of(held.id(), free.id())) {
-            shareService.setInventoryShare(stationA.id(), shared, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
-        }
-        UUID elsewhere = UUID.randomUUID();
-        var asking = new ServingPartner(partnerElsewhere(elsewhere), elsewhere);
-
-        var offered = service.serveAvailability(asking, null, null, null);
-
-        assertTrue(offered.entries().stream().anyMatch(entry -> entry.inventoryId() == free.id()), "the free one");
-        assertTrue(
-                offered.entries().stream().noneMatch(entry -> entry.inventoryId() == held.id()),
-                "and not the one a loan holds");
-    }
-
     /**
      * What a partner is offered carries the kind's photo and icon before the inventory's, and only the
      * photos of gear on offer may be asked for.
@@ -1534,22 +1337,6 @@ class LendingServiceTest extends RepositoryTestBase {
         UUID elsewhere = UUID.randomUUID();
         var asking = new ServingPartner(partnerElsewhere(elsewhere), elsewhere);
 
-        var offered = service.serveAvailability(asking, null, null, null).entries().stream()
-                .filter(entry -> entry.inventoryId() == tents.id())
-                .toList();
-
-        assertEquals(
-                Set.of("kind-photo", "inventory-photo"),
-                offered.stream()
-                        .map(RemoteLendingRoutes.RemoteAvailableEntry::pictureKey)
-                        .collect(Collectors.toSet()));
-        assertEquals(
-                "kind-photo",
-                offered.stream()
-                        .filter(entry -> Integer.valueOf(dome.id()).equals(entry.artId()))
-                        .findFirst()
-                        .orElseThrow()
-                        .pictureKey());
         assertTrue(service.isPictureOffered(asking, "kind-photo"));
         assertTrue(service.isPictureOffered(asking, "inventory-photo"));
         assertFalse(service.isPictureOffered(asking, "hidden-photo"), "a photo of gear not on offer is not served");
@@ -1578,9 +1365,12 @@ class LendingServiceTest extends RepositoryTestBase {
         assertFalse(offeredIds(asking, "Zebrafant").contains(games.id()), "not by a piece held back");
     }
 
-    private static Set<Integer> offeredIds(ServingPartner asking, String search) {
-        return service.serveAvailability(asking, search, null, null).entries().stream()
-                .map(RemoteLendingRoutes.RemoteAvailableEntry::inventoryId)
+    private static Set<Integer> offeredIds(ServingPartner asking, @Nullable String search) {
+        return service
+                .offeredStock(
+                        stationA.id(), shareService.policyFor(stationA.id(), asking.askingStationUid()), null, search)
+                .stream()
+                .map(stock -> stock.inventory().id())
                 .collect(Collectors.toSet());
     }
 
@@ -1611,9 +1401,7 @@ class LendingServiceTest extends RepositoryTestBase {
         var row = partnerElsewhere(elsewhere);
         var asking = new ServingPartner(row, elsewhere);
 
-        var offered = service.serveAvailability(asking, null, null, null);
-        assertTrue(offered.offersAnything());
-        assertTrue(offered.entries().stream().anyMatch(entry -> entry.inventoryId() == inventoryIdA));
+        assertTrue(offeredIds(asking, null).contains(inventoryIdA));
 
         UUID uid = UUID.randomUUID();
         var sent = new RemoteLendingRoutes.RemoteLendingRequest(
@@ -1722,19 +1510,6 @@ class LendingServiceTest extends RepositoryTestBase {
         UUID elsewhere = UUID.randomUUID();
         var row = partnerElsewhere(elsewhere);
         when(httpClient.canSign(stationA.id())).thenReturn(true);
-        when(httpClient.get(
-                        eq("https://lending-elsewhere.example.com"),
-                        pathIs("/remote/lending/available?q=Funk"),
-                        eq(elsewhere),
-                        eq(stationA.id()),
-                        eq(RemoteLendingRoutes.RemoteAvailability.class)))
-                .thenReturn(new RemoteLendingRoutes.RemoteAvailability(
-                        List.of(new RemoteLendingRoutes.RemoteAvailableEntry(
-                                77, "Funkgeräte", null, null, 4, null, null, null, true)),
-                        true));
-        var found = service.findAvailableInventory(stationA.id(), "Funk", null, null)
-                .entries();
-        assertTrue(found.stream().anyMatch(entry -> entry.inventoryId() == 77 && elsewhere.equals(entry.stationId())));
 
         when(httpClient.post(
                         eq("https://lending-elsewhere.example.com"),
@@ -2263,5 +2038,24 @@ class LendingServiceTest extends RepositoryTestBase {
                         .refusal());
         service.deleteBlock(block.id(), stationA.id());
         for (int loan : List.of(other, request)) lendingRepo.updateRequestStatus(loan, LendingStatus.CLOSED);
+    }
+
+    /** The inventories station A offers station B by its share policy, which is what the catalog starts from. */
+    private static List<Integer> offeredToB(@Nullable String query) {
+        return service
+                .offeredStock(stationA.id(), shareService.policyFor(stationA.id(), stationB.uid()), null, query)
+                .stream()
+                .map(stock -> stock.inventory().id())
+                .toList();
+    }
+
+    /** The pieces of one inventory station A offers station B. */
+    private static List<Integer> offeredPiecesToB(int inventoryId) {
+        return service
+                .offeredStock(stationA.id(), shareService.policyFor(stationA.id(), stationB.uid()), inventoryId, null)
+                .stream()
+                .flatMap(stock -> stock.pieces().stream())
+                .map(InventoryItem::id)
+                .toList();
     }
 }

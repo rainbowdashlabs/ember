@@ -42,6 +42,8 @@ import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -78,6 +80,8 @@ import java.util.stream.Collectors;
  */
 @Singleton
 public class LendingCatalogService implements FederationServer {
+    private static final Logger log = LoggerFactory.getLogger(LendingCatalogService.class);
+
     /** The start of a description a tile shows, short enough for two lines. */
     static final int TEASER_LENGTH = 200;
 
@@ -338,6 +342,72 @@ public class LendingCatalogService implements FederationServer {
         products.sort(searched ? best.thenComparing(nearest) : nearest);
         if (!products.isEmpty()) return new ProductList(products, null);
         return new ProductList(products, anyOffer ? EmptyReason.NOTHING_FREE : EmptyReason.NOTHING_SHARED);
+    }
+
+    /**
+     * What every lending partner has free per kind over some days: one row per kind with something free,
+     * and one for the free single pieces of a product. The counts are the catalog's, for the same days.
+     *
+     * @param stationId the asking station
+     * @param dateFrom  the first day, or {@code null} for today
+     * @param dateTo    the last day, or {@code null} for the first
+     * @return the rows, nearest partner first, and why there are none where there are none
+     */
+    public KindOffers findKindOffers(int stationId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
+        var offers = new ArrayList<KindOffer>();
+        var products = findProducts(stationId, null, dateFrom, dateTo);
+        for (var summary : products.products()) {
+            RemoteProduct product;
+            try {
+                product = findProduct(
+                                stationId,
+                                summary.stationId(),
+                                summary.product().inventoryId(),
+                                dateFrom,
+                                dateTo)
+                        .product();
+            } catch (RuntimeException e) {
+                log.warn(
+                        "Product {} of {} left out of the kind offers",
+                        summary.product().inventoryId(),
+                        summary.stationId(),
+                        e);
+                continue;
+            }
+            for (var kind : product.kinds()) {
+                if (kind.free() <= 0) continue;
+                offers.add(new KindOffer(
+                        product.inventoryId(),
+                        product.name(),
+                        kind.artId(),
+                        kind.artId() == null ? null : kind.name(),
+                        summary.stationId(),
+                        summary.stationName(),
+                        kind.free(),
+                        kind.pictureKey(),
+                        kind.icon(),
+                        kind.color(),
+                        kind.artId() == null && product.pieces().isEmpty()));
+            }
+            int singles =
+                    (int) product.pieces().stream().filter(RemotePiece::free).count();
+            if (singles > 0) {
+                offers.add(new KindOffer(
+                        product.inventoryId(),
+                        product.name(),
+                        null,
+                        null,
+                        summary.stationId(),
+                        summary.stationName(),
+                        singles,
+                        product.pictureKey(),
+                        product.icon(),
+                        product.color(),
+                        false));
+            }
+        }
+        if (!offers.isEmpty() || !products.products().isEmpty()) return new KindOffers(offers, null);
+        return new KindOffers(offers, products.emptyReason());
     }
 
     /**
@@ -686,6 +756,46 @@ public class LendingCatalogService implements FederationServer {
      */
     public record ProductList(
             List<ProductSummary> products, @Nullable EmptyReason emptyReason) {}
+
+    /**
+     * The kind offers, with the reason an empty answer is empty.
+     *
+     * @param offers      the rows
+     * @param emptyReason why there are none, or {@code null} where there are some
+     */
+    public record KindOffers(
+            List<KindOffer> offers, @Nullable EmptyReason emptyReason) {}
+
+    /**
+     * What one partner has free of one kind of a product over the days asked about, as collecting an
+     * appointment's needs lists it.
+     *
+     * @param inventoryId    the partner's inventory
+     * @param inventoryName  what it is called
+     * @param artId          the kind, or {@code null} for the copies of an inventory of one thing or the
+     *                       single pieces of an inventory of different things
+     * @param artName        what the kind is called, or {@code null}
+     * @param stationId      the partner station
+     * @param stationName    what the partner station is called
+     * @param availableCount how many are free
+     * @param pictureKey     the photo it is shown with at the partner, the kind's before the inventory's, or
+     *                       {@code null}
+     * @param icon           the icon it is drawn with, or {@code null}
+     * @param color          the colour of that icon, or {@code null}
+     * @param homogeneous    whether the partner's inventory holds one thing in many copies
+     */
+    public record KindOffer(
+            int inventoryId,
+            String inventoryName,
+            @Nullable Integer artId,
+            @Nullable String artName,
+            UUID stationId,
+            String stationName,
+            int availableCount,
+            @Nullable String pictureKey,
+            @Nullable String icon,
+            @Nullable String color,
+            boolean homogeneous) {}
 
     /**
      * One product of a partner as its page shows it.

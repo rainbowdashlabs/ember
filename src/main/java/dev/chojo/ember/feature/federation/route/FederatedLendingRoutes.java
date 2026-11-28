@@ -13,11 +13,11 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService.KindOffers;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
 import dev.chojo.ember.feature.federation.service.LendingService;
-import dev.chojo.ember.feature.federation.service.LendingService.AvailableInventoryResult;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -60,8 +60,8 @@ public class FederatedLendingRoutes implements Routes {
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(
-                prefix + "/federated/lending/available",
-                this::listAvailable,
+                prefix + "/federated/lending/kinds",
+                this::listKinds,
                 StationPermission.INVENTORY_LENDING_REQUEST,
                 StationModule.INVENTORY_LENDING);
         routes.get(
@@ -196,17 +196,16 @@ public class FederatedLendingRoutes implements Routes {
     }
 
     @OpenApi(
-            path = "/api/v1/federated/lending/available",
+            path = "/api/v1/federated/lending/kinds",
             methods = HttpMethod.GET,
-            responses =
-                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = AvailableInventoryResult.class)))
-    private void listAvailable(Context ctx) {
+            summary = "What lending partners have free per kind over some days",
+            queryParams = {
+                @OpenApiParam(name = "from", description = "First day wanted, yyyy-MM-dd; today when left out"),
+                @OpenApiParam(name = "to", description = "Last day wanted, yyyy-MM-dd")
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = KindOffers.class)))
+    private void listKinds(Context ctx) {
         var session = StationSession.from(ctx);
-        String query = ctx.queryParam("q");
-        String fromParam = ctx.queryParam("from");
-        String toParam = ctx.queryParam("to");
-        LocalDate dateFrom = fromParam != null && !fromParam.isBlank() ? LocalDate.parse(fromParam) : null;
-        LocalDate dateTo = toParam != null && !toParam.isBlank() ? LocalDate.parse(toParam) : dateFrom;
-        ctx.json(service.findAvailableInventory(session.stationId(), query, dateFrom, dateTo));
+        ctx.json(catalog.findKindOffers(session.stationId(), dayParam(ctx, "from"), dayParam(ctx, "to")));
     }
 }

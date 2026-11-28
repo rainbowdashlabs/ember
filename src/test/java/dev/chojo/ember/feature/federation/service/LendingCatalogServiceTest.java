@@ -11,6 +11,7 @@ import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.equipment.repository.EquipmentAvailabilityRepository;
 import dev.chojo.ember.feature.equipment.repository.EquipmentNeedRepository;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
+import dev.chojo.ember.feature.federation.FederationTestContracts;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
@@ -21,7 +22,10 @@ import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProducts;
+import dev.chojo.ember.feature.federation.service.LendingService.EmptyReason;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
@@ -30,22 +34,28 @@ import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import static dev.chojo.ember.feature.federation.FederationTestContracts.pathIs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * The lending catalog as a partner sees it: one product per shared inventory, counted per kind or listed
@@ -59,6 +69,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     private static LendingCatalogService catalog;
     private static FederationService federation;
     private static FederationRepository federationRepo;
+    private static FederationHttpClient httpClient;
     private static InventoryShareService shares;
 
     private static Station lender;
@@ -85,13 +96,13 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         shares = new InventoryShareService(new InventoryShareRepository(), federation, inventoryRepo, artRepo);
         var availability = new EquipmentAvailabilityService(
                 new EquipmentAvailabilityRepository(), new EquipmentNeedRepository(), eventRepo, occurrenceCalendar);
-        var transport = new FederationTestTransport(mock(FederationHttpClient.class), federationRepo, stationRepo);
+        httpClient = mock(FederationHttpClient.class);
+        var transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
         var fanout = new FederationFanout(new TaskScheduler());
         lending = new LendingService(
                 new LendingRepository(),
                 transport.transport(),
                 federation,
-                fanout,
                 stationRepo,
                 inventoryRepo,
                 clusterRepo,
@@ -513,5 +524,150 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 .filter(kind -> Integer.valueOf(artId).equals(kind.artId()))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    /**
+     * Collecting for an appointment reads the catalog's rows per kind: a kind with what is free of it and
+     * its own photo, the free single pieces of an inventory of different things in one row, and the
+     * copies of an inventory of one thing in one row; a kind with nothing free is left out.
+     */
+    @Test
+    void theKindOffersAreTheCatalogsRowsPerKind() {
+        LocalDate day = DAY.plusYears(1);
+
+        var answer = catalog.findKindOffers(borrower.id(), day, day);
+
+        assertNull(answer.emptyReason());
+        var fug = offer(answer, radios, handheld);
+        assertEquals("FuG 8b", fug.artName());
+        assertEquals(2, fug.availableCount(), "the piece held back is not counted");
+        assertEquals("fug-photo", fug.pictureKey());
+        assertFalse(fug.homogeneous());
+        assertEquals(1, offer(answer, radios, charger).availableCount());
+        assertTrue(
+                answer.offers().stream().noneMatch(row -> row.inventoryId() == radios && row.artId() == null),
+                "an inventory of different things with kinds only has no row without kind");
+        var singles = offer(answer, games, null);
+        assertEquals(1, singles.availableCount());
+        assertFalse(singles.homogeneous());
+        var copies = offer(answer, benches, null);
+        assertEquals(3, copies.availableCount());
+        assertTrue(copies.homogeneous());
+    }
+
+    /** An empty answer says whether nothing is shared at all, or only nothing free on the days asked. */
+    @Test
+    void anEmptyKindAnswerTellsSharedFromFree() {
+        LocalDate day = DAY.plusYears(2);
+        assertEquals(
+                EmptyReason.NOTHING_SHARED,
+                catalog.findKindOffers(quiet.id(), day, day).emptyReason());
+
+        var block = lending.createBlock(lender.id(), null, null, day, day, "Wache geschlossen");
+        try {
+            var blocked = catalog.findKindOffers(borrower.id(), day, day);
+            assertTrue(blocked.offers().stream().noneMatch(row -> lender.uid().equals(row.stationId())));
+        } finally {
+            lending.deleteBlock(block.id(), lender.id());
+        }
+    }
+
+    /** The products are ordered nearest first, with the distance where both stations give a location. */
+    @Test
+    void productsCarryTheirDistanceWhereBothStationsAreLocated() {
+        LocalDate day = DAY.plusYears(1);
+        assertTrue(catalog.findProducts(borrower.id(), null, day, day).products().stream()
+                .allMatch(summary -> summary.distanceKm() == null));
+
+        stationRepo.updateLocation(
+                borrower.id(), null, null, null, null, new BigDecimal("52.520008"), new BigDecimal("13.404954"));
+        stationRepo.updateLocation(
+                lender.id(),
+                "Hauptstraße 1",
+                "12345",
+                "Musterstadt",
+                "DE",
+                new BigDecimal("48.137154"),
+                new BigDecimal("11.576124"));
+        try {
+            var located = catalog.findProducts(borrower.id(), null, day, day).products().stream()
+                    .filter(summary -> lender.uid().equals(summary.stationId()))
+                    .toList();
+            assertFalse(located.isEmpty());
+            assertTrue(
+                    located.stream().allMatch(summary -> summary.distanceKm() != null && summary.distanceKm() > 400));
+        } finally {
+            stationRepo.updateLocation(borrower.id(), null, null, null, null, null, null);
+            stationRepo.updateLocation(lender.id(), "Hauptstraße 1", "12345", "Musterstadt", "DE", null, null);
+        }
+    }
+
+    /** A partner on another instance is asked over HTTP for its products and one product, with the days. */
+    @Test
+    void aPartnerElsewhereIsAskedForItsProductsWithTheDays() {
+        var asker = stationRepo.create("Catalog Asker " + UUID.randomUUID());
+        UUID elsewhere = UUID.randomUUID();
+        var keyPair = federation.generateKeyPair();
+        var row = federationRepo.createPartner(
+                asker.id(),
+                elsewhere,
+                "catalog-elsewhere",
+                federation.encodePublicKey(keyPair),
+                "https://catalog-elsewhere.example.com");
+        federationRepo.activatePartner(row.id(), federation.encodePublicKey(keyPair));
+        federationRepo.upsertCapability(row.id(), CapabilityType.INVENTORY_LEND, Direction.IMPORT, true);
+        FederationTestContracts.storeCurrentContractOnRemotePartners(federation, federationRepo, asker.id());
+        LocalDate day = DAY.plusYears(1);
+        String days = "?from=" + day + "&to=" + day;
+        when(httpClient.canSign(asker.id())).thenReturn(true);
+        when(httpClient.get(
+                        eq("https://catalog-elsewhere.example.com"),
+                        pathIs("/remote/lending/products" + days),
+                        eq(elsewhere),
+                        eq(asker.id()),
+                        eq(RemoteProducts.class)))
+                .thenReturn(new RemoteProducts(
+                        List.of(new RemoteProductSummary(77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0)),
+                        true));
+        when(httpClient.get(
+                        eq("https://catalog-elsewhere.example.com"),
+                        pathIs("/remote/lending/products/77" + days),
+                        eq(elsewhere),
+                        eq(asker.id()),
+                        eq(RemoteProduct.class)))
+                .thenReturn(new RemoteProduct(
+                        77,
+                        "Zelte",
+                        "",
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(new RemoteKind(null, "", "", null, null, null, 4)),
+                        List.of()));
+        try {
+            var products = catalog.findProducts(asker.id(), null, day, day);
+            assertEquals(
+                    List.of(77),
+                    products.products().stream()
+                            .map(summary -> summary.product().inventoryId())
+                            .toList());
+
+            var offers = catalog.findKindOffers(asker.id(), day, day).offers();
+            assertEquals(1, offers.size());
+            assertEquals(4, offers.getFirst().availableCount());
+            assertTrue(offers.getFirst().homogeneous());
+        } finally {
+            federationRepo.deletePartner(row.id());
+            stationRepo.delete(asker.id());
+        }
+    }
+
+    private static LendingCatalogService.KindOffer offer(
+            LendingCatalogService.KindOffers answer, int inventoryId, @Nullable Integer artId) {
+        return answer.offers().stream()
+                .filter(row -> row.inventoryId() == inventoryId && Objects.equals(row.artId(), artId))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no row for " + inventoryId + "/" + artId));
     }
 }

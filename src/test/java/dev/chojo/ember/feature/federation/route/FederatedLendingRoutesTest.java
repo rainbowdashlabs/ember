@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService.KindOffers;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
@@ -57,6 +58,7 @@ class FederatedLendingRoutesTest {
                         new RemoteProduct(7, "Funk", "", null, null, null, null, List.of(), List.of())));
         when(catalog.findProductDays(anyInt(), any(), anyInt(), any(), any()))
                 .thenReturn(new RemoteProductDays(List.of()));
+        when(catalog.findKindOffers(anyInt(), any(), any())).thenReturn(new KindOffers(List.of(), null));
         harness = RouteHarness.serving(
                 new FederatedLendingRoutes(mock(LendingService.class), mock(LendingPictureService.class), catalog));
     }
@@ -73,7 +75,17 @@ class FederatedLendingRoutesTest {
         assertEquals(403, get("/federated/lending/products"));
         assertEquals(403, get("/federated/lending/products/%s/7".formatted(PARTNER)));
         assertEquals(403, get("/federated/lending/products/%s/7/days?month=2030-06".formatted(PARTNER)));
+        assertEquals(403, get("/federated/lending/kinds"));
         assertEquals(200, get("/federated/lending/products", StationPermission.INVENTORY_LENDING_REQUEST));
+        assertEquals(200, get("/federated/lending/kinds", StationPermission.INVENTORY_LENDING_REQUEST));
+    }
+
+    /** The kinds for collecting are asked for the days given; one day goes along alone. */
+    @Test
+    void theKindsAreAskedForTheDaysGiven() {
+        get("/federated/lending/kinds?from=2030-06-12", StationPermission.INVENTORY_LENDING_REQUEST);
+
+        verify(catalog).findKindOffers(STATION, LocalDate.of(2030, 6, 12), null);
     }
 
     /** One day given goes along alone, for the partner to read as the whole window; the search goes as typed. */

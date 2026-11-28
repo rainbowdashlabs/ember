@@ -33986,16 +33986,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/federated/lending/available": {
+    "/api/v1/federated/lending/kinds": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        /** What lending partners have free per kind over some days */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -34008,7 +34012,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AvailableInventoryResult"];
+                        "application/json": components["schemas"]["KindOffers"];
                     };
                 };
             };
@@ -73022,28 +73026,6 @@ export interface components {
             /** Format: uuid */
             uid: string;
         };
-        AvailableInventoryEntry: {
-            /** Format: int32 */
-            artId: number | null;
-            artName: string | null;
-            /** Format: int32 */
-            availableCount: number;
-            color: string | null;
-            distanceKm: number | null;
-            homogeneous: boolean;
-            icon: string | null;
-            /** Format: int32 */
-            inventoryId: number;
-            inventoryName: string;
-            pictureKey: string | null;
-            /** Format: uuid */
-            stationId: string;
-            stationName: string;
-        };
-        AvailableInventoryResult: {
-            emptyReason: components["schemas"]["EmptyReason"] | null;
-            entries: components["schemas"]["AvailableInventoryEntry"][];
-        };
         AvailableItemDetail: {
             internalId: string | null;
             /** Format: int32 */
@@ -78355,6 +78337,27 @@ export interface components {
             isFull: boolean;
             /** Format: int32 */
             version: number;
+        };
+        KindOffer: {
+            /** Format: int32 */
+            artId: number | null;
+            artName: string | null;
+            /** Format: int32 */
+            availableCount: number;
+            color: string | null;
+            homogeneous: boolean;
+            icon: string | null;
+            /** Format: int32 */
+            inventoryId: number;
+            inventoryName: string;
+            pictureKey: string | null;
+            /** Format: uuid */
+            stationId: string;
+            stationName: string;
+        };
+        KindOffers: {
+            emptyReason: components["schemas"]["EmptyReason"] | null;
+            offers: components["schemas"]["KindOffer"][];
         };
         KindRequest: {
             color?: string | null;
@@ -85992,8 +85995,6 @@ export type AuditEntryResponse = components['schemas']['AuditEntryResponse'];
 export type AuditResponse = components['schemas']['AuditResponse'];
 export type AuthBucket = components['schemas']['AuthBucket'];
 export type AvailableClusterResponse = components['schemas']['AvailableClusterResponse'];
-export type AvailableInventoryEntry = components['schemas']['AvailableInventoryEntry'];
-export type AvailableInventoryResult = components['schemas']['AvailableInventoryResult'];
 export type AvailableItemDetail = components['schemas']['AvailableItemDetail'];
 export type AwaitingAnswer = components['schemas']['AwaitingAnswer'];
 export type AwaitingMember = components['schemas']['AwaitingMember'];
@@ -86721,6 +86722,8 @@ export type KbRestrictionResponse = components['schemas']['KbRestrictionResponse
 export type KbTag = components['schemas']['KbTag'];
 export type KbTagRequest = components['schemas']['KbTagRequest'];
 export type KbVersionResponse = components['schemas']['KbVersionResponse'];
+export type KindOffer = components['schemas']['KindOffer'];
+export type KindOffers = components['schemas']['KindOffers'];
 export type KindRequest = components['schemas']['KindRequest'];
 export type LabelRequest = components['schemas']['LabelRequest'];
 export type LandingPageRequest = components['schemas']['LandingPageRequest'];

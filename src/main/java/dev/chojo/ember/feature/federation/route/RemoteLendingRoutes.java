@@ -34,8 +34,6 @@ import java.util.UUID;
 @Singleton
 public class RemoteLendingRoutes implements Routes {
 
-    public static final FederationEndpoint GET_AVAILABLE = FederationEndpoint.get(
-            FederationSurface.INVENTORY_LEND, "/remote/lending/available", RemoteAvailability.class);
     public static final FederationEndpoint GET_PRODUCTS =
             FederationEndpoint.get(FederationSurface.INVENTORY_LEND, "/remote/lending/products", RemoteProducts.class);
     public static final FederationEndpoint GET_PRODUCT = FederationEndpoint.get(
@@ -65,7 +63,6 @@ public class RemoteLendingRoutes implements Routes {
             .keepingInStep();
 
     public static final List<FederationEndpoint> CONTRACT = List.of(
-            GET_AVAILABLE,
             GET_PRODUCTS,
             GET_PRODUCT,
             GET_PRODUCT_DAYS,
@@ -84,8 +81,7 @@ public class RemoteLendingRoutes implements Routes {
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
-        FederationContractBinder.register(routes, prefix, CONTRACT, endpoints, binder -> binder.serve(GET_AVAILABLE)
-                .serve(GET_PRODUCTS)
+        FederationContractBinder.register(routes, prefix, CONTRACT, endpoints, binder -> binder.serve(GET_PRODUCTS)
                 .serve(GET_PRODUCT)
                 .serve(GET_PRODUCT_DAYS)
                 .serve(GET_PICTURE)
@@ -249,39 +245,6 @@ public class RemoteLendingRoutes implements Routes {
      */
     public record RemoteDayCount(
             @Nullable Integer artId, @Nullable Integer itemId, boolean singles, int free, int offered) {}
-
-    /**
-     * What a station offers the asking partner.
-     *
-     * @param entries        what is free, counted per inventory and kind of thing
-     * @param offersAnything whether the station offers the partner anything at all, which distinguishes
-     *                       "nothing is shared with you" from "nothing is free just now"
-     */
-    public record RemoteAvailability(List<RemoteAvailableEntry> entries, boolean offersAnything) {}
-
-    /**
-     * One thing a station offers, counted.
-     *
-     * <p>It is shown with its kind's photo and icon where the kind has them, otherwise its inventory's.
-     *
-     * @param artId       the kind counted, or {@code null} where the row counts a whole inventory
-     * @param artName     what that kind is called, or {@code null}
-     * @param pictureKey  the key of the photo it is shown with, to ask {@link #GET_PICTURE} for, or
-     *                    {@code null} for none
-     * @param icon        the icon it is drawn with, or {@code null} for the plain shape
-     * @param color       the colour of that icon, or {@code null}
-     * @param homogeneous whether the inventory holds one thing in many copies, which decides the plain shape
-     */
-    public record RemoteAvailableEntry(
-            int inventoryId,
-            String inventoryName,
-            @Nullable Integer artId,
-            @Nullable String artName,
-            int availableCount,
-            @Nullable String pictureKey,
-            @Nullable String icon,
-            @Nullable String color,
-            boolean homogeneous) {}
 
     /**
      * A photo of offered gear. The contract carries only JSON, so the picture travels encoded in it, drawn

@@ -568,16 +568,6 @@ public class LendingRepository {
                 .all();
     }
 
-    public boolean isBlocked(
-            int stationId,
-            @Nullable Integer inventoryId,
-            @Nullable Integer itemId,
-            LocalDate dateFrom,
-            LocalDate dateTo) {
-        return findActiveBlocks(stationId, dateFrom, dateTo).stream()
-                .anyMatch(block -> block.covers(inventoryId, itemId));
-    }
-
     /**
      * Turns the requests a station that moved away shared with stations of this instance into the
      * copies those stations keep of a request to a station on another instance.

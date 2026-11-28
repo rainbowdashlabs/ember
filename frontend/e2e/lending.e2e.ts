@@ -32,14 +32,14 @@ interface StationGroup {
  */
 test.describe('Lending offer', () => {
 
-    /** What the browse endpoint answers, as whoever holds these headers. */
+    /** What the partners have free per kind today, as whoever holds these headers. */
     async function browse(
         request: APIRequestContext,
         headers: Record<string, string>,
     ): Promise<OfferedEntry[] | null> {
-        const response = await request.get('/api/v1/federated/lending/available', {headers})
+        const response = await request.get('/api/v1/federated/lending/kinds', {headers})
         if (!response.ok()) return null
-        return (await response.json()).entries
+        return (await response.json()).offers
     }
 
     /**

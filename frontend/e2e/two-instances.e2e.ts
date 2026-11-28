@@ -580,9 +580,9 @@ test.describe('Lending between instances', () => {
             const shelf = unique('Leihregal')
             const inventoryId = await offeredShelf(lender, shelf)
 
-            const browsed = await homeManagerApi.get('/api/v1/federated/lending/available')
+            const browsed = await homeManagerApi.get('/api/v1/federated/lending/kinds')
             expect(browsed.ok(), await browsed.text()).toBe(true)
-            const offers = (await browsed.json()).entries as {inventoryName: string; stationId: string}[]
+            const offers = (await browsed.json()).offers as {inventoryName: string; stationId: string}[]
             const offer = offers.find(entry => entry.inventoryName === shelf)
             expect(offer?.stationId, 'the other instance offers its shelf').toBe(lendingStation)
 
@@ -643,9 +643,9 @@ test.describe('Lending between instances', () => {
             expect(photographed.ok(), await photographed.text()).toBe(true)
             const {pictureKey} = await photographed.json()
 
-            const browsed = await homeManagerApi.get('/api/v1/federated/lending/available')
+            const browsed = await homeManagerApi.get('/api/v1/federated/lending/kinds')
             expect(browsed.ok(), await browsed.text()).toBe(true)
-            const offers = (await browsed.json()).entries as {inventoryName: string; pictureKey: string | null}[]
+            const offers = (await browsed.json()).offers as {inventoryName: string; pictureKey: string | null}[]
             const offer = must(offers.find(entry => entry.inventoryName === shelf), 'the shelf is offered')
             expect(offer.pictureKey, 'the offer carries the photo of its shelf').toBe(pictureKey)
 

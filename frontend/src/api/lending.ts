@@ -6,7 +6,7 @@
 import client from './client'
 import {createCrudResource} from './crud'
 import type {
-    AvailableInventoryResult,
+    KindOffers,
     AvailableItemDetail,
     OfferProduct,
     components,
@@ -96,12 +96,12 @@ export async function getCalendar(from: string, to: string): Promise<LendingCale
     return res.data
 }
 
-export async function listAvailable(options?: { q?: string; from?: string; to?: string }): Promise<AvailableInventoryResult> {
+/** What lending partners have free per kind over some days, today's when none are given. */
+export async function listKindOffers(options?: { from?: string; to?: string }): Promise<KindOffers> {
     const params: Record<string, string> = {}
-    if (options?.q) params.q = options.q
     if (options?.from) params.from = options.from
     if (options?.to) params.to = options.to
-    const res = await client.get<AvailableInventoryResult>('/federated/lending/available', {params})
+    const res = await client.get<KindOffers>('/federated/lending/kinds', {params})
     return res.data
 }
 

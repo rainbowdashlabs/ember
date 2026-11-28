@@ -129,6 +129,7 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
@@ -1412,13 +1413,33 @@ public abstract class RepositoryTestBase {
      */
     protected static LendingService newLendingService(
             DomainEventBus eventBus, EquipmentAvailabilityService availability, FederationHttpClient httpClient) {
+        return newLending(eventBus, availability, httpClient).lending();
+    }
+
+    /**
+     * A lending service with its catalog over this class's repositories, both answering partners on this
+     * instance as in the application.
+     *
+     * @param lending the lending service
+     * @param catalog the catalog built on it
+     */
+    protected record LendingWithCatalog(LendingService lending, LendingCatalogService catalog) {}
+
+    /** Builds {@link LendingWithCatalog} with a stubbed remote half. */
+    protected static LendingWithCatalog newLendingWithCatalog(
+            DomainEventBus eventBus, EquipmentAvailabilityService availability) {
+        return newLending(eventBus, availability, Mockito.mock(FederationHttpClient.class));
+    }
+
+    private static LendingWithCatalog newLending(
+            DomainEventBus eventBus, EquipmentAvailabilityService availability, FederationHttpClient httpClient) {
         var federationRepo = new FederationRepository();
+        var federation = TestFederationServices.of(federationRepo, stationRepo);
         var transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
         var lending = new LendingService(
                 new LendingRepository(),
                 transport.transport(),
-                TestFederationServices.of(federationRepo, stationRepo),
-                new FederationFanout(new TaskScheduler()),
+                federation,
                 stationRepo,
                 inventoryRepo,
                 clusterRepo,
@@ -1430,8 +1451,18 @@ public abstract class RepositoryTestBase {
                 availability,
                 eventBus,
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
-        transport.serve(lending);
-        return lending;
+        var catalog = new LendingCatalogService(
+                lending,
+                inventoryShareService,
+                inventoryRepo,
+                artRepo,
+                stationRepo,
+                availability,
+                federation,
+                transport.transport(),
+                new FederationFanout(new TaskScheduler()));
+        transport.serve(lending, catalog);
+        return new LendingWithCatalog(lending, catalog);
     }
 
     /**

@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EquipmentRefusal;
 import dev.chojo.ember.feature.equipment.entity.Recommendation;
 import dev.chojo.ember.feature.equipment.service.EquipmentBrowseService;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
@@ -48,7 +49,11 @@ public class EquipmentBrowseRoutes implements Routes {
                 this::recommendations,
                 StationPermission.INVENTORY_READ,
                 StationPermission.INVENTORY_LENDING_REQUEST);
-        routes.post(prefix + "/equipment/collected", this::recheck, StationPermission.INVENTORY_LENDING_REQUEST);
+        routes.post(
+                prefix + "/equipment/collected",
+                this::recheck,
+                StationPermission.INVENTORY_LENDING_REQUEST,
+                StationModule.INVENTORY_LENDING);
     }
 
     @OpenApi(

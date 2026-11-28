@@ -7,15 +7,21 @@ package dev.chojo.ember.feature.equipment.service;
 
 import dev.chojo.ember.feature.equipment.entity.Recommendation;
 import dev.chojo.ember.feature.equipment.repository.EquipmentRecommendationRepository;
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -31,17 +37,18 @@ import java.util.UUID;
  */
 @Singleton
 public class EquipmentBrowseService {
+    private static final Logger log = LoggerFactory.getLogger(EquipmentBrowseService.class);
 
     private static final int RECOMMENDATION_LIMIT = 12;
 
     private final EquipmentRecommendationRepository recommendationRepository;
-    private final LendingService lendingService;
+    private final LendingCatalogService catalog;
 
     @Inject
     public EquipmentBrowseService(
-            EquipmentRecommendationRepository recommendationRepository, LendingService lendingService) {
+            EquipmentRecommendationRepository recommendationRepository, LendingCatalogService catalog) {
         this.recommendationRepository = recommendationRepository;
-        this.lendingService = lendingService;
+        this.catalog = catalog;
     }
 
     /**
@@ -60,10 +67,14 @@ public class EquipmentBrowseService {
     }
 
     /**
-     * Counts a collected list again against what the partners have free now.
+     * Counts a collected list again against what the partners have free over its days.
      *
-     * <p>The answer names what each line would still find and whether that differs from what the
-     * collector saw, so the send screen can show what changed instead of silently sending less.
+     * <p>Only the products on the list are asked about, each once. A line naming a kind counts that kind;
+     * a line naming none counts the copies of an inventory of one thing, or the free single pieces of an
+     * inventory of different things. A product the partner no longer offers, or cannot answer for,
+     * counts as nothing free. The answer names what each line would still find and whether that differs
+     * from what the collector asked for, so the send screen can show what changed instead of silently
+     * sending less.
      *
      * @param stationId the station collecting
      * @param from      the first day the gear is needed
@@ -72,20 +83,44 @@ public class EquipmentBrowseService {
      * @return one answer per line, in the order given
      */
     public List<LineCheck> recheck(int stationId, LocalDate from, LocalDate to, List<CollectedLine> lines) {
-        var offers =
-                lendingService.findAvailableInventory(stationId, null, from, to).entries();
+        var products = new HashMap<ProductKey, Optional<RemoteProduct>>();
         var checked = new ArrayList<LineCheck>(lines.size());
         for (var line : lines) {
-            int free = offers.stream()
-                    .filter(entry -> entry.stationId().equals(line.owningStationId()))
-                    .filter(entry -> entry.inventoryId() == line.inventoryId())
-                    .filter(entry -> line.artId() == null || Objects.equals(entry.artId(), line.artId()))
-                    .mapToInt(LendingService.AvailableInventoryEntry::availableCount)
-                    .sum();
+            var product = products.computeIfAbsent(
+                    new ProductKey(line.owningStationId(), line.inventoryId()),
+                    key -> productOf(stationId, key, from, to));
+            int free = product.map(found -> freeFor(found, line.artId())).orElse(0);
             checked.add(new LineCheck(line, Math.min(line.quantity(), free), free < line.quantity()));
         }
         return checked;
     }
+
+    private Optional<RemoteProduct> productOf(int stationId, ProductKey key, LocalDate from, LocalDate to) {
+        try {
+            return Optional.of(catalog.findProduct(stationId, key.stationId(), key.inventoryId(), from, to)
+                    .product());
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Product {} of {} could not be counted again for a collected list",
+                    key.inventoryId(),
+                    key.stationId(),
+                    e);
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * What a product has free for one line: the kind it names, or the copies or single pieces where it
+     * names none.
+     */
+    static int freeFor(RemoteProduct product, @Nullable Integer artId) {
+        if (artId != null) return product.kind(artId).map(RemoteKind::free).orElse(0);
+        var copies = product.kind(null);
+        if (copies.isPresent()) return copies.get().free();
+        return (int) product.pieces().stream().filter(RemotePiece::free).count();
+    }
+
+    private record ProductKey(UUID stationId, int inventoryId) {}
 
     /**
      * How many requests a collected list turns into.

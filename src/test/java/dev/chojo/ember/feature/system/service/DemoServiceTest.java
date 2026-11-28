@@ -390,7 +390,6 @@ class DemoServiceTest extends RepositoryTestBase {
                 lendingRepo,
                 federationTransport,
                 federationService,
-                federationFanout,
                 stationRepo,
                 inventoryRepo,
                 clusterRepo,

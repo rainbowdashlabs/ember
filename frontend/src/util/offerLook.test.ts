@@ -5,14 +5,14 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import type {AvailableInventoryEntry} from '@/api/generated/schema'
+import type {KindOffer} from '@/api/generated/schema'
 import {offerLook} from './offerLook'
 
-function offer(over: Partial<AvailableInventoryEntry>): AvailableInventoryEntry {
+function offer(over: Partial<KindOffer>): KindOffer {
     return {
         inventoryId: 1, inventoryName: 'Zelte', artId: null, artName: null, stationId: 'nord', stationName: 'Nord',
-        availableCount: 2, distanceKm: null, pictureKey: null, icon: null, color: null, homogeneous: true, ...over,
-    } as AvailableInventoryEntry
+        availableCount: 2, pictureKey: null, icon: null, color: null, homogeneous: true, ...over,
+    } as KindOffer
 }
 
 /** A partner's offer is drawn with the photo and icon the partner resolved for it. */

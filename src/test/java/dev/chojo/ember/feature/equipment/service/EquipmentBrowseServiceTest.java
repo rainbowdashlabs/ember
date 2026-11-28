@@ -13,6 +13,9 @@ import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -71,7 +74,10 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
                 owner.id(), drawer.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
 
         var services = newEventServices(new DomainEventBus(Set.of()));
-        browse = new EquipmentBrowseService(new EquipmentRecommendationRepository(), services.lending());
+        browse = new EquipmentBrowseService(
+                new EquipmentRecommendationRepository(),
+                newLendingWithCatalog(new DomainEventBus(Set.of()), services.equipmentAvailability())
+                        .catalog());
     }
 
     @AfterAll
@@ -113,5 +119,38 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
                 new EquipmentBrowseService.CollectedLine(borrower.uid(), drawer.id(), null, 1, null));
         assertEquals(2, browse.requestCount(lines), "two stations, two letters");
         assertEquals(0, browse.requestCount(List.of()));
+    }
+
+    /**
+     * A line counts the kind it names; without a kind it counts the copies of an inventory of one thing,
+     * or the free single pieces of an inventory of different things, never the kinds beside them.
+     */
+    @Test
+    void aLineCountsExactlyWhatItNames() {
+        var mixed = new RemoteProduct(
+                1,
+                "Funk",
+                "",
+                null,
+                null,
+                null,
+                null,
+                List.of(new RemoteKind(5, "FuG", "", null, null, null, 3)),
+                List.of(new RemotePiece(11, "Einzel", "", null, true), new RemotePiece(12, "Weg", "", null, false)));
+        var copies = new RemoteProduct(
+                2,
+                "Bänke",
+                "",
+                null,
+                null,
+                null,
+                null,
+                List.of(new RemoteKind(null, "", "", null, null, null, 4)),
+                List.of());
+
+        assertEquals(3, EquipmentBrowseService.freeFor(mixed, 5));
+        assertEquals(1, EquipmentBrowseService.freeFor(mixed, null), "the single pieces, not the kind beside them");
+        assertEquals(0, EquipmentBrowseService.freeFor(mixed, 9));
+        assertEquals(4, EquipmentBrowseService.freeFor(copies, null));
     }
 }

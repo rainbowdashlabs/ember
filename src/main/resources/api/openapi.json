@@ -26989,20 +26989,34 @@
         }
       }
     },
-    "/api/v1/federated/lending/available" : {
+    "/api/v1/federated/lending/kinds" : {
       "get" : {
+        "summary" : "What lending partners have free per kind over some days",
         "responses" : {
           "200" : {
             "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/AvailableInventoryResult"
+                  "$ref" : "#/components/schemas/KindOffers"
                 }
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
       }
     },
     "/api/v1/federated/lending/pictures/{stationUid}/{pictureKey}" : {
@@ -58608,71 +58622,6 @@
         },
         "required" : [ "uid", "name", "description" ]
       },
-      "AvailableInventoryEntry" : {
-        "type" : "object",
-        "properties" : {
-          "inventoryId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "inventoryName" : {
-            "type" : "string"
-          },
-          "artId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "artName" : {
-            "type" : [ "string", "null" ]
-          },
-          "stationId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "stationName" : {
-            "type" : "string"
-          },
-          "availableCount" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "distanceKm" : {
-            "type" : [ "number", "null" ]
-          },
-          "pictureKey" : {
-            "type" : [ "string", "null" ]
-          },
-          "icon" : {
-            "type" : [ "string", "null" ]
-          },
-          "color" : {
-            "type" : [ "string", "null" ]
-          },
-          "homogeneous" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "inventoryId", "inventoryName", "artId", "artName", "stationId", "stationName", "availableCount", "distanceKm", "pictureKey", "icon", "color", "homogeneous" ]
-      },
-      "AvailableInventoryResult" : {
-        "type" : "object",
-        "properties" : {
-          "entries" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/AvailableInventoryEntry"
-            }
-          },
-          "emptyReason" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/EmptyReason"
-            }, {
-              "type" : "null"
-            } ]
-          }
-        },
-        "required" : [ "entries", "emptyReason" ]
-      },
       "AvailableItemDetail" : {
         "type" : "object",
         "properties" : {
@@ -74285,6 +74234,68 @@
           }
         },
         "required" : [ "id", "version", "isFull", "createdBy", "createdByName", "createdAt" ]
+      },
+      "KindOffer" : {
+        "type" : "object",
+        "properties" : {
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "artName" : {
+            "type" : [ "string", "null" ]
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "availableCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
+          },
+          "color" : {
+            "type" : [ "string", "null" ]
+          },
+          "homogeneous" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "inventoryId", "inventoryName", "artId", "artName", "stationId", "stationName", "availableCount", "pictureKey", "icon", "color", "homogeneous" ]
+      },
+      "KindOffers" : {
+        "type" : "object",
+        "properties" : {
+          "offers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KindOffer"
+            }
+          },
+          "emptyReason" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/EmptyReason"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "offers", "emptyReason" ]
       },
       "KindRequest" : {
         "type" : "object",
