@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.entity.InventoryShare;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
+import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.federation.entity.SharePolicy;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
@@ -20,11 +21,14 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -45,6 +49,9 @@ import java.util.UUID;
 @Singleton
 public class InventoryShareService {
     private static final Logger log = LoggerFactory.getLogger(InventoryShareService.class);
+
+    /** The most changes one bulk call takes. */
+    static final int MAX_BULK_CHANGES = 1000;
 
     private final InventoryShareRepository repository;
     private final FederationService federationService;
@@ -101,18 +108,7 @@ public class InventoryShareService {
             targets.computeIfAbsent(target.shareId(), id -> new HashSet<>()).add(target.partnerId());
         }
 
-        var byInventory = new HashMap<Integer, Boolean>();
-        var byArt = new HashMap<Integer, Boolean>();
-        var byItem = new HashMap<Integer, Boolean>();
-        for (var share : repository.findByStation(ownerStationId)) {
-            boolean grants = share.shareGrant() == ShareGrant.GRANT && reaches(share, targets, partner.id());
-            switch (share.level()) {
-                case ITEM -> byItem.put(share.itemId(), grants);
-                case ART -> byArt.put(share.artId(), grants);
-                case INVENTORY -> byInventory.put(share.inventoryId(), grants);
-            }
-        }
-        return new SharePolicy(true, Map.copyOf(byInventory), Map.copyOf(byArt), Map.copyOf(byItem));
+        return SharePolicy.of(repository.findByStation(ownerStationId), share -> reaches(share, targets, partner.id()));
     }
 
     private static boolean reaches(InventoryShare share, Map<Integer, Set<Integer>> targets, int partnerId) {
@@ -131,6 +127,15 @@ public class InventoryShareService {
     /** Every statement a station has made about what it offers. */
     public List<InventoryShare> findShares(int stationId) {
         return repository.findByStation(stationId);
+    }
+
+    /** The partnerships every share of a station is aimed at, by share, read at once. */
+    public Map<Integer, List<Integer>> findTargetsByStation(int stationId) {
+        var targets = new HashMap<Integer, List<Integer>>();
+        for (var target : repository.findTargetsByStation(stationId)) {
+            targets.computeIfAbsent(target.shareId(), id -> new ArrayList<>()).add(target.partnerId());
+        }
+        return targets;
     }
 
     /** The partners one share names, empty when it reaches everybody. */
@@ -193,6 +198,74 @@ public class InventoryShareService {
         log.info("Station {} set lending share {} on item {}", stationId, grant, itemId);
         return share;
     }
+
+    /**
+     * Several changes in one transaction, each under the same checks as its own call: all are saved, or
+     * none where one is refused. A change without a grant removes the setting. Removing an inventory's
+     * also removes what its kinds grant and, in an inventory of different things, what its single pieces
+     * grant, which is withdrawing the product from the offer; what they hold back stays.
+     *
+     * @param stationId the station
+     * @param changes   the changes, applied in order
+     * @throws RefusalResponse when there are more than {@value #MAX_BULK_CHANGES} changes, or a change names
+     *                         no level, misses its scope, or names gear that is not the station's
+     */
+    public void applyAll(int stationId, List<ShareChange> changes) {
+        if (changes.size() > MAX_BULK_CHANGES) throw FederationRefusal.SHARE_BULK_TOO_LARGE.raise();
+        Transactions.run(() -> {
+            for (var change : changes) apply(stationId, change);
+        });
+    }
+
+    private void apply(int stationId, ShareChange change) {
+        ShareLevel level = change.level();
+        if (level == null) throw FederationRefusal.SHARE_LEVEL_MISSING.raise();
+        ShareGrant grant = change.grant();
+        if (grant == null) {
+            remove(stationId, level, change.id());
+            return;
+        }
+        ShareScope scope = change.scope();
+        if (scope == null) throw FederationRefusal.SHARE_SCOPE_MISSING.raise();
+        List<Integer> partners = Objects.requireNonNullElse(change.partnerIds(), List.of());
+        switch (level) {
+            case INVENTORY -> setInventoryShare(stationId, change.id(), scope, grant, partners);
+            case ART -> setArtShare(stationId, change.id(), scope, grant, partners);
+            case ITEM -> setItemShare(stationId, change.id(), scope, grant, partners);
+        }
+    }
+
+    private void remove(int stationId, ShareLevel level, int id) {
+        switch (level) {
+            case INVENTORY -> withdrawInventory(stationId, id);
+            case ART -> removeArtShare(stationId, id);
+            case ITEM -> removeItemShare(stationId, id);
+        }
+    }
+
+    private void withdrawInventory(int stationId, int inventoryId) {
+        Inventory inventory = requireOwnInventory(stationId, inventoryId);
+        removeInventoryShare(stationId, inventoryId);
+        int removed = repository.deleteGrantsBelow(stationId, inventoryId, !inventory.homogeneous());
+        if (removed > 0)
+            log.info("Station {} took back {} grant(s) below inventory {}", stationId, removed, inventoryId);
+    }
+
+    /**
+     * One change of a bulk call.
+     *
+     * @param level      what the change is about
+     * @param id         the inventory, kind or piece
+     * @param grant      what to set, or {@code null} to remove the setting
+     * @param scope      who it reaches, needed with a grant
+     * @param partnerIds the partnerships a specific scope reaches
+     */
+    public record ShareChange(
+            @Nullable ShareLevel level,
+            int id,
+            @Nullable ShareGrant grant,
+            @Nullable ShareScope scope,
+            @Nullable List<Integer> partnerIds) {}
 
     /** Removes what was set for an inventory, which leaves it unshared unless a row is written again. */
     public boolean removeInventoryShare(int stationId, int inventoryId) {

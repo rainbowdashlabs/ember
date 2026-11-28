@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.federation.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import de.chojo.sadu.queries.converter.StandardValueConverter;
 import dev.chojo.ember.feature.federation.entity.InventoryBlock;
@@ -13,13 +14,18 @@ import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
+import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -194,6 +200,63 @@ public class LendingRepository {
                 .all();
     }
 
+    /** Notes that the borrowing station was reminded of a request, so it is reminded once on its own. */
+    public void markReminded(int requestId) {
+        query("UPDATE federation_lending_request SET reminded_at = now() WHERE id = :id;")
+                .single(call().bind("id", requestId))
+                .update();
+    }
+
+    /**
+     * The lent requests of stations on this instance whose last day was before today at that station,
+     * in its own time zone, and whose borrowing station was not reminded yet.
+     */
+    public List<LendingRequest> findOverdueUnreminded() {
+        return query("""
+                SELECT %s
+                FROM federation_lending_request r
+                WHERE r.status = 'LENT'
+                  AND r.reminded_at IS NULL
+                  AND EXISTS (SELECT 1 FROM station s
+                              WHERE s.uid = r.owning_station_uid
+                                AND s.moved_away_at IS NULL
+                                AND r.requested_date_to < station_day(s.timezone));""", LENDING_REQUEST_COLUMNS)
+                .single(call())
+                .map(LendingRequest.map())
+                .all();
+    }
+
+    /**
+     * Moves a request on only from a status the step is allowed from, so a step the table refuses, or one
+     * another move got to first, changes nothing.
+     *
+     * @param id     the request
+     * @param status the status it moves to
+     * @return {@code true} when this call moved it
+     */
+    public boolean moveStatus(int id, LendingStatus status) {
+        return moveStatus(id, LendingStatus.predecessorsOf(status), status);
+    }
+
+    /**
+     * Moves a request on only from one of the given statuses.
+     *
+     * @param id       the request
+     * @param expected the statuses it may be in now
+     * @param status   the status it moves to
+     * @return {@code true} when this call moved it
+     */
+    public boolean moveStatus(int id, Set<LendingStatus> expected, LendingStatus status) {
+        var from = expected.stream().map(Enum::name).toList();
+        if (from.isEmpty()) return false;
+        return query("""
+                UPDATE federation_lending_request SET status = :status, updated_at = now()
+                WHERE id = :id AND status = ANY(:from::TEXT[]);""")
+                .single(call().bind("id", id).bind("status", status).bind("from", from, PostgreSqlTypes.TEXT))
+                .update()
+                .changed();
+    }
+
     public boolean updateRequestStatus(int id, LendingStatus status) {
         return query("UPDATE federation_lending_request SET status = :status, updated_at = now() WHERE id = :id;")
                 .single(call().bind("id", id).bind("status", status))
@@ -215,23 +278,137 @@ public class LendingRepository {
             @Nullable Integer artId,
             int quantity,
             @Nullable Integer needId) {
+        return addRequestItem(
+                requestId, inventoryId, itemId, artId, quantity, needId, new OfferedIds(inventoryId, artId, itemId));
+    }
+
+    /**
+     * Adds a line to a request as {@link #addRequestItem(int, Integer, Integer, Integer, int, Integer)}
+     * does, keeping what was asked for in the lending station's own ids apart from the references,
+     * for a lending station whose gear is not here to reference.
+     *
+     * @param offered what the line asks for in the lending station's ids
+     * @return the stored line
+     */
+    public LendingRequestItem addRequestItem(
+            int requestId,
+            @Nullable Integer inventoryId,
+            @Nullable Integer itemId,
+            @Nullable Integer artId,
+            int quantity,
+            @Nullable Integer needId,
+            OfferedIds offered) {
         return insertReturning(
                 """
-                INSERT INTO federation_lending_request_item(request_id, inventory_id, item_id, art_id, quantity, need_id, label)
+                INSERT INTO federation_lending_request_item(request_id, inventory_id, item_id, art_id, quantity, need_id, label,
+                                                            offered_inventory_id, offered_art_id, offered_item_id)
                 VALUES (:request_id, :inventory_id, :item_id, :art_id, :quantity, :need_id,
                         coalesce((SELECT name FROM inventory_art WHERE id = :art_id),
                                  (SELECT name FROM inventory_item WHERE id = :item_id),
                                  (SELECT name FROM inventory WHERE id = :inventory_id),
-                                 ''))
+                                 ''),
+                        :offered_inventory_id, :offered_art_id, :offered_item_id)
                 RETURNING %s;""",
                 call().bind("request_id", requestId)
                         .bind("inventory_id", inventoryId)
                         .bind("item_id", itemId)
                         .bind("art_id", artId)
                         .bind("quantity", quantity)
-                        .bind("need_id", needId),
+                        .bind("need_id", needId)
+                        .bind("offered_inventory_id", offered.inventoryId())
+                        .bind("offered_art_id", offered.artId())
+                        .bind("offered_item_id", offered.itemId()),
                 LendingRequestItem.map(),
                 LENDING_REQUEST_ITEM_COLUMNS);
+    }
+
+    /**
+     * What a line asks for in the lending station's own ids.
+     *
+     * @param inventoryId the inventory, or {@code null}
+     * @param artId       the kind, or {@code null}
+     * @param itemId      the piece, or {@code null}
+     */
+    public record OfferedIds(
+            @Nullable Integer inventoryId,
+            @Nullable Integer artId,
+            @Nullable Integer itemId) {}
+
+    /** The lines of a request as the borrowing station asked for them, in the lending station's ids. */
+    public List<OfferedLine> findOfferedLines(int requestId) {
+        return query("""
+                SELECT offered_inventory_id, offered_art_id, offered_item_id, quantity, label
+                FROM federation_lending_request_item
+                WHERE request_id = :request_id
+                ORDER BY id;""")
+                .single(call().bind("request_id", requestId))
+                .map(row -> new OfferedLine(
+                        row.getObject("offered_inventory_id", Integer.class),
+                        row.getObject("offered_art_id", Integer.class),
+                        row.getObject("offered_item_id", Integer.class),
+                        row.getInt("quantity"),
+                        row.getString("label")))
+                .all();
+    }
+
+    /**
+     * One line of a request in the lending station's ids.
+     *
+     * @param inventoryId the inventory asked for, or {@code null} on a line written before it was kept
+     * @param artId       the kind asked for, or {@code null}
+     * @param itemId      the piece asked for, or {@code null}
+     * @param quantity    how many
+     * @param label       what the line is called
+     */
+    public record OfferedLine(
+            @Nullable Integer inventoryId,
+            @Nullable Integer artId,
+            @Nullable Integer itemId,
+            int quantity,
+            String label) {}
+
+    /**
+     * The requests for a station's gear that hold it on some day of a window, declined ones left out:
+     * agreed gear on its own days, and gear handed over until it is back, to today at the station.
+     *
+     * @param owningStationUid the station whose gear it is
+     * @param from             the first day of the window
+     * @param to               the last day of the window
+     * @return the requests, oldest first
+     */
+    public List<LendingRequest> findRequestsTouching(UUID owningStationUid, LocalDate from, LocalDate to) {
+        return query("""
+                SELECT %s
+                FROM federation_lending_request r
+                WHERE r.owning_station_uid = :own::uuid
+                  AND r.status <> 'DECLINED'
+                  AND r.requested_date_from <= :last_day
+                  AND (CASE WHEN r.status = 'LENT' THEN greatest(r.requested_date_to, %s)
+                            ELSE r.requested_date_to END) >= :first_day
+                ORDER BY r.id;""", LENDING_REQUEST_COLUMNS, ItemCustodySql.loanDay("r"))
+                .single(call().bind("own", owningStationUid, StandardValueConverter.UUID_STRING)
+                        .bind("first_day", from)
+                        .bind("last_day", to))
+                .map(LendingRequest.map())
+                .all();
+    }
+
+    /**
+     * The lines of several requests at once.
+     *
+     * @param requestIds the requests
+     * @return the lines, by request id, each request's in order
+     */
+    public Map<Integer, List<LendingRequestItem>> findItemsByRequests(Collection<Integer> requestIds) {
+        if (requestIds.isEmpty()) return Map.of();
+        return query(
+                        "SELECT %s FROM federation_lending_request_item WHERE request_id = ANY(:ids::INT[]) ORDER BY id;",
+                        LENDING_REQUEST_ITEM_COLUMNS)
+                .single(call().bind("ids", List.copyOf(requestIds), PostgreSqlTypes.INTEGER))
+                .map(LendingRequestItem.map())
+                .all()
+                .stream()
+                .collect(Collectors.groupingBy(LendingRequestItem::requestId));
     }
 
     public List<LendingRequestItem> findItemsByRequest(int requestId) {
@@ -244,15 +421,15 @@ public class LendingRepository {
     }
 
     /**
-     * The request a line belongs to.
+     * One line of a request.
      *
      * @param requestItemId the line
-     * @return the request id, or empty when the line is gone
+     * @return the line, or empty when it is gone
      */
-    public Optional<Integer> findRequestIdOfLine(int requestItemId) {
-        return query("SELECT request_id FROM federation_lending_request_item WHERE id = :id;")
+    public Optional<LendingRequestItem> findRequestItem(int requestItemId) {
+        return query("SELECT %s FROM federation_lending_request_item WHERE id = :id;", LENDING_REQUEST_ITEM_COLUMNS)
                 .single(call().bind("id", requestItemId))
-                .map(row -> row.getInt("request_id"))
+                .map(LendingRequestItem.map())
                 .first();
     }
 
@@ -279,6 +456,35 @@ public class LendingRepository {
                 .insert()
                 .changed();
     }
+
+    /**
+     * The pieces a request holds, line by line in order and each line's by id, with their names.
+     *
+     * @param requestId the request
+     * @return the pieces
+     */
+    public List<HeldPiece> findHeldPieces(int requestId) {
+        return query("""
+                SELECT ii.id, ii.name, ii.internal_id
+                FROM federation_lending_request_item ri
+                JOIN federation_lending_request_item_assignment a ON a.request_item_id = ri.id
+                JOIN inventory_item ii ON ii.id = a.item_id
+                WHERE ri.request_id = :request_id
+                ORDER BY ri.id, ii.id;""")
+                .single(call().bind("request_id", requestId))
+                .map(row -> new HeldPiece(row.getInt("id"), row.getString("name"), row.getString("internal_id")))
+                .all();
+    }
+
+    /**
+     * One piece a request holds.
+     *
+     * @param itemId     the piece
+     * @param name       its name
+     * @param internalId its identifier at the lending station, or {@code null}
+     */
+    public record HeldPiece(
+            int itemId, String name, @Nullable String internalId) {}
 
     /**
      * The pieces set aside for one line.
@@ -334,7 +540,7 @@ public class LendingRepository {
                 WHERE ri.inventory_id = :inventory_id
                   AND r.owning_station_uid = :owning_station_uid::uuid
                   AND r.status IN ('APPROVED', 'LENT')
-                ORDER BY r.requested_date_to ASC NULLS LAST;""")
+                ORDER BY r.requested_date_to ASC;""")
                 .single(call().bind("inventory_id", inventoryId)
                         .bind("owning_station_uid", owningStationUid, StandardValueConverter.UUID_STRING))
                 .map(LentOutItem.map())
@@ -439,29 +645,6 @@ public class LendingRepository {
                         .bind("date_to", dateTo))
                 .map(InventoryBlock.map())
                 .all();
-    }
-
-    public boolean isBlocked(
-            int stationId,
-            @Nullable Integer inventoryId,
-            @Nullable Integer itemId,
-            LocalDate dateFrom,
-            LocalDate dateTo) {
-        var blocks = findActiveBlocks(stationId, dateFrom, dateTo);
-        for (var block : blocks) {
-            Integer blockedInventory = block.inventoryId();
-            Integer blockedItem = block.itemId();
-            if (blockedInventory == null && blockedItem == null) {
-                return true;
-            }
-            if (blockedInventory != null && blockedInventory.equals(inventoryId) && blockedItem == null) {
-                return true;
-            }
-            if (blockedItem != null && blockedItem.equals(itemId)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

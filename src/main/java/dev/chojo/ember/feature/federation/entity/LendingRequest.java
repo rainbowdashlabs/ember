@@ -43,7 +43,7 @@ public record LendingRequest(
         UUID owningStationUid,
         LendingStatus status,
         LocalDate requestedDateFrom,
-        @Nullable LocalDate requestedDateTo,
+        LocalDate requestedDateTo,
         @Nullable Integer createdBy,
         Instant createdAt,
         Instant updatedAt,

@@ -270,6 +270,11 @@ export function utcDayOf(moment: Date): string {
     return `${String(moment.getUTCFullYear()).padStart(4, '0')}-${pad2(moment.getUTCMonth() + 1)}-${pad2(moment.getUTCDate())}`
 }
 
+/** The ISO weekday of a `YYYY-MM-DD` date, Monday 1 to Sunday 7, read as a calendar day wherever the reader is. */
+export function isoWeekday(date: string): number {
+    return ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
+}
+
 /**
  * A calendar date moved by a number of days, both as `yyyy-MM-dd`. Negative days move it back.
  *

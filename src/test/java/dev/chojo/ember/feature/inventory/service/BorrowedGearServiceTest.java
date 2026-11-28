@@ -12,11 +12,11 @@ import dev.chojo.ember.feature.equipment.repository.EquipmentAvailabilityReposit
 import dev.chojo.ember.feature.equipment.repository.EquipmentNeedRepository;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
+import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
-import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
@@ -25,9 +25,9 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
+import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
-import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
 import org.junit.jupiter.api.AfterAll;
@@ -71,7 +71,6 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
                 new LendingRepository(),
                 transport.transport(),
                 federationService,
-                new FederationFanout(new TaskScheduler()),
                 stationRepo,
                 inventoryRepo,
                 clusterRepo,
@@ -85,7 +84,8 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
                         new EquipmentNeedRepository(),
                         eventRepo,
                         occurrenceCalendar),
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                new InventorySearchService(new InventorySearchRepository(), stationRepo));
         transport.serve(lending);
 
         owner = stationRepo.create("BorrowedGearOwner");
@@ -205,7 +205,10 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
         assertThrows(RefusalResponse.class, () -> inventoryService.deleteItem(copy.id(), null));
         assertThrows(RefusalResponse.class, () -> inventoryService.moveItem(copy.id(), inventoryId, null));
         assertTrue(
-                lending.findAssignableItems(borrower.id(), copy.inventoryId()).isEmpty(),
+                lending.findAssignableItems(
+                                borrower.id(),
+                                new LendingRequestItem(0, 0, copy.inventoryId(), null, null, 1, null, ""))
+                        .isEmpty(),
                 "a borrower cannot lend a partner's radio on to a third station");
 
         handBack(requestId, source);
@@ -275,7 +278,8 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
                 null,
                 "");
         var line = lending.addRequestItem(request.id(), inventoryId, item.id(), null, 1, null);
-        lending.assignItem(line.id(), item.id(), owner.id());
+        assertTrue(lending.approveRequest(request.id(), owner.id()));
+        lending.assignItem(request.id(), line.id(), item.id(), owner.id());
         assertTrue(lending.markLent(request.id(), owner.id()));
         return request.id();
     }

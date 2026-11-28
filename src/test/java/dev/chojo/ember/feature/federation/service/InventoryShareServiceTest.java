@@ -6,13 +6,16 @@
 package dev.chojo.ember.feature.federation.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
+import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.federation.entity.SharePolicy;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
+import dev.chojo.ember.feature.federation.service.InventoryShareService.ShareChange;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -22,12 +25,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InventoryShareServiceTest extends RepositoryTestBase {
@@ -132,6 +137,101 @@ class InventoryShareServiceTest extends RepositoryTestBase {
         stationRepo.delete(owner.id());
         stationRepo.delete(partnerStation.id());
         stationRepo.delete(strangerStation.id());
+    }
+
+    /** Several changes go in at once, each at its own level. */
+    @Test
+    void severalChangesAreSavedAtOnce() {
+        service.applyAll(
+                owner.id(),
+                List.of(
+                        new ShareChange(
+                                ShareLevel.INVENTORY, inventoryId, ShareGrant.GRANT, ShareScope.ALL_PARTNERS, null),
+                        new ShareChange(
+                                ShareLevel.ART, radioArtId, ShareGrant.GRANT, ShareScope.SPECIFIC, List.of(partnerId)),
+                        new ShareChange(
+                                ShareLevel.ITEM, looseItemId, ShareGrant.WITHHOLD, ShareScope.ALL_PARTNERS, null)));
+
+        assertTrue(service.findForInventory(owner.id(), inventoryId).isPresent());
+        var kind = service.findForArt(owner.id(), radioArtId).orElseThrow();
+        assertEquals(List.of(partnerId), service.findTargets(kind.id()));
+        assertEquals(
+                ShareGrant.WITHHOLD,
+                service.findForItem(owner.id(), looseItemId).orElseThrow().shareGrant());
+    }
+
+    /**
+     * Withdrawing a product removes its own rule and what its kinds and single pieces grant, and keeps
+     * what they hold back.
+     */
+    @Test
+    void withdrawingAProductTakesBackWhatItsKindsAndPiecesGrant() {
+        service.setInventoryShare(owner.id(), inventoryId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
+        service.setArtShare(owner.id(), radioArtId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
+        service.setItemShare(owner.id(), looseItemId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
+        service.setItemShare(owner.id(), firstRadioId, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD, List.of());
+
+        service.applyAll(owner.id(), List.of(new ShareChange(ShareLevel.INVENTORY, inventoryId, null, null, null)));
+
+        assertTrue(service.findForInventory(owner.id(), inventoryId).isEmpty());
+        assertTrue(service.findForArt(owner.id(), radioArtId).isEmpty());
+        assertTrue(
+                service.findForItem(owner.id(), looseItemId).isPresent(),
+                "a piece of an inventory of copies keeps its rule, which lives on the inventory's page");
+        assertEquals(
+                ShareGrant.WITHHOLD,
+                service.findForItem(owner.id(), firstRadioId).orElseThrow().shareGrant());
+
+        int things = inventoryRepo
+                .create(owner.id(), "ShareSvcThings", InventoryType.INTERNAL, false, false)
+                .id();
+        int lamp =
+                inventoryRepo.createItem(things, "SSV-T01", "Lampe", null, null).id();
+        try {
+            service.setInventoryShare(owner.id(), things, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
+            service.setItemShare(owner.id(), lamp, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
+
+            service.applyAll(owner.id(), List.of(new ShareChange(ShareLevel.INVENTORY, things, null, null, null)));
+
+            assertTrue(service.findForItem(owner.id(), lamp).isEmpty(), "a single piece of different things goes too");
+        } finally {
+            service.removeItemShare(owner.id(), lamp);
+            inventoryRepo.delete(things);
+        }
+    }
+
+    /** One refused change keeps every other change of the same call from being saved. */
+    @Test
+    void oneRefusedChangeSavesNothing() {
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> service.applyAll(
+                        owner.id(),
+                        List.of(
+                                new ShareChange(
+                                        ShareLevel.INVENTORY,
+                                        inventoryId,
+                                        ShareGrant.GRANT,
+                                        ShareScope.ALL_PARTNERS,
+                                        null),
+                                new ShareChange(
+                                        ShareLevel.ART,
+                                        foreignArtId,
+                                        ShareGrant.GRANT,
+                                        ShareScope.ALL_PARTNERS,
+                                        null))));
+
+        assertEquals(FederationRefusal.SHARE_INVENTORY_NOT_HERE, refused.refusal());
+        assertTrue(service.findForInventory(owner.id(), inventoryId).isEmpty());
+        var missing = assertThrows(
+                RefusalResponse.class,
+                () -> service.applyAll(owner.id(), List.of(new ShareChange(null, inventoryId, null, null, null))));
+        assertEquals(FederationRefusal.SHARE_LEVEL_MISSING, missing.refusal());
+        var tooMany = Collections.nCopies(
+                InventoryShareService.MAX_BULK_CHANGES + 1,
+                new ShareChange(ShareLevel.INVENTORY, inventoryId, ShareGrant.GRANT, ShareScope.ALL_PARTNERS, null));
+        var large = assertThrows(RefusalResponse.class, () -> service.applyAll(owner.id(), tooMany));
+        assertEquals(FederationRefusal.SHARE_BULK_TOO_LARGE, large.refusal());
     }
 
     @Test
