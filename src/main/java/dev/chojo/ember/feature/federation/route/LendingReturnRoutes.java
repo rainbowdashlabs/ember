@@ -26,7 +26,6 @@ import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -107,8 +106,7 @@ public class LendingReturnRoutes implements Routes {
                 request,
                 session.stationId(),
                 session.member().id(),
-                NameParts.of(session.user().account()).called(),
-                LocalDate.now());
+                NameParts.of(session.user().account()).called());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

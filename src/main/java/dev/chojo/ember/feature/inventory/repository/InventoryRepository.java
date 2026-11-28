@@ -134,7 +134,7 @@ public class InventoryRepository {
                         SqlSupport.alias("i", INVENTORY_COLUMNS),
                         ItemCustodySql.joinInventory("ii", "iinv"),
                         ItemCustodySql.stockOf("ii", "iinv"),
-                        ItemCustodySql.loanHoldsOn("lr", "current_date", "current_date"))
+                        ItemCustodySql.loanHoldsOn("lr", ItemCustodySql.loanDay("lr"), ItemCustodySql.loanDay("lr")))
                 .single(call().bind("station_id", stationId))
                 .map(InventorySummary.map())
                 .all();

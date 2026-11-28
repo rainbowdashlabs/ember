@@ -138,11 +138,12 @@ public class EquipmentAvailabilityRepository {
                 JOIN station owner ON owner.uid = r.owning_station_uid
                 LEFT JOIN federation_lending_request_item_assignment a ON a.request_item_id = ri.id
                 LEFT JOIN station s ON s.uid = r.requesting_station_uid
+                CROSS JOIN LATERAL (SELECT station_day(owner.timezone) AS day) owner_today
                 CROSS JOIN LATERAL (SELECT CASE WHEN r.status = 'LENT'
-                                                THEN least(r.requested_date_from, current_date)
+                                                THEN least(r.requested_date_from, owner_today.day)
                                                 ELSE r.requested_date_from END    AS date_from,
                                            CASE WHEN r.status = 'LENT'
-                                                THEN greatest(r.requested_date_to, current_date)
+                                                THEN greatest(r.requested_date_to, owner_today.day)
                                                 ELSE r.requested_date_to END      AS date_to) held
                 WHERE owner.id = :station_id
                   AND r.status IN ('APPROVED', 'LENT')

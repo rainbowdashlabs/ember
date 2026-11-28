@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.station.service.StationService;
@@ -139,7 +140,17 @@ public class LendingReturnService implements TaskSource {
      *
      * @throws RefusalResponse when the gear is not out or not overdue yet
      */
-    public void remind(LendingRequest request, int stationId, int memberId, String memberName, LocalDate today) {
+    public void remind(LendingRequest request, int stationId, int memberId, String memberName) {
+        remind(
+                request,
+                stationId,
+                memberId,
+                memberName,
+                StationFormat.today(stationRepository.findById(stationId).orElse(null)));
+    }
+
+    /** The same on a given day, for a caller that already knows the station's day. */
+    void remind(LendingRequest request, int stationId, int memberId, String memberName, LocalDate today) {
         if (request.status() != LendingStatus.LENT) throw FederationRefusal.LENDING_NOT_OUT.raise();
         if (!isOverdue(request, today)) throw FederationRefusal.LENDING_NOT_OVERDUE.raise();
         lendingService.sendMessage(request.id(), stationId, memberId, memberName, reminder(request));
@@ -149,9 +160,7 @@ public class LendingReturnService implements TaskSource {
     @Override
     public List<ScheduledTask> scheduledTasks() {
         return List.of(new ScheduledTask(
-                "lending-reminders",
-                Schedule.fixedDelay(Duration.ofMinutes(5), REMINDER_SWEEP),
-                () -> sweep(LocalDate.now())));
+                "lending-reminders", Schedule.fixedDelay(Duration.ofMinutes(5), REMINDER_SWEEP), this::sweep));
     }
 
     /**
@@ -159,10 +168,10 @@ public class LendingReturnService implements TaskSource {
      * that was not reminded of yet. Never lets an exception escape, because the scheduler would stop
      * running a task that threw.
      */
-    void sweep(LocalDate today) {
+    void sweep() {
         List<LendingRequest> due;
         try {
-            due = repository.findOverdueUnreminded(today);
+            due = repository.findOverdueUnreminded();
         } catch (RuntimeException e) {
             log.error("Lending reminders could not be read", e);
             return;

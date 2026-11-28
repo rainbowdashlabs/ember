@@ -307,3 +307,21 @@ WHERE f.id IN (SELECT DISTINCT ON (m.event_group_id) m.id
                   FROM ember_schema.event_group_field o
                   WHERE o.event_group_id = f.event_group_id
                     AND (o.config ->> 'calendarLocation')::BOOLEAN IS TRUE);
+
+-- The day it is at a station, in the station's own time zone, for the rules about lending that read today.
+
+CREATE OR REPLACE FUNCTION ember_schema.station_day(time_zone TEXT) RETURNS DATE
+    LANGUAGE plpgsql
+    STABLE
+AS
+$$
+BEGIN
+    RETURN (now() AT TIME ZONE coalesce(time_zone, 'UTC'))::DATE;
+EXCEPTION
+    WHEN invalid_parameter_value THEN
+        RETURN (now() AT TIME ZONE 'UTC')::DATE;
+END;
+$$;
+
+COMMENT ON FUNCTION ember_schema.station_day(TEXT)
+    IS 'The current day in a station''s time zone, UTC where the zone is missing or not known to the database. Region names (Europe/Berlin) agree with Java; offset spellings such as UTC+3 are read by the database with the sign reversed.';

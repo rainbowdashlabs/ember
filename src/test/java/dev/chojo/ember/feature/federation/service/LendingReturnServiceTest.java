@@ -232,14 +232,14 @@ class LendingReturnServiceTest {
         var station = mock(Station.class);
         when(station.id()).thenReturn(STATION);
         when(stations.findHereByUid(OWN)).thenReturn(Optional.of(station));
-        when(repository.findOverdueUnreminded(END.plusDays(1))).thenReturn(List.of(request(LendingStatus.LENT)));
+        when(repository.findOverdueUnreminded()).thenReturn(List.of(request(LendingStatus.LENT)));
 
-        service.sweep(END.plusDays(1));
+        service.sweep();
         verify(lending, never()).sendStationMessage(anyInt(), anyInt(), anyString());
 
         when(stationService.isModuleEnabled(STATION, StationModule.INVENTORY_LENDING))
                 .thenReturn(true);
-        service.sweep(END.plusDays(1));
+        service.sweep();
         verify(lending).sendStationMessage(eq(41), eq(STATION), contains("Erinnerung"));
         verify(repository).markReminded(41);
     }

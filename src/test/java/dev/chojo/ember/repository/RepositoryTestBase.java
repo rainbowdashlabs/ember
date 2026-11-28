@@ -235,6 +235,7 @@ import dev.chojo.ember.feature.restriction.repository.RestrictionRepository;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.signing.repository.AccountSignatureRepository;
 import dev.chojo.ember.feature.signing.service.SignatureImageService;
+import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationApplicationRepository;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
@@ -279,6 +280,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
@@ -1414,6 +1417,17 @@ public abstract class RepositoryTestBase {
     protected static LendingService newLendingService(
             DomainEventBus eventBus, EquipmentAvailabilityService availability, FederationHttpClient httpClient) {
         return newLending(eventBus, availability, httpClient).lending();
+    }
+
+    /**
+     * Puts stations on the clock the test reads, so the day the database works out for a station is the
+     * day {@link LocalDate#now()} gives the test, at any hour of it.
+     *
+     * @param stations the stations a test reads today for
+     */
+    protected static void onTheTestClock(Station... stations) {
+        for (var station : stations)
+            stationRepo.updateTimezone(station.id(), ZoneId.systemDefault().getId());
     }
 
     /**

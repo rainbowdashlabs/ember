@@ -38,6 +38,7 @@ import dev.chojo.ember.feature.inventory.entity.ResolvedTarget;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -52,6 +53,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -497,7 +499,10 @@ public class LendingCatalogService implements FederationServer {
      * whatever the days, answered from the claims (loans, the station's own needs, blocks) read once.
      */
     private Counter counter(int stationId, @Nullable Window window) {
-        Window days = window != null ? window : Window.today();
+        Window days = window != null
+                ? window
+                : Window.today(StationFormat.today(
+                        stationRepository.findById(stationId).orElse(null)));
         return new Counter(stationId, days, availability.snapshot(stationId, days.from(), days.to()));
     }
 
@@ -600,6 +605,51 @@ public class LendingCatalogService implements FederationServer {
             }
             return new Split(counted, singles);
         }
+    }
+
+    /**
+     * Whether a partner may see a photo: one the product page shows it, of an inventory with something
+     * on offer to it right now, whatever the day. Only the inventory holding the key is looked at.
+     *
+     * @param partner    the partnership the question arrived on
+     * @param pictureKey the key asked for
+     * @return whether the photo may be sent
+     */
+    public boolean isPictureOffered(ServingPartner partner, String pictureKey) {
+        int stationId = partner.servingStationId();
+        var inventoryId = artRepository.inventoryOfPicture(stationId, pictureKey);
+        if (inventoryId.isEmpty()) return false;
+        SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
+        if (!policy.offersAnything()) return false;
+        return lendingService.offeredStock(stationId, policy, inventoryId.get(), null).stream()
+                .anyMatch(stock -> shownPictureKeys(stock).contains(pictureKey));
+    }
+
+    /**
+     * The photos the product page shows for an offered inventory, by the same rows it draws: the
+     * inventory's own, the kind's photo of each count row, and the own photo of each single piece.
+     * The photo of a piece counted in a kind, or of a kind in an inventory of copies, is never shown.
+     */
+    private Set<String> shownPictureKeys(OfferedStock stock) {
+        var keys = new HashSet<String>();
+        Inventory inventory = stock.inventory();
+        if (inventory.pictureKey() != null) keys.add(inventory.pictureKey());
+        Split split = Split.of(stock);
+        var kinds = artRepository.findByInventory(inventory.id()).stream()
+                .collect(Collectors.toMap(InventoryArt::id, Function.identity()));
+        for (Integer artId : split.counted().keySet()) {
+            InventoryArt art = artId == null ? null : kinds.get(artId);
+            if (art != null && art.pictureKey() != null) keys.add(art.pictureKey());
+        }
+        if (!split.singles().isEmpty()) {
+            var singles = split.singles().stream().map(InventoryItem::id).collect(Collectors.toSet());
+            for (var presentation : inventoryRepository.findItemPresentations(inventory.id())) {
+                if (singles.contains(presentation.itemId()) && presentation.pictureKey() != null) {
+                    keys.add(presentation.pictureKey());
+                }
+            }
+        }
+        return keys;
     }
 
     /** The names of the kinds and pieces on offer a search reached the inventory through. */
@@ -708,9 +758,8 @@ public class LendingCatalogService implements FederationServer {
      * included.
      */
     private record Window(LocalDate first, LocalDate last) {
-        /** Today alone, the window counted when nobody asked about days. */
-        static Window today() {
-            LocalDate today = LocalDate.now();
+        /** Today alone at the counting station, the window counted when nobody asked about days. */
+        static Window today(LocalDate today) {
             return new Window(today, today);
         }
 

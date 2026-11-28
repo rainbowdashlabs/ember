@@ -204,18 +204,20 @@ public class LendingRepository {
     }
 
     /**
-     * The lent requests of stations on this instance whose last day was before the given day and whose
-     * borrowing station was not reminded yet.
+     * The lent requests of stations on this instance whose last day was before today at that station,
+     * in its own time zone, and whose borrowing station was not reminded yet.
      */
-    public List<LendingRequest> findOverdueUnreminded(LocalDate today) {
+    public List<LendingRequest> findOverdueUnreminded() {
         return query("""
                 SELECT %s
                 FROM federation_lending_request r
                 WHERE r.status = 'LENT'
                   AND r.reminded_at IS NULL
-                  AND r.requested_date_to < :today
-                  AND EXISTS (SELECT 1 FROM station s WHERE s.uid = r.owning_station_uid AND s.moved_away_at IS NULL);""", LENDING_REQUEST_COLUMNS)
-                .single(call().bind("today", today))
+                  AND EXISTS (SELECT 1 FROM station s
+                              WHERE s.uid = r.owning_station_uid
+                                AND s.moved_away_at IS NULL
+                                AND r.requested_date_to < station_day(s.timezone));""", LENDING_REQUEST_COLUMNS)
+                .single(call())
                 .map(LendingRequest.map())
                 .all();
     }

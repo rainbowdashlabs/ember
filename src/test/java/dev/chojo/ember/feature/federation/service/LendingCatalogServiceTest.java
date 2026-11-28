@@ -128,6 +128,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
 
         lender = stationRepo.create("Catalog Lender " + UUID.randomUUID());
         borrower = stationRepo.create("Catalog Borrower " + UUID.randomUUID());
+        onTheTestClock(lender, borrower);
         stationRepo.updateLocation(lender.id(), "Hauptstraße 1", "12345", "Musterstadt", "DE", null, null);
         var keyPair = federation.generateKeyPair();
         federation.acceptInvite(borrower.id(), lender.id(), federation.encodePublicKey(keyPair), null, null);
@@ -387,11 +388,29 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
      */
     @Test
     void theProductPagePhotosAreOffered() {
-        assertTrue(lending.isPictureOffered(asking, "catan-photo"));
-        assertTrue(lending.isPictureOffered(asking, "fug-photo"));
-        assertFalse(lending.isPictureOffered(asking, "secret-photo"));
-        assertFalse(lending.isPictureOffered(asking, "case-photo"));
-        assertFalse(lending.isPictureOffered(asking, "hidden-photo"));
+        assertTrue(catalog.isPictureOffered(asking, "catan-photo"));
+        assertTrue(catalog.isPictureOffered(asking, "fug-photo"));
+        assertFalse(catalog.isPictureOffered(asking, "secret-photo"));
+        assertFalse(catalog.isPictureOffered(asking, "case-photo"));
+        assertFalse(catalog.isPictureOffered(asking, "hidden-photo"));
+    }
+
+    /**
+     * Only what the product page draws is served: the own photo of a piece counted in a kind is not, nor
+     * the photo of a kind in an inventory of copies, though both belong to gear on offer.
+     */
+    @Test
+    void aPhotoTheProductPageDoesNotDrawIsNotServed() {
+        inventoryRepo.setItemPictureKey(handheldOne, "handheld-own-photo");
+        int copiesKind = artRepo.create(benches, "Bierbank", "", 0).id();
+        artRepo.setPictureKey(copiesKind, "bench-kind-photo");
+        try {
+            assertFalse(catalog.isPictureOffered(asking, "handheld-own-photo"), "the piece is counted in its kind");
+            assertFalse(catalog.isPictureOffered(asking, "bench-kind-photo"), "copies are drawn as the inventory");
+        } finally {
+            inventoryRepo.setItemPictureKey(handheldOne, null);
+            artRepo.delete(copiesKind);
+        }
     }
 
     /**

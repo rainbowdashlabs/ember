@@ -55,6 +55,7 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
         account = accountRepo.create("availsvc@test.example", "Avail", "Service");
         station = stationRepo.create("AvailSvcStation");
         partner = stationRepo.create("AvailSvcPartner");
+        onTheTestClock(station, partner);
         member = stationMemberRepo.create(station.id(), account.id());
         lendingRepo = new LendingRepository();
 

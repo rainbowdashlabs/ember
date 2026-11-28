@@ -55,7 +55,7 @@ public class LendingCalendarRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = LendingCalendar.class)))
     private void calendar(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(service.calendar(session.stationId(), day(ctx, "from"), day(ctx, "to"), LocalDate.now()));
+        ctx.json(service.calendar(session.stationId(), day(ctx, "from"), day(ctx, "to")));
     }
 
     private static LocalDate day(Context ctx, String name) {

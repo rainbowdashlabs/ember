@@ -104,6 +104,7 @@ class LendingServiceTest extends RepositoryTestBase {
         stationB = stationRepo.create("LendSvcTestStationB");
 
         clusterHome = stationRepo.create("LendSvcClusterHome");
+        onTheTestClock(stationA, stationB, clusterHome);
         clusterId = clusterRepo
                 .create("LendSvcKreisverband", null, clusterHome.id())
                 .id();
@@ -1314,33 +1315,6 @@ class LendingServiceTest extends RepositoryTestBase {
         assertTrue(lendingRepo.findAssignedItems(line.id()).isEmpty());
 
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.CLOSED);
-    }
-
-    /**
-     * What a partner is offered carries the kind's photo and icon before the inventory's, and only the
-     * photos of gear on offer may be asked for.
-     */
-    @Test
-    @Order(608)
-    void anOfferCarriesItsKindsPhotoBeforeItsInventorys() {
-        var tents = inventoryRepo.create(stationA.id(), "LendSvcPictureInv", InventoryType.INTERNAL, false);
-        inventoryRepo.setPictureKey(tents.id(), "inventory-photo");
-        var dome = artRepo.create(tents.id(), "Kuppel", "", 0);
-        artRepo.setPictureKey(dome.id(), "kind-photo");
-        var domeTent = inventoryRepo.createItem(tents.id(), "PI-001", "Kuppelzelt", null, null);
-        inventoryRepo.createItem(tents.id(), "PI-002", "Plane", null, null);
-        artRepo.setArt(dome.id(), List.of(domeTent.id()));
-        var hidden = inventoryRepo.create(stationA.id(), "LendSvcPictureHidden", InventoryType.INTERNAL, false);
-        inventoryRepo.setPictureKey(hidden.id(), "hidden-photo");
-        inventoryRepo.createItem(hidden.id(), "PI-003", "Nicht verliehen", null, null);
-        shareService.setInventoryShare(stationA.id(), tents.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
-        UUID elsewhere = UUID.randomUUID();
-        var asking = new ServingPartner(partnerElsewhere(elsewhere), elsewhere);
-
-        assertTrue(service.isPictureOffered(asking, "kind-photo"));
-        assertTrue(service.isPictureOffered(asking, "inventory-photo"));
-        assertFalse(service.isPictureOffered(asking, "hidden-photo"), "a photo of gear not on offer is not served");
-        assertFalse(service.isPictureOffered(asking, UUID.randomUUID().toString()));
     }
 
     /**

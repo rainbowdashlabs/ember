@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -80,7 +81,12 @@ public class LendingRequestViewService {
             UUID stationUid = stationRepository.resolveUid(stationId);
             stream = stream.filter(r -> Objects.equals(r.requestingStationUid(), stationUid));
         }
-        return stream.map(r -> describe(r, stationId, manager)).toList();
+        LocalDate today = todayAt(stationId);
+        return stream.map(r -> describe(r, stationId, manager, today)).toList();
+    }
+
+    private LocalDate todayAt(int stationId) {
+        return StationFormat.today(stationRepository.findById(stationId).orElse(null));
     }
 
     /**
@@ -173,12 +179,21 @@ public class LendingRequestViewService {
      * A request with the names of both parties, whether the viewer owns the gear, a summary of the
      * lines, and whether it has run past its last day.
      *
+     * <p>Overdue is read on the viewing station's day. The reminder goes out on the lending station's
+     * day; a borrowing station on another instance does not know the lending station's time zone, so
+     * each side reads its own, which differs by hours at most.
+     *
      * @param request          the request
      * @param currentStationId the station viewing it
      * @param manager          whether the reader manages the station's lending, which decides the steps offered
      * @return the description
      */
     public LendingRequestResponse describe(LendingRequest request, int currentStationId, boolean manager) {
+        return describe(request, currentStationId, manager, todayAt(currentStationId));
+    }
+
+    private LendingRequestResponse describe(
+            LendingRequest request, int currentStationId, boolean manager, LocalDate today) {
         String requestingName = lendingService.stationName(request.requestingStationUid(), currentStationId);
         String owningName = lendingService.stationName(request.owningStationUid(), currentStationId);
         UUID currentStationUid = stationRepository.resolveUid(currentStationId);
@@ -186,7 +201,7 @@ public class LendingRequestViewService {
 
         String itemSummary = lendingService.buildItemSummary(request.id());
 
-        boolean overdue = LendingReturnService.isOverdue(request, LocalDate.now());
+        boolean overdue = LendingReturnService.isOverdue(request, today);
 
         return new LendingRequestResponse(
                 request,

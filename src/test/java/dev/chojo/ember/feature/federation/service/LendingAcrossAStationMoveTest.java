@@ -262,7 +262,7 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                 Set.of(
                         lending,
                         new LendingPictureService(
-                                lending,
+                                mock(LendingCatalogService.class),
                                 mock(InventoryPictureService.class),
                                 mock(FederationService.class),
                                 mock(FederationTransport.class),

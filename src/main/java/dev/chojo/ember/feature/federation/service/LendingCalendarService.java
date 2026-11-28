@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -57,7 +58,16 @@ public class LendingCalendarService {
      * @param today the station's day, which decides what is overdue
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the window runs backwards or longer than a quarter
      */
-    public LendingCalendar calendar(int stationId, LocalDate from, LocalDate to, LocalDate today) {
+    public LendingCalendar calendar(int stationId, LocalDate from, LocalDate to) {
+        return calendar(
+                stationId,
+                from,
+                to,
+                StationFormat.today(stationRepository.findById(stationId).orElse(null)));
+    }
+
+    /** The same on a given day, for a caller that already knows the station's day. */
+    LendingCalendar calendar(int stationId, LocalDate from, LocalDate to, LocalDate today) {
         if (to.isBefore(from)) throw FederationRefusal.LENDING_WINDOW_BACKWARDS.raise();
         if (from.plusDays(MAX_DAYS - 1).isBefore(to)) throw FederationRefusal.LENDING_CALENDAR_TOO_LONG.raise();
         UUID own = stationRepository.requireUid(stationId);

@@ -1439,39 +1439,6 @@ public class LendingService implements FederationServer {
     }
 
     /**
-     * Whether a partner may see a photo: it belongs to an inventory with something on offer to the
-     * partner right now, whatever the day, and is one the lending catalog shows that offer with: the
-     * inventory's own, a kind's of an offered piece, or an offered piece's own. Only the inventory
-     * holding the key is looked at.
-     *
-     * @param partner    the partnership the question arrived on
-     * @param pictureKey the key asked for
-     * @return whether the photo may be sent
-     */
-    public boolean isPictureOffered(ServingPartner partner, String pictureKey) {
-        int lendingStationId = partner.servingStationId();
-        var inventoryId = artRepository.inventoryOfPicture(lendingStationId, pictureKey);
-        if (inventoryId.isEmpty()) return false;
-        var policy = shareService.policyFor(lendingStationId, partner.askingStationUid());
-        if (!policy.offersAnything()) return false;
-        for (var stock : offeredStock(lendingStationId, policy, inventoryId.get(), null)) {
-            if (pictureKey.equals(stock.inventory().pictureKey())) return true;
-            var offeredArts = stock.offeredArtIds();
-            for (var art : artRepository.findByInventory(stock.inventory().id())) {
-                if (offeredArts.contains(art.id()) && pictureKey.equals(art.pictureKey())) return true;
-            }
-            var offeredPieces = stock.offeredPieceIds();
-            for (var presentation :
-                    inventoryRepository.findItemPresentations(stock.inventory().id())) {
-                if (offeredPieces.contains(presentation.itemId()) && pictureKey.equals(presentation.pictureKey())) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
      * What a station offers under a policy, per inventory: the pieces it can lend at all (on the shelf
      * or out on a loan and coming back, carried by no open movement), owned by the station and shared
      * with the partner. Whether a piece is free on given days is the claims' question, asked by the

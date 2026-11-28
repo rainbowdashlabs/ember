@@ -147,7 +147,18 @@ public final class ItemCustodySql {
      * @return the SQL predicate, needing no bind of its own
      */
     public static String notSetAsideForALoan(String itemAlias) {
-        return loanHold(itemAlias, "current_date", "current_date", "");
+        return loanHold(itemAlias, loanDay("loan"), loanDay("loan"), "");
+    }
+
+    /**
+     * The day it is at the station a loan belongs to, in its own time zone.
+     *
+     * @param loanAlias the alias of {@code federation_lending_request}
+     * @return the SQL expression
+     */
+    public static String loanDay(String loanAlias) {
+        return "station_day((SELECT day_station.timezone FROM station day_station WHERE day_station.uid = %s.owning_station_uid))"
+                .formatted(loanAlias);
     }
 
     /**
@@ -175,7 +186,8 @@ public final class ItemCustodySql {
 
     /**
      * A condition on a lending request matching a loan that holds its pieces on any day of a span: gear
-     * handed over until it is back, whatever the days said, and agreed gear on its own days only.
+     * handed over until it is back, whatever the days said, and agreed gear on its own days only. "Until
+     * it is back" reaches to today at the station the loan belongs to.
      *
      * @param loanAlias the alias of {@code federation_lending_request}
      * @param firstDay  the first day of the span, as SQL
@@ -184,9 +196,9 @@ public final class ItemCustodySql {
      */
     public static String loanHoldsOn(String loanAlias, String firstDay, String lastDay) {
         return """
-                ((%1$s.status = 'LENT' AND greatest(%1$s.requested_date_to, current_date) >= %2$s) \
+                ((%1$s.status = 'LENT' AND greatest(%1$s.requested_date_to, %4$s) >= %2$s) \
                 OR (%1$s.status = 'APPROVED' AND %1$s.requested_date_from <= %3$s \
-                AND %1$s.requested_date_to >= %2$s))""".formatted(loanAlias, firstDay, lastDay);
+                AND %1$s.requested_date_to >= %2$s))""".formatted(loanAlias, firstDay, lastDay, loanDay(loanAlias));
     }
 
     /**

@@ -50,6 +50,7 @@ class ItemCustodyGuardRepositoryTest extends RepositoryTestBase {
     static void setup() {
         station = stationRepo.create("GuardRepoStation");
         partner = stationRepo.create("GuardRepoPartner");
+        onTheTestClock(station, partner);
         account = accountRepo.create("guardrepo@test.com", "Gu", "Ard");
         member = stationMemberRepo.create(station.id(), account.id());
         inventoryId = inventoryRepo

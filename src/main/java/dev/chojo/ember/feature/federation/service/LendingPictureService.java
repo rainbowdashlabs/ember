@@ -68,7 +68,7 @@ public class LendingPictureService implements FederationServer, TaskSource {
     /** How long one period of kept copies lasts; a copy lives between one and two of them. */
     static final Duration KEEP_FOR = Duration.ofHours(12);
 
-    private final LendingService lendingService;
+    private final LendingCatalogService catalog;
     private final InventoryPictureService pictures;
     private final FederationService federationService;
     private final FederationTransport transport;
@@ -78,24 +78,24 @@ public class LendingPictureService implements FederationServer, TaskSource {
 
     @Inject
     public LendingPictureService(
-            LendingService lendingService,
+            LendingCatalogService catalog,
             InventoryPictureService pictures,
             FederationService federationService,
             FederationTransport transport,
             ImageVariants images,
             StorageService storage) {
-        this(lendingService, pictures, federationService, transport, images, storage, Clock.systemUTC());
+        this(catalog, pictures, federationService, transport, images, storage, Clock.systemUTC());
     }
 
     LendingPictureService(
-            LendingService lendingService,
+            LendingCatalogService catalog,
             InventoryPictureService pictures,
             FederationService federationService,
             FederationTransport transport,
             ImageVariants images,
             StorageService storage,
             Clock clock) {
-        this.lendingService = lendingService;
+        this.catalog = catalog;
         this.pictures = pictures;
         this.federationService = federationService;
         this.transport = transport;
@@ -120,7 +120,7 @@ public class LendingPictureService implements FederationServer, TaskSource {
      * @return the photo
      */
     public RemoteLendingPicture servePicture(ServingPartner partner, String pictureKey) {
-        if (!lendingService.isPictureOffered(partner, pictureKey)) {
+        if (!catalog.isPictureOffered(partner, pictureKey)) {
             throw FederationRefusal.LENDING_PICTURE_NOT_OFFERED.raise();
         }
         MediaContent picture;
