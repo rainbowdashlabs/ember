@@ -9,6 +9,7 @@ import type {
     KindOffers,
     AvailableItemDetail,
     OfferProduct,
+    OfferSummary,
     components,
     CreateBlockRequest,
     CreateLendingRequest,
@@ -87,6 +88,12 @@ export async function getOffer(partnerId?: number): Promise<OfferProduct[]> {
     const params: Record<string, string> = {}
     if (partnerId != null) params.partnerId = String(partnerId)
     const res = await client.get<OfferProduct[]>('/lending/offer', {params})
+    return res.data
+}
+
+/** How many products the station offers, and how many lack a text or a photo. */
+export async function getOfferSummary(): Promise<OfferSummary> {
+    const res = await client.get<OfferSummary>('/lending/offer/summary')
     return res.data
 }
 

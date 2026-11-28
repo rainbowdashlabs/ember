@@ -29,7 +29,6 @@ import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -85,15 +84,9 @@ public class LendingReturnService implements TaskSource {
 
     /** The pieces a loan holds, as the return check lists them. */
     public List<LoanPiece> pieces(LendingRequest request) {
-        var pieces = new ArrayList<LoanPiece>();
-        for (var line : repository.findItemsByRequest(request.id())) {
-            for (int itemId : repository.findAssignedItems(line.id())) {
-                inventoryRepository
-                        .findItemById(itemId)
-                        .ifPresent(item -> pieces.add(new LoanPiece(item.id(), item.name(), item.internalId())));
-            }
-        }
-        return pieces;
+        return repository.findHeldPieces(request.id()).stream()
+                .map(piece -> new LoanPiece(piece.itemId(), piece.name(), piece.internalId()))
+                .toList();
     }
 
     /**

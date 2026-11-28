@@ -60,6 +60,22 @@ public class InventoryArtRepository {
     }
 
     /**
+     * Every kind of every inventory of a station, each inventory's in the order it shows them.
+     *
+     * @param stationId the station
+     * @return the kinds
+     */
+    public List<InventoryArt> findByStation(int stationId) {
+        return query("""
+                SELECT %s FROM inventory_art
+                WHERE inventory_id IN (SELECT id FROM inventory WHERE station_id = :station_id)
+                ORDER BY inventory_id, position, name;""", ART_COLUMNS)
+                .single(call().bind("station_id", stationId))
+                .map(InventoryArt.map())
+                .all();
+    }
+
+    /**
      * The kinds of the same name anywhere on this instance, the current one among them.
      *
      * <p>This is the cross-station merge: two stations that write the same word mean the same kind,

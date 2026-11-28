@@ -44460,6 +44460,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/offer/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many products the station offers, and how many lack a text or a photo */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OfferSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/requests": {
         parameters: {
             query?: never;
@@ -80248,6 +80284,14 @@ export interface components {
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"];
         };
+        OfferSummary: {
+            /** Format: int32 */
+            noDescription: number;
+            /** Format: int32 */
+            noPicture: number;
+            /** Format: int32 */
+            offered: number;
+        };
         OkResponse: {
             ok: boolean;
         };
@@ -86986,6 +87030,7 @@ export type OfferPiece = components['schemas']['OfferPiece'];
 export type OfferProduct = components['schemas']['OfferProduct'];
 export type OfferResponse = components['schemas']['OfferResponse'];
 export type OfferShare = components['schemas']['OfferShare'];
+export type OfferSummary = components['schemas']['OfferSummary'];
 export type OkResponse = components['schemas']['OkResponse'];
 export type OldPieceWhereabouts = components['schemas']['OldPieceWhereabouts'];
 export type OnboardAgainResponse = components['schemas']['OnboardAgainResponse'];

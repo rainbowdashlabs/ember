@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.SharePolicy;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferShare;
+import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferSummary;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -79,13 +80,12 @@ class LendingOfferServiceTest {
         when(inventories.findByStation(STATION))
                 .thenReturn(
                         List.of(inventory(1, "Funk", true), inventory(2, "Spiele", false), inventory(3, "Leer", true)));
-        when(inventories.findStock(1)).thenReturn(List.of(radio, charger, borrowed));
-        when(inventories.findStock(2)).thenReturn(List.of(catan, chess));
-        when(inventories.findStock(3)).thenReturn(List.of());
-        when(inventories.findItemPresentations(2)).thenReturn(List.of(new ItemPresentation(21, "Rohstoffe", "box")));
-        when(arts.findByInventory(1))
+        when(inventories.findStockByStation(STATION))
+                .thenReturn(Map.of(1, List.of(radio, charger, borrowed), 2, List.of(catan, chess)));
+        when(inventories.findItemPresentationsByStation(STATION))
+                .thenReturn(Map.of(21, new ItemPresentation(21, "Rohstoffe", "box")));
+        when(arts.findByStation(STATION))
                 .thenReturn(List.of(art(101, 1, "Funkgerät"), art(102, 1, "Ladegerät"), art(103, 1, "Leer")));
-        when(arts.findByInventory(2)).thenReturn(List.of());
         when(shares.findShares(STATION))
                 .thenReturn(List.of(
                         new InventoryShare(1, STATION, 1, null, null, ShareScope.ALL_PARTNERS, ShareGrant.GRANT),
@@ -137,6 +137,19 @@ class LendingOfferServiceTest {
         assertEquals(
                 List.of(false, true),
                 games.pieces().stream().map(p -> p.visible()).toList());
+    }
+
+    /** The overview's figures count offered products and the products without a text or a photo. */
+    @Test
+    void theSummaryCountsWhatTheOfferPageFilters() {
+        assertEquals(new OfferSummary(2, 2, 2), service.summary(STATION));
+
+        when(shares.findShares(STATION))
+                .thenReturn(List.of(
+                        new InventoryShare(1, STATION, 1, null, null, ShareScope.ALL_PARTNERS, ShareGrant.GRANT),
+                        new InventoryShare(2, STATION, null, 101, null, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD),
+                        new InventoryShare(4, STATION, null, 102, null, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD)));
+        assertEquals(new OfferSummary(0, 2, 2), service.summary(STATION));
     }
 
     /**

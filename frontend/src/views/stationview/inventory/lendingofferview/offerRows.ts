@@ -80,12 +80,3 @@ export function matchesFilter(product: OfferProduct, filter: OfferFilter): boole
         default: return true
     }
 }
-
-/** How many products are offered, and how many products lack a text or a photo, as the offer page's filters count them. */
-export function offerSummary(products: readonly OfferProduct[]) {
-    return {
-        offered: products.filter(product => product.offered).length,
-        noDescription: products.filter(product => matchesFilter(product, 'noDescription')).length,
-        noPicture: products.filter(product => matchesFilter(product, 'noPicture')).length,
-    }
-}

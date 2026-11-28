@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
+import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -36,6 +37,7 @@ public class LendingCalendarService {
     static final int MAX_DAYS = 92;
 
     private final LendingService lendingService;
+    private final LendingRepository lendingRepository;
     private final LendingOfferService offer;
     private final InventoryRepository inventoryRepository;
     private final StationRepository stationRepository;
@@ -43,10 +45,12 @@ public class LendingCalendarService {
     @Inject
     public LendingCalendarService(
             LendingService lendingService,
+            LendingRepository lendingRepository,
             LendingOfferService offer,
             InventoryRepository inventoryRepository,
             StationRepository stationRepository) {
         this.lendingService = lendingService;
+        this.lendingRepository = lendingRepository;
         this.offer = offer;
         this.inventoryRepository = inventoryRepository;
         this.stationRepository = stationRepository;
@@ -76,14 +80,15 @@ public class LendingCalendarService {
         var pieces = new Pieces(products);
         Map<UUID, String> partners = new HashMap<>();
         var bars = new ArrayList<CalendarBar>();
-        for (LendingRequest request : lendingService.findRequestsByStation(stationId)) {
-            if (!request.owningStationUid().equals(own) || request.status() == LendingStatus.DECLINED) continue;
-            LocalDate last = request.requestedDateTo();
-            if (last.isBefore(from) || request.requestedDateFrom().isAfter(to)) continue;
+        var requests = lendingRepository.findRequestsTouching(own, from, to);
+        var lines = lendingRepository.findItemsByRequests(
+                requests.stream().map(LendingRequest::id).toList());
+        for (LendingRequest request : requests) {
             String partner = partners.computeIfAbsent(
                     request.requestingStationUid(), uid -> lendingService.stationName(uid, stationId));
             boolean overdue = LendingReturnService.isOverdue(request, today);
-            for (var line : lendingService.findRequestItems(request.id())) {
+            LocalDate last = overdue ? today : request.requestedDateTo();
+            for (var line : lines.getOrDefault(request.id(), List.of())) {
                 Integer inventoryId = line.inventoryId();
                 if (inventoryId == null) continue;
                 Integer artId = line.artId();

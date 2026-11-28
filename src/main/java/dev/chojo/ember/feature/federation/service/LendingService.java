@@ -1457,13 +1457,16 @@ public class LendingService implements FederationServer {
         var result = new ArrayList<OfferedStock>();
         Map<Integer, InventoryMatch> matches =
                 query == null || query.isBlank() ? null : searchService.match(lendingStationId, query);
+        Map<Integer, List<InventoryItem>> lendable = onlyInventory == null
+                ? inventoryRepository.findLendableByStation(lendingStationId)
+                : Map.of(onlyInventory, inventoryRepository.findLendable(onlyInventory));
         for (var inv : inventoryRepository.findByStation(lendingStationId)) {
             if (onlyInventory != null && inv.id() != onlyInventory) continue;
             InventoryMatch match = matches == null ? null : matches.get(inv.id());
             if (matches != null && match == null) continue;
             var offered = shareService.filterShared(
                     policy,
-                    inventoryRepository.findLendable(inv.id()).stream()
+                    lendable.getOrDefault(inv.id(), List.of()).stream()
                             .filter(lender::owns)
                             .toList());
             if (offered.isEmpty()) continue;

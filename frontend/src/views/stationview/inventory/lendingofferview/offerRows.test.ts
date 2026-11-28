@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {OfferProduct} from '@/api/generated/schema'
-import {choiceOf, choicesFor, matchesFilter, offerSummary, rowsOf} from './offerRows'
+import {choiceOf, choicesFor, matchesFilter, rowsOf} from './offerRows'
 
 function product(overrides: Partial<OfferProduct> = {}): OfferProduct {
     return {
@@ -46,6 +46,5 @@ describe('offerRows', () => {
         expect([offeredByPiece, described, hidden].filter(p => matchesFilter(p, 'offered')).map(p => p.inventoryId)).toEqual([1, 2])
         expect(matchesFilter(hidden, 'notOffered')).toBe(true)
         expect(matchesFilter(described, 'noDescription')).toBe(false)
-        expect(offerSummary([offeredByPiece, described, hidden])).toEqual({offered: 2, noDescription: 2, noPicture: 2})
     })
 })

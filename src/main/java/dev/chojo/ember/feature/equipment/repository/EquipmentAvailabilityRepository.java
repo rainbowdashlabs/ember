@@ -59,6 +59,40 @@ public class EquipmentAvailabilityRepository {
     }
 
     /**
+     * How many pieces a station could put its hands on, per inventory and kind, read at once: what
+     * {@link #stockOf(int, LineTarget)} counts for each inventory and kind of the station.
+     *
+     * @param stationId the station asking
+     * @return one count per inventory and kind with stock; {@code artId} is {@code null} for the pieces
+     *     without a kind
+     */
+    public List<StockCount> stockByStation(int stationId) {
+        return query(
+                        """
+                SELECT ii.inventory_id, ii.art_id, count(*) AS cnt FROM inventory_item ii
+                %1$s
+                WHERE (iinv.station_id = :%3$s OR ii.custody_station_id = :%3$s)
+                  AND %2$s
+                GROUP BY ii.inventory_id, ii.art_id;""",
+                        ItemCustodySql.joinInventory("ii", "iinv"),
+                        ItemCustodySql.atHand("ii", "iinv"),
+                        ItemCustodySql.STATION_BIND)
+                .single(call().bind(ItemCustodySql.STATION_BIND, stationId))
+                .map(row -> new StockCount(
+                        row.getInt("inventory_id"), (Integer) row.getObject("art_id"), row.getInt("cnt")))
+                .all();
+    }
+
+    /**
+     * How many pieces of one kind of one inventory a station has at hand.
+     *
+     * @param inventoryId the inventory
+     * @param artId       the kind, or {@code null} for the pieces without one
+     * @param count       the count
+     */
+    public record StockCount(int inventoryId, @Nullable Integer artId, int count) {}
+
+    /**
      * The pieces of one target a station could put its hands on, in a stable order.
      *
      * @param stationId the station asking

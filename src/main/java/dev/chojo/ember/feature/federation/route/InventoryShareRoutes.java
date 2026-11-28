@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService.
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingOfferService;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
+import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferSummary;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -61,6 +62,11 @@ public class InventoryShareRoutes implements Routes {
         routes.get(
                 prefix + "/lending/offer",
                 this::offer,
+                StationPermission.INVENTORY_LENDING_MANAGER,
+                StationModule.INVENTORY_LENDING);
+        routes.get(
+                prefix + "/lending/offer/summary",
+                this::offerSummary,
                 StationPermission.INVENTORY_LENDING_MANAGER,
                 StationModule.INVENTORY_LENDING);
         routes.get(
@@ -135,6 +141,15 @@ public class InventoryShareRoutes implements Routes {
             throw FederationRefusal.LENDING_PARTNER_NOT_A_NUMBER.raise();
         }
         ctx.json(offerService.offer(session.stationId(), partnerId));
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/offer/summary",
+            methods = HttpMethod.GET,
+            summary = "How many products the station offers, and how many lack a text or a photo",
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = OfferSummary.class)))
+    private void offerSummary(Context ctx) {
+        ctx.json(offerService.summary(StationSession.from(ctx).stationId()));
     }
 
     @OpenApi(

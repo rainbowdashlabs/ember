@@ -36,6 +36,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * A station's cart of gear from its partners: what is put in it, whether it is still free, and how it
@@ -167,9 +169,9 @@ public class LendingCartService {
 
     /**
      * Asks the lending stations what of the cart is free on its days, today where none are chosen. The
-     * stations are asked side by side, each about its products one after the other; once one cannot
-     * be reached, the rest of its lines are marked so without asking again. A station that no longer
-     * lends, or a product it no longer offers, marks its lines as gone.
+     * stations are asked side by side, each once about all its products. A station that cannot be
+     * reached leaves its lines unknown. A station that no longer lends, or a product it no longer
+     * offers, marks its lines as gone.
      *
      * @return one answer per line, in the cart's order
      */
@@ -210,25 +212,27 @@ public class LendingCartService {
     }
 
     /**
-     * Asks one lending station about each product the cart holds of it, stopping at the first that
-     * cannot be answered: what was not asked about is then not known.
+     * Asks one lending station about every product the cart holds of it in one question. A product
+     * left out of the answer is not on offer any more; a station that cannot be asked leaves every
+     * product of it unknown.
      */
     private List<ProductAnswer> askProducts(int stationId, UUID lender, List<LendingCartLine> lines, LendingCart cart) {
+        List<Integer> inventoryIds =
+                lines.stream().map(LendingCartLine::inventoryId).distinct().toList();
+        Map<Integer, RemoteProduct> offered;
+        try {
+            offered = catalog.findProductsOf(stationId, lender, inventoryIds, cart.dateFrom(), cart.dateTo()).stream()
+                    .collect(Collectors.toMap(RemoteProduct::inventoryId, Function.identity(), (a, b) -> a));
+        } catch (RefusalResponse refusal) {
+            if (!GONE.contains(refusal.refusal())) return List.of();
+            offered = Map.of();
+        } catch (RuntimeException e) {
+            log.debug("Could not check the cart's products at {}", lender, e);
+            return List.of();
+        }
         var answers = new ArrayList<ProductAnswer>();
-        for (int inventoryId :
-                lines.stream().map(LendingCartLine::inventoryId).distinct().toList()) {
-            var key = new ProductKey(lender, inventoryId);
-            try {
-                var product = catalog.findProduct(stationId, lender, inventoryId, cart.dateFrom(), cart.dateTo())
-                        .product();
-                answers.add(new ProductAnswer(key, product));
-            } catch (RefusalResponse refusal) {
-                if (!GONE.contains(refusal.refusal())) return answers;
-                answers.add(new ProductAnswer(key, null));
-            } catch (RuntimeException e) {
-                log.debug("Could not check the cart's product {} at {}", inventoryId, lender, e);
-                return answers;
-            }
+        for (int inventoryId : inventoryIds) {
+            answers.add(new ProductAnswer(new ProductKey(lender, inventoryId), offered.get(inventoryId)));
         }
         return answers;
     }
@@ -334,15 +338,23 @@ public class LendingCartService {
         if (request.status() == LendingStatus.REQUESTED) throw FederationRefusal.LENDING_NOT_BORROWED_AGAIN.raise();
 
         UUID lender = request.owningStationUid();
-        Map<Integer, Optional<RemoteProduct>> products = new HashMap<>();
+        List<OfferedLine> lines = requests.findOfferedLines(requestId);
+        Map<Integer, RemoteProduct> products = productsNow(
+                stationId,
+                lender,
+                lines.stream()
+                        .map(OfferedLine::inventoryId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList());
         int added = 0;
         var skipped = new ArrayList<String>();
-        for (OfferedLine line : requests.findOfferedLines(requestId)) {
+        for (OfferedLine line : lines) {
             if (line.inventoryId() == null) {
                 skipped.add(line.label());
                 continue;
             }
-            var product = products.computeIfAbsent(line.inventoryId(), id -> productNow(stationId, lender, id));
+            var product = Optional.ofNullable(products.get(line.inventoryId()));
             var again = product.flatMap(found -> againLine(lender, found, line));
             if (again.isEmpty()) {
                 skipped.add(line.label());
@@ -354,13 +366,14 @@ public class LendingCartService {
         return new BorrowAgainResult(added, skipped);
     }
 
-    private Optional<RemoteProduct> productNow(int stationId, UUID lender, int inventoryId) {
+    private Map<Integer, RemoteProduct> productsNow(int stationId, UUID lender, List<Integer> inventoryIds) {
+        if (inventoryIds.isEmpty()) return Map.of();
         try {
-            return Optional.of(catalog.findProduct(stationId, lender, inventoryId, null, null)
-                    .product());
+            return catalog.findProductsOf(stationId, lender, inventoryIds, null, null).stream()
+                    .collect(Collectors.toMap(RemoteProduct::inventoryId, Function.identity(), (a, b) -> a));
         } catch (RuntimeException e) {
-            log.debug("Product {} of {} not offered for borrowing again", inventoryId, lender, e);
-            return Optional.empty();
+            log.debug("The products of {} are not offered for borrowing again", lender, e);
+            return Map.of();
         }
     }
 

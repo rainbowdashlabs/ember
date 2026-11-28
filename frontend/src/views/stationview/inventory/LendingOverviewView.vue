@@ -16,8 +16,8 @@ import {showToast} from '@/util/toast'
 import {
   StationPermission,
   type BorrowedItemResponse,
-  type OfferProduct,
   type LendingRequestResponse,
+  type OfferSummary as OfferSummaryFigures,
 } from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -29,7 +29,6 @@ import BorrowColumn from './lendingoverviewview/BorrowColumn.vue'
 import LendColumn from './lendingoverviewview/LendColumn.vue'
 import OfferSummary from './lendingoverviewview/OfferSummary.vue'
 import RequestsTable from './lendingoverviewview/RequestsTable.vue'
-import {offerSummary} from './lendingofferview/offerRows'
 import {borrowBlocks, borrowedGroups, lendBlocks} from './lendingoverviewview/overviewBlocks'
 import {useRequestsTable} from './lendingoverviewview/requestsTable'
 
@@ -49,20 +48,19 @@ const reads = computed(() => hasPermission(StationPermission.INVENTORY_READ))
 
 const requests = ref<LendingRequestResponse[]>([])
 const borrowed = ref<BorrowedItemResponse[]>([])
-const catalog = ref<OfferProduct[]>([])
-const summary = computed(() => offerSummary(catalog.value))
+const summary = ref<OfferSummaryFigures>({offered: 0, noDescription: 0, noPicture: 0})
 
 const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
   if (!loaded.value) return
   const [answered, here, offer] = await Promise.all([
     asks.value ? lending.listRequests() : Promise.resolve([]),
     reads.value ? inventory.listBorrowed() : Promise.resolve([]),
-    lends.value ? lending.getOffer() : Promise.resolve([]),
+    lends.value ? lending.getOfferSummary() : Promise.resolve(null),
   ])
   if (!isCurrent()) return
   requests.value = answered
   borrowed.value = here
-  catalog.value = offer
+  if (offer) summary.value = offer
 })
 watch(loaded, value => { if (value) void reload() })
 

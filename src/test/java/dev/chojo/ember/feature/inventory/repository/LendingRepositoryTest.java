@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.inventory.repository;
 
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
@@ -567,5 +568,80 @@ class LendingRepositoryTest extends RepositoryTestBase {
         lendingRepo.assignItem(line.id(), piece.id());
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.APPROVED);
         return piece.id();
+    }
+
+    /**
+     * The requests a calendar window touches are the station's own, not declined, on the window's days,
+     * and gear handed over that is past its last day reaches to today; their lines come at once.
+     */
+    @Test
+    void theRequestsTouchingAWindowAreReadWithTheirLines() {
+        LocalDate today = LocalDate.now();
+        var inside = lendingRepo.createRequest(
+                stationB.uid(), stationA.uid(), today.plusDays(10), today.plusDays(12), memberB.id(), null, null, "");
+        var outside = lendingRepo.createRequest(
+                stationB.uid(), stationA.uid(), today.plusDays(30), today.plusDays(31), memberB.id(), null, null, "");
+        var declined = lendingRepo.createRequest(
+                stationB.uid(), stationA.uid(), today.plusDays(10), today.plusDays(11), memberB.id(), null, null, "");
+        lendingRepo.updateRequestStatus(declined.id(), LendingStatus.DECLINED);
+        var borrowed = lendingRepo.createRequest(
+                stationA.uid(), stationB.uid(), today.plusDays(10), today.plusDays(11), memberA.id(), null, null, "");
+        var overdue = lendingRepo.createRequest(
+                stationB.uid(), stationA.uid(), today.minusDays(20), today.minusDays(15), memberB.id(), null, null, "");
+        lendingRepo.updateRequestStatus(overdue.id(), LendingStatus.LENT);
+        var returned = lendingRepo.createRequest(
+                stationB.uid(), stationA.uid(), today.minusDays(20), today.minusDays(15), memberB.id(), null, null, "");
+        lendingRepo.updateRequestStatus(returned.id(), LendingStatus.RETURNED);
+        var line = lendingRepo.addRequestItem(inside.id(), null, null, null, 2, null);
+        try {
+            var touching = lendingRepo.findRequestsTouching(stationA.uid(), today, today.plusDays(14)).stream()
+                    .map(LendingRequest::id)
+                    .toList();
+            assertTrue(touching.containsAll(List.of(inside.id(), overdue.id())));
+            assertFalse(touching.contains(outside.id()), "after the window");
+            assertFalse(touching.contains(declined.id()), "declined");
+            assertFalse(touching.contains(borrowed.id()), "the other station's gear");
+            assertFalse(touching.contains(returned.id()), "back before the window");
+
+            var lines = lendingRepo.findItemsByRequests(List.of(inside.id(), overdue.id()));
+            assertEquals(
+                    List.of(line.id()),
+                    lines.get(inside.id()).stream().map(LendingRequestItem::id).toList());
+            assertFalse(lines.containsKey(overdue.id()));
+        } finally {
+            for (var request : List.of(inside, outside, declined, borrowed, overdue, returned)) {
+                lendingRepo.deleteRequest(request.uid());
+            }
+        }
+    }
+
+    /** The pieces a request holds come line by line with their names and identifiers. */
+    @Test
+    void theHeldPiecesOfARequestComeWithTheirNames() {
+        var inventory = inventoryRepo.create(stationA.id(), "LendRepoHeld", InventoryType.INTERNAL, false);
+        var second = inventoryRepo.createItem(inventory.id(), "Held B", "Funk", null, null);
+        var first = inventoryRepo.createItem(inventory.id(), "Held A", "Funk", null, null);
+        var request = lendingRepo.createRequest(
+                stationB.uid(), stationA.uid(), LocalDate.now(), LocalDate.now(), memberB.id(), null, null, "");
+        try {
+            var line = lendingRepo.addRequestItem(request.id(), inventory.id(), null, null, 2, null);
+            lendingRepo.assignItem(line.id(), second.id());
+            lendingRepo.assignItem(line.id(), first.id());
+
+            var held = lendingRepo.findHeldPieces(request.id());
+
+            assertEquals(
+                    List.of(second.id(), first.id()).stream().sorted().toList(),
+                    held.stream().map(LendingRepository.HeldPiece::itemId).toList());
+            assertEquals(
+                    "Held B",
+                    held.stream()
+                            .filter(piece -> piece.itemId() == second.id())
+                            .findFirst()
+                            .orElseThrow()
+                            .internalId());
+        } finally {
+            lendingRepo.deleteRequest(request.uid());
+        }
     }
 }

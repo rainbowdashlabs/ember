@@ -14,14 +14,18 @@ import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
+import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -363,6 +367,50 @@ public class LendingRepository {
             int quantity,
             String label) {}
 
+    /**
+     * The requests for a station's gear that hold it on some day of a window, declined ones left out:
+     * agreed gear on its own days, and gear handed over until it is back, to today at the station.
+     *
+     * @param owningStationUid the station whose gear it is
+     * @param from             the first day of the window
+     * @param to               the last day of the window
+     * @return the requests, oldest first
+     */
+    public List<LendingRequest> findRequestsTouching(UUID owningStationUid, LocalDate from, LocalDate to) {
+        return query("""
+                SELECT %s
+                FROM federation_lending_request r
+                WHERE r.owning_station_uid = :own::uuid
+                  AND r.status <> 'DECLINED'
+                  AND r.requested_date_from <= :last_day
+                  AND (CASE WHEN r.status = 'LENT' THEN greatest(r.requested_date_to, %s)
+                            ELSE r.requested_date_to END) >= :first_day
+                ORDER BY r.id;""", LENDING_REQUEST_COLUMNS, ItemCustodySql.loanDay("r"))
+                .single(call().bind("own", owningStationUid, StandardValueConverter.UUID_STRING)
+                        .bind("first_day", from)
+                        .bind("last_day", to))
+                .map(LendingRequest.map())
+                .all();
+    }
+
+    /**
+     * The lines of several requests at once.
+     *
+     * @param requestIds the requests
+     * @return the lines, by request id, each request's in order
+     */
+    public Map<Integer, List<LendingRequestItem>> findItemsByRequests(Collection<Integer> requestIds) {
+        if (requestIds.isEmpty()) return Map.of();
+        return query(
+                        "SELECT %s FROM federation_lending_request_item WHERE request_id = ANY(:ids::INT[]) ORDER BY id;",
+                        LENDING_REQUEST_ITEM_COLUMNS)
+                .single(call().bind("ids", List.copyOf(requestIds), PostgreSqlTypes.INTEGER))
+                .map(LendingRequestItem.map())
+                .all()
+                .stream()
+                .collect(Collectors.groupingBy(LendingRequestItem::requestId));
+    }
+
     public List<LendingRequestItem> findItemsByRequest(int requestId) {
         return query(
                         "SELECT %s FROM federation_lending_request_item WHERE request_id = :request_id ORDER BY id;",
@@ -408,6 +456,35 @@ public class LendingRepository {
                 .insert()
                 .changed();
     }
+
+    /**
+     * The pieces a request holds, line by line in order and each line's by id, with their names.
+     *
+     * @param requestId the request
+     * @return the pieces
+     */
+    public List<HeldPiece> findHeldPieces(int requestId) {
+        return query("""
+                SELECT ii.id, ii.name, ii.internal_id
+                FROM federation_lending_request_item ri
+                JOIN federation_lending_request_item_assignment a ON a.request_item_id = ri.id
+                JOIN inventory_item ii ON ii.id = a.item_id
+                WHERE ri.request_id = :request_id
+                ORDER BY ri.id, ii.id;""")
+                .single(call().bind("request_id", requestId))
+                .map(row -> new HeldPiece(row.getInt("id"), row.getString("name"), row.getString("internal_id")))
+                .all();
+    }
+
+    /**
+     * One piece a request holds.
+     *
+     * @param itemId     the piece
+     * @param name       its name
+     * @param internalId its identifier at the lending station, or {@code null}
+     */
+    public record HeldPiece(
+            int itemId, String name, @Nullable String internalId) {}
 
     /**
      * The pieces set aside for one line.

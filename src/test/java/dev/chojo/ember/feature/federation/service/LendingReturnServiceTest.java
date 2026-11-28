@@ -9,9 +9,9 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
-import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.federation.repository.LendingRepository.HeldPiece;
 import dev.chojo.ember.feature.federation.service.LendingReturnService.PieceCheck;
 import dev.chojo.ember.feature.federation.service.LendingReturnService.ReturnState;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -97,9 +97,8 @@ class LendingReturnServiceTest {
         var inventories = mock(InventoryRepository.class);
         inventoryService = mock(InventoryService.class);
         stations = mock(StationRepository.class);
-        when(repository.findItemsByRequest(41))
-                .thenReturn(List.of(new LendingRequestItem(5, 41, 1, null, 2, 2, null, "FuG")));
-        when(repository.findAssignedItems(5)).thenReturn(List.of(7, 8));
+        when(repository.findHeldPieces(41))
+                .thenReturn(List.of(new HeldPiece(7, "FuG 1", "FG-7"), new HeldPiece(8, "FuG 2", "FG-8")));
         var first = piece(7, "FuG 1");
         var second = piece(8, "FuG 2");
         when(inventories.findItemById(7)).thenReturn(Optional.of(first));

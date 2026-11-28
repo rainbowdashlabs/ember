@@ -18,6 +18,8 @@ import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventRepository;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.OccurrenceWindows;
+import dev.chojo.ember.feature.inventory.entity.Inventory;
+import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.entity.ResolvedTarget;
 import jakarta.inject.Inject;
@@ -28,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -186,6 +189,45 @@ public class EquipmentAvailabilityService {
                 .resolve(target)
                 .map(resolved -> snapshot(stationId, from, to).blocked(resolved, from, to))
                 .orElse(true);
+    }
+
+    /**
+     * The questions about every inventory and kind given, with the stock of all of them read at once:
+     * the same as {@link #question(int, LineTarget)} for each, in one query.
+     *
+     * @param stationId   the station
+     * @param inventories inventories of the station
+     * @param kinds       kinds of those inventories
+     * @return one question per inventory and kind
+     */
+    public Map<LineTarget, ClaimSnapshot.Question> questionsAt(
+            int stationId, Collection<Inventory> inventories, Collection<InventoryArt> kinds) {
+        var perInventory = new HashMap<Integer, Integer>();
+        var perKind = new HashMap<Integer, Integer>();
+        for (var stock : availabilityRepository.stockByStation(stationId)) {
+            perInventory.merge(stock.inventoryId(), stock.count(), Integer::sum);
+            if (stock.artId() != null) perKind.merge(stock.artId(), stock.count(), Integer::sum);
+        }
+        var questions = new HashMap<LineTarget, ClaimSnapshot.Question>();
+        for (var inventory : inventories) {
+            var target = LineTarget.inventory(inventory.id());
+            questions.put(
+                    target,
+                    new ClaimSnapshot.Question(
+                            target,
+                            new ResolvedTarget(null, null, inventory.id(), inventory.name()),
+                            perInventory.getOrDefault(inventory.id(), 0)));
+        }
+        for (var kind : kinds) {
+            var target = LineTarget.art(kind.id());
+            questions.put(
+                    target,
+                    new ClaimSnapshot.Question(
+                            target,
+                            new ResolvedTarget(null, kind.id(), kind.inventoryId(), kind.name()),
+                            perKind.getOrDefault(kind.id(), 0)));
+        }
+        return questions;
     }
 
     /**

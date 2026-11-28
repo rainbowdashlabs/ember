@@ -38,6 +38,11 @@ public class RemoteLendingRoutes implements Routes {
             FederationEndpoint.get(FederationSurface.INVENTORY_LEND, "/remote/lending/products", RemoteProducts.class);
     public static final FederationEndpoint GET_PRODUCT = FederationEndpoint.get(
             FederationSurface.INVENTORY_LEND, "/remote/lending/products/{inventoryId}", RemoteProduct.class);
+    public static final FederationEndpoint PRODUCT_BATCH = FederationEndpoint.post(
+            FederationSurface.INVENTORY_LEND,
+            "/remote/lending/products/batch",
+            RemoteProductQuery.class,
+            RemoteProductBatch.class);
     public static final FederationEndpoint GET_PRODUCT_DAYS = FederationEndpoint.get(
             FederationSurface.INVENTORY_LEND, "/remote/lending/products/{inventoryId}/days", RemoteProductDays.class);
     public static final FederationEndpoint CREATE_REQUEST = FederationEndpoint.post(
@@ -65,6 +70,7 @@ public class RemoteLendingRoutes implements Routes {
     public static final List<FederationEndpoint> CONTRACT = List.of(
             GET_PRODUCTS,
             GET_PRODUCT,
+            PRODUCT_BATCH,
             GET_PRODUCT_DAYS,
             GET_PICTURE,
             CREATE_REQUEST,
@@ -83,6 +89,7 @@ public class RemoteLendingRoutes implements Routes {
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         FederationContractBinder.register(routes, prefix, CONTRACT, endpoints, binder -> binder.serve(GET_PRODUCTS)
                 .serve(GET_PRODUCT)
+                .serve(PRODUCT_BATCH)
                 .serve(GET_PRODUCT_DAYS)
                 .serve(GET_PICTURE)
                 .serveCreated(CREATE_REQUEST)
@@ -169,6 +176,26 @@ public class RemoteLendingRoutes implements Routes {
                     .findFirst();
         }
     }
+
+    /**
+     * Several products asked about at once, over the same days.
+     *
+     * @param inventoryIds the inventories; a missing list asks about none
+     * @param from         the first day the gear is wanted, or {@code null} for today
+     * @param to           the last day, or {@code null} for the first one
+     */
+    public record RemoteProductQuery(
+            @Nullable List<Integer> inventoryIds,
+            @Nullable LocalDate from,
+            @Nullable LocalDate to) {}
+
+    /**
+     * The products of a {@link RemoteProductQuery} that are on offer to the asking station; an
+     * inventory not on offer, or not known, is left out.
+     *
+     * @param products the products, in the order asked
+     */
+    public record RemoteProductBatch(List<RemoteProduct> products) {}
 
     /**
      * Where a station keeps what it lends, as its settings give it.

@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -83,29 +84,31 @@ public class EquipmentBrowseService {
      * @return one answer per line, in the order given
      */
     public List<LineCheck> recheck(int stationId, LocalDate from, LocalDate to, List<CollectedLine> lines) {
-        var products = new HashMap<ProductKey, Optional<RemoteProduct>>();
+        var asked = new LinkedHashMap<UUID, List<Integer>>();
+        for (var line : lines) {
+            asked.computeIfAbsent(line.owningStationId(), uid -> new ArrayList<>())
+                    .add(line.inventoryId());
+        }
+        var products = new HashMap<ProductKey, RemoteProduct>();
+        asked.forEach((lender, inventoryIds) -> productsOf(stationId, lender, inventoryIds, from, to)
+                .forEach(product -> products.put(new ProductKey(lender, product.inventoryId()), product)));
         var checked = new ArrayList<LineCheck>(lines.size());
         for (var line : lines) {
-            var product = products.computeIfAbsent(
-                    new ProductKey(line.owningStationId(), line.inventoryId()),
-                    key -> productOf(stationId, key, from, to));
+            var product = Optional.ofNullable(products.get(new ProductKey(line.owningStationId(), line.inventoryId())));
             int free = product.map(found -> freeFor(found, line.artId())).orElse(0);
             checked.add(new LineCheck(line, Math.min(line.quantity(), free), free < line.quantity()));
         }
         return checked;
     }
 
-    private Optional<RemoteProduct> productOf(int stationId, ProductKey key, LocalDate from, LocalDate to) {
+    private List<RemoteProduct> productsOf(
+            int stationId, UUID lender, List<Integer> inventoryIds, LocalDate from, LocalDate to) {
         try {
-            return Optional.of(catalog.findProduct(stationId, key.stationId(), key.inventoryId(), from, to)
-                    .product());
+            return catalog.findProductsOf(
+                    stationId, lender, inventoryIds.stream().distinct().toList(), from, to);
         } catch (RuntimeException e) {
-            log.warn(
-                    "Product {} of {} could not be counted again for a collected list",
-                    key.inventoryId(),
-                    key.stationId(),
-                    e);
-            return Optional.empty();
+            log.warn("The products of {} could not be counted again for a collected list", lender, e);
+            return List.of();
         }
     }
 

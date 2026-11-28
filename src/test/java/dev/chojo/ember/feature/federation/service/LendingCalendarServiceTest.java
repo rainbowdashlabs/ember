@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
+import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferKind;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -70,6 +72,8 @@ class LendingCalendarServiceTest {
                 UUID.randomUUID());
     }
 
+    private LendingRepository requests;
+
     @BeforeEach
     void setUp() {
         lending = mock(LendingService.class);
@@ -97,55 +101,28 @@ class LendingCalendarServiceTest {
         when(piece.inventoryId()).thenReturn(1);
         when(piece.artId()).thenReturn(10);
         when(inventories.findItemById(77)).thenReturn(Optional.of(piece));
-        service = new LendingCalendarService(lending, offer, inventories, stations);
+        requests = mock(LendingRepository.class);
+        service = new LendingCalendarService(lending, requests, offer, inventories, stations);
     }
 
-    /** Only own gear inside the window becomes bars; a piece line takes its kind; out past its last day is overdue. */
+    /**
+     * Each line of a request the window touches becomes a bar; a piece line takes its kind; gear out past
+     * its last day is overdue and its bar reaches to today.
+     */
     @Test
-    void ownRequestsInsideTheWindowBecomeBars() {
-        when(lending.findRequestsByStation(STATION))
-                .thenReturn(List.of(
-                        request(
-                                1,
-                                PARTNER,
-                                OWN,
-                                LendingStatus.LENT,
-                                LocalDate.of(2030, 5, 28),
-                                LocalDate.of(2030, 6, 3)),
-                        request(
-                                2,
-                                PARTNER,
-                                OWN,
-                                LendingStatus.REQUESTED,
-                                LocalDate.of(2030, 7, 2),
-                                LocalDate.of(2030, 7, 3)),
-                        request(
-                                3,
-                                OWN,
-                                PARTNER,
-                                LendingStatus.APPROVED,
-                                LocalDate.of(2030, 6, 5),
-                                LocalDate.of(2030, 6, 6)),
-                        request(
-                                4,
-                                PARTNER,
-                                OWN,
-                                LendingStatus.DECLINED,
-                                LocalDate.of(2030, 6, 5),
-                                LocalDate.of(2030, 6, 6)),
-                        request(
-                                5,
-                                PARTNER,
-                                OWN,
-                                LendingStatus.APPROVED,
-                                LocalDate.of(2030, 5, 20),
-                                LocalDate.of(2030, 6, 1))));
-        when(lending.findRequestItems(5))
-                .thenReturn(List.of(new LendingRequestItem(5, 5, 1, null, 10, 1, null, "FuG")));
-        when(lending.findRequestItems(1))
-                .thenReturn(List.of(
-                        new LendingRequestItem(1, 1, 1, 77, null, 1, null, "FuG 1"),
-                        new LendingRequestItem(2, 1, null, null, null, 2, null, "fremd")));
+    void theRequestsOfTheWindowBecomeBars() {
+        var lent = request(1, PARTNER, OWN, LendingStatus.LENT, LocalDate.of(2030, 5, 28), LocalDate.of(2030, 6, 3));
+        var approved =
+                request(5, PARTNER, OWN, LendingStatus.APPROVED, LocalDate.of(2030, 5, 20), LocalDate.of(2030, 6, 1));
+        when(requests.findRequestsTouching(OWN, FROM, TO)).thenReturn(List.of(lent, approved));
+        when(requests.findItemsByRequests(List.of(1, 5)))
+                .thenReturn(Map.of(
+                        5,
+                        List.of(new LendingRequestItem(5, 5, 1, null, 10, 1, null, "FuG")),
+                        1,
+                        List.of(
+                                new LendingRequestItem(1, 1, 1, 77, null, 1, null, "FuG 1"),
+                                new LendingRequestItem(2, 1, null, null, null, 2, null, "fremd"))));
         when(lending.blocksBetween(STATION, FROM, TO))
                 .thenReturn(List.of(new InventoryBlock(
                         5, STATION, null, 77, LocalDate.of(2030, 6, 10), LocalDate.of(2030, 6, 12), "Wartung")));
@@ -159,6 +136,8 @@ class LendingCalendarServiceTest {
         var bar = calendar.bars().getFirst();
         assertEquals(10, bar.artId());
         assertTrue(bar.overdue());
+        assertEquals(LocalDate.of(2030, 6, 5), bar.to());
+        assertEquals(LocalDate.of(2030, 6, 1), calendar.bars().get(1).to());
         assertEquals("Nord", bar.partner());
         assertEquals(List.of(5), calendar.blocks().stream().map(b -> b.id()).toList());
         assertEquals(1, calendar.blocks().getFirst().inventoryId());

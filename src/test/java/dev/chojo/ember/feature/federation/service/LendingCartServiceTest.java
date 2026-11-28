@@ -21,7 +21,6 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduc
 import dev.chojo.ember.feature.federation.service.LendingCartService.CartLineCheck;
 import dev.chojo.ember.feature.federation.service.LendingCartService.CartLineState;
 import dev.chojo.ember.feature.federation.service.LendingCartService.NewCartLine;
-import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingService.RequestLine;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +29,10 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -103,9 +106,17 @@ class LendingCartServiceTest {
         return new LendingCartLine(id, station, inventoryId, artId, itemId, quantity, "Funk", "", null);
     }
 
+    private final Map<UUID, List<RemoteProduct>> offered = new HashMap<>();
+
     private void offers(UUID station, RemoteProduct product) {
-        when(catalog.findProduct(eq(STATION), eq(station), eq(product.inventoryId()), any(), any()))
-                .thenReturn(new ProductDetail(station, "x", null, product));
+        offered.computeIfAbsent(station, uid -> new ArrayList<>()).add(product);
+        when(catalog.findProductsOf(eq(STATION), eq(station), anyList(), any(), any()))
+                .thenAnswer(call -> {
+                    List<Integer> asked = call.getArgument(2);
+                    return offered.get(station).stream()
+                            .filter(offer -> asked.contains(offer.inventoryId()))
+                            .toList();
+                });
     }
 
     /** A line counts at least one, never a kind and a piece at once, and a piece always once. */
@@ -164,9 +175,12 @@ class LendingCartServiceTest {
                         .state());
     }
 
-    /** The check asks each product once with the cart's days, and a product no longer offered is gone. */
+    /**
+     * The check asks each station once about all its products with the cart's days, and a product left
+     * out of the answer is gone.
+     */
     @Test
-    void theCheckAsksEachProductOnce() {
+    void theCheckAsksEachStationOnce() {
         when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
         when(carts.lines(STATION))
                 .thenReturn(List.of(
@@ -174,15 +188,14 @@ class LendingCartServiceTest {
                         line(2, NORTH, 7, null, null, 1),
                         line(3, SOUTH, 8, null, null, 1)));
         offers(NORTH, product(7, List.of(kind(null, 1), kind(3, 1)), List.of()));
-        when(catalog.findProduct(eq(STATION), eq(SOUTH), eq(8), any(), any()))
-                .thenThrow(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise());
 
         var checks = service.check(STATION);
 
         assertEquals(
                 List.of(CartLineState.FREE, CartLineState.FREE, CartLineState.GONE),
                 checks.stream().map(c -> c.state()).toList());
-        verify(catalog).findProduct(STATION, NORTH, 7, DAY, null);
+        verify(catalog).findProductsOf(STATION, NORTH, List.of(7), DAY, null);
+        verify(catalog).findProductsOf(STATION, SOUTH, List.of(8), DAY, null);
     }
 
     /** Sending opens one request per station with the note as first message and keeps what failed. */
@@ -317,14 +330,43 @@ class LendingCartServiceTest {
                         line(1, NORTH, 7, null, null, 1),
                         line(2, NORTH, 8, null, null, 1),
                         line(3, SOUTH, 9, null, null, 1)));
-        when(catalog.findProduct(eq(STATION), eq(NORTH), anyInt(), any(), any()))
+        when(catalog.findProductsOf(eq(STATION), eq(NORTH), anyList(), any(), any()))
                 .thenThrow(new IllegalStateException("no answer"));
         when(lending.lendingPartnerOf(STATION, SOUTH)).thenReturn(null);
 
         var states = service.check(STATION).stream().map(CartLineCheck::state).toList();
 
         assertEquals(List.of(CartLineState.UNREACHABLE, CartLineState.UNREACHABLE, CartLineState.GONE), states);
-        verify(catalog).findProduct(eq(STATION), eq(NORTH), anyInt(), any(), any());
+        verify(catalog).findProductsOf(STATION, NORTH, List.of(7, 8), null, null);
+    }
+
+    /**
+     * A station that stopped lending marks all its lines gone, another refusal leaves them unknown, and a
+     * product left out of an answer is gone while the rest of that answer counts.
+     */
+    @Test
+    void aRefusalOrAPartialAnswerMarksTheLines() {
+        UUID east = UUID.randomUUID();
+        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
+        when(carts.lines(STATION))
+                .thenReturn(List.of(
+                        line(1, NORTH, 7, null, null, 1),
+                        line(2, NORTH, 8, null, null, 1),
+                        line(3, SOUTH, 9, null, null, 1),
+                        line(4, east, 10, null, null, 1)));
+        offers(NORTH, product(7, List.of(kind(null, 1)), List.of()));
+        when(catalog.findProductsOf(eq(STATION), eq(SOUTH), anyList(), any(), any()))
+                .thenThrow(FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise());
+        var eastPartner = mock(FederationPartner.class);
+        when(eastPartner.partnerStationId()).thenReturn(east);
+        when(lending.lendingPartnerOf(STATION, east)).thenReturn(eastPartner);
+        when(catalog.findProductsOf(eq(STATION), eq(east), anyList(), any(), any()))
+                .thenThrow(FederationRefusal.LENDING_WINDOW_BACKWARDS.raise());
+
+        var states = service.check(STATION).stream().map(CartLineCheck::state).toList();
+
+        assertEquals(
+                List.of(CartLineState.FREE, CartLineState.GONE, CartLineState.GONE, CartLineState.UNREACHABLE), states);
     }
 
     /** A line counts at most 999, and names the station it is borrowed from. */

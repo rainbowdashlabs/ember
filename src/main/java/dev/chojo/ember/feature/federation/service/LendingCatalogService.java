@@ -18,7 +18,9 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDayCou
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductBatch;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductQuery;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProducts;
 import dev.chojo.ember.feature.federation.service.LendingService.EmptyReason;
@@ -52,9 +54,12 @@ import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -122,7 +127,7 @@ public class LendingCatalogService implements FederationServer {
         this.fanout = fanout;
     }
 
-    /** Registers the three questions a partner asks of the lending catalog. */
+    /** Registers the questions a partner asks of the lending catalog. */
     @Override
     public void serveOn(FederationEndpoints endpoints) {
         endpoints.serve(
@@ -139,6 +144,8 @@ public class LendingCatalogService implements FederationServer {
                         params.integer("inventoryId"),
                         LendingService.day(params, "from"),
                         LendingService.day(params, "to")));
+        endpoints.<RemoteProductQuery, RemoteProductBatch>serve(
+                RemoteLendingRoutes.PRODUCT_BATCH, (partner, params, body) -> serveProductBatch(partner, body));
         endpoints.serve(
                 RemoteLendingRoutes.GET_PRODUCT_DAYS,
                 (partner, params, body) -> serveProductDays(
@@ -162,8 +169,9 @@ public class LendingCatalogService implements FederationServer {
         int stationId = partner.servingStationId();
         SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
         if (!policy.offersAnything()) return new RemoteProducts(List.of(), false);
-        Counter counter = counter(stationId, Window.of(dateFrom, dateTo));
         var stocks = new ArrayList<>(lendingService.offeredStock(stationId, policy, null, query));
+        Counter counter = counter(stationId, Window.of(dateFrom, dateTo))
+                .asking(stocks, stocks.isEmpty() ? List.of() : artRepository.findByStation(stationId));
         stocks.sort(Comparator.comparingDouble(LendingCatalogService::rankOf).reversed());
         var products = new ArrayList<RemoteProductSummary>();
         for (var stock : stocks) {
@@ -208,9 +216,65 @@ public class LendingCatalogService implements FederationServer {
             ServingPartner partner, int inventoryId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
         int stationId = partner.servingStationId();
         OfferedStock stock = requireOffered(partner, inventoryId);
+        Split split = Split.of(stock);
+        return product(
+                stock,
+                counter(stationId, Window.of(dateFrom, dateTo)),
+                addressOf(stationId),
+                artRepository.findByInventory(inventoryId),
+                split.singles().isEmpty()
+                        ? Map.of()
+                        : inventoryRepository.findItemPresentations(inventoryId).stream()
+                                .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity())));
+    }
+
+    /**
+     * Several products at once over the same days, each as {@link #serveProduct} shows it, with the
+     * claims and the address read once. An inventory not on offer is left out rather than refused.
+     *
+     * @param partner the partnership the question arrived on
+     * @param query   the inventories and the days
+     * @return the products on offer, in the order asked
+     */
+    public RemoteProductBatch serveProductBatch(ServingPartner partner, RemoteProductQuery query) {
+        int stationId = partner.servingStationId();
+        Window window = Window.of(query.from(), query.to());
+        List<Integer> ids = query.inventoryIds();
+        var asked = ids == null
+                ? new LinkedHashSet<Integer>()
+                : ids.stream().filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
+        SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
+        if (!policy.offersAnything() || asked.isEmpty()) return new RemoteProductBatch(List.of());
+        Map<Integer, OfferedStock> offered = lendingService.offeredStock(stationId, policy, null, null).stream()
+                .filter(stock -> asked.contains(stock.inventory().id()))
+                .collect(Collectors.toMap(stock -> stock.inventory().id(), Function.identity(), (a, b) -> a));
+        var kinds = artRepository.findByStation(stationId);
+        Counter counter = counter(stationId, window).asking(offered.values(), kinds);
+        var kindsByInventory = kinds.stream().collect(Collectors.groupingBy(InventoryArt::inventoryId));
+        Map<Integer, ItemPresentation> presentations = offered.values().stream()
+                        .anyMatch(stock -> !Split.of(stock).singles().isEmpty())
+                ? inventoryRepository.findItemPresentationsByStation(stationId)
+                : Map.of();
+        @Nullable RemoteAddress address = addressOf(stationId);
+        var products = new ArrayList<RemoteProduct>();
+        for (int inventoryId : asked) {
+            OfferedStock stock = offered.get(inventoryId);
+            if (stock == null) continue;
+            products.add(product(
+                    stock, counter, address, kindsByInventory.getOrDefault(inventoryId, List.of()), presentations));
+        }
+        return new RemoteProductBatch(products);
+    }
+
+    private RemoteProduct product(
+            OfferedStock stock,
+            Counter counter,
+            @Nullable RemoteAddress address,
+            List<InventoryArt> inventoryKinds,
+            Map<Integer, ItemPresentation> presentations) {
         Inventory inventory = stock.inventory();
-        Counter counter = counter(stationId, Window.of(dateFrom, dateTo));
-        Map<Integer, InventoryArt> arts = artRepository.findByInventory(inventoryId).stream()
+        int inventoryId = inventory.id();
+        Map<Integer, InventoryArt> arts = inventoryKinds.stream()
                 .collect(Collectors.toMap(InventoryArt::id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
         Split split = Split.of(stock);
 
@@ -230,10 +294,6 @@ public class LendingCatalogService implements FederationServer {
         }
         kinds.sort(Comparator.comparing(kind -> positionOf(arts, kind.artId())));
 
-        Map<Integer, ItemPresentation> presentations = split.singles().isEmpty()
-                ? Map.of()
-                : inventoryRepository.findItemPresentations(inventoryId).stream()
-                        .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity()));
         var pieces = new ArrayList<RemotePiece>();
         for (var piece : split.singles()) {
             ItemPresentation presentation = presentations.get(piece.id());
@@ -252,7 +312,7 @@ public class LendingCatalogService implements FederationServer {
                 inventory.pictureKey(),
                 inventory.icon(),
                 inventory.color(),
-                addressOf(stationId),
+                address,
                 kinds,
                 pieces);
     }
@@ -358,24 +418,27 @@ public class LendingCatalogService implements FederationServer {
     public KindOffers findKindOffers(int stationId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
         var offers = new ArrayList<KindOffer>();
         var products = findProducts(stationId, null, dateFrom, dateTo);
+        var asked = new LinkedHashMap<UUID, List<Integer>>();
         for (var summary : products.products()) {
-            RemoteProduct product;
-            try {
-                product = findProduct(
-                                stationId,
-                                summary.stationId(),
-                                summary.product().inventoryId(),
-                                dateFrom,
-                                dateTo)
-                        .product();
-            } catch (RuntimeException e) {
-                log.warn(
-                        "Product {} of {} left out of the kind offers",
-                        summary.product().inventoryId(),
-                        summary.stationId(),
-                        e);
-                continue;
+            asked.computeIfAbsent(summary.stationId(), uid -> new ArrayList<>())
+                    .add(summary.product().inventoryId());
+        }
+        var partners = asked.keySet().stream()
+                .map(uid -> lendingService.lendingPartnerOf(stationId, uid))
+                .filter(Objects::nonNull)
+                .toList();
+        Map<ProductRef, RemoteProduct> answered = new HashMap<>();
+        for (var answer : fanout.fanOut(
+                        partners, partner -> batchAt(partner, asked.get(partner.partnerStationId()), dateFrom, dateTo))
+                .answers()) {
+            for (var product : answer.items()) {
+                answered.put(new ProductRef(answer.partner().partnerStationId(), product.inventoryId()), product);
             }
+        }
+        for (var summary : products.products()) {
+            RemoteProduct product = answered.get(
+                    new ProductRef(summary.stationId(), summary.product().inventoryId()));
+            if (product == null) continue;
             for (var kind : product.kinds()) {
                 if (kind.free() <= 0) continue;
                 offers.add(new KindOffer(
@@ -439,6 +502,45 @@ public class LendingCatalogService implements FederationServer {
                 lendingService.distanceKm(local, partnerStationUid),
                 product);
     }
+
+    /**
+     * Several products of one lending partner in one question, over the same days. An inventory the
+     * partner does not offer any more is left out of the answer.
+     *
+     * @param stationId         the asking station
+     * @param partnerStationUid the partner station
+     * @param inventoryIds      the partner's inventories
+     * @param dateFrom          the first day the gear is wanted, or {@code null}
+     * @param dateTo            the last day, or {@code null}
+     * @return the products on offer
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the partner does not lend to the station
+     */
+    public List<RemoteProduct> findProductsOf(
+            int stationId,
+            UUID partnerStationUid,
+            List<Integer> inventoryIds,
+            @Nullable LocalDate dateFrom,
+            @Nullable LocalDate dateTo) {
+        Window.of(dateFrom, dateTo);
+        FederationPartner partner = lendingPartner(stationId, partnerStationUid);
+        return batchAt(partner, inventoryIds, dateFrom, dateTo);
+    }
+
+    private List<RemoteProduct> batchAt(
+            FederationPartner partner,
+            List<Integer> inventoryIds,
+            @Nullable LocalDate dateFrom,
+            @Nullable LocalDate dateTo) {
+        return transport
+                .send(
+                        partner,
+                        RemoteLendingRoutes.PRODUCT_BATCH.at(),
+                        new RemoteProductQuery(inventoryIds, dateFrom, dateTo),
+                        RemoteProductBatch.class)
+                .products();
+    }
+
+    private record ProductRef(UUID stationUid, int inventoryId) {}
 
     /**
      * What is free of a partner's product on each day of a month.
@@ -538,6 +640,23 @@ public class LendingCatalogService implements FederationServer {
             this.window = window;
             this.snapshot = snapshot;
             this.questions = questions;
+        }
+
+        /**
+         * The same counter with the questions about every inventory of the stock and its kinds asked at
+         * once, so counting many products reads the stock once rather than twice per row.
+         */
+        Counter asking(Collection<OfferedStock> stocks, List<InventoryArt> stationKinds) {
+            if (stocks.isEmpty()) return this;
+            var inventories = stocks.stream().map(OfferedStock::inventory).toList();
+            var inventoryIds = inventories.stream().map(Inventory::id).collect(Collectors.toSet());
+            var kinds = stationKinds.stream()
+                    .filter(kind -> inventoryIds.contains(kind.inventoryId()))
+                    .toList();
+            availability
+                    .questionsAt(stationId, inventories, kinds)
+                    .forEach((target, question) -> questions.putIfAbsent(target, Optional.of(question)));
+            return this;
         }
 
         /** The same claims narrowed to one day, sharing what was resolved already. */

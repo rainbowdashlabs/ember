@@ -23,11 +23,14 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductBatch;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductQuery;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProducts;
 import dev.chojo.ember.feature.federation.service.LendingService.EmptyReason;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -42,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -67,6 +71,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
 
     private static LendingService lending;
     private static LendingCatalogService catalog;
+    private static EquipmentAvailabilityService availability;
     private static FederationService federation;
     private static FederationRepository federationRepo;
     private static FederationHttpClient httpClient;
@@ -94,7 +99,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         federationRepo = new FederationRepository();
         federation = TestFederationServices.of(federationRepo, stationRepo);
         shares = new InventoryShareService(new InventoryShareRepository(), federation, inventoryRepo, artRepo);
-        var availability = new EquipmentAvailabilityService(
+        availability = new EquipmentAvailabilityService(
                 new EquipmentAvailabilityRepository(), new EquipmentNeedRepository(), eventRepo, occurrenceCalendar);
         httpClient = mock(FederationHttpClient.class);
         var transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
@@ -323,6 +328,73 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         assertEquals("Rohstoffe handeln", piece.description());
         assertEquals("catan-photo", piece.pictureKey());
         assertTrue(piece.free());
+    }
+
+    /**
+     * The stock and the lendable pieces read for the whole station at once are what the reads per
+     * inventory and per kind give, row by row.
+     */
+    @Test
+    void theStationWideReadsMatchTheReadsPerRow() {
+        var inventories = inventoryRepo.findByStation(lender.id());
+        var kinds = artRepo.findByStation(lender.id());
+        var questions = availability.questionsAt(lender.id(), inventories, kinds);
+        for (var inventory : inventories) {
+            var target = LineTarget.inventory(inventory.id());
+            assertEquals(availability.question(lender.id(), target).orElseThrow(), questions.get(target));
+        }
+        for (var kind : kinds) {
+            var target = LineTarget.art(kind.id());
+            assertEquals(availability.question(lender.id(), target).orElseThrow(), questions.get(target));
+        }
+        var lendable = inventoryRepo.findLendableByStation(lender.id());
+        var stock = inventoryRepo.findStockByStation(lender.id());
+        var presentations = inventoryRepo.findItemPresentationsByStation(lender.id());
+        for (var inventory : inventories) {
+            assertEquals(
+                    inventoryRepo.findLendable(inventory.id()),
+                    lendable.getOrDefault(inventory.id(), List.of()),
+                    inventory.name());
+            assertEquals(
+                    Set.copyOf(inventoryRepo.findStock(inventory.id())),
+                    Set.copyOf(stock.getOrDefault(inventory.id(), List.of())),
+                    inventory.name());
+            for (var presentation : inventoryRepo.findItemPresentations(inventory.id())) {
+                assertEquals(presentation, presentations.get(presentation.itemId()));
+            }
+        }
+    }
+
+    /**
+     * Several products asked at once come back each as its own page shows it, in the order asked, and
+     * an inventory that is not offered or not known is left out rather than refused.
+     */
+    @Test
+    void severalProductsAreAnsweredAtOnce() {
+        var batch =
+                catalog.serveProductBatch(asking, new RemoteProductQuery(List.of(games, hidden, radios, -1), DAY, DAY));
+
+        assertEquals(
+                List.of(games, radios),
+                batch.products().stream().map(RemoteProduct::inventoryId).toList());
+        assertEquals(
+                catalog.serveProduct(asking, radios, DAY, DAY), batch.products().get(1));
+    }
+
+    /** A question without a list, or with holes in it, asks about what it names and nothing else. */
+    @Test
+    void aBatchWithoutIdsAsksAboutNothing() {
+        assertTrue(catalog.serveProductBatch(asking, new RemoteProductQuery(null, null, null))
+                .products()
+                .isEmpty());
+        var ids = new ArrayList<Integer>();
+        ids.add(null);
+        ids.add(games);
+        assertEquals(
+                List.of(games),
+                catalog.serveProductBatch(asking, new RemoteProductQuery(ids, null, null)).products().stream()
+                        .map(RemoteProduct::inventoryId)
+                        .toList());
     }
 
     /** An inventory or a piece not offered to the partner is refused as not offered. */
@@ -621,7 +693,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         }
     }
 
-    /** A partner on another instance is asked over HTTP for its products and one product, with the days. */
+    /** A partner on another instance is asked over HTTP for its products, and for their kinds in one batch, with the days. */
     @Test
     void aPartnerElsewhereIsAskedForItsProductsWithTheDays() {
         var asker = stationRepo.create("Catalog Asker " + UUID.randomUUID());
@@ -648,13 +720,14 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 .thenReturn(new RemoteProducts(
                         List.of(new RemoteProductSummary(77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0)),
                         true));
-        when(httpClient.get(
+        when(httpClient.post(
                         eq("https://catalog-elsewhere.example.com"),
-                        pathIs("/remote/lending/products/77" + days),
+                        pathIs("/remote/lending/products/batch"),
+                        eq(new RemoteProductQuery(List.of(77), day, day)),
                         eq(elsewhere),
                         eq(asker.id()),
-                        eq(RemoteProduct.class)))
-                .thenReturn(new RemoteProduct(
+                        eq(RemoteProductBatch.class)))
+                .thenReturn(new RemoteProductBatch(List.of(new RemoteProduct(
                         77,
                         "Zelte",
                         "",
@@ -663,7 +736,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         List.of(new RemoteKind(null, "", "", null, null, null, 4)),
-                        List.of()));
+                        List.of()))));
         try {
             var products = catalog.findProducts(asker.id(), null, day, day);
             assertEquals(

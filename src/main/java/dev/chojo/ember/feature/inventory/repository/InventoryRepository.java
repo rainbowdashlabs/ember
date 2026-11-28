@@ -33,10 +33,12 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -310,6 +312,19 @@ public class InventoryRepository {
                 .single(call().bind("inventory_id", inventoryId))
                 .map(ItemPresentation.map())
                 .all();
+    }
+
+    /**
+     * The descriptions and photos of the pieces of every inventory of a station.
+     *
+     * @param stationId the station
+     * @return the presentations by piece id
+     */
+    public Map<Integer, ItemPresentation> findItemPresentationsByStation(int stationId) {
+        return query("""
+                SELECT id, description, picture_key FROM inventory_item
+                WHERE inventory_id IN (SELECT id FROM inventory WHERE station_id = :station_id);""").single(call().bind("station_id", stationId)).map(ItemPresentation.map()).all().stream()
+                .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity()));
     }
 
     /**
@@ -716,6 +731,28 @@ public class InventoryRepository {
     }
 
     /**
+     * The stock of every inventory of a station, as {@link #findStock(int)} reads it for one.
+     *
+     * @param stationId the station
+     * @return the pieces per inventory id; an inventory without stock is absent
+     */
+    public Map<Integer, List<InventoryItem>> findStockByStation(int stationId) {
+        return query(
+                        """
+                SELECT %s FROM inventory_item ii
+                %s
+                WHERE i.station_id = :station_id AND %s;""",
+                        SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS),
+                        ItemCustodySql.joinInventory("ii", "i"),
+                        ItemCustodySql.stockOf("ii", "i"))
+                .single(call().bind("station_id", stationId))
+                .map(InventoryItem.map())
+                .all()
+                .stream()
+                .collect(Collectors.groupingBy(InventoryItem::inventoryId, LinkedHashMap::new, Collectors.toList()));
+    }
+
+    /**
      * Whether a station holds one piece, by the same rule {@link #findItemsByStation(int)} lists them.
      *
      * @param itemId    the item
@@ -1096,6 +1133,26 @@ public class InventoryRepository {
                 .single(call().bind("inventory_id", inventoryId))
                 .map(InventoryItem.map())
                 .all();
+    }
+
+    /**
+     * The pieces of every inventory of a station it can lend over some days, as
+     * {@link #findLendable(int)} reads them for one, by inventory.
+     *
+     * @param stationId the station
+     * @return the pieces per inventory id, each list ordered by name; an inventory with none is absent
+     */
+    public Map<Integer, List<InventoryItem>> findLendableByStation(int stationId) {
+        return query("""
+                SELECT %s FROM inventory_item
+                WHERE inventory_id IN (SELECT id FROM inventory WHERE station_id = :station_id)
+                  AND %s
+                ORDER BY name;""", INVENTORY_ITEM_COLUMNS, ItemCustodySql.lendable("inventory_item"))
+                .single(call().bind("station_id", stationId))
+                .map(InventoryItem.map())
+                .all()
+                .stream()
+                .collect(Collectors.groupingBy(InventoryItem::inventoryId, LinkedHashMap::new, Collectors.toList()));
     }
 
     /**

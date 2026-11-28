@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.SharePolicy;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
+import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
@@ -53,7 +54,8 @@ public class LendingOfferService {
     }
 
     /**
-     * The station's offer, every inventory with pieces it may lend, in the station's order.
+     * The station's offer, every inventory with pieces it may lend, in the station's order. The stock,
+     * the kinds and the piece texts of every inventory are read once for the station.
      *
      * @param stationId the lending station
      * @param partnerId a partnership to read the offer through, or {@code null} for none
@@ -64,23 +66,53 @@ public class LendingOfferService {
         SharePolicy policy = partnerId == null ? null : shareService.policyForPartnership(stationId, partnerId);
         var targets = shareService.findTargetsByStation(stationId);
         var rules = Rules.of(shareService.findShares(stationId), id -> targets.getOrDefault(id, List.of()));
+        var stock = inventoryRepository.findStockByStation(stationId);
+        var kinds = artRepository.findByStation(stationId).stream()
+                .collect(Collectors.groupingBy(InventoryArt::inventoryId));
+        var presentations = inventoryRepository.findItemPresentationsByStation(stationId);
         var products = new ArrayList<OfferProduct>();
         for (Inventory inventory : inventoryRepository.findByStation(stationId)) {
-            var pieces = inventoryRepository.findStock(inventory.id()).stream()
+            var pieces = stock.getOrDefault(inventory.id(), List.of()).stream()
                     .filter(lendable)
                     .toList();
             if (pieces.isEmpty()) continue;
-            products.add(product(inventory, pieces, rules, policy));
+            products.add(product(
+                    inventory, pieces, kinds.getOrDefault(inventory.id(), List.of()), presentations, rules, policy));
         }
         return products;
     }
 
+    /**
+     * The figures the lending overview shows of the station's offer, counted as the offer page's
+     * filters count them.
+     *
+     * @param stationId the lending station
+     * @return how many products are offered, and how many lack a text or a photo
+     */
+    public OfferSummary summary(int stationId) {
+        var products = offer(stationId, null);
+        return new OfferSummary(
+                (int) products.stream().filter(OfferProduct::offered).count(),
+                (int) products.stream()
+                        .filter(product -> product.description().isBlank())
+                        .count(),
+                (int) products.stream()
+                        .filter(product -> Objects.requireNonNullElse(product.pictureKey(), "")
+                                .isBlank())
+                        .count());
+    }
+
     private OfferProduct product(
-            Inventory inventory, List<InventoryItem> pieces, Rules rules, @Nullable SharePolicy policy) {
+            Inventory inventory,
+            List<InventoryItem> pieces,
+            List<InventoryArt> inventoryKinds,
+            Map<Integer, ItemPresentation> presentations,
+            Rules rules,
+            @Nullable SharePolicy policy) {
         Map<Integer, Long> perKind = pieces.stream()
                 .filter(piece -> piece.artId() != null)
                 .collect(Collectors.groupingBy(InventoryItem::artId, Collectors.counting()));
-        var kinds = artRepository.findByInventory(inventory.id()).stream()
+        var kinds = inventoryKinds.stream()
                 .filter(art -> perKind.containsKey(art.id()))
                 .map(art -> new OfferKind(
                         art.id(),
@@ -91,7 +123,8 @@ public class LendingOfferService {
                         rules.forArt(art.id()),
                         policy == null ? null : anyAllowed(policy, pieces, art.id())))
                 .toList();
-        List<OfferPiece> offeredPieces = inventory.homogeneous() ? List.of() : pieces(pieces, rules, policy);
+        List<OfferPiece> offeredPieces =
+                inventory.homogeneous() ? List.of() : pieces(pieces, presentations, rules, policy);
         return new OfferProduct(
                 inventory.id(),
                 inventory.name(),
@@ -108,11 +141,11 @@ public class LendingOfferService {
                 offeredPieces);
     }
 
-    private List<OfferPiece> pieces(List<InventoryItem> pieces, Rules rules, @Nullable SharePolicy policy) {
-        if (pieces.isEmpty()) return List.of();
-        Map<Integer, ItemPresentation> presentations =
-                inventoryRepository.findItemPresentations(pieces.getFirst().inventoryId()).stream()
-                        .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity()));
+    private List<OfferPiece> pieces(
+            List<InventoryItem> pieces,
+            Map<Integer, ItemPresentation> presentations,
+            Rules rules,
+            @Nullable SharePolicy policy) {
         return pieces.stream()
                 .map(piece -> {
                     var presentation = presentations.get(piece.id());
@@ -189,6 +222,15 @@ public class LendingOfferService {
      * @param partnerIds the partnerships it names, where its scope is specific partners
      */
     public record OfferShare(ShareGrant grant, ShareScope scope, List<Integer> partnerIds) {}
+
+    /**
+     * The figures of a station's offer the lending overview shows.
+     *
+     * @param offered       the products some partner is offered something of
+     * @param noDescription the products without a text
+     * @param noPicture     the products without a photo
+     */
+    public record OfferSummary(int offered, int noDescription, int noPicture) {}
 
     /**
      * One inventory as a product of the offer.

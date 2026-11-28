@@ -36338,6 +36338,23 @@
         } ]
       }
     },
+    "/api/v1/lending/offer/summary" : {
+      "get" : {
+        "summary" : "How many products the station offers, and how many lack a text or a photo",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/requests" : {
       "post" : {
         "responses" : {
@@ -79725,6 +79742,24 @@
           }
         },
         "required" : [ "grant", "scope", "partnerIds" ]
+      },
+      "OfferSummary" : {
+        "type" : "object",
+        "properties" : {
+          "offered" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noDescription" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noPicture" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "offered", "noDescription", "noPicture" ]
       },
       "OfferedDate" : {
         "type" : "object",
