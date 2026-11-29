@@ -16,9 +16,11 @@ export type CalendarCell =
 
 /**
  * Which calendar row a count belongs to: `all` for every row, `singles` for the single pieces
- * together, `piece` for one piece, otherwise the kind's id or `copies` for an inventory of copies.
+ * together, `piece` for one piece, `set-` and its id for a set, otherwise the kind's id or `copies`
+ * for an inventory of copies.
  */
 export function rowKey(count: RemoteDayCount): string {
+    if (count.setId != null) return setRowKey(count.setId)
     if (count.singles) return SINGLES_ROW
     if (count.itemId != null) return 'piece'
     return kindRowKey(count.artId)
@@ -27,15 +29,28 @@ export function rowKey(count: RemoteDayCount): string {
 /** The row of the single pieces of a product. */
 export const SINGLES_ROW = 'singles'
 
+/** The calendar row of a set, by its id. */
+export function setRowKey(setId: number): string {
+    return `set-${setId}`
+}
+
 /** The row of one kind of a product, or of its copies where the count names no kind. */
 export function kindRowKey(artId: number | null | undefined): string {
     return artId == null ? 'copies' : String(artId)
 }
 
-/** How much of the chosen rows is free on a day, a blocked day being none whatever its counts. */
+/** Whether a count is a set's, which counts whole sets of gear the other rows already count piece by piece. */
+export function isSetRow(count: RemoteDayCount): boolean {
+    return count.setId != null
+}
+
+/**
+ * How much of the chosen rows is free on a day, a blocked day being none whatever its counts. All rows
+ * together leave the sets out, since their gear is in the other rows already.
+ */
 export function stateOf(day: RemoteDay, choice: string): DayState {
     if (day.blocked) return 'blocked'
-    const counts = day.counts.filter(count => choice === 'all' || rowKey(count) === choice)
+    const counts = day.counts.filter(count => choice === 'all' ? !isSetRow(count) : rowKey(count) === choice)
     const free = counts.reduce((sum, count) => sum + count.free, 0)
     const offered = counts.reduce((sum, count) => sum + count.offered, 0)
     if (free === 0) return 'none'

@@ -30,7 +30,7 @@ public class LendingCartRepository {
     private static final String CART_COLUMNS = "station_id, date_from, date_to, occasion, note";
     private static final String LINE_COLUMNS = """
             id, lending_station_uid, inventory_id, art_id, item_id, quantity, inventory_name, line_name, \
-            picture_key""";
+            picture_key, set_id""";
 
     public Optional<LendingCart> find(int stationId) {
         return query("SELECT %s FROM lending_cart WHERE station_id = :station_id;", CART_COLUMNS)
@@ -78,6 +78,7 @@ public class LendingCartRepository {
             int inventoryId,
             @Nullable Integer artId,
             @Nullable Integer itemId,
+            @Nullable Integer setId,
             int quantity,
             String inventoryName,
             String lineName,
@@ -85,9 +86,9 @@ public class LendingCartRepository {
         query("""
                 INSERT INTO lending_cart(station_id) VALUES (:station_id) ON CONFLICT (station_id) DO NOTHING;""").single(call().bind("station_id", stationId)).insert();
         query("""
-                INSERT INTO lending_cart_line(station_id, lending_station_uid, inventory_id, art_id, item_id, quantity,
-                                              inventory_name, line_name, picture_key)
-                VALUES (:station_id, :lending_station_uid::uuid, :inventory_id, :art_id, :item_id, :quantity,
+                INSERT INTO lending_cart_line(station_id, lending_station_uid, inventory_id, art_id, item_id, set_id,
+                                              quantity, inventory_name, line_name, picture_key)
+                VALUES (:station_id, :lending_station_uid::uuid, :inventory_id, :art_id, :item_id, :set_id, :quantity,
                         :inventory_name, :line_name, :picture_key)
                 ON CONFLICT ON CONSTRAINT lending_cart_line_unique DO UPDATE
                     SET quantity       = CASE
@@ -102,6 +103,7 @@ public class LendingCartRepository {
                         .bind("inventory_id", inventoryId)
                         .bind("art_id", artId)
                         .bind("item_id", itemId)
+                        .bind("set_id", setId)
                         .bind("quantity", quantity)
                         .bind("inventory_name", inventoryName)
                         .bind("line_name", lineName)

@@ -95,7 +95,7 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
     @Test
     void aCollectedLineIsCountedAgainAgainstWhatIsOffered() {
         LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(500);
-        var line = new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), blue.id(), 2, null);
+        var line = new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), blue.id(), 2, null, null);
         var answer = browse.recheck(borrower.id(), day, day, List.of(line));
         assertEquals(1, answer.size());
         assertEquals(2, answer.getFirst().available());
@@ -105,7 +105,7 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
     @Test
     void aLineAskingForMoreThanIsThereSaysSo() {
         LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(510);
-        var line = new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), blue.id(), 9, null);
+        var line = new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), blue.id(), 9, null, null);
         var answer = browse.recheck(borrower.id(), day, day, List.of(line));
         assertEquals(2, answer.getFirst().available());
         assertTrue(answer.getFirst().changed());
@@ -114,16 +114,17 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
     @Test
     void theSendSaysHowManyRequestsItWillMake() {
         var lines = List.of(
-                new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), blue.id(), 1, null),
-                new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), null, 1, null),
-                new EquipmentBrowseService.CollectedLine(borrower.uid(), drawer.id(), null, 1, null));
+                new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), blue.id(), 1, null, null),
+                new EquipmentBrowseService.CollectedLine(owner.uid(), drawer.id(), null, 1, null, null),
+                new EquipmentBrowseService.CollectedLine(borrower.uid(), drawer.id(), null, 1, null, null));
         assertEquals(2, browse.requestCount(lines), "two stations, two letters");
         assertEquals(0, browse.requestCount(List.of()));
     }
 
     /**
      * A line counts the kind it names; without a kind it counts the copies of an inventory of one thing,
-     * or the free single pieces of an inventory of different things, never the kinds beside them.
+     * or the free single pieces of an inventory of different things, never the kinds beside them. A line
+     * naming a single piece counts that piece alone.
      */
     @Test
     void aLineCountsExactlyWhatItNames() {
@@ -136,7 +137,8 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
                 null,
                 null,
                 List.of(new RemoteKind(5, "FuG", "", null, null, null, 3)),
-                List.of(new RemotePiece(11, "Einzel", "", null, true), new RemotePiece(12, "Weg", "", null, false)));
+                List.of(new RemotePiece(11, "Einzel", "", null, true), new RemotePiece(12, "Weg", "", null, false)),
+                List.of());
         var copies = new RemoteProduct(
                 2,
                 "Bänke",
@@ -146,11 +148,16 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
                 null,
                 null,
                 List.of(new RemoteKind(null, "", "", null, null, null, 4)),
+                List.of(),
                 List.of());
 
-        assertEquals(3, EquipmentBrowseService.freeFor(mixed, 5));
-        assertEquals(1, EquipmentBrowseService.freeFor(mixed, null), "the single pieces, not the kind beside them");
-        assertEquals(0, EquipmentBrowseService.freeFor(mixed, 9));
-        assertEquals(4, EquipmentBrowseService.freeFor(copies, null));
+        assertEquals(3, EquipmentBrowseService.freeFor(mixed, 5, null));
+        assertEquals(
+                1, EquipmentBrowseService.freeFor(mixed, null, null), "the single pieces, not the kind beside them");
+        assertEquals(0, EquipmentBrowseService.freeFor(mixed, 9, null));
+        assertEquals(4, EquipmentBrowseService.freeFor(copies, null, null));
+        assertEquals(1, EquipmentBrowseService.freeFor(mixed, null, 11), "a free single piece a set names");
+        assertEquals(0, EquipmentBrowseService.freeFor(mixed, null, 12), "a single piece that is out");
+        assertEquals(0, EquipmentBrowseService.freeFor(mixed, null, 99), "a piece the product does not offer");
     }
 }

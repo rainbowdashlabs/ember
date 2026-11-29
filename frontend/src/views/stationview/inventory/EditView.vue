@@ -34,6 +34,7 @@ const inventoryId = computed(() => Number(route.params.id))
 
 const detail = ref<InventoryDetail | null>(null)
 const items = ref<InventoryItem[]>([])
+const loosePieces = computed(() => items.value.filter(item => item.artId == null).map(item => ({id: item.id, name: item.name})))
 const members = ref<MemberWithName[]>([])
 const success = ref('')
 
@@ -130,7 +131,7 @@ function onError(reported: Failure) {
                       @updated="onSizesUpdated" @error="onError"/>
 
         <ArtSection v-if="detail.homogeneous === false" :inventory-id="inventoryId"
-                    :inventory-type="detail.inventoryType"/>
+                    :inventory-type="detail.inventoryType" :loose-pieces="loosePieces"/>
 
         <FieldDefinitionsSection :inventory-id="inventoryId"/>
 

@@ -22,7 +22,7 @@ const i18n = createI18n({
 
 function row(line: Partial<CartLineView>, check?: {free: number; state: 'FREE' | 'SHORT' | 'GONE' | 'UNREACHABLE'}) {
     const full: CartLineView = {id: 4, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: 3, itemId: null, quantity: 3,
-        inventoryName: 'Funk', lineName: 'FuG 8b', pictureKey: null, ...line}
+        inventoryName: 'Funk', lineName: 'FuG 8b', pictureKey: null, setId: null, ...line}
     return mount(CartLineRow, {props: {line: full, check: check && {lineId: 4, ...check}}, global: {plugins: [i18n]}})
 }
 
@@ -32,6 +32,14 @@ describe('CartLineRow', () => {
         expect(row({}, {free: 2, state: 'SHORT'}).get('[data-testid="lending-cart-line-problem"]').text()).toBe('Nur 2 von 3 frei')
         expect(row({}, {free: 3, state: 'FREE'}).find('[data-testid="lending-cart-line-problem"]').exists()).toBe(false)
         expect(row({}, {free: 0, state: 'GONE'}).text()).toContain('weg')
+    })
+
+    it('marks a set line as asking for the parts of the set, and counts whole sets', () => {
+        const set = row({artId: null, itemId: null, setId: 5, lineName: 'Funkpaket'})
+
+        expect(set.find('[data-testid="lending-cart-set-line"]').exists()).toBe(true)
+        expect(set.findComponent(QuantityStepper).exists()).toBe(true)
+        expect(row({}).find('[data-testid="lending-cart-set-line"]').exists()).toBe(false)
     })
 
     it('changes a count and removes a line, and shows a piece without a count', async () => {

@@ -15,6 +15,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.media.entity.MediaContent;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.UploadedFile;
@@ -53,6 +54,7 @@ public class InventoryPictureRoutes implements Routes {
     private static final String INVENTORY_PICTURE = "/inventories/{inventoryId}/picture";
     private static final String ART_PICTURE = "/inventories/{inventoryId}/arts/{artId}/picture";
     private static final String ITEM_PICTURE = "/inventory-items/{itemId}/picture";
+    private static final String SET_PICTURE = "/inventories/{inventoryId}/sets/{setId}/picture";
     private static final String KEYED_PICTURE = "/inventory-pictures/{pictureKey}";
 
     private final InventoryPictureService pictureService;
@@ -75,6 +77,21 @@ public class InventoryPictureRoutes implements Routes {
         routes.get(prefix + ART_PICTURE, this::artPicture, StationPermission.INVENTORY_READ);
         routes.put(prefix + ART_PICTURE, this::storeArtPicture, StationPermission.INVENTORY_EDIT);
         routes.delete(prefix + ART_PICTURE, this::removeArtPicture, StationPermission.INVENTORY_EDIT);
+        routes.get(
+                prefix + SET_PICTURE,
+                this::setPicture,
+                StationPermission.INVENTORY_READ,
+                StationModule.INVENTORY_LENDING);
+        routes.put(
+                prefix + SET_PICTURE,
+                this::storeSetPicture,
+                StationPermission.INVENTORY_EDIT,
+                StationModule.INVENTORY_LENDING);
+        routes.delete(
+                prefix + SET_PICTURE,
+                this::removeSetPicture,
+                StationPermission.INVENTORY_EDIT,
+                StationModule.INVENTORY_LENDING);
         routes.get(prefix + ITEM_PICTURE, this::itemPicture, StationPermission.INVENTORY_READ);
         routes.put(prefix + ITEM_PICTURE, this::storeItemPicture, StationPermission.INVENTORY_EDIT);
         routes.delete(prefix + ITEM_PICTURE, this::removeItemPicture, StationPermission.INVENTORY_EDIT);
@@ -193,6 +210,68 @@ public class InventoryPictureRoutes implements Routes {
             })
     private void removeArtPicture(Context ctx) {
         pictureService.removeFromArt(stationId(ctx), pathInt(ctx, "inventoryId"), pathInt(ctx, "artId"));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1" + SET_PICTURE,
+            methods = HttpMethod.GET,
+            summary = "A set's photo",
+            tags = {"Inventory"},
+            pathParams = {
+                @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
+                @OpenApiParam(name = "setId", type = Integer.class, required = true)
+            },
+            queryParams = @OpenApiParam(name = "size", type = Integer.class, description = "Side in pixels"),
+            responses = {
+                @OpenApiResponse(status = "200"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void setPicture(Context ctx) {
+        send(
+                ctx,
+                pictureService.readForSet(
+                        stationId(ctx), pathInt(ctx, "inventoryId"), pathInt(ctx, "setId"), size(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1" + SET_PICTURE,
+            methods = HttpMethod.PUT,
+            summary = "Give a set a new photo",
+            tags = {"Inventory"},
+            pathParams = {
+                @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
+                @OpenApiParam(name = "setId", type = Integer.class, required = true)
+            },
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(type = "multipart/form-data")),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = PictureResponse.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void storeSetPicture(Context ctx) {
+        int inventoryId = pathInt(ctx, "inventoryId");
+        int setId = pathInt(ctx, "setId");
+        byte[] data = picture(ctx);
+        ctx.json(new PictureResponse(stored(() ->
+                pictureService.storeForSet(stationId(ctx), inventoryId, setId, data, apiConfig.maxImageSizeBytes()))));
+    }
+
+    @OpenApi(
+            path = "/api/v1" + SET_PICTURE,
+            methods = HttpMethod.DELETE,
+            summary = "Take a set's photo away",
+            tags = {"Inventory"},
+            pathParams = {
+                @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
+                @OpenApiParam(name = "setId", type = Integer.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void removeSetPicture(Context ctx) {
+        pictureService.removeFromSet(stationId(ctx), pathInt(ctx, "inventoryId"), pathInt(ctx, "setId"));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

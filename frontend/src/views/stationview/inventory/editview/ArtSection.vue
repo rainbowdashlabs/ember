@@ -26,12 +26,15 @@ import GearIconPicker from '@/components/input/select/GearIconPicker.vue'
 import GearGlyph from '@/components/inventory/GearGlyph.vue'
 import InventoryPictureField from '@/components/inventory/InventoryPictureField.vue'
 import PartnerDescriptionField from '@/components/inventory/PartnerDescriptionField.vue'
+import SetList from '@/components/inventory/SetList.vue'
 import {glyphFor} from '@/util/glyph'
-import {inventoryArts, inventoryPictures} from '@/api'
-import type {ArtStock, InventoryArt, InventoryType} from '@/api/generated/schema'
+import type {SetChoice} from '@/components/inventory/setParts'
+import {inventoryArts, inventoryPictures, inventorySets} from '@/api'
+import {StationModule, type ArtStock, type InventoryArt, type InventorySet, type InventoryType} from '@/api/generated/schema'
 import {isLendableInventory} from '@/api/inventory'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
+import {useSession} from '@/composables/useSession'
 import {describeFailure, type Failure} from '@/util/failure'
 
 /**
@@ -45,6 +48,8 @@ const props = defineProps<{
   inventoryId: number
   /** Who may stand in the inventory, which decides whether a kind in it can be offered at all. */
   inventoryType: InventoryType | null | undefined
+  /** The single pieces of the inventory, those of no kind, which a set can hold besides its kinds. */
+  loosePieces: SetChoice[]
 }>()
 
 const {t} = useI18n()
@@ -52,6 +57,11 @@ const routes = useInventoryRoutes()
 
 const arts = ref<InventoryArt[]>([])
 const stock = ref<ArtStock[]>([])
+const sets = ref<InventorySet[]>([])
+const setsFailure = ref<Failure | null>(null)
+const {isModuleEnabled} = useSession()
+const setsShown = computed(() =>
+  isModuleEnabled(StationModule.INVENTORY_LENDING) && isLendableInventory(props.inventoryType))
 const failure = ref<Failure | null>(null)
 
 const showModal = ref(false)
@@ -62,6 +72,7 @@ const artDescription = ref('')
 const artIcon = ref<string | null>(null)
 const artColor = ref<string | null>(null)
 
+const setKinds = computed<SetChoice[]>(() => arts.value.map(art => ({id: art.id, name: art.name})))
 const stockByArt = computed(() => new Map(stock.value.map(row => [row.artId, row])))
 
 async function fetchArts() {
@@ -71,6 +82,16 @@ async function fetchArts() {
   ])
   arts.value = allArts
   stock.value = counts
+}
+
+async function fetchSets() {
+  setsFailure.value = null
+  if (!setsShown.value) return
+  try {
+    sets.value = await inventorySets.listSets(props.inventoryId)
+  } catch (e) {
+    setsFailure.value = describeFailure(e, t)
+  }
 }
 
 async function load() {
@@ -92,6 +113,7 @@ async function refreshAfterWrite() {
   } catch (e) {
     failure.value = {...describeFailure(e, t), message: t('failure.staleAfterAction')}
   }
+  await fetchSets()
 }
 
 function openAdd() {
@@ -183,11 +205,12 @@ const {
   confirm: confirmDelete,
 } = useConfirmDelete<InventoryArt>({
   onDelete: art => inventoryArts.deleteArt(props.inventoryId, art.id),
-  onSuccess: () => fetchArts(),
+  onSuccess: () => refreshAfterWrite(),
   failure,
 })
 
 watch(() => props.inventoryId, load, {immediate: true})
+watch([() => props.inventoryId, setsShown, () => props.loosePieces], fetchSets, {immediate: true})
 </script>
 
 <template>
@@ -233,6 +256,12 @@ watch(() => props.inventoryId, load, {immediate: true})
     <div v-if="arts.length === 0" class="text-center text-(--text-muted) py-4 text-sm">
       {{ t('inventory.art.none2') }}
     </div>
+  </NeutralContainer>
+
+  <NeutralContainer v-if="setsShown" class="space-y-3">
+    <FailureAlert :failure="setsFailure"/>
+    <SetList :inventory-id="props.inventoryId" :sets="sets" :kinds="setKinds" :pieces="props.loosePieces"
+             editable @changed="fetchSets"/>
   </NeutralContainer>
 
   <Modal v-model="showModal">

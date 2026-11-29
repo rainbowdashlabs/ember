@@ -95,7 +95,8 @@ public class EquipmentBrowseService {
         var checked = new ArrayList<LineCheck>(lines.size());
         for (var line : lines) {
             var product = Optional.ofNullable(products.get(new ProductKey(line.owningStationId(), line.inventoryId())));
-            int free = product.map(found -> freeFor(found, line.artId())).orElse(0);
+            int free = product.map(found -> freeFor(found, line.artId(), line.itemId()))
+                    .orElse(0);
             checked.add(new LineCheck(line, Math.min(line.quantity(), free), free < line.quantity()));
         }
         return checked;
@@ -113,10 +114,13 @@ public class EquipmentBrowseService {
     }
 
     /**
-     * What a product has free for one line: the kind it names, or the copies or single pieces where it
-     * names none.
+     * What a product has free for one line: the single piece it names, one or none, the kind it names, or
+     * the copies or single pieces where it names neither.
      */
-    static int freeFor(RemoteProduct product, @Nullable Integer artId) {
+    static int freeFor(RemoteProduct product, @Nullable Integer artId, @Nullable Integer itemId) {
+        if (itemId != null) {
+            return product.pieces().stream().anyMatch(piece -> piece.itemId() == itemId && piece.free()) ? 1 : 0;
+        }
         if (artId != null) return product.kind(artId).map(RemoteKind::free).orElse(0);
         var copies = product.kind(null);
         if (copies.isPresent()) return copies.get().free();
@@ -148,13 +152,15 @@ public class EquipmentBrowseService {
      * @param artId           the kind asked for, or {@code null} for a count out of the whole inventory
      * @param quantity        how many pieces
      * @param needId          the line of an appointment's needs this would fill, or {@code null}
+     * @param itemId          the single piece asked for, as a picked set names its pieces, or {@code null}
      */
     public record CollectedLine(
             UUID owningStationId,
             int inventoryId,
             @Nullable Integer artId,
             int quantity,
-            @Nullable Integer needId) {}
+            @Nullable Integer needId,
+            @Nullable Integer itemId) {}
 
     /**
      * What one collected line would still find.

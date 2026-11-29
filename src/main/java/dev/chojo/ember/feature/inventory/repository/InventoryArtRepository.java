@@ -197,6 +197,9 @@ public class InventoryArtRepository {
                     UNION ALL
                     SELECT 1 FROM inventory_item p JOIN inventory i ON i.id = p.inventory_id
                     WHERE i.station_id = :station_id AND p.picture_key = :key
+                    UNION ALL
+                    SELECT 1 FROM inventory_set s JOIN inventory i ON i.id = s.inventory_id
+                    WHERE i.station_id = :station_id AND s.picture_key = :key
                 ) AS held;""")
                 .single(call().bind("station_id", stationId).bind("key", pictureKey))
                 .map(row -> row.getBoolean("held"))
@@ -220,6 +223,9 @@ public class InventoryArtRepository {
                 UNION ALL
                 SELECT p.inventory_id FROM inventory_item p JOIN inventory i ON i.id = p.inventory_id
                 WHERE i.station_id = :station_id AND p.picture_key = :key
+                UNION ALL
+                SELECT s.inventory_id FROM inventory_set s JOIN inventory i ON i.id = s.inventory_id
+                WHERE i.station_id = :station_id AND s.picture_key = :key
                 LIMIT 1;""")
                 .single(call().bind("station_id", stationId).bind("key", pictureKey))
                 .map(row -> row.getInt("inventory_id"))

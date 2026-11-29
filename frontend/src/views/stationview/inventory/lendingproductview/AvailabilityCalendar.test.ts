@@ -24,8 +24,8 @@ function june(): RemoteDay[] {
         day: `2030-06-${String(index + 1).padStart(2, '0')}`,
         blocked: index === 11,
         counts: [
-            {artId: 1, itemId: null, singles: false, free: index === 12 ? 0 : 2, offered: 2},
-            {artId: 2, itemId: null, singles: false, free: 1, offered: 3},
+            {artId: 1, itemId: null, singles: false, free: index === 12 ? 0 : 2, offered: 2, setId: null},
+            {artId: 2, itemId: null, singles: false, free: 1, offered: 3, setId: null},
         ],
     }))
 }
@@ -66,6 +66,18 @@ describe('AvailabilityCalendar', () => {
         const wrapper = await calendar()
 
         await wrapper.findAllComponents(SelectionToggleButton)[1]!.vm.$emit('toggle')
+        expect(dayCell(wrapper, '2030-06-01').classes()).toContain('bg-success/25')
+        expect(dayCell(wrapper, '2030-06-13').classes()).not.toContain('bg-success/25')
+    })
+
+    it('opens on the row it is given, such as the set a page was opened for', async () => {
+        const wrapper = mount(AvailabilityCalendar, {
+            props: {stationUid: 'b1', inventoryId: 7, dateFrom: '2030-06-10', dateTo: '', initialRow: '1',
+                rows: [{key: '1', label: 'FuG 8b'}, {key: '2', label: 'Ladestation'}]},
+            global: {plugins: [i18n], stubs: {IconButton: false}},
+        })
+        await flushPromises()
+
         expect(dayCell(wrapper, '2030-06-01').classes()).toContain('bg-success/25')
         expect(dayCell(wrapper, '2030-06-13').classes()).not.toContain('bg-success/25')
     })

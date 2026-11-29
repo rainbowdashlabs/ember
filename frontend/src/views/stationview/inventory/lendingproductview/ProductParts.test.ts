@@ -36,7 +36,7 @@ const global = {plugins: [i18n], renderStubDefaultSlot: true}
 function detail(address: ProductDetail['product']['address'], distanceKm: number | null): ProductDetail {
     return {
         stationId: 'b1', stationName: 'FF Nord', distanceKm,
-        product: {inventoryId: 7, name: 'Zelte', description: '', pictureKey: null, icon: null, color: null, address, kinds: [], pieces: []},
+        product: {inventoryId: 7, name: 'Zelte', description: '', pictureKey: null, icon: null, color: null, address, kinds: [], pieces: [], sets: []},
     }
 }
 

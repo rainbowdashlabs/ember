@@ -4,9 +4,12 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import SetList from '@/components/inventory/SetList.vue'
+import type {InventorySet} from '@/api/generated/schema'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -20,6 +23,13 @@ import ScanButton from '@/components/scanner/ScanButton.vue'
 import ItemsTableDummy from '@/views/helpcenter/stationview/inventory/edithelp/ItemsTableDummy.vue'
 
 const {t} = useI18n()
+
+const sampleSets = computed<InventorySet[]>(() => [{
+  id: 1, inventoryId: 1, name: t('helpCenter.inventoryEdit.sampleSet'), description: '', pictureKey: null, position: 0,
+  parts: [{artId: 1, itemId: null, quantity: 4}, {artId: null, itemId: 1, quantity: 1}],
+}])
+const sampleKinds = computed(() => [{id: 1, name: t('helpCenter.inventoryEdit.sampleSetKind')}])
+const samplePieces = computed(() => [{id: 1, name: t('helpCenter.inventoryEdit.sampleSetPiece')}])
 </script>
 
 <template>
@@ -101,6 +111,14 @@ const {t} = useI18n()
             <MutedIconButton :icon="['fas', 'xmark']" :label="t('common.delete')" hover="error" class="text-sm" />
           </div>
         </div>
+      </NeutralContainer>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryEdit.setsTitle')">
+      <p>{{ t('helpCenter.inventoryEdit.setsText') }}</p>
+      <p>{{ t('helpCenter.inventoryEdit.setsEditText') }}</p>
+      <NeutralContainer>
+        <SetList :inventory-id="1" :sets="sampleSets" :kinds="sampleKinds" :pieces="samplePieces" :editable="false"/>
       </NeutralContainer>
     </HelpSection>
 

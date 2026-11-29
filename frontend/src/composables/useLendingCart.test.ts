@@ -15,7 +15,7 @@ vi.mock('@/api/lendingCart', () => ({
 }))
 
 function line(id: number, stationId: string, inventoryId: number, quantity: number): CartLineView {
-    return {id, stationId, stationName: stationId, inventoryId, artId: null, itemId: null, quantity, inventoryName: '', lineName: '', pictureKey: null}
+    return {id, stationId, stationName: stationId, inventoryId, artId: null, itemId: null, quantity, inventoryName: '', lineName: '', pictureKey: null, setId: null}
 }
 
 function view(lines: CartLineView[]): CartView {

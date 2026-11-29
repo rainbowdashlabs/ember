@@ -15,7 +15,7 @@ import {
     stationManagerOf,
     test,
 } from './fixtures/peer'
-import {apiHeaders, proveFreshly} from './fixtures/auth'
+import {apiHeaders, pageAsThrowaway, proveFreshly} from './fixtures/auth'
 import {unique} from './fixtures/unique'
 import {stationDay} from './fixtures/stationDay'
 import {request, type APIRequestContext, type Page} from '@playwright/test'
@@ -626,6 +626,77 @@ test.describe('Lending between instances', () => {
     })
 
     /**
+     * A set of the lending station is borrowed whole. The catalog of the borrowing station shows it as a
+     * tile of its own, the tile opens the product page with the set marked, and the set goes into the
+     * request list as one line. Sending turns it into the lines of its parts, the kind counted once per
+     * piece the set holds, and the set's name is the first message of the thread the two share. The
+     * thread is read where the borrowing station fetches it, since the lending station cannot call back.
+     */
+    test('a station borrows a set of a partner on the other instance as its parts', async ({
+        peerAdminApi,
+        homeManagerApi,
+        browser,
+        request,
+    }) => {
+        const {lender} = await pairedLender(peerAdminApi, homeManagerApi)
+        const page = await pageAsThrowaway(browser, request, [], await stationManagerOf(homeBaseUrl()))
+        try {
+            const shelf = unique('Setregal')
+            const {setId, setName, kind, piece} = await offeredSet(lender, shelf)
+
+            await page.goto(`/station/inventory/lending/catalog?q=${encodeURIComponent(shelf)}`)
+            const tile = page.getByTestId('lending-product-tile').filter({hasText: setName})
+            await expect(tile).toContainText(`Set aus ${shelf}`)
+            await expect(tile).toContainText('1 Set frei')
+            await tile.click()
+            await page.waitForURL(new RegExp(`[?&]set=${setId}`))
+
+            const row = page.getByTestId('lending-product-sets').getByTestId(`lending-set-${setId}`)
+            await expect(row, 'the set the tile stands for is marked').toHaveAttribute('aria-current', 'true')
+            await row.getByTestId('lending-cart-add').click()
+            await expect(row.getByTestId('lending-row-in-cart')).toBeVisible()
+
+            await page.goto('/station/inventory/lending/cart')
+            const line = page.getByTestId('lending-cart-line').filter({hasText: setName})
+            await expect(line.getByTestId('lending-cart-set-line')).toBeVisible()
+            await page.getByTestId('lending-cart-from').fill(stationDay(new Date(Date.now() + 70 * 86_400_000)))
+            await page.getByTestId('lending-cart-from').blur()
+            const send = page.getByTestId('lending-cart-send')
+            await expect(send).toBeEnabled()
+            await send.click()
+            await expect(page.getByTestId('lending-cart-outcome')
+                .getByText(/Anfrage wurde gesendet|Anfragen wurden gesendet/)).toBeVisible()
+
+            const listed = await lender.get('/api/v1/lending/requests')
+            expect(listed.ok(), await listed.text()).toBe(true)
+            const copies = (await listed.json()) as {request: {id: number}}[]
+            const copy = must(copies[0], 'the lending station holds its copy of the request')
+
+            const detail = await lender.get(`/api/v1/lending/requests/${copy.request.id}`)
+            expect(detail.ok(), await detail.text()).toBe(true)
+            const lines = ((await detail.json()).items as {item: {artId: number | null; itemId: number | null; quantity: number}}[])
+                .map(entry => entry.item)
+            expect(lines).toHaveLength(2)
+            expect(lines.find(entry => entry.artId === kind)?.quantity, 'two benches for the one set').toBe(2)
+            expect(lines.find(entry => entry.itemId === piece)?.quantity).toBe(1)
+
+            const own = await homeManagerApi.get('/api/v1/lending/requests')
+            expect(own.ok(), await own.text()).toBe(true)
+            const borrowing = must(((await own.json()) as {request: {id: number}; itemSummary: string}[])
+                .find(entry => entry.itemSummary.includes(shelf)), 'the borrowing station holds the request it sent')
+            const thread = await homeManagerApi.get(`/api/v1/lending/requests/${borrowing.request.id}/messages`)
+            expect(thread.ok(), await thread.text()).toBe(true)
+            const said = ((await thread.json()) as {message: {message: string; isSystem: boolean}}[])
+                .filter(entry => !entry.message.isSystem)
+                .map(entry => entry.message.message)
+            expect(said[0], 'the first message names the set').toMatch(new RegExp(`^1x ${setName}`))
+        } finally {
+            await page.context().close()
+            await lender.dispose()
+        }
+    })
+
+    /**
      * A partner on the other instance that refuses a request is shown with its reason, as one on this
      * instance would be, rather than as a partner that did not answer: here a line names a shelf with a
      * piece on it that is not shared, while another shelf is, so the partner lends at all. The refused
@@ -749,6 +820,59 @@ async function offeredShelf(api: APIRequestContext, name: string): Promise<numbe
     })
     expect(offered.ok(), await offered.text()).toBe(true)
     return inventoryId
+}
+
+/**
+ * A drawer of different things of the station, offered to every partner, with three benches of one kind,
+ * a lamp of none, and a set of two benches and the lamp.
+ */
+async function offeredSet(
+    api: APIRequestContext,
+    name: string,
+): Promise<{setId: number; setName: string; kind: number; piece: number}> {
+    const created = await api.post('/api/v1/inventories', {
+        data: {name, inventoryType: 'INTERNAL', hasSizes: false, homogeneous: false},
+    })
+    expect(created.ok(), await created.text()).toBe(true)
+    const inventoryId: number = (await created.json()).id
+
+    const art = await api.post(`/api/v1/inventories/${inventoryId}/arts`, {data: {name: `${name} Bierbank`, note: ''}})
+    expect(art.ok(), await art.text()).toBe(true)
+    const kind: number = (await art.json()).id
+
+    const benches: number[] = []
+    for (const label of ['1', '2', '3']) {
+        const bench = await api.post(`/api/v1/inventories/${inventoryId}/items`, {
+            data: {internalId: `${name}-B${label}`, name: `${name} Bierbank ${label}`},
+        })
+        expect(bench.ok(), await bench.text()).toBe(true)
+        benches.push((await bench.json()).id)
+    }
+    const kinded = await api.put(`/api/v1/inventories/${inventoryId}/item-arts`, {data: {artId: kind, itemIds: benches}})
+    expect(kinded.ok(), await kinded.text()).toBe(true)
+
+    const lamp = await api.post(`/api/v1/inventories/${inventoryId}/items`, {
+        data: {internalId: `${name}-L`, name: `${name} Lampe`},
+    })
+    expect(lamp.ok(), await lamp.text()).toBe(true)
+    const piece: number = (await lamp.json()).id
+
+    const offered = await api.put(`/api/v1/lending/shares/inventory/${inventoryId}`, {
+        data: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []},
+    })
+    expect(offered.ok(), await offered.text()).toBe(true)
+
+    const setName = `${name} Zeltpaket`
+    const made = await api.post(`/api/v1/inventories/${inventoryId}/sets`, {
+        data: {
+            name: setName,
+            description: '',
+            position: 0,
+            parts: [{artId: kind, itemId: null, quantity: 2}, {artId: null, itemId: piece, quantity: 1}],
+        },
+    })
+    expect(made.status(), await made.text()).toBeLessThan(300)
+    return {setId: (await made.json()).id, setName, kind, piece}
 }
 
 /** The smallest thing the media library accepts: one transparent pixel. */

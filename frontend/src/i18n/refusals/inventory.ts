@@ -373,4 +373,12 @@ export default {
     'I-321': 'Eine Bestellung bringt ein Stück der Wache oder des Trägers, sonst niemandes',
     'I-322': 'Der Träger dieser Wache nutzt Ember nicht. Notiere die Anfrage als Beschaffung',
     'I-323': 'Diese Beschreibung ist zu lang. Bleib unter zwanzigtausend Zeichen',
+    'I-324': 'Dieses Set gibt es hier nicht mehr',
+    'I-325': 'Ein Inventar gleicher Stücke hat keine Sets, denn es hat keine Arten zum Bündeln',
+    'I-326': 'Gib dem Set einen Namen, es wurde nichts gespeichert',
+    'I-327': 'Leg mindestens eine Art oder ein Stück in das Set, es wurde nichts gespeichert',
+    'I-328': 'Ein Teil des Sets gehört nicht zu seinem Inventar, es wurde nichts gespeichert',
+    'I-329': 'Eine Art oder ein Stück steht zweimal im Set. Nimm es nur einmal auf, es wurde nichts gespeichert',
+    'I-330': 'Dieses Stück gehört zu einer Art. Leg die Art in das Set, es wurde nichts gespeichert',
+    'I-331': 'Jede Art im Set braucht eine Anzahl von mindestens eins und ein einzelnes Stück genau eins, es wurde nichts gespeichert',
 }

@@ -24,7 +24,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 
 function product(inventoryId: number, offered: boolean): OfferProduct {
     return {inventoryId, name: `P${inventoryId}`, description: '', pictureKey: null, icon: null, color: null, homogeneous: true,
-        pieceCount: 1, share: offered ? {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []} : null, offered, visible: null, kinds: [], pieces: []}
+        pieceCount: 1, share: offered ? {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []} : null, offered, visible: null, kinds: [], pieces: [], sets: []}
 }
 
 async function view() {
@@ -49,6 +49,18 @@ describe('LendingOfferView', () => {
 
         expect(getOffer).toHaveBeenCalledTimes(2)
         expect(listPartners).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the cards in place while it reads the offer again, so a dialog opened from one stays open', async () => {
+        const wrapper = await view()
+        const card = wrapper.findAllComponents(OfferCard)[0]!
+        getOffer.mockReturnValue(new Promise(() => {}))
+
+        card.vm.$emit('changed')
+        await flushPromises()
+
+        expect(wrapper.findAllComponents(OfferCard)).toHaveLength(2)
+        expect(card.exists()).toBe(true)
     })
 
     it('narrows to what the filter asks for', async () => {
