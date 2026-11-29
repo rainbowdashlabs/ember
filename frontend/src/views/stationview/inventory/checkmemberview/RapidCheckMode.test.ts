@@ -57,6 +57,14 @@ describe('RapidCheckMode', () => {
         expect(wrapper.find('[data-testid="rapid-exchange"]').exists()).toBe(false)
     })
 
+    it('marks the piece in hand damaged as its own result', async () => {
+        const view = walkOver(null)
+
+        await view.get('[data-testid="rapid-damaged"]').trigger('click')
+
+        expect(view.emitted('setResult')).toEqual([['DAMAGED']])
+    })
+
     it('offers the swap where nothing runs on the piece', () => {
         const wrapper = walkOver(null)
 

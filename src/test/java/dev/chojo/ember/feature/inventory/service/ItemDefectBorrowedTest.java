@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -70,5 +71,19 @@ class ItemDefectBorrowedTest {
 
         assertEquals(InventoryRefusal.DEFECT_ON_BORROWED_PIECE, refused.refusal());
         verify(inventories, never()).markDefect(anyInt(), any(), any());
+    }
+
+    /** A note cut to the limit keeps whole characters, and two notes together keep the newest words. */
+    @Test
+    void notesAreCutWithoutBreakingCharacters() {
+        String emojiAtCut = "x".repeat(ItemDefectService.NOTE_LIMIT - 1) + "\uD83D\uDE00";
+        assertEquals(
+                ItemDefectService.NOTE_LIMIT - 1,
+                ItemDefectService.fitted(emojiAtCut).length());
+
+        String appended = ItemDefectService.appended("a".repeat(ItemDefectService.NOTE_LIMIT), "Neu");
+        assertEquals(ItemDefectService.NOTE_LIMIT, appended.length());
+        assertTrue(appended.endsWith("\nNeu"));
+        assertEquals("Alt\nNeu", ItemDefectService.appended("Alt", "Neu"));
     }
 }

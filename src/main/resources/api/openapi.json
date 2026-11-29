@@ -61641,7 +61641,7 @@
       },
       "CheckResult" : {
         "type" : "string",
-        "enum" : [ "CONFIRMED", "NOT_IN_POSSESSION", "LOST", "EXTRA" ]
+        "enum" : [ "CONFIRMED", "NOT_IN_POSSESSION", "LOST", "DAMAGED", "EXTRA" ]
       },
       "ChecklistDetailResponse" : {
         "type" : "object",

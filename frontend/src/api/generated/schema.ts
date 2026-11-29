@@ -74232,7 +74232,7 @@ export interface components {
             sent: components["schemas"]["LendingRequestResponse"][];
         };
         /** @enum {string} */
-        CheckResult: "CONFIRMED" | "NOT_IN_POSSESSION" | "LOST" | "EXTRA";
+        CheckResult: "CONFIRMED" | "NOT_IN_POSSESSION" | "LOST" | "DAMAGED" | "EXTRA";
         Choice: {
             allowOther?: boolean;
             dropdown?: boolean;
@@ -88231,6 +88231,7 @@ export const CellContentType = {
 
 export const CheckResult = {
     CONFIRMED: "CONFIRMED",
+    DAMAGED: "DAMAGED",
     EXTRA: "EXTRA",
     LOST: "LOST",
     NOT_IN_POSSESSION: "NOT_IN_POSSESSION",

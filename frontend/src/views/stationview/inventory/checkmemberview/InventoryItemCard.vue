@@ -36,6 +36,7 @@ function resultClass(): string {
     case 'CONFIRMED': return 'ring-2 ring-success bg-success/10'
     case 'NOT_IN_POSSESSION': return 'ring-2 ring-info bg-info/10'
     case 'LOST': return 'ring-2 ring-error bg-error/10'
+    case 'DAMAGED': return 'ring-2 ring-info bg-info/10'
     default: return ''
   }
 }

@@ -92,6 +92,35 @@ public class ItemDefectService {
     }
 
     /**
+     * A note cut to what a damaged piece takes, for markings nobody typed the whole note for, such as a check
+     * or a return adding its own words. Those must not stop halfway over the length of a comment.
+     *
+     * @param note the note, or {@code null}
+     * @return the note, no longer than the limit, or {@code null}
+     */
+    public static @Nullable String fitted(@Nullable String note) {
+        if (note == null || note.length() <= NOTE_LIMIT) return note;
+        int end = Character.isHighSurrogate(note.charAt(NOTE_LIMIT - 1)) ? NOTE_LIMIT - 1 : NOTE_LIMIT;
+        return note.substring(0, end);
+    }
+
+    /**
+     * An earlier note with a later one below it, cut from the front where both together are too long, so the
+     * newest words stay.
+     *
+     * @param earlier the note the piece has, or {@code null}
+     * @param later   the note to add
+     * @return the two notes, no longer than the limit
+     */
+    public static String appended(@Nullable String earlier, String later) {
+        String both = earlier == null || earlier.isBlank() ? later : earlier + "\n" + later;
+        if (both.length() <= NOTE_LIMIT) return both;
+        int start = both.length() - NOTE_LIMIT;
+        if (Character.isLowSurrogate(both.charAt(start))) start++;
+        return both.substring(start);
+    }
+
+    /**
      * Marks a damaged piece repaired, so it is handed out and lent again.
      *
      * @param itemId the piece

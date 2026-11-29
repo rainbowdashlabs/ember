@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
+import dev.chojo.ember.feature.inventory.service.ItemDefectService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -63,6 +64,7 @@ class LendingReturnServiceTest {
     private StationRepository stations;
     private StationService stationService;
     private ItemCustodyService custody;
+    private ItemDefectService defects;
     private LendingReturnService service;
 
     private static LendingRequest request(LendingStatus status) {
@@ -106,12 +108,16 @@ class LendingReturnServiceTest {
         when(lending.stationName(any(), anyInt())).thenReturn("Süd");
         stationService = mock(StationService.class);
         custody = mock(ItemCustodyService.class);
+        defects = mock(ItemDefectService.class);
         when(lending.markReturned(41, STATION)).thenReturn(true);
         service = new LendingReturnService(
-                lending, repository, inventories, inventoryService, stations, stationService, custody);
+                lending, repository, inventories, inventoryService, stations, stationService, custody, defects);
     }
 
-    /** The loan is returned, the missing piece marked lost afterwards, and the result written down. */
+    /**
+     * The loan is returned, the missing piece marked lost and the damaged one marked damaged afterwards, and
+     * the result written down.
+     */
     @Test
     void aReturnMarksTheMissingLostAndWritesTheResult() {
         service.checkReturn(
@@ -134,6 +140,9 @@ class LendingReturnServiceTest {
                         "Nora",
                         "Rückgabe geprüft: 0 in Ordnung\n- FuG 1 (FG-7): beschädigt (Antenne ab)\n- FuG 2 (FG-8): fehlt");
         verify(inventoryService, never()).markLost(eq(7), anyString(), anyInt());
+        verify(defects).markDamaged(eq(STATION), eq(MEMBER), eq(7), contains("Antenne ab"));
+        verify(defects).markDamaged(eq(STATION), eq(MEMBER), eq(7), contains("Anfrage #41"));
+        verify(defects, never()).markDamaged(anyInt(), anyInt(), eq(8), any());
     }
 
     /** A check must answer for exactly the pieces of the loan, and only gear that is out is checked back. */
