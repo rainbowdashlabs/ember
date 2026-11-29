@@ -13,6 +13,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.BorrowedGearService;
 import dev.chojo.ember.feature.inventory.service.InventoryCheckService;
 import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
@@ -89,6 +90,7 @@ class InventoryPictureRoutesTest extends RepositoryTestBase {
                 new ImageVariants(new StorageService(new StorageBackendResolver(backend), backend)),
                 inventoryRepo,
                 artRepo,
+                new InventorySetRepository(),
                 stationRepo);
         var api = mock(Api.class);
         when(api.maxImageSizeBytes()).thenReturn(LIMIT);

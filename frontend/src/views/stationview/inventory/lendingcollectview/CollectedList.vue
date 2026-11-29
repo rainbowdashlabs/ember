@@ -20,6 +20,8 @@ export interface CollectedEntry {
   inventoryId: number
   inventoryName: string
   artId: number | null
+  /** The single piece the line asks for, as a picked set names its pieces, or null. */
+  itemId: number | null
   label: string
   quantity: number
   needId: number | null
@@ -66,7 +68,8 @@ function availableFor(entry: CollectedEntry): number | null {
       candidate =>
           candidate.line.owningStationId === entry.owningStationId
           && candidate.line.inventoryId === entry.inventoryId
-          && candidate.line.artId === entry.artId)
+          && candidate.line.artId === entry.artId
+          && (candidate.line.itemId ?? null) === entry.itemId)
   return check ? check.available : null
 }
 </script>

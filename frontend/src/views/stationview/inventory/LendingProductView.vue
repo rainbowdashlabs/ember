@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {kindRowKey, SINGLES_ROW} from '@/views/stationview/inventory/lendingproductview/calendarCells'
+import {kindRowKey, setRowKey, SINGLES_ROW} from '@/views/stationview/inventory/lendingproductview/calendarCells'
 import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
@@ -25,7 +25,10 @@ import PiecePanel from './lendingproductview/PiecePanel.vue'
 import ProductHeader from './lendingproductview/ProductHeader.vue'
 import AddCountToCart from './lendingproductview/AddCountToCart.vue'
 import AddPieceToCart from './lendingproductview/AddPieceToCart.vue'
+import AddSetToCart from './lendingproductview/AddSetToCart.vue'
+import SetRows from './lendingproductview/SetRows.vue'
 import {useLendingCart} from '@/composables/useLendingCart'
+import {withoutKey} from '@/util/record'
 
 const {t} = useI18n()
 const route = useRoute()
@@ -35,6 +38,11 @@ const {dateFrom, dateTo, setDays} = useCatalogQuery()
 
 const stationUid = computed(() => String(route.params.stationId ?? ''))
 const inventoryId = computed(() => Number(route.params.inventoryId))
+/** The set a catalog tile opened the page for, named in the address. */
+const chosenSet = computed(() => {
+  const value = Number(route.query.set)
+  return Number.isInteger(value) && value > 0 ? value : null
+})
 const detail = ref<ProductDetail | null>(null)
 const cart = useLendingCart()
 onMounted(cart.ensureLoaded)
@@ -59,12 +67,19 @@ const calendarRows = computed(() => {
   if (!product) return []
   const rows = product.kinds.map(kind => ({key: kindRowKey(kind.artId), label: kind.name || product.name}))
   if (product.pieces.length > 0) rows.push({key: SINGLES_ROW, label: t('lendingCalendar.singles')})
+  rows.push(...product.sets.map(set => ({key: setRowKey(set.setId), label: t('lendingCalendar.setRow', {name: set.name})})))
   return rows
 })
 
 function backToCatalog() {
-  void router.push({name: routes.lendingCatalog, query: route.query})
+  void router.push({name: routes.lendingCatalog, query: withoutKey(route.query, 'set')})
 }
+
+/** The calendar row to open on: the set a tile opened the page for, where the product has it. */
+const initialRow = computed(() => {
+  const set = chosenSet.value
+  return set != null && detail.value?.product.sets.some(candidate => candidate.setId === set) ? setRowKey(set) : undefined
+})
 </script>
 
 <template>
@@ -75,6 +90,15 @@ function backToCatalog() {
       <div v-if="detail" class="space-y-6">
         <ProductHeader :detail="detail" :station-in-cart="cart.stations.value.has(detail.stationId)"/>
         <MutedText v-if="!dateFrom" tag="p">{{ t('lendingCatalog.todayHint') }}</MutedText>
+        <section v-if="detail.product.sets.length > 0" class="space-y-2">
+          <SubHeader>{{ t('lendingProduct.sets') }}</SubHeader>
+          <SetRows :sets="detail.product.sets" :station-uid="detail.stationId" :chosen="chosenSet"
+                   :product-picture-key="detail.product.pictureKey">
+            <template #action="{set}">
+              <AddSetToCart :station-id="detail.stationId" :product="detail.product" :set="set"/>
+            </template>
+          </SetRows>
+        </section>
         <section v-if="detail.product.kinds.length > 0" class="space-y-2">
           <SubHeader>{{ t('lendingProduct.kinds') }}</SubHeader>
           <KindRows :kinds="detail.product.kinds" :station-uid="detail.stationId" :product-name="detail.product.name">
@@ -92,7 +116,7 @@ function backToCatalog() {
           </PieceList>
         </section>
         <AvailabilityCalendar :date-from="dateFrom" :date-to="dateTo" :station-uid="detail.stationId"
-                              :inventory-id="detail.product.inventoryId" :rows="calendarRows" @pick="setDays"/>
+                              :inventory-id="detail.product.inventoryId" :rows="calendarRows" :initial-row="initialRow" @pick="setDays"/>
       </div>
     </AsyncSection>
     <PiecePanel v-if="opened && detail" v-model="panelOpen" :date-from="dateFrom" :date-to="dateTo"

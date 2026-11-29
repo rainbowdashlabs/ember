@@ -19,7 +19,7 @@ const i18n = createI18n({
         'de-DE': {
             lendingCatalog: {
                 kindsOne: '1 Art', kinds: '{count} Arten', piecesOne: '1 Einzelstück', pieces: '{count} Einzelstücke',
-                free: '{count} frei', matched: 'enthält: {names}',
+                free: '{count} frei', matched: 'enthält: {names}', setOf: 'Set aus {product}', setsFree: '{count} Sets frei',
             },
             lendingDistance: {distanceKm: '{distance} km entfernt', distanceUnknown: 'Entfernung unbekannt'},
         },
@@ -34,7 +34,7 @@ function summary(overrides: Partial<ProductSummary['product']> = {}, distanceKm:
         distanceKm,
         product: {
             inventoryId: 7, name: 'Funk', teaser: 'Digitale Handfunkgeräte', pictureKey: null, icon: null, color: null,
-            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, ...overrides,
+            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], ...overrides,
         },
     }
 }
@@ -48,6 +48,22 @@ function tile(value: ProductSummary) {
 
 /** A tile shows what the product offers, why a search found it, and where it is. */
 describe('ProductTile', () => {
+    it('shows a set of the product with its own name, teaser and whole sets free', () => {
+        const view = mount(ProductTile, {
+            props: {
+                summary: summary({matched: ['FuG']}),
+                set: {setId: 4, name: 'Funkpaket', teaser: 'Zwei Geräte mit Lader', pictureKey: null, free: 2},
+                link: '/x',
+            },
+            global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}},
+        })
+
+        expect(view.text()).toContain('Funkpaket')
+        expect(view.text()).toContain('Set aus Funk · 2 Sets frei')
+        expect(view.text()).toContain('Zwei Geräte mit Lader')
+        expect(view.find('[data-testid="lending-product-matched"]').exists()).toBe(false)
+    })
+
     it('counts kinds and single pieces in the right number', () => {
         expect(tile(summary({kinds: 1, pieces: 2})).text()).toContain('1 Art · 2 Einzelstücke · 14 frei')
         expect(tile(summary({kinds: 3, pieces: 0})).text()).toContain('3 Arten · 14 frei')

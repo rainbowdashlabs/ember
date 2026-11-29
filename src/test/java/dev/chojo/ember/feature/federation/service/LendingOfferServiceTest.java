@@ -14,10 +14,13 @@ import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferSumma
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.InventorySet;
+import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +47,7 @@ class LendingOfferServiceTest {
     private InventoryShareService shares;
     private LendingService lending;
     private LendingOfferService service;
+    private InventorySetRepository sets;
 
     private static Inventory inventory(int id, String name, boolean homogeneous) {
         return new Inventory(
@@ -69,7 +73,8 @@ class LendingOfferServiceTest {
         arts = mock(InventoryArtRepository.class);
         shares = mock(InventoryShareService.class);
         lending = mock(LendingService.class);
-        service = new LendingOfferService(inventories, arts, shares, lending);
+        sets = mock(InventorySetRepository.class);
+        service = new LendingOfferService(inventories, arts, shares, lending, sets);
 
         var radio = piece(11, 1, 101, "FuG 1");
         var charger = piece(12, 1, 102, "Lader");
@@ -152,6 +157,78 @@ class LendingOfferServiceTest {
         assertEquals(
                 List.of(false, true),
                 games.pieces().stream().map(p -> p.visible()).toList());
+    }
+
+    /**
+     * A product lists its sets, each offered where every kind has at least as many offered pieces as one
+     * set takes: a set of a withheld kind or of more pieces than are offered is listed, but not offered.
+     */
+    @Test
+    void aSetIsOfferedWhereItsPartsAreOfferedWhole() {
+        when(sets.findByStation(STATION))
+                .thenReturn(List.of(
+                        new InventorySet(1, 1, "Funkpaket", "", null, 0, List.of(InventorySetPart.kind(101, 1))),
+                        new InventorySet(2, 1, "Laderpaket", "", null, 1, List.of(InventorySetPart.kind(102, 1))),
+                        new InventorySet(3, 1, "Großes Paket", "", null, 2, List.of(InventorySetPart.kind(101, 2)))));
+
+        var radios = service.offer(STATION, null).getFirst();
+
+        assertEquals(
+                List.of(1, 2, 3), radios.sets().stream().map(set -> set.setId()).toList());
+        assertEquals(
+                List.of(true, false, false),
+                radios.sets().stream().map(set -> set.offered()).toList());
+        assertNull(radios.sets().getFirst().visible(), "nothing is read through a partner");
+    }
+
+    /**
+     * A set of single pieces is offered where its pieces are, and the partner read through sees it whole
+     * only where that partner is offered each of them. A set that holds nothing is never offered.
+     */
+    @Test
+    void aSetOfSinglePiecesFollowsItsPieces() {
+        when(sets.findByStation(STATION))
+                .thenReturn(List.of(
+                        new InventorySet(4, 2, "Schachpaket", "", null, 0, List.of(InventorySetPart.piece(22))),
+                        new InventorySet(5, 2, "Catanpaket", "", null, 1, List.of(InventorySetPart.piece(21))),
+                        new InventorySet(6, 2, "Leer", "", null, 2, List.of())));
+
+        var games = service.offer(STATION, PARTNER).get(1);
+
+        assertEquals(
+                List.of(true, false, false),
+                games.sets().stream().map(set -> set.offered()).toList());
+        assertEquals(
+                List.of(true, false, false),
+                games.sets().stream().map(set -> set.visible()).toList());
+    }
+
+    /** Parts granted to different partners do not make a set offered whole, though each part is offered. */
+    @Test
+    void partsForDifferentPartnersAreNotASetOffered() {
+        int other = PARTNER + 1;
+        when(shares.findShares(STATION))
+                .thenReturn(List.of(
+                        new InventoryShare(5, STATION, null, 101, null, ShareScope.SPECIFIC, ShareGrant.GRANT),
+                        new InventoryShare(6, STATION, null, 102, null, ShareScope.SPECIFIC, ShareGrant.GRANT)));
+        when(shares.findTargetsByStation(STATION)).thenReturn(Map.of(5, List.of(PARTNER), 6, List.of(other)));
+        when(sets.findByStation(STATION))
+                .thenReturn(List.of(
+                        new InventorySet(
+                                1,
+                                1,
+                                "Funk mit Lader",
+                                "",
+                                null,
+                                0,
+                                List.of(InventorySetPart.kind(101, 1), InventorySetPart.kind(102, 1))),
+                        new InventorySet(2, 1, "Funk", "", null, 1, List.of(InventorySetPart.kind(101, 1)))));
+
+        var radios = service.offer(STATION, null).getFirst();
+
+        assertEquals(
+                List.of(false, true),
+                radios.sets().stream().map(set -> set.offered()).toList());
     }
 
     /** The overview's figures count offered products and the products without a text or a photo. */

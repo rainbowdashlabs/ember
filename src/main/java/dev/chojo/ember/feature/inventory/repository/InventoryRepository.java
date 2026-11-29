@@ -560,6 +560,22 @@ public class InventoryRepository {
     }
 
     /**
+     * The sets an inventory holds, which block the move to an inventory of copies the way its kinds do.
+     *
+     * @param inventoryId the inventory
+     * @return one blocker per set
+     */
+    public List<SwitchBlocker> findSetBlockers(int inventoryId) {
+        return query("""
+                SELECT id, name FROM inventory_set
+                WHERE inventory_id = :inventory_id
+                ORDER BY position, name;""")
+                .single(call().bind("inventory_id", inventoryId))
+                .map(row -> new SwitchBlocker(SwitchBlockerKind.SET, row.getInt("id"), row.getString("name")))
+                .all();
+    }
+
+    /**
      * Deletes an inventory by its ID.
      *
      * @param id the inventory ID

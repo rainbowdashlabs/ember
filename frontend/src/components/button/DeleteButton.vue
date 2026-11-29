@@ -11,6 +11,8 @@ const {t} = useI18n()
 
 defineProps<{
   disabled?: boolean
+  /** What screen readers and the hover read, where "Löschen" alone would not distinguish the row. */
+  label?: string
 }>()
 
 defineEmits<{
@@ -23,7 +25,7 @@ defineEmits<{
       :disabled="disabled"
       :icon="['fas', 'trash']"
       class="text-error hover:bg-error/15"
-      :label="t('common.delete')"
+      :label="label ?? t('common.delete')"
       @click="$emit('click', $event)"
   />
 </template>

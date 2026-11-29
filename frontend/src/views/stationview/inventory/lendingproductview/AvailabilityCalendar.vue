@@ -17,7 +17,7 @@ import type {RemoteDay, RemoteDayCount} from '@/api/generated/schema'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {formatDate, monthName, todayIsoDate, weekdayName} from '@/util/format'
 import CalendarLegend from './CalendarLegend.vue'
-import {inChosen, monthCells, monthOf, pickDay, rowKey, shiftMonth, type CalendarCell} from './calendarCells'
+import {inChosen, isSetRow, monthCells, monthOf, pickDay, rowKey, shiftMonth, type CalendarCell} from './calendarCells'
 
 /**
  * What is free of a partner's product on each day of a month. A day is green where everything looked
@@ -34,6 +34,8 @@ const props = defineProps<{
   /** The chosen days, the last one empty while only the first is set. */
   dateFrom: string
   dateTo: string
+  /** The row to open on, such as the set a page was opened for, or undefined for all rows together. */
+  initialRow?: string
 }>()
 
 const emit = defineEmits<{
@@ -42,7 +44,8 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const month = ref(monthOf(props.dateFrom || todayIsoDate()))
-const choice = ref('all')
+const choice = ref(props.initialRow ?? 'all')
+watch(() => props.initialRow, row => { choice.value = row ?? 'all' })
 const days = ref<RemoteDay[]>([])
 
 const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
@@ -69,7 +72,7 @@ function describe(cell: Extract<CalendarCell, {kind: 'day'}>): string {
 
 function describeCounts(cell: Extract<CalendarCell, {kind: 'day'}>): string {
   if (cell.state === 'blocked') return t('lendingCalendar.dayBlocked', {day: formatDate(cell.day)})
-  const lines = cell.counts.map((count: RemoteDayCount) => t('lendingCalendar.countLine', {
+  const lines = cell.counts.filter(count => !isSetRow(count) || labels.value.has(rowKey(count))).map((count: RemoteDayCount) => t('lendingCalendar.countLine', {
     name: labels.value.get(rowKey(count)) ?? '',
     free: count.free,
     offered: count.offered,

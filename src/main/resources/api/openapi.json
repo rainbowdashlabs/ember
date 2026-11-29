@@ -32371,6 +32371,323 @@
         } ]
       }
     },
+    "/api/v1/inventories/{inventoryId}/sets" : {
+      "post" : {
+        "summary" : "Make a set of gear of the inventory",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventorySet"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the sets of gear an inventory offers for lending",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventorySet"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/sets/{setId}" : {
+      "put" : {
+        "summary" : "Change a set's name, description, place in the list and parts",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventorySet"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "setId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a set, leaving its gear as it is",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "setId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/sets/{setId}/picture" : {
+      "get" : {
+        "summary" : "A set's photo",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "setId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Give a set a new photo",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PictureResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "setId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Take a set's photo away",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "setId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/inventories/{inventoryId}/sizes" : {
       "post" : {
         "summary" : "Create an inventory size",
@@ -60977,9 +61294,13 @@
           },
           "pictureKey" : {
             "type" : [ "string", "null" ]
+          },
+          "setId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey" ]
+        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId" ]
       },
       "CartView" : {
         "type" : "object",
@@ -62646,9 +62967,13 @@
           "needId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "owningStationId", "inventoryId", "artId", "quantity", "needId" ]
+        "required" : [ "owningStationId", "inventoryId", "artId", "quantity", "needId", "itemId" ]
       },
       "ColumnCreateRequest" : {
         "type" : "object",
@@ -73215,6 +73540,57 @@
         },
         "required" : [ "id", "inventoryId", "userType", "groupId", "stationGroupId", "quantity", "position" ]
       },
+      "InventorySet" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InventorySetPart"
+            }
+          }
+        },
+        "required" : [ "id", "inventoryId", "name", "description", "pictureKey", "position", "parts" ]
+      },
+      "InventorySetPart" : {
+        "type" : "object",
+        "properties" : {
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "artId", "itemId", "quantity" ]
+      },
       "InventorySettings" : {
         "type" : "object",
         "properties" : {
@@ -74508,6 +74884,12 @@
               "$ref" : "#/components/schemas/KindOffer"
             }
           },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SetOffer"
+            }
+          },
           "emptyReason" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/EmptyReason"
@@ -74516,7 +74898,7 @@
             } ]
           }
         },
-        "required" : [ "offers", "emptyReason" ]
+        "required" : [ "offers", "sets", "emptyReason" ]
       },
       "KindRequest" : {
         "type" : "object",
@@ -79076,6 +79458,10 @@
           },
           "pictureKey" : {
             "type" : [ "string", "null" ]
+          },
+          "setId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -79928,9 +80314,15 @@
             "items" : {
               "$ref" : "#/components/schemas/OfferPiece"
             }
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OfferSet"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "homogeneous", "pieceCount", "share", "offered", "visible", "kinds", "pieces" ]
+        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "homogeneous", "pieceCount", "share", "offered", "visible", "kinds", "pieces", "sets" ]
       },
       "OfferResponse" : {
         "type" : "object",
@@ -79940,6 +80332,41 @@
           }
         },
         "required" : [ "offer" ]
+      },
+      "OfferSet" : {
+        "type" : "object",
+        "properties" : {
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InventorySetPart"
+            }
+          },
+          "offered" : {
+            "type" : "boolean"
+          },
+          "visible" : {
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "required" : [ "setId", "name", "description", "pictureKey", "position", "parts", "offered", "visible" ]
       },
       "OfferShare" : {
         "type" : "object",
@@ -86197,9 +86624,13 @@
           "offered" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "setId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "artId", "itemId", "singles", "free", "offered" ]
+        "required" : [ "artId", "itemId", "singles", "free", "offered", "setId" ]
       },
       "RemoteKbFile" : {
         "type" : "object",
@@ -86396,9 +86827,15 @@
             "items" : {
               "$ref" : "#/components/schemas/RemotePiece"
             }
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSet"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces" ]
+        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets" ]
       },
       "RemoteProductDays" : {
         "type" : "object",
@@ -86454,9 +86891,15 @@
           },
           "rank" : {
             "type" : "number"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSetTile"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank" ]
+        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets" ]
       },
       "RemoteProtocolDetail" : {
         "type" : "object",
@@ -86478,6 +86921,79 @@
           }
         },
         "required" : [ "protocol", "sections", "items" ]
+      },
+      "RemoteSet" : {
+        "type" : "object",
+        "properties" : {
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "free" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSetPart"
+            }
+          }
+        },
+        "required" : [ "setId", "name", "description", "pictureKey", "free", "parts" ]
+      },
+      "RemoteSetPart" : {
+        "type" : "object",
+        "properties" : {
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "artId", "itemId", "quantity", "name" ]
+      },
+      "RemoteSetTile" : {
+        "type" : "object",
+        "properties" : {
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "teaser" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "free" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "setId", "name", "teaser", "pictureKey", "free" ]
       },
       "RemovalResponse" : {
         "type" : "object",
@@ -89677,6 +90193,46 @@
           }
         }
       },
+      "SetOffer" : {
+        "type" : "object",
+        "properties" : {
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "availableCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSetPart"
+            }
+          }
+        },
+        "required" : [ "inventoryId", "inventoryName", "setId", "name", "stationId", "stationName", "availableCount", "pictureKey", "parts" ]
+      },
       "SetPartnerPlacesRequest" : {
         "type" : "object",
         "properties" : {
@@ -89731,6 +90287,27 @@
             "items" : {
               "type" : "integer",
               "format" : "int32"
+            }
+          }
+        }
+      },
+      "SetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "parts" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/InventorySetPart"
             }
           }
         }
@@ -92717,7 +93294,7 @@
       },
       "SwitchBlockerKind" : {
         "type" : "string",
-        "enum" : [ "REQUIREMENT", "PROCUREMENT", "EXCHANGE", "SIZE", "ART" ]
+        "enum" : [ "REQUIREMENT", "PROCUREMENT", "EXCHANGE", "SIZE", "ART", "SET" ]
       },
       "SwitchRefusal" : {
         "type" : "object",

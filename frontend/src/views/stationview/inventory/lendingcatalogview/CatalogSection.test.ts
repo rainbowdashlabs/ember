@@ -8,7 +8,7 @@ import {flushPromises, shallowMount} from '@vue/test-utils'
 import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import type {ProductList, ProductSummary} from '@/api/generated/schema'
+import type {CartLineView, ProductList, ProductSummary} from '@/api/generated/schema'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import ProductTile from './ProductTile.vue'
 import CatalogFilters from './CatalogFilters.vue'
@@ -17,11 +17,12 @@ import type {CatalogSort} from './useCatalogQuery'
 
 const listProducts = vi.fn()
 const cartStations = ref(new Set<string>())
+const heldLines = ref<Partial<CartLineView>[]>([])
 vi.mock('@/composables/useLendingCart', () => ({
     useLendingCart: () => ({
         lines: ref([]),
         stations: cartStations,
-        shareOf: (stationId: string, inventoryId: number) => (stationId === 'b' && inventoryId === 4 ? {lines: [], quantity: 3} : undefined),
+        shareOf: (stationId: string, inventoryId: number) => (stationId === 'b' && inventoryId === 4 ? {lines: heldLines.value, quantity: 0} : undefined),
         load: () => Promise.resolve(),
         ensureLoaded: () => {},
     }),
@@ -34,7 +35,8 @@ function freshQuery() {
 
 let query = freshQuery()
 vi.mock('./useCatalogQuery', () => ({useCatalogQuery: () => query}))
-vi.mock('vue-router', () => ({useRoute: () => ({query: {station: 'own'}})}))
+const routeQuery: Record<string, string> = {station: 'own'}
+vi.mock('vue-router', () => ({useRoute: () => ({query: routeQuery})}))
 
 const i18n = createI18n({
     legacy: false,
@@ -53,7 +55,7 @@ const i18n = createI18n({
 function product(stationId: string, stationName: string, name: string): ProductSummary {
     return {
         stationId, stationName, distanceKm: null,
-        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0},
+        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: []},
     }
 }
 
@@ -79,6 +81,8 @@ function emptyMessage(wrapper: ReturnType<typeof shallowMount>) {
 describe('CatalogSection', () => {
     beforeEach(() => {
         cartStations.value = new Set()
+        heldLines.value = [{setId: null, quantity: 3}]
+        delete routeQuery.set
         query = freshQuery()
         query.dateFrom.value = '2030-06-12'
         query.dateTo.value = ''
@@ -126,6 +130,26 @@ describe('CatalogSection', () => {
         query.onlyInCart.value = true
         await wrapper.vm.$nextTick()
         expect(names(wrapper)).toEqual(['Zelt'])
+    })
+
+    it('puts a tile per set after its product, linked to the set and sorted by its own name', async () => {
+        const zelt = product('b', 'FF Süd', 'Zelt')
+        zelt.product.sets = [{setId: 9, name: 'Aufbaupaket', teaser: '', pictureKey: null, free: 1}]
+        listProducts.mockResolvedValue(answer([zelt, product('a', 'FF Nord', 'Bänke')]))
+        heldLines.value = [{setId: 9, quantity: 2}, {setId: null, quantity: 1}]
+        routeQuery.set = '3'
+        const wrapper = await section()
+
+        const tiles = wrapper.findAllComponents(ProductTile)
+        expect(tiles.map(tile => tile.props('set')?.name ?? tile.props('summary').product.name)).toEqual(['Zelt', 'Aufbaupaket', 'Bänke'])
+        expect(tiles[0]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own'}})
+        expect(tiles[1]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own', set: '9'}})
+        expect(tiles.map(tile => tile.props('inCart'))).toEqual([1, 2, 0])
+
+        query.sort.value = 'name'
+        await wrapper.vm.$nextTick()
+        expect(wrapper.findAllComponents(ProductTile).map(tile => tile.props('set')?.name ?? tile.props('summary').product.name))
+            .toEqual(['Aufbaupaket', 'Bänke', 'Zelt'])
     })
 
     it('keeps a chosen station in the list when it offers nothing now', async () => {

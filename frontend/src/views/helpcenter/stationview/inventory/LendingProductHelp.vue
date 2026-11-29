@@ -18,6 +18,8 @@ import CalendarLegend from '@/views/stationview/inventory/lendingproductview/Cal
 import KindRows from '@/views/stationview/inventory/lendingproductview/KindRows.vue'
 import PieceList from '@/views/stationview/inventory/lendingproductview/PieceList.vue'
 import ProductHeader from '@/views/stationview/inventory/lendingproductview/ProductHeader.vue'
+import SetRows from '@/views/stationview/inventory/lendingproductview/SetRows.vue'
+import SubHeader from '@/components/typography/SubHeader.vue'
 
 const {t} = useI18n()
 
@@ -38,6 +40,17 @@ const sample = computed<ProductDetail>(() => ({
       {itemId: 1, name: t('helpCenter.inventoryLendingProduct.samplePiece'), description: '', pictureKey: null, free: true},
       {itemId: 2, name: t('helpCenter.inventoryLendingProduct.samplePieceTaken'), description: '', pictureKey: null, free: false},
     ],
+    sets: [{
+      setId: 1,
+      name: t('helpCenter.inventoryLendingProduct.sampleSet'),
+      description: '',
+      pictureKey: null,
+      free: 1,
+      parts: [
+        {artId: 1, itemId: null, quantity: 2, name: t('helpCenter.inventoryLendingProduct.sampleKind')},
+        {artId: null, itemId: 1, quantity: 1, name: t('helpCenter.inventoryLendingProduct.samplePiece')},
+      ],
+    }],
   },
 }))
 </script>
@@ -53,6 +66,22 @@ const sample = computed<ProductDetail>(() => ({
       <p>{{ t('helpCenter.inventoryLendingProduct.kindsText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingProduct.piecesText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingProduct.cartText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryLendingProduct.setsTitle')">
+      <p>{{ t('helpCenter.inventoryLendingProduct.setsText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingProduct.setsCartText') }}</p>
+      <NeutralContainer class="space-y-2">
+        <SubHeader>{{ t('lendingProduct.sets') }}</SubHeader>
+        <SetRows :sets="sample.product.sets" :station-uid="sample.stationId" :chosen="1" :product-picture-key="null">
+          <template #action="{set}">
+            <div class="flex items-center gap-2">
+              <QuantityStepper :model-value="1" :max="set.free" :label="t('lendingCart.quantityOf', {name: set.name})"/>
+              <PrimaryButton :icon="['fas', 'cart-shopping']">{{ t('lendingCart.add') }}</PrimaryButton>
+            </div>
+          </template>
+        </SetRows>
+      </NeutralContainer>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingProduct.exampleTitle')">

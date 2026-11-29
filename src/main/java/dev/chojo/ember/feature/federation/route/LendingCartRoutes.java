@@ -256,7 +256,8 @@ public class LendingCartRoutes implements Routes {
             int quantity,
             String inventoryName,
             String lineName,
-            @Nullable String pictureKey) {
+            @Nullable String pictureKey,
+            @Nullable Integer setId) {
 
         static CartLineView of(LendingCartLine line, String stationName) {
             return new CartLineView(
@@ -269,7 +270,8 @@ public class LendingCartRoutes implements Routes {
                     line.quantity(),
                     line.inventoryName(),
                     line.lineName(),
-                    line.pictureKey());
+                    line.pictureKey(),
+                    line.setId());
         }
     }
 

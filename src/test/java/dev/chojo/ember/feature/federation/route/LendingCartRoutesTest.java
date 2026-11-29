@@ -74,7 +74,7 @@ class LendingCartRoutesTest {
                 {"lendingStationUid":"%s","inventoryId":7,"artId":3,"itemId":null,"quantity":2,
                  "inventoryName":"Funk","lineName":"FuG 8b","pictureKey":null}""".formatted(PARTNER);
         assertEquals(201, call("POST", "/lending/cart/lines", line, StationPermission.INVENTORY_LENDING_REQUEST));
-        verify(service).add(STATION, new NewCartLine(PARTNER, 7, 3, null, 2, "Funk", "FuG 8b", null));
+        verify(service).add(STATION, new NewCartLine(PARTNER, 7, 3, null, 2, "Funk", "FuG 8b", null, null));
 
         String details = """
                 {"dateFrom":"2030-06-12","dateTo":"2030-06-14","occasion":"Fest","note":""}""";

@@ -284,7 +284,8 @@ public class InventoryService {
      *
      * <p>Leaving the homogeneous half strands the features that only make sense there, plus the size
      * list the items already carry. Going back is blocked by the kinds, which live only on the
-     * heterogeneous side and would leave every piece pointing at a level the inventory no longer has.
+     * heterogeneous side and would leave every piece pointing at a level the inventory no longer has,
+     * and by the sets, which bundle that side's kinds and pieces.
      *
      * @param inventory     the inventory as it stands
      * @param toHomogeneous the kind it is being asked to become
@@ -292,7 +293,9 @@ public class InventoryService {
      */
     public List<SwitchBlocker> blockersForSwitch(Inventory inventory, boolean toHomogeneous) {
         if (toHomogeneous) {
-            return inventoryRepository.findArtBlockers(inventory.id());
+            var blockers = new ArrayList<SwitchBlocker>(inventoryRepository.findArtBlockers(inventory.id()));
+            blockers.addAll(inventoryRepository.findSetBlockers(inventory.id()));
+            return List.copyOf(blockers);
         }
         var blockers = new ArrayList<SwitchBlocker>();
         blockers.addAll(inventoryRepository.findRequirementBlockers(inventory.id()));

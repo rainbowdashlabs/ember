@@ -38795,6 +38795,293 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventories/{inventoryId}/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the sets of gear an inventory offers for lending */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventorySet"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Make a set of gear of the inventory */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventorySet"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/sets/{setId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a set's name, description, place in the list and parts */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    setId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventorySet"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a set, leaving its gear as it is */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    setId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/sets/{setId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A set's photo */
+        get: {
+            parameters: {
+                query?: {
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    setId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        /** Give a set a new photo */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    setId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PictureResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Take a set's photo away */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                    setId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventories/{inventoryId}/sizes": {
         parameters: {
             query?: never;
@@ -73991,6 +74278,8 @@ export interface components {
             pictureKey: string | null;
             /** Format: int32 */
             quantity: number;
+            /** Format: int32 */
+            setId: number | null;
             /** Format: uuid */
             stationId: string;
             stationName: string;
@@ -74550,6 +74839,8 @@ export interface components {
             artId: number | null;
             /** Format: int32 */
             inventoryId: number;
+            /** Format: int32 */
+            itemId: number | null;
             /** Format: int32 */
             needId: number | null;
             /** Format: uuid */
@@ -78124,6 +78415,26 @@ export interface components {
             stationGroupId: number | null;
             userType: components["schemas"]["StationUserType"] | null;
         };
+        InventorySet: {
+            description: string;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            inventoryId: number;
+            name: string;
+            parts: components["schemas"]["InventorySetPart"][];
+            pictureKey: string | null;
+            /** Format: int32 */
+            position: number;
+        };
+        InventorySetPart: {
+            /** Format: int32 */
+            artId: number | null;
+            /** Format: int32 */
+            itemId: number | null;
+            /** Format: int32 */
+            quantity: number;
+        };
         InventorySettings: {
             lossNoteRequired: boolean;
         };
@@ -78607,6 +78918,7 @@ export interface components {
         KindOffers: {
             emptyReason: components["schemas"]["EmptyReason"] | null;
             offers: components["schemas"]["KindOffer"][];
+            sets: components["schemas"]["SetOffer"][];
         };
         KindRequest: {
             color?: string | null;
@@ -80202,6 +80514,8 @@ export interface components {
             pictureKey?: string | null;
             /** Format: int32 */
             quantity?: number;
+            /** Format: int32 */
+            setId?: number | null;
         };
         NewClusterFlowRequest: {
             name?: string;
@@ -80491,11 +80805,24 @@ export interface components {
             /** Format: int32 */
             pieceCount: number;
             pieces: components["schemas"]["OfferPiece"][];
+            sets: components["schemas"]["OfferSet"][];
             share: components["schemas"]["OfferShare"] | null;
             visible: boolean | null;
         };
         OfferResponse: {
             offer: boolean;
+        };
+        OfferSet: {
+            description: string;
+            name: string;
+            offered: boolean;
+            parts: components["schemas"]["InventorySetPart"][];
+            pictureKey: string | null;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            setId: number;
+            visible: boolean | null;
         };
         OfferShare: {
             grant: components["schemas"]["ShareGrant"];
@@ -82624,6 +82951,8 @@ export interface components {
             itemId: number | null;
             /** Format: int32 */
             offered: number;
+            /** Format: int32 */
+            setId: number | null;
             singles: boolean;
         };
         RemoteKbFile: {
@@ -82694,6 +83023,7 @@ export interface components {
             name: string;
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][];
+            sets: components["schemas"]["RemoteSet"][];
         };
         RemoteProductDays: {
             days: components["schemas"]["RemoteDay"][];
@@ -82713,12 +83043,41 @@ export interface components {
             /** Format: int32 */
             pieces: number;
             rank: number;
+            sets: components["schemas"]["RemoteSetTile"][];
             teaser: string;
         };
         RemoteProtocolDetail: {
             items: components["schemas"]["TestProtocolItem"][];
             protocol: components["schemas"]["TestProtocol"];
             sections: components["schemas"]["TestProtocolSection"][];
+        };
+        RemoteSet: {
+            description: string;
+            /** Format: int32 */
+            free: number;
+            name: string;
+            parts: components["schemas"]["RemoteSetPart"][];
+            pictureKey: string | null;
+            /** Format: int32 */
+            setId: number;
+        };
+        RemoteSetPart: {
+            /** Format: int32 */
+            artId: number | null;
+            /** Format: int32 */
+            itemId: number | null;
+            name: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        RemoteSetTile: {
+            /** Format: int32 */
+            free: number;
+            name: string;
+            pictureKey: string | null;
+            /** Format: int32 */
+            setId: number;
+            teaser: string;
         };
         RemovalResponse: {
             passwordLoginReenabled: boolean;
@@ -83730,6 +84089,21 @@ export interface components {
             scope?: components["schemas"]["ShareScope"];
             visibilityRole?: components["schemas"]["NewsVisibilityRole"];
         };
+        SetOffer: {
+            /** Format: int32 */
+            availableCount: number;
+            /** Format: int32 */
+            inventoryId: number;
+            inventoryName: string;
+            name: string;
+            parts: components["schemas"]["RemoteSetPart"][];
+            pictureKey: string | null;
+            /** Format: int32 */
+            setId: number;
+            /** Format: uuid */
+            stationId: string;
+            stationName: string;
+        };
         SetPartnerPlacesRequest: {
             partnerConfirms?: boolean;
             /** Format: int32 */
@@ -83747,6 +84121,13 @@ export interface components {
         };
         SetRemindersRequest: {
             daysBefore?: number[];
+        };
+        SetRequest: {
+            description?: string | null;
+            name?: string;
+            parts?: components["schemas"]["InventorySetPart"][] | null;
+            /** Format: int32 */
+            position?: number;
         };
         SetResult: {
             /** Format: int32 */
@@ -84821,7 +85202,7 @@ export interface components {
             label: string;
         };
         /** @enum {string} */
-        SwitchBlockerKind: "REQUIREMENT" | "PROCUREMENT" | "EXCHANGE" | "SIZE" | "ART";
+        SwitchBlockerKind: "REQUIREMENT" | "PROCUREMENT" | "EXCHANGE" | "SIZE" | "ART" | "SET";
         SwitchRefusal: {
             blockers: components["schemas"]["SwitchBlocker"][];
             error: string;
@@ -86941,6 +87322,8 @@ export type InventoryItem = components['schemas']['InventoryItem'];
 export type InventoryItemMetadata = components['schemas']['InventoryItemMetadata'];
 export type InventoryRequest = components['schemas']['InventoryRequest'];
 export type InventoryRequirement = components['schemas']['InventoryRequirement'];
+export type InventorySet = components['schemas']['InventorySet'];
+export type InventorySetPart = components['schemas']['InventorySetPart'];
 export type InventorySettings = components['schemas']['InventorySettings'];
 export type InventorySettingsRequest = components['schemas']['InventorySettingsRequest'];
 export type InventoryShare = components['schemas']['InventoryShare'];
@@ -87265,6 +87648,7 @@ export type OfferKind = components['schemas']['OfferKind'];
 export type OfferPiece = components['schemas']['OfferPiece'];
 export type OfferProduct = components['schemas']['OfferProduct'];
 export type OfferResponse = components['schemas']['OfferResponse'];
+export type OfferSet = components['schemas']['OfferSet'];
 export type OfferShare = components['schemas']['OfferShare'];
 export type OfferSummary = components['schemas']['OfferSummary'];
 export type OkResponse = components['schemas']['OkResponse'];
@@ -87571,6 +87955,9 @@ export type RemoteProduct = components['schemas']['RemoteProduct'];
 export type RemoteProductDays = components['schemas']['RemoteProductDays'];
 export type RemoteProductSummary = components['schemas']['RemoteProductSummary'];
 export type RemoteProtocolDetail = components['schemas']['RemoteProtocolDetail'];
+export type RemoteSet = components['schemas']['RemoteSet'];
+export type RemoteSetPart = components['schemas']['RemoteSetPart'];
+export type RemoteSetTile = components['schemas']['RemoteSetTile'];
 export type RemovalResponse = components['schemas']['RemovalResponse'];
 export type Renamed = components['schemas']['Renamed'];
 export type RenameFactorRequest = components['schemas']['RenameFactorRequest'];
@@ -87716,11 +88103,13 @@ export type SetManagersRequest = components['schemas']['SetManagersRequest'];
 export type SetMembersRequest = components['schemas']['SetMembersRequest'];
 export type SetMessagesRequest = components['schemas']['SetMessagesRequest'];
 export type SetNewsFederationShareRequest = components['schemas']['SetNewsFederationShareRequest'];
+export type SetOffer = components['schemas']['SetOffer'];
 export type SetPartnerPlacesRequest = components['schemas']['SetPartnerPlacesRequest'];
 export type SetPasswordRequest = components['schemas']['SetPasswordRequest'];
 export type SetPermissionsRequest = components['schemas']['SetPermissionsRequest'];
 export type SetRegistrationFieldsRequest = components['schemas']['SetRegistrationFieldsRequest'];
 export type SetRemindersRequest = components['schemas']['SetRemindersRequest'];
+export type SetRequest = components['schemas']['SetRequest'];
 export type SetResult = components['schemas']['SetResult'];
 export type SetSessionFieldsRequest = components['schemas']['SetSessionFieldsRequest'];
 export type SetShareRequest = components['schemas']['SetShareRequest'];
@@ -89796,6 +90185,7 @@ export const SwitchBlockerKind = {
     EXCHANGE: "EXCHANGE",
     PROCUREMENT: "PROCUREMENT",
     REQUIREMENT: "REQUIREMENT",
+    SET: "SET",
     SIZE: "SIZE",
 } as const;
 

@@ -7,10 +7,11 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import AppLink from '@/components/navigation/AppLink.vue'
-import type {OfferProduct} from '@/api/generated/schema'
+import type {InventorySet, OfferProduct} from '@/api/generated/schema'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {useRouter} from 'vue-router'
 import OfferRowItem from './OfferRowItem.vue'
+import SetList from '@/components/inventory/SetList.vue'
 import {rowsOf, type OfferRow} from './offerRows'
 
 /**
@@ -39,6 +40,21 @@ const counts = computed(() => new Map<string, number>([
   [`inventory:${props.product.inventoryId}`, props.product.pieceCount],
   ...props.product.kinds.map(kind => [`art:${kind.artId}`, kind.pieceCount] as [string, number]),
 ]))
+const sets = computed<InventorySet[]>(() => props.product.sets.map(set => ({
+  id: set.setId, inventoryId: props.product.inventoryId, name: set.name, description: set.description,
+  pictureKey: set.pictureKey, position: set.position, parts: set.parts,
+})))
+const setKinds = computed(() => props.product.kinds.map(kind => ({id: kind.artId, name: kind.name})))
+const loosePieces = computed(() => props.product.pieces
+  .filter(piece => piece.artId == null)
+  .map(piece => ({id: piece.itemId, name: piece.name})))
+
+function setMark(set: InventorySet): string {
+  const offer = props.product.sets.find(candidate => candidate.setId === set.id)
+  const whole = offer?.visible ?? offer?.offered ?? false
+  return whole ? t('lendingOffer.setOffered') : t('lendingOffer.setNotOffered')
+}
+
 const inventoryHref = computed(() => routes.detail
     ? router.resolve({name: routes.detail, params: {id: props.product.inventoryId}}).href
     : '')
@@ -51,6 +67,10 @@ const inventoryHref = computed(() => routes.detail
                       :editable="editable" :readonly="readonly" :selected="selected.has(row.key)" @update:selected="value => emit('toggle', row.key, value)"
                       @edit="emit('edit', row)" @changed="emit('changed')"/>
     </ul>
+    <div v-if="!product.homogeneous && (product.sets.length > 0 || (editable && !readonly))" class="border-t border-(--border) py-3">
+      <SetList :inventory-id="product.inventoryId" :sets="sets" :kinds="setKinds" :pieces="loosePieces"
+               :editable="editable && !readonly" :mark-of="setMark" @changed="emit('changed')"/>
+    </div>
     <p v-if="product.homogeneous && inventoryHref" class="py-2 text-xs">
       <AppLink :href="inventoryHref">{{ t('lendingOffer.singlePieces') }}</AppLink>
     </p>

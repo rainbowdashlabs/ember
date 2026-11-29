@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
@@ -18,7 +19,7 @@ const {t} = useI18n()
 function sample(name: string, stationName: string, kinds: number, pieces: number, free: number, distanceKm: number): ProductSummary {
   return {
     stationId: '00000000-0000-0000-0000-000000000001', stationName, distanceKm,
-    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0},
+    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0, sets: []},
   }
 }
 
@@ -27,6 +28,8 @@ const tiles = [
   sample('Spiele', 'DLRG Neustadt', 0, 12, 9, 7.8),
   sample('Zelte', 'DLRG Musterstadt', 1, 0, 2, 4.2),
 ]
+const tents = tiles[2]!
+const tentSet = computed(() => ({setId: 1, name: t('helpCenter.inventoryLendingCatalog.sampleSet'), teaser: t('helpCenter.inventoryLendingCatalog.sampleSetTeaser'), pictureKey: null, free: 1}))
 </script>
 
 <template>
@@ -40,6 +43,7 @@ const tiles = [
       <p>{{ t('helpCenter.inventoryLendingCatalog.daysText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingCatalog.filterText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingCatalog.tileText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingCatalog.setText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingCatalog.exampleTitle')">
@@ -49,6 +53,9 @@ const tiles = [
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <li v-for="(tile, index) in tiles" :key="tile.product.name">
             <ProductTile :summary="tile" link="" :in-cart="index === 0 ? 2 : 0" :station-in-cart="index === 2"/>
+          </li>
+          <li>
+            <ProductTile :summary="tents" :set="tentSet" link="" :in-cart="1"/>
           </li>
         </ul>
       </NeutralContainer>

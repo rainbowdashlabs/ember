@@ -6,18 +6,33 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {RemoteDay} from '@/api/generated/schema'
-import {inChosen, monthCells, pickDay, shiftMonth, stateOf} from './calendarCells'
+import {inChosen, monthCells, pickDay, rowKey, shiftMonth, stateOf} from './calendarCells'
 
 function day(date: string, counts: [artId: number | null, free: number, offered: number][], blocked = false): RemoteDay {
     return {
         day: date,
         blocked,
-        counts: counts.map(([artId, free, offered]) => ({artId, itemId: null, singles: false, free, offered})),
+        counts: counts.map(([artId, free, offered]) => ({artId, itemId: null, singles: false, free, offered, setId: null})),
     }
 }
 
 /** The calendar's arithmetic: what a day shows, where a month starts, and how two clicks pick days. */
 describe('calendarCells', () => {
+    it('keeps a set row apart: it has its own key and all rows together leave it out', () => {
+        const withSet: RemoteDay = {
+            day: '2030-06-12',
+            blocked: false,
+            counts: [
+                {artId: 1, itemId: null, singles: false, free: 2, offered: 2, setId: null},
+                {artId: null, itemId: null, singles: false, free: 0, offered: 1, setId: 5},
+            ],
+        }
+
+        expect(rowKey(withSet.counts[1]!)).toBe('set-5')
+        expect(stateOf(withSet, 'all')).toBe('all')
+        expect(stateOf(withSet, 'set-5')).toBe('none')
+    })
+
     it('shows a day as all, some or none free for the chosen rows, and a blocked day as blocked', () => {
         const mixed = day('2030-06-12', [[1, 2, 2], [2, 0, 3]])
 

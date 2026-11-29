@@ -12,9 +12,12 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.InventorySet;
+import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -40,17 +44,20 @@ public class LendingOfferService {
     private final InventoryArtRepository artRepository;
     private final InventoryShareService shareService;
     private final LendingService lendingService;
+    private final InventorySetRepository setRepository;
 
     @Inject
     public LendingOfferService(
             InventoryRepository inventoryRepository,
             InventoryArtRepository artRepository,
             InventoryShareService shareService,
-            LendingService lendingService) {
+            LendingService lendingService,
+            InventorySetRepository setRepository) {
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
         this.shareService = shareService;
         this.lendingService = lendingService;
+        this.setRepository = setRepository;
     }
 
     /**
@@ -68,9 +75,19 @@ public class LendingOfferService {
         var shares = shareService.findShares(stationId);
         var rules = Rules.of(shares, id -> targets.getOrDefault(id, List.of()));
         SharePolicy anyPartner = SharePolicy.of(shares, share -> true);
+        var eachPartner = partnerPolicies(shares, targets);
         var presentations = inventoryRepository.findItemPresentationsByStation(stationId);
+        var sets = setRepository.findByStation(stationId).stream()
+                .collect(Collectors.groupingBy(InventorySet::inventoryId));
         return lendableStock(stationId).stream()
-                .map(stock -> product(stock, presentations, rules, anyPartner, policy))
+                .map(stock -> product(
+                        stock,
+                        presentations,
+                        rules,
+                        anyPartner,
+                        policy,
+                        eachPartner,
+                        sets.getOrDefault(stock.inventory().id(), List.of())))
                 .toList();
     }
 
@@ -141,7 +158,9 @@ public class LendingOfferService {
             Map<Integer, ItemPresentation> presentations,
             Rules rules,
             SharePolicy anyPartner,
-            @Nullable SharePolicy policy) {
+            @Nullable SharePolicy policy,
+            List<SharePolicy> eachPartner,
+            List<InventorySet> inventorySets) {
         Inventory inventory = stock.inventory();
         List<InventoryItem> pieces = stock.pieces();
         var kinds = stock.kinds().stream()
@@ -169,7 +188,74 @@ public class LendingOfferService {
                 pieces.stream().anyMatch(piece -> allows(anyPartner, piece)),
                 policy == null ? null : pieces.stream().anyMatch(piece -> allows(policy, piece)),
                 kinds,
-                offeredPieces);
+                offeredPieces,
+                offeredSets(inventorySets, new PieceGroups(pieces), eachPartner, policy));
+    }
+
+    private static List<OfferSet> offeredSets(
+            List<InventorySet> inventorySets,
+            PieceGroups groups,
+            List<SharePolicy> eachPartner,
+            @Nullable SharePolicy policy) {
+        return inventorySets.stream()
+                .map(set -> new OfferSet(
+                        set.id(),
+                        set.name(),
+                        set.description(),
+                        set.pictureKey(),
+                        set.position(),
+                        set.parts(),
+                        eachPartner.stream().anyMatch(partner -> groups.offersWhole(partner, set)),
+                        policy == null ? null : groups.offersWhole(policy, set)))
+                .toList();
+    }
+
+    /**
+     * One policy for each reach the station's rules distinguish: every partnership a rule names, and one for
+     * a partner no rule names, reached by the rules for all partners alone. A set offered whole under one of
+     * them is offered whole to some partner; parts granted to different partners never make it whole.
+     */
+    private static List<SharePolicy> partnerPolicies(List<InventoryShare> shares, Map<Integer, List<Integer>> targets) {
+        var policies = new ArrayList<SharePolicy>();
+        policies.add(SharePolicy.of(shares, share -> share.shareScope() == ShareScope.ALL_PARTNERS));
+        targets.values().stream()
+                .flatMap(List::stream)
+                .distinct()
+                .forEach(partner -> policies.add(SharePolicy.of(
+                        shares,
+                        share -> share.shareScope() == ShareScope.ALL_PARTNERS
+                                || targets.getOrDefault(share.id(), List.of()).contains(partner))));
+        return policies;
+    }
+
+    /** The lendable pieces of one product, grouped once by kind and by id for the sets to count. */
+    private record PieceGroups(Map<Integer, List<InventoryItem>> byKind, Map<Integer, InventoryItem> byId) {
+        PieceGroups(List<InventoryItem> pieces) {
+            this(
+                    pieces.stream()
+                            .filter(piece -> piece.artId() != null)
+                            .collect(Collectors.groupingBy(InventoryItem::artId)),
+                    pieces.stream().collect(Collectors.toMap(InventoryItem::id, piece -> piece)));
+        }
+
+        /**
+         * Whether a policy offers a set whole, the way partners are shown it: every kind of it with at least
+         * as many pieces offered as one set takes, every single piece of it offered.
+         */
+        boolean offersWhole(SharePolicy policy, InventorySet set) {
+            if (set.parts().isEmpty()) return false;
+            for (var part : set.parts()) {
+                Integer artId = part.artId();
+                long offered = artId != null
+                        ? byKind.getOrDefault(artId, List.of()).stream()
+                                .filter(piece -> allows(policy, piece))
+                                .count()
+                        : Optional.ofNullable(byId.get(part.itemId())).filter(piece -> allows(policy, piece)).stream()
+                                .count();
+                if (offered < part.quantity()) return false;
+            }
+            return true;
+        }
     }
 
     private List<OfferPiece> pieces(
@@ -265,6 +351,7 @@ public class LendingOfferService {
      *                   what is out today, blocked or on a movement is offered all the same and only
      *                   missing from the catalog while it is
      * @param pieces     each piece, in an inventory of different things; empty for one of copies
+     * @param sets       the sets of the inventory, each with whether it is offered whole
      */
     public record OfferProduct(
             int inventoryId,
@@ -279,7 +366,30 @@ public class LendingOfferService {
             boolean offered,
             @Nullable Boolean visible,
             List<OfferKind> kinds,
-            List<OfferPiece> pieces) {}
+            List<OfferPiece> pieces,
+            List<OfferSet> sets) {}
+
+    /**
+     * One set of a product as the offer page shows it.
+     *
+     * @param setId       the set
+     * @param name        what partner stations see it as
+     * @param description what they read about it, in Markdown
+     * @param pictureKey  the key of its photo, or {@code null}
+     * @param position    where it stands among the sets of its product
+     * @param parts       what one set holds
+     * @param offered     whether some partner is offered it whole by the rules of its parts
+     * @param visible     whether the partner read through is offered it whole, or {@code null}
+     */
+    public record OfferSet(
+            int setId,
+            String name,
+            String description,
+            @Nullable String pictureKey,
+            int position,
+            List<InventorySetPart> parts,
+            boolean offered,
+            @Nullable Boolean visible) {}
 
     /**
      * One kind of a product.
