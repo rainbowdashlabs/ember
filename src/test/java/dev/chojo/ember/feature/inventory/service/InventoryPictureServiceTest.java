@@ -7,7 +7,9 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.media.MediaLayoutFixtures;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -24,6 +26,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,6 +61,7 @@ class InventoryPictureServiceTest extends RepositoryTestBase {
                 new ImageVariants(new StorageService(new StorageBackendResolver(backend), backend)),
                 inventoryRepo,
                 artRepo,
+                new InventorySetRepository(),
                 stationRepo);
     }
 
@@ -174,5 +178,38 @@ class InventoryPictureServiceTest extends RepositoryTestBase {
         var item = assertThrows(RefusalResponse.class, () -> pictures.readForItem(station.id(), strangerItem.id(), 0));
         assertEquals(InventoryRefusal.INVENTORY_PICTURE_ITEM_NOT_HERE, item.refusal());
         assertNull(inventoryRepo.findById(strangerInventory).orElseThrow().pictureKey());
+    }
+
+    /**
+     * A set keeps a photo of its own, which the key lookups find as the station's and the inventory's, and
+     * which goes with the inventory's other photos.
+     */
+    @Test
+    void aSetKeepsItsOwnPhoto() throws IOException {
+        byte[] png = MediaLayoutFixtures.samplePng();
+        int things = inventoryRepo
+                .create(station.id(), "Zeltfest", InventoryType.INTERNAL, false, false)
+                .id();
+        int tent = artRepo.create(things, "Zelt", "", 0).id();
+        var sets = new InventorySetRepository();
+        var set = sets.create(things, "Zeltpaket", "", 0, List.of(InventorySetPart.kind(tent, 1)));
+
+        String key = pictures.storeForSet(station.id(), things, set.id(), png, 0);
+
+        assertEquals(key, sets.findById(set.id()).orElseThrow().pictureKey());
+        assertEquals(
+                "image/png",
+                pictures.readForSet(station.id(), things, set.id(), 0).contentType());
+        assertEquals("image/png", pictures.readByKey(station.id(), key, 0).contentType());
+        assertEquals(Optional.of(things), artRepo.inventoryOfPicture(station.id(), key));
+        assertTrue(pictures.keysOfInventory(things).contains(key));
+        var elsewhereSet = assertThrows(
+                RefusalResponse.class, () -> pictures.storeForSet(station.id(), inventoryId, set.id(), png, 0));
+        assertEquals(InventoryRefusal.SET_NOT_HERE, elsewhereSet.refusal());
+
+        pictures.removeFromSet(station.id(), things, set.id());
+
+        assertNull(sets.findById(set.id()).orElseThrow().pictureKey());
+        assertFalse(Files.exists(filesOf(key)));
     }
 }

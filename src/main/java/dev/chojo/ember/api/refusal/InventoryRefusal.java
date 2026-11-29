@@ -1194,7 +1194,40 @@ public enum InventoryRefusal implements Refusal {
 
     /** A description for partner stations longer than any product text needs to be. */
     DESCRIPTION_TOO_LONG(
-            323, HttpStatus.BAD_REQUEST, "This description is too long, so keep it under twenty thousand characters");
+            323, HttpStatus.BAD_REQUEST, "This description is too long, so keep it under twenty thousand characters"),
+
+    /** A set that is not in the inventory named, or not here at all. */
+    SET_NOT_HERE(324, HttpStatus.NOT_FOUND, "That set is not here any more"),
+
+    /** A set asked for in an inventory of copies, which has no kinds to bundle. */
+    SET_IN_INVENTORY_OF_COPIES(
+            325, HttpStatus.BAD_REQUEST, "An inventory of copies holds no sets, since it has no kinds to bundle"),
+
+    /** A set without a name. */
+    SET_NAME_MISSING(326, HttpStatus.BAD_REQUEST, "Give the set a name, so nothing was saved"),
+
+    /** A set with nothing in it. */
+    SET_WITHOUT_PARTS(327, HttpStatus.BAD_REQUEST, "Put at least one kind or piece in the set, so nothing was saved"),
+
+    /** A part of a set that is not gear of the set's inventory. */
+    SET_PART_NOT_IN_INVENTORY(
+            328, HttpStatus.BAD_REQUEST, "A part of the set is not gear of its inventory, so nothing was saved"),
+
+    /** A kind or piece named twice in one set. */
+    SET_PART_TWICE(
+            329, HttpStatus.BAD_REQUEST, "A kind or piece is in the set twice, so list it once, nothing was saved"),
+
+    /** A single piece of a kind put into a set, which counts its kind instead. */
+    SET_PIECE_OF_A_KIND(
+            330,
+            HttpStatus.BAD_REQUEST,
+            "That piece belongs to a kind, so put the kind in the set instead, nothing was saved"),
+
+    /** A part of a set with no number, or a single piece with a number other than one. */
+    SET_PART_QUANTITY(
+            331,
+            HttpStatus.BAD_REQUEST,
+            "Each kind in a set needs a number of at least one and a single piece exactly one, so nothing was saved");
 
     private final Definition definition;
 

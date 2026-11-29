@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a00c70477e1c01681d4af4485e5aeeae6c5d9b5f6326df0ad5e4f7eb59bc81a1",
-  "generatedAt": "2026-11-28T22:48:24Z",
+  "schemaHash": "sha256:c31a647740bd7d402e9f728a52478ffc64df2cec1341cc04723627919e7c5fd4",
+  "generatedAt": "2026-11-29T00:39:59Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -19381,6 +19381,152 @@
         ]
       },
       "description": "A loss or an exchange a member raised while answering a self-check, recorded so the reviewer can see it happened, and held back where the answer beside it says the record it names is wrong."
+    },
+    "inventory_set": {
+      "tableHash": "sha256:bd0a5c9910efe7e33e53c2715e7e75c383a8ee30b0db47600264d75ac5e01add",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the inventory whose gear the set bundles; a set never reaches into another inventory."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What partner stations see the set as, never blank."
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What partner stations read about the set, in Markdown; empty when nobody wrote one."
+        },
+        {
+          "name": "picture_key",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Storage key of the set's own photo; null for none."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Sort position among the sets of its inventory."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the set was made."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "A set belongs to its inventory and travels with it, so the station arrives offering the same sets. Its photo key names a file in the inventory pictures, which move with the station's other inventory pictures."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Inventory structure/config, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Inventory structure/config, not per-member"
+      },
+      "description": "Gear of one inventory a lending station offers partners as one set, such as a tent with its benches and tables."
+    },
+    "inventory_set_part": {
+      "tableHash": "sha256:1c44617c227896bc0f3c74c786e924a6d3893f37c750c0bdb8b6d8ecc88b01cd",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "set_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the set the part belongs to."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the kind the part counts, of the set's inventory; null for a single piece."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the single piece the part is, of the set's inventory and of no kind; null for a kind."
+        },
+        {
+          "name": "quantity",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many of the kind one set holds; one for a single piece."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "art_id",
+          "refTable": "inventory_art",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "set_id",
+          "refTable": "inventory_set",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "The parts are what a set holds; without them a set arrives empty. They name kinds and pieces of the same inventory, which travel with it."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Inventory structure/config, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Inventory structure/config, not per-member"
+      },
+      "description": "One part of a set: a kind in a number, or one single piece."
     },
     "inventory_size": {
       "feature": "inventory",

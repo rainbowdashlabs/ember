@@ -5596,6 +5596,7 @@ export default {
                 EXCHANGE: 'Laufender Tausch von {name}',
                 SIZE: 'Größe {name}',
                 ART: 'Art {name}',
+                SET: 'Set {name}',
             },
             blockerUnnamed: {
                 REQUIREMENT: 'Eine Vorgabe',
@@ -5603,6 +5604,7 @@ export default {
                 EXCHANGE: 'Ein laufender Tausch',
                 SIZE: 'Eine Größe',
                 ART: 'Eine Art',
+                SET: 'Ein Set',
             },
             sizesTitle: 'Größen',
             addSize: 'Größe hinzufügen',

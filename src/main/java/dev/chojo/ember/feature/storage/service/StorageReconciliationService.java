@@ -215,7 +215,12 @@ public class StorageReconciliationService implements TaskSource {
                     SELECT p.picture_key AS identity
                       FROM inventory_item p
                       JOIN inventory i ON i.id = p.inventory_id
-                     WHERE i.station_id = :station_id AND p.picture_key IS NOT NULL;""", stationId, "identity"));
+                     WHERE i.station_id = :station_id AND p.picture_key IS NOT NULL
+                    UNION
+                    SELECT s.picture_key AS identity
+                      FROM inventory_set s
+                      JOIN inventory i ON i.id = s.inventory_id
+                     WHERE i.station_id = :station_id AND s.picture_key IS NOT NULL;""", stationId, "identity"));
             case IMAGE_QUIZ_QUESTION -> Optional.of(queryIdentitySet("""
                     SELECT q.id::text AS identity
                       FROM quiz_question q
