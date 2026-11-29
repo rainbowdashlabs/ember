@@ -45,7 +45,7 @@ public class ItemDefectRoutes implements Routes {
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(
-                prefix + "/inventories/damaged",
+                prefix + "/damaged-items",
                 this::damaged,
                 StationPermission.INVENTORY_EDIT,
                 StationPermission.INVENTORY_CHECK);
@@ -62,7 +62,7 @@ public class ItemDefectRoutes implements Routes {
     }
 
     @OpenApi(
-            path = "/api/v1/inventories/damaged",
+            path = "/api/v1/damaged-items",
             methods = HttpMethod.GET,
             summary = "The station's damaged pieces, the longest damaged first",
             tags = {"Inventory"},

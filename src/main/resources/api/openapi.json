@@ -15761,6 +15761,27 @@
         }
       }
     },
+    "/api/v1/damaged-items" : {
+      "get" : {
+        "summary" : "The station's damaged pieces, the longest damaged first",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DamagedPiece"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/data/cluster-permissions" : {
       "get" : {
         "summary" : "Get the cluster permission hierarchy",
@@ -31050,27 +31071,6 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/InventorySize"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/inventories/damaged" : {
-      "get" : {
-        "summary" : "The station's damaged pieces, the longest damaged first",
-        "tags" : [ "Inventory" ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/DamagedPiece"
                   }
                 }
               }

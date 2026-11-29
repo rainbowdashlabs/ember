@@ -293,7 +293,7 @@ export async function markRepaired(id: number): Promise<InventoryItem> {
 
 /** The station's damaged pieces, the longest damaged first. */
 export async function listDamaged(): Promise<DamagedPiece[]> {
-    const res = await client.get<DamagedPiece[]>('/inventories/damaged')
+    const res = await client.get<DamagedPiece[]>('/damaged-items')
     return res.data
 }
 

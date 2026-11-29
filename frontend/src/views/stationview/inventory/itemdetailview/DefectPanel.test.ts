@@ -76,4 +76,17 @@ describe('DefectPanel', () => {
         expect(view.find('[data-testid="item-defect-beyond"]').exists()).toBe(false)
         expect(view.find('[data-testid="item-defect-on-movement"]').exists()).toBe(true)
     })
+
+    it('does nothing in preview, as the help centre shows it', async () => {
+        const view = mount(DefectPanel, {props: {
+            item: piece({defectAt: '2026-11-20T10:00:00Z'}), members: [], mayGiveUp: true, onMovement: false, preview: true,
+        }})
+
+        await view.get('[data-testid="item-defect-repaired"]').trigger('click')
+        await view.get('[data-testid="item-defect-beyond"]').trigger('click')
+        await flushPromises()
+
+        expect(markRepaired).not.toHaveBeenCalled()
+        expect(view.emitted('beyondRepair')).toBeUndefined()
+    })
 })

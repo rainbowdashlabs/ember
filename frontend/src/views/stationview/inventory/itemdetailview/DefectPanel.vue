@@ -39,6 +39,8 @@ const props = defineProps<{
   mayGiveUp: boolean
   /** Whether a movement carries the piece, such as the swap marking it started. */
   onMovement: boolean
+  /** Whether the panel only shows itself, as in the help centre, and its buttons do nothing. */
+  preview?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -59,6 +61,7 @@ const markedBy = computed(() => {
 })
 
 function openNote() {
+  if (props.preview) return
   note.value = props.item.defectNote ?? ''
   open.value = true
 }
@@ -100,13 +103,13 @@ const repair = useAsyncAction(async () => {
         {{ t('itemDefect.mark') }}
       </SecondaryButton>
       <template v-else>
-        <SuccessButton :icon="['fas', 'check']" :disabled="repair.running.value" data-testid="item-defect-repaired" @click="repair.run()">
+        <SuccessButton :icon="['fas', 'check']" :disabled="repair.running.value" data-testid="item-defect-repaired" @click="!preview && repair.run()">
           {{ t('itemDefect.repaired') }}
         </SuccessButton>
         <SecondaryButton :icon="['fas', 'pen']" data-testid="item-defect-edit" @click="openNote">
           {{ t('itemDefect.editNote') }}
         </SecondaryButton>
-        <ErrorButton v-if="mayGiveUp" :icon="['fas', 'triangle-exclamation']" data-testid="item-defect-beyond" @click="emit('beyondRepair')">
+        <ErrorButton v-if="mayGiveUp" :icon="['fas', 'triangle-exclamation']" data-testid="item-defect-beyond" @click="!preview && emit('beyondRepair')">
           {{ t('itemDefect.beyondRepair') }}
         </ErrorButton>
       </template>

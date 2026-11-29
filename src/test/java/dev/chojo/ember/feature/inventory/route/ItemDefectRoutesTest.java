@@ -80,8 +80,8 @@ class ItemDefectRoutesTest extends RepositoryTestBase {
         assertEquals(
                 "Ventil undicht", json(marked).get("item").get("defectNote").asString());
 
-        var listed = harness.request(client -> client.get(
-                PREFIX + "/inventories/damaged", harness.as(signedIn(member, StationPermission.INVENTORY_CHECK))));
+        var listed = harness.request(client ->
+                client.get(PREFIX + "/damaged-items", harness.as(signedIn(member, StationPermission.INVENTORY_CHECK))));
         assertEquals(200, listed.code());
         assertEquals(mask, json(listed).get(0).get("item").get("id").asInt());
 
@@ -114,8 +114,8 @@ class ItemDefectRoutesTest extends RepositoryTestBase {
 
         inventoryRepo.markDefect(foreign, "Fremder Schaden", null);
         inventoryRepo.markDefect(mask, "Eigener Schaden", null);
-        var listed = harness.request(client -> client.get(
-                PREFIX + "/inventories/damaged", harness.as(signedIn(member, StationPermission.INVENTORY_EDIT))));
+        var listed = harness.request(client ->
+                client.get(PREFIX + "/damaged-items", harness.as(signedIn(member, StationPermission.INVENTORY_EDIT))));
         assertTrue(json(listed).size() > 0, "the station's own damaged piece is listed");
         for (var row : json(listed)) {
             assertTrue(row.get("item").get("id").asInt() != foreign, "another station's damaged piece is not listed");
