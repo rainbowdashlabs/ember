@@ -62,6 +62,8 @@ class LendingCartServiceTest {
     private static final UUID OWN = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final UUID NORTH = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID SOUTH = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+    private static final UUID WEST = UUID.randomUUID();
+    private static final UUID FAR = UUID.randomUUID();
     private static final LocalDate DAY = LocalDate.of(2030, 6, 12);
 
     private LendingCartRepository carts;
@@ -423,7 +425,9 @@ class LendingCartServiceTest {
                         line(1, NORTH, 7, null, null, 1),
                         line(2, NORTH, 8, null, null, 1),
                         line(3, SOUTH, 9, null, null, 1),
-                        line(4, east, 10, null, null, 1)));
+                        line(4, east, 10, null, null, 1),
+                        line(5, WEST, 11, null, null, 1),
+                        line(6, FAR, 12, null, null, 1)));
         offers(NORTH, product(7, List.of(kind(null, 1)), List.of()));
         when(catalog.findProductsOf(eq(STATION), eq(SOUTH), anyList(), any(), any()))
                 .thenThrow(FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise());
@@ -432,11 +436,30 @@ class LendingCartServiceTest {
         when(lending.lendingPartnerOf(STATION, east)).thenReturn(eastPartner);
         when(catalog.findProductsOf(eq(STATION), eq(east), anyList(), any(), any()))
                 .thenThrow(FederationRefusal.LENDING_WINDOW_BACKWARDS.raise());
+        partnerFor(WEST);
+        when(catalog.findProductsOf(eq(STATION), eq(WEST), anyList(), any(), any()))
+                .thenThrow(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise());
+        partnerFor(FAR);
+        when(catalog.findProductsOf(eq(STATION), eq(FAR), anyList(), any(), any()))
+                .thenThrow(FederationRefusal.FEDERATION_PARTNER_DID_NOT_ANSWER.raise());
 
         var states = service.check(STATION).stream().map(CartLineCheck::state).toList();
 
         assertEquals(
-                List.of(CartLineState.FREE, CartLineState.GONE, CartLineState.GONE, CartLineState.UNREACHABLE), states);
+                List.of(
+                        CartLineState.FREE,
+                        CartLineState.GONE,
+                        CartLineState.GONE,
+                        CartLineState.UNREACHABLE,
+                        CartLineState.GONE,
+                        CartLineState.UNREACHABLE),
+                states);
+    }
+
+    private void partnerFor(UUID station) {
+        var partner = mock(FederationPartner.class);
+        when(partner.partnerStationId()).thenReturn(station);
+        when(lending.lendingPartnerOf(STATION, station)).thenReturn(partner);
     }
 
     private static LendingCartLine setLine(int id, int inventoryId, int setId, int quantity) {

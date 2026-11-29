@@ -697,6 +697,45 @@ test.describe('Lending between instances', () => {
     })
 
     /**
+     * A partner on the other instance that refuses a request is shown with its reason, as one on this
+     * instance would be, rather than as a partner that did not answer: here a line names a shelf with a
+     * piece on it that is not shared, while another shelf is, so the partner lends at all. The refused
+     * request leaves nothing behind at the asking station.
+     */
+    test('a partner on the other instance refuses a request with its reason', async ({
+        peerAdminApi,
+        homeManagerApi,
+    }) => {
+        const {lender, lendingStation} = await pairedLender(peerAdminApi, homeManagerApi)
+        try {
+            await offeredShelf(lender, unique('Leihregal'))
+            const kept = await lender.post('/api/v1/inventories', {
+                data: {name: unique('Eigenes Regal'), inventoryType: 'INTERNAL', hasSizes: false, homogeneous: false},
+            })
+            expect(kept.ok(), await kept.text()).toBe(true)
+            const keptId = (await kept.json()).id
+            const piece = await lender.post(`/api/v1/inventories/${keptId}/items`, {
+                data: {internalId: unique('ER'), name: 'Eigenes Stück'},
+            })
+            expect(piece.ok(), await piece.text()).toBe(true)
+
+            const day = stationDay(new Date(Date.now() + 86_400_000))
+            const asked = await homeManagerApi.post('/api/v1/lending/requests', {
+                data: {owningStationId: lendingStation, dateFrom: day, dateTo: day, items: [{inventoryId: keptId, quantity: 1}]},
+            })
+            expect(asked.status(), await asked.text()).toBe(400)
+            expect((await asked.json()).code, 'the lending station\'s own reason, not that it did not answer').toBe('X-036')
+            const after = await homeManagerApi.get('/api/v1/lending/requests')
+            expect(after.ok(), await after.text()).toBe(true)
+            const toLender = ((await after.json()) as {request: {owningStationUid: string}}[])
+                .filter(entry => entry.request.owningStationUid === lendingStation)
+            expect(toLender, 'no copy of the refused request stays').toHaveLength(0)
+        } finally {
+            await lender.dispose()
+        }
+    })
+
+    /**
      * The photo the lending station gives its shelf travels with the offer: the borrowing station
      * finds its key among what is offered and fetches it through its own instance, which keeps a copy.
      */

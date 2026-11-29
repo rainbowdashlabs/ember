@@ -5,10 +5,14 @@
  */
 package dev.chojo.ember.feature.federation.service;
 
+import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.Refusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -74,15 +78,26 @@ public class FederationFanout {
 
     private static <T> PartnerAnswer<T> answer(FederationPartner partner, List<T> items, Throwable error) {
         if (error == null) {
-            return new PartnerAnswer<>(partner, PartnerOutcome.ANSWERED, items == null ? List.of() : items);
+            return new PartnerAnswer<>(partner, PartnerOutcome.ANSWERED, items == null ? List.of() : items, null);
         }
         var cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
         if (cause instanceof TimeoutException) {
             log.warn("Federation partner {} did not answer in time", partner.id());
-            return new PartnerAnswer<>(partner, PartnerOutcome.TIMED_OUT, List.of());
+            return new PartnerAnswer<>(partner, PartnerOutcome.TIMED_OUT, List.of(), null);
+        }
+        if (cause instanceof RefusalResponse refused) {
+            if (refused.refusal() == FederationRefusal.FEDERATION_PARTNER_DID_NOT_ANSWER) {
+                log.warn("Federation partner {} did not answer", partner.id());
+                return new PartnerAnswer<>(partner, PartnerOutcome.FAILED, List.of(), null);
+            }
+            log.info(
+                    "Federation partner {} refused with {}",
+                    partner.id(),
+                    refused.refusal().code());
+            return new PartnerAnswer<>(partner, PartnerOutcome.REFUSED, List.of(), refused.refusal());
         }
         log.error("Federation partner {} could not be queried", partner.id(), cause);
-        return new PartnerAnswer<>(partner, PartnerOutcome.FAILED, List.of());
+        return new PartnerAnswer<>(partner, PartnerOutcome.FAILED, List.of(), null);
     }
 
     /** How asking one partner ended. */
@@ -92,7 +107,9 @@ public class FederationFanout {
         /** Asking the partner failed before it could answer. */
         FAILED,
         /** The partner did not answer within the time a fan-out gives it. */
-        TIMED_OUT
+        TIMED_OUT,
+        /** The partner answered with a refusal, which {@link PartnerAnswer#refusal()} holds. */
+        REFUSED
     }
 
     /**
@@ -101,9 +118,14 @@ public class FederationFanout {
      * @param partner the partner that was asked
      * @param outcome how asking it ended
      * @param items   what it answered, empty unless the outcome is {@link PartnerOutcome#ANSWERED}
+     * @param refusal what it refused with where the outcome is {@link PartnerOutcome#REFUSED}, else {@code null}
      * @param <T>     the result element type
      */
-    public record PartnerAnswer<T>(FederationPartner partner, PartnerOutcome outcome, List<T> items) {}
+    public record PartnerAnswer<T>(
+            FederationPartner partner,
+            PartnerOutcome outcome,
+            List<T> items,
+            @Nullable Refusal refusal) {}
 
     /**
      * Every partner's answer to one fan-out.
@@ -120,7 +142,7 @@ public class FederationFanout {
                     .collect(Collectors.toCollection(ArrayList::new));
         }
 
-        /** The partners that failed or timed out, as opposed to those that answered with nothing. */
+        /** The partners that failed, timed out or refused, as opposed to those that answered with nothing. */
         public List<FederationPartner> unanswered() {
             return answers.stream()
                     .filter(answer -> answer.outcome() != PartnerOutcome.ANSWERED)

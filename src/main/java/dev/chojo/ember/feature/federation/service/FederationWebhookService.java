@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.federation.service;
 
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.contract.FederationRequest;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
@@ -85,9 +86,18 @@ public class FederationWebhookService {
         int attempts = retryDelays.size() + 1;
         for (int attempt = 1; attempt <= attempts; attempt++) {
             if (attempt > 1 && !pause(retryDelays.get(attempt - 2))) return;
-            if (httpClient.post(
-                    partner.requireRemoteHost(), request, body, partner.partnerStationId(), partner.stationId())) {
-                log.debug("Webhook {} delivered to partner {} (attempt {})", request.path(), partner.id(), attempt);
+            try {
+                if (httpClient.post(
+                        partner.requireRemoteHost(), request, body, partner.partnerStationId(), partner.stationId())) {
+                    log.debug("Webhook {} delivered to partner {} (attempt {})", request.path(), partner.id(), attempt);
+                    return;
+                }
+            } catch (RefusalResponse refused) {
+                log.warn(
+                        "Webhook {} refused by partner {} with {}, not retried",
+                        request.path(),
+                        partner.id(),
+                        refused.refusal().code());
                 return;
             }
             log.warn(

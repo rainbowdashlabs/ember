@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.federation.service;
 
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.contract.FederationContractVersions;
 import dev.chojo.ember.feature.federation.entity.FederationContract;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
@@ -155,6 +156,19 @@ class FederationContractRefreshServiceTest extends RepositoryTestBase {
     @Test
     void refreshReturnsFalseWhenPingUnanswered() {
         stubPing(null);
+        assertFalse(service.refresh(remotePartner));
+    }
+
+    /** A partner that refuses the ping counts as not answered, and nothing is stored. */
+    @Test
+    void refreshReturnsFalseWhenPingRefused() {
+        when(httpClient.get(
+                        eq(REMOTE_HOST),
+                        pathIs(RemoteFederationRoutes.VERSION_PING.path()),
+                        any(),
+                        eq(station.id()),
+                        eq(RemoteFederationRoutes.VersionPingResponse.class)))
+                .thenThrow(FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise());
         assertFalse(service.refresh(remotePartner));
     }
 

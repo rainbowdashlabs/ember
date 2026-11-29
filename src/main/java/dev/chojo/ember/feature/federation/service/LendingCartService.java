@@ -200,10 +200,17 @@ public class LendingCartService {
         Map<ProductKey, ProductAnswer> answers = new HashMap<>();
         var asked = fanout.fanOut(
                 partners,
-                partner -> askProducts(
-                        stationId, partner.partnerStationId(), byStation.get(partner.partnerStationId()), cart));
+                partner -> catalog.findProductsOf(
+                        stationId,
+                        partner.partnerStationId(),
+                        inventoryIdsOf(byStation.get(partner.partnerStationId())),
+                        cart.dateFrom(),
+                        cart.dateTo()));
         for (var answer : asked.answers()) {
-            for (var product : answer.items()) answers.put(product.key(), product);
+            UUID lender = answer.partner().partnerStationId();
+            for (var product : productAnswers(lender, byStation.get(lender), answer)) {
+                answers.put(product.key(), product);
+            }
         }
         var checks = new ArrayList<CartLineCheck>();
         for (var line : lines) {
@@ -220,30 +227,30 @@ public class LendingCartService {
         return new Checked(checks, answers);
     }
 
+    private static List<Integer> inventoryIdsOf(List<LendingCartLine> lines) {
+        return lines.stream().map(LendingCartLine::inventoryId).distinct().toList();
+    }
+
     /**
-     * Asks one lending station about every product the cart holds of it in one question. A product
-     * left out of the answer is not on offer any more; a station that cannot be asked leaves every
-     * product of it unknown.
+     * What one lending station's answer says of each product the cart holds of it. A product left out
+     * of an answer is not on offer any more, and so is every product of a station whose refusal shows
+     * that; a station that could not be asked, or refused for another reason, leaves every product of
+     * it unknown.
      */
-    private List<ProductAnswer> askProducts(int stationId, UUID lender, List<LendingCartLine> lines, LendingCart cart) {
-        List<Integer> inventoryIds =
-                lines.stream().map(LendingCartLine::inventoryId).distinct().toList();
+    private static List<ProductAnswer> productAnswers(
+            UUID lender, List<LendingCartLine> lines, FederationFanout.PartnerAnswer<RemoteProduct> answer) {
         Map<Integer, RemoteProduct> offered;
-        try {
-            offered = catalog.findProductsOf(stationId, lender, inventoryIds, cart.dateFrom(), cart.dateTo()).stream()
+        if (answer.outcome() == FederationFanout.PartnerOutcome.ANSWERED) {
+            offered = answer.items().stream()
                     .collect(Collectors.toMap(RemoteProduct::inventoryId, Function.identity(), (a, b) -> a));
-        } catch (RefusalResponse refusal) {
-            if (!GONE.contains(refusal.refusal())) return List.of();
+        } else if (answer.refusal() != null && GONE.contains(answer.refusal())) {
             offered = Map.of();
-        } catch (RuntimeException e) {
-            log.debug("Could not check the cart's products at {}", lender, e);
+        } else {
             return List.of();
         }
-        var answers = new ArrayList<ProductAnswer>();
-        for (int inventoryId : inventoryIds) {
-            answers.add(new ProductAnswer(new ProductKey(lender, inventoryId), offered.get(inventoryId)));
-        }
-        return answers;
+        return inventoryIdsOf(lines).stream()
+                .map(inventoryId -> new ProductAnswer(new ProductKey(lender, inventoryId), offered.get(inventoryId)))
+                .toList();
     }
 
     /** The refusals by which a lending station shows a product is not on offer any more. */
