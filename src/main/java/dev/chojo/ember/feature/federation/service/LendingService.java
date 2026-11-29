@@ -14,7 +14,10 @@ import dev.chojo.ember.event.events.LendingRequested;
 import dev.chojo.ember.event.events.LendingStatusChanged;
 import dev.chojo.ember.feature.cluster.entity.Cluster;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
+import dev.chojo.ember.feature.equipment.entity.ClaimSnapshot;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
+import dev.chojo.ember.feature.federation.entity.BlockPiece;
+import dev.chojo.ember.feature.federation.entity.BlockScope;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
@@ -70,7 +73,9 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1156,16 +1161,86 @@ public class LendingService implements FederationServer {
         return partner == null ? "Unknown" : FederationDisplayNames.partnerName(stationRepository, partner, "Unknown");
     }
 
-    public InventoryBlock createBlock(
-            int stationId,
-            @Nullable Integer inventoryId,
-            @Nullable Integer itemId,
-            LocalDate from,
-            LocalDate to,
-            String reason) {
-        var block = repository.createBlock(stationId, inventoryId, itemId, from, to, reason);
+    /**
+     * Holds gear back from lending over some days: everything, one inventory, one kind, or chosen pieces
+     * of one inventory, and of an inventory or a kind also only a number of its pieces.
+     *
+     * <p>The inventory follows from a kind or from the pieces where it is not given, and everything named
+     * must belong to the station and together, so a block never reaches another station's gear.
+     *
+     * @param stationId the station holding the gear back
+     * @param scope     what the block names
+     * @param from      the first day
+     * @param to        the last day
+     * @param reason    why
+     * @return the block as written
+     * @throws RefusalResponse when the scope names gear of another station, mixes a kind with pieces or
+     *                         pieces of two inventories, or gives a number where none fits
+     */
+    public InventoryBlock createBlock(int stationId, BlockTarget scope, LocalDate from, LocalDate to, String reason) {
+        var resolved = resolveBlock(stationId, scope);
+        var block = repository.createBlock(
+                stationId,
+                resolved.inventoryId(),
+                resolved.artId(),
+                resolved.itemIds(),
+                resolved.quantity(),
+                from,
+                to,
+                reason);
         log.info("Created inventory block {} for station {}", block.id(), stationId);
         return block;
+    }
+
+    private BlockTarget resolveBlock(int stationId, BlockTarget scope) {
+        Integer quantity = scope.quantity();
+        List<Integer> itemIds = List.copyOf(new LinkedHashSet<>(scope.itemIds()));
+        if (quantity != null && quantity < 1) throw FederationRefusal.LENDING_BLOCK_COUNT_TOO_SMALL.raise();
+        Integer artId = scope.artId();
+        if (artId != null && !itemIds.isEmpty()) throw FederationRefusal.LENDING_BLOCK_SCOPE_MIXED.raise();
+        Integer inventoryId = scope.inventoryId();
+        if (artId != null) {
+            int kindInventory = artRepository
+                    .findById(artId)
+                    .map(InventoryArt::inventoryId)
+                    .orElseThrow(FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE::raise);
+            if (inventoryId != null && inventoryId != kindInventory) {
+                throw FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE.raise();
+            }
+            inventoryId = kindInventory;
+        }
+        if (!itemIds.isEmpty()) {
+            if (quantity != null) throw FederationRefusal.LENDING_BLOCK_COUNT_NOT_HERE.raise();
+            var inventories = new HashSet<Integer>();
+            for (int itemId : itemIds) {
+                int pieceInventory = inventoryRepository
+                        .findItemById(itemId)
+                        .map(InventoryItem::inventoryId)
+                        .orElseThrow(FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE::raise);
+                if (inventories.add(pieceInventory) && !isStationsInventory(pieceInventory, stationId)) {
+                    throw FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE.raise();
+                }
+            }
+            if (inventories.size() > 1) throw FederationRefusal.LENDING_BLOCK_SCOPE_MIXED.raise();
+            int pieceInventory = inventories.iterator().next();
+            if (inventoryId != null && inventoryId != pieceInventory) {
+                throw FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE.raise();
+            }
+            inventoryId = pieceInventory;
+        }
+        if (inventoryId == null) {
+            if (quantity != null) throw FederationRefusal.LENDING_BLOCK_COUNT_NOT_HERE.raise();
+            return new BlockTarget(null, null, List.of(), null);
+        }
+        if (!isStationsInventory(inventoryId, stationId)) throw FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE.raise();
+        return new BlockTarget(inventoryId, artId, itemIds, quantity);
+    }
+
+    private boolean isStationsInventory(int inventoryId, int stationId) {
+        return inventoryRepository
+                .findById(inventoryId)
+                .map(inventory -> inventory.stationId() == stationId)
+                .orElse(false);
     }
 
     public boolean deleteBlock(int blockId, int stationId) {
@@ -1178,8 +1253,33 @@ public class LendingService implements FederationServer {
         return deleted;
     }
 
-    public List<InventoryBlock> findBlocks(int stationId) {
-        return repository.findBlocksByStation(stationId);
+    /**
+     * The station's blocks, each with what it holds back and, for a number of pieces, how many there are
+     * to hold back now, so a number above the stock can be pointed out.
+     *
+     * @param stationId the station
+     * @return the blocks, the earliest first
+     */
+    public List<BlockListing> findBlocks(int stationId) {
+        var pieces = repository.findBlockPieces(stationId);
+        return repository.findBlocksByStation(stationId).stream()
+                .map(block -> new BlockListing(
+                        block,
+                        block.scope(),
+                        pieces.getOrDefault(block.id(), List.of()),
+                        stockHeldBack(stationId, block)))
+                .toList();
+    }
+
+    private @Nullable Integer stockHeldBack(int stationId, InventoryBlock block) {
+        Integer inventoryId = block.inventoryId();
+        Integer artId = block.artId();
+        if (block.quantity() == null || inventoryId == null) return null;
+        LineTarget target = artId != null ? LineTarget.art(artId) : LineTarget.inventory(inventoryId);
+        return availability
+                .question(stationId, target)
+                .map(ClaimSnapshot.Question::stock)
+                .orElse(0);
     }
 
     private String stationName(int stationId) {
@@ -1527,6 +1627,37 @@ public class LendingService implements FederationServer {
     List<InventoryBlock> blocksBetween(int stationId, LocalDate first, LocalDate last) {
         return repository.findActiveBlocks(stationId, first, last);
     }
+
+    /**
+     * One block as the block page lists it.
+     *
+     * @param block  the block
+     * @param scope  what it holds back
+     * @param pieces the chosen pieces with their names, empty unless it names pieces
+     * @param stock  how many pieces its inventory or kind has to hold back now, for a block of a number of
+     *               pieces; {@code null} otherwise
+     */
+    public record BlockListing(
+            InventoryBlock block,
+            BlockScope scope,
+            List<BlockPiece> pieces,
+            @Nullable Integer stock) {}
+
+    /**
+     * What a block holds back, as asked for or as resolved: an inventory, a kind of it, chosen pieces of
+     * it, or with none of these everything the station lends, and of an inventory or kind possibly only a
+     * number of pieces.
+     *
+     * @param inventoryId the inventory, or {@code null}
+     * @param artId       the kind, or {@code null}
+     * @param itemIds     the chosen pieces, empty for none
+     * @param quantity    how many pieces, or {@code null} for all
+     */
+    public record BlockTarget(
+            @Nullable Integer inventoryId,
+            @Nullable Integer artId,
+            List<Integer> itemIds,
+            @Nullable Integer quantity) {}
 
     /**
      * One inventory with the pieces of it on offer to a partner, and how a search reached it.

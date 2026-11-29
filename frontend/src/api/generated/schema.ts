@@ -44448,7 +44448,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["InventoryBlock"][];
+                        "application/json": components["schemas"]["BlockListing"][];
                     };
                 };
             };
@@ -73816,6 +73816,13 @@ export interface components {
             sortOrder?: number;
             widthPercent?: number;
         };
+        BlockListing: {
+            block: components["schemas"]["InventoryBlock"];
+            pieces: components["schemas"]["BlockPiece"][];
+            scope: components["schemas"]["BlockScope"];
+            /** Format: int32 */
+            stock: number | null;
+        };
         /** @enum {string} */
         BlocklistKind: "BASE_URL" | "PUBLIC_KEY";
         BlocklistRequest: {
@@ -73833,12 +73840,23 @@ export interface components {
             /** Format: uuid */
             person?: string | null;
         };
+        BlockPiece: {
+            /** Format: int32 */
+            artId: number | null;
+            /** Format: int32 */
+            blockId: number;
+            /** Format: int32 */
+            itemId: number;
+            name: string;
+        };
         BlockRowRequest: {
             cells?: components["schemas"]["BlockCellRequest"][];
             columnLines?: boolean | null;
             /** Format: int32 */
             sortOrder?: number;
         };
+        /** @enum {string} */
+        BlockScope: "STATION" | "PRODUCT" | "KIND" | "PIECES";
         BlocksResponse: {
             contentMode: components["schemas"]["ContentMode"];
             describedRows: components["schemas"]["ContentRow"][];
@@ -74165,10 +74183,11 @@ export interface components {
             id: number;
             /** Format: int32 */
             inventoryId: number | null;
+            pieces: components["schemas"]["BlockPiece"][];
             /** Format: int32 */
-            itemId: number | null;
-            pieceName: string | null;
+            quantity: number | null;
             reason: string;
+            scope: components["schemas"]["BlockScope"];
             to: components["schemas"]["LocalDate"];
         };
         CalendarFeedRequest: {
@@ -74559,7 +74578,7 @@ export interface components {
             stepIndex?: number | null;
         };
         /** @enum {string} */
-        ClaimOrigin: "OWN_NEED" | "LOAN" | "BLOCK";
+        ClaimOrigin: "OWN_NEED" | "LOAN" | "BLOCK" | "BLOCK_COUNT";
         ClaimRequest: {
             /** Format: int32 */
             memberId?: number | null;
@@ -75178,12 +75197,15 @@ export interface components {
             sizeId?: number | null;
         };
         CreateBlockRequest: {
+            /** Format: int32 */
+            artId?: number | null;
             blockFrom?: components["schemas"]["LocalDate"];
             blockTo?: components["schemas"]["LocalDate"];
             /** Format: int32 */
             inventoryId?: number | null;
+            itemIds?: number[] | null;
             /** Format: int32 */
-            itemId?: number | null;
+            quantity?: number | null;
             reason?: string | null;
         };
         CreateBoardRequest: {
@@ -78226,14 +78248,17 @@ export interface components {
             position: number;
         };
         InventoryBlock: {
+            /** Format: int32 */
+            artId: number | null;
             blockFrom: components["schemas"]["LocalDate"];
             blockTo: components["schemas"]["LocalDate"];
             /** Format: int32 */
             id: number;
             /** Format: int32 */
             inventoryId: number | null;
+            itemIds: number[];
             /** Format: int32 */
-            itemId: number | null;
+            quantity: number | null;
             reason: string;
             /** Format: uuid */
             stationId: string;
@@ -86684,11 +86709,14 @@ export type BindingResponse = components['schemas']['BindingResponse'];
 export type BindRequest = components['schemas']['BindRequest'];
 export type BlockAudience = components['schemas']['BlockAudience'];
 export type BlockCellRequest = components['schemas']['BlockCellRequest'];
+export type BlockListing = components['schemas']['BlockListing'];
 export type BlocklistKind = components['schemas']['BlocklistKind'];
 export type BlocklistRequest = components['schemas']['BlocklistRequest'];
 export type BlocklistResponse = components['schemas']['BlocklistResponse'];
 export type BlockPersonRequest = components['schemas']['BlockPersonRequest'];
+export type BlockPiece = components['schemas']['BlockPiece'];
 export type BlockRowRequest = components['schemas']['BlockRowRequest'];
+export type BlockScope = components['schemas']['BlockScope'];
 export type BlocksResponse = components['schemas']['BlocksResponse'];
 export type BlogSignupConfig = components['schemas']['BlogSignupConfig'];
 export type Board = components['schemas']['Board'];
@@ -88519,6 +88547,13 @@ export const BlockAudience = {
     PUBLIC: "PUBLIC",
 } as const;
 
+export const BlockScope = {
+    KIND: "KIND",
+    PIECES: "PIECES",
+    PRODUCT: "PRODUCT",
+    STATION: "STATION",
+} as const;
+
 export const BlocklistKind = {
     BASE_URL: "BASE_URL",
     PUBLIC_KEY: "PUBLIC_KEY",
@@ -88628,6 +88663,7 @@ export const CheckResult = {
 
 export const ClaimOrigin = {
     BLOCK: "BLOCK",
+    BLOCK_COUNT: "BLOCK_COUNT",
     LOAN: "LOAN",
     OWN_NEED: "OWN_NEED",
 } as const;

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -157,6 +158,8 @@ class EquipmentAvailabilityRepositoryTest extends RepositoryTestBase {
         var block = lendingRepo.createBlock(
                 station.id(),
                 drawer.id(),
+                null,
+                List.of(),
                 null,
                 EquipmentTestSupport.SATURDAY,
                 EquipmentTestSupport.SATURDAY.plusDays(1),

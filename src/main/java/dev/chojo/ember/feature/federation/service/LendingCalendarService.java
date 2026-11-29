@@ -6,6 +6,8 @@
 package dev.chojo.ember.feature.federation.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.entity.BlockPiece;
+import dev.chojo.ember.feature.federation.entity.BlockScope;
 import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
@@ -115,20 +117,21 @@ public class LendingCalendarService {
     }
 
     private CalendarBlock block(InventoryBlock block, Pieces pieces) {
-        Integer itemId = block.itemId();
-        Integer inventoryId = block.inventoryId();
-        Integer artId = null;
-        String pieceName = null;
-        if (itemId != null) {
+        var named = new ArrayList<BlockPiece>();
+        for (int itemId : block.itemIds()) {
             var piece = pieces.find(itemId);
-            if (piece != null) {
-                inventoryId = piece.inventoryId();
-                artId = piece.artId();
-                pieceName = piece.name();
-            }
+            if (piece != null) named.add(new BlockPiece(block.id(), itemId, piece.artId(), piece.name()));
         }
         return new CalendarBlock(
-                block.id(), inventoryId, artId, itemId, pieceName, block.blockFrom(), block.blockTo(), block.reason());
+                block.id(),
+                block.scope(),
+                block.inventoryId(),
+                block.artId(),
+                named,
+                block.quantity(),
+                block.blockFrom(),
+                block.blockTo(),
+                block.reason());
     }
 
     /**
@@ -221,17 +224,19 @@ public class LendingCalendarService {
     /**
      * One block period.
      *
-     * @param inventoryId the product it covers, or {@code null} for the whole station or a piece that is gone
-     * @param artId       the kind of the single piece it covers, or {@code null}
-     * @param itemId      the single piece it covers, or {@code null}
-     * @param pieceName   what that piece is called, or {@code null}
+     * @param scope       what it holds back
+     * @param inventoryId the inventory it covers or holds chosen pieces of, or {@code null} for everything
+     * @param artId       the kind it covers, or {@code null} unless it covers a kind
+     * @param pieces      the chosen pieces still there, empty unless it names pieces
+     * @param quantity    how many pieces of the inventory or kind, or {@code null} for all it covers
      */
     public record CalendarBlock(
             int id,
+            BlockScope scope,
             @Nullable Integer inventoryId,
             @Nullable Integer artId,
-            @Nullable Integer itemId,
-            @Nullable String pieceName,
+            List<BlockPiece> pieces,
+            @Nullable Integer quantity,
             LocalDate from,
             LocalDate to,
             String reason) {}

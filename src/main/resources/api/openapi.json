@@ -36497,7 +36497,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/InventoryBlock"
+                    "$ref" : "#/components/schemas/BlockListing"
                   }
                 }
               }
@@ -59971,6 +59971,28 @@
           }
         }
       },
+      "BlockListing" : {
+        "type" : "object",
+        "properties" : {
+          "block" : {
+            "$ref" : "#/components/schemas/InventoryBlock"
+          },
+          "scope" : {
+            "$ref" : "#/components/schemas/BlockScope"
+          },
+          "pieces" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BlockPiece"
+            }
+          },
+          "stock" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "block", "scope", "pieces", "stock" ]
+      },
       "BlockPersonRequest" : {
         "type" : "object",
         "properties" : {
@@ -59979,6 +60001,27 @@
             "format" : "uuid"
           }
         }
+      },
+      "BlockPiece" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "blockId", "itemId", "artId", "name" ]
       },
       "BlockRowRequest" : {
         "type" : "object",
@@ -59997,6 +60040,10 @@
             "type" : [ "boolean", "null" ]
           }
         }
+      },
+      "BlockScope" : {
+        "type" : "string",
+        "enum" : [ "STATION", "PRODUCT", "KIND", "PIECES" ]
       },
       "BlocklistKind" : {
         "type" : "string",
@@ -60951,6 +60998,9 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "scope" : {
+            "$ref" : "#/components/schemas/BlockScope"
+          },
           "inventoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -60959,12 +61009,15 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "itemId" : {
+          "pieces" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BlockPiece"
+            }
+          },
+          "quantity" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
-          },
-          "pieceName" : {
-            "type" : [ "string", "null" ]
           },
           "from" : {
             "$ref" : "#/components/schemas/LocalDate"
@@ -60976,7 +61029,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "inventoryId", "artId", "itemId", "pieceName", "from", "to", "reason" ]
+        "required" : [ "id", "scope", "inventoryId", "artId", "pieces", "quantity", "from", "to", "reason" ]
       },
       "CalendarFeedRequest" : {
         "type" : "object",
@@ -62181,7 +62234,7 @@
       },
       "ClaimOrigin" : {
         "type" : "string",
-        "enum" : [ "OWN_NEED", "LOAN", "BLOCK" ]
+        "enum" : [ "OWN_NEED", "LOAN", "BLOCK", "BLOCK_COUNT" ]
       },
       "ClaimRequest" : {
         "type" : "object",
@@ -63993,7 +64046,18 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "itemId" : {
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "quantity" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -73066,7 +73130,18 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "itemId" : {
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "quantity" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -73080,7 +73155,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "stationId", "inventoryId", "itemId", "blockFrom", "blockTo", "reason" ]
+        "required" : [ "id", "stationId", "inventoryId", "artId", "itemIds", "quantity", "blockFrom", "blockTo", "reason" ]
       },
       "InventoryCheck" : {
         "type" : "object",

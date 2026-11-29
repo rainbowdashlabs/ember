@@ -208,12 +208,15 @@ class LendingRepositoryTest extends RepositoryTestBase {
     void createBlock() {
         var from = LocalDate.now();
         var to = LocalDate.now().plusDays(14);
-        var block = lendingRepo.createBlock(stationA.id(), null, null, from, to, "Station maintenance");
+        var block =
+                lendingRepo.createBlock(stationA.id(), null, null, List.of(), null, from, to, "Station maintenance");
         assertNotNull(block);
         assertTrue(block.id() > 0);
         assertEquals(stationA.id(), block.stationId());
         assertNull(block.inventoryId());
-        assertNull(block.itemId());
+        assertTrue(block.itemIds().isEmpty());
+        assertNull(block.artId());
+        assertNull(block.quantity());
         assertEquals("Station maintenance", block.reason());
         blockId = block.id();
     }
@@ -230,7 +233,14 @@ class LendingRepositoryTest extends RepositoryTestBase {
     @Order(45)
     void deleteBlock() {
         var block = lendingRepo.createBlock(
-                stationA.id(), null, null, LocalDate.now(), LocalDate.now().plusDays(1), "Temp block");
+                stationA.id(),
+                null,
+                null,
+                List.of(),
+                null,
+                LocalDate.now(),
+                LocalDate.now().plusDays(1),
+                "Temp block");
         assertTrue(lendingRepo.deleteBlock(block.id(), stationA.id()));
         assertFalse(lendingRepo.findBlocksByStation(stationA.id()).stream().anyMatch(b -> b.id() == block.id()));
     }
@@ -243,7 +253,14 @@ class LendingRepositoryTest extends RepositoryTestBase {
     @Order(46)
     void deleteBlockOfAnotherStationDoesNothing() {
         var block = lendingRepo.createBlock(
-                stationA.id(), null, null, LocalDate.now(), LocalDate.now().plusDays(1), "Foreign block");
+                stationA.id(),
+                null,
+                null,
+                List.of(),
+                null,
+                LocalDate.now(),
+                LocalDate.now().plusDays(1),
+                "Foreign block");
 
         assertFalse(lendingRepo.deleteBlock(block.id(), stationB.id()));
         assertTrue(lendingRepo.findBlocksByStation(stationA.id()).stream().anyMatch(b -> b.id() == block.id()));

@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.federation.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.federation.entity.BlockScope;
 import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
@@ -126,7 +127,15 @@ class LendingCalendarServiceTest {
                                 new LendingRequestItem(2, 1, null, null, null, 2, null, "fremd"))));
         when(lending.blocksBetween(STATION, FROM, TO))
                 .thenReturn(List.of(new InventoryBlock(
-                        5, STATION, null, 77, LocalDate.of(2030, 6, 10), LocalDate.of(2030, 6, 12), "Wartung")));
+                        5,
+                        STATION,
+                        1,
+                        null,
+                        List.of(77),
+                        null,
+                        LocalDate.of(2030, 6, 10),
+                        LocalDate.of(2030, 6, 12),
+                        "Wartung")));
 
         var calendar = service.calendar(STATION, FROM, TO, LocalDate.of(2030, 6, 5));
 
@@ -145,8 +154,14 @@ class LendingCalendarServiceTest {
         assertEquals(LocalDate.of(2030, 6, 1), calendar.bars().get(1).to());
         assertEquals("Nord", bar.partner());
         assertEquals(List.of(5), calendar.blocks().stream().map(b -> b.id()).toList());
-        assertEquals(1, calendar.blocks().getFirst().inventoryId());
-        assertEquals(10, calendar.blocks().getFirst().artId());
+        var block = calendar.blocks().getFirst();
+        assertEquals(BlockScope.PIECES, block.scope());
+        assertEquals(1, block.inventoryId());
+        assertNull(block.artId());
+        assertEquals(
+                List.of(77),
+                block.pieces().stream().map(piece -> piece.itemId()).toList());
+        assertEquals(10, block.pieces().getFirst().artId());
     }
 
     /** A window that runs backwards or past a quarter of a year is refused. */
@@ -167,23 +182,39 @@ class LendingCalendarServiceTest {
                         .refusal());
     }
 
-    /** A block on a piece that is gone keeps the piece, draws on no product row, and asks for the piece once. */
+    /** A block whose piece cannot be read any more names no piece, and the piece is asked for once. */
     @Test
-    void aBlockOnAGonePieceStaysAPieceBlock() {
+    void aBlockOnAGonePieceNamesNoPiece() {
         when(lending.findRequestsByStation(STATION)).thenReturn(List.of());
         when(inventories.findItemById(88)).thenReturn(Optional.empty());
         when(lending.blocksBetween(STATION, FROM, TO))
                 .thenReturn(List.of(
                         new InventoryBlock(
-                                7, STATION, null, 88, LocalDate.of(2030, 6, 10), LocalDate.of(2030, 6, 12), "Weg"),
+                                7,
+                                STATION,
+                                null,
+                                null,
+                                List.of(88),
+                                null,
+                                LocalDate.of(2030, 6, 10),
+                                LocalDate.of(2030, 6, 12),
+                                "Weg"),
                         new InventoryBlock(
-                                8, STATION, null, 88, LocalDate.of(2030, 6, 14), LocalDate.of(2030, 6, 15), "Weg")));
+                                8,
+                                STATION,
+                                null,
+                                null,
+                                List.of(88),
+                                null,
+                                LocalDate.of(2030, 6, 14),
+                                LocalDate.of(2030, 6, 15),
+                                "Weg")));
 
         var block = service.calendar(STATION, FROM, TO, FROM).blocks().getFirst();
 
+        assertEquals(BlockScope.PIECES, block.scope());
         assertNull(block.inventoryId());
-        assertNull(block.artId());
-        assertEquals(88, block.itemId());
+        assertTrue(block.pieces().isEmpty());
         verify(inventories, times(1)).findItemById(88);
     }
 }

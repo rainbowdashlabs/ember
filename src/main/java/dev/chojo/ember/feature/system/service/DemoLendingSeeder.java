@@ -227,8 +227,7 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
 
         lendingService.createBlock(
                 partnerStationId,
-                null,
-                null,
+                new LendingService.BlockTarget(null, null, List.of(), null),
                 today.plusMonths(1).withDayOfMonth(1),
                 today.plusMonths(1).withDayOfMonth(3),
                 "Kreisfeuerwehrtag");

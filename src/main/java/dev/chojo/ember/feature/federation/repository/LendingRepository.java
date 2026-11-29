@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.federation.repository;
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import de.chojo.sadu.queries.converter.StandardValueConverter;
+import dev.chojo.ember.feature.federation.entity.BlockPiece;
 import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
@@ -15,11 +16,13 @@ import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,8 +51,13 @@ public class LendingRepository {
             "id, request_id, inventory_id, item_id, art_id, quantity, need_id, label";
     private static final String LENDING_MESSAGE_COLUMNS =
             "id, request_id, sender_station_uid, sender_member_id, message, is_system, created_at";
-    private static final String INVENTORY_BLOCK_COLUMNS =
-            "id, station_id, inventory_id, item_id, block_from, block_to, reason";
+    /** A block with its chosen pieces as an array, read from {@code federation_inventory_block b}. */
+    private static final String INVENTORY_BLOCK_SELECT = """
+            SELECT b.id, b.station_id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to, b.reason,
+                   coalesce((SELECT array_agg(bi.item_id ORDER BY bi.item_id)
+                             FROM federation_inventory_block_item bi
+                             WHERE bi.block_id = b.id), '{}') AS item_ids
+            FROM federation_inventory_block b""";
 
     /**
      * The requests a station that moved away shares with a station still running here, with the moved
@@ -590,32 +598,95 @@ public class LendingRepository {
                 .all();
     }
 
+    /**
+     * Writes a block and the pieces it names, in one go.
+     *
+     * @param stationId   the station holding the gear back
+     * @param inventoryId the inventory, or {@code null} for everything
+     * @param artId       the kind, or {@code null}
+     * @param itemIds     the chosen pieces, empty for none
+     * @param quantity    how many pieces, or {@code null} for all
+     * @param blockFrom   the first day
+     * @param blockTo     the last day
+     * @param reason      why
+     * @return the block as written
+     */
     public InventoryBlock createBlock(
             int stationId,
             @Nullable Integer inventoryId,
-            @Nullable Integer itemId,
+            @Nullable Integer artId,
+            List<Integer> itemIds,
+            @Nullable Integer quantity,
             LocalDate blockFrom,
             LocalDate blockTo,
             String reason) {
-        return insertReturning(
-                """
-                INSERT INTO federation_inventory_block(station_id, inventory_id, item_id, block_from, block_to, reason)
-                VALUES (:station_id, :inventory_id, :item_id, :block_from, :block_to, :reason)
-                RETURNING %s;""",
-                call().bind("station_id", stationId)
-                        .bind("inventory_id", inventoryId)
-                        .bind("item_id", itemId)
-                        .bind("block_from", blockFrom)
-                        .bind("block_to", blockTo)
-                        .bind("reason", reason),
-                InventoryBlock.map(),
-                INVENTORY_BLOCK_COLUMNS);
+        return Transactions.call(() -> {
+            int id = query("""
+                            INSERT INTO federation_inventory_block(station_id, inventory_id, art_id, quantity, block_from, block_to, reason)
+                            VALUES (:station_id, :inventory_id, :art_id, :quantity, :block_from, :block_to, :reason)
+                            RETURNING id;""")
+                    .single(call().bind("station_id", stationId)
+                            .bind("inventory_id", inventoryId)
+                            .bind("art_id", artId)
+                            .bind("quantity", quantity)
+                            .bind("block_from", blockFrom)
+                            .bind("block_to", blockTo)
+                            .bind("reason", reason))
+                    .map(row -> row.getInt("id"))
+                    .first()
+                    .orElseThrow();
+            if (!itemIds.isEmpty()) {
+                query("""
+                        INSERT INTO federation_inventory_block_item(block_id, item_id)
+                        SELECT :block_id, item_id FROM unnest(:item_ids::INT[]) AS chosen(item_id)
+                        ON CONFLICT DO NOTHING;""")
+                        .single(call().bind("block_id", id).bind("item_ids", itemIds, PostgreSqlTypes.INTEGER))
+                        .insert();
+            }
+            return findBlock(id).orElseThrow();
+        });
+    }
+
+    /**
+     * One block by its id.
+     *
+     * @param id the block
+     * @return the block, or empty where there is none
+     */
+    public Optional<InventoryBlock> findBlock(int id) {
+        return query(INVENTORY_BLOCK_SELECT + " WHERE b.id = :id;")
+                .single(call().bind("id", id))
+                .map(InventoryBlock.map())
+                .first();
+    }
+
+    /**
+     * The pieces the station's blocks name, with their names, read at once.
+     *
+     * @param stationId the station
+     * @return the pieces by block id, in the order of their ids
+     */
+    public Map<Integer, List<BlockPiece>> findBlockPieces(int stationId) {
+        return query("""
+                        SELECT bi.block_id, ii.id AS item_id, ii.art_id, ii.name
+                        FROM federation_inventory_block_item bi
+                        JOIN federation_inventory_block b ON b.id = bi.block_id
+                        JOIN inventory_item ii ON ii.id = bi.item_id
+                        WHERE b.station_id = :station_id
+                        ORDER BY bi.block_id, ii.id;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> new BlockPiece(
+                        row.getInt("block_id"),
+                        row.getInt("item_id"),
+                        row.getObject("art_id", Integer.class),
+                        row.getString("name")))
+                .all()
+                .stream()
+                .collect(Collectors.groupingBy(BlockPiece::blockId, LinkedHashMap::new, Collectors.toList()));
     }
 
     public List<InventoryBlock> findBlocksByStation(int stationId) {
-        return query(
-                        "SELECT %s FROM federation_inventory_block WHERE station_id = :station_id ORDER BY block_from;",
-                        INVENTORY_BLOCK_COLUMNS)
+        return query(INVENTORY_BLOCK_SELECT + " WHERE b.station_id = :station_id ORDER BY b.block_from, b.id;")
                 .single(call().bind("station_id", stationId))
                 .map(InventoryBlock.map())
                 .all();
@@ -635,11 +706,10 @@ public class LendingRepository {
     }
 
     public List<InventoryBlock> findActiveBlocks(int stationId, LocalDate dateFrom, LocalDate dateTo) {
-        return query("""
-                SELECT %s FROM federation_inventory_block
-                WHERE station_id = :station_id
-                  AND block_from <= :date_to AND block_to >= :date_from
-                ORDER BY block_from;""", INVENTORY_BLOCK_COLUMNS)
+        return query(INVENTORY_BLOCK_SELECT + """
+                 WHERE b.station_id = :station_id
+                  AND b.block_from <= :date_to AND b.block_to >= :date_from
+                ORDER BY b.block_from, b.id;""")
                 .single(call().bind("station_id", stationId)
                         .bind("date_from", dateFrom)
                         .bind("date_to", dateTo))

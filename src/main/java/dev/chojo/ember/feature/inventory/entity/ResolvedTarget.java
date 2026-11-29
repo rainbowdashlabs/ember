@@ -49,4 +49,19 @@ public record ResolvedTarget(
         if (artId != null && question.artId != null) return artId.equals(question.artId);
         return inventoryId != null && inventoryId.equals(question.inventoryId);
     }
+
+    /**
+     * Whether every piece the given target stands for is one this target stands for: a piece covers
+     * itself, a kind covers itself and its pieces, an inventory covers itself, its kinds and its pieces.
+     * Unlike {@link #counts(ResolvedTarget)} this reads one way only, which is what a block taking all of
+     * what it covers needs: a block on one kind leaves the rest of its inventory.
+     *
+     * @param question the target being asked about
+     * @return {@code true} when this target holds all of it
+     */
+    public boolean covers(ResolvedTarget question) {
+        if (itemId != null) return itemId.equals(question.itemId);
+        if (artId != null) return artId.equals(question.artId);
+        return inventoryId != null && inventoryId.equals(question.inventoryId);
+    }
 }

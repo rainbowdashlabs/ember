@@ -395,7 +395,31 @@ public enum FederationRefusal implements Refusal {
             "Say whether each change is for an inventory, a kind or a piece, so nothing was saved"),
 
     /** A change of more offers at once than one call takes. */
-    SHARE_BULK_TOO_LARGE(95, HttpStatus.BAD_REQUEST, "Change at most 1000 offers at once, so nothing was saved");
+    SHARE_BULK_TOO_LARGE(95, HttpStatus.BAD_REQUEST, "Change at most 1000 offers at once, so nothing was saved"),
+
+    /** A number of pieces given for a block of the whole station or of chosen pieces. */
+    LENDING_BLOCK_COUNT_NOT_HERE(
+            96,
+            HttpStatus.BAD_REQUEST,
+            "A number of pieces can only be held back of an inventory or a kind, so nothing was saved"),
+
+    /** A number of pieces below one for a block. */
+    LENDING_BLOCK_COUNT_TOO_SMALL(
+            97,
+            HttpStatus.BAD_REQUEST,
+            "Hold back at least one piece, or leave the number empty for all, so nothing was saved"),
+
+    /** A block naming an inventory, a kind or a piece the station does not lend, or that do not belong together. */
+    LENDING_BLOCK_TARGET_NOT_HERE(
+            98,
+            HttpStatus.BAD_REQUEST,
+            "What the block names is not this station's to lend, or does not belong together, so nothing was saved"),
+
+    /** A block naming a kind and chosen pieces at once, or pieces of more than one inventory. */
+    LENDING_BLOCK_SCOPE_MIXED(
+            99,
+            HttpStatus.BAD_REQUEST,
+            "Hold back a kind or chosen pieces of one inventory, not both, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

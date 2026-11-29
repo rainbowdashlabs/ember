@@ -281,7 +281,12 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     /** A blocked piece is not free over the days it is blocked, and a station-wide block empties the catalog. */
     @Test
     void blocksTakeWhatTheyCoverOutOfTheWindow() {
-        var block = lending.createBlock(lender.id(), null, handheldOne, DAY, DAY, "Wartung");
+        var block = lending.createBlock(
+                lender.id(),
+                new LendingService.BlockTarget(null, null, List.of(handheldOne), null),
+                DAY,
+                DAY,
+                "Wartung");
         try {
             var funk = summaryOf(catalog.serveProducts(asking, null, DAY, DAY).products(), radios);
             assertEquals(2, funk.free());
@@ -297,7 +302,8 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         } finally {
             lending.deleteBlock(block.id(), lender.id());
         }
-        var all = lending.createBlock(lender.id(), null, null, DAY, DAY, "Feiertag");
+        var all = lending.createBlock(
+                lender.id(), new LendingService.BlockTarget(null, null, List.of(), null), DAY, DAY, "Feiertag");
         try {
             var products = catalog.serveProducts(asking, null, DAY, DAY);
             assertTrue(products.offersAnything());
@@ -462,7 +468,12 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 List.of(InventorySetPart.kind(handheld, 2), InventorySetPart.kind(charger, 1)));
         var gameSet = sets.create(games, "Spieleabend", "", 0, List.of(InventorySetPart.piece(catan)));
         var secretSet = sets.create(games, "Geheimabend", "", 1, List.of(InventorySetPart.piece(secret)));
-        var block = lending.createBlock(lender.id(), null, handheldOne, DAY, DAY, "Wartung");
+        var block = lending.createBlock(
+                lender.id(),
+                new LendingService.BlockTarget(null, null, List.of(handheldOne), null),
+                DAY,
+                DAY,
+                "Wartung");
         try {
             var product = catalog.serveProduct(asking, radios, DAY, DAY);
             assertEquals(1, kindOf(product.kinds(), handheld).free());
@@ -477,7 +488,12 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                     List.of(new RemoteSetPart(null, catan, 1, "Siedler von Catan")),
                     games.sets().getFirst().parts());
 
-            var catanBlock = lending.createBlock(lender.id(), null, catan, DAY, DAY, "Verliehen");
+            var catanBlock = lending.createBlock(
+                    lender.id(),
+                    new LendingService.BlockTarget(null, null, List.of(catan), null),
+                    DAY,
+                    DAY,
+                    "Verliehen");
             try {
                 assertEquals(
                         0,
@@ -544,7 +560,8 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
      */
     @Test
     void theCalendarCountsEachDay() {
-        var block = lending.createBlock(lender.id(), radios, null, DAY, DAY, "Übung");
+        var block = lending.createBlock(
+                lender.id(), new LendingService.BlockTarget(radios, null, List.of(), null), DAY, DAY, "Übung");
         try {
             var days = catalog.serveProductDays(asking, radios, YearMonth.from(DAY), null)
                     .days();
@@ -622,7 +639,12 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
      */
     @Test
     void aNamedClaimTakesItsPieceOutWhereStockIsNotShared() {
-        var block = lending.createBlock(lender.id(), null, handheldOne, DAY, DAY, "Wartung");
+        var block = lending.createBlock(
+                lender.id(),
+                new LendingService.BlockTarget(null, null, List.of(handheldOne), null),
+                DAY,
+                DAY,
+                "Wartung");
         try {
             assertEquals(
                     1,
@@ -818,7 +840,12 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 EmptyReason.NOTHING_SHARED,
                 catalog.findKindOffers(quiet.id(), day, day).emptyReason());
 
-        var block = lending.createBlock(lender.id(), null, null, day, day, "Wache geschlossen");
+        var block = lending.createBlock(
+                lender.id(),
+                new LendingService.BlockTarget(null, null, List.of(), null),
+                day,
+                day,
+                "Wache geschlossen");
         try {
             var blocked = catalog.findKindOffers(borrower.id(), day, day);
             assertTrue(blocked.offers().stream().noneMatch(row -> lender.uid().equals(row.stationId())));

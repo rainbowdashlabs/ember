@@ -50,21 +50,24 @@ public record ClaimSnapshot(List<EquipmentClaim> claims) {
     public List<EquipmentClaim> against(ResolvedTarget target, int stock, Instant from, Instant to) {
         return claims.stream()
                 .filter(claim -> claim.touches(target, from, to))
-                .map(claim -> sized(claim, stock))
+                .map(claim -> sized(claim, target, stock))
                 .toList();
     }
 
     /**
      * A claim as it counts against a stock. A block takes everything it covers, however much that is,
-     * which is what setting a period aside means, so its count follows the stock rather than being
-     * written down. Every other claim counts what it says.
+     * which is what setting a period aside means, so where it covers the whole of what is asked about its
+     * count follows the stock rather than being written down. A block covering only part of it, one kind
+     * of an inventory, counts the pieces of that part it was read with. Every other claim counts what it
+     * says.
      *
-     * @param claim the claim
-     * @param stock the stock it counts against
+     * @param claim    the claim
+     * @param question what is asked about
+     * @param stock    the stock it counts against
      * @return the claim with its count as it counts
      */
-    public static EquipmentClaim sized(EquipmentClaim claim, int stock) {
-        if (claim.origin() != ClaimOrigin.BLOCK || claim.firm()) return claim;
+    public static EquipmentClaim sized(EquipmentClaim claim, ResolvedTarget question, int stock) {
+        if (!blocksWhole(claim, question)) return claim;
         return new EquipmentClaim(
                 claim.origin(),
                 claim.target(),
@@ -95,9 +98,28 @@ public record ClaimSnapshot(List<EquipmentClaim> claims) {
     }
 
     /**
-     * Whether a block takes the whole of something over a window: one on the station or on its
-     * inventory, and for a single piece also one on that piece. A block takes everything it covers, so
-     * nothing of it is free then. A block on one piece leaves the rest of its kind or inventory.
+     * The kinds a block takes whole over a window. Their pieces name no claim of their own, so a question
+     * about the inventory around them leaves them out by kind.
+     *
+     * @param from the first moment of the window
+     * @param to   the last moment of the window
+     * @return the ids of the kinds
+     */
+    public Set<Integer> blockedKinds(Instant from, Instant to) {
+        return claims.stream()
+                .filter(claim -> claim.origin() == ClaimOrigin.BLOCK)
+                .filter(claim -> claim.from().isBefore(to) && claim.to().isAfter(from))
+                .map(EquipmentClaim::target)
+                .filter(target -> target != null && target.itemId() == null && target.artId() != null)
+                .map(ResolvedTarget::artId)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Whether a block takes the whole of something over a window: one on the station, on its inventory,
+     * on its kind, or on the very piece asked about. A block takes everything it covers, so nothing of it
+     * is free then. A block on one kind or on chosen pieces leaves the rest of the inventory, and a block
+     * of a number of pieces never takes the whole.
      *
      * @param question what is asked about
      * @param from     the first moment of the window
@@ -106,8 +128,13 @@ public record ClaimSnapshot(List<EquipmentClaim> claims) {
      */
     public boolean blocked(ResolvedTarget question, Instant from, Instant to) {
         return claims.stream()
-                .filter(claim -> claim.origin() == ClaimOrigin.BLOCK && (!claim.firm() || question.itemId() != null))
+                .filter(claim -> blocksWhole(claim, question))
                 .anyMatch(claim -> claim.touches(question, from, to));
+    }
+
+    private static boolean blocksWhole(EquipmentClaim claim, ResolvedTarget question) {
+        ResolvedTarget target = claim.target();
+        return claim.origin() == ClaimOrigin.BLOCK && (target == null || target.covers(question));
     }
 
     /**
