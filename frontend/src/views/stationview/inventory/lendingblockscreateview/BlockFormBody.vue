@@ -11,6 +11,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import BlockDateRangeSection from './BlockDateRangeSection.vue'
 import BlockScopeSection from './BlockScopeSection.vue'
 import type {Inventory} from '@/api/generated/schema'
+import {coverReady, type BlockCover} from '@/components/inventory/blockCover'
 import type {BlockEntry} from './types'
 
 defineProps<{
@@ -22,8 +23,7 @@ defineProps<{
 const emit = defineEmits<{
   add: []
   remove: [inventoryId: number]
-  toggleAll: [entry: BlockEntry, value: boolean]
-  toggleItem: [entry: BlockEntry, itemId: number]
+  cover: [entry: BlockEntry, cover: BlockCover]
   cancel: []
   create: []
 }>()
@@ -50,13 +50,12 @@ const {t} = useI18n()
         :available-inventories="availableInventories"
         @add="emit('add')"
         @remove="emit('remove', $event)"
-        @toggle-all="(entry, value) => emit('toggleAll', entry, value)"
-        @toggle-item="(entry, itemId) => emit('toggleItem', entry, itemId)"
+        @cover="(entry, cover) => emit('cover', entry, cover)"
     />
 
     <ButtonRow pair align="end">
       <SecondaryButton @click="emit('cancel')">{{ t('common.cancel') }}</SecondaryButton>
-      <PrimaryButton :disabled="saving || !blockFrom || !blockTo" @click="emit('create')">
+      <PrimaryButton :disabled="saving || !blockFrom || !blockTo || !entries.every(entry => coverReady(entry.cover))" @click="emit('create')">
         {{ t('common.save') }}
       </PrimaryButton>
     </ButtonRow>

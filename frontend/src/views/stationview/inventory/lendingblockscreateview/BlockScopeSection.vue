@@ -11,6 +11,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import BlockEntryTile from './BlockEntryTile.vue'
 import type {Inventory} from '@/api/generated/schema'
+import type {BlockCover} from '@/components/inventory/blockCover'
 import type {BlockEntry} from './types'
 
 defineProps<{
@@ -21,8 +22,7 @@ defineProps<{
 const emit = defineEmits<{
   add: []
   remove: [inventoryId: number]
-  toggleAll: [entry: BlockEntry, value: boolean]
-  toggleItem: [entry: BlockEntry, itemId: number]
+  cover: [entry: BlockEntry, cover: BlockCover]
 }>()
 
 const addInventoryId = defineModel<string>('addInventoryId', {required: true})
@@ -41,8 +41,7 @@ const {t} = useI18n()
           :key="entry.inventoryId"
           :entry="entry"
           @remove="emit('remove', $event)"
-          @toggle-all="emit('toggleAll', entry, $event)"
-          @toggle-item="emit('toggleItem', entry, $event)"
+          @cover="emit('cover', entry, $event)"
       />
     </div>
 

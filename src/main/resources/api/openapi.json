@@ -60019,9 +60019,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "internalId" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "blockId", "itemId", "artId", "name" ]
+        "required" : [ "blockId", "itemId", "artId", "name", "internalId" ]
       },
       "BlockRowRequest" : {
         "type" : "object",

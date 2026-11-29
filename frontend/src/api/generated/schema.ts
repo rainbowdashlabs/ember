@@ -73845,6 +73845,7 @@ export interface components {
             artId: number | null;
             /** Format: int32 */
             blockId: number;
+            internalId: string | null;
             /** Format: int32 */
             itemId: number;
             name: string;

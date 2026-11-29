@@ -668,7 +668,7 @@ public class LendingRepository {
      */
     public Map<Integer, List<BlockPiece>> findBlockPieces(int stationId) {
         return query("""
-                        SELECT bi.block_id, ii.id AS item_id, ii.art_id, ii.name
+                        SELECT bi.block_id, ii.id AS item_id, ii.art_id, ii.name, ii.internal_id
                         FROM federation_inventory_block_item bi
                         JOIN federation_inventory_block b ON b.id = bi.block_id
                         JOIN inventory_item ii ON ii.id = bi.item_id
@@ -679,7 +679,8 @@ public class LendingRepository {
                         row.getInt("block_id"),
                         row.getInt("item_id"),
                         row.getObject("art_id", Integer.class),
-                        row.getString("name")))
+                        row.getString("name"),
+                        row.getString("internal_id")))
                 .all()
                 .stream()
                 .collect(Collectors.groupingBy(BlockPiece::blockId, LinkedHashMap::new, Collectors.toList()));

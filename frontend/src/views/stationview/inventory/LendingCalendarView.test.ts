@@ -11,6 +11,7 @@ import type {LendingCalendar} from '@/api/generated/schema'
 import CalendarHeader from './lendingcalendarview/CalendarHeader.vue'
 import CalendarTrack from './lendingcalendarview/CalendarTrack.vue'
 import CreateBlockModal from './lendingcalendarview/CreateBlockModal.vue'
+import LinkButton from '@/components/button/LinkButton.vue'
 import LendingCalendarView from './LendingCalendarView.vue'
 
 const getCalendar = vi.fn()
@@ -64,5 +65,22 @@ describe('LendingCalendarView', () => {
         window.dispatchEvent(new Event('pointerup'))
         await flushPromises()
         expect(wrapper.findComponent(CreateBlockModal).props()).toMatchObject({from: '2030-06-10', to: '2030-06-10', inventoryId: null})
+    })
+
+    it('turns a drag over a kind into a block period for that kind, untouched by the product row', async () => {
+        const wrapper = await view()
+        await wrapper.findComponent(LinkButton).vm.$emit('click')
+        await flushPromises()
+        const [product, kind] = wrapper.findAllComponents(CalendarTrack)
+
+        kind!.vm.$emit('dragStart', '2030-06-07')
+        product!.vm.$emit('dragOver', '2030-06-12')
+        kind!.vm.$emit('dragOver', '2030-06-08')
+        window.dispatchEvent(new Event('pointerup'))
+        await flushPromises()
+
+        expect(wrapper.findComponent(CreateBlockModal).props()).toMatchObject({
+            from: '2030-06-07', to: '2030-06-08', inventoryId: 1, artId: 5, label: 'FuG (Funk)', kinds: [{id: 5, name: 'FuG'}],
+        })
     })
 })

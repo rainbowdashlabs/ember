@@ -120,7 +120,8 @@ public class LendingCalendarService {
         var named = new ArrayList<BlockPiece>();
         for (int itemId : block.itemIds()) {
             var piece = pieces.find(itemId);
-            if (piece != null) named.add(new BlockPiece(block.id(), itemId, piece.artId(), piece.name()));
+            if (piece != null)
+                named.add(new BlockPiece(block.id(), itemId, piece.artId(), piece.name(), piece.internalId()));
         }
         return new CalendarBlock(
                 block.id(),
@@ -163,14 +164,17 @@ public class LendingCalendarService {
         private final Map<Integer, Optional<PieceRef>> known = new HashMap<>();
 
         void know(InventoryItem piece) {
-            known.put(piece.id(), Optional.of(new PieceRef(piece.inventoryId(), piece.artId(), piece.name())));
+            known.put(
+                    piece.id(),
+                    Optional.of(new PieceRef(piece.inventoryId(), piece.artId(), piece.name(), piece.internalId())));
         }
 
         @Nullable
         PieceRef find(int itemId) {
             return known.computeIfAbsent(itemId, id -> inventoryRepository
                             .findItemById(id)
-                            .map(item -> new PieceRef(item.inventoryId(), item.artId(), item.name())))
+                            .map(item ->
+                                    new PieceRef(item.inventoryId(), item.artId(), item.name(), item.internalId())))
                     .orElse(null);
         }
 
@@ -182,7 +186,11 @@ public class LendingCalendarService {
         }
     }
 
-    private record PieceRef(int inventoryId, @Nullable Integer artId, String name) {}
+    private record PieceRef(
+            int inventoryId,
+            @Nullable Integer artId,
+            String name,
+            @Nullable String internalId) {}
 
     /**
      * What the calendar shows over its window.
