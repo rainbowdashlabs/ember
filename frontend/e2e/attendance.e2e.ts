@@ -678,7 +678,7 @@ test.describe('Attendance', () => {
     test('preparation and follow-up reach the sheet and the report', async ({managerPage: page}) => {
         const headers = await apiHeaders(page)
         const {memberId} = await ownMember(page, 'Vorbereitung')
-        const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10)
+        const weekAgo = stationDay(new Date(Date.now() - 7 * 86_400_000))
         const backdated = await page.request.put(`/api/v1/station-members/${memberId}/join-date`, {
             headers,
             data: {joinDate: weekAgo},
