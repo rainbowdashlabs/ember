@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
@@ -14,7 +15,7 @@ import OfferCard from '@/views/stationview/inventory/lendingofferview/OfferCard.
 
 const {t} = useI18n()
 
-const sample: OfferProduct = {
+const sample = computed<OfferProduct>(() => ({
   inventoryId: 1, name: 'Funkgeräte', description: 'Handfunkgeräte für Übungen.', pictureKey: null, icon: null, color: null,
   homogeneous: false, pieceCount: 14, share: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}, offered: true, visible: null,
   kinds: [
@@ -22,8 +23,11 @@ const sample: OfferProduct = {
     {artId: 2, name: 'Koffer', description: '', pictureKey: null, pieceCount: 2, share: {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []}, visible: null},
   ],
   pieces: [],
-  sets: [],
-}
+  sets: [
+    {setId: 1, name: t('helpCenter.inventoryLendingOffer.sampleSet'), description: '', pictureKey: null, position: 0,
+      parts: [{artId: 1, itemId: null, quantity: 4}, {artId: 2, itemId: null, quantity: 1}], offered: false, visible: null},
+  ],
+}))
 </script>
 
 <template>
@@ -36,6 +40,7 @@ const sample: OfferProduct = {
       <p>{{ t('helpCenter.inventoryLendingOffer.textText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOffer.bulkText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOffer.viewAsText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingOffer.setsText') }}</p>
     </HelpSection>
     <HelpSection :title="t('helpCenter.inventoryLendingOffer.exampleTitle')">
       <NeutralContainer>

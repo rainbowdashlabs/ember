@@ -29,6 +29,9 @@ const lines = computed<CartLineView[]>(() => [
   {id: 2, stationId: '00000000-0000-0000-0000-000000000001', stationName: t('helpCenter.inventoryLendingCart.sampleStation'),
     inventoryId: 2, artId: null, itemId: 5, quantity: 1, inventoryName: t('helpCenter.inventoryLendingCart.sampleGames'),
     lineName: t('helpCenter.inventoryLendingCart.samplePiece'), pictureKey: null, setId: null},
+  {id: 3, stationId: '00000000-0000-0000-0000-000000000001', stationName: t('helpCenter.inventoryLendingCart.sampleStation'),
+    inventoryId: 1, artId: null, itemId: null, quantity: 1, inventoryName: t('helpCenter.inventoryLendingCart.sampleInventory'),
+    lineName: t('helpCenter.inventoryLendingCart.sampleSet'), pictureKey: null, setId: 1},
 ])
 const details = computed(() => ({
   dateFrom: '2026-12-12', dateTo: '2026-12-14', occasion: t('helpCenter.inventoryLendingCart.sampleOccasion'), note: '',
@@ -46,6 +49,7 @@ const details = computed(() => ({
       <p>{{ t('helpCenter.inventoryLendingCart.linesText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingCart.checkText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingCart.sendText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingCart.setText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingCart.exampleTitle')">
@@ -57,6 +61,7 @@ const details = computed(() => ({
         <ul class="divide-y divide-(--border) rounded-theme border border-(--border)">
           <CartLineRow :line="lines[0]!" :check="{lineId: 1, free: 2, state: 'SHORT'}"/>
           <CartLineRow :line="lines[1]!" :check="{lineId: 2, free: 1, state: 'FREE'}"/>
+          <CartLineRow :line="lines[2]!" :check="{lineId: 3, free: 1, state: 'FREE'}"/>
         </ul>
         <SubHeader>{{ t('lendingCartPage.forAll') }}</SubHeader>
         <CartDetailsForm :details="details"/>
