@@ -34,6 +34,8 @@ const props = defineProps<{
   /** The chosen days, the last one empty while only the first is set. */
   dateFrom: string
   dateTo: string
+  /** The row to open on, such as the set a page was opened for, or undefined for all rows together. */
+  initialRow?: string
 }>()
 
 const emit = defineEmits<{
@@ -42,7 +44,8 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const month = ref(monthOf(props.dateFrom || todayIsoDate()))
-const choice = ref('all')
+const choice = ref(props.initialRow ?? 'all')
+watch(() => props.initialRow, row => { choice.value = row ?? 'all' })
 const days = ref<RemoteDay[]>([])
 
 const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {

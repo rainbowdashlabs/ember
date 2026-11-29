@@ -9,7 +9,7 @@ import {useI18n} from 'vue-i18n'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import * as lending from '@/api/lending'
-import type {ProductSummary} from '@/api/generated/schema'
+import type {ProductSummary, RemoteSetTile} from '@/api/generated/schema'
 import type {LendingEmptyReasonName} from '@/api/lending'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
@@ -19,6 +19,9 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {useRoute} from 'vue-router'
 import CatalogFilters from './CatalogFilters.vue'
 import ProductTile from './ProductTile.vue'
+import {tilesOf, type CatalogTile} from './catalogTiles'
+import {setsHeld} from '../lendingproductview/cartHolds'
+import {withoutKey} from '@/util/record'
 import {useCatalogQuery} from './useCatalogQuery'
 
 /**
@@ -84,9 +87,17 @@ const shown = computed(() => {
   const narrowed = products.value
       .filter(summary => !station.value || summary.stationId === station.value)
       .filter(summary => !onlyInCart.value || stationsInCart.has(summary.stationId))
+      .flatMap(tilesOf)
   if (sort.value !== 'name') return narrowed
-  return [...narrowed].sort((a, b) => a.product.name.localeCompare(b.product.name))
+  return [...narrowed].sort((a, b) => a.name.localeCompare(b.name))
 })
+
+/** What the cart holds of a tile: whole sets for a set tile, the count of its other lines for a product tile. */
+function inCartOf(tile: CatalogTile): number {
+  const lines = cart.shareOf(tile.summary.stationId, tile.summary.product.inventoryId)?.lines ?? []
+  if (tile.set) return setsHeld(lines, tile.set.setId)
+  return lines.filter(line => line.setId == null).reduce((sum, line) => sum + line.quantity, 0)
+}
 
 const emptyMessage = computed(() => {
   if (emptyReason.value === 'NOTHING_SHARED') return t('lending.nothingShared')
@@ -99,12 +110,14 @@ const emptyMessage = computed(() => {
 
 const routes = useInventoryRoutes()
 const route = useRoute()
+/** The catalog's own query, without the set a product page was opened for. */
+const catalogQuery = computed(() => withoutKey(route.query, 'set'))
 
-function productLink(summary: ProductSummary) {
+function productLink(summary: ProductSummary, set?: RemoteSetTile) {
   return {
     name: routes.lendingProduct,
     params: {stationId: summary.stationId, inventoryId: summary.product.inventoryId},
-    query: route.query,
+    query: set ? {...catalogQuery.value, set: String(set.setId)} : catalogQuery.value,
   }
 }
 
@@ -125,7 +138,7 @@ const countLine = computed(() => shown.value.length === 1
         :stations="stations"
     />
     <ButtonRow align="end">
-      <SecondaryButton :icon="['fas', 'cart-shopping']" :to="{name: routes.lendingCart, query: route.query}"
+      <SecondaryButton :icon="['fas', 'cart-shopping']" :to="{name: routes.lendingCart, query: catalogQuery}"
                        data-testid="lending-catalog-cart">
         {{ t('lendingCatalog.cart', {count: cart.lines.value.length}) }}
       </SecondaryButton>
@@ -134,10 +147,10 @@ const countLine = computed(() => shown.value.length === 1
     <AsyncSection :empty="shown.length === 0" :empty-message="emptyMessage" :failure="failure" :loading="loading">
       <MutedText tag="p" class="mb-2">{{ countLine }}</MutedText>
       <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        <li v-for="summary in shown" :key="`${summary.stationId}-${summary.product.inventoryId}`">
-          <ProductTile :summary="summary" :link="productLink(summary)"
-                       :in-cart="cart.shareOf(summary.stationId, summary.product.inventoryId)?.quantity ?? 0"
-                       :station-in-cart="cart.stations.value.has(summary.stationId)"/>
+        <li v-for="tile in shown" :key="tile.key">
+          <ProductTile :summary="tile.summary" :set="tile.set" :link="productLink(tile.summary, tile.set)"
+                       :in-cart="inCartOf(tile)"
+                       :station-in-cart="cart.stations.value.has(tile.summary.stationId)"/>
         </li>
       </ul>
     </AsyncSection>

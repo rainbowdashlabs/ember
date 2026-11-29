@@ -14,6 +14,7 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import AvailabilityCalendar from './lendingproductview/AvailabilityCalendar.vue'
 import KindRows from './lendingproductview/KindRows.vue'
 import PieceList from './lendingproductview/PieceList.vue'
+import SetRows from './lendingproductview/SetRows.vue'
 import PiecePanel from './lendingproductview/PiecePanel.vue'
 import LendingProductView from './LendingProductView.vue'
 
@@ -34,8 +35,9 @@ const query = {dateFrom: ref('2030-06-12'), dateTo: ref(''), search: ref(''), st
 vi.mock('./lendingcatalogview/useCatalogQuery', () => ({useCatalogQuery: () => query}))
 
 const push = vi.fn()
+const routeQuery: Record<string, string> = {station: 'own', q: 'funk'}
 vi.mock('vue-router', () => ({
-    useRoute: () => ({params: {stationId: 'b1', inventoryId: '7'}, query: {station: 'own', q: 'funk'}}),
+    useRoute: () => ({params: {stationId: 'b1', inventoryId: '7'}, query: routeQuery}),
     useRouter: () => ({push}),
 }))
 
@@ -70,6 +72,30 @@ describe('LendingProductView', () => {
         setDays.mockReset()
         getProduct.mockReset().mockResolvedValue(DETAIL)
         push.mockReset()
+        delete routeQuery.set
+    })
+
+    it('lists the sets with a calendar row each, and marks the set a tile opened the page for', async () => {
+        const set = {setId: 5, name: 'Spieleabend', description: '', pictureKey: null, free: 1,
+            parts: [{artId: 3, itemId: null, quantity: 2, name: 'Kartenspiele'}]}
+        getProduct.mockResolvedValue({...DETAIL, product: {...DETAIL.product, sets: [set]}})
+        routeQuery.set = '5'
+
+        const wrapper = await view()
+
+        expect(wrapper.findComponent(SetRows).props('sets')).toEqual([set])
+        expect(wrapper.findComponent(SetRows).props('chosen')).toBe(5)
+        expect(wrapper.findComponent(AvailabilityCalendar).props('rows').at(-1)).toEqual({key: 'set-5', label: 'lendingCalendar.setRow'})
+        expect(wrapper.findComponent(AvailabilityCalendar).props('initialRow')).toBe('set-5')
+
+        await wrapper.findComponent(SecondaryButton).vm.$emit('click')
+        expect(push).toHaveBeenCalledWith({name: 'inventory-lending-catalog', query: {station: 'own', q: 'funk'}})
+    })
+
+    it('shows no sets section for a product without sets', async () => {
+        const wrapper = await view()
+
+        expect(wrapper.findComponent(SetRows).exists()).toBe(false)
     })
 
     it('asks for the product with the chosen days and is named after it', async () => {

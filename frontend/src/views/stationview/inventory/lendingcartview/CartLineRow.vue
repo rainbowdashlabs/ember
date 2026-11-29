@@ -54,6 +54,7 @@ const problem = computed(() => {
     <div class="min-w-0 flex-1">
       <p class="font-medium">{{ name }}</p>
       <MutedText v-if="line.lineName" tag="p">{{ line.inventoryName }}</MutedText>
+      <MutedText v-if="line.setId != null" tag="p" data-testid="lending-cart-set-line">{{ t('lendingCartPage.setLine') }}</MutedText>
       <p v-if="problem" class="text-sm text-error" data-testid="lending-cart-line-problem">{{ problem }}</p>
     </div>
     <QuantityStepper v-if="line.itemId == null" :model-value="line.quantity" :max="MAX_QUANTITY" :disabled="busy"

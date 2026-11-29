@@ -20,7 +20,7 @@ export type CalendarCell =
  * for an inventory of copies.
  */
 export function rowKey(count: RemoteDayCount): string {
-    if (count.setId != null) return `set-${count.setId}`
+    if (count.setId != null) return setRowKey(count.setId)
     if (count.singles) return SINGLES_ROW
     if (count.itemId != null) return 'piece'
     return kindRowKey(count.artId)
@@ -28,6 +28,11 @@ export function rowKey(count: RemoteDayCount): string {
 
 /** The row of the single pieces of a product. */
 export const SINGLES_ROW = 'singles'
+
+/** The calendar row of a set, by its id. */
+export function setRowKey(setId: number): string {
+    return `set-${setId}`
+}
 
 /** The row of one kind of a product, or of its copies where the count names no kind. */
 export function kindRowKey(artId: number | null | undefined): string {
