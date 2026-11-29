@@ -73686,9 +73686,12 @@
           },
           "custody" : {
             "$ref" : "#/components/schemas/ItemCustody"
+          },
+          "damaged" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "inventoryId", "artId", "name", "internalId", "sizeLabel", "ownerKind", "custody" ]
+        "required" : [ "id", "inventoryId", "artId", "name", "internalId", "sizeLabel", "ownerKind", "custody", "damaged" ]
       },
       "ItemCustody" : {
         "type" : "string",

@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The one definition of free, which everything asks.
@@ -303,7 +304,8 @@ public class EquipmentAvailabilityService {
 
     /**
      * Everything holding some of a station's stock over a window, from all three origins, leaving one
-     * line and one lending request out.
+     * line and one lending request out. A claim on a damaged piece is left out too: the stock no longer
+     * counts that piece, so the claim would take it away a second time.
      *
      * @param stationId       the station
      * @param from            the first moment of the window
@@ -324,6 +326,8 @@ public class EquipmentAvailabilityService {
         ZoneId zone = zoneOf(stationId);
         claims.addAll(loanClaims(stationId, zone, from, to, ignoreRequestId, resolved));
         claims.addAll(blockClaims(stationId, zone, from, to, resolved));
+        var damaged = availabilityRepository.damagedPieces(stationId);
+        if (!damaged.isEmpty()) claims.removeIf(claim -> namesOneOf(claim, damaged));
         return claims;
     }
 
@@ -547,4 +551,10 @@ public class EquipmentAvailabilityService {
     }
 
     private record HandoverKey(int needId, LocalDate date) {}
+
+    private static boolean namesOneOf(EquipmentClaim claim, Set<Integer> pieces) {
+        var target = claim.target();
+        Integer itemId = target == null ? null : target.itemId();
+        return itemId != null && pieces.contains(itemId);
+    }
 }

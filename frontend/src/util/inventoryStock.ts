@@ -6,7 +6,7 @@
 import {ItemCustody, ItemOwner, type ItemChoice} from '@/api/generated/schema'
 
 /** What a piece has to show for itself to be counted, which a full piece and a picker's piece both do. */
-type CountedPiece = Pick<ItemChoice, 'custody' | 'ownerKind' | 'artId' | 'inventoryId'>
+type CountedPiece = Pick<ItemChoice, 'custody' | 'ownerKind' | 'artId' | 'inventoryId'> & {damaged?: boolean; defectAt?: string | null}
 
 /**
  * Whether a piece is one the station could actually bring along.
@@ -14,12 +14,14 @@ type CountedPiece = Pick<ItemChoice, 'custody' | 'ownerKind' | 'artId' | 'invent
  * <p>Wider than free stock and narrower than everything the station holds, which is the same line
  * the backend draws when it counts what a line of an appointment asks for. Gear permanently handed
  * to a group leader counts, because that is the ordinary state of a radio rather than an exception.
- * Gear that is lost, in the post or with a partner does not, because it is somewhere else.
+ * Gear that is lost, in the post or with a partner does not, because it is somewhere else, and neither
+ * does damaged gear until it is repaired.
  *
  * @param item the piece
  * @returns whether it is at hand
  */
 export function isAtHand(item: CountedPiece): boolean {
+    if (item.damaged || item.defectAt) return false
     if (item.custody === ItemCustody.AT_STATION || item.custody === ItemCustody.WITH_MEMBER) return true
     return item.custody === ItemCustody.WITH_OWNER && item.ownerKind === ItemOwner.STATION
 }

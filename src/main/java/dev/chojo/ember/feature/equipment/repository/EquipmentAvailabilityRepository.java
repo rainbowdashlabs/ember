@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -91,6 +92,22 @@ public class EquipmentAvailabilityRepository {
      * @param count       the count
      */
     public record StockCount(int inventoryId, @Nullable Integer artId, int count) {}
+
+    /**
+     * The damaged pieces of a station's own inventories, which its stock leaves out.
+     *
+     * @param stationId the station
+     * @return the ids of those pieces
+     */
+    public Set<Integer> damagedPieces(int stationId) {
+        return Set.copyOf(query("""
+                        SELECT ii.id FROM inventory_item ii
+                        JOIN inventory i ON i.id = ii.inventory_id
+                        WHERE i.station_id = :station AND ii.defect_at IS NOT NULL;""")
+                .single(call().bind("station", stationId))
+                .map(row -> row.getInt("id"))
+                .all());
+    }
 
     /**
      * The pieces of one target a station could put its hands on, in a stable order.

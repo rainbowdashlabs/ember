@@ -109,13 +109,15 @@ public final class ItemCustodySql {
      * <p>Resting with the owner only counts when the station is the owner. Gear the body above owns
      * that has gone back to it is resting too, and it is not the station's to hand out. Gear in the
      * post, gear a partner has and gear nobody can find are out for the same reason, which is the
-     * whole point of storing custody rather than reading it off the assignment.
+     * whole point of storing custody rather than reading it off the assignment. A damaged piece is out
+     * as well until it is repaired: it rests on the shelf, but nobody can be given it.
      *
      * @param itemAlias the alias of {@code inventory_item}, or the bare table name
      * @return the SQL predicate, needing no bind of its own
      */
     public static String freeStock(String itemAlias) {
-        return "(%1$s.custody = 'AT_STATION' OR (%1$s.custody = 'WITH_OWNER' AND %1$s.owner_kind = 'STATION'))"
+        return ("((%1$s.custody = 'AT_STATION' OR (%1$s.custody = 'WITH_OWNER' AND %1$s.owner_kind = 'STATION'))"
+                        + " AND %1$s.defect_at IS NULL)")
                 .formatted(itemAlias);
     }
 
@@ -203,14 +205,14 @@ public final class ItemCustodySql {
 
     /**
      * A predicate matching the items a station can lend over some days, before asking which days: on the
-     * shelf, or out with a partner on a loan and coming back, and carried by no open movement. Whether a
-     * piece is free on a given day is the claims' question.
+     * shelf, or out with a partner on a loan and coming back, carried by no open movement and not damaged.
+     * Whether a piece is free on a given day is the claims' question.
      *
      * @param itemAlias the alias of {@code inventory_item}, or the bare table name
      * @return the SQL predicate, needing no bind of its own
      */
     public static String lendable(String itemAlias) {
-        return "((%2$s OR %3$s) AND %4$s)"
+        return "((%2$s OR %3$s) AND %4$s AND %1$s.defect_at IS NULL)"
                 .formatted(itemAlias, freeStock(itemAlias), lentOut(itemAlias), notOnAMovement(itemAlias));
     }
 
@@ -243,6 +245,7 @@ public final class ItemCustodySql {
      * <p>Gear the station lent to a partner station on a loan counts: the loan's claim takes it out for
      * the days it is gone, until it is back, so the stock does not take it out a second time. Gear a
      * partner keeps for any other reason is out for the same reason lost gear is: it is somewhere else.
+     * A damaged piece cannot be brought along either, wherever it is, until it is repaired.
      *
      * @param itemAlias      the alias of {@code inventory_item}
      * @param inventoryAlias the alias of the joined {@code inventory} row
@@ -250,10 +253,10 @@ public final class ItemCustodySql {
      */
     public static String atHand(String itemAlias, String inventoryAlias) {
         return """
-                (
+                (%1$s.defect_at IS NULL AND (
                     (%1$s.custody = 'WITH_OWNER' AND %1$s.owner_kind = 'STATION' AND %2$s.station_id = :%3$s)
                     OR (%1$s.custody IN ('AT_STATION', 'WITH_MEMBER') AND %1$s.custody_station_id = :%3$s)
                     OR (%1$s.owner_kind = 'STATION' AND %2$s.station_id = :%3$s AND %4$s)
-                )""".formatted(itemAlias, inventoryAlias, STATION_BIND, lentOut(itemAlias));
+                ))""".formatted(itemAlias, inventoryAlias, STATION_BIND, lentOut(itemAlias));
     }
 }

@@ -102,6 +102,7 @@ public record EquipmentChoices(List<InventoryChoice> inventories, List<ArtChoice
      * @param sizeLabel   its size, or {@code null}
      * @param ownerKind   whose piece it is
      * @param custody     where it is, without showing with whom
+     * @param damaged     whether it is marked damaged, which keeps it from being brought along
      */
     public record ItemChoice(
             int id,
@@ -111,7 +112,8 @@ public record EquipmentChoices(List<InventoryChoice> inventories, List<ArtChoice
             @Nullable String internalId,
             @Nullable String sizeLabel,
             ItemOwner ownerKind,
-            ItemCustody custody) {
+            ItemCustody custody,
+            boolean damaged) {
 
         /**
          * The parts of a piece a picker shows.
@@ -129,7 +131,8 @@ public record EquipmentChoices(List<InventoryChoice> inventories, List<ArtChoice
                     item.internalId(),
                     sizeLabel,
                     item.ownerKind(),
-                    item.custody());
+                    item.custody(),
+                    item.damaged());
         }
     }
 }

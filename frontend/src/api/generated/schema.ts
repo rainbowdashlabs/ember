@@ -78305,6 +78305,7 @@ export interface components {
             /** Format: int32 */
             artId: number | null;
             custody: components["schemas"]["ItemCustody"];
+            damaged: boolean;
             /** Format: int32 */
             id: number;
             internalId: string | null;

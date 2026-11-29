@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.equipment.service;
 
+import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.equipment.entity.ClaimOrigin;
 import dev.chojo.ember.feature.equipment.entity.EquipmentAvailability;
 import dev.chojo.ember.feature.equipment.entity.EquipmentClaim;
@@ -183,6 +185,7 @@ public class EquipmentNeedService {
      * @param handedBy  the member recording it, or {@code null}
      * @return the recorded handover
      * @throws IllegalArgumentException if the line does not exist or the piece is not the station's
+     * @throws RefusalResponse          if the piece is damaged
      */
     public EquipmentHandover handOver(int needId, LocalDate eventDate, int itemId, Integer handedBy) {
         var need = needRepository
@@ -193,6 +196,9 @@ public class EquipmentNeedService {
                 .orElseThrow(() -> new IllegalArgumentException("The appointment does not exist"));
         lineTargets.requireOwnedBy(
                 LineTarget.item(itemId), event.stationId(), "A station only hands over its own gear");
+        if (availabilityRepository.damagedPieces(event.stationId()).contains(itemId)) {
+            throw InventoryRefusal.CUSTODY_PIECE_DAMAGED.raise();
+        }
         ZoneId zone = occurrenceCalendar.zoneOf(event.stationId());
         Instant from = OccurrenceWindows.startOf(event, eventDate, zone).minus(need.lead());
         Instant to = OccurrenceWindows.endOf(event, eventDate, zone).plus(need.trail());

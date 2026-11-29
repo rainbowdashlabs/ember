@@ -21,7 +21,7 @@ const BLUE: ArtChoice = {id: 7, inventoryId: 1, name: 'Funkgerät blau', icon: n
 function piece(id: number, patch: Partial<ItemChoice> = {}): ItemChoice {
   return {
     id, inventoryId: 1, artId: 7, name: `Gerät ${id}`, internalId: null, sizeLabel: null,
-    ownerKind: ItemOwner.STATION, custody: ItemCustody.AT_STATION, ...patch,
+    ownerKind: ItemOwner.STATION, custody: ItemCustody.AT_STATION, damaged: false, ...patch,
   }
 }
 

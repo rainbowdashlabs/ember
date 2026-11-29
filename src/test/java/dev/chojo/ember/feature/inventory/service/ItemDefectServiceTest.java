@@ -8,8 +8,10 @@ package dev.chojo.ember.feature.inventory.service;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
+import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -20,6 +22,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -193,6 +197,90 @@ class ItemDefectServiceTest extends RepositoryTestBase {
         assertTrue(service.damaged(station.id()).isEmpty(), "a piece given up is no longer waiting for repair");
         stationMemberRepo.delete(other.id());
         accountRepo.delete(otherAccount.id());
+    }
+
+    /**
+     * A damaged piece is left out of the free stock, of what may be lent and of what the station has at hand,
+     * and is refused for hand-out, until it is repaired.
+     */
+    @Test
+    void aDamagedPieceIsLeftOutUntilRepaired() {
+        int jacket = piece();
+        service.markDamaged(station.id(), member.id(), jacket, "Riss");
+
+        assertFalse(ids(inventoryRepo.findFreeToHandOut(inventoryId)).contains(jacket));
+        assertFalse(ids(inventoryRepo.findUnassignedItems(inventoryId)).contains(jacket));
+        assertFalse(ids(inventoryRepo.findLendable(inventoryId)).contains(jacket));
+        assertFalse(ids(inventoryRepo.findFreeStock(inventoryId, null)).contains(jacket));
+        assertFalse(equipmentAvailabilityRepo
+                .piecesOf(station.id(), LineTarget.inventory(inventoryId))
+                .contains(jacket));
+        assertEquals(
+                InventoryRefusal.CUSTODY_PIECE_DAMAGED,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> itemCustodyService.assignToMember(jacket, member.id(), "De Fekt"))
+                        .refusal());
+
+        service.markRepaired(jacket);
+        assertTrue(ids(inventoryRepo.findFreeToHandOut(inventoryId)).contains(jacket));
+        assertTrue(ids(inventoryRepo.findLendable(inventoryId)).contains(jacket));
+        assertTrue(equipmentAvailabilityRepo
+                .piecesOf(station.id(), LineTarget.inventory(inventoryId))
+                .contains(jacket));
+    }
+
+    /** A damaged piece a member holds is not at hand, and it leaves its kind's free count while on the shelf. */
+    @Test
+    void aDamagedPieceLeavesWhatIsAtHandAndTheKindsFreeCount() {
+        var drawer = inventoryRepo.create(station.id(), "Funk", InventoryType.MIXED, false, false);
+        int radios = artRepo.create(drawer.id(), "FuG", "", 0).id();
+        int shelved = inventoryRepo
+                .createItem(drawer.id(), "F-" + CODES.incrementAndGet(), "FuG 1", null, null)
+                .id();
+        int held = inventoryRepo
+                .createItem(drawer.id(), "F-" + CODES.incrementAndGet(), "FuG 2", null, null)
+                .id();
+        artRepo.setArt(radios, List.of(shelved, held));
+        itemCustodyService.assignToMember(held, member.id(), "De Fekt");
+
+        service.markDamaged(station.id(), member.id(), shelved, null);
+        service.markDamaged(station.id(), member.id(), held, null);
+
+        assertTrue(equipmentAvailabilityRepo
+                .piecesOf(station.id(), LineTarget.inventory(drawer.id()))
+                .isEmpty());
+        assertEquals(0, artRepo.stockByInventory(drawer.id()).getFirst().free());
+        assertEquals(Set.of(shelved, held), equipmentAvailabilityRepo.damagedPieces(station.id()));
+    }
+
+    /** A movement may take a damaged piece away, but never brings one to anybody. */
+    @Test
+    void aMovementBringsNoDamagedPiece() {
+        int worn = piece();
+        itemCustodyService.assignToMember(worn, member.id(), "De Fekt");
+        int damaged = piece();
+        service.markDamaged(station.id(), member.id(), damaged, null);
+
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> itemMovementService.create(
+                        station.id(),
+                        MovementPurpose.EXCHANGE,
+                        member.id(),
+                        "De Fekt",
+                        worn,
+                        inventoryId,
+                        null,
+                        null,
+                        "",
+                        new ItemMovementService.Actor(member.id(), true),
+                        damaged));
+        assertEquals(InventoryRefusal.CUSTODY_PIECE_DAMAGED, refused.refusal());
+    }
+
+    private static List<Integer> ids(List<InventoryItem> items) {
+        return items.stream().map(InventoryItem::id).toList();
     }
 
     /** A lost piece and a note longer than the limit are refused. */

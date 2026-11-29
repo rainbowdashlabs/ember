@@ -23,6 +23,11 @@ function piece(over: Partial<InventoryItem>): InventoryItem {
 const context = {inventoryTypeOf: () => undefined, spokenFor: new Set<number>()}
 
 describe('isWithinReach', () => {
+    it('keeps a damaged piece out of reach until it is repaired', () => {
+        expect(isWithinReach(piece({custody: 'AT_STATION', defectAt: '2026-11-29T08:00:00Z'}))).toBe(false)
+        expect(isWithinReach(piece({custody: 'AT_STATION', defectAt: null}))).toBe(true)
+    })
+
     it('takes what is on the shelf, at the station or with a member', () => {
         expect(isWithinReach(piece({custody: 'WITH_OWNER', ownerKind: 'STATION'})), 'the station\'s own shelf').toBe(true)
         expect(isWithinReach(piece({custody: 'AT_STATION', ownerKind: 'CLUSTER'}))).toBe(true)

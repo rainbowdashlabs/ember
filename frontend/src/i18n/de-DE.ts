@@ -5176,6 +5176,7 @@ export default {
             unassigned: 'Im Inventar',
             lost: 'Verloren',
             away: 'Nicht auf der Wache',
+            damaged: 'Beschädigt, wartet auf die Reparatur',
             scanNotFound: 'Kein Item zu "{scan}" gefunden.',
             unknownInventory: 'Inventar #{id}',
             unknownMember: 'Mitglied #{id}',

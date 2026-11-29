@@ -1204,7 +1204,11 @@ public enum InventoryRefusal implements Refusal {
 
     /** A note on a damaged piece longer than any description of damage needs to be. */
     DEFECT_NOTE_TOO_LONG(
-            333, HttpStatus.BAD_REQUEST, "This note is too long, so keep it under two thousand characters");
+            333, HttpStatus.BAD_REQUEST, "This note is too long, so keep it under two thousand characters"),
+
+    /** A damaged piece handed to somebody before it was repaired. */
+    CUSTODY_PIECE_DAMAGED(
+            334, HttpStatus.CONFLICT, "This piece is damaged, so mark it repaired before it is handed out");
 
     private final Definition definition;
 

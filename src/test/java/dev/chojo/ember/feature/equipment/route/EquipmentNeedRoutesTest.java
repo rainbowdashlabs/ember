@@ -50,7 +50,7 @@ class EquipmentNeedRoutesTest {
             List.of(new InventoryChoice(1, "Handfunkgeräte", InventoryType.INTERNAL, false, null, null)),
             List.of(new ArtChoice(7, 1, "Funkgerät blau", null, null)),
             List.of(new ItemChoice(
-                    21, 1, 7, "Funkgerät 01", "FG-01", null, ItemOwner.STATION, ItemCustody.WITH_OWNER)));
+                    21, 1, 7, "Funkgerät 01", "FG-01", null, ItemOwner.STATION, ItemCustody.WITH_OWNER, false)));
 
     private EquipmentChoiceService choices;
     private RouteHarness harness;
