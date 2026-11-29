@@ -6542,6 +6542,8 @@ export default {
         hiddenFromPartner: 'Für diese Partnerwache nicht sichtbar',
         edit: 'Text und Foto',
         editFor: 'Text und Foto von {name} bearbeiten',
+        expandPieces: 'Gegenstände von {name} zeigen',
+        collapsePieces: 'Gegenstände von {name} einklappen',
         singlePieces: 'Einzelne Stücke dieses Inventars freigeben',
         selectedOne: '1 Eintrag ausgewählt',
         selected: '{count} Einträge ausgewählt',

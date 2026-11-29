@@ -6,10 +6,10 @@
 <script lang="ts" setup>
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {RouterLink} from 'vue-router'
 import type {CalendarBar, CalendarBlock} from '@/api/generated/schema'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {formatDate} from '@/util/format'
+import CalendarBarChip from './CalendarBarChip.vue'
 import {clashDays, columnsOf, placeBars, type RowRef} from './calendarGrid'
 
 /**
@@ -43,15 +43,6 @@ const clashes = computed(() => clashDays(props.bars, props.row, props.days, prop
 const blockSpans = computed(() => props.blocks
     .map(block => ({block, columns: columnsOf(block.from, block.to, props.days)}))
     .filter(entry => entry.columns !== null))
-
-const BAR_CLASS: Record<string, string> = {
-  REQUESTED: 'border-2 border-primary bg-(--bg)',
-  APPROVED: 'bg-primary/60',
-  LENT: 'bg-primary text-primary-text',
-  RETURNED: 'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)',
-  DECLINED: 'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted) line-through',
-  CLOSED: 'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)',
-}
 
 function barLabel(bar: CalendarBar): string {
   return t('lendingCalendarPage.barLabel', {
@@ -94,13 +85,9 @@ function inDrag(day: string): boolean {
          @pointerdown.prevent="start($event, day)" @pointerenter="emit('dragOver', day)"/>
     <div v-for="{block, columns} in blockSpans" :key="`block-${block.id}`" class="blocked-hatch pointer-events-none rounded-theme opacity-80"
          :style="{gridColumn: `${columns!.start} / ${columns!.end + 1}`, gridRow: `1 / span ${lanes}`}" data-testid="lending-calendar-block"/>
-    <component :is="link(item.bar) ? RouterLink : 'span'" v-for="item in placed" :key="`${item.bar.requestId}-${item.bar.artId}-${item.lane}`"
-               :to="link(item.bar)" :title="barLabel(item.bar)" :aria-label="barLabel(item.bar)"
-               class="z-10 truncate rounded-theme px-1 text-xs leading-6" data-testid="lending-calendar-bar"
-               :class="item.bar.overdue ? 'bg-error text-white' : BAR_CLASS[item.bar.status]"
-               :style="{gridColumn: `${item.start} / ${item.end + 1}`, gridRow: item.lane + 1}">
-      {{ item.bar.partner }} · {{ item.bar.quantity }}
-    </component>
+    <CalendarBarChip v-for="item in placed" :key="`${item.bar.requestId}-${item.bar.artId}-${item.lane}`"
+                     :bar="item.bar" :label="barLabel(item.bar)" :to="link(item.bar)"
+                     :style="{gridColumn: `${item.start} / ${item.end + 1}`, gridRow: item.lane + 1}"/>
     <span v-for="{block} in blockSpans" :key="`block-text-${block.id}`" class="sr-only">{{ blockLabel(block) }}</span>
     <span v-for="day in [...clashes]" :key="`clash-${day}`" class="sr-only">{{ t('lendingCalendarPage.clash', {day: formatDate(day)}) }}</span>
   </div>
