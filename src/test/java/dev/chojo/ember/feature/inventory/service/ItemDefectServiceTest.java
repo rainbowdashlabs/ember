@@ -108,6 +108,7 @@ class ItemDefectServiceTest extends RepositoryTestBase {
         int jacket = piece();
         service.markDamaged(station.id(), member.id(), jacket, "Riss");
         assertNull(service.damaged(station.id()).getFirst().replacement());
+        assertFalse(service.damaged(station.id()).getFirst().onMovement());
 
         var order = procurementRepo.create(station.id(), inventoryId, null, null, "", null, null, jacket);
         assertEquals(
@@ -130,6 +131,7 @@ class ItemDefectServiceTest extends RepositoryTestBase {
         var marked = service.markDamaged(station.id(), member.id(), held, "Riss");
 
         assertNotNull(marked.movementId());
+        assertTrue(service.damaged(station.id()).getFirst().onMovement(), "the swap brings the replacement");
         var swap = itemMovementRepo.findById(marked.movementId()).orElseThrow();
         assertEquals(MovementPurpose.EXCHANGE, swap.purpose());
         assertNull(

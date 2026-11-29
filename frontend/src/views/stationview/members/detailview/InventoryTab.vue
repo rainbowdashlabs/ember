@@ -12,6 +12,7 @@ import ScanHandOutPanel from './inventorytab/ScanHandOutPanel.vue'
 import { useScanHandOut } from './inventorytab/useScanHandOut'
 import MovementsPanel from '@/components/inventory/MovementsPanel.vue'
 import UnknownScanModal from '@/views/stationview/inventory/UnknownScanModal.vue'
+import MemberLossesSection from './MemberLossesSection.vue'
 import { StationModule, type MemberRequirements, type MovementResponse, type MyInventoryItem, type RequiredInventoryItem } from '@/api/generated/schema'
 import { useSession } from '@/composables/useSession'
 import { arrivingForMember } from '@/util/movementPieces'
@@ -129,6 +130,8 @@ function openHandOut(requirement: RequiredInventoryItem | null) {
         @plan-hand-out="(itemId, inventoryId) => emit('plan-hand-out', itemId, inventoryId)"
         @hand-out-new="(inventoryId, sizeId) => emit('hand-out-new', inventoryId, sizeId)"
     />
+
+    <MemberLossesSection :member-id="memberId"/>
 
     <UnknownScanModal
         v-if="unknownCode"

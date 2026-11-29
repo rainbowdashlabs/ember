@@ -54,6 +54,7 @@ const emit = defineEmits<{
   unassign: []
   markLost: []
   markFound: []
+  markReplaced: []
 }>()
 
 const {t} = useI18n()
@@ -75,6 +76,10 @@ const {t} = useI18n()
       <SuccessButton v-if="props.item.lostAt" :icon="['fas', 'check']" @click="emit('markFound')">
         {{ t('itemDetail.markFound') }}
       </SuccessButton>
+      <SecondaryButton v-if="props.item.lostAt" :icon="['fas', 'box-archive']" data-testid="item-mark-replaced"
+                       @click="emit('markReplaced')">
+        {{ t('itemDetail.markReplaced') }}
+      </SecondaryButton>
     </ButtonRow>
     <MutedText v-if="missing && props.item.assignedTo" size="sm" tag="p" data-testid="item-missing-hint">
       {{ t('itemDetail.missingHint') }}

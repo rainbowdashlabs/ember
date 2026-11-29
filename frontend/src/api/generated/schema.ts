@@ -41326,6 +41326,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory-items/{id}/replaced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Book a lost or damaged piece as replaced, which deletes it and keeps it in the loss book */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemLoss"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-items/{itemId}/picture": {
         parameters: {
             query?: never;
@@ -54707,6 +54772,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/{id}/ordered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a planned procurement as ordered */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Put an ordered procurement back to planned */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/open": {
         parameters: {
             query?: never;
@@ -67517,6 +67656,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/station-members/{memberId}/inventory-losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a member has lost and got replaced, the latest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    memberId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemLoss"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/station-members/{memberId}/inventory-requirements": {
         parameters: {
             query?: never;
@@ -75339,6 +75516,8 @@ export interface components {
             notes?: string | null;
             owner?: components["schemas"]["ItemOwner"] | null;
             /** Format: int32 */
+            replacesItemId?: number | null;
+            /** Format: int32 */
             sizeId?: number | null;
         };
         CreateRequest: {
@@ -75456,6 +75635,8 @@ export interface components {
             inventoryName: string;
             item: components["schemas"]["InventoryItem"];
             markedByName: string | null;
+            onMovement: boolean;
+            replacement: components["schemas"]["ProcurementStage"] | null;
         };
         DataTracking: {
             fileStores?: {
@@ -78689,6 +78870,27 @@ export interface components {
             pathIds: number[];
             pathSegments: string[];
         };
+        ItemLoss: {
+            damagedAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            id: number;
+            internalId: string | null;
+            /** Format: int32 */
+            inventoryId: number | null;
+            inventoryName: string;
+            itemName: string;
+            lostAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            memberId: number | null;
+            memberName: string | null;
+            note: string | null;
+            /** Format: int32 */
+            procurementId: number | null;
+            replacedAt: components["schemas"]["Instant"];
+            sizeLabel: string | null;
+            /** Format: uuid */
+            stationId: string;
+        };
         ItemNameCount: {
             name: string;
             /** Format: int32 */
@@ -81751,13 +81953,18 @@ export interface components {
             /** Format: int32 */
             movementId: number | null;
             notes: string;
+            orderedAt: components["schemas"]["Instant"] | null;
+            orderedByName: string | null;
             owner: components["schemas"]["ItemOwner"];
+            replaces: components["schemas"]["ReplacedPiece"] | null;
             requestedAt: components["schemas"]["Instant"];
             /** Format: int32 */
             sizeId: number | null;
             sizeLabel: string | null;
             stock: components["schemas"]["StockPiece"][];
         };
+        /** @enum {string} */
+        ProcurementStage: "PLANNED" | "ORDERED";
         ProductDetail: {
             distanceKm: number | null;
             product: components["schemas"]["RemoteProduct"];
@@ -83131,6 +83338,13 @@ export interface components {
             /** Format: int32 */
             laneId?: number;
             orderedIds?: number[];
+        };
+        ReplacedPiece: {
+            /** Format: int32 */
+            id: number;
+            internalId: string | null;
+            lost: boolean;
+            name: string;
         };
         ReplaceFormShareLinkRequest: {
             currentToken?: string | null;
@@ -87382,6 +87596,7 @@ export type ItemEnumValue = components['schemas']['ItemEnumValue'];
 export type ItemFieldValues = components['schemas']['ItemFieldValues'];
 export type ItemLastCheck = components['schemas']['ItemLastCheck'];
 export type ItemLocationResponse = components['schemas']['ItemLocationResponse'];
+export type ItemLoss = components['schemas']['ItemLoss'];
 export type ItemNameCount = components['schemas']['ItemNameCount'];
 export type ItemNumberValue = components['schemas']['ItemNumberValue'];
 export type ItemOwner = components['schemas']['ItemOwner'];
@@ -87814,6 +88029,7 @@ export type ProcedureTemplateDetail = components['schemas']['ProcedureTemplateDe
 export type ProcedureTemplateItem = components['schemas']['ProcedureTemplateItem'];
 export type ProcedureTemplateRequest = components['schemas']['ProcedureTemplateRequest'];
 export type ProcurementResponse = components['schemas']['ProcurementResponse'];
+export type ProcurementStage = components['schemas']['ProcurementStage'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductList = components['schemas']['ProductList'];
 export type ProductSummary = components['schemas']['ProductSummary'];
@@ -87995,6 +88211,7 @@ export type ReorderCategoriesRequest = components['schemas']['ReorderCategoriesR
 export type ReorderChecklistRequest = components['schemas']['ReorderChecklistRequest'];
 export type ReorderColumnsRequest = components['schemas']['ReorderColumnsRequest'];
 export type ReorderRequest = components['schemas']['ReorderRequest'];
+export type ReplacedPiece = components['schemas']['ReplacedPiece'];
 export type ReplaceFormShareLinkRequest = components['schemas']['ReplaceFormShareLinkRequest'];
 export type ReplacePageShareLinkRequest = components['schemas']['ReplacePageShareLinkRequest'];
 export type ReplaceQuestionRequest = components['schemas']['ReplaceQuestionRequest'];
@@ -89578,6 +89795,11 @@ export const ProcedureStatus = {
 export const ProcedureStepKind = {
     CHECK: "CHECK",
     DOCUMENT: "DOCUMENT",
+} as const;
+
+export const ProcurementStage = {
+    ORDERED: "ORDERED",
+    PLANNED: "PLANNED",
 } as const;
 
 export const ProfileFieldScope = {

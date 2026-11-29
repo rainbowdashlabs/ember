@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.inventory.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.inventory.entity.AckKind;
 import dev.chojo.ember.feature.inventory.entity.ItemMovement;
 import dev.chojo.ember.feature.inventory.entity.ItemMovementLog;
@@ -17,8 +18,10 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -192,6 +195,22 @@ public class ItemMovementRepository {
         return SqlSupport.exists(
                 "SELECT 1 FROM inventory_item WHERE id = :item_id AND NOT %s;",
                 call().bind("item_id", itemId), ItemCustodySql.notOnAMovement("inventory_item"));
+    }
+
+    /**
+     * Which of these pieces an open movement carries, read at once for a list of pieces.
+     *
+     * @param itemIds the pieces
+     * @return the ones an open movement carries
+     */
+    public Set<Integer> onAMovement(Collection<Integer> itemIds) {
+        if (itemIds.isEmpty()) return Set.of();
+        return Set.copyOf(query(
+                        "SELECT id FROM inventory_item WHERE id = ANY(:item_ids) AND NOT %s;",
+                        ItemCustodySql.notOnAMovement("inventory_item"))
+                .single(call().bind("item_ids", List.copyOf(itemIds), PostgreSqlTypes.INTEGER))
+                .map(row -> row.getInt("id"))
+                .all());
     }
 
     /**

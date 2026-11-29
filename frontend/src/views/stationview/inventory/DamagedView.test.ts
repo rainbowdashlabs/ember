@@ -10,7 +10,19 @@ import type {DamagedPiece} from '@/api/generated/schema'
 import DamagedView from './DamagedView.vue'
 
 const listDamaged = vi.fn()
-vi.mock('@/api', () => ({inventory: {listDamaged: () => listDamaged()}}))
+const listInventories = vi.fn()
+const listOpen = vi.fn()
+vi.mock('@/api', () => ({
+    inventory: {listDamaged: () => listDamaged(), listInventories: () => listInventories(), listSizes: vi.fn(async () => [])},
+    procurement: {listOpen: () => listOpen(), createProcurement: vi.fn()},
+    stationMembers: {listMembers: vi.fn(async () => [])},
+}))
+
+const session = vi.hoisted(() => ({procures: false}))
+vi.mock('@/composables/useSession', async (original) => ({
+    ...(await original<typeof import('@/composables/useSession')>()),
+    useSession: () => ({hasPermission: () => session.procures, isModuleEnabled: () => session.procures}),
+}))
 
 const PIECE = {
     item: {id: 7, name: 'Einsatzjacke', internalId: 'J-7', defectAt: '2026-11-12T08:00:00Z', defectNote: 'Reißverschluss gerissen'},
@@ -21,6 +33,23 @@ const PIECE = {
 
 /** The station's damaged pieces stand in one list, each leading to its piece. */
 describe('DamagedView', () => {
+    it('offers a replacement for a piece of an inventory of copies and shows how far an order has come', async () => {
+        session.procures = true
+        listInventories.mockResolvedValue([{id: 3, homogeneous: true}, {id: 4, homogeneous: false}])
+        listOpen.mockResolvedValue([])
+        listDamaged.mockResolvedValue([
+            {...PIECE, item: {...PIECE.item, id: 7, inventoryId: 3}, replacement: null, onMovement: false},
+            {...PIECE, item: {...PIECE.item, id: 8, inventoryId: 3}, replacement: 'ORDERED', onMovement: false},
+            {...PIECE, item: {...PIECE.item, id: 9, inventoryId: 4}, replacement: null, onMovement: false},
+        ])
+        const view = await mountSuspended(DamagedView)
+        await flushPromises()
+
+        expect(view.findAll('[data-testid="replacement-procure"]')).toHaveLength(1)
+        expect(view.find('[data-testid="replacement-stage"]').text()).toBe('Ersatz bestellt')
+        session.procures = false
+    })
+
     it('lists each damaged piece with its inventory, holder, note and who marked it', async () => {
         listDamaged.mockResolvedValue([PIECE])
         const view = await mountSuspended(DamagedView)

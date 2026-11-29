@@ -14,6 +14,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import ProcurementFields from './ProcurementFields.vue'
+import type {ReplacementSeed} from './replacement'
 import {InventoryType, ItemOwner, type Inventory, type InventorySize} from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 import { inventory, procurement } from '@/api'
@@ -44,6 +45,8 @@ const props = defineProps<{
    * may be for the store, as a request sent to it may be.
    */
   memberOptional?: boolean
+  /** The lost or damaged piece a new order replaces, which settles its inventory, size, member and note. */
+  replacing?: ReplacementSeed | null
 }>()
 
 const emit = defineEmits<{
@@ -83,6 +86,20 @@ function close() {
   modelValue.value = false
 }
 
+/** The inventories to choose from: only the replaced piece's own, where the order replaces one. */
+const offeredInventories = computed(() => props.replacing
+    ? props.inventories.filter(candidate => candidate.id === props.replacing?.inventoryId)
+    : props.inventories)
+
+/** Fills the window in from the piece the order replaces. */
+async function seed(replacing: ReplacementSeed) {
+  createInventoryId.value = String(replacing.inventoryId)
+  await onInventorySelected()
+  createSizeId.value = replacing.sizeId === null ? '' : String(replacing.sizeId)
+  createMemberId.value = replacing.memberId === null ? '' : String(replacing.memberId)
+  createNotes.value = replacing.notes
+}
+
 function reset() {
   createInventoryId.value = ''
   createMemberId.value = ''
@@ -119,6 +136,7 @@ const {running: createSaving, failure: createFailure, run: submitCreate, clearEr
     sizeId: createSizeId.value ? Number(createSizeId.value) : undefined,
     notes: createNotes.value || undefined,
     owner: sentOwner.value,
+    replacesItemId: props.replacing?.itemId,
   })
   createSuccess.value = true
   emit('created')
@@ -127,7 +145,9 @@ const {running: createSaving, failure: createFailure, run: submitCreate, clearEr
 watch(
   modelValue,
   (open) => {
-    if (open) reset()
+    if (!open) return
+    reset()
+    if (props.replacing) void seed(props.replacing)
   },
 )
 </script>
@@ -155,7 +175,7 @@ watch(
             :asks-owner="asksOwner"
             :available-sizes="availableSizes"
             :for-somebody="forSomebody"
-            :inventories="inventories"
+            :inventories="offeredInventories"
             :members="members"
             @inventory-selected="onInventorySelected"
         />

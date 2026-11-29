@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Marks pieces damaged and repaired. A damaged piece is left out of hand-out and lending until it is marked
@@ -153,8 +154,11 @@ public class ItemDefectService {
             Integer replaced = order.replacesItemId();
             if (replaced != null) replacements.put(replaced, order.stage());
         }
-        return inventoryRepository.findDamagedByStation(stationId).stream()
-                .map(item -> described(item, inventories, names, replacements))
+        var pieces = inventoryRepository.findDamagedByStation(stationId);
+        Set<Integer> moving = movementService.onAMovement(
+                pieces.stream().map(InventoryItem::id).toList());
+        return pieces.stream()
+                .map(item -> described(item, inventories, names, replacements, moving.contains(item.id())))
                 .toList();
     }
 
@@ -162,7 +166,8 @@ public class ItemDefectService {
             InventoryItem item,
             Map<Integer, String> inventories,
             Map<Integer, String> names,
-            Map<Integer, ProcurementStage> replacements) {
+            Map<Integer, ProcurementStage> replacements,
+            boolean onMovement) {
         Integer holder = item.assignedTo();
         Integer markedBy = item.defectBy();
         String inventoryName = inventories.computeIfAbsent(
@@ -173,7 +178,8 @@ public class ItemDefectService {
                 inventoryName,
                 holder == null ? null : names.computeIfAbsent(holder, this::nameOf),
                 markedBy == null ? null : names.computeIfAbsent(markedBy, this::nameOf),
-                replacements.get(item.id()));
+                replacements.get(item.id()),
+                onMovement);
     }
 
     private @Nullable Integer startSwap(int stationId, int memberId, InventoryItem item, @Nullable String note) {
@@ -236,11 +242,14 @@ public class ItemDefectService {
      * @param holderName    the member who holds it, or {@code null} where nobody does
      * @param markedByName  the member who marked it damaged, or {@code null}
      * @param replacement   how far the procurement replacing it has come, or {@code null} where none does
+     * @param onMovement    whether an open movement carries it, such as the swap its damage started, which
+     *                      then brings the replacement itself
      */
     public record DamagedPiece(
             InventoryItem item,
             String inventoryName,
             @Nullable String holderName,
             @Nullable String markedByName,
-            @Nullable ProcurementStage replacement) {}
+            @Nullable ProcurementStage replacement,
+            boolean onMovement) {}
 }

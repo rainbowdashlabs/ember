@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -20,6 +20,8 @@ import { describeFailure } from '@/util/failure'
 import ProcurementList from './procurementview/ProcurementList.vue'
 import ProcurementCreateModal from './procurementview/ProcurementCreateModal.vue'
 import ProcurementStockModal from './procurementview/ProcurementStockModal.vue'
+import ProcurementTotals from './procurementview/ProcurementTotals.vue'
+import {keptFilter, totalKeyOf, totalsOf} from './procurementview/orderTotals'
 
 const { t } = useI18n()
 const routes = useInventoryRoutes()
@@ -103,6 +105,25 @@ function onCreated() {
   void reloadEntries()
 }
 
+/** Marks an order ordered, or puts it back to planned. */
+async function setOrdered(id: number, ordered: boolean) {
+  failure.value = null
+  try {
+    await (ordered ? procurement.markOrdered(id) : procurement.markPlanned(id))
+  } catch (e) {
+    failure.value = describeFailure(e, t)
+    return
+  }
+  await reloadEntries()
+}
+
+const totals = computed(() => totalsOf(entries.value))
+const totalFilter = ref<string | null>(null)
+watch(totals, current => { totalFilter.value = keptFilter(totalFilter.value, current) })
+const shownEntries = computed(() => totalFilter.value === null
+    ? entries.value
+    : entries.value.filter(entry => totalKeyOf(entry) === totalFilter.value))
+
 </script>
 
 <template>
@@ -130,10 +151,12 @@ function onCreated() {
         :failure="failure"
         :loading="loading"
       >
+        <ProcurementTotals v-model="totalFilter" :totals="totals" class="mb-6"/>
         <ProcurementList
-          :entries="entries"
+          :entries="shownEntries"
           :can-manage-procurement="canManageProcurement"
           @fulfill="fulfillEntry"
+          @ordered="setOrdered"
           @from-stock="openFromStock"
           @delete="deleteEntry"
         />

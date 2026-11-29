@@ -384,4 +384,9 @@ export default {
     'I-332': 'Dieses Stück gehört einer Partnerwache. Beschreib den Schaden in den Nachrichten der Ausleihe',
     'I-333': 'Die Notiz ist zu lang. Halte sie unter zweitausend Zeichen',
     'I-334': 'Dieses Stück ist beschädigt. Melde es erst als repariert, bevor du es ausgibst',
+    'I-335': 'Dieses Stück gibt es hier nicht',
+    'I-336': 'Dieses Stück ist weder verloren noch beschädigt, es gibt also nichts zu ersetzen',
+    'I-337': 'Ein Ersatz kommt in das Inventar des Stücks, das er ersetzt. Wähle dieses Inventar',
+    'I-338': 'Für dieses Stück ist schon ein Ersatz geplant',
+    'I-339': 'Diese Beschaffung ist nicht mehr offen',
 }

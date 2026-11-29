@@ -22,6 +22,10 @@ const props = defineProps<{
   items: LostItem[]
 }>()
 
+defineSlots<{
+  actions?(scope: {row: LostItem}): unknown
+}>()
+
 const {t} = useI18n()
 
 const columns = computed<TableColumn<LostItem>[]>(() => [
@@ -55,6 +59,9 @@ const table = useDataTable<LostItem>({
     </template>
     <template #cell-lostAt="{text}">
       <ErrorBadge v-if="text">{{ text }}</ErrorBadge>
+    </template>
+    <template v-if="$slots.actions" #actions="{row}">
+      <slot name="actions" :row="row"/>
     </template>
   </RecordTable>
 </template>

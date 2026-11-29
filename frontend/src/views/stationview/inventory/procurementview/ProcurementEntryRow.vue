@@ -24,6 +24,7 @@ defineProps<{
 defineEmits<{
   fulfill: [id: number]
   fromStock: [entry: ProcurementResponse]
+  ordered: [id: number, ordered: boolean]
   delete: [id: number]
 }>()
 
@@ -42,6 +43,14 @@ defineEmits<{
             @click="$emit('fromStock', entry)"
         >
           {{ t('procurement.fromStock') }}
+        </SecondaryButton>
+        <SecondaryButton
+            v-if="!entry.fulfilledAt"
+            :icon="entry.orderedAt ? ['fas', 'rotate-left'] : ['fas', 'cart-shopping']"
+            data-testid="procurement-ordered"
+            @click="$emit('ordered', entry.id, !entry.orderedAt)"
+        >
+          {{ entry.orderedAt ? t('procurement.markPlanned') : t('procurement.markOrdered') }}
         </SecondaryButton>
         <PrimaryButton
             v-if="!entry.fulfilledAt"

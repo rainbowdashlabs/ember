@@ -24,6 +24,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   fulfill: [id: number]
   fromStock: [entry: ProcurementResponse]
+  ordered: [id: number, ordered: boolean]
   delete: [id: number]
 }>()
 
@@ -46,6 +47,7 @@ const doneEntries = computed(() => props.entries
       :entry="entry"
       :can-manage-procurement="props.canManageProcurement"
       @fulfill="emit('fulfill', $event)"
+      @ordered="(id, ordered) => emit('ordered', id, ordered)"
       @from-stock="emit('fromStock', $event)"
       @delete="emit('delete', $event)"
     />
@@ -62,6 +64,7 @@ const doneEntries = computed(() => props.entries
         :entry="entry"
         :can-manage-procurement="props.canManageProcurement"
         @fulfill="emit('fulfill', $event)"
+        @ordered="(id, ordered) => emit('ordered', id, ordered)"
         @from-stock="emit('fromStock', $event)"
         @delete="emit('delete', $event)"
       />

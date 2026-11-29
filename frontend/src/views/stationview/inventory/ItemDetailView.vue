@@ -33,6 +33,7 @@ import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useFlashMessage} from '@/composables/useFlashMessage'
 import {useConfirmAction} from '@/composables/useConfirmAction'
+import {showToast} from '@/util/toast'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {describeFailure, type Failure} from '@/util/failure'
 import ItemPanels from './itemdetailview/ItemPanels.vue'
@@ -236,6 +237,17 @@ const {show: confirmingMarkLost, request: requestMarkLost, confirm: doMarkLost} 
   failure,
 })
 
+/** Books the lost piece as replaced, which takes it out of the inventory, and goes back to where it was listed. */
+const {show: confirmingReplaced, request: requestReplaced, confirm: doMarkReplaced} = useConfirmAction<true>({
+  onConfirm: async () => {
+    failure.value = null
+    await inventory.markReplaced(itemId.value)
+    showToast(t('itemDetail.markedReplaced'), 'success')
+    router.back()
+  },
+  failure,
+})
+
 async function doMarkFound() {
   failure.value = null
   try {
@@ -281,20 +293,28 @@ async function doMarkFound() {
         @unassign="doUnassign"
         @mark-lost="requestMarkLost(true)"
         @mark-found="doMarkFound"
-      />
-
-      <AssignItemModal
-        v-model="showAssignModal"
-        :members="members"
-        @assign="doAssign"
-      />
-
-      <ConfirmDeleteModal
-        v-model="confirmingMarkLost"
-        :message="t('inventory.edit.markLostConfirm', {name: item?.name ?? ''})"
-        :confirm-label="t('inventory.edit.markLostAction')"
-        @confirm="doMarkLost"
+        @mark-replaced="requestReplaced(true)"
       />
     </div>
+
+    <AssignItemModal
+      v-model="showAssignModal"
+      :members="members"
+      @assign="doAssign"
+    />
+
+    <ConfirmDeleteModal
+      v-model="confirmingMarkLost"
+      :message="t('inventory.edit.markLostConfirm', {name: item?.name ?? ''})"
+      :confirm-label="t('inventory.edit.markLostAction')"
+      @confirm="doMarkLost"
+    />
+
+    <ConfirmDeleteModal
+      v-model="confirmingReplaced"
+      :message="t('inventory.edit.markReplacedConfirm', {name: item?.name ?? ''})"
+      :confirm-label="t('inventory.edit.markReplacedAction')"
+      @confirm="doMarkReplaced"
+    />
   </ViewContent>
 </template>

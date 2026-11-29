@@ -42,10 +42,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 /**
@@ -589,6 +591,16 @@ public class ItemMovementService {
      */
     public boolean isOnAMovement(int itemId) {
         return movementRepository.isOnAMovement(itemId);
+    }
+
+    /**
+     * Which of these pieces an open movement carries.
+     *
+     * @param itemIds the pieces
+     * @return the ones an open movement carries
+     */
+    public Set<Integer> onAMovement(Collection<Integer> itemIds) {
+        return movementRepository.onAMovement(itemIds);
     }
 
     private void requireFree(@Nullable Integer itemId) {

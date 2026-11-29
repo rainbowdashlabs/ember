@@ -1,0 +1,80 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import {computed, ref} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {inventory, procurement, stationMembers} from '@/api'
+import {
+    ProcurementStage,
+    StationModule,
+    StationPermission,
+    type Inventory,
+    type InventoryItem,
+    type MemberWithName,
+    type ProcurementResponse,
+} from '@/api/generated/schema'
+import {useSession} from '@/composables/useSession'
+import {replacementOf, type ReplacementSeed} from './replacement'
+
+/**
+ * Ordering the replacement of a lost or damaged piece from a list of such pieces: whether it may be
+ * ordered, how far an order for it has come, and the order window to open for it.
+ *
+ * <p>Only an inventory of identical pieces takes orders, and only whoever may order with the procurement
+ * module on sees any of it.
+ */
+export function useReplacement() {
+    const {t} = useI18n()
+    const {hasPermission, isModuleEnabled} = useSession()
+    const canProcure = computed(() => isModuleEnabled(StationModule.INVENTORY_PROCUREMENT)
+        && hasPermission(StationPermission.INVENTORY_PROCUREMENT))
+
+    const inventories = ref<Inventory[]>([])
+    const members = ref<MemberWithName[]>([])
+    const openOrders = ref<ProcurementResponse[]>([])
+    const seed = ref<ReplacementSeed | null>(null)
+    const showing = ref(false)
+
+    const orderable = computed(() => new Set(inventories.value.filter(i => i.homogeneous).map(i => i.id)))
+
+    /**
+     * Reads what the order window needs and, where the rows do not bring it themselves, the orders already
+     * replacing a piece.
+     *
+     * @param known  the station's inventories and members where the page has read them already
+     * @param stages whether to read the open orders for {@link stageOf}
+     */
+    async function load(known?: {inventories: Inventory[]; members: MemberWithName[]}, stages = true) {
+        if (!canProcure.value) return
+        const [inv, mem, open] = await Promise.all([
+            known?.inventories ?? inventory.listInventories(),
+            known?.members ?? stationMembers.listMembers().catch(() => []),
+            stages ? procurement.listOpen() : [],
+        ])
+        inventories.value = inv
+        members.value = mem
+        openOrders.value = open
+    }
+
+    /** How far the open order replacing a piece has come, or null where none does. */
+    function stageOf(itemId: number): ProcurementStage | null {
+        const order = openOrders.value.find(candidate => candidate.replaces?.id === itemId)
+        if (!order) return null
+        return order.orderedAt ? ProcurementStage.ORDERED : ProcurementStage.PLANNED
+    }
+
+    /** Whether a replacement may be ordered for a piece here. */
+    function offers(item: InventoryItem): boolean {
+        return canProcure.value && orderable.value.has(item.inventoryId)
+    }
+
+    /** Opens the order window for the replacement of a piece. */
+    function start(item: InventoryItem) {
+        seed.value = replacementOf(item, piece => t('procurement.replacementNote', {piece}))
+        showing.value = true
+    }
+
+    return {canProcure, inventories, members, seed, showing, load, stageOf, offers, start}
+}
