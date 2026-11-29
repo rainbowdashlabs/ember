@@ -633,6 +633,8 @@ export default {
         inventoryLendingGroup: 'Verleih',
         inventoryStorage: 'Lager',
         inventoryDamaged: 'Beschädigt',
+        inventoryLost: 'Verloren',
+        inventoryOrganisation: 'Organisation',
         inventoryAssign: 'Zuweisen',
         inventoryRequirements: 'Benötigt',
         inventoryCheck: 'Prüfung',
@@ -978,6 +980,10 @@ export default {
         'inventory-overview': {
             title: 'Inventar',
             subtitle: 'Übersicht aller Inventare',
+        },
+        'inventory-lost': {
+            title: 'Verloren',
+            subtitle: 'Ausrüstung, die als verloren gemeldet ist, mit wem sie zuletzt hatte und seit wann',
         },
         'inventory-damaged': {
             title: 'Beschädigt',
@@ -5454,7 +5460,6 @@ export default {
             returnEverythingDone: 'Für {count} Teile wurde die Rückgabe angefordert.',
         },
         overview: {
-            lost: 'Verlorene Gegenstände',
             noLost: 'Keine Einträge.',
             exchanges: 'Offene Tausch-Anfragen',
             procurement: 'Offene Beschaffungen',

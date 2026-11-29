@@ -199,6 +199,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-inventory-lending-product', path: '/helpcenter/station/inventory/lending/product/0/0', i18nPrefix: 'helpCenter.inventoryLendingProduct'},
     {route: 'help-inventory-lending-request', path: '/helpcenter/station/inventory/lending/request/0', i18nPrefix: ['helpCenter.inventoryLendingRequest', 'helpCenter.sample.inventory']},
     {route: 'help-inventory-lending-shares', path: '/helpcenter/station/inventory/lending/shares', i18nPrefix: 'helpCenter.inventoryLendingShares'},
+    {route: 'help-inventory-lost', path: '/helpcenter/station/inventory/lost', i18nPrefix: 'helpCenter.inventoryLost'},
     {route: 'help-inventory-manage', path: '/helpcenter/station/inventory/manage', i18nPrefix: ['helpCenter.inventoryManage', 'helpCenter.scanShared']},
     {route: 'help-inventory-members', path: '/helpcenter/station/inventory/members', i18nPrefix: 'helpCenter.inventoryMembers'},
     {route: 'help-inventory-move', path: '/helpcenter/station/inventory/move', i18nPrefix: 'helpCenter.inventoryMove'},

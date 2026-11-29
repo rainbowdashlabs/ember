@@ -2722,12 +2722,20 @@ volumes:
             sampleRadios: 'Funk',
             sampleRadioNote: 'Akku lädt nicht mehr',
         },
+        inventoryLost: {
+            title: 'Verlorene Ausrüstung',
+            subtitle: 'Alles, was als verloren gemeldet ist, an einer Stelle.',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Unter Inventar → Organisation → Verloren stehen alle Stücke eurer Wache, die als verloren gemeldet sind. Du siehst, was es ist, aus welchem Inventar, wer es zuletzt hatte und seit wann es fehlt. Die Stücke, die am längsten fehlen, stehen oben.',
+            howText: 'Ein Stück gilt als verloren, wenn es auf seiner Seite als verloren gemeldet wird oder eine Inventurprüfung es nicht findet. Auch ein Stück, das sich nicht mehr reparieren lässt, landet hier.',
+            exampleTitle: 'So sieht die Liste aus',
+            tip: 'Ist ein verlorenes Stück ersetzt, klickst du im Inventar an ihm auf „Ersetzt“. Dann verschwindet es aus dieser Liste.',
+        },
         inventoryOverview: {
             title: 'Inventarübersicht',
             subtitle: 'Alles Wichtige zum Inventar auf einen Blick.',
             whatShown: 'Was zeigt die Übersicht?',
             whatShownText: 'Die Inventarübersicht ist wie ein Statusbericht für deine gesamte Ausrüstung. Hier siehst du:',
-            lostItems: 'Verlorene Gegenstände - Ausrüstung, die als verloren gemeldet wurde.',
             openExchanges: 'Offene Tausch-Anfragen - Anfragen von Mitgliedern, die Ausrüstung tauschen möchten.',
             openProcurement: 'Offene Beschaffungen - Ausrüstung, die noch bestellt oder besorgt werden muss.',
             requestPanel: 'Material anfragen - hier bittest du den Träger um ein Teil. Führt er sein Material in '
@@ -3007,7 +3015,7 @@ volumes:
             lastCheckTitle: 'Letzte Prüfung ansehen',
             lastCheckText: 'Klicke auf das Augen-Symbol neben einem Mitglied, um die Ergebnisse der letzten Prüfung einzusehen.',
             resultsTitle: 'Ergebnisse',
-            resultsText: 'Du kannst die Ergebnisse der letzten Prüfung jederzeit einsehen. Verlorene Gegenstände werden automatisch auf der Inventarübersicht angezeigt.',
+            resultsText: 'Du kannst die Ergebnisse der letzten Prüfung jederzeit einsehen. Verlorene Gegenstände stehen automatisch unter Inventar → Organisation → Verloren.',
             tip: 'Passt für eine leere Stelle nichts aus dem Bestand, kannst du dort direkt eine Beschaffung vormerken.',
         },
         inventoryProcurement: {

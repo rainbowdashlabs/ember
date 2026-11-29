@@ -11,6 +11,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {formatDate} from '@/util/format'
 import LendingStatusBadge from '../lendingrequestview/LendingStatusBadge.vue'
+import OverviewCard from './OverviewCard.vue'
 
 /**
  * One request in a block of the overview: the other station, the days and what it asks for, opening
@@ -34,13 +35,15 @@ const link = computed(() => routes.lendingRequest ? {name: routes.lendingRequest
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-2 py-2" :class="entry.overdue ? 'text-error' : ''" data-testid="lending-overview-row">
-    <component :is="link ? RouterLink : 'span'" :to="link || undefined" class="min-w-0 flex-1 hover:underline">
-      <span class="font-medium">{{ station }}</span>
-      <MutedText class="ml-2">{{ days }}</MutedText>
-      <MutedText v-if="entry.itemSummary" tag="p" class="truncate">{{ entry.itemSummary }}</MutedText>
-    </component>
-    <LendingStatusBadge :status="entry.request.status" :overdue="entry.overdue"/>
+  <OverviewCard :overdue="entry.overdue" class="space-y-2" data-testid="lending-overview-row">
+    <div class="flex items-start justify-between gap-2">
+      <component :is="link ? RouterLink : 'span'" :to="link || undefined" class="min-w-0 flex-1 text-inherit no-underline hover:no-underline">
+        <span class="block truncate font-medium">{{ station }}</span>
+        <MutedText tag="p">{{ days }}</MutedText>
+        <MutedText v-if="entry.itemSummary" tag="p" class="truncate">{{ entry.itemSummary }}</MutedText>
+      </component>
+      <LendingStatusBadge class="shrink-0" :status="entry.request.status" :overdue="entry.overdue"/>
+    </div>
     <slot name="actions"/>
-  </li>
+  </OverviewCard>
 </template>
