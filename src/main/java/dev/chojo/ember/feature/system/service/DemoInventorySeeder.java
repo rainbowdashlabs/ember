@@ -567,12 +567,12 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
      * pieces and the state every screen has to read without complaining.
      */
     private void seedFurtherInventories(int stationId) {
-        var spiele = inventoryRepository.create(stationId, "Spiele", InventoryType.INTERNAL, false);
+        var spiele = inventoryRepository.create(stationId, "Spiele", InventoryType.INTERNAL, false, false);
         inventoryRepository.createItem(spiele.id(), null, "Die Siedler von Catan", null, null);
         inventoryRepository.createItem(spiele.id(), null, "Uno", null, null);
         inventoryRepository.createItem(spiele.id(), null, "Twister", null, null);
 
-        var sonstiges = inventoryRepository.create(stationId, "Sonstiges", InventoryType.INTERNAL, false);
+        var sonstiges = inventoryRepository.create(stationId, "Sonstiges", InventoryType.INTERNAL, false, false);
         inventoryRepository.createItem(sonstiges.id(), null, "Laminiergerät", null, null);
         inventoryRepository.createItem(sonstiges.id(), null, "Playmobil-Feuerwehrauto", null, null);
         inventoryRepository.createItem(sonstiges.id(), null, "Ladestation", null, null);
