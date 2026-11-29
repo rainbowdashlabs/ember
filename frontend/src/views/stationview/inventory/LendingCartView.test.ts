@@ -55,7 +55,7 @@ vi.mock('vue-router', () => ({
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 
 function line(id: number, stationId: string): CartLineView {
-    return {id, stationId, stationName: stationId, inventoryId: 7, artId: 3, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null}
+    return {id, stationId, stationName: stationId, inventoryId: 7, artId: 3, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null}
 }
 
 async function page() {

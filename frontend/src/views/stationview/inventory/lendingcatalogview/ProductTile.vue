@@ -13,16 +13,21 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import type {ProductSummary} from '@/api/generated/schema'
+import type {ProductSummary, RemoteSetTile} from '@/api/generated/schema'
 import MutedText from '@/components/typography/MutedText.vue'
 import {offerLook} from '@/util/offerLook'
 
-/** One partner product as a tile of the lending catalog: its photo or icon, what it offers and where it is. */
+/**
+ * One partner product as a tile of the lending catalog: its photo or icon, what it offers and where it is.
+ * Given a set of the product, the tile shows that set instead, with the whole sets free.
+ */
 const props = defineProps<{
   summary: ProductSummary
+  /** The set of the product the tile shows, or nothing for the product itself. */
+  set?: RemoteSetTile
   /** The address of the product page, carrying the catalog's days and filters along. */
   link: RouteLocationRaw
-  /** How many pieces of this product the cart holds. */
+  /** What the cart holds of the tile: whole sets for a set, pieces of its own lines for the product. */
   inCart?: number
   /** Whether the cart holds gear of this product's station, so a request to it would bundle. */
   stationInCart?: boolean
@@ -33,7 +38,7 @@ const {t} = useI18n()
 const product = computed(() => props.summary.product)
 const look = computed(() => offerLook({
   stationId: props.summary.stationId,
-  pictureKey: product.value.pictureKey,
+  pictureKey: props.set ? props.set.pictureKey ?? product.value.pictureKey : product.value.pictureKey,
   icon: product.value.icon,
   color: product.value.color,
   homogeneous: product.value.pieces === 0,
@@ -41,7 +46,20 @@ const look = computed(() => offerLook({
 const pictureSrc = computed(() => look.value.pictureSrc)
 const glyph = computed(() => look.value.glyph)
 
+const name = computed(() => props.set?.name ?? product.value.name)
+const teaser = computed(() => props.set ? props.set.teaser : product.value.teaser)
+const freeLine = computed(() => props.set
+  ? t(props.set.free === 1 ? 'lendingCatalog.setsFreeOne' : 'lendingCatalog.setsFree', {count: props.set.free})
+  : t('lendingCatalog.free', {count: product.value.free}))
+
+const heldText = computed(() => {
+  const count = props.inCart ?? 0
+  if (!props.set) return t('lendingCart.inCart', {count})
+  return t(count === 1 ? 'lendingCart.setsInCartOne' : 'lendingCart.setsInCart', {count})
+})
+
 const offerLine = computed(() => {
+  if (props.set) return t('lendingCatalog.setOf', {product: product.value.name})
   const parts: string[] = []
   const {kinds, pieces} = product.value
   if (kinds > 0) parts.push(kinds === 1 ? t('lendingCatalog.kindsOne') : t('lendingCatalog.kinds', {count: kinds}))
@@ -61,18 +79,18 @@ const distance = computed(() => props.summary.distanceKm == null
       <PieceThumb :picture-src="pictureSrc" :glyph="glyph" fit="cover"/>
     </div>
     <div class="flex flex-1 flex-col gap-1 p-3">
-      <SubHeader class="leading-tight">{{ product.name }}</SubHeader>
+      <SubHeader class="leading-tight">{{ name }}</SubHeader>
       <MutedText tag="p">
-        {{ offerLine }} · <span class="font-medium text-success">{{ t('lendingCatalog.free', {count: product.free}) }}</span>
+        {{ offerLine }} · <span class="font-medium text-success">{{ freeLine }}</span>
       </MutedText>
-      <p v-if="product.matched.length > 0" class="text-xs" data-testid="lending-product-matched">
+      <p v-if="!set && product.matched.length > 0" class="text-xs" data-testid="lending-product-matched">
         {{ t('lendingCatalog.matched', {names: product.matched.join(', ')}) }}
       </p>
-      <MutedText v-else-if="product.teaser" tag="p" class="line-clamp-2">{{ product.teaser }}</MutedText>
+      <MutedText v-else-if="teaser" tag="p" class="line-clamp-2">{{ teaser }}</MutedText>
       <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
         <StationBadge :station-name="summary.stationName"/>
         <SuccessBadge v-if="inCart" data-testid="lending-tile-in-cart">
-          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.inCart', {count: inCart}) }}
+          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ heldText }}
         </SuccessBadge>
         <InfoBadge v-else-if="stationInCart" data-testid="lending-tile-station-in-cart">
           <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.stationInCart') }}

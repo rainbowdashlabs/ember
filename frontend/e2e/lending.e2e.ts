@@ -9,6 +9,7 @@ import {unique} from './fixtures/unique'
 import type {APIRequestContext, Page} from '@playwright/test'
 import {must} from './fixtures/must'
 import {demoSignIn, sessionHeaders} from './fixtures/session'
+import {stationDay} from './fixtures/stationDay'
 
 interface OfferedEntry {
     inventoryId: number
@@ -20,7 +21,7 @@ interface OfferedEntry {
 interface StationGroup {
     stationId: string
     stationName: string
-    accounts: { email: string }[]
+    accounts: { email: string; permissions: string[] }[]
 }
 
 /**
@@ -46,8 +47,11 @@ test.describe('Lending offer', () => {
      * A station that is really a lending partner of the given one, found by asking rather than
      * assumed: "some other station" is not the same as "a station this one is federated with", and
      * the seeder is free to arrange the partnerships however it likes.
+     *
+     * @param managing whether only somebody who runs the partner station will do, for a story that has
+     * the partner plan an appointment rather than only look
      */
-    async function partnerOf(request: APIRequestContext, stationId: string): Promise<DemoAccount> {
+    async function partnerOf(request: APIRequestContext, stationId: string, managing = false): Promise<DemoAccount> {
         const listing = await request.get('/api/v1/demo/accounts')
         const groups: StationGroup[] = (await listing.json()).stationGroups
         const ownerName = groups.find(group => group.stationId === stationId)?.stationName
@@ -57,6 +61,7 @@ test.describe('Lending offer', () => {
             if (group.stationId === stationId) continue
             for (const candidate of group.accounts) {
                 if (!candidate.email) continue
+                if (managing && !runsAStation(candidate.permissions)) continue
                 const session = await demoSignIn(request, candidate.email).catch(() => null)
                 if (!session) continue
                 const entries = await browse(request, sessionHeaders(session, group.stationId))
@@ -84,7 +89,12 @@ test.describe('Lending offer', () => {
             .reduce((sum, entry) => sum + entry.availableCount, 0)
     }
 
-    async function stockedInventory(page: Page, name: string): Promise<{ inventoryId: number; artId: number }> {
+    /** Whether an account with these permissions runs its station. */
+    function runsAStation(permissions: string[]): boolean {
+        return permissions.includes('STATION_ADMINISTRATOR') || permissions.includes('STATION_MANAGER')
+    }
+
+    async function stockedInventory(page: Page, name: string): Promise<{ inventoryId: number; artId: number; pieceId: number }> {
         const headers = await apiHeaders(page)
         const created = await page.request.post('/api/v1/inventories', {
             headers,
@@ -100,20 +110,92 @@ test.describe('Lending offer', () => {
         if (!madeArt.ok()) throw new Error(`Creating the kind answered ${madeArt.status()}`)
         const art = await madeArt.json()
 
+        let pieceId = 0
         for (const label of ['A', 'B']) {
             const item = await page.request.post(`/api/v1/inventories/${inventory.id}/items`, {
                 headers,
                 data: {internalId: `${name}-${label}`, name: `${name} ${label}`},
             })
+            const body = await item.json()
             if (label === 'A') {
-                const body = await item.json()
                 await page.request.put(`/api/v1/inventories/${inventory.id}/item-arts`, {
                     headers,
                     data: {artId: art.id, itemIds: [body.id]},
                 })
+            } else {
+                pieceId = body.id
             }
         }
-        return {inventoryId: inventory.id, artId: art.id}
+        return {inventoryId: inventory.id, artId: art.id, pieceId}
+    }
+
+    /** Offers the whole inventory to every partner of the acting station. */
+    async function offerToEveryPartner(page: Page, inventoryId: number): Promise<void> {
+        const offered = await page.request.put(`/api/v1/lending/shares/inventory/${inventoryId}`, {
+            headers: await apiHeaders(page),
+            data: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []},
+        })
+        expect(offered.ok(), await offered.text()).toBe(true)
+    }
+
+    /**
+     * A tent package of the acting station: a drawer of different things holding four benches of one
+     * kind and a lamp of none, offered to every partner, and a set of all five pieces.
+     */
+    async function tentPackage(page: Page, name: string): Promise<{benches: string; lamp: string; setName: string}> {
+        const headers = await apiHeaders(page)
+        const created = await page.request.post('/api/v1/inventories', {
+            headers,
+            data: {name, inventoryType: 'INTERNAL', hasSizes: false, homogeneous: false},
+        })
+        expect(created.ok(), await created.text()).toBe(true)
+        const inventoryId: number = (await created.json()).id
+
+        const benches = `${name} Bierbank`
+        const madeArt = await page.request.post(`/api/v1/inventories/${inventoryId}/arts`, {
+            headers,
+            data: {name: benches, note: ''},
+        })
+        expect(madeArt.ok(), await madeArt.text()).toBe(true)
+        const artId: number = (await madeArt.json()).id
+
+        const benchIds: number[] = []
+        for (const label of ['1', '2', '3', '4']) {
+            const bench = await page.request.post(`/api/v1/inventories/${inventoryId}/items`, {
+                headers,
+                data: {internalId: `${name}-B${label}`, name: `${benches} ${label}`},
+            })
+            expect(bench.ok(), await bench.text()).toBe(true)
+            benchIds.push((await bench.json()).id)
+        }
+        const kinded = await page.request.put(`/api/v1/inventories/${inventoryId}/item-arts`, {
+            headers,
+            data: {artId, itemIds: benchIds},
+        })
+        expect(kinded.ok(), await kinded.text()).toBe(true)
+
+        const lamp = `${name} Lampe`
+        const madeLamp = await page.request.post(`/api/v1/inventories/${inventoryId}/items`, {
+            headers,
+            data: {internalId: `${name}-L`, name: lamp},
+        })
+        expect(madeLamp.ok(), await madeLamp.text()).toBe(true)
+        const lampId: number = (await madeLamp.json()).id
+
+        await offerToEveryPartner(page, inventoryId)
+
+        const setName = `${name} Zeltpaket`
+        const made = await page.request.post(`/api/v1/inventories/${inventoryId}/sets`, {
+            headers,
+            data: {
+                name: setName,
+                description: '',
+                position: 0,
+                parts: [{artId, itemId: null, quantity: 4}, {artId: null, itemId: lampId, quantity: 1}],
+            },
+        })
+        expect(made.ok(), await made.text()).toBe(true)
+        return {benches, lamp, setName}
     }
 
     /**
@@ -274,4 +356,133 @@ test.describe('Lending offer', () => {
         await expect(page.getByTestId('lending-calendar')).toBeVisible()
         await expect(page.getByTestId('lending-calendar-bar').first()).toBeVisible()
     })
+
+    /**
+     * A set is made where its gear is kept: on the inventory page, from a number of one kind and a
+     * single piece. The list beside the kinds shows what it holds, and the offer page shows it under its
+     * product, offered whole because every part of it is.
+     */
+    test('a set made on the inventory page is listed with its contents and offered under its product',
+        async ({managerPage: page}) => {
+            const name = unique('Setregal')
+            const {inventoryId, artId, pieceId} = await stockedInventory(page, name)
+            await offerToEveryPartner(page, inventoryId)
+            const setName = `${name} Paket`
+
+            await page.goto(`/station/inventory/edit/${inventoryId}`)
+            const sets = page.getByTestId('inventory-sets')
+            await expect(sets).toBeVisible()
+            await sets.getByTestId('add-set').click()
+
+            const editor = page.getByTestId('set-editor')
+            await expect(editor).toBeVisible()
+            await editor.getByTestId('set-name').fill(setName)
+            const count = editor.getByTestId(`set-kind-${artId}`).locator('input')
+            await count.fill('1')
+            await count.blur()
+            await editor.getByTestId(`set-piece-${pieceId}`).getByRole('switch').click()
+            await editor.getByTestId('set-save').click()
+            await expect(editor.getByText('Ein Foto lässt sich vergeben, sobald das Set angelegt ist.'),
+                'the saved set can be given a photo').toHaveCount(0)
+            await editor.getByRole('button', {name: 'Abbrechen'}).click()
+            await expect(editor).toHaveCount(0)
+
+            const row = sets.getByTestId(`set-row-${setName}`)
+            await expect(row).toContainText(`1× ${name} gut`)
+            await expect(row).toContainText(`${name} B`)
+
+            await page.goto('/station/inventory/lending/offer')
+            const card = page.getByTestId('lending-offer-card').filter({hasText: name})
+            const offered = card.getByTestId(`set-row-${setName}`)
+            await expect(offered).toContainText(`1× ${name} gut`)
+            await expect(offered).toContainText('Als Ganzes angeboten')
+            await expect(offered).not.toContainText('Nicht als Ganzes angeboten')
+        })
+
+    /**
+     * A station gathering gear for an appointment finds a partner's set beside the kinds on the gear page.
+     * Picking it puts its parts on the list, a number of the kind and the single piece, and the request the
+     * list sends carries those parts and names the set in its first message.
+     */
+    test('a partner\'s set picked for an appointment becomes its parts and is named in the request',
+        async ({managerPage: page, browser, request}) => {
+            const headers = await apiHeaders(page)
+            const ownStation = must(headers['X-Station-Id'], 'the station the borrower acts for')
+            const lender = await pageAsThrowaway(browser, request, [], await partnerOf(request, ownStation, true))
+            const lenderHeaders = await apiHeaders(lender)
+            const camp = unique('Zeltlager')
+            const {benches, lamp, setName} = await tentPackage(lender, camp)
+
+            const shelf = await page.request.post('/api/v1/inventories', {
+                headers,
+                data: {name: unique('Festregal'), inventoryType: 'INTERNAL', hasSizes: false, homogeneous: false},
+            })
+            expect(shelf.ok(), await shelf.text()).toBe(true)
+            const ownKind = await page.request.post(`/api/v1/inventories/${(await shelf.json()).id}/arts`, {
+                headers,
+                data: {name: benches, note: ''},
+            })
+            expect(ownKind.ok(), await ownKind.text()).toBe(true)
+
+            const start = new Date(Date.now() + 84 * 86_400_000).toISOString()
+            const created = await page.request.post('/api/v1/events', {
+                headers,
+                data: {
+                    name: unique('Sommerfest'),
+                    description: '',
+                    eventType: 'ONE_TIME',
+                    startTime: start,
+                    endTime: new Date(new Date(start).getTime() + 3 * 3_600_000).toISOString(),
+                    requiresRegistration: false,
+                },
+            })
+            expect(created.ok(), await created.text()).toBe(true)
+            const eventId: number = (await created.json()).id
+            const need = await page.request.post(`/api/v1/events/${eventId}/equipment`, {
+                headers,
+                data: {artId: (await ownKind.json()).id, quantity: 4, leadMinutes: 0, trailMinutes: 0},
+            })
+            expect(need.ok(), await need.text()).toBe(true)
+
+            await page.goto(`/station/events/${eventId}/${stationDay(new Date(start))}`)
+            await expect(page.getByTestId('app-shell')).toBeVisible()
+            await page.getByRole('tab', {name: 'Ausrüstung'}).click()
+            await page.getByTestId('equipment-borrow').click()
+            await expect(page.getByTestId('collect-occasion')).toBeVisible()
+
+            const offer = page.getByTestId('partner-set-offer').filter({hasText: setName})
+            await expect(offer).toContainText('1 Set frei')
+            await offer.getByTestId('set-offer-add').click()
+
+            const lines = page.getByTestId('collected-line')
+            await expect(lines.filter({hasText: `4x ${benches}`})).toHaveCount(1)
+            await expect(lines.filter({hasText: `1x ${lamp}`})).toHaveCount(1)
+            await expect(offer.getByTestId('set-offer-add'), 'the one free set is picked').toBeDisabled()
+
+            await page.getByTestId('collected-send').click()
+            await expect(page.getByTestId('collected-sent')).toBeVisible()
+            await expect(page.getByTestId('collected-messages-missing')).toHaveCount(0)
+
+            const listed = await lender.request.get('/api/v1/lending/requests', {headers: lenderHeaders})
+            expect(listed.ok(), await listed.text()).toBe(true)
+            const requests = (await listed.json()) as {request: {id: number}; itemSummary: string}[]
+            const arrived = must(requests.find(entry => entry.itemSummary.includes(camp)), 'the request for the set arrived')
+
+            const detail = await lender.request.get(`/api/v1/lending/requests/${arrived.request.id}`, {headers: lenderHeaders})
+            expect(detail.ok(), await detail.text()).toBe(true)
+            const items = ((await detail.json()).items as {item: {label: string; quantity: number}}[])
+                .map(entry => `${entry.item.quantity}x ${entry.item.label}`)
+            expect(items).toEqual(expect.arrayContaining([`4x ${benches}`, `1x ${lamp}`]))
+            expect(items).toHaveLength(2)
+
+            const thread = await lender.request.get(`/api/v1/lending/requests/${arrived.request.id}/messages`, {headers: lenderHeaders})
+            expect(thread.ok(), await thread.text()).toBe(true)
+            const said = ((await thread.json()) as {message: {message: string; isSystem: boolean}}[])
+                .filter(entry => !entry.message.isSystem)
+                .map(entry => entry.message.message)
+            expect(said[0], 'the first message names the set').toBe(`1x ${setName}`)
+
+            await lender.context().close()
+            await page.request.delete(`/api/v1/events/${eventId}`, {headers})
+        })
 })

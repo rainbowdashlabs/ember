@@ -164,10 +164,11 @@ CREATE TABLE ember_schema.lending_cart_line
     inventory_name      TEXT        NOT NULL DEFAULT '',
     line_name           TEXT        NOT NULL DEFAULT '',
     picture_key         TEXT,
+    set_id              INTEGER,
     added_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT lending_cart_line_one_target CHECK (art_id IS NULL OR item_id IS NULL),
+    CONSTRAINT lending_cart_line_one_target CHECK (num_nonnulls(art_id, item_id, set_id) <= 1),
     CONSTRAINT lending_cart_line_piece_once CHECK (item_id IS NULL OR quantity = 1),
-    CONSTRAINT lending_cart_line_unique UNIQUE NULLS NOT DISTINCT (station_id, lending_station_uid, inventory_id, art_id, item_id)
+    CONSTRAINT lending_cart_line_unique UNIQUE NULLS NOT DISTINCT (station_id, lending_station_uid, inventory_id, art_id, item_id, set_id)
 );
 
 COMMENT ON TABLE ember_schema.lending_cart_line IS
@@ -182,6 +183,7 @@ COMMENT ON COLUMN ember_schema.lending_cart_line.quantity IS 'How many are wante
 COMMENT ON COLUMN ember_schema.lending_cart_line.inventory_name IS 'The inventory''s name as last shown by the lending station, for showing the cart without asking it.';
 COMMENT ON COLUMN ember_schema.lending_cart_line.line_name IS 'The kind''s or the piece''s name as last shown by the lending station; empty for a count of the whole inventory.';
 COMMENT ON COLUMN ember_schema.lending_cart_line.picture_key IS 'The key of the photo the lending station last showed for the line, to ask for through this instance; NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_cart_line.set_id IS 'The lending station''s set the line asks for whole, in its own ids; null for a kind, a piece or the copies of an inventory. Sending turns it into the lines of its parts.';
 COMMENT ON COLUMN ember_schema.lending_cart_line.added_at IS 'When the line was first put in the cart.';
 
 -- Every lending request has a last day, never before its first; a request written without one, or with one
@@ -238,6 +240,49 @@ COMMENT ON COLUMN ember_schema.waiting_list_seen.list_id IS 'References the wait
 COMMENT ON COLUMN ember_schema.waiting_list_seen.member_id IS 'References the station member who looked at the list.';
 COMMENT ON COLUMN ember_schema.waiting_list_seen.seen_up_to IS
     'The highest entry id the member was shown on the list. Entries with a higher id count as new for them. An id rather than a time, because the creation time of an entry can be set back by hand.';
+
+-- A lending station bundles gear of one inventory into a set that partner stations borrow as one: a kind
+-- in a number, or a single piece. A set is only offered whole, and sending a request turns it into the
+-- lines of its parts.
+
+CREATE TABLE ember_schema.inventory_set
+(
+    id           SERIAL PRIMARY KEY,
+    inventory_id INTEGER     NOT NULL REFERENCES ember_schema.inventory (id) ON DELETE CASCADE,
+    name         TEXT        NOT NULL CHECK (btrim(name) <> ''),
+    description  TEXT        NOT NULL DEFAULT '',
+    picture_key  TEXT        NULL,
+    position     INTEGER     NOT NULL DEFAULT 0,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX inventory_set_inventory_idx ON ember_schema.inventory_set (inventory_id);
+
+COMMENT ON TABLE ember_schema.inventory_set IS 'Gear of one inventory a lending station offers partners as one set, such as a tent with its benches and tables.';
+COMMENT ON COLUMN ember_schema.inventory_set.inventory_id IS 'References the inventory whose gear the set bundles; a set never reaches into another inventory.';
+COMMENT ON COLUMN ember_schema.inventory_set.name IS 'What partner stations see the set as, never blank.';
+COMMENT ON COLUMN ember_schema.inventory_set.description IS 'What partner stations read about the set, in Markdown; empty when nobody wrote one.';
+COMMENT ON COLUMN ember_schema.inventory_set.picture_key IS 'Storage key of the set''s own photo; null for none.';
+COMMENT ON COLUMN ember_schema.inventory_set.position IS 'Sort position among the sets of its inventory.';
+COMMENT ON COLUMN ember_schema.inventory_set.created_at IS 'When the set was made.';
+
+CREATE TABLE ember_schema.inventory_set_part
+(
+    id       SERIAL PRIMARY KEY,
+    set_id   INTEGER NOT NULL REFERENCES ember_schema.inventory_set (id) ON DELETE CASCADE,
+    art_id   INTEGER NULL REFERENCES ember_schema.inventory_art (id) ON DELETE CASCADE,
+    item_id  INTEGER NULL REFERENCES ember_schema.inventory_item (id) ON DELETE CASCADE,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    CONSTRAINT inventory_set_part_one_target CHECK ((art_id IS NULL) <> (item_id IS NULL)),
+    CONSTRAINT inventory_set_part_piece_once CHECK (item_id IS NULL OR quantity = 1),
+    CONSTRAINT inventory_set_part_unique UNIQUE NULLS NOT DISTINCT (set_id, art_id, item_id)
+);
+
+COMMENT ON TABLE ember_schema.inventory_set_part IS 'One part of a set: a kind in a number, or one single piece.';
+COMMENT ON COLUMN ember_schema.inventory_set_part.set_id IS 'References the set the part belongs to.';
+COMMENT ON COLUMN ember_schema.inventory_set_part.art_id IS 'References the kind the part counts, of the set''s inventory; null for a single piece.';
+COMMENT ON COLUMN ember_schema.inventory_set_part.item_id IS 'References the single piece the part is, of the set''s inventory and of no kind; null for a kind.';
+COMMENT ON COLUMN ember_schema.inventory_set_part.quantity IS 'How many of the kind one set holds; one for a single piece.';
 
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station

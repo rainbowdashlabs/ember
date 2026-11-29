@@ -9,9 +9,11 @@ import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.InventorySet;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.media.image.ImageProfile;
 import dev.chojo.ember.feature.media.service.ImageVariants;
@@ -57,6 +59,7 @@ public class InventoryPictureService {
     private final ImageVariants images;
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
+    private final InventorySetRepository setRepository;
     private final StationRepository stationRepository;
 
     @Inject
@@ -64,10 +67,12 @@ public class InventoryPictureService {
             ImageVariants images,
             InventoryRepository inventoryRepository,
             InventoryArtRepository artRepository,
+            InventorySetRepository setRepository,
             StationRepository stationRepository) {
         this.images = images;
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
+        this.setRepository = setRepository;
         this.stationRepository = stationRepository;
     }
 
@@ -108,6 +113,54 @@ public class InventoryPictureService {
         removeFiles(stationId, art.pictureKey());
         log.info("Stored photo of kind {} at station {} ({} bytes)", artId, stationId, data.length);
         return key;
+    }
+
+    /**
+     * Keeps a new photo for a set, replacing the one it had.
+     *
+     * @param stationId   the station the inventory has to belong to
+     * @param inventoryId the inventory the set is in
+     * @param setId       the set
+     * @param data        the picture as sent
+     * @param maxBytes    the most the picture may weigh
+     * @return the key the photo is now kept under
+     * @throws IOException when the picture cannot be read or written
+     */
+    public String storeForSet(int stationId, int inventoryId, int setId, byte[] data, int maxBytes) throws IOException {
+        InventorySet set = requireSet(stationId, inventoryId, setId);
+        String key = storeNew(stationId, data, maxBytes);
+        setRepository.setPictureKey(setId, key);
+        removeFiles(stationId, set.pictureKey());
+        log.info("Stored photo of set {} at station {} ({} bytes)", setId, stationId, data.length);
+        return key;
+    }
+
+    /**
+     * Takes a set's photo away. A set without one is left as it is.
+     *
+     * @param stationId   the station the inventory has to belong to
+     * @param inventoryId the inventory the set is in
+     * @param setId       the set
+     */
+    public void removeFromSet(int stationId, int inventoryId, int setId) {
+        InventorySet set = requireSet(stationId, inventoryId, setId);
+        if (set.pictureKey() == null) return;
+        setRepository.setPictureKey(setId, null);
+        removeFiles(stationId, set.pictureKey());
+        log.info("Removed photo of set {} at station {}", setId, stationId);
+    }
+
+    /**
+     * A set's photo at the size asked for.
+     *
+     * @param stationId   the station the inventory has to belong to
+     * @param inventoryId the inventory the set is in
+     * @param setId       the set
+     * @param size        the side wanted, {@code 0} for the kept original
+     * @return the photo
+     */
+    public MediaContent readForSet(int stationId, int inventoryId, int setId, int size) {
+        return read(stationId, requireSet(stationId, inventoryId, setId).pictureKey(), size);
     }
 
     /**
@@ -248,7 +301,7 @@ public class InventoryPictureService {
     }
 
     /**
-     * The keys of every photo an inventory holds, its own and those of its kinds and pieces, read
+     * The keys of every photo an inventory holds, its own and those of its kinds, pieces and sets, read
      * before the inventory is deleted so their files can follow it.
      *
      * @param inventoryId the inventory
@@ -262,6 +315,10 @@ public class InventoryPictureService {
                 .filter(Objects::nonNull)
                 .forEach(keys::add);
         keys.addAll(inventoryRepository.itemPictureKeys(inventoryId));
+        setRepository.findByInventory(inventoryId).stream()
+                .map(InventorySet::pictureKey)
+                .filter(Objects::nonNull)
+                .forEach(keys::add);
         return keys;
     }
 
@@ -351,6 +408,14 @@ public class InventoryPictureService {
                 .findById(artId)
                 .filter(art -> art.inventoryId() == inventoryId)
                 .orElseThrow(InventoryRefusal.INVENTORY_PICTURE_KIND_NOT_HERE::raise);
+    }
+
+    private InventorySet requireSet(int stationId, int inventoryId, int setId) {
+        requireInventory(stationId, inventoryId);
+        return setRepository
+                .findById(setId)
+                .filter(set -> set.inventoryId() == inventoryId)
+                .orElseThrow(InventoryRefusal.SET_NOT_HERE::raise);
     }
 
     private StorageScope.Station scope(int stationId) {

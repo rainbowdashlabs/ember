@@ -23,6 +23,7 @@ import java.util.UUID;
  * @param inventoryName     the inventory's name as last shown
  * @param lineName          the kind's or piece's name as last shown, empty for the whole inventory
  * @param pictureKey        the photo last shown for the line, or {@code null}
+ * @param setId             the lending station's set the line asks for whole, or {@code null}
  */
 public record LendingCartLine(
         int id,
@@ -33,7 +34,13 @@ public record LendingCartLine(
         int quantity,
         String inventoryName,
         String lineName,
-        @Nullable String pictureKey) {
+        @Nullable String pictureKey,
+        @Nullable Integer setId) {
+
+    /** Whether the line asks for whole sets of the lending station. */
+    public boolean isSet() {
+        return setId != null;
+    }
 
     /** Whether the line names one piece rather than counting. */
     public boolean isPiece() {
@@ -50,6 +57,7 @@ public record LendingCartLine(
                 row.getInt("quantity"),
                 row.getString("inventory_name"),
                 row.getString("line_name"),
-                row.getString("picture_key"));
+                row.getString("picture_key"),
+                row.getObject("set_id", Integer.class));
     }
 }

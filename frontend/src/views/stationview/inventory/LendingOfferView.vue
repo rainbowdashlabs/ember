@@ -25,6 +25,8 @@ import {OFFER_FILTERS, matchesFilter, rowsOf, type OfferFilter, type OfferRow} f
 /**
  * The station's offer as partners see it, with the controls to change it: who each product, kind and
  * piece is offered to, its text and photo, several rows at once, and the offer as one partner sees it.
+ * Only the first load shows the spinner: reading the offer again after an edit keeps the cards in place
+ * until the new answer arrives, so a dialog opened from a card, such as a set's editor, stays open.
  */
 const {t} = useI18n()
 const {loaded, hasPermission} = useSession()
@@ -38,13 +40,16 @@ const viewAsId = useId()
 const products = ref<OfferProduct[]>([])
 const partners = ref<{value: string; label: string}[]>([])
 const selected = ref(new Set<string>())
+const answered = ref(false)
 
 const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
   if (!loaded.value) return
   const offered = await lending.getOffer(viewAs.value ? Number(viewAs.value) : undefined)
   if (!isCurrent()) return
   products.value = offered
+  answered.value = true
 })
+const firstLoad = computed(() => loading.value && !answered.value)
 watch([loaded, viewAs], () => { void reload() })
 
 /** The partners to offer to and to view the offer as, read once: a change of the offer does not touch them. */
@@ -98,8 +103,8 @@ const drawerOpen = computed({
     </div>
     <BulkActions v-if="selectedRows.length > 0" :rows="selectedRows" :partners="partners" class="mb-4"
                  @done="bulkDone"/>
-    <AsyncSection :failure="failure ?? partnersFailure" :loading="loading" :empty="shown.length === 0" :empty-message="t('lendingOffer.empty')">
-      <div class="space-y-3">
+    <AsyncSection :failure="failure ?? partnersFailure" :loading="firstLoad" :empty="shown.length === 0" :empty-message="t('lendingOffer.empty')">
+      <div class="space-y-3 transition-opacity" :class="{'opacity-60': loading}" :aria-busy="loading">
         <OfferCard v-for="product in shown" :key="product.inventoryId" :product="product" :selected="selected" :editable="editable"
                      @toggle="toggle" @edit="editing = $event" @changed="reload()"/>
       </div>

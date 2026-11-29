@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository.OfferedLine;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
 import dev.chojo.ember.feature.federation.service.LendingService.RequestLine;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
@@ -130,10 +131,8 @@ public class LendingCartService {
      *                         station does not lend with that partner
      */
     public void add(int stationId, NewCartLine line) {
-        if (line.lendingStationUid() == null
-                || line.quantity() < 1
-                || line.quantity() > MAX_QUANTITY
-                || (line.artId() != null && line.itemId() != null)) {
+        int targets = (line.artId() == null ? 0 : 1) + (line.itemId() == null ? 0 : 1) + (line.setId() == null ? 0 : 1);
+        if (line.lendingStationUid() == null || line.quantity() < 1 || line.quantity() > MAX_QUANTITY || targets > 1) {
             throw FederationRefusal.LENDING_CART_LINE_INVALID.raise();
         }
         if (lendingService.lendingPartnerOf(stationId, line.lendingStationUid()) == null) {
@@ -145,6 +144,7 @@ public class LendingCartService {
                 line.inventoryId(),
                 line.artId(),
                 line.itemId(),
+                line.setId(),
                 line.itemId() == null ? line.quantity() : 1,
                 cut(line.inventoryName()),
                 cut(line.lineName()),
@@ -176,10 +176,19 @@ public class LendingCartService {
      * @return one answer per line, in the cart's order
      */
     public List<CartLineCheck> check(int stationId) {
-        return check(stationId, cart(stationId), carts.lines(stationId));
+        return check(stationId, cart(stationId), carts.lines(stationId)).lines();
     }
 
-    private List<CartLineCheck> check(int stationId, LendingCart cart, List<LendingCartLine> lines) {
+    /**
+     * The check of every line together with the products the lending stations answered, which sending
+     * needs to turn sets into the lines of their parts.
+     *
+     * @param lines    one answer per line, in the cart's order
+     * @param products the products answered, by lending station and inventory
+     */
+    private record Checked(List<CartLineCheck> lines, Map<ProductKey, ProductAnswer> products) {}
+
+    private Checked check(int stationId, LendingCart cart, List<LendingCartLine> lines) {
         var byStation = byStation(lines);
         var partners = new ArrayList<FederationPartner>();
         Set<UUID> stoppedLending = new HashSet<>();
@@ -215,7 +224,7 @@ public class LendingCartService {
                             ? new CartLineCheck(line.id(), 0, CartLineState.UNREACHABLE)
                             : checkLine(line, answer.product()));
         }
-        return checks;
+        return new Checked(checks, answers);
     }
 
     private static List<Integer> inventoryIdsOf(List<LendingCartLine> lines) {
@@ -250,7 +259,7 @@ public class LendingCartService {
 
     /**
      * Sends the cart: one request per lending station, each with all its lines, the cart's days and
-     * occasion, and the note as the first message. A request once opened takes its lines out of the
+     * occasion, and the sets it was made of and the note as the first message. A request once opened takes its lines out of the
      * cart even where the note could not follow it; lines of a station that refused or could not be
      * reached stay. One sending at a time: a second one while the first runs is refused. Once nothing
      * is left the cart goes, days and note included.
@@ -276,7 +285,8 @@ public class LendingCartService {
         LendingCart cart = cart(stationId);
         LocalDate dateFrom = cart.dateFrom();
         if (dateFrom == null) throw FederationRefusal.LENDING_FIRST_DAY_MISSING.raise();
-        if (check(stationId, cart, lines).stream().anyMatch(check -> check.state() != CartLineState.FREE)) {
+        Checked checked = check(stationId, cart, lines);
+        if (checked.lines().stream().anyMatch(check -> check.state() != CartLineState.FREE)) {
             throw FederationRefusal.LENDING_CART_NOT_FREE.raise();
         }
         LocalDate dateTo = Objects.requireNonNullElse(cart.dateTo(), dateFrom);
@@ -295,9 +305,7 @@ public class LendingCartService {
                         null,
                         null,
                         cart.occasion(),
-                        entry.getValue().stream()
-                                .map(LendingCartService::requestLine)
-                                .toList());
+                        requestLines(entry.getKey(), entry.getValue(), checked.products()));
             } catch (RuntimeException e) {
                 log.info("Cart of station {} could not be sent to {}", stationId, entry.getKey(), e);
                 failed.add(lendingService.stationName(entry.getKey(), stationId));
@@ -307,11 +315,12 @@ public class LendingCartService {
                     stationId,
                     entry.getValue().stream().map(LendingCartLine::id).toList());
             sent.add(request);
-            if (cart.note().isBlank()) continue;
+            String firstMessage = firstMessage(entry.getKey(), entry.getValue(), checked.products(), cart.note());
+            if (firstMessage.isBlank()) continue;
             try {
-                lendingService.sendMessage(request.id(), stationId, memberId, memberName, cart.note());
+                lendingService.sendMessage(request.id(), stationId, memberId, memberName, firstMessage);
             } catch (RuntimeException e) {
-                log.warn("The cart's note did not reach request {}", request.id(), e);
+                log.warn("The first message of the cart did not reach request {}", request.id(), e);
                 notesMissing.add(lendingService.stationName(entry.getKey(), stationId));
             }
         }
@@ -399,7 +408,8 @@ public class LendingCartService {
                             1,
                             product.name(),
                             piece.name(),
-                            piece.pictureKey()));
+                            piece.pictureKey(),
+                            null));
         }
         return product.kind(line.artId())
                 .map(kind -> new NewCartLine(
@@ -410,7 +420,8 @@ public class LendingCartService {
                         line.quantity(),
                         product.name(),
                         kind.name(),
-                        kind.pictureKey() != null ? kind.pictureKey() : product.pictureKey()));
+                        kind.pictureKey() != null ? kind.pictureKey() : product.pictureKey(),
+                        null));
     }
 
     /**
@@ -420,15 +431,82 @@ public class LendingCartService {
     static CartLineCheck checkLine(LendingCartLine line, @Nullable RemoteProduct product) {
         if (product == null) return new CartLineCheck(line.id(), 0, CartLineState.GONE);
         Integer itemId = line.itemId();
-        Integer free = itemId != null
-                ? product.piece(itemId).map(piece -> piece.free() ? 1 : 0).orElse(null)
-                : product.kind(line.artId()).map(RemoteKind::free).orElse(null);
+        Integer setId = line.setId();
+        Integer free;
+        if (setId != null) free = product.set(setId).map(RemoteSet::free).orElse(null);
+        else if (itemId != null)
+            free = product.piece(itemId).map(piece -> piece.free() ? 1 : 0).orElse(null);
+        else free = product.kind(line.artId()).map(RemoteKind::free).orElse(null);
         if (free == null) return new CartLineCheck(line.id(), 0, CartLineState.GONE);
         return new CartLineCheck(line.id(), free, free >= line.quantity() ? CartLineState.FREE : CartLineState.SHORT);
     }
 
-    private static RequestLine requestLine(LendingCartLine line) {
-        return new RequestLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), null);
+    /**
+     * The request lines of one lending station's cart lines: a set becomes the lines of its parts, as
+     * many as the sets asked for, and lines for the same kind or piece are merged into one, so the
+     * lending station counts one number per kind. A piece asked for twice stays one piece.
+     */
+    static List<RequestLine> requestLines(
+            UUID lender, List<LendingCartLine> lines, Map<ProductKey, ProductAnswer> products) {
+        var merged = new LinkedHashMap<Target, RequestLine>();
+        for (var line : lines) {
+            Integer setId = line.setId();
+            if (setId == null) {
+                add(merged, new RequestLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), null));
+                continue;
+            }
+            for (var part : setOf(lender, line, products).map(RemoteSet::parts).orElse(List.of())) {
+                long quantity = (long) part.quantity() * line.quantity();
+                if (part.quantity() < 1 || quantity > Integer.MAX_VALUE) {
+                    throw FederationRefusal.LENDING_CART_LINE_INVALID.raise();
+                }
+                add(merged, new RequestLine(line.inventoryId(), part.itemId(), part.artId(), (int) quantity, null));
+            }
+        }
+        return List.copyOf(merged.values());
+    }
+
+    /** What a request line asks for, by which lines of the same thing are merged. */
+    private record Target(
+            @Nullable Integer inventoryId,
+            @Nullable Integer artId,
+            @Nullable Integer itemId) {}
+
+    private static void add(Map<Target, RequestLine> merged, RequestLine line) {
+        var key = new Target(line.inventoryId(), line.artId(), line.itemId());
+        merged.merge(
+                key,
+                line,
+                (had, more) -> new RequestLine(
+                        had.inventoryId(),
+                        had.itemId(),
+                        had.artId(),
+                        had.itemId() != null ? 1 : had.quantity() + more.quantity(),
+                        null));
+    }
+
+    private static Optional<RemoteSet> setOf(
+            UUID lender, LendingCartLine line, Map<ProductKey, ProductAnswer> products) {
+        Integer setId = line.setId();
+        var answer = products.get(new ProductKey(lender, line.inventoryId()));
+        RemoteProduct product = answer == null ? null : answer.product();
+        if (setId == null || product == null) return Optional.empty();
+        return product.set(setId);
+    }
+
+    /**
+     * The first message of a request: the sets it was made of, such as "2x Zeltpaket", before the note.
+     * Empty where the request holds no set and the note is blank.
+     */
+    static String firstMessage(
+            UUID lender, List<LendingCartLine> lines, Map<ProductKey, ProductAnswer> products, String note) {
+        String sets = lines.stream()
+                .filter(LendingCartLine::isSet)
+                .map(line -> line.quantity() + "x "
+                        + setOf(lender, line, products).map(RemoteSet::name).orElse(line.lineName()))
+                .collect(Collectors.joining(", "));
+        if (sets.isEmpty()) return note;
+        return note.isBlank() ? sets : sets + "\n\n" + note;
     }
 
     private static @Nullable String pictureKey(@Nullable String key) {
@@ -440,16 +518,17 @@ public class LendingCartService {
         return text.length() > MAX_NAME ? text.substring(0, MAX_NAME) : text;
     }
 
-    private record ProductKey(UUID stationUid, int inventoryId) {}
+    record ProductKey(UUID stationUid, int inventoryId) {}
 
     /** A lending station's answer about one product, {@code null} where it no longer offers it. */
-    private record ProductAnswer(ProductKey key, @Nullable RemoteProduct product) {}
+    record ProductAnswer(ProductKey key, @Nullable RemoteProduct product) {}
 
     /**
      * Something to put in the cart, in the lending station's ids, with the names it was shown under.
      *
      * @param artId  the kind counted, or {@code null} for the whole inventory or a piece
      * @param itemId the single piece, or {@code null} for a count
+     * @param setId  the set asked for whole, or {@code null}
      */
     public record NewCartLine(
             UUID lendingStationUid,
@@ -459,7 +538,8 @@ public class LendingCartService {
             int quantity,
             @Nullable String inventoryName,
             @Nullable String lineName,
-            @Nullable String pictureKey) {}
+            @Nullable String pictureKey,
+            @Nullable Integer setId) {}
 
     /** How a cart line stands at its lending station. */
     public enum CartLineState {

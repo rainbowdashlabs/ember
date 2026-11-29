@@ -36,5 +36,10 @@ public enum SwitchBlockerKind {
      * inventory of one thing in many copies: kinds live only in a drawer of different things, so
      * going the other way would leave every piece pointing at a level that no longer exists there.
      */
-    ART
+    ART,
+    /**
+     * A set of gear the inventory offers for lending. Sets bundle kinds and single pieces of an
+     * inventory of different things, so they block the move to one thing in many copies too.
+     */
+    SET
 }
