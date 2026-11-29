@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.federation.service;
 
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.converter.StandardValueConverter;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.route.RemoteFederationRoutes;
@@ -273,6 +274,13 @@ public class FederationPartnerTransferFixupService {
                     stationId);
             if (!ok) log.warn("new-host announce to partner {} at {} failed", partner.id(), partner.remoteHost());
             return ok;
+        } catch (RefusalResponse refused) {
+            log.warn(
+                    "new-host announce to partner {} at {} refused with {}, not retried",
+                    partner.id(),
+                    partner.remoteHost(),
+                    refused.refusal().code());
+            return true;
         } catch (Exception e) {
             log.warn(
                     "new-host announce to partner {} at {} threw: {}",

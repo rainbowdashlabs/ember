@@ -51,7 +51,7 @@ export default {
     'X-033': 'Die Partnerwache führt diese Partnerschaft nicht mehr als aktiv',
     'X-034': 'Die Partnerwache hat nicht geantwortet oder hatte nichts dazu',
     'X-035': 'Ein angefragter Tag ist kein gültiger Tag',
-    'X-036': 'Eine Zeile der Anfrage nennt Ausrüstung, die nicht dieser Wache gehört, es wurde nichts gespeichert',
+    'X-036': 'Eine Zeile der Anfrage nennt Ausrüstung, die die verleihende Wache nicht anbietet, es wurde nichts gespeichert',
     'X-037': DAY_NOT_A_DATE,
     'X-038': 'Dieser Punkt der Checkliste gehört nicht zu diesem Ticket',
     'X-039': 'Diese Spalte gehört nicht zu diesem Board',

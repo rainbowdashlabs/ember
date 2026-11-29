@@ -6,6 +6,13 @@
 package dev.chojo.ember.api.refusal;
 
 import io.javalin.http.HttpStatus;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The named refusals of {@link Refusal.Area#FEDERATION}: federation.
@@ -149,11 +156,11 @@ public enum FederationRefusal implements Refusal {
     /** A partner asking what is free on a day that does not read as a day. */
     LENDING_DAY_NOT_A_DAY(35, HttpStatus.BAD_REQUEST, "A day asked about is not a day"),
 
-    /** A partner's request naming gear, a kind of thing or an inventory that is not this station's. */
+    /** A request naming gear, a kind of thing or an inventory the lending station does not offer the asking one. */
     LENDING_LINE_NAMES_FOREIGN_GEAR(
             36,
             HttpStatus.BAD_REQUEST,
-            "A line of the request names gear that is not this station's, so nothing was saved"),
+            "A line of the request names gear the lending station does not offer, so nothing was saved"),
 
     /** A sign-up for a partner's appointment naming a day that does not read as a day. */
     FEDERATED_REGISTRATION_DAY_NOT_A_DAY(37, HttpStatus.BAD_REQUEST, Sentences.DAY_NOT_A_DATE),
@@ -390,7 +397,20 @@ public enum FederationRefusal implements Refusal {
     /** A change of more offers at once than one call takes. */
     SHARE_BULK_TOO_LARGE(95, HttpStatus.BAD_REQUEST, "Change at most 1000 offers at once, so nothing was saved");
 
+    private static final Map<String, FederationRefusal> BY_CODE =
+            Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));
+
     private final Definition definition;
+
+    /**
+     * The refusal a code names, as a partner on another instance sends it in its answer.
+     *
+     * @param code the code, such as {@code X-092}
+     * @return the refusal, or empty where the code is not one of this family
+     */
+    public static Optional<FederationRefusal> byCode(@Nullable String code) {
+        return code == null ? Optional.empty() : Optional.ofNullable(BY_CODE.get(code));
+    }
 
     FederationRefusal(int number, HttpStatus status, String message) {
         this.definition = new Definition(Area.FEDERATION, number, status, message);

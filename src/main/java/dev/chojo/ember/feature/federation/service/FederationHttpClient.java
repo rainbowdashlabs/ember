@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.federation.service;
 
 import dev.chojo.ember.api.FederationHeaders;
 import dev.chojo.ember.api.PublicIdModule;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.contract.FederationContractBinder;
 import dev.chojo.ember.feature.federation.contract.FederationContractVersions;
 import dev.chojo.ember.feature.federation.contract.FederationRequest;
@@ -31,6 +32,8 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -63,6 +66,12 @@ public class FederationHttpClient {
     private static final Logger log = LoggerFactory.getLogger(FederationHttpClient.class);
     private static final Duration HANDSHAKE_TIMEOUT = Duration.ofSeconds(15);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+
+    /** The refusals a partner's gate answers with before any feature runs, about the partnership rather than the call. */
+    private static final Set<FederationRefusal> ABOUT_THE_PARTNERSHIP = Set.of(
+            FederationRefusal.FEDERATION_REQUEST_NOT_SIGNED,
+            FederationRefusal.FEDERATION_PARTNERSHIP_NOT_ACTIVE_THERE,
+            FederationRefusal.FEDERATION_PARTNER_DID_NOT_ANSWER);
 
     private final OutboundHttp outbound;
     private final StationSigner signer;
@@ -170,7 +179,9 @@ public class FederationHttpClient {
 
     /**
      * Performs a signed GET and deserializes the response as a single typed object.
-     * Returns null on error or non-2xx status.
+     * Returns null on error or a non-2xx status.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the partner refuses with a federation refusal
      */
     public <T> @Nullable T get(
             String remoteHost,
@@ -179,17 +190,8 @@ public class FederationHttpClient {
             int localStationId,
             Class<T> responseType) {
         request.requireResponseType(responseType);
-        try {
-            var response = sendSigned("GET", remoteHost, request, null, partnerStationUid, localStationId);
-            if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                return mapper.readValue(response.body(), responseType);
-            }
-            log.warn("Signed GET {} failed: HTTP {}", request.path(), response.statusCode());
-            return null;
-        } catch (Exception e) {
-            log.error("Failed signed GET {} on {}", request.path(), remoteHost, e);
-            return null;
-        }
+        var response = exchange("GET", remoteHost, request, null, partnerStationUid, localStationId);
+        return succeeded("GET", request, response) ? read(request, response, responseType) : null;
     }
 
     /**
@@ -220,7 +222,9 @@ public class FederationHttpClient {
     /**
      * Performs a signed POST with a request body and deserializes the response as a typed object.
      * The request body is serialized to JSON internally.
-     * Returns null on error or non-2xx status.
+     * Returns null on error or a non-2xx status.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the partner refuses with a federation refusal
      */
     public <T> @Nullable T post(
             String remoteHost,
@@ -230,18 +234,8 @@ public class FederationHttpClient {
             int localStationId,
             Class<T> responseType) {
         request.requireResponseType(responseType);
-        try {
-            String jsonBody = mapper.writeValueAsString(requestBody);
-            var response = sendSigned("POST", remoteHost, request, jsonBody, partnerStationUid, localStationId);
-            if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                return mapper.readValue(response.body(), responseType);
-            }
-            log.warn("Signed POST {} failed: HTTP {}", request.path(), response.statusCode());
-            return null;
-        } catch (Exception e) {
-            log.error("Failed signed POST {} on {}", request.path(), remoteHost, e);
-            return null;
-        }
+        var response = exchange("POST", remoteHost, request, requestBody, partnerStationUid, localStationId);
+        return succeeded("POST", request, response) ? read(request, response, responseType) : null;
     }
 
     /**
@@ -275,6 +269,8 @@ public class FederationHttpClient {
     /**
      * Performs a signed POST with a request body, returning true on 2xx success.
      * The request body is serialized to JSON internally.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the partner refuses with a federation refusal
      */
     public boolean post(
             String remoteHost,
@@ -282,20 +278,16 @@ public class FederationHttpClient {
             Object requestBody,
             UUID partnerStationUid,
             int localStationId) {
-        try {
-            String jsonBody = mapper.writeValueAsString(requestBody);
-            var response = sendSigned("POST", remoteHost, request, jsonBody, partnerStationUid, localStationId);
-            return response.statusCode() >= 200 && response.statusCode() < 300;
-        } catch (Exception e) {
-            log.error("Failed signed POST {} on {}", request.path(), remoteHost, e);
-            return false;
-        }
+        return succeeded(
+                "POST", request, exchange("POST", remoteHost, request, requestBody, partnerStationUid, localStationId));
     }
 
     /**
      * Performs a signed PUT with a request body and deserializes the response as a typed object.
      * The request body is serialized to JSON internally.
-     * Returns null on error or non-2xx status.
+     * Returns null on error or a non-2xx status.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the partner refuses with a federation refusal
      */
     public <T> @Nullable T put(
             String remoteHost,
@@ -305,23 +297,15 @@ public class FederationHttpClient {
             int localStationId,
             Class<T> responseType) {
         request.requireResponseType(responseType);
-        try {
-            String jsonBody = mapper.writeValueAsString(requestBody);
-            var response = sendSigned("PUT", remoteHost, request, jsonBody, partnerStationUid, localStationId);
-            if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                return mapper.readValue(response.body(), responseType);
-            }
-            log.warn("Signed PUT {} failed: HTTP {}", request.path(), response.statusCode());
-            return null;
-        } catch (Exception e) {
-            log.error("Failed signed PUT {} on {}", request.path(), remoteHost, e);
-            return null;
-        }
+        var response = exchange("PUT", remoteHost, request, requestBody, partnerStationUid, localStationId);
+        return succeeded("PUT", request, response) ? read(request, response, responseType) : null;
     }
 
     /**
      * Performs a signed PUT with a request body, returning true on 2xx success.
      * The request body is serialized to JSON internally.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the partner refuses with a federation refusal
      */
     public boolean put(
             String remoteHost,
@@ -329,32 +313,25 @@ public class FederationHttpClient {
             Object requestBody,
             UUID partnerStationUid,
             int localStationId) {
-        try {
-            String jsonBody = mapper.writeValueAsString(requestBody);
-            var response = sendSigned("PUT", remoteHost, request, jsonBody, partnerStationUid, localStationId);
-            return response.statusCode() >= 200 && response.statusCode() < 300;
-        } catch (Exception e) {
-            log.error("Failed signed PUT {} on {}", request.path(), remoteHost, e);
-            return false;
-        }
+        return succeeded(
+                "PUT", request, exchange("PUT", remoteHost, request, requestBody, partnerStationUid, localStationId));
     }
 
     /**
      * Performs a signed DELETE without a request body, returning true on 2xx success.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the partner refuses with a federation refusal
      */
     public boolean delete(String remoteHost, FederationRequest request, UUID partnerStationUid, int localStationId) {
-        try {
-            var response = sendSigned("DELETE", remoteHost, request, "", partnerStationUid, localStationId);
-            return response.statusCode() >= 200 && response.statusCode() < 300;
-        } catch (Exception e) {
-            log.error("Failed signed DELETE {} on {}", request.path(), remoteHost, e);
-            return false;
-        }
+        return succeeded(
+                "DELETE", request, exchange("DELETE", remoteHost, request, null, partnerStationUid, localStationId));
     }
 
     /**
      * Performs a signed DELETE with a request body, returning true on 2xx success.
      * The request body is serialized to JSON internally.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the partner refuses with a federation refusal
      */
     public boolean delete(
             String remoteHost,
@@ -362,13 +339,81 @@ public class FederationHttpClient {
             Object requestBody,
             UUID partnerStationUid,
             int localStationId) {
+        return succeeded(
+                "DELETE",
+                request,
+                exchange("DELETE", remoteHost, request, requestBody, partnerStationUid, localStationId));
+    }
+
+    /**
+     * Sends one signed request, the body serialized to JSON, or none where it is {@code null}.
+     *
+     * @return the answer, or {@code null} where the request could not be sent or answered
+     */
+    private @Nullable HttpResponse<String> exchange(
+            String method,
+            String remoteHost,
+            FederationRequest request,
+            @Nullable Object requestBody,
+            UUID partnerStationUid,
+            int localStationId) {
         try {
-            String jsonBody = mapper.writeValueAsString(requestBody);
-            var response = sendSigned("DELETE", remoteHost, request, jsonBody, partnerStationUid, localStationId);
-            return response.statusCode() >= 200 && response.statusCode() < 300;
+            String body = requestBody == null ? null : mapper.writeValueAsString(requestBody);
+            return sendSigned(method, remoteHost, request, body, partnerStationUid, localStationId);
         } catch (Exception e) {
-            log.error("Failed signed DELETE {} on {}", request.path(), remoteHost, e);
-            return false;
+            log.error("Failed signed {} {} on {}", method, request.path(), remoteHost, e);
+            return null;
+        }
+    }
+
+    /**
+     * Whether an answer is a success. A partner that refuses with a federation refusal raises that
+     * refusal here, with this instance's own text for it: only the code of its answer is read, and only
+     * where the partner answered with that refusal's own status. Any other failure is no success, which
+     * the caller reads as no answer; so is a refusal about the partnership itself rather than the call,
+     * such as a signature the partner no longer accepts, which a partner on this instance shows as the
+     * partnership not being active there.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the answer carries a federation refusal
+     */
+    private boolean succeeded(String method, FederationRequest request, @Nullable HttpResponse<String> response) {
+        if (response == null) return false;
+        int status = response.statusCode();
+        if (status >= 200 && status < 300) return true;
+        var refusal = status >= 400 && status < 500
+                ? refusalIn(response.body())
+                        .filter(found -> found.status().getCode() == status)
+                        .filter(found -> !ABOUT_THE_PARTNERSHIP.contains(found))
+                : Optional.<FederationRefusal>empty();
+        if (refusal.isPresent()) {
+            log.info(
+                    "Signed {} {} refused by the partner: {}",
+                    method,
+                    request.path(),
+                    refusal.get().code());
+            throw refusal.get().raise();
+        }
+        log.warn("Signed {} {} failed: HTTP {}", method, request.path(), status);
+        return false;
+    }
+
+    /** The federation refusal an error answer names by its code, empty for any other answer. */
+    private Optional<FederationRefusal> refusalIn(@Nullable String body) {
+        if (body == null || body.isBlank()) return Optional.empty();
+        try {
+            var code = mapper.readTree(body).path("code");
+            return code.isString() ? FederationRefusal.byCode(code.asString()) : Optional.empty();
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    private <T> @Nullable T read(FederationRequest request, HttpResponse<String> response, Class<T> type) {
+        try {
+            return mapper.readValue(response.body(), type);
+        } catch (RuntimeException e) {
+            log.error("The answer to {} could not be read", request.path(), e);
+            return null;
         }
     }
 

@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.federation.service;
 
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.route.RemoteFederationRoutes;
@@ -57,12 +58,21 @@ public class FederationContractRefreshService {
         if (!partner.isRemote()) return false;
         if (!httpClient.canSign(partner.stationId())) return false;
 
-        var response = httpClient.get(
-                partner.requireRemoteHost(),
-                RemoteFederationRoutes.VERSION_PING.at(),
-                partner.partnerStationId(),
-                partner.stationId(),
-                RemoteFederationRoutes.VersionPingResponse.class);
+        RemoteFederationRoutes.VersionPingResponse response;
+        try {
+            response = httpClient.get(
+                    partner.requireRemoteHost(),
+                    RemoteFederationRoutes.VERSION_PING.at(),
+                    partner.partnerStationId(),
+                    partner.stationId(),
+                    RemoteFederationRoutes.VersionPingResponse.class);
+        } catch (RefusalResponse refused) {
+            log.info(
+                    "Partner {} refused the version ping with {}",
+                    partner.id(),
+                    refused.refusal().code());
+            return false;
+        }
         if (response == null || response.contract() == null) return false;
 
         if (!response.contract().equals(partner.federationContract())) {

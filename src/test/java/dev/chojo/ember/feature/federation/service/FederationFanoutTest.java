@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.federation.service;
 
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.entity.FederationPartner.FederationStatus;
 import dev.chojo.ember.feature.federation.service.FederationFanout.PartnerOutcome;
@@ -96,5 +97,28 @@ class FederationFanoutTest {
                         .map(FederationFanout.PartnerAnswer::outcome)
                         .toList());
         assertEquals(List.of(failing), result.unanswered());
+    }
+
+    /** A partner that refuses is distinguished from one that could not be asked, and its refusal is kept. */
+    @Test
+    void aRefusingPartnerKeepsItsRefusal() {
+        var fanout = new FederationFanout(new TaskScheduler());
+        var refusing = partner(1, "https://refusing.example");
+        var silent = partner(2, "https://silent.example");
+
+        var result = fanout.fanOut(List.of(refusing, silent), p -> {
+            if (p == refusing) throw FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise();
+            throw FederationRefusal.FEDERATION_PARTNER_DID_NOT_ANSWER.raise();
+        });
+
+        assertEquals(
+                List.of(PartnerOutcome.REFUSED, PartnerOutcome.FAILED),
+                result.answers().stream()
+                        .map(FederationFanout.PartnerAnswer::outcome)
+                        .toList());
+        assertEquals(
+                FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND,
+                result.answers().getFirst().refusal());
+        assertEquals(List.of(refusing, silent), result.unanswered());
     }
 }
