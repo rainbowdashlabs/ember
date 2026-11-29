@@ -9,6 +9,7 @@ import ItemPresentationPanel from './ItemPresentationPanel.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import NoteEditor from '@/components/comment/NoteEditor.vue'
 import ItemMetadataPanel from './ItemMetadataPanel.vue'
+import DefectPanel from './DefectPanel.vue'
 import ItemActionsPanel from './ItemActionsPanel.vue'
 import OwnedElsewherePanel from './OwnedElsewherePanel.vue'
 import ReportLossPanel from './ReportLossPanel.vue'
@@ -48,12 +49,15 @@ const props = defineProps<{
   onMovement?: boolean
   /** Whether a loan to a partner station holds the piece, which takes the same actions away. */
   heldByLoan?: boolean
+  /** Whether the reader may mark the piece damaged and repaired: editing the inventory or running its checks. */
+  canMarkDamage?: boolean
 }>()
 
 const emit = defineEmits<{
   updated: [item: InventoryItem]
   error: [failure: Failure]
   reload: []
+  defectChanged: []
   assign: []
   unassign: []
   markLost: []
@@ -90,6 +94,16 @@ watch(() => props.itemId, async id => {
       v-if="props.ownedElsewhere && props.isManager && props.item.lostAt"
       :item="props.item"
       @reported="emit('reload')"
+  />
+
+  <DefectPanel
+      v-if="props.canMarkDamage && !props.item.lostAt && props.item.ownerKind !== 'PARTNER_STATION'"
+      :item="props.item"
+      :members="props.members"
+      :may-give-up="props.canActOnItem && !props.onMovement && !props.heldByLoan"
+      :on-movement="!!props.onMovement"
+      @changed="emit('defectChanged')"
+      @beyond-repair="emit('markLost')"
   />
 
   <ItemActionsPanel

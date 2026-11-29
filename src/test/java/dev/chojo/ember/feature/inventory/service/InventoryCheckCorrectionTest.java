@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.service.StationService;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * Putting right what a check found in somebody's hands.
@@ -54,7 +56,13 @@ class InventoryCheckCorrectionTest extends RepositoryTestBase {
                 itemCustodyService,
                 inventoryService,
                 selfCheckRepo,
-                itemMovementService);
+                itemMovementService,
+                new ItemDefectService(
+                        inventoryRepo,
+                        itemMovementService,
+                        mock(StationService.class),
+                        stationMemberRepo,
+                        accountRepo));
         station = stationRepo.create("CorrectionStation");
         account = accountRepo.create("correction@test.com", "Kora", "Rektur");
         member = stationMemberRepo.create(station.id(), account.id());

@@ -46,7 +46,9 @@ import static dev.chojo.ember.api.TestSessions.MEMBER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,6 +80,9 @@ class InventoryRoutesTest {
             null,
             null,
             null,
+            null,
+            null,
+            null,
             null);
 
     private InventoryService inventoryService;
@@ -93,6 +98,7 @@ class InventoryRoutesTest {
     @BeforeEach
     void setup() {
         inventoryService = mock(InventoryService.class);
+        doCallRealMethod().when(inventoryService).requireOnStation(anyInt(), anyInt());
         memberService = mock(StationMemberService.class);
         lossService = mock(InventoryLossService.class);
         when(inventoryService.findItemById(ITEM)).thenReturn(Optional.of(PIECE));

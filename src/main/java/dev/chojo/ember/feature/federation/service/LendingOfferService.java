@@ -93,7 +93,7 @@ public class LendingOfferService {
 
     /**
      * What a station may lend, inventory by inventory in its order, before anything about sharing: the
-     * pieces of its stock that are its own to lend, and the kinds that have at least one of them, with
+     * pieces of its stock that are its own to lend and not damaged, and the kinds that have at least one of them, with
      * how many. The offer page and the lending calendar both draw their rows from it, read once.
      *
      * @param stationId the lending station
@@ -108,6 +108,7 @@ public class LendingOfferService {
         for (Inventory inventory : inventoryRepository.findByStation(stationId)) {
             var pieces = stock.getOrDefault(inventory.id(), List.of()).stream()
                     .filter(lendable)
+                    .filter(piece -> !piece.damaged())
                     .toList();
             if (pieces.isEmpty()) continue;
             Map<Integer, Integer> perKind = pieces.stream()

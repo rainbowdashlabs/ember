@@ -178,15 +178,20 @@ function isLentOut(itemId: number): boolean {
 
 const lostItems = computed(() => items.value.filter(i => i.lostAt))
 
+/**
+ * The headline figures of the inventory. A damaged piece on the shelf is neither handed out nor free, so it
+ * stands in none of the four and the figures may add up to less than the total; the damaged pieces have a
+ * page of their own.
+ */
 const counts = computed(() => ({
   total: items.value.length,
   lost: lostItems.value.length,
   lentOut: lentItemStationMap.value.size,
   assigned: items.value.filter(i => i.assignedTo && !i.lostAt && !isLentOut(i.id)).length,
-  free: items.value.filter(i => !i.assignedTo && !i.lostAt && !isLentOut(i.id)).length,
+  free: items.value.filter(i => !i.assignedTo && !i.lostAt && !i.defectAt && !isLentOut(i.id)).length,
 }))
 
-const freeItems = computed(() => items.value.filter(i => !i.assignedTo && !i.lostAt && !isLentOut(i.id)))
+const freeItems = computed(() => items.value.filter(i => !i.assignedTo && !i.lostAt && !i.defectAt && !isLentOut(i.id)))
 const unassignedMembers = computed(() => [...memberMap.value.values()])
 
 const sizeDistribution = computed(() => {
@@ -197,7 +202,7 @@ const sizeDistribution = computed(() => {
       size,
       total: sizeItems.length,
       assigned: sizeItems.filter(i => i.assignedTo && !i.lostAt && !isLentOut(i.id)).length,
-      free: sizeItems.filter(i => !i.assignedTo && !i.lostAt && !isLentOut(i.id)).length,
+      free: sizeItems.filter(i => !i.assignedTo && !i.lostAt && !i.defectAt && !isLentOut(i.id)).length,
       lost: sizeItems.filter(i => i.lostAt).length,
       lent: sizeItems.filter(i => isLentOut(i.id)).length,
     }
@@ -212,7 +217,7 @@ const noSizeItems = computed(() => {
     size: null as InventorySize | null,
     total: nosizeItems.length,
     assigned: nosizeItems.filter(i => i.assignedTo && !i.lostAt && !isLentOut(i.id)).length,
-    free: nosizeItems.filter(i => !i.assignedTo && !i.lostAt && !isLentOut(i.id)).length,
+    free: nosizeItems.filter(i => !i.assignedTo && !i.lostAt && !i.defectAt && !isLentOut(i.id)).length,
     lost: nosizeItems.filter(i => i.lostAt).length,
     lent: nosizeItems.filter(i => isLentOut(i.id)).length,
   }]

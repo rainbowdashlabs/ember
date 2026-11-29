@@ -249,6 +249,7 @@ import dev.chojo.ember.feature.inventory.route.InventoryPictureRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryRoutes;
 import dev.chojo.ember.feature.inventory.route.InventorySetRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryTagRoutes;
+import dev.chojo.ember.feature.inventory.route.ItemDefectRoutes;
 import dev.chojo.ember.feature.inventory.route.ItemOwnerRoutes;
 import dev.chojo.ember.feature.inventory.route.MovementFlowRoutes;
 import dev.chojo.ember.feature.inventory.route.MovementRoutes;
@@ -683,6 +684,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(InventoryFieldDefinitionRoutes.class);
         routesBinder.addBinding().to(InventoryArtRoutes.class);
         routesBinder.addBinding().to(InventorySetRoutes.class);
+        routesBinder.addBinding().to(ItemDefectRoutes.class);
         routesBinder.addBinding().to(InventoryPictureRoutes.class);
         routesBinder.addBinding().to(InventoryTagRoutes.class);
         routesBinder.addBinding().to(FederatedInventoryTagRoutes.class);

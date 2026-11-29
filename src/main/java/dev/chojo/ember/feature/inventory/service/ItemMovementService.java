@@ -334,6 +334,8 @@ public class ItemMovementService {
         }
         requireItIsNotAlreadyOnItsWay(outgoingItemId, pickedItemId);
         carriedIncoming.forEach(this::requireFree);
+        if (pickedItemId != null) requireWhole(pickedItemId);
+        carriedIncoming.forEach(this::requireWhole);
         requireSomethingToSwapFor(purpose, inventoryId);
         requireSomebodyToAsk(stationId, purpose);
         var target = targeting.resolve(stationId, purpose, memberId, outgoingItemId, pickedItemId, inventoryId);
@@ -605,6 +607,16 @@ public class ItemMovementService {
      * @param ownMovementId the movement asking, or {@code null} when there is none yet
      * @throws RefusalResponse when another open movement carries the piece
      */
+    /**
+     * Refuses a damaged piece as the piece a movement brings to somebody. The piece a movement takes away
+     * may be damaged, which is what a swap for a damaged piece is for.
+     */
+    private void requireWhole(int itemId) {
+        if (inventoryRepository.findItemById(itemId).map(InventoryItem::damaged).orElse(false)) {
+            throw InventoryRefusal.CUSTODY_PIECE_DAMAGED.raise();
+        }
+    }
+
     private void requireNoOtherMovementCarries(int itemId, @Nullable Integer ownMovementId) {
         movementRepository
                 .findOpenByIncomingItem(itemId)
@@ -873,7 +885,10 @@ public class ItemMovementService {
             }
             Integer named = pickedItemId != null ? pickedItemId : movement.incomingItemId();
             if (named == null) throw InventoryRefusal.MOVEMENT_STEP_NEEDS_THE_ARRIVING_PIECE.raise();
-            if (!named.equals(movement.incomingItemId())) requireNoOtherMovementCarries(named, movementId);
+            if (!named.equals(movement.incomingItemId())) {
+                requireNoOtherMovementCarries(named, movementId);
+                requireWhole(named);
+            }
             movementRepository.setIncomingItem(movementId, named);
             subjectItemId = named;
         } else if (step.subject() == StepSubject.INCOMING && promisedButNotYetNamed(movement, step)) {

@@ -40,6 +40,9 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *                                or {@code null} for every other custody
  * @param custodyMovementId the movement holding the item while it is in transit, or {@code null}
  * @param containerId    the container that physically holds this item, or {@code null} if unlocated
+ * @param defectAt       when the piece was marked damaged, or {@code null} while it is in order
+ * @param defectNote     what was written about the damage, or {@code null} if nothing was
+ * @param defectBy       the member who marked it damaged, or {@code null}
  */
 public record InventoryItem(
         int id,
@@ -61,7 +64,10 @@ public record InventoryItem(
         @Nullable Integer custodyStationId,
         @Nullable Integer custodyPartnerStationId,
         @Nullable Integer custodyMovementId,
-        @Nullable Integer containerId) {
+        @Nullable Integer containerId,
+        @Nullable Instant defectAt,
+        @Nullable String defectNote,
+        @Nullable Integer defectBy) {
     /**
      * Creates a row mapping for database result set conversion.
      */
@@ -86,7 +92,15 @@ public record InventoryItem(
                 row.getObject("custody_station_id", Integer.class),
                 row.getObject("custody_partner_station_id", Integer.class),
                 row.getObject("custody_movement_id", Integer.class),
-                row.getObject("container_id", Integer.class));
+                row.getObject("container_id", Integer.class),
+                row.get("defect_at", INSTANT_TIMESTAMP),
+                row.getString("defect_note"),
+                row.getObject("defect_by", Integer.class));
+    }
+
+    /** Whether the piece is marked damaged, which keeps it from being handed out or lent. */
+    public boolean damaged() {
+        return defectAt != null;
     }
 
     /**

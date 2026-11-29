@@ -21,6 +21,7 @@ function resultLabel(result: string): string {
     case 'CONFIRMED': return t('inventory.check.resultConfirmed')
     case 'NOT_IN_POSSESSION': return t('inventory.check.resultNotInPossession')
     case 'LOST': return t('inventory.check.resultLost')
+    case 'DAMAGED': return t('inventory.check.resultDamaged')
     default: return result
   }
 }
@@ -30,6 +31,7 @@ function resultClass(result: string): string {
     case 'CONFIRMED': return 'bg-success/10 border-success'
     case 'NOT_IN_POSSESSION': return 'bg-info/10 border-info'
     case 'LOST': return 'bg-error/10 border-error'
+    case 'DAMAGED': return 'bg-info/10 border-info'
     default: return ''
   }
 }
@@ -58,6 +60,9 @@ function resultClass(result: string): string {
         {{ resultLabel(item.result) }}
       </InfoBadge>
       <ErrorBadge v-else-if="item.result === 'LOST'" class="self-start shrink-0">
+        {{ resultLabel(item.result) }}
+      </ErrorBadge>
+      <ErrorBadge v-else-if="item.result === 'DAMAGED'" class="self-start shrink-0">
         {{ resultLabel(item.result) }}
       </ErrorBadge>
     </div>

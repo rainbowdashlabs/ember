@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.service.StationService;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class InventoryCheckServiceTest extends RepositoryTestBase {
@@ -55,7 +57,13 @@ class InventoryCheckServiceTest extends RepositoryTestBase {
                 itemCustodyService,
                 inventoryService,
                 selfCheckRepo,
-                itemMovementService);
+                itemMovementService,
+                new ItemDefectService(
+                        inventoryRepo,
+                        itemMovementService,
+                        mock(StationService.class),
+                        stationMemberRepo,
+                        accountRepo));
         station = stationRepo.create("CheckSvcStation");
         checkerAccount = accountRepo.create("checker-svc@test.com", "Check", "Er");
         targetAccount = accountRepo.create("target-svc@test.com", "Target", "Member");
@@ -158,6 +166,82 @@ class InventoryCheckServiceTest extends RepositoryTestBase {
         var check = service.completeCheck(station.id(), target.id(), checker.id(), results);
 
         assertNotNull(check);
+    }
+
+    /** A check that finds a piece damaged marks it damaged with the note, and a confirmed piece stays whole. */
+    @Test
+    @Order(39)
+    void aDamagedResultMarksThePieceDamaged() {
+        int worn = inventoryRepo
+                .createItem(inventoryId, "CHK-D1", "Beschädigtes Stück", null, null)
+                .id();
+        service.startCheck(station.id(), target.id(), checker.id());
+
+        service.completeCheck(
+                station.id(),
+                target.id(),
+                checker.id(),
+                List.of(
+                        new CheckItemRequest(worn, inventoryId, CheckResult.DAMAGED, "Riss im Ärmel"),
+                        new CheckItemRequest(itemId, inventoryId, CheckResult.CONFIRMED, "")));
+
+        var damaged = inventoryRepo.findItemById(worn).orElseThrow();
+        assertNotNull(damaged.defectAt());
+        assertEquals("Riss im Ärmel", damaged.defectNote());
+        assertEquals(checker.id(), damaged.defectBy());
+        assertNull(inventoryRepo.findItemById(itemId).orElseThrow().defectAt());
+        inventoryRepo.deleteItem(worn);
+    }
+
+    /**
+     * A check may not mark a piece of another station damaged or lost, and refuses before it writes anything;
+     * a lost piece found damaged stays lost, and an overlong note is cut rather than stopping the check.
+     */
+    @Test
+    @Order(39)
+    void aCheckMarksOnlyItsOwnPiecesAndNeverStopsOnANote() {
+        var elsewhere = stationRepo.create("CheckSvcElsewhere");
+        try {
+            int foreignInventory = inventoryRepo
+                    .create(elsewhere.id(), "Fremd", InventoryType.INTERNAL, false)
+                    .id();
+            int foreign = inventoryRepo
+                    .createItem(foreignInventory, "CHK-F1", "Fremdes Stück", null, null)
+                    .id();
+            service.startCheck(station.id(), target.id(), checker.id());
+            var refused = assertThrows(
+                    RefusalResponse.class,
+                    () -> service.completeCheck(
+                            station.id(),
+                            target.id(),
+                            checker.id(),
+                            List.of(new CheckItemRequest(foreign, foreignInventory, CheckResult.DAMAGED, ""))));
+            assertNotNull(refused);
+            assertNull(inventoryRepo.findItemById(foreign).orElseThrow().defectAt());
+
+            int lost = inventoryRepo
+                    .createItem(inventoryId, "CHK-L1", "Verlorenes Stück", null, null)
+                    .id();
+            itemCustodyService.markLost(lost, null, null);
+            int worn = inventoryRepo
+                    .createItem(inventoryId, "CHK-D2", "Abgenutztes Stück", null, null)
+                    .id();
+            service.completeCheck(
+                    station.id(),
+                    target.id(),
+                    checker.id(),
+                    List.of(
+                            new CheckItemRequest(lost, inventoryId, CheckResult.DAMAGED, ""),
+                            new CheckItemRequest(worn, inventoryId, CheckResult.DAMAGED, "x".repeat(3000))));
+            assertNull(inventoryRepo.findItemById(lost).orElseThrow().defectAt(), "a lost piece stays lost");
+            assertEquals(
+                    2000,
+                    inventoryRepo.findItemById(worn).orElseThrow().defectNote().length());
+            inventoryRepo.deleteItem(lost);
+            inventoryRepo.deleteItem(worn);
+        } finally {
+            stationRepo.delete(elsewhere.id());
+        }
     }
 
     @Test

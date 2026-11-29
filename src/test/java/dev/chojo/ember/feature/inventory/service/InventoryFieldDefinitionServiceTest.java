@@ -70,6 +70,9 @@ class InventoryFieldDefinitionServiceTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
                 null);
     }
 

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:45ac4e9056d001c51b18d02575e1b141d26203cfd098ce0258b63ad6fa5eda2f",
-  "generatedAt": "2026-11-29T01:39:55Z",
+  "schemaHash": "sha256:e9cad70b9637cd54c82b8cbd15af2569c1d02744faa3478ce073a58c2a2cfc08",
+  "generatedAt": "2026-11-29T07:22:01Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18384,7 +18384,7 @@
     "inventory_item": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:cb1943731fd47d9230d5c053e2944726a842b51806cd3c022902ab568051d6eb",
+      "tableHash": "sha256:b0a5c2fe09ef6818f0782b7cdf4a30ed38a230cd09c42bc0f0c9e36cd49c5094",
       "columns": [
         {
           "name": "id",
@@ -18546,6 +18546,27 @@
           "nullable": true,
           "verified": true,
           "description": "Storage key of the piece's own photo, shown before its kind's and its inventory's; null for none."
+        },
+        {
+          "name": "defect_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the piece was marked damaged; null while it is in order. A damaged piece is left out of hand-out and lending until it is marked repaired."
+        },
+        {
+          "name": "defect_note",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What was written about the damage; null when nothing was."
+        },
+        {
+          "name": "defect_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The member who marked the piece damaged; null once that member is gone or where nobody of the station did."
         }
       ],
       "foreignKeys": [
@@ -18582,6 +18603,12 @@
         {
           "column": "custody_station_id",
           "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "defect_by",
+          "refTable": "station_member",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },

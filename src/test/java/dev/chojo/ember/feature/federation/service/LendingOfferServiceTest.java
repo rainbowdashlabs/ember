@@ -127,6 +127,21 @@ class LendingOfferServiceTest {
         assertEquals(List.of(PARTNER), games.pieces().get(1).share().partnerIds());
     }
 
+    /** A damaged piece is not offered: it counts neither for its product nor for its kind until it is repaired. */
+    @Test
+    void aDamagedPieceIsNotOffered() {
+        var radio = piece(11, 1, 101, "FuG 1");
+        var damaged = piece(14, 1, 101, "FuG 2");
+        when(damaged.damaged()).thenReturn(true);
+        var charger = piece(12, 1, 102, "Lader");
+        when(inventories.findStockByStation(STATION)).thenReturn(Map.of(1, List.of(radio, damaged, charger)));
+
+        var radios = service.offer(STATION, null).getFirst();
+
+        assertEquals(2, radios.pieceCount());
+        assertEquals(1, radios.kinds().getFirst().pieceCount(), "only the whole radio counts for its kind");
+    }
+
     /** Read through a partner, every level shows whether that partner sees it. */
     @Test
     void aPartnerSeesWhatItsPolicyAllows() {

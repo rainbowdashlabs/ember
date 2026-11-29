@@ -182,6 +182,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-inventory-check-container-walk', path: '/helpcenter/station/inventory/checks/container/0', i18nPrefix: 'helpCenter.inventoryCheckContainerWalk'},
     {route: 'help-inventory-check-member-overview', path: '/helpcenter/station/inventory/checks/member', i18nPrefix: 'helpCenter.inventoryChecks'},
     {route: 'help-inventory-self-check-review', path: '/helpcenter/station/inventory/checks/self/0', i18nPrefix: 'helpCenter.inventorySelfCheckReview'},
+    {route: 'help-inventory-damaged', path: '/helpcenter/station/inventory/damaged', i18nPrefix: 'helpCenter.inventoryDamaged'},
     {route: 'help-inventory-detail', path: '/helpcenter/station/inventory/detail', i18nPrefix: 'helpCenter.inventoryDetail'},
     {route: 'help-inventory-edit', path: '/helpcenter/station/inventory/edit', i18nPrefix: ['helpCenter.inventoryEdit', 'helpCenter.scanShared']},
     {route: 'help-inventory-flows', path: '/helpcenter/station/inventory/flows', i18nPrefix: 'helpCenter.inventoryFlows'},

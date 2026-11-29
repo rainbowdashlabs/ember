@@ -201,7 +201,7 @@ public class ItemCustodyService {
      * @param memberId   the member receiving it
      * @param memberName the member's display name for the history
      * @return the updated item, or empty if the item was not found
-     * @throws RefusalResponse if the item is in a custody it cannot be handed out of
+     * @throws RefusalResponse if the item is in a custody it cannot be handed out of, or is damaged
      */
     public Optional<InventoryItem> assignToMember(int itemId, int memberId, String memberName) {
         var found = inventoryRepository.findItemById(itemId);
@@ -213,6 +213,7 @@ public class ItemCustodyService {
         if (!item.custody().assignable()) {
             throw InventoryRefusal.CUSTODY_NOT_HANDED_OUT_FROM_HERE.raise();
         }
+        if (item.damaged()) throw InventoryRefusal.CUSTODY_PIECE_DAMAGED.raise();
         requireFreeToActOn(itemId, Allowance.NONE);
 
         return writeAssignment(item, memberId, memberName);

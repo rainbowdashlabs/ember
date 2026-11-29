@@ -8,6 +8,7 @@ import {useI18n} from 'vue-i18n'
 import SuccessButton from '@/components/button/SuccessButton.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import InfoButton from '@/components/button/InfoButton.vue'
 import type {CheckResult, InventoryItem, RequiredInventoryItem} from '@/api/generated/schema'
 
 /** Everything a check can do about one piece in somebody's hands, in one row of buttons. */
@@ -42,6 +43,15 @@ const size = 'text-xs px-3 py-1.5 sm:px-2 sm:py-1 flex-1 sm:flex-none'
     >
       <font-awesome-icon :icon="['fas', 'xmark']"/>
     </ErrorButton>
+    <InfoButton
+        :class="[size, {'opacity-40': props.result && props.result !== 'DAMAGED'}]"
+        :aria-label="t('inventory.check.damaged')"
+        :title="t('inventory.check.damaged')"
+        :data-testid="`damaged-item-${item.id}`"
+        @click="emit('setResult', item.id, 'DAMAGED')"
+    >
+      <font-awesome-icon :icon="['fas', 'screwdriver-wrench']"/>
+    </InfoButton>
     <SecondaryButton :class="size" @click="emit('unassign', item.id)">
       <font-awesome-icon :icon="['fas', 'right-from-bracket']"/>
     </SecondaryButton>

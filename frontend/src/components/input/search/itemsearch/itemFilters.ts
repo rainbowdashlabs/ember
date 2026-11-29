@@ -22,9 +22,11 @@ export interface ItemFilterCriteria {
 /**
  * Whether a piece is somewhere it can be handed out from: on the station's shelf, at the station for its
  * owner, or with a member. A piece with a partner, in the post, missing, or back in the store of an owner
- * that is not the station is out of reach, however empty its row looks.
+ * that is not the station is out of reach, however empty its row looks. A damaged piece is out of reach
+ * until it is repaired.
  */
 export function isWithinReach(item: InventoryItem): boolean {
+    if (item.defectAt) return false
     switch (item.custody) {
         case ItemCustody.AT_STATION:
         case ItemCustody.WITH_MEMBER:

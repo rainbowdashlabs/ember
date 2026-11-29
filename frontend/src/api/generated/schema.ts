@@ -20172,6 +20172,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/damaged-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The station's damaged pieces, the longest damaged first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DamagedPiece"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data/cluster-permissions": {
         parameters: {
             query?: never;
@@ -40698,6 +40734,88 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{id}/defect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a piece damaged, starting a swap where a member holds it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DefectRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Marked"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Mark a damaged piece repaired */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -74403,7 +74521,7 @@ export interface components {
             sent: components["schemas"]["LendingRequestResponse"][];
         };
         /** @enum {string} */
-        CheckResult: "CONFIRMED" | "NOT_IN_POSSESSION" | "LOST" | "EXTRA";
+        CheckResult: "CONFIRMED" | "NOT_IN_POSSESSION" | "LOST" | "DAMAGED" | "EXTRA";
         Choice: {
             allowOther?: boolean;
             dropdown?: boolean;
@@ -75310,6 +75428,12 @@ export interface components {
             /** Format: int32 */
             refused: number;
         };
+        DamagedPiece: {
+            holderName: string | null;
+            inventoryName: string;
+            item: components["schemas"]["InventoryItem"];
+            markedByName: string | null;
+        };
         DataTracking: {
             fileStores?: {
                 [key: string]: components["schemas"]["FileStoreEntry"];
@@ -75400,6 +75524,9 @@ export interface components {
         DeadlineKind: "NONE" | "FIXED" | "RELATIVE";
         DeclineBody: {
             reason?: string | null;
+        };
+        DefectRequest: {
+            note?: string | null;
         };
         Deleted: {
             /** Format: int32 */
@@ -78237,6 +78364,10 @@ export interface components {
             custodyPartnerStationId: number | null;
             /** Format: int32 */
             custodyStationId: number | null;
+            defectAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            defectBy: number | null;
+            defectNote: string | null;
             /** Format: int32 */
             id: number;
             internalId: string | null;
@@ -78485,6 +78616,7 @@ export interface components {
             /** Format: int32 */
             artId: number | null;
             custody: components["schemas"]["ItemCustody"];
+            damaged: boolean;
             /** Format: int32 */
             id: number;
             internalId: string | null;
@@ -79597,6 +79729,11 @@ export interface components {
         MarkdownHtmlResponse: {
             html: string;
             markdown: string;
+        };
+        Marked: {
+            item: components["schemas"]["InventoryItem"];
+            /** Format: int32 */
+            movementId: number | null;
         };
         MarkFavouriteRequest: {
             /** Format: int32 */
@@ -86776,6 +86913,7 @@ export type CsvRequest = components['schemas']['CsvRequest'];
 export type CsvResponse = components['schemas']['CsvResponse'];
 export type CustomScope = components['schemas']['CustomScope'];
 export type CycleResponse = components['schemas']['CycleResponse'];
+export type DamagedPiece = components['schemas']['DamagedPiece'];
 export type DataTracking = components['schemas']['DataTracking'];
 export type Date = components['schemas']['Date'];
 export type DateAnswer = components['schemas']['DateAnswer'];
@@ -86794,6 +86932,7 @@ export type DayCount = components['schemas']['DayCount'];
 export type DeadlineAnchor = components['schemas']['DeadlineAnchor'];
 export type DeadlineKind = components['schemas']['DeadlineKind'];
 export type DeclineBody = components['schemas']['DeclineBody'];
+export type DefectRequest = components['schemas']['DefectRequest'];
 export type Deleted = components['schemas']['Deleted'];
 export type DeleteImpact = components['schemas']['DeleteImpact'];
 export type DeleteRequestResponse = components['schemas']['DeleteRequestResponse'];
@@ -87363,6 +87502,7 @@ export type MapTileProvider = components['schemas']['MapTileProvider'];
 export type MarkdownConfig = components['schemas']['MarkdownConfig'];
 export type MarkdownFileRequest = components['schemas']['MarkdownFileRequest'];
 export type MarkdownHtmlResponse = components['schemas']['MarkdownHtmlResponse'];
+export type Marked = components['schemas']['Marked'];
 export type MarkFavouriteRequest = components['schemas']['MarkFavouriteRequest'];
 export type MarkRequest = components['schemas']['MarkRequest'];
 export type Match = components['schemas']['Match'];
@@ -88480,6 +88620,7 @@ export const CellContentType = {
 
 export const CheckResult = {
     CONFIRMED: "CONFIRMED",
+    DAMAGED: "DAMAGED",
     EXTRA: "EXTRA",
     LOST: "LOST",
     NOT_IN_POSSESSION: "NOT_IN_POSSESSION",
