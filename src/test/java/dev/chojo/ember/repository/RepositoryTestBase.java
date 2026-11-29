@@ -149,6 +149,7 @@ import dev.chojo.ember.feature.inventory.repository.InventoryContainerRepository
 import dev.chojo.ember.feature.inventory.repository.InventoryFieldDefinitionRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryTagRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementDocumentRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementItemRepository;
@@ -1474,7 +1475,8 @@ public abstract class RepositoryTestBase {
                 availability,
                 federation,
                 transport.transport(),
-                new FederationFanout(new TaskScheduler()));
+                new FederationFanout(new TaskScheduler()),
+                new InventorySetRepository());
         transport.serve(lending, catalog);
         return new LendingWithCatalog(lending, catalog);
     }

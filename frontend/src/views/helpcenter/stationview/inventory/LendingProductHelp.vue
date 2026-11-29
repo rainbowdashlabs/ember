@@ -38,6 +38,7 @@ const sample = computed<ProductDetail>(() => ({
       {itemId: 1, name: t('helpCenter.inventoryLendingProduct.samplePiece'), description: '', pictureKey: null, free: true},
       {itemId: 2, name: t('helpCenter.inventoryLendingProduct.samplePieceTaken'), description: '', pictureKey: null, free: false},
     ],
+    sets: [],
   },
 }))
 </script>

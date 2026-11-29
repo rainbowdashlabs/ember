@@ -124,6 +124,7 @@ public class RemoteLendingRoutes implements Routes {
      *                     matched itself or nothing was searched for
      * @param rank         how well it matched the search, higher is better, {@code 0} without a search;
      *                     every station ranks by the same rule, so ranks compare across stations
+     * @param sets         the sets of the product on offer with whole sets free, a tile each
      */
     public record RemoteProductSummary(
             int inventoryId,
@@ -136,7 +137,49 @@ public class RemoteLendingRoutes implements Routes {
             int pieces,
             int free,
             List<String> matched,
-            double rank) {}
+            double rank,
+            List<RemoteSetTile> sets) {}
+
+    /**
+     * A set of a product as the catalog lists it, a tile of its own.
+     *
+     * @param setId      the set
+     * @param name       what the station calls it
+     * @param teaser     the start of its description without Markdown
+     * @param pictureKey the key of its photo, or {@code null}
+     * @param free       how many whole sets are free on the days asked about
+     */
+    public record RemoteSetTile(
+            int setId, String name, String teaser, @Nullable String pictureKey, int free) {}
+
+    /**
+     * A set on a product's page: what it is, what one set holds, and how many whole sets are free.
+     *
+     * @param setId       the set
+     * @param name        what the station calls it
+     * @param description its description in Markdown, empty where there is none
+     * @param pictureKey  the key of its photo, or {@code null}
+     * @param free        how many whole sets are free on the days asked about
+     * @param parts       what one set holds
+     */
+    public record RemoteSet(
+            int setId,
+            String name,
+            String description,
+            @Nullable String pictureKey,
+            int free,
+            List<RemoteSetPart> parts) {}
+
+    /**
+     * One part of a set: a kind in a number, or one single piece.
+     *
+     * @param artId    the kind, or {@code null} for a single piece
+     * @param itemId   the single piece, or {@code null} for a kind
+     * @param quantity how many of it one set holds
+     * @param name     the kind's or the piece's name
+     */
+    public record RemoteSetPart(
+            @Nullable Integer artId, @Nullable Integer itemId, int quantity, String name) {}
 
     /**
      * One inventory as the product page shows it. Pieces with a kind are counted per kind; in an
@@ -152,6 +195,7 @@ public class RemoteLendingRoutes implements Routes {
      * @param address     where the gear is kept, or {@code null} where the station gives no address
      * @param kinds       the count rows on offer, with their free counts
      * @param pieces      the single pieces on offer, each free or not in the days asked for
+     * @param sets        the sets on offer, each with how many whole sets are free
      */
     public record RemoteProduct(
             int inventoryId,
@@ -162,7 +206,8 @@ public class RemoteLendingRoutes implements Routes {
             @Nullable String color,
             @Nullable RemoteAddress address,
             List<RemoteKind> kinds,
-            List<RemotePiece> pieces) {
+            List<RemotePiece> pieces,
+            List<RemoteSet> sets) {
 
         /** The single piece of this product with that id, where it lists one. */
         public Optional<RemotePiece> piece(int itemId) {
@@ -269,9 +314,15 @@ public class RemoteLendingRoutes implements Routes {
      * @param singles whether the row counts the single pieces of the product together
      * @param free    how many are free that day, never below zero
      * @param offered how many are on offer at all
+     * @param setId   the set the row counts whole sets of, or {@code null}
      */
     public record RemoteDayCount(
-            @Nullable Integer artId, @Nullable Integer itemId, boolean singles, int free, int offered) {}
+            @Nullable Integer artId,
+            @Nullable Integer itemId,
+            boolean singles,
+            int free,
+            int offered,
+            @Nullable Integer setId) {}
 
     /**
      * A photo of offered gear. The contract carries only JSON, so the picture travels encoded in it, drawn

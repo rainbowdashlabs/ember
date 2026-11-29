@@ -136,7 +136,8 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
                 null,
                 null,
                 List.of(new RemoteKind(5, "FuG", "", null, null, null, 3)),
-                List.of(new RemotePiece(11, "Einzel", "", null, true), new RemotePiece(12, "Weg", "", null, false)));
+                List.of(new RemotePiece(11, "Einzel", "", null, true), new RemotePiece(12, "Weg", "", null, false)),
+                List.of());
         var copies = new RemoteProduct(
                 2,
                 "Bänke",
@@ -146,6 +147,7 @@ class EquipmentBrowseServiceTest extends RepositoryTestBase {
                 null,
                 null,
                 List.of(new RemoteKind(null, "", "", null, null, null, 4)),
+                List.of(),
                 List.of());
 
         assertEquals(3, EquipmentBrowseService.freeFor(mixed, 5));

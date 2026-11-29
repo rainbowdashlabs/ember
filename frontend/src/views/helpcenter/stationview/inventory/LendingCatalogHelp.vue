@@ -18,7 +18,7 @@ const {t} = useI18n()
 function sample(name: string, stationName: string, kinds: number, pieces: number, free: number, distanceKm: number): ProductSummary {
   return {
     stationId: '00000000-0000-0000-0000-000000000001', stationName, distanceKm,
-    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0},
+    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0, sets: []},
   }
 }
 

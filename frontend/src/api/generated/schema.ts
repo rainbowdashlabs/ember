@@ -82794,6 +82794,8 @@ export interface components {
             itemId: number | null;
             /** Format: int32 */
             offered: number;
+            /** Format: int32 */
+            setId: number | null;
             singles: boolean;
         };
         RemoteKbFile: {
@@ -82864,6 +82866,7 @@ export interface components {
             name: string;
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][];
+            sets: components["schemas"]["RemoteSet"][];
         };
         RemoteProductDays: {
             days: components["schemas"]["RemoteDay"][];
@@ -82883,12 +82886,41 @@ export interface components {
             /** Format: int32 */
             pieces: number;
             rank: number;
+            sets: components["schemas"]["RemoteSetTile"][];
             teaser: string;
         };
         RemoteProtocolDetail: {
             items: components["schemas"]["TestProtocolItem"][];
             protocol: components["schemas"]["TestProtocol"];
             sections: components["schemas"]["TestProtocolSection"][];
+        };
+        RemoteSet: {
+            description: string;
+            /** Format: int32 */
+            free: number;
+            name: string;
+            parts: components["schemas"]["RemoteSetPart"][];
+            pictureKey: string | null;
+            /** Format: int32 */
+            setId: number;
+        };
+        RemoteSetPart: {
+            /** Format: int32 */
+            artId: number | null;
+            /** Format: int32 */
+            itemId: number | null;
+            name: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        RemoteSetTile: {
+            /** Format: int32 */
+            free: number;
+            name: string;
+            pictureKey: string | null;
+            /** Format: int32 */
+            setId: number;
+            teaser: string;
         };
         RemovalResponse: {
             passwordLoginReenabled: boolean;
@@ -87747,6 +87779,9 @@ export type RemoteProduct = components['schemas']['RemoteProduct'];
 export type RemoteProductDays = components['schemas']['RemoteProductDays'];
 export type RemoteProductSummary = components['schemas']['RemoteProductSummary'];
 export type RemoteProtocolDetail = components['schemas']['RemoteProtocolDetail'];
+export type RemoteSet = components['schemas']['RemoteSet'];
+export type RemoteSetPart = components['schemas']['RemoteSetPart'];
+export type RemoteSetTile = components['schemas']['RemoteSetTile'];
 export type RemovalResponse = components['schemas']['RemovalResponse'];
 export type Renamed = components['schemas']['Renamed'];
 export type RenameFactorRequest = components['schemas']['RenameFactorRequest'];

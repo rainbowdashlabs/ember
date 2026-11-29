@@ -27,11 +27,16 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduc
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductQuery;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProducts;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetTile;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.EmptyReason;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.lifecycle.TaskScheduler;
@@ -85,6 +90,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     private static int handheld;
     private static int charger;
     private static int handheldOne;
+    private static int cases;
     private static int games;
     private static int catan;
     private static int secret;
@@ -128,7 +134,8 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 availability,
                 federation,
                 transport.transport(),
-                fanout);
+                fanout,
+                new InventorySetRepository());
         transport.serve(lending, catalog);
 
         lender = stationRepo.create("Catalog Lender " + UUID.randomUUID());
@@ -164,7 +171,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         artRepo.setArt(handheld, List.of(handheldOne, handheldTwo, handheldKept));
         artRepo.setArt(charger, List.of(chargerOne));
         artRepo.setPictureKey(handheld, "fug-photo");
-        int cases = artRepo.create(radios, "Koffer", "", 2).id();
+        cases = artRepo.create(radios, "Koffer", "", 2).id();
         int caseOne =
                 inventoryRepo.createItem(radios, "K-1", "Koffer 1", null, null).id();
         artRepo.setArt(cases, List.of(caseOne));
@@ -362,6 +369,130 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
             for (var presentation : inventoryRepo.findItemPresentations(inventory.id())) {
                 assertEquals(presentation, presentations.get(presentation.itemId()));
             }
+        }
+    }
+
+    /**
+     * A set is offered where every part is, counted as whole sets from what its kinds have free: it shows
+     * on the product with its parts, as a tile in the list, as a row of the calendar, and its photo may be
+     * fetched. A set with a part the partner is not offered is not there at all, nor its photo, and neither
+     * is a set that takes more than is on offer, which could never be lent whole.
+     */
+    @Test
+    void aSetIsOfferedWholeWhereAllItsPartsAre() {
+        var sets = new InventorySetRepository();
+        var radioSet = sets.create(
+                radios,
+                "Funkpaket",
+                "Zwei Geräte und ein Lader",
+                0,
+                List.of(InventorySetPart.kind(handheld, 2), InventorySetPart.kind(charger, 1)));
+        var caseSet = sets.create(radios, "Kofferpaket", "", 1, List.of(InventorySetPart.kind(cases, 1)));
+        var bigSet = sets.create(radios, "Großes Funkpaket", "", 2, List.of(InventorySetPart.kind(handheld, 3)));
+        sets.setPictureKey(radioSet.id(), "radio-set-photo");
+        sets.setPictureKey(caseSet.id(), "case-set-photo");
+        sets.setPictureKey(bigSet.id(), "big-set-photo");
+        try {
+            var product = catalog.serveProduct(asking, radios, DAY, DAY);
+            assertEquals(
+                    List.of(radioSet.id()),
+                    product.sets().stream().map(RemoteSet::setId).toList());
+            var offered = product.sets().getFirst();
+            assertEquals(1, offered.free());
+            assertEquals(
+                    List.of(
+                            new RemoteSetPart(handheld, null, 2, "FuG 8b"),
+                            new RemoteSetPart(charger, null, 1, "Ladestation")),
+                    offered.parts());
+
+            var tile = catalog.serveProducts(asking, null, DAY, DAY).products().stream()
+                    .filter(summary -> summary.inventoryId() == radios)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(
+                    List.of(new RemoteSetTile(
+                            radioSet.id(), "Funkpaket", "Zwei Geräte und ein Lader", "radio-set-photo", 1)),
+                    tile.sets());
+
+            var day = catalog.serveProductDays(asking, radios, YearMonth.from(DAY), null).days().stream()
+                    .filter(entry -> entry.day().equals(DAY))
+                    .findFirst()
+                    .orElseThrow();
+            var row = day.counts().stream()
+                    .filter(count -> Objects.equals(count.setId(), radioSet.id()))
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(1, row.free());
+            assertEquals(1, row.offered());
+
+            assertTrue(catalog.isPictureOffered(asking, "radio-set-photo"));
+            assertFalse(catalog.isPictureOffered(asking, "case-set-photo"), "the case set is not offered");
+            assertFalse(catalog.isPictureOffered(asking, "big-set-photo"), "the big set can never be whole");
+            assertEquals(
+                    List.of(radioSet.id()),
+                    catalog
+                            .serveProductBatch(asking, new RemoteProductQuery(List.of(radios), DAY, DAY))
+                            .products()
+                            .getFirst()
+                            .sets()
+                            .stream()
+                            .map(RemoteSet::setId)
+                            .toList(),
+                    "the batch answers the same sets");
+        } finally {
+            sets.delete(radioSet.id());
+            sets.delete(caseSet.id());
+            sets.delete(bigSet.id());
+        }
+    }
+
+    /**
+     * A set takes from the same stock its kinds and pieces show: a piece blocked on the day takes the set
+     * down with the kind's row, and a set of a single piece is free while that piece is. A set naming a
+     * piece the partner is not offered is not there.
+     */
+    @Test
+    void aSetCountsWithItsKindsAndPieces() {
+        var sets = new InventorySetRepository();
+        var radioSet = sets.create(
+                radios,
+                "Funkpaket",
+                "",
+                0,
+                List.of(InventorySetPart.kind(handheld, 2), InventorySetPart.kind(charger, 1)));
+        var gameSet = sets.create(games, "Spieleabend", "", 0, List.of(InventorySetPart.piece(catan)));
+        var secretSet = sets.create(games, "Geheimabend", "", 1, List.of(InventorySetPart.piece(secret)));
+        var block = lending.createBlock(lender.id(), null, handheldOne, DAY, DAY, "Wartung");
+        try {
+            var product = catalog.serveProduct(asking, radios, DAY, DAY);
+            assertEquals(1, kindOf(product.kinds(), handheld).free());
+            assertEquals(0, product.sets().getFirst().free(), "one handheld is blocked, so no whole set");
+
+            var games = catalog.serveProduct(asking, LendingCatalogServiceTest.games, DAY, DAY);
+            assertEquals(
+                    List.of(gameSet.id()),
+                    games.sets().stream().map(RemoteSet::setId).toList());
+            assertEquals(1, games.sets().getFirst().free());
+            assertEquals(
+                    List.of(new RemoteSetPart(null, catan, 1, "Siedler von Catan")),
+                    games.sets().getFirst().parts());
+
+            var catanBlock = lending.createBlock(lender.id(), null, catan, DAY, DAY, "Verliehen");
+            try {
+                assertEquals(
+                        0,
+                        catalog.serveProduct(asking, LendingCatalogServiceTest.games, DAY, DAY)
+                                .sets()
+                                .getFirst()
+                                .free());
+            } finally {
+                lending.deleteBlock(catanBlock.id(), lender.id());
+            }
+        } finally {
+            lending.deleteBlock(block.id(), lender.id());
+            sets.delete(radioSet.id());
+            sets.delete(gameSet.id());
+            sets.delete(secretSet.id());
         }
     }
 
@@ -718,7 +849,8 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                         eq(asker.id()),
                         eq(RemoteProducts.class)))
                 .thenReturn(new RemoteProducts(
-                        List.of(new RemoteProductSummary(77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0)),
+                        List.of(new RemoteProductSummary(
+                                77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0, List.of())),
                         true));
         when(httpClient.post(
                         eq("https://catalog-elsewhere.example.com"),
@@ -736,6 +868,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         List.of(new RemoteKind(null, "", "", null, null, null, 4)),
+                        List.of(),
                         List.of()))));
         try {
             var products = catalog.findProducts(asker.id(), null, day, day);

@@ -23,6 +23,9 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduc
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductQuery;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProducts;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetTile;
 import dev.chojo.ember.feature.federation.service.LendingService.OfferedStock;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
@@ -33,11 +36,14 @@ import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryMatch;
+import dev.chojo.ember.feature.inventory.entity.InventorySet;
+import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.entity.ResolvedTarget;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.notifications.service.NotificationText;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -105,6 +111,7 @@ public class LendingCatalogService implements FederationServer {
     private final FederationService federationService;
     private final FederationTransport transport;
     private final FederationFanout fanout;
+    private final InventorySetRepository setRepository;
 
     @Inject
     public LendingCatalogService(
@@ -116,7 +123,8 @@ public class LendingCatalogService implements FederationServer {
             EquipmentAvailabilityService availability,
             FederationService federationService,
             FederationTransport transport,
-            FederationFanout fanout) {
+            FederationFanout fanout,
+            InventorySetRepository setRepository) {
         this.lendingService = lendingService;
         this.shareService = shareService;
         this.inventoryRepository = inventoryRepository;
@@ -126,6 +134,7 @@ public class LendingCatalogService implements FederationServer {
         this.federationService = federationService;
         this.transport = transport;
         this.fanout = fanout;
+        this.setRepository = setRepository;
     }
 
     /** Registers the questions a partner asks of the lending catalog. */
@@ -174,6 +183,10 @@ public class LendingCatalogService implements FederationServer {
         Counter counter = counter(stationId, Window.of(dateFrom, dateTo))
                 .asking(stocks, stocks.isEmpty() ? List.of() : artRepository.findByStation(stationId));
         stocks.sort(Comparator.comparingDouble(LendingCatalogService::rankOf).reversed());
+        Map<Integer, List<InventorySet>> sets = stocks.isEmpty()
+                ? Map.of()
+                : setRepository.findByStation(stationId).stream()
+                        .collect(Collectors.groupingBy(InventorySet::inventoryId));
         var products = new ArrayList<RemoteProductSummary>();
         for (var stock : stocks) {
             Inventory inventory = stock.inventory();
@@ -186,6 +199,18 @@ public class LendingCatalogService implements FederationServer {
                 if (counter.free(piece)) free++;
             }
             if (free == 0) continue;
+            var tiles = new ArrayList<RemoteSetTile>();
+            for (var set : OfferedSet.of(sets.getOrDefault(inventory.id(), List.of()), split)) {
+                int wholeSets = counter.sets(inventory.id(), set);
+                if (wholeSets > 0) {
+                    tiles.add(new RemoteSetTile(
+                            set.set().id(),
+                            set.set().name(),
+                            teaser(set.set().description()),
+                            set.set().pictureKey(),
+                            wholeSets));
+                }
+            }
             products.add(new RemoteProductSummary(
                     inventory.id(),
                     inventory.name(),
@@ -197,7 +222,8 @@ public class LendingCatalogService implements FederationServer {
                     split.singles().size(),
                     free,
                     matchedNames(stock),
-                    rankOf(stock)));
+                    rankOf(stock),
+                    tiles));
         }
         return new RemoteProducts(products, true);
     }
@@ -226,7 +252,8 @@ public class LendingCatalogService implements FederationServer {
                 split.singles().isEmpty()
                         ? Map.of()
                         : inventoryRepository.findItemPresentations(inventoryId).stream()
-                                .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity())));
+                                .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity())),
+                setRepository.findByInventory(inventoryId));
     }
 
     /**
@@ -257,12 +284,21 @@ public class LendingCatalogService implements FederationServer {
                 ? inventoryRepository.findItemPresentationsByStation(stationId)
                 : Map.of();
         @Nullable RemoteAddress address = addressOf(stationId);
+        Map<Integer, List<InventorySet>> setsByInventory = offered.isEmpty()
+                ? Map.of()
+                : setRepository.findByStation(stationId).stream()
+                        .collect(Collectors.groupingBy(InventorySet::inventoryId));
         var products = new ArrayList<RemoteProduct>();
         for (int inventoryId : asked) {
             OfferedStock stock = offered.get(inventoryId);
             if (stock == null) continue;
             products.add(product(
-                    stock, counter, address, kindsByInventory.getOrDefault(inventoryId, List.of()), presentations));
+                    stock,
+                    counter,
+                    address,
+                    kindsByInventory.getOrDefault(inventoryId, List.of()),
+                    presentations,
+                    setsByInventory.getOrDefault(inventoryId, List.of())));
         }
         return new RemoteProductBatch(products);
     }
@@ -272,7 +308,8 @@ public class LendingCatalogService implements FederationServer {
             Counter counter,
             @Nullable RemoteAddress address,
             List<InventoryArt> inventoryKinds,
-            Map<Integer, ItemPresentation> presentations) {
+            Map<Integer, ItemPresentation> presentations,
+            List<InventorySet> inventorySets) {
         Inventory inventory = stock.inventory();
         int inventoryId = inventory.id();
         Map<Integer, InventoryArt> arts = inventoryKinds.stream()
@@ -315,7 +352,24 @@ public class LendingCatalogService implements FederationServer {
                 inventory.color(),
                 address,
                 kinds,
-                pieces);
+                pieces,
+                OfferedSet.of(inventorySets, split).stream()
+                        .map(set -> remoteSet(set, counter.sets(inventoryId, set), arts))
+                        .toList());
+    }
+
+    private static RemoteSet remoteSet(OfferedSet offered, int free, Map<Integer, InventoryArt> arts) {
+        var parts = offered.parts().stream()
+                .map(part -> {
+                    InventoryItem piece = part.piece();
+                    if (piece != null) return new RemoteSetPart(null, piece.id(), 1, piece.name());
+                    Integer artId = part.part().artId();
+                    InventoryArt art = artId == null ? null : arts.get(artId);
+                    return new RemoteSetPart(artId, null, part.part().quantity(), art == null ? "" : art.name());
+                })
+                .toList();
+        InventorySet set = offered.set();
+        return new RemoteSet(set.id(), set.name(), set.description(), set.pictureKey(), free, parts);
     }
 
     /**
@@ -342,23 +396,34 @@ public class LendingCatalogService implements FederationServer {
                     .orElseThrow(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED::raise);
         }
         var monthCounter = counter(stationId, new Window(month.atDay(1), month.atEndOfMonth()));
+        List<OfferedSet> sets =
+                asked != null ? List.of() : OfferedSet.of(setRepository.findByInventory(inventoryId), split);
         var days = new ArrayList<RemoteDay>();
         for (LocalDate date = month.atDay(1); !date.isAfter(month.atEndOfMonth()); date = date.plusDays(1)) {
             Counter day = monthCounter.on(date);
             boolean blocked = asked != null ? day.pieceBlocked(asked) : day.inventoryBlocked(inventoryId);
             var counts = new ArrayList<RemoteDayCount>();
             if (asked != null) {
-                counts.add(new RemoteDayCount(null, itemId, false, day.free(asked) ? 1 : 0, 1));
+                counts.add(new RemoteDayCount(null, itemId, false, day.free(asked) ? 1 : 0, 1, null));
             } else {
                 for (var row : split.counted().entrySet()) {
                     int free = day.count(target(inventoryId, row.getKey()), row.getValue());
                     counts.add(new RemoteDayCount(
-                            row.getKey(), null, false, free, row.getValue().size()));
+                            row.getKey(), null, false, free, row.getValue().size(), null));
                 }
                 if (!split.singles().isEmpty()) {
                     int free = (int) split.singles().stream().filter(day::free).count();
                     counts.add(new RemoteDayCount(
-                            null, null, true, free, split.singles().size()));
+                            null, null, true, free, split.singles().size(), null));
+                }
+                for (var set : sets) {
+                    counts.add(new RemoteDayCount(
+                            null,
+                            null,
+                            false,
+                            day.sets(inventoryId, set),
+                            set.offered(),
+                            set.set().id()));
                 }
             }
             days.add(new RemoteDay(date, blocked, counts));
@@ -663,6 +728,23 @@ public class LendingCatalogService implements FederationServer {
             return this;
         }
 
+        /**
+         * How many whole sets are free over the window: the fewest any part allows, a kind's free count
+         * divided by what one set takes of it, a single piece one or none.
+         */
+        int sets(int inventoryId, OfferedSet set) {
+            int whole = Integer.MAX_VALUE;
+            for (var part : set.parts()) {
+                InventoryItem piece = part.piece();
+                int allows = piece != null
+                        ? (free(piece) ? 1 : 0)
+                        : count(target(inventoryId, part.part().artId()), part.pieces())
+                                / part.part().quantity();
+                whole = Math.min(whole, allows);
+            }
+            return whole == Integer.MAX_VALUE ? 0 : whole;
+        }
+
         /** The same claims narrowed to one day, sharing what was resolved already. */
         Counter on(LocalDate day) {
             return new Counter(stationId, zone, new Window(day, day), snapshot, questions);
@@ -703,6 +785,69 @@ public class LendingCatalogService implements FederationServer {
             return named;
         }
     }
+
+    /**
+     * A set read against what a product offers: every part with the stock it draws on, a kind's pieces on
+     * offer or the one single piece. A set is offered only where every part is, and only where what is on
+     * offer makes at least one whole set; one that never could is no offer, there being no partial sets.
+     *
+     * @param set   the set
+     * @param parts each part with its stock
+     */
+    private record OfferedSet(InventorySet set, List<PartStock> parts) {
+        /** The sets of a product that are offered, in their order. */
+        static List<OfferedSet> of(List<InventorySet> sets, Split split) {
+            var offered = new ArrayList<OfferedSet>();
+            for (var set : sets) {
+                var parts = partsOf(set, split);
+                if (parts == null) continue;
+                var candidate = new OfferedSet(set, parts);
+                if (candidate.offered() > 0) offered.add(candidate);
+            }
+            return offered;
+        }
+
+        private static @Nullable List<PartStock> partsOf(InventorySet set, Split split) {
+            if (set.parts().isEmpty()) return null;
+            var parts = new ArrayList<PartStock>();
+            for (var part : set.parts()) {
+                Integer artId = part.artId();
+                if (artId != null) {
+                    var pieces = split.counted().get(artId);
+                    if (pieces == null || pieces.isEmpty()) return null;
+                    parts.add(new PartStock(part, pieces, null));
+                } else {
+                    var piece = split.singles().stream()
+                            .filter(single -> Objects.equals(single.id(), part.itemId()))
+                            .findFirst()
+                            .orElse(null);
+                    if (piece == null) return null;
+                    parts.add(new PartStock(part, List.of(piece), piece));
+                }
+            }
+            return parts;
+        }
+
+        /** How many whole sets the gear on offer makes at most, whatever is free. */
+        int offered() {
+            return parts.stream()
+                    .mapToInt(part -> part.pieces().size() / part.part().quantity())
+                    .min()
+                    .orElse(0);
+        }
+    }
+
+    /**
+     * One part of an offered set with the stock it draws on.
+     *
+     * @param part   the part
+     * @param pieces the pieces on offer it draws on
+     * @param piece  the single piece it is, or {@code null} for a kind
+     */
+    private record PartStock(
+            InventorySetPart part,
+            List<InventoryItem> pieces,
+            @Nullable InventoryItem piece) {}
 
     /**
      * The pieces of a product as the catalog lends them. An inventory of copies is one count row without a
@@ -772,6 +917,9 @@ public class LendingCatalogService implements FederationServer {
                     keys.add(presentation.pictureKey());
                 }
             }
+        }
+        for (var set : OfferedSet.of(setRepository.findByInventory(inventory.id()), split)) {
+            if (set.set().pictureKey() != null) keys.add(set.set().pictureKey());
         }
         return keys;
     }

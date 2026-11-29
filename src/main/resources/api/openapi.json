@@ -86407,9 +86407,13 @@
           "offered" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "setId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "artId", "itemId", "singles", "free", "offered" ]
+        "required" : [ "artId", "itemId", "singles", "free", "offered", "setId" ]
       },
       "RemoteKbFile" : {
         "type" : "object",
@@ -86606,9 +86610,15 @@
             "items" : {
               "$ref" : "#/components/schemas/RemotePiece"
             }
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSet"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces" ]
+        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets" ]
       },
       "RemoteProductDays" : {
         "type" : "object",
@@ -86664,9 +86674,15 @@
           },
           "rank" : {
             "type" : "number"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSetTile"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank" ]
+        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets" ]
       },
       "RemoteProtocolDetail" : {
         "type" : "object",
@@ -86688,6 +86704,79 @@
           }
         },
         "required" : [ "protocol", "sections", "items" ]
+      },
+      "RemoteSet" : {
+        "type" : "object",
+        "properties" : {
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "free" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSetPart"
+            }
+          }
+        },
+        "required" : [ "setId", "name", "description", "pictureKey", "free", "parts" ]
+      },
+      "RemoteSetPart" : {
+        "type" : "object",
+        "properties" : {
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "artId", "itemId", "quantity", "name" ]
+      },
+      "RemoteSetTile" : {
+        "type" : "object",
+        "properties" : {
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "teaser" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "free" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "setId", "name", "teaser", "pictureKey", "free" ]
       },
       "RemovalResponse" : {
         "type" : "object",

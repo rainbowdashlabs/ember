@@ -24,8 +24,8 @@ function june(): RemoteDay[] {
         day: `2030-06-${String(index + 1).padStart(2, '0')}`,
         blocked: index === 11,
         counts: [
-            {artId: 1, itemId: null, singles: false, free: index === 12 ? 0 : 2, offered: 2},
-            {artId: 2, itemId: null, singles: false, free: 1, offered: 3},
+            {artId: 1, itemId: null, singles: false, free: index === 12 ? 0 : 2, offered: 2, setId: null},
+            {artId: 2, itemId: null, singles: false, free: 1, offered: 3, setId: null},
         ],
     }))
 }

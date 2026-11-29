@@ -30,6 +30,7 @@ const PRODUCT: RemoteProduct = {
     inventoryId: 7, name: 'Funk', description: '', pictureKey: 'inv', icon: null, color: null, address: null,
     kinds: [{artId: 3, name: 'FuG 8b', description: '', pictureKey: null, icon: null, color: null, free: 4}],
     pieces: [{itemId: 14, name: 'Catan', description: '', pictureKey: 'box', free: true}],
+    sets: [],
 }
 
 function cartLine(line: Partial<CartLineView>): CartLineView {

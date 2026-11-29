@@ -36,6 +36,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -277,7 +278,8 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                                 mock(EquipmentAvailabilityService.class),
                                 mock(FederationService.class),
                                 mock(FederationTransport.class),
-                                mock(FederationFanout.class))),
+                                mock(FederationFanout.class),
+                                new InventorySetRepository())),
                 mock(ModuleAvailability.class))));
         var asMoved = harness.asPartner(new FederationSession(partnershipWithMoved(), moved.uid()))
                 .andThen(request -> request.header(

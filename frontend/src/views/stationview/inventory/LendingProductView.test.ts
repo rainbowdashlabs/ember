@@ -52,6 +52,7 @@ const DETAIL: ProductDetail = {
             {artId: 3, name: 'Kartenspiele', description: '', pictureKey: null, icon: null, color: null, free: 4},
         ],
         pieces: [{itemId: 14, name: 'Siedler von Catan', description: '', pictureKey: null, free: true}],
+        sets: [],
     },
 }
 

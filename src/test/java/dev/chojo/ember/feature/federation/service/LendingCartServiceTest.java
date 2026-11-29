@@ -94,7 +94,7 @@ class LendingCartServiceTest {
     }
 
     private static RemoteProduct product(int inventoryId, List<RemoteKind> kinds, List<RemotePiece> pieces) {
-        return new RemoteProduct(inventoryId, "Funk", "", "inv-photo", null, null, null, kinds, pieces);
+        return new RemoteProduct(inventoryId, "Funk", "", "inv-photo", null, null, null, kinds, pieces, List.of());
     }
 
     private static RemoteKind kind(Integer artId, int free) {
