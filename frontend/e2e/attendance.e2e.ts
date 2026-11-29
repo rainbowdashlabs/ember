@@ -678,6 +678,12 @@ test.describe('Attendance', () => {
     test('preparation and follow-up reach the sheet and the report', async ({managerPage: page}) => {
         const headers = await apiHeaders(page)
         const {memberId} = await ownMember(page, 'Vorbereitung')
+        const weekAgo = stationDay(new Date(Date.now() - 7 * 86_400_000))
+        const backdated = await page.request.put(`/api/v1/station-members/${memberId}/join-date`, {
+            headers,
+            data: {joinDate: weekAgo},
+        })
+        expect(backdated.ok(), `the member joined before the sheet, whatever the hour (${await backdated.text()})`).toBeTruthy()
         const group = await page.request.post('/api/v1/groups', {headers, data: {name: unique('Jugendwarte')}})
         expect(group.ok(), `the story keeps a group of its own (${await group.text()})`).toBeTruthy()
         const groupId: number = (await group.json()).id

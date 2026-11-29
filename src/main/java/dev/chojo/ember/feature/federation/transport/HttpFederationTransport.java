@@ -23,7 +23,9 @@ import java.util.List;
  * The transport to a partner on another instance: a signed request as the asking station.
  *
  * <p>A station without a key cannot sign and is not sent anywhere. A single answer that does not
- * arrive, or arrives empty, is refused as {@link FederationRefusal#FEDERATION_PARTNER_DID_NOT_ANSWER}; a list
+ * arrive, or arrives empty, is refused as {@link FederationRefusal#FEDERATION_PARTNER_DID_NOT_ANSWER}. A
+ * partner that refuses the call with a federation refusal reaches the caller as that refusal, which
+ * {@link FederationHttpClient} raises from the code of its answer; a list
  * that does not arrive is empty, so a fan-out loses only that partner's entries. Pushes go through
  * {@link FederationWebhookService}, which retries them in the background.
  */
