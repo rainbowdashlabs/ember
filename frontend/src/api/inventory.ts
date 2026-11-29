@@ -8,6 +8,8 @@ import {createCrudResource, type NoContent} from './crud'
 import {uploadFile} from './upload'
 import {InventoryType, ItemCustody} from './generated/schema'
 import type {
+    DamagedPiece,
+    Marked,
     AssignRequest,
     BorrowedItemResponse,
     HistoryResponse,
@@ -274,6 +276,24 @@ export async function markLost(id: number, request: LostRequest = {}): Promise<I
 
 export async function markFound(id: number): Promise<InventoryItem> {
     const res = await client.delete<InventoryItem>(`/inventory-items/${id}/lost`)
+    return res.data
+}
+
+/** Marks a piece damaged, which keeps it from being handed out or lent, and starts a swap where a member holds it. */
+export async function markDamaged(id: number, note: string): Promise<Marked> {
+    const res = await client.put<Marked>(`/inventory-items/${id}/defect`, {note})
+    return res.data
+}
+
+/** Marks a damaged piece repaired, so it is handed out and lent again. */
+export async function markRepaired(id: number): Promise<InventoryItem> {
+    const res = await client.delete<InventoryItem>(`/inventory-items/${id}/defect`)
+    return res.data
+}
+
+/** The station's damaged pieces, the longest damaged first. */
+export async function listDamaged(): Promise<DamagedPiece[]> {
+    const res = await client.get<DamagedPiece[]>('/inventories/damaged')
     return res.data
 }
 

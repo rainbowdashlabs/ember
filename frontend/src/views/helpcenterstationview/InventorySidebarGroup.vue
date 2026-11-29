@@ -27,6 +27,10 @@ const {t} = useI18n()
                  to="/helpcenter/station/inventory/my" @navigate="close">
       {{ t('sidebar.myInventory') }}
     </SidebarLink>
+    <SidebarLink :icon="['fas', 'screwdriver-wrench']" name="help-inventory-damaged"
+                 to="/helpcenter/station/inventory/damaged" @navigate="close">
+      {{ t('sidebar.inventoryDamaged') }}
+    </SidebarLink>
     <SidebarLink :icon="['fas', 'rotate']" name="help-inventory-movements"
                  to="/helpcenter/station/inventory/movements" @navigate="close">
       {{ t('sidebar.inventoryMovements') }}

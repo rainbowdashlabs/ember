@@ -28,7 +28,7 @@ const jackets: RequiredInventoryItem = {
 const jacket: InventoryItem = {
     id: 5, inventoryId: 1, name: 'Jacke', internalId: 'INV-5', sizeId: null, artId: null, assignedTo: 1, containerId: null,
     custody: ItemCustody.WITH_MEMBER, custodyMovementId: null, custodyPartnerStationId: null, custodyStationId: null,
-    loanRequestItemId: null, lostAt: null, lostNote: null, lostNoteBy: null, metadata: {fields: {}},
+    loanRequestItemId: null, lostAt: null, lostNote: null, lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null, metadata: {fields: {}},
     ownerClusterId: null, ownerKind: ItemOwner.STATION, ownerStationId: null,
 }
 

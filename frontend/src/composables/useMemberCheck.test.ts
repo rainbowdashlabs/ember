@@ -21,7 +21,7 @@ function piece(id: number): InventoryItem {
     return {
         id, inventoryId: 1, name: 'Jacke', internalId: `INV-${id}`, sizeId: null, artId: null, assignedTo: 1,
         containerId: null, custody: ItemCustody.WITH_MEMBER, custodyMovementId: null, custodyPartnerStationId: null,
-        custodyStationId: null, loanRequestItemId: null, lostAt: null, lostNote: null, lostNoteBy: null,
+        custodyStationId: null, loanRequestItemId: null, lostAt: null, lostNote: null, lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null,
         metadata: {fields: {}}, ownerClusterId: null, ownerKind: ItemOwner.STATION, ownerStationId: null,
     }
 }

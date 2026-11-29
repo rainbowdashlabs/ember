@@ -1194,7 +1194,17 @@ public enum InventoryRefusal implements Refusal {
 
     /** A description for partner stations longer than any product text needs to be. */
     DESCRIPTION_TOO_LONG(
-            323, HttpStatus.BAD_REQUEST, "This description is too long, so keep it under twenty thousand characters");
+            323, HttpStatus.BAD_REQUEST, "This description is too long, so keep it under twenty thousand characters"),
+
+    /** A piece borrowed from a partner station marked damaged, which is the partner's piece to mark. */
+    DEFECT_ON_BORROWED_PIECE(
+            332,
+            HttpStatus.BAD_REQUEST,
+            "This piece belongs to a partner station, so describe the damage in the messages of the loan"),
+
+    /** A note on a damaged piece longer than any description of damage needs to be. */
+    DEFECT_NOTE_TOO_LONG(
+            333, HttpStatus.BAD_REQUEST, "This note is too long, so keep it under two thousand characters");
 
     private final Definition definition;
 

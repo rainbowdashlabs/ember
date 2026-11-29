@@ -219,6 +219,7 @@ export const STATION_NAV: Entry[] = [
             {kind: 'page', key: 'inventory-members', label: 'sidebar.inventoryMembers', icon: 'users', to: '/station/inventory/members', visible: can(StationPermission.INVENTORY_READ)},
             {kind: 'page', key: 'inventory-assign', label: 'sidebar.inventoryAssign', icon: 'user-plus', to: '/station/inventory/assign', visible: can(StationPermission.INVENTORY_ASSIGN)},
             {kind: 'page', key: 'inventory-storage', label: 'sidebar.inventoryStorage', icon: 'warehouse', to: '/station/inventory/storage', visible: can(StationPermission.INVENTORY_READ)},
+            {kind: 'page', key: 'inventory-damaged', label: 'sidebar.inventoryDamaged', icon: 'screwdriver-wrench', to: '/station/inventory/damaged', visible: canAny(StationPermission.INVENTORY_EDIT, StationPermission.INVENTORY_CHECK)},
             {kind: 'page', key: 'inventory-movements', label: 'sidebar.inventoryMovements', icon: 'rotate', to: '/station/inventory/movements', badge: ({counts}) => counts.openMovements, visible: runs(StationModule.INVENTORY_MOVEMENTS)},
             {kind: 'page', key: 'inventory-procurement', label: 'sidebar.inventoryProcurement', icon: 'folder-plus', to: '/station/inventory/procurement', visible: both(runs(StationModule.INVENTORY_PROCUREMENT), can(StationPermission.INVENTORY_PROCUREMENT))},
             {

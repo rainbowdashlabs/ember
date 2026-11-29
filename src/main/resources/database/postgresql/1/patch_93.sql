@@ -127,6 +127,18 @@ COMMENT ON COLUMN ember_schema.inventory_art.description IS 'What partner statio
 COMMENT ON COLUMN ember_schema.inventory_item.description IS 'What partner stations read about this one piece, in Markdown; empty when nobody wrote one.';
 COMMENT ON COLUMN ember_schema.inventory_item.picture_key IS 'Storage key of the piece''s own photo, shown before its kind''s and its inventory''s; null for none.';
 
+-- A piece can be marked damaged. A damaged piece is not handed out, lent or offered until it is marked
+-- repaired, and the station lists its damaged pieces in one place.
+
+ALTER TABLE ember_schema.inventory_item
+    ADD COLUMN defect_at   TIMESTAMP NULL,
+    ADD COLUMN defect_note TEXT      NULL,
+    ADD COLUMN defect_by   INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_item.defect_at IS 'When the piece was marked damaged; null while it is in order. A damaged piece is left out of hand-out and lending until it is marked repaired.';
+COMMENT ON COLUMN ember_schema.inventory_item.defect_note IS 'What was written about the damage; null when nothing was.';
+COMMENT ON COLUMN ember_schema.inventory_item.defect_by IS 'The member who marked the piece damaged; null once that member is gone or where nobody of the station did.';
+
 -- A station collects what it wants to borrow from its partners in one cart, shared by everybody who may
 -- ask for gear there, and sends it as one request per lending station.
 

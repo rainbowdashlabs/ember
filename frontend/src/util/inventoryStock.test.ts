@@ -20,7 +20,7 @@ function piece(id: number, patch: Partial<InventoryItem> = {}): InventoryItem {
     assignedTo: null,
     lostAt: null,
     lostNote: null,
-    lostNoteBy: null,
+    lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null,
     ownerKind: ItemOwner.STATION,
     ownerClusterId: null,
     ownerStationId: null,

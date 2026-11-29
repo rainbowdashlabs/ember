@@ -14,7 +14,6 @@ import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.ClusterPermission;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
-import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.feature.cluster.entity.LossReportRequirement;
 import dev.chojo.ember.feature.inventory.entity.ContainerPath;
@@ -294,13 +293,7 @@ public class InventoryRoutes implements Routes {
      * too. What the station may then change on it is decided by the owner checks behind each route.
      */
     private void verifyItemOwnership(int itemId, StationSession session) {
-        var item = inventoryService.findItemById(itemId).orElseThrow(InventoryRefusal.ITEM_NOT_HERE::raise);
-        var inventory = inventoryService
-                .findById(item.inventoryId())
-                .orElseThrow(InventoryRefusal.INVENTORY_NOT_HERE_BEHIND_ITEM::raise);
-        if (inventory.stationId() == session.stationId()) return;
-        if (inventoryService.isHeldBy(itemId, session.stationId())) return;
-        throw GeneralRefusal.NOT_YOURS_TO_OPEN.raise();
+        inventoryService.requireOnStation(itemId, session.stationId());
     }
 
     /**

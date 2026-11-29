@@ -25,7 +25,7 @@ function jacket(id: number, internalId: string): InventoryItem {
     loanRequestItemId: null,
     lostAt: null,
     lostNote: null,
-    lostNoteBy: null,
+    lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null,
     metadata: {fields: {}},
     name: 'Jacke',
     ownerClusterId: null,

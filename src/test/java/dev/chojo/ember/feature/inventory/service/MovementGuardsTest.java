@@ -96,6 +96,9 @@ class MovementGuardsTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
                 null);
     }
 

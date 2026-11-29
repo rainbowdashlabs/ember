@@ -128,6 +128,9 @@ const canEditItem = computed(() => (canEdit.value || isManager.value) && !ownedE
  */
 const canActOnItem = computed(() => canEdit.value || isManager.value)
 
+/** Marking the piece damaged or repaired, which whoever runs inventory checks may do as well. */
+const canMarkDamage = computed(() => canActOnItem.value || hasPermission('INVENTORY_CHECK'))
+
 const showAssignModal = ref(false)
 
 const {loading, failure} = useAsyncLoader(async () => {
@@ -161,6 +164,16 @@ function onUpdated(updated: InventoryItem) {
 }
 
 /** Reads the piece again, for when something started elsewhere has changed where it stands. */
+/** Reads the piece again after its damage changed, and whether a movement carries it now. */
+async function refreshAfterDefect() {
+  try {
+    item.value = await inventory.getItem(itemId.value)
+    onMovement.value = await carriedByAMovement(itemId.value)
+  } catch (e) {
+    failure.value = describeFailure(e, t)
+  }
+}
+
 async function reloadItem() {
   try {
     item.value = await inventory.getItem(itemId.value)
@@ -251,11 +264,7 @@ async function doMarkFound() {
 
       <ItemPanels
         v-if="!loading && item"
-        :item="item"
-        :item-id="itemId"
-        :sizes="sizes"
-        :members="members"
-        :location="location"
+        :item="item" :item-id="itemId" :sizes="sizes" :members="members" :location="location"
         :history-entries="historyEntries"
         :check-history="checkHistory"
         :can-edit-item="canEditItem"
@@ -263,11 +272,11 @@ async function doMarkFound() {
         :can-assign="!!routes.member"
         :owned-elsewhere="ownedElsewhere"
         :is-manager="isManager"
-        :on-movement="onMovement"
-        :held-by-loan="heldByLoan"
+        :on-movement="onMovement" :held-by-loan="heldByLoan" :can-mark-damage="canMarkDamage"
         @updated="onUpdated"
         @error="onError"
         @reload="reloadItem"
+        @defect-changed="refreshAfterDefect"
         @assign="showAssignModal = true"
         @unassign="doUnassign"
         @mark-lost="requestMarkLost(true)"

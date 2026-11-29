@@ -31058,6 +31058,27 @@
         }
       }
     },
+    "/api/v1/inventories/damaged" : {
+      "get" : {
+        "summary" : "The station's damaged pieces, the longest damaged first",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DamagedPiece"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventories/members/export" : {
       "post" : {
         "summary" : "Export member inventory list as PDF",
@@ -33673,6 +33694,87 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/inventory-items/{id}/defect" : {
+      "put" : {
+        "summary" : "Mark a piece damaged, starting a swap where a member holds it",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Marked"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DefectRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Mark a damaged piece repaired",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryItem"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/inventory-items/{id}/description" : {
@@ -64297,6 +64399,24 @@
         },
         "required" : [ "looked", "imported", "refused" ]
       },
+      "DamagedPiece" : {
+        "type" : "object",
+        "properties" : {
+          "item" : {
+            "$ref" : "#/components/schemas/InventoryItem"
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "holderName" : {
+            "type" : [ "string", "null" ]
+          },
+          "markedByName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "item", "inventoryName", "holderName", "markedByName" ]
+      },
       "DataTracking" : {
         "type" : "object",
         "properties" : {
@@ -64543,6 +64663,14 @@
         "type" : "object",
         "properties" : {
           "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "DefectRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
             "type" : [ "string", "null" ]
           }
         }
@@ -73000,9 +73128,23 @@
           "containerId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "defectAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "defectNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "defectBy" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "inventoryId", "internalId", "name", "sizeId", "artId", "metadata", "assignedTo", "lostAt", "lostNote", "lostNoteBy", "ownerKind", "ownerClusterId", "ownerStationId", "loanRequestItemId", "custody", "custodyStationId", "custodyPartnerStationId", "custodyMovementId", "containerId" ]
+        "required" : [ "id", "inventoryId", "internalId", "name", "sizeId", "artId", "metadata", "assignedTo", "lostAt", "lostNote", "lostNoteBy", "ownerKind", "ownerClusterId", "ownerStationId", "loanRequestItemId", "custody", "custodyStationId", "custodyPartnerStationId", "custodyMovementId", "containerId", "defectAt", "defectNote", "defectBy" ]
       },
       "InventoryItemMetadata" : {
         "type" : "object",
@@ -76645,6 +76787,19 @@
           }
         },
         "required" : [ "html", "markdown" ]
+      },
+      "Marked" : {
+        "type" : "object",
+        "properties" : {
+          "item" : {
+            "$ref" : "#/components/schemas/InventoryItem"
+          },
+          "movementId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "item", "movementId" ]
       },
       "Match" : {
         "type" : "string",

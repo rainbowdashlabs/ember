@@ -67,6 +67,9 @@ class MemberGearServiceTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
                 null);
     }
 

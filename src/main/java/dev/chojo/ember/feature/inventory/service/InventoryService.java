@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
@@ -927,7 +928,10 @@ public class InventoryService {
                 before.custodyStationId(),
                 before.custodyPartnerStationId(),
                 before.custodyMovementId(),
-                before.containerId());
+                before.containerId(),
+                before.defectAt(),
+                before.defectNote(),
+                before.defectBy());
     }
 
     private InventoryItemMetadata keepUndescribedValues(
@@ -1069,6 +1073,23 @@ public class InventoryService {
         ItemOwner owner = inventory.inventoryType() == InventoryType.EXTERNAL ? ItemOwner.CLUSTER : ItemOwner.STATION;
         InventoryItem item = createItem(inventoryId, null, inventory.name(), sizeId, null, owner, null);
         return assignItem(item.id(), memberId, actorName).orElse(item);
+    }
+
+    /**
+     * Refuses a piece the station neither keeps in one of its inventories nor holds, answering as though it
+     * did not exist, so another station's gear cannot be told apart from gear that is not there.
+     *
+     * @param itemId    the piece
+     * @param stationId the station asking
+     * @throws RefusalResponse when the piece is missing or not the station's
+     */
+    public void requireOnStation(int itemId, int stationId) {
+        var item = findItemById(itemId).orElseThrow(InventoryRefusal.ITEM_NOT_HERE::raise);
+        var inventory =
+                findById(item.inventoryId()).orElseThrow(InventoryRefusal.INVENTORY_NOT_HERE_BEHIND_ITEM::raise);
+        if (inventory.stationId() == stationId) return;
+        if (isHeldBy(itemId, stationId)) return;
+        throw GeneralRefusal.NOT_YOURS_TO_OPEN.raise();
     }
 
     /**

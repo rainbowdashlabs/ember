@@ -373,4 +373,6 @@ export default {
     'I-321': 'Eine Bestellung bringt ein Stück der Wache oder des Trägers, sonst niemandes',
     'I-322': 'Der Träger dieser Wache nutzt Ember nicht. Notiere die Anfrage als Beschaffung',
     'I-323': 'Diese Beschreibung ist zu lang. Bleib unter zwanzigtausend Zeichen',
+    'I-332': 'Dieses Stück gehört einer Partnerwache. Beschreib den Schaden in den Nachrichten der Ausleihe',
+    'I-333': 'Die Notiz ist zu lang. Halte sie unter zweitausend Zeichen',
 }
