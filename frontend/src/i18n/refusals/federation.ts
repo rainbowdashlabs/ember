@@ -111,4 +111,8 @@ export default {
     'X-093': 'Das Stück ist an den Tagen der Anfrage gesperrt',
     'X-094': 'Sag bei jeder Änderung, ob sie für ein Inventar, eine Art oder ein Stück gilt, es wurde nichts gespeichert',
     'X-095': 'Ändere höchstens 1000 Angebote auf einmal, es wurde nichts gespeichert',
+    'X-096': 'Eine Anzahl lässt sich nur bei einem Inventar oder einer Art sperren, es wurde nichts gespeichert',
+    'X-097': 'Sperre mindestens ein Stück, oder lass die Anzahl leer, um alle zu sperren, es wurde nichts gespeichert',
+    'X-098': 'Was die Sperre nennt, verleiht diese Wache nicht oder gehört nicht zusammen, es wurde nichts gespeichert',
+    'X-099': 'Sperre eine Art oder bestimmte Gegenstände eines Inventars, nicht beides, es wurde nichts gespeichert',
 }

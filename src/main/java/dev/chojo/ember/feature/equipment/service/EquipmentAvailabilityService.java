@@ -32,6 +32,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -259,8 +260,8 @@ public class EquipmentAvailabilityService {
      * <p>Loose claims name no pieces, so they cannot take one out of this list; they take a count out
      * of {@link EquipmentAvailability#free()} instead. What is dropped here is what a piece-level
      * claim points at: a piece already handed over for another date, a piece set aside for a
-     * partner, and a piece a block names. A block on the whole target, its inventory or the station
-     * leaves nothing.
+     * partner, a piece a block names, and the pieces of a kind a block takes whole. A block on the whole
+     * target, its inventory or the station leaves nothing.
      *
      * @param stationId the station asking
      * @param target    what is being asked about
@@ -283,9 +284,12 @@ public class EquipmentAvailabilityService {
         var snapshot = snapshot(stationId, from, to, ignoreRequestId);
         var resolved = availabilityRepository.resolve(target).orElse(null);
         if (resolved == null || snapshot.blocked(resolved, from, to)) return List.of();
-        var spoken = snapshot.named(from, to);
+        var taken = new HashSet<>(snapshot.named(from, to));
+        for (int kind : snapshot.blockedKinds(from, to)) {
+            taken.addAll(availabilityRepository.piecesOf(stationId, LineTarget.art(kind)));
+        }
         return availabilityRepository.piecesOf(stationId, target).stream()
-                .filter(id -> !spoken.contains(id))
+                .filter(id -> !taken.contains(id))
                 .toList();
     }
 
@@ -484,20 +488,46 @@ public class EquipmentAvailabilityService {
         LocalDate dayTo = to.atZone(zone).toLocalDate();
         var claims = new ArrayList<EquipmentClaim>();
         for (var block : availabilityRepository.blockClaims(stationId, dayFrom, dayTo)) {
-            LineTarget target = targetOf(block.itemId(), null, block.inventoryId());
-            int quantity = target == null ? 0 : availabilityRepository.stockOf(stationId, target);
-            claims.add(new EquipmentClaim(
-                    ClaimOrigin.BLOCK,
+            Instant start = dayStart(block.blockFrom(), zone);
+            Instant end = dayEnd(block.blockTo(), zone);
+            if (!block.itemIds().isEmpty()) {
+                for (int itemId : block.itemIds()) {
+                    LineTarget piece = LineTarget.item(itemId);
+                    claims.add(blockClaim(
+                            ClaimOrigin.BLOCK,
+                            resolvedOrNull(piece, resolved),
+                            block.reason(),
+                            availabilityRepository.stockOf(stationId, piece),
+                            start,
+                            end,
+                            true));
+                }
+                continue;
+            }
+            LineTarget target = targetOf(null, block.artId(), block.inventoryId());
+            int stock = target == null ? 0 : availabilityRepository.stockOf(stationId, target);
+            Integer quantity = block.quantity();
+            claims.add(blockClaim(
+                    quantity == null ? ClaimOrigin.BLOCK : ClaimOrigin.BLOCK_COUNT,
                     target == null ? null : resolvedOrNull(target, resolved),
                     block.reason(),
-                    null,
-                    null,
-                    quantity,
-                    dayStart(block.blockFrom(), zone),
-                    dayEnd(block.blockTo(), zone),
-                    block.itemId() != null));
+                    quantity == null ? stock : Math.min(quantity, stock),
+                    start,
+                    end,
+                    false));
         }
         return claims;
+    }
+
+    private static EquipmentClaim blockClaim(
+            ClaimOrigin origin,
+            @Nullable ResolvedTarget target,
+            String reason,
+            int quantity,
+            Instant from,
+            Instant to,
+            boolean firm) {
+        return new EquipmentClaim(origin, target, reason, null, null, quantity, from, to, firm);
     }
 
     /**

@@ -5,8 +5,8 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import type {CalendarBar, LendingStatus} from '@/api/generated/schema'
-import {barsOf, blocksOf, clashDays, columnsOf, daysFrom, dragSpan, placeBars} from './calendarGrid'
+import {BlockScope, type CalendarBar, type CalendarBlock, type LendingStatus} from '@/api/generated/schema'
+import {barsOf, clashDays, columnsOf, daysFrom, dragSpan, placeBars, rowBlocks} from './calendarGrid'
 
 const DAYS = daysFrom('2030-06-01', 7)
 
@@ -43,13 +43,50 @@ describe('calendarGrid', () => {
         expect([...clashDays(bars, {inventoryId: 1, artId: null, pieceCount: 12}, DAYS, kinds)]).toEqual(['2030-06-03'])
     })
 
-    it('gives a kind row only its lines, a product row every block of it and the station', () => {
+    it('gives a kind row only its lines and a drag its days in order', () => {
         expect(barsOf([bar(1, '2030-06-01', '2030-06-01', 1, 'APPROVED', 5), bar(2, '2030-06-01', '2030-06-01')], {inventoryId: 1, artId: 5, pieceCount: 1}).map(b => b.requestId)).toEqual([1])
-        const block = (id: number, inventoryId: number | null, itemId: number | null = null, artId: number | null = null) =>
-            ({id, inventoryId, artId, itemId, pieceName: null, from: '2030-06-01', to: '2030-06-01', reason: ''})
-        const blocks = [block(1, 1), block(2, null), block(3, 2), block(4, 1, 9, 5), block(5, 1, 8, 6), block(6, null, 7)]
-        expect(blocksOf(blocks, {inventoryId: 1, artId: null}).map(b => b.id)).toEqual([1, 2, 4, 5])
-        expect(blocksOf(blocks, {inventoryId: 1, artId: 5}).map(b => b.id)).toEqual([1, 2, 4])
         expect(dragSpan('2030-06-05', '2030-06-02')).toEqual({from: '2030-06-02', to: '2030-06-05'})
+    })
+
+    it('takes a block whole or in part depending on the row', () => {
+        const block = (id: number, scope: CalendarBlock['scope'], extra: Partial<CalendarBlock> = {}): CalendarBlock =>
+            ({id, scope, inventoryId: 1, artId: null, pieces: [], quantity: null, from: '2030-06-01', to: '2030-06-01', reason: '', ...extra})
+        const piece = (itemId: number, artId: number | null) => ({blockId: 6, itemId, artId, name: `S${itemId}`, internalId: null})
+        const blocks = [
+            block(1, BlockScope.STATION, {inventoryId: null}),
+            block(2, BlockScope.PRODUCT),
+            block(3, BlockScope.PRODUCT, {quantity: 4}),
+            block(4, BlockScope.KIND, {artId: 5}),
+            block(5, BlockScope.KIND, {artId: 5, quantity: 2}),
+            block(6, BlockScope.PIECES, {pieces: [piece(10, 5), piece(11, 6), piece(12, null)]}),
+            block(7, BlockScope.PRODUCT, {inventoryId: 2}),
+        ]
+        const kinds = [{inventoryId: 1, artId: 5, pieceCount: 3}, {inventoryId: 1, artId: 6, pieceCount: 2}]
+
+        const product = rowBlocks(blocks, {inventoryId: 1, artId: null, pieceCount: 8}, kinds)
+        expect(product.whole.map(entry => entry.id)).toEqual([1, 2])
+        expect(product.partial.map(({block: entry, count}) => [entry.id, count])).toEqual([[3, 4], [4, 3], [5, 2], [6, 3]])
+
+        const kind = rowBlocks(blocks, {inventoryId: 1, artId: 5, pieceCount: 3})
+        expect(kind.whole.map(entry => entry.id)).toEqual([1, 2, 4])
+        expect(kind.partial.map(({block: entry, count}) => [entry.id, count])).toEqual([[5, 2], [6, 1]])
+    })
+
+    it('takes no more than there is for a number above the stock', () => {
+        const tooMany: CalendarBlock = {id: 1, scope: BlockScope.PRODUCT, inventoryId: 1, artId: null, pieces: [], quantity: 10,
+            from: '2030-06-02', to: '2030-06-02', reason: ''}
+        const kindTooMany: CalendarBlock = {...tooMany, id: 2, scope: BlockScope.KIND, artId: 5, quantity: 9}
+        const row = {inventoryId: 1, artId: null, pieceCount: 8}
+        const kinds = [{inventoryId: 1, artId: 5, pieceCount: 3}]
+        expect(rowBlocks([tooMany, kindTooMany], row, kinds).partial.map(({count}) => count)).toEqual([8, 3])
+        expect(rowBlocks([kindTooMany], kinds[0]!).partial.map(({count}) => count)).toEqual([3])
+        expect([...clashDays([], row, DAYS, [], [tooMany])]).toEqual([])
+    })
+
+    it('counts a number held back towards the days asking for too much', () => {
+        const held: CalendarBlock = {id: 1, scope: BlockScope.PRODUCT, inventoryId: 1, artId: null, pieces: [], quantity: 2,
+            from: '2030-06-02', to: '2030-06-02', reason: ''}
+        const bars = [bar(1, '2030-06-01', '2030-06-02', 2)]
+        expect([...clashDays(bars, {inventoryId: 1, artId: null, pieceCount: 3}, DAYS, [], [held])]).toEqual(['2030-06-02'])
     })
 })

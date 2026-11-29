@@ -14,9 +14,9 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import BlockFormBody from './lendingblockscreateview/BlockFormBody.vue'
 import type {BlockEntry} from './lendingblockscreateview/types'
+import {blockTargetOf, coverKindsOf, coverPiecesOf, wholeCover, type BlockCover} from '@/components/inventory/blockCover'
 import * as lending from '@/api/lending'
-import {inventory} from '@/api'
-import {isAvailable} from '@/api/inventory'
+import {inventory, inventoryArts} from '@/api'
 import type {Inventory} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -54,8 +54,8 @@ const {
 }, {autoLoad: false})
 
 /**
- * Adds the chosen inventory with the pieces that are free to block. Free is read from the custody,
- * not the assignment: gear in transit or already with a partner is not free either.
+ * Adds the chosen inventory, held back whole until something else is picked, with its kinds and the
+ * pieces free to choose.
  */
 async function addEntry() {
   const invId = Number(addInventoryId.value)
@@ -66,17 +66,18 @@ async function addEntry() {
   const entry: BlockEntry = {
     inventoryId: invId,
     inventoryName: inv.name ?? `#${invId}`,
-    allItems: true,
-    items: [],
-    selectedItemIds: new Set(),
+    cover: wholeCover(),
+    kinds: [],
+    pieces: [],
     loadingItems: true,
   }
   entries.value = [...entries.value, entry]
   addInventoryId.value = ''
 
   try {
-    const items = await inventory.listItems(invId)
-    entry.items = items.filter(item => isAvailable(item.custody))
+    const [arts, items] = await Promise.all([inventoryArts.listArts(invId), inventory.listItems(invId)])
+    entry.kinds = coverKindsOf(arts)
+    entry.pieces = coverPiecesOf(items)
   } catch (e) {
     loadFailure.value = {...describeFailure(e, t), message: t('lending.availableUnreadable')}
   } finally {
@@ -88,16 +89,8 @@ function removeEntry(invId: number) {
   entries.value = entries.value.filter(e => e.inventoryId !== invId)
 }
 
-function toggleAllItems(entry: BlockEntry, val: boolean) {
-  entry.allItems = val
-  if (val) entry.selectedItemIds = new Set()
-}
-
-function toggleItem(entry: BlockEntry, itemId: number) {
-  const set = new Set(entry.selectedItemIds)
-  if (set.has(itemId)) set.delete(itemId)
-  else set.add(itemId)
-  entry.selectedItemIds = set
+function setCover(entry: BlockEntry, cover: BlockCover) {
+  entry.cover = cover
 }
 
 onMounted(() => {
@@ -109,39 +102,20 @@ watch(loaded, (v) => {
 })
 
 /**
- * Writes the block, which is one row for a whole stop and one per inventory or piece otherwise.
+ * Writes the block, which is one row for a whole stop and one per inventory otherwise, holding back all of
+ * it, one kind, a number, or chosen pieces.
  *
  * <p>Several rows behind one button, so a failure halfway leaves the ones before it standing. The
  * failure's guidance is to look again, which here means the list of blocks rather than this form.
  */
 const {running: saving, failure: saveFailure, run: handleCreate} = useAsyncAction(async () => {
   if (!blockFrom.value || !blockTo.value) return
+  const period = {blockFrom: blockFrom.value, blockTo: blockTo.value, reason: reason.value}
   if (isFullBlock.value) {
-    await lending.createBlock({
-      blockFrom: blockFrom.value,
-      blockTo: blockTo.value,
-      reason: reason.value,
-    })
+    await lending.createBlock(period)
   } else {
     for (const entry of entries.value) {
-      if (entry.allItems) {
-        await lending.createBlock({
-          blockFrom: blockFrom.value,
-          blockTo: blockTo.value,
-          reason: reason.value,
-          inventoryId: entry.inventoryId,
-        })
-      } else {
-        for (const itemId of entry.selectedItemIds) {
-          await lending.createBlock({
-            blockFrom: blockFrom.value,
-            blockTo: blockTo.value,
-            reason: reason.value,
-            inventoryId: entry.inventoryId,
-            itemId,
-          })
-        }
-      }
+      await lending.createBlock({...period, ...blockTargetOf(entry.inventoryId, entry.cover)})
     }
   }
   router.push({name: routes.lendingBlocks})
@@ -179,8 +153,7 @@ function goBack() {
         :saving="saving"
         @add="addEntry"
         @remove="removeEntry"
-        @toggle-all="toggleAllItems"
-        @toggle-item="toggleItem"
+        @cover="setCover"
         @cancel="goBack"
         @create="handleCreate"
     />

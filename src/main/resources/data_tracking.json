@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:e9cad70b9637cd54c82b8cbd15af2569c1d02744faa3478ce073a58c2a2cfc08",
-  "generatedAt": "2026-11-29T07:22:01Z",
+  "schemaHash": "sha256:a759ac53139d4315a8aec4d265cee1c8e581f46303f525c65c268b9c90a89fbf",
+  "generatedAt": "2026-11-29T13:43:01Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -14709,7 +14709,7 @@
     "federation_inventory_block": {
       "feature": "federation",
       "scope": "STATION",
-      "tableHash": "sha256:269fe29f65bfba9f9a14c49bf51c54adc006e0355f50e4375160200ba1c0c084",
+      "tableHash": "sha256:3a561977505ae396d67704a8bedf5615079ff451b80f24d1555dd2bf2eee67e1",
       "columns": [
         {
           "name": "id",
@@ -14730,14 +14730,7 @@
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the inventory (block all items). NULL for item-level blocks."
-        },
-        {
-          "name": "item_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References a specific item. NULL for inventory-level blocks."
+          "description": "References the inventory the block covers, or holds the chosen pieces of. NULL for a block of the whole station."
         },
         {
           "name": "block_from",
@@ -14759,18 +14752,32 @@
           "nullable": false,
           "verified": true,
           "description": "Reason for the block."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the kind the block covers, of its inventory. NULL unless the block covers a kind."
+        },
+        {
+          "name": "quantity",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many pieces of its inventory or kind the block holds back. NULL holds back all of them."
         }
       ],
       "foreignKeys": [
         {
-          "column": "inventory_id",
-          "refTable": "inventory",
+          "column": "art_id",
+          "refTable": "inventory_art",
           "refColumn": "id",
           "onDelete": "CASCADE"
         },
         {
-          "column": "item_id",
-          "refTable": "inventory_item",
+          "column": "inventory_id",
+          "refTable": "inventory",
           "refColumn": "id",
           "onDelete": "CASCADE"
         },
@@ -14797,6 +14804,52 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Date ranges during which inventory items are blocked from lending."
+    },
+    "federation_inventory_block_item": {
+      "tableHash": "sha256:aaff7dfb94dfe02c8950d4e1537b9422f8d8eb4c526d9d7b6b3dcc4d703cc367",
+      "columns": [
+        {
+          "name": "block_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the block."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the piece held back, of the block's inventory."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "block_id",
+          "refTable": "federation_inventory_block",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "The pieces are what a block of chosen pieces holds back; without them the block arrives naming nothing. They are pieces of the block's inventory, which travels with it."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "A piece a lending block holds back by name; a block with pieces covers exactly these."
     },
     "federation_inventory_share": {
       "feature": "federation",

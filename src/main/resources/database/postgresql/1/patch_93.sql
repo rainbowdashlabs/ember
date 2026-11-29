@@ -296,6 +296,62 @@ COMMENT ON COLUMN ember_schema.inventory_set_part.art_id IS 'References the kind
 COMMENT ON COLUMN ember_schema.inventory_set_part.item_id IS 'References the single piece the part is, of the set''s inventory and of no kind; null for a kind.';
 COMMENT ON COLUMN ember_schema.inventory_set_part.quantity IS 'How many of the kind one set holds; one for a single piece.';
 
+-- A lending block can hold back a whole kind, a number of pieces of a product or a kind, or several chosen
+-- pieces of one inventory at once. The pieces of a block move into a table of their own, and a block whose
+-- last piece is deleted goes with it.
+
+ALTER TABLE ember_schema.federation_inventory_block
+    ADD COLUMN art_id   INTEGER NULL REFERENCES ember_schema.inventory_art (id) ON DELETE CASCADE,
+    ADD COLUMN quantity INTEGER NULL CHECK (quantity IS NULL OR quantity > 0);
+
+COMMENT ON COLUMN ember_schema.federation_inventory_block.inventory_id IS 'References the inventory the block covers, or holds the chosen pieces of. NULL for a block of the whole station.';
+COMMENT ON COLUMN ember_schema.federation_inventory_block.art_id IS 'References the kind the block covers, of its inventory. NULL unless the block covers a kind.';
+COMMENT ON COLUMN ember_schema.federation_inventory_block.quantity IS 'How many pieces of its inventory or kind the block holds back. NULL holds back all of them.';
+
+CREATE TABLE ember_schema.federation_inventory_block_item
+(
+    block_id INTEGER NOT NULL REFERENCES ember_schema.federation_inventory_block (id) ON DELETE CASCADE,
+    item_id  INTEGER NOT NULL REFERENCES ember_schema.inventory_item (id) ON DELETE CASCADE,
+    PRIMARY KEY (block_id, item_id)
+);
+
+CREATE INDEX idx_federation_inventory_block_item_item
+    ON ember_schema.federation_inventory_block_item (item_id);
+
+COMMENT ON TABLE ember_schema.federation_inventory_block_item IS 'A piece a lending block holds back by name; a block with pieces covers exactly these.';
+COMMENT ON COLUMN ember_schema.federation_inventory_block_item.block_id IS 'References the block.';
+COMMENT ON COLUMN ember_schema.federation_inventory_block_item.item_id IS 'References the piece held back, of the block''s inventory.';
+
+INSERT INTO ember_schema.federation_inventory_block_item (block_id, item_id)
+SELECT id, item_id
+FROM ember_schema.federation_inventory_block
+WHERE item_id IS NOT NULL;
+
+UPDATE ember_schema.federation_inventory_block b
+SET inventory_id = ii.inventory_id
+FROM ember_schema.inventory_item ii
+WHERE b.item_id = ii.id;
+
+ALTER TABLE ember_schema.federation_inventory_block
+    DROP COLUMN item_id;
+
+CREATE OR REPLACE FUNCTION ember_schema.federation_inventory_block_drop_emptied() RETURNS TRIGGER AS
+$$
+BEGIN
+    DELETE
+    FROM ember_schema.federation_inventory_block b
+    WHERE b.id = OLD.block_id
+      AND NOT EXISTS (SELECT 1 FROM ember_schema.federation_inventory_block_item bi WHERE bi.block_id = OLD.block_id);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER federation_inventory_block_drop_emptied
+    AFTER DELETE
+    ON ember_schema.federation_inventory_block_item
+    FOR EACH ROW
+EXECUTE FUNCTION ember_schema.federation_inventory_block_drop_emptied();
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

@@ -342,7 +342,10 @@ public class LendingRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/lending/blocks",
             methods = HttpMethod.GET,
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InventoryBlock[].class)))
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = LendingService.BlockListing[].class)))
     private void listBlocks(Context ctx) {
         var session = StationSession.from(ctx);
         ctx.json(service.findBlocks(session.stationId()));
@@ -361,8 +364,11 @@ public class LendingRoutes implements Routes {
         }
         var block = service.createBlock(
                 session.stationId(),
-                req.inventoryId(),
-                req.itemId(),
+                new LendingService.BlockTarget(
+                        req.inventoryId(),
+                        req.artId(),
+                        Objects.requireNonNullElse(req.itemIds(), List.of()),
+                        req.quantity()),
                 req.blockFrom(),
                 req.blockTo(),
                 Objects.requireNonNullElse(req.reason(), ""));
@@ -416,9 +422,20 @@ public class LendingRoutes implements Routes {
 
     public record MessageBody(String message) {}
 
+    /**
+     * A block as asked for: with neither inventory, kind nor pieces it holds back everything the station
+     * lends.
+     *
+     * @param inventoryId the inventory, or {@code null}
+     * @param artId       a kind of it, or {@code null}
+     * @param itemIds     chosen pieces of one inventory, or {@code null} for none
+     * @param quantity    how many pieces of the inventory or kind, or {@code null} for all
+     */
     public record CreateBlockRequest(
             @Nullable Integer inventoryId,
-            @Nullable Integer itemId,
+            @Nullable Integer artId,
+            @Nullable List<Integer> itemIds,
+            @Nullable Integer quantity,
             LocalDate blockFrom,
             LocalDate blockTo,
             @Nullable String reason) {}

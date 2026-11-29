@@ -32,6 +32,7 @@ const {t} = useI18n()
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingBlocks.dummyTitle')">
+      <p>{{ t('helpCenter.inventoryLendingBlocks.listText') }}</p>
       <NeutralContainer class="space-y-3">
         <ButtonRow pair>
           <SecondaryButton :icon="['fas', 'chevron-left']">{{ t('lending.backToList') }}</SecondaryButton>
