@@ -152,13 +152,13 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         lendingService.sendMessage(
                 returnedRequest.id(), partnerStationId, partnerMemberId, "Partner Manager", "Gerne, jederzeit wieder!");
 
-        var walkieTalkies = inventoryRepository.create(stationId, "Funkgeräte", InventoryType.INTERNAL, false);
+        var walkieTalkies = inventoryRepository.create(stationId, "Funkgeräte", InventoryType.INTERNAL, false, false);
         var wt1 = inventoryRepository.createItem(walkieTalkies.id(), "FG-001", "Motorola DP1400", null, null);
         var wt2 = inventoryRepository.createItem(walkieTalkies.id(), "FG-002", "Motorola DP1400", null, null);
-        inventoryRepository.createItem(walkieTalkies.id(), "FG-003", "Motorola DP1400", null, null);
-        inventoryRepository.createItem(walkieTalkies.id(), "FG-004", "Motorola DP1400", null, null);
-        inventoryRepository.createItem(walkieTalkies.id(), "FG-007", "Motorola DP1400", null, null);
-        inventoryRepository.createItem(walkieTalkies.id(), "FG-008", "Motorola DP1400", null, null);
+        var wt3 = inventoryRepository.createItem(walkieTalkies.id(), "FG-003", "Motorola DP1400", null, null);
+        var wt4 = inventoryRepository.createItem(walkieTalkies.id(), "FG-004", "Motorola DP1400", null, null);
+        var wt7 = inventoryRepository.createItem(walkieTalkies.id(), "FG-007", "Motorola DP1400", null, null);
+        var wt8 = inventoryRepository.createItem(walkieTalkies.id(), "FG-008", "Motorola DP1400", null, null);
         var goodRadio = inventoryRepository.createItem(walkieTalkies.id(), "FG-005", "Motorola DP3441e", null, null);
         var otherGoodRadio =
                 inventoryRepository.createItem(walkieTalkies.id(), "FG-006", "Motorola DP3441e", null, null);
@@ -166,6 +166,13 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         var goodRadios = artRepository.create(
                 walkieTalkies.id(), "Motorola DP3441e", "Die guten Geräte", 10, new Glyph("walkie-talkie", "#2563eb"));
         artRepository.setArt(goodRadios.id(), List.of(goodRadio.id(), otherGoodRadio.id()));
+        var everydayRadios = artRepository.create(
+                walkieTalkies.id(),
+                "Motorola DP1400",
+                "Die Geräte für jeden Tag",
+                20,
+                new Glyph("walkie-talkie", "#0f766e"));
+        artRepository.setArt(everydayRadios.id(), List.of(wt1.id(), wt2.id(), wt3.id(), wt4.id(), wt7.id(), wt8.id()));
 
         offerToPartners(stationId, walkieTalkies.id());
         shareService.setArtShare(stationId, goodRadios.id(), ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD, List.of());

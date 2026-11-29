@@ -74,7 +74,7 @@ const {run: save, running, failure} = useAsyncAction(async () => {
 
 <template>
   <SidePanel v-model="open" data-confirm-always>
-    <div class="space-y-4" data-testid="lending-offer-drawer">
+    <div class="space-y-4 p-4" data-testid="lending-offer-drawer">
       <div class="flex items-center justify-between gap-2">
         <SectionHeader>{{ row.name }}</SectionHeader>
         <IconButton :icon="['fas', 'xmark']" :label="t('common.close')" @click="open = false"/>

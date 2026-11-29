@@ -7,6 +7,7 @@
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SubHeader from '@/components/typography/SubHeader.vue'
+import HintIcon from '@/components/typography/HintIcon.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -80,12 +81,14 @@ const {
 <template>
   <section class="space-y-3" data-testid="inventory-sets">
     <div class="flex items-center justify-between">
-      <SubHeader>{{ t('inventory.set.title') }}</SubHeader>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('inventory.set.title') }}</SubHeader>
+        <HintIcon :text="t('inventory.set.intro')"/>
+      </div>
       <SecondaryButton v-if="editable" :icon="['fas', 'plus']" data-testid="add-set" @click="openAdd">
         {{ t('inventory.set.add') }}
       </SecondaryButton>
     </div>
-    <MutedText tag="p" size="sm">{{ t('inventory.set.intro') }}</MutedText>
     <FailureAlert :failure="failure"/>
     <ul class="divide-y divide-(--border)">
       <li v-for="set in sets" :key="set.id" :data-testid="`set-row-${set.name}`"

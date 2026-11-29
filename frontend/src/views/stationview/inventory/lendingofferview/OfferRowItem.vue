@@ -6,6 +6,8 @@
 <script lang="ts" setup>
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
+import AppIcon from '@/components/display/AppIcon.vue'
+import BareButton from '@/components/button/BareButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
@@ -18,7 +20,8 @@ import type {OfferRow} from './offerRows'
 
 /**
  * One row of the offer page: selected for bulk changes, its photo, name and what it counts, who it
- * is offered to, and its text. A row the partner looked through does not see is greyed out.
+ * is offered to, and its text. A row the partner looked through does not see is greyed out. A kind with
+ * pieces of its own folds them away behind a toggle.
  */
 const props = defineProps<{
   row: OfferRow
@@ -27,6 +30,8 @@ const props = defineProps<{
   editable: boolean
   /** Whether the row is only shown, as in the help centre. */
   readonly?: boolean
+  /** Whether the pieces below the row are shown, or {@code undefined} where it has none to fold. */
+  expanded?: boolean
 }>()
 
 const selected = defineModel<boolean>('selected', {required: true})
@@ -34,6 +39,7 @@ const selected = defineModel<boolean>('selected', {required: true})
 const emit = defineEmits<{
   edit: []
   changed: []
+  expand: []
 }>()
 
 const {t} = useI18n()
@@ -49,6 +55,11 @@ const INDENT = ['', 'pl-6', 'pl-12'] as const
 <template>
   <li class="flex flex-wrap items-center gap-3 py-2" :class="[INDENT[row.depth] ?? 'pl-12', hidden ? 'opacity-50' : '']"
       :data-hidden="hidden || undefined" data-testid="lending-offer-row">
+    <BareButton v-if="expanded != null" class="w-4 shrink-0 text-(--text-muted) hover:text-primary"
+                :aria-label="t(expanded ? 'lendingOffer.collapsePieces' : 'lendingOffer.expandPieces', {name: row.name})"
+                :aria-expanded="expanded" data-testid="lending-offer-expand" @click="emit('expand')">
+      <AppIcon :icon="['fas', expanded ? 'chevron-down' : 'chevron-right']" class="h-3 w-3"/>
+    </BareButton>
     <CheckboxInput v-if="!readonly" v-model="selected" :aria-label="t('lendingOffer.select', {name: row.name})"/>
     <PieceThumb v-bind="look"/>
     <div class="min-w-0 flex-1">
