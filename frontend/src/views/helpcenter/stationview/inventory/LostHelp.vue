@@ -47,6 +47,12 @@ const {t} = useI18n()
       </NeutralContainer>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.inventoryLost.actionsTitle')">
+      <p>{{ t('helpCenter.inventoryLost.replacedText') }}</p>
+      <p>{{ t('helpCenter.inventoryLost.foundText') }}</p>
+      <p>{{ t('helpCenter.inventoryLost.procureText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.inventoryLost.tip') }}</HelpTip>
   </HelpArticle>
 </template>

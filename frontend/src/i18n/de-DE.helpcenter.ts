@@ -2713,6 +2713,7 @@ volumes:
             swapText: 'Hat ein Mitglied ein Stück aus einem Inventar gleicher Stücke, etwa eine Jacke, wird beim Melden ein Tausch in derselben Größe gestartet, wenn eure Wache Bewegungen nutzt. So bekommt das Mitglied schnell ein heiles Stück. Läuft der Tausch, legt er fest, was mit dem kaputten Stück geschieht.',
             emptyText: 'Ist nichts beschädigt, steht dort: „{empty}“',
             repairText: 'Ist das Stück wieder heil, klickst du auf „Repariert“. Lässt es sich nicht mehr reparieren, klickst du auf „Nicht mehr zu reparieren“. Dann gilt es als verloren, wie ein verschwundenes Stück.',
+            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich einen Ersatz. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“. Ist der Ersatz da, wird das beschädigte Stück als ersetzt ausgebucht und bleibt im Verlustbuch. Gehört das Stück zu einem laufenden Vorgang, etwa dem Tausch, den die Meldung gestartet hat, steht das an der Zeile, und „Nachbeschaffen“ fehlt, bis der Vorgang vorbei ist.',
             exampleTitle: 'So sieht die Liste aus',
             tip: 'Die Notiz kannst du jederzeit mit „Notiz ändern“ ergänzen, zum Beispiel wenn die Reparatur bestellt ist.',
             sampleJacket: 'Einsatzjacke Gr. 52',
@@ -2729,7 +2730,11 @@ volumes:
             whatIsText: 'Unter Inventar → Organisation → Verloren stehen alle Stücke eurer Wache, die als verloren gemeldet sind. Du siehst, was es ist, aus welchem Inventar, wer es zuletzt hatte und seit wann es fehlt. Die Stücke, die am längsten fehlen, stehen oben.',
             howText: 'Ein Stück gilt als verloren, wenn es auf seiner Seite als verloren gemeldet wird oder eine Inventurprüfung es nicht findet. Auch ein Stück, das sich nicht mehr reparieren lässt, landet hier.',
             exampleTitle: 'So sieht die Liste aus',
-            tip: 'Ist ein verlorenes Stück ersetzt, klickst du im Inventar an ihm auf „Ersetzt“. Dann verschwindet es aus dieser Liste.',
+            actionsTitle: 'Ersetzt oder wiedergefunden',
+            replacedText: 'Mit „Ersetzt“ buchst du ein Stück aus, für das es Ersatz gibt. Es verschwindet aus dem Inventar und aus allen Zählungen und bleibt im Verlustbuch. Auf der Seite des Mitglieds steht unter „Ersetzte Verluste“, was es schon verloren hat. Der Ersatz ist immer ein neues Stück mit eigener Kennung.',
+            foundText: 'Taucht das alte Stück doch wieder auf, klickst du auf „Wiedergefunden“. Dann liegt es wieder bei dem, der es zuletzt hatte, oder im Lager.',
+            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich den Ersatz. Inventar, Größe, Mitglied und eine Notiz sind schon ausgefüllt. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“. Ist der Ersatz da, wird das alte Stück von selbst als ersetzt ausgebucht. Das geht nur bei Inventaren gleicher Stücke.',
+            tip: 'Beides dürfen alle, die das Inventar bearbeiten. Auf der Seite eines verlorenen Stücks stehen dieselben Knöpfe als „Als gefunden melden“ und „Als ersetzt ausbuchen“.',
         },
         inventoryOverview: {
             title: 'Inventarübersicht',
@@ -3048,6 +3053,12 @@ volumes:
                 + 'zeigt die Beschaffung an, wie viele es sind. Mit „Aus dem Lager ausgeben" wählst du eines davon aus: '
                 + 'Ember startet die Ausgabe an das Mitglied als Vorgang und markiert die Beschaffung als erledigt, '
                 + 'ohne ein neues Teil zu erfassen.',
+            statesTitle: 'Geplant und bestellt',
+            statesText: 'Eine neue Beschaffung ist zuerst geplant. Hast du sie beim Händler bestellt, klickst du auf „Als bestellt markieren“. Die Beschaffung zeigt dann, wann und von wem sie bestellt wurde. Mit „Zurück auf geplant“ nimmst du das zurück. Erledigt werden kann eine Beschaffung in beiden Zuständen.',
+            totalsTitle: 'Zu beschaffen',
+            totalsText: 'Über der Liste steht, wie viel noch zu beschaffen ist: eine Zeile je Inventar und Größe, geplant und bestellt getrennt gezählt. Ein Klick auf eine Zeile zeigt nur deren Beschaffungen, „Alle zeigen“ wieder alle.',
+            replaceTitle: 'Ersatz für Verlorenes und Beschädigtes',
+            replaceText: 'Unter Organisation → Verloren und → Beschädigt bestellt „Nachbeschaffen“ den Ersatz für ein Stück. An der Beschaffung steht das Stück, das sie ersetzt. Ist sie erledigt, wird das alte Stück als ersetzt ausgebucht und bleibt im Verlustbuch erhalten. Ein Stück hat immer nur eine offene Beschaffung als Ersatz.',
             swapTitle: 'Bestellungen für einen Tausch',
             swapText: 'Eine Beschaffung kann aus einem Tausch entstehen, wenn im Lager kein passender Ersatz liegt. Sie führt dann zu diesem Tausch. '
                 + 'Markierst du sie als erledigt oder gibst ein Stück aus dem Lager aus, wird das Teil zum Ersatz dieses Tauschs, '
@@ -6059,6 +6070,7 @@ volumes:
             managersText: 'Bei regulären Mitgliedern siehst du die zugewiesenen Erziehungsberechtigten. Du kannst bestehende Verwalter zuweisen oder neue erstellen. Bei jemandem, der selbst Mitglieder betreut, heißt der Tab „Verwaltete Mitglieder" und listet diese Mitglieder auf; ein Klick öffnet deren Seite.',
             inventoryTitle: 'Inventar',
             inventoryText: 'Alles zur Ausrüstung des Mitglieds an einer Stelle: was fehlt, was es hat und welche Vorgänge gerade laufen. Der Tab ist sichtbar, wenn das Inventar-Modul an ist und du das Inventar sehen darfst. Wer nur das Inventar sehen darf, bekommt die Seite mit diesem einen Tab. Über die Adresse mit #inventory am Ende öffnet sich die Seite direkt hier, so führen auch alle Namen im Inventar hierher.',
+            lossesText: 'Unter „Ersetzte Verluste“ steht, was das Mitglied verloren oder beschädigt hat und wofür es Ersatz gab: das Stück, seit wann es fehlte oder beschädigt war, wann es ersetzt wurde und die Notiz dazu. Der Abschnitt erscheint, sobald es etwas zu zeigen gibt.',
             scanTitle: 'Gegenstände per Scan ausgeben',
             scanText: 'Scanne den Code eines Gegenstands oder tippe ihn ein, und er wird dem Mitglied zugewiesen. Mit „Ausgabe planen" wird er nur vorgemerkt und erst später übergeben. Ist der Code noch unbekannt, kannst du den Gegenstand gleich anlegen und ausgeben.',
             missingTitle: 'Fehlende Ausstattung',
@@ -6584,7 +6596,7 @@ volumes:
             dummyLostSince: 'Verloren seit 01.05.2026',
             actionsTitle: 'Aktionen',
             actionsText: 'Als Verwalter kannst du zuweisen, aufheben, als verloren oder gefunden markieren.',
-            actionsMovementText: 'Gehört der Gegenstand gerade zu einem laufenden Vorgang oder ist er für eine Ausleihe an eine Partnerwache vorgesehen, fehlen Zuweisen, Aufheben und Verloren, bis der Vorgang oder die Ausleihe vorbei ist. Ein verlorener Gegenstand lässt sich weder zuweisen noch aufheben: Er kommt über „Als gefunden melden“ zurück.',
+            actionsMovementText: 'Gehört der Gegenstand gerade zu einem laufenden Vorgang oder ist er für eine Ausleihe an eine Partnerwache vorgesehen, fehlen Zuweisen, Aufheben und Verloren, bis der Vorgang oder die Ausleihe vorbei ist. Ein verlorener Gegenstand lässt sich weder zuweisen noch aufheben: Er kommt über „Als gefunden melden“ zurück. Gibt es Ersatz für ihn, buchst du ihn mit „Als ersetzt ausbuchen“ aus. Er bleibt dann im Verlustbuch.',
             assignModalTitle: 'Zuweisen',
             assignModalText: 'Wähle ein Mitglied aus der Liste.',
             historyTitle: 'Zuweisungsverlauf',

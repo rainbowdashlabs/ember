@@ -54,7 +54,7 @@ const {t} = useI18n()
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-medium">{{ t('helpCenter.sample.equipment.helmets') }}</span>
               <span class="text-sm text-(--text-muted)">(L)</span>
-              <ErrorBadge>{{ t('procurement.open') }}</ErrorBadge>
+              <ErrorBadge>{{ t('procurement.planned') }}</ErrorBadge>
               <InfoBadge>{{ t('procurement.inStock', {n: 2}) }}</InfoBadge>
             </div>
             <div class="text-sm text-(--text-muted)">{{ t('helpCenter.sample.people.maxMustermann') }}, 10.05.2026</div>
@@ -63,6 +63,9 @@ const {t} = useI18n()
           <ButtonRow class="shrink-0">
             <SecondaryButton :icon="['fas', 'box']">
               {{ t('procurement.fromStock') }}
+            </SecondaryButton>
+            <SecondaryButton :icon="['fas', 'cart-shopping']">
+              {{ t('procurement.markOrdered') }}
             </SecondaryButton>
             <PrimaryButton :icon="['fas', 'check']">
               {{ t('procurement.markFulfilled') }}
@@ -74,6 +77,18 @@ const {t} = useI18n()
 
       <FulfilledSample/>
     </div>
+
+    <HelpSection :title="t('helpCenter.inventoryProcurement.statesTitle')">
+      <p>{{ t('helpCenter.inventoryProcurement.statesText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryProcurement.totalsTitle')">
+      <p>{{ t('helpCenter.inventoryProcurement.totalsText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryProcurement.replaceTitle')">
+      <p>{{ t('helpCenter.inventoryProcurement.replaceText') }}</p>
+    </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryProcurement.fulfilledTitle')">
       <p>{{ t('helpCenter.inventoryProcurement.fulfilledText') }}</p>

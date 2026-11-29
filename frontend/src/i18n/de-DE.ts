@@ -9439,7 +9439,6 @@ export default {
         notesPlaceholder: 'Optionale Notizen',
         submit: 'Beschaffung erstellen',
         fulfilled: 'Erledigt',
-        open: 'Offen',
         fulfilledAt: 'Erledigt am',
         markFulfilled: 'Erledigt',
         inStock: '{n} passend im Lager',

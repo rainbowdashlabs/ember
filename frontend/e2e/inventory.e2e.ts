@@ -1237,6 +1237,48 @@ test.describe('Damaged pieces', () => {
     })
 
     /**
+     * A damaged piece is replaced through a procurement: ordered from its row, marked ordered, delivered.
+     *
+     * <p>The piece is the story's own, in an inventory of copies nobody holds, so the order window asks
+     * for nobody and the delivery leaves the new piece in storage. The delivery books the damaged piece
+     * as replaced, which takes it out of the inventory: its own address answers that it is not there.
+     */
+    test('a damaged piece is replaced through a procurement and leaves the inventory on delivery', async ({managerPage: page}) => {
+        const headers = await apiHeaders(page)
+        const piece = await pieceOfItsOwn(page, headers)
+        const marked = await page.request.put(`/api/v1/inventory-items/${piece.id}/defect`,
+            {headers, data: {note: `Schale gesprungen ${piece.code}`}})
+        expect(marked.ok(), `the piece is marked damaged (${marked.status()})`).toBeTruthy()
+
+        await page.goto('/station/inventory/damaged')
+        const row = page.getByTestId('inventory-damaged').locator('tr', {hasText: piece.code})
+        await row.getByTestId('replacement-procure').click({timeout: 15000})
+        await page.getByTestId('procurement-submit').click()
+        await page.getByTestId('procurement-close').click()
+        await expect(row.getByTestId('replacement-stage'), 'the row shows the planned replacement')
+            .toHaveText('Ersatz geplant')
+
+        await page.goto('/station/inventory/procurement')
+        const entry = page.getByTestId('procurement-entry')
+            .filter({has: page.getByTestId('procurement-replaces').filter({hasText: piece.code})})
+        await expect(entry.getByTestId('procurement-stage')).toHaveText('Geplant', {timeout: 15000})
+        await entry.getByTestId('procurement-ordered').click()
+        await expect(entry.getByTestId('procurement-stage')).toHaveText('Bestellt')
+
+        await page.goto('/station/inventory/damaged')
+        await expect(row.getByTestId('replacement-stage'), 'the row shows the ordered replacement')
+            .toHaveText('Ersatz bestellt', {timeout: 15000})
+
+        await page.goto('/station/inventory/procurement')
+        await entry.getByTestId('procurement-fulfill').click({timeout: 15000})
+        await expect(page.getByTestId('procurement-open').getByTestId('procurement-replaces')
+            .filter({hasText: piece.code})).toHaveCount(0)
+
+        const gone = await page.request.get(`/api/v1/inventory-items/${piece.id}`, {headers})
+        expect(gone.status(), 'the replaced piece left the inventory').toBe(404)
+    })
+
+    /**
      * A check is where damage is usually found, so the member check marks a piece damaged on the spot.
      *
      * <p>The member is the story's own and holds one piece of an inventory of the story's own

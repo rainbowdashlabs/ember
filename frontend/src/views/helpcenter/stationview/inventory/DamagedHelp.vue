@@ -59,6 +59,7 @@ const table = useDataTable<SampleRow>({id: 'help-inventory-damaged', rows: () =>
       <p>{{ t('helpCenter.inventoryDamaged.markText') }}</p>
       <p>{{ t('helpCenter.inventoryDamaged.swapText') }}</p>
       <p>{{ t('helpCenter.inventoryDamaged.repairText') }}</p>
+      <p>{{ t('helpCenter.inventoryDamaged.procureText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryDamaged.exampleTitle')">
