@@ -5,7 +5,7 @@
  */
 import type {GroupedBlock} from '@/views/stationview/inventory/lendingblocksview/types'
 
-/** A block stopping all lending, one for a single inventory, and one holding back a number of helmets, a kind of radios and four games, sorted by start as the screen sorts them. */
+/** A block stopping all lending, one for a single inventory, and one holding back four helmets where only three are left, a kind of radios and four games, sorted by start as the screen sorts them. */
 export const blockGroups: GroupedBlock[] = [
   {
     key: 'full',
@@ -32,7 +32,7 @@ export const blockGroups: GroupedBlock[] = [
     reason: 'Jahreshauptübung',
     isFullBlock: false,
     lines: [
-      {blockId: 2, inventoryName: 'Helme', kindName: null, pieces: [], quantity: 4, stock: null},
+      {blockId: 2, inventoryName: 'Helme', kindName: null, pieces: [], quantity: 4, stock: 3},
       {blockId: 3, inventoryName: 'Funkgeräte', kindName: 'Motorola DP3441e', pieces: [], quantity: null, stock: null},
       {blockId: 4, inventoryName: 'Spiele', kindName: null, pieces: ['Catan', 'Uno', 'Twister', 'Memory'], quantity: null, stock: null},
     ],

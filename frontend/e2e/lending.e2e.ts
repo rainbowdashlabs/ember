@@ -485,4 +485,109 @@ test.describe('Lending offer', () => {
             await lender.context().close()
             await page.request.delete(`/api/v1/events/${eventId}`, {headers})
         })
+
+    /**
+     * A lending station holds back one kind, a number of another, three of four games and four of eight
+     * benches for the same day. The block page lists each of them, and a partner looking at that day still
+     * finds the other kind's rest, the fourth game and four benches.
+     */
+    test('blocks of a kind, a number and chosen pieces leave the rest lendable', async ({managerPage: lender, request}) => {
+        const lenderHeaders = await apiHeaders(lender)
+        const lenderStation = must(lenderHeaders['X-Station-Id'], 'the lending station')
+        const borrower = await partnerOf(request, lenderStation)
+        const borrowerHeaders = sessionHeaders(await demoSignIn(request, must(borrower.email, 'the borrower signs in')), borrower.stationId)
+        const shelf = unique('Spieleschrank')
+
+        const created = await lender.request.post('/api/v1/inventories', {
+            headers: lenderHeaders,
+            data: {name: shelf, inventoryType: 'INTERNAL', hasSizes: false, homogeneous: false},
+        })
+        expect(created.ok(), await created.text()).toBe(true)
+        const inventoryId: number = (await created.json()).id
+
+        async function piece(name: string): Promise<number> {
+            const made = await lender.request.post(`/api/v1/inventories/${inventoryId}/items`, {
+                headers: lenderHeaders,
+                data: {internalId: `${shelf}-${name}`, name},
+            })
+            expect(made.ok(), await made.text()).toBe(true)
+            return (await made.json()).id
+        }
+
+        async function kind(name: string, count: number): Promise<number> {
+            const made = await lender.request.post(`/api/v1/inventories/${inventoryId}/arts`, {headers: lenderHeaders, data: {name, note: ''}})
+            expect(made.ok(), await made.text()).toBe(true)
+            const artId: number = (await made.json()).id
+            const itemIds: number[] = []
+            for (let index = 1; index <= count; index++) itemIds.push(await piece(`${name} ${index}`))
+            const kinded = await lender.request.put(`/api/v1/inventories/${inventoryId}/item-arts`, {headers: lenderHeaders, data: {artId, itemIds}})
+            expect(kinded.ok(), await kinded.text()).toBe(true)
+            return artId
+        }
+
+        const cards = await kind(`${shelf} Karten`, 2)
+        const boards = await kind(`${shelf} Brettspiel`, 4)
+        const games = [await piece('Catan'), await piece('Uno'), await piece('Twister'), await piece('Memory')]
+        await offerToEveryPartner(lender, inventoryId)
+
+        const day = stationDay(new Date(Date.now() + 50 * 86_400_000))
+        const blocks = [
+            {inventoryId, artId: cards, itemIds: [], quantity: null},
+            {inventoryId, artId: boards, itemIds: [], quantity: 3},
+            {inventoryId, artId: null, itemIds: games.slice(0, 3), quantity: null},
+        ]
+        for (const target of blocks) {
+            const blocked = await lender.request.post('/api/v1/lending/blocks', {
+                headers: lenderHeaders,
+                data: {...target, blockFrom: day, blockTo: day, reason: 'Zeltlager'},
+            })
+            expect(blocked.ok(), await blocked.text()).toBe(true)
+        }
+
+        const benches = await lender.request.post('/api/v1/inventories', {
+            headers: lenderHeaders,
+            data: {name: `${shelf} Bierbänke`, inventoryType: 'INTERNAL', hasSizes: false, homogeneous: true},
+        })
+        expect(benches.ok(), await benches.text()).toBe(true)
+        const benchesId: number = (await benches.json()).id
+        for (let index = 1; index <= 8; index++) {
+            const bench = await lender.request.post(`/api/v1/inventories/${benchesId}/items`, {
+                headers: lenderHeaders,
+                data: {internalId: `${shelf}-BB${index}`, name: 'Bierbank'},
+            })
+            expect(bench.ok(), await bench.text()).toBe(true)
+        }
+        await offerToEveryPartner(lender, benchesId)
+        const half = await lender.request.post('/api/v1/lending/blocks', {
+            headers: lenderHeaders,
+            data: {inventoryId: benchesId, artId: null, itemIds: [], quantity: 4, blockFrom: day, blockTo: day, reason: 'Zeltlager'},
+        })
+        expect(half.ok(), await half.text()).toBe(true)
+
+        await lender.goto('/station/inventory/lending/blocks')
+        const lines = lender.getByTestId('lending-block-line').filter({hasText: shelf})
+        await expect(lines).toHaveCount(4)
+        await expect(lines.filter({hasText: `${shelf} Karten`})).toHaveCount(1)
+        await expect(lines.filter({hasText: '3 Stück'})).toContainText(`${shelf} Brettspiel`)
+        await expect(lines.filter({hasText: 'Catan'})).toContainText(`Twister (${shelf}-Twister)`)
+
+        const seen = await request.get(`/api/v1/federated/lending/products/${lenderStation}/${inventoryId}`, {
+            headers: borrowerHeaders,
+            params: {from: day, to: day},
+        })
+        expect(seen.ok(), await seen.text()).toBe(true)
+        const product = (await seen.json()).product as {kinds: {artId: number | null; free: number}[]; pieces: {itemId: number; free: boolean}[]}
+        expect(product.kinds.find(entry => entry.artId === cards)?.free ?? 0, 'the blocked kind').toBe(0)
+        expect(product.kinds.find(entry => entry.artId === boards)?.free, 'one board game is left').toBe(1)
+        expect(product.pieces.filter(entry => games.includes(entry.itemId) && entry.free).map(entry => entry.itemId), 'only the fourth game is left')
+            .toEqual([games[3]])
+
+        const seenBenches = await request.get(`/api/v1/federated/lending/products/${lenderStation}/${benchesId}`, {
+            headers: borrowerHeaders,
+            params: {from: day, to: day},
+        })
+        expect(seenBenches.ok(), await seenBenches.text()).toBe(true)
+        const benchKinds = ((await seenBenches.json()).product as {kinds: {free: number}[]}).kinds
+        expect(benchKinds.reduce((sum, entry) => sum + entry.free, 0), 'four of eight benches are left').toBe(4)
+    })
 })

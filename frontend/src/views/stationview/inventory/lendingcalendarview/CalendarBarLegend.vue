@@ -18,6 +18,7 @@ const entries = computed(() => [
   {label: t('lendingCalendarPage.legend.returned'), swatch: 'bg-bg-light-accent dark:bg-bg-dark-accent'},
   {label: t('lendingCalendarPage.legend.overdue'), swatch: 'bg-error'},
   {label: t('lendingCalendarPage.legend.blocked'), swatch: '', hatched: true},
+  {label: t('lendingCalendarPage.legend.partBlocked'), swatch: 'border border-dashed border-(--text-muted) bg-(--bg)'},
   {label: t('lendingCalendarPage.legend.clash'), swatch: 'bg-error/15'},
 ])
 </script>

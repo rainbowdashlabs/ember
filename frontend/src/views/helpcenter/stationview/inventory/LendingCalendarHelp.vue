@@ -50,6 +50,10 @@ const blocks: CalendarBlock[] = [
     </HelpSection>
     <HelpSection :title="t('helpCenter.inventoryLendingCalendar.blockTitle')">
       <p>{{ t('helpCenter.inventoryLendingCalendar.blockText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingCalendar.blockScopeText') }}</p>
+    </HelpSection>
+    <HelpSection :title="t('helpCenter.inventoryLendingCalendar.blockDrawTitle')">
+      <p>{{ t('helpCenter.inventoryLendingCalendar.blockDrawText') }}</p>
     </HelpSection>
     <HelpTip>{{ t('helpCenter.inventoryLendingCalendar.tip') }}</HelpTip>
   </HelpArticle>

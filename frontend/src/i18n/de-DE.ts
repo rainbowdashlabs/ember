@@ -6507,6 +6507,7 @@ export default {
             returned: 'zurück',
             overdue: 'überfällig',
             blocked: 'gesperrt',
+            partBlocked: 'teilweise gesperrt',
             clash: 'zu viel angefragt',
         },
         blockTitle: 'Sperrzeit eintragen',
