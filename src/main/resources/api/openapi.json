@@ -62865,9 +62865,13 @@
           "needId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "owningStationId", "inventoryId", "artId", "quantity", "needId" ]
+        "required" : [ "owningStationId", "inventoryId", "artId", "quantity", "needId", "itemId" ]
       },
       "ColumnCreateRequest" : {
         "type" : "object",
@@ -74735,6 +74739,12 @@
               "$ref" : "#/components/schemas/KindOffer"
             }
           },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SetOffer"
+            }
+          },
           "emptyReason" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/EmptyReason"
@@ -74743,7 +74753,7 @@
             } ]
           }
         },
-        "required" : [ "offers", "emptyReason" ]
+        "required" : [ "offers", "sets", "emptyReason" ]
       },
       "KindRequest" : {
         "type" : "object",
@@ -90024,6 +90034,46 @@
             }
           }
         }
+      },
+      "SetOffer" : {
+        "type" : "object",
+        "properties" : {
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "availableCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteSetPart"
+            }
+          }
+        },
+        "required" : [ "inventoryId", "inventoryName", "setId", "name", "stationId", "stationName", "availableCount", "pictureKey", "parts" ]
       },
       "SetPartnerPlacesRequest" : {
         "type" : "object",

@@ -58,7 +58,7 @@ class FederatedLendingRoutesTest {
                         new RemoteProduct(7, "Funk", "", null, null, null, null, List.of(), List.of(), List.of())));
         when(catalog.findProductDays(anyInt(), any(), anyInt(), any(), any()))
                 .thenReturn(new RemoteProductDays(List.of()));
-        when(catalog.findKindOffers(anyInt(), any(), any())).thenReturn(new KindOffers(List.of(), null));
+        when(catalog.findKindOffers(anyInt(), any(), any())).thenReturn(new KindOffers(List.of(), List.of(), null));
         harness = RouteHarness.serving(
                 new FederatedLendingRoutes(mock(LendingService.class), mock(LendingPictureService.class), catalog));
     }

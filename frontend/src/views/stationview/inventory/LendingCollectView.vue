@@ -15,7 +15,8 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import PartnerOffers from './lendingcollectview/PartnerOffers.vue'
 import CollectedList, {type CollectedEntry} from './lendingcollectview/CollectedList.vue'
 import {equipment, events as eventsApi, lending} from '@/api'
-import type {KindOffer, LineCheck, NeedCoverage} from '@/api/generated/schema'
+import type {KindOffer, LineCheck, NeedCoverage, SetOffer} from '@/api/generated/schema'
+import {canPickSet, entryKey, setsMessage, withPicked, withSet, type PickedSet} from './lendingcollectview/collectSets'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {describeFailure, type Failure} from '@/util/failure'
@@ -28,6 +29,9 @@ const eventId = computed(() => (route.query.eventId ? Number(route.query.eventId
 const date = computed(() => (typeof route.query.date === 'string' ? route.query.date : null))
 
 const offers = ref<KindOffer[]>([])
+const setOffers = ref<SetOffer[]>([])
+const picked = ref<PickedSet[]>([])
+const messagesMissing = ref('')
 const emptyReason = ref<string | null>(null)
 const open = ref<NeedCoverage[]>([])
 const entries = ref<CollectedEntry[]>([])
@@ -47,6 +51,7 @@ const pageTitle = computed(() => (occasion.value
 const {loading, failure, reload} = useAsyncLoader(async () => {
   const answer = await lending.listKindOffers(date.value ? {from: date.value, to: date.value} : undefined)
   offers.value = answer.offers
+  setOffers.value = answer.sets
   emptyReason.value = answer.emptyReason
   if (eventId.value && date.value) await loadOccasion(eventId.value, date.value)
 })
@@ -71,8 +76,8 @@ async function loadOccasion(id: number, day: string) {
 onMounted(reload)
 
 /** The line of an appointment's needs a picked offer would fill, matched by what it is called. */
-function needFor(offer: KindOffer): number | null {
-  const match = open.value.find(line => line.label === (offer.artName ?? offer.inventoryName))
+function needFor(label: string): number | null {
+  const match = open.value.find(line => line.label === label)
   return match ? match.need.id : null
 }
 
@@ -89,6 +94,7 @@ async function refreshChecks() {
         owningStationId: entry.owningStationId,
         inventoryId: entry.inventoryId,
         artId: entry.artId,
+        itemId: entry.itemId,
         quantity: entry.quantity,
         needId: entry.needId,
       })))
@@ -114,13 +120,15 @@ async function send() {
   sending.value = true
   sendFailure.value = null
   sent.value = ''
+  messagesMissing.value = ''
+  const unsent: string[] = []
 
   const stations = [...new Set(entries.value.map(entry => entry.owningStationId))]
   let reached = 0
   try {
     await refreshChecks()
     for (const stationId of stations) {
-      await lending.createRequest({
+      const request = await lending.createRequest({
         owningStationId: stationId,
         dateFrom: date.value,
         dateTo: date.value,
@@ -130,13 +138,22 @@ async function send() {
             .filter(entry => entry.owningStationId === stationId)
             .map(entry => ({
               inventoryId: entry.inventoryId,
-              itemId: null,
+              itemId: entry.itemId,
               artId: entry.artId,
               quantity: entry.quantity,
               needId: entry.needId,
             })),
       })
       reached++
+      const message = setsMessage(picked.value, stationId)
+      if (message) {
+        try {
+          await lending.sendMessage(request.request.id, message)
+        } catch (e) {
+          reportCaughtError(e, 'lending first message')
+          unsent.push(entries.value.find(entry => entry.owningStationId === stationId)?.stationName ?? '')
+        }
+      }
     }
   } catch (e) {
     const described = describeFailure(e, t)
@@ -146,17 +163,19 @@ async function send() {
     return
   } finally {
     sending.value = false
+    if (unsent.length > 0) messagesMissing.value = t('lendingCollect.messagesMissing', {stations: unsent.join(', ')})
   }
 
   sent.value = t('lendingCollect.sentCount', {count: stations.length})
   entries.value = []
   checks.value = []
+  picked.value = []
 }
 
 const actionFailure = computed(() => sendFailure.value ?? recheckFailure.value)
 
 async function pick(offer: KindOffer) {
-  const key = `${offer.stationId}-${offer.inventoryId}-${offer.artId ?? 'all'}`
+  const key = entryKey(offer.stationId, offer.inventoryId, offer.artId, null)
   if (entries.value.some(entry => entry.key === key)) return
   entries.value.push({
     key,
@@ -165,15 +184,26 @@ async function pick(offer: KindOffer) {
     inventoryId: offer.inventoryId,
     inventoryName: offer.inventoryName,
     artId: offer.artId,
+    itemId: null,
     label: offer.artName ?? offer.inventoryName,
     quantity: 1,
-    needId: needFor(offer),
+    needId: needFor(offer.artName ?? offer.inventoryName),
   })
+  await recheck()
+}
+
+/** Picks a set as its parts, and keeps its name for the first message of the request to its station. */
+async function pickSet(set: SetOffer) {
+  if (!canPickSet(entries.value, picked.value, set)) return
+  entries.value = withSet(entries.value, set, needFor)
+  picked.value = withPicked(picked.value, set)
   await recheck()
 }
 
 function remove(key: string) {
   entries.value = entries.value.filter(entry => entry.key !== key)
+  const stations = new Set(entries.value.map(entry => entry.owningStationId))
+  picked.value = picked.value.filter(set => stations.has(set.stationId))
   recheck()
 }
 
@@ -186,6 +216,7 @@ function remove(key: string) {
     <FailureAlert :failure="actionFailure" data-testid="collected-error"/>
     <Alert v-if="!date" variant="info" data-testid="collect-no-date">{{ t('lendingCollect.noDate') }}</Alert>
     <Alert v-if="sent" variant="success" data-testid="collected-sent">{{ sent }}</Alert>
+    <Alert v-if="messagesMissing" variant="info" data-testid="collected-messages-missing">{{ messagesMissing }}</Alert>
 
     <NeutralContainer v-if="occasion" class="mb-4" data-testid="collect-occasion">
       {{ t('lendingCollect.forOccasion', {occasion, date: date ?? ''}) }}
@@ -193,7 +224,7 @@ function remove(key: string) {
 
     <div class="grid gap-6 md:grid-cols-2">
       <NeutralContainer>
-        <PartnerOffers :offers="offers" :empty-reason="emptyReason" @pick="pick"/>
+        <PartnerOffers :offers="offers" :sets="setOffers" :can-pick="set => canPickSet(entries, picked, set)" :empty-reason="emptyReason" @pick="pick" @pick-set="pickSet"/>
       </NeutralContainer>
       <NeutralContainer>
         <CollectedList

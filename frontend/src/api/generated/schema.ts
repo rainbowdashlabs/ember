@@ -74722,6 +74722,8 @@ export interface components {
             /** Format: int32 */
             inventoryId: number;
             /** Format: int32 */
+            itemId: number | null;
+            /** Format: int32 */
             needId: number | null;
             /** Format: uuid */
             owningStationId: string;
@@ -78784,6 +78786,7 @@ export interface components {
         KindOffers: {
             emptyReason: components["schemas"]["EmptyReason"] | null;
             offers: components["schemas"]["KindOffer"][];
+            sets: components["schemas"]["SetOffer"][];
         };
         KindRequest: {
             color?: string | null;
@@ -83949,6 +83952,21 @@ export interface components {
             scope?: components["schemas"]["ShareScope"];
             visibilityRole?: components["schemas"]["NewsVisibilityRole"];
         };
+        SetOffer: {
+            /** Format: int32 */
+            availableCount: number;
+            /** Format: int32 */
+            inventoryId: number;
+            inventoryName: string;
+            name: string;
+            parts: components["schemas"]["RemoteSetPart"][];
+            pictureKey: string | null;
+            /** Format: int32 */
+            setId: number;
+            /** Format: uuid */
+            stationId: string;
+            stationName: string;
+        };
         SetPartnerPlacesRequest: {
             partnerConfirms?: boolean;
             /** Format: int32 */
@@ -87945,6 +87963,7 @@ export type SetManagersRequest = components['schemas']['SetManagersRequest'];
 export type SetMembersRequest = components['schemas']['SetMembersRequest'];
 export type SetMessagesRequest = components['schemas']['SetMessagesRequest'];
 export type SetNewsFederationShareRequest = components['schemas']['SetNewsFederationShareRequest'];
+export type SetOffer = components['schemas']['SetOffer'];
 export type SetPartnerPlacesRequest = components['schemas']['SetPartnerPlacesRequest'];
 export type SetPasswordRequest = components['schemas']['SetPasswordRequest'];
 export type SetPermissionsRequest = components['schemas']['SetPermissionsRequest'];

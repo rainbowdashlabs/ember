@@ -475,6 +475,8 @@ public class LendingCatalogService implements FederationServer {
     /**
      * What every lending partner has free per kind over some days: one row per kind with something free,
      * and one for the free single pieces of a product. The counts are the catalog's, for the same days.
+     * Beside them stand the partners' sets with a whole set free, each with its parts, which the
+     * appointment gear page turns into lines of those kinds and pieces.
      *
      * @param stationId the asking station
      * @param dateFrom  the first day, or {@code null} for today
@@ -483,6 +485,7 @@ public class LendingCatalogService implements FederationServer {
      */
     public KindOffers findKindOffers(int stationId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
         var offers = new ArrayList<KindOffer>();
+        var setOffers = new ArrayList<SetOffer>();
         var products = findProducts(stationId, null, dateFrom, dateTo);
         var asked = new LinkedHashMap<UUID, List<Integer>>();
         for (var summary : products.products()) {
@@ -536,9 +539,22 @@ public class LendingCatalogService implements FederationServer {
                         product.color(),
                         false));
             }
+            for (var set : product.sets()) {
+                if (set.free() <= 0) continue;
+                setOffers.add(new SetOffer(
+                        product.inventoryId(),
+                        product.name(),
+                        set.setId(),
+                        set.name(),
+                        summary.stationId(),
+                        summary.stationName(),
+                        set.free(),
+                        set.pictureKey() != null ? set.pictureKey() : product.pictureKey(),
+                        set.parts()));
+            }
         }
-        if (!offers.isEmpty() || !products.products().isEmpty()) return new KindOffers(offers, null);
-        return new KindOffers(offers, products.emptyReason());
+        if (!offers.isEmpty() || !products.products().isEmpty()) return new KindOffers(offers, setOffers, null);
+        return new KindOffers(offers, setOffers, products.emptyReason());
     }
 
     /**
@@ -1078,7 +1094,33 @@ public class LendingCatalogService implements FederationServer {
      * @param emptyReason why there are none, or {@code null} where there are some
      */
     public record KindOffers(
-            List<KindOffer> offers, @Nullable EmptyReason emptyReason) {}
+            List<KindOffer> offers,
+            List<SetOffer> sets,
+            @Nullable EmptyReason emptyReason) {}
+
+    /**
+     * One set of a lending partner with a whole set free over the days asked about.
+     *
+     * @param inventoryId    the partner's inventory the set is of
+     * @param inventoryName  what that inventory is called
+     * @param setId          the partner's set
+     * @param name           what the set is called
+     * @param stationId      the partner station
+     * @param stationName    what the partner station is called
+     * @param availableCount how many whole sets are free
+     * @param pictureKey     the photo it is shown with, the set's before the inventory's, or {@code null}
+     * @param parts          what one set holds
+     */
+    public record SetOffer(
+            int inventoryId,
+            String inventoryName,
+            int setId,
+            String name,
+            UUID stationId,
+            String stationName,
+            int availableCount,
+            @Nullable String pictureKey,
+            List<RemoteLendingRoutes.RemoteSetPart> parts) {}
 
     /**
      * What one partner has free of one kind of a product over the days asked about, as collecting an

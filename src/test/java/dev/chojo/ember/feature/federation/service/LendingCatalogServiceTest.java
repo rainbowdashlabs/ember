@@ -777,6 +777,39 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         assertTrue(copies.homogeneous());
     }
 
+    /**
+     * Collecting for an appointment also reads the partners' sets with a whole set free, each with its parts
+     * and the product photo where it has none; a set with no whole set free is left out.
+     */
+    @Test
+    void theKindOffersListTheSetsWithAWholeSetFree() {
+        LocalDate day = DAY.plusYears(3);
+        var sets = new InventorySetRepository();
+        var gameSet = sets.create(games, "Spieleabend", "", 0, List.of(InventorySetPart.piece(catan)));
+        var bigSet = sets.create(radios, "Großes Funkpaket", "", 1, List.of(InventorySetPart.kind(handheld, 9)));
+        try {
+            var answer = catalog.findKindOffers(borrower.id(), day, day);
+
+            var offered = answer.sets().stream()
+                    .filter(set -> lender.uid().equals(set.stationId()))
+                    .toList();
+            assertEquals(
+                    List.of(gameSet.id()),
+                    offered.stream().map(set -> set.setId()).toList());
+            assertEquals(1, offered.getFirst().availableCount());
+            assertEquals(
+                    catalog.serveProduct(asking, games, day, day).pictureKey(),
+                    offered.getFirst().pictureKey(),
+                    "a set without a photo shows the product's");
+            assertEquals(
+                    List.of(new RemoteSetPart(null, catan, 1, "Siedler von Catan")),
+                    offered.getFirst().parts());
+        } finally {
+            sets.delete(gameSet.id());
+            sets.delete(bigSet.id());
+        }
+    }
+
     /** An empty answer says whether nothing is shared at all, or only nothing free on the days asked. */
     @Test
     void anEmptyKindAnswerTellsSharedFromFree() {
