@@ -80146,9 +80146,15 @@
             "items" : {
               "$ref" : "#/components/schemas/OfferPiece"
             }
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OfferSet"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "homogeneous", "pieceCount", "share", "offered", "visible", "kinds", "pieces" ]
+        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "homogeneous", "pieceCount", "share", "offered", "visible", "kinds", "pieces", "sets" ]
       },
       "OfferResponse" : {
         "type" : "object",
@@ -80158,6 +80164,41 @@
           }
         },
         "required" : [ "offer" ]
+      },
+      "OfferSet" : {
+        "type" : "object",
+        "properties" : {
+          "setId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InventorySetPart"
+            }
+          },
+          "offered" : {
+            "type" : "boolean"
+          },
+          "visible" : {
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "required" : [ "setId", "name", "description", "pictureKey", "position", "parts", "offered", "visible" ]
       },
       "OfferShare" : {
         "type" : "object",

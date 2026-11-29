@@ -22,6 +22,7 @@ const sample: OfferProduct = {
     {artId: 2, name: 'Koffer', description: '', pictureKey: null, pieceCount: 2, share: {grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []}, visible: null},
   ],
   pieces: [],
+  sets: [],
 }
 </script>
 

@@ -80665,11 +80665,24 @@ export interface components {
             /** Format: int32 */
             pieceCount: number;
             pieces: components["schemas"]["OfferPiece"][];
+            sets: components["schemas"]["OfferSet"][];
             share: components["schemas"]["OfferShare"] | null;
             visible: boolean | null;
         };
         OfferResponse: {
             offer: boolean;
+        };
+        OfferSet: {
+            description: string;
+            name: string;
+            offered: boolean;
+            parts: components["schemas"]["InventorySetPart"][];
+            pictureKey: string | null;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            setId: number;
+            visible: boolean | null;
         };
         OfferShare: {
             grant: components["schemas"]["ShareGrant"];
@@ -87477,6 +87490,7 @@ export type OfferKind = components['schemas']['OfferKind'];
 export type OfferPiece = components['schemas']['OfferPiece'];
 export type OfferProduct = components['schemas']['OfferProduct'];
 export type OfferResponse = components['schemas']['OfferResponse'];
+export type OfferSet = components['schemas']['OfferSet'];
 export type OfferShare = components['schemas']['OfferShare'];
 export type OfferSummary = components['schemas']['OfferSummary'];
 export type OkResponse = components['schemas']['OkResponse'];

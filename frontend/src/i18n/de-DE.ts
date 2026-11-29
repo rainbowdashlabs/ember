@@ -5666,6 +5666,29 @@ export default {
             externalItemsHint: 'Externe Gegenstände werden automatisch erstellt, wenn sie einem Mitglied zugewiesen werden. Nutze "Ausgeben" um Gegenstände zuzuweisen.',
             searchItems: 'Gegenstände durchsuchen...',
         },
+        set: {
+            title: 'Sets',
+            intro: 'Ein Set fasst Ausrüstung dieses Inventars zusammen, die meist zusammen ausgeliehen wird, '
+                + 'zum Beispiel ein Zelt mit vier Bierbänken. Partnerwachen sehen das Set als eigene Kachel '
+                + 'und leihen es als Ganzes aus.',
+            add: 'Set anlegen',
+            edit: 'Set bearbeiten',
+            none: 'Für dieses Inventar gibt es noch keine Sets.',
+            deleteConfirm: 'Set „{name}“ löschen? Die Ausrüstung darin bleibt erhalten.',
+            name: 'Name',
+            namePlaceholder: 'z. B. Zeltpaket',
+            descriptionHint: 'Partnerwachen lesen diesen Text beim Set.',
+            partsTitle: 'Inhalt',
+            partsHint: 'Gib bei jeder Art an, wie viele Stück ein Set enthält, und wähle einzelne Stücke dazu.',
+            kindCount: 'Anzahl {name} je Set',
+            pieceChosen: '{name} gehört zum Set',
+            nothingToBundle: 'In diesem Inventar gibt es weder Arten noch einzelne Stücke.',
+            pictureHint: 'Partnerwachen sehen dieses Foto auf der Kachel des Sets.',
+            pictureAfterSave: 'Ein Foto lässt sich vergeben, sobald das Set angelegt ist.',
+            unknownPart: 'nicht verleihbares Stück',
+            editNamed: 'Set „{name}“ bearbeiten',
+            deleteNamed: 'Set „{name}“ löschen',
+        },
         art: {
             title: 'Arten',
             intro: 'Eine Art fasst gleiche Dinge in dieser Sammlung zusammen, zum Beispiel alle blauen '
@@ -6471,6 +6494,8 @@ export default {
         block: 'Sperren',
     },
     lendingOffer: {
+        setOffered: 'Als Ganzes angeboten',
+        setNotOffered: 'Nicht als Ganzes angeboten',
         filterLabel: 'Angebot filtern',
         filter: {
             all: 'Alle',

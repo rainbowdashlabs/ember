@@ -11,7 +11,7 @@ import {choiceOf, choicesFor, matchesFilter, rowsOf} from './offerRows'
 function product(overrides: Partial<OfferProduct> = {}): OfferProduct {
     return {
         inventoryId: 1, name: 'Spiele', description: '', pictureKey: null, icon: null, color: null, homogeneous: false,
-        pieceCount: 2, share: null, offered: false, visible: null, kinds: [], pieces: [], ...overrides,
+        pieceCount: 2, share: null, offered: false, visible: null, kinds: [], pieces: [], sets: [], ...overrides,
     }
 }
 
