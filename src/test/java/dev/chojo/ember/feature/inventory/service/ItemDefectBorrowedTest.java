@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.ProcurementRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.service.StationService;
 import org.junit.jupiter.api.Test;
@@ -65,7 +66,8 @@ class ItemDefectBorrowedTest {
                 mock(ItemMovementService.class),
                 mock(StationService.class),
                 mock(StationMemberRepository.class),
-                mock(AccountRepository.class));
+                mock(AccountRepository.class),
+                new ProcurementRepository());
 
         var refused = assertThrows(RefusalResponse.class, () -> service.markDamaged(1, 2, 5, "Riss"));
 

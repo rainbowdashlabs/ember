@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
+import dev.chojo.ember.feature.inventory.entity.ProcurementStage;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -60,7 +61,8 @@ class ItemDefectServiceTest extends RepositoryTestBase {
         stations = mock(StationService.class);
         when(stations.isModuleEnabled(anyInt(), eq(StationModule.INVENTORY_MOVEMENTS)))
                 .thenReturn(true);
-        service = new ItemDefectService(inventoryRepo, itemMovementService, stations, stationMemberRepo, accountRepo);
+        service = new ItemDefectService(
+                inventoryRepo, itemMovementService, stations, stationMemberRepo, accountRepo, procurementRepo);
     }
 
     @AfterEach
@@ -98,6 +100,25 @@ class ItemDefectServiceTest extends RepositoryTestBase {
         assertFalse(repaired.damaged());
         assertNull(repaired.defectNote());
         assertTrue(service.damaged(station.id()).isEmpty());
+    }
+
+    /** A damaged piece shows how far the procurement replacing it has come. */
+    @Test
+    void aDamagedPieceShowsItsPlannedAndOrderedReplacement() {
+        int jacket = piece();
+        service.markDamaged(station.id(), member.id(), jacket, "Riss");
+        assertNull(service.damaged(station.id()).getFirst().replacement());
+
+        var order = procurementRepo.create(station.id(), inventoryId, null, null, "", null, null, jacket);
+        assertEquals(
+                ProcurementStage.PLANNED,
+                service.damaged(station.id()).getFirst().replacement());
+
+        procurementRepo.setOrdered(order.id(), member.id());
+        assertEquals(
+                ProcurementStage.ORDERED,
+                service.damaged(station.id()).getFirst().replacement());
+        procurementRepo.delete(order.id());
     }
 
     /** A damaged piece a member holds starts a swap for it, once, and only where movements are on. */

@@ -63,7 +63,8 @@ class InventoryCheckServiceTest extends RepositoryTestBase {
                         itemMovementService,
                         mock(StationService.class),
                         stationMemberRepo,
-                        accountRepo));
+                        accountRepo,
+                        procurementRepo));
         station = stationRepo.create("CheckSvcStation");
         checkerAccount = accountRepo.create("checker-svc@test.com", "Check", "Er");
         targetAccount = accountRepo.create("target-svc@test.com", "Target", "Member");

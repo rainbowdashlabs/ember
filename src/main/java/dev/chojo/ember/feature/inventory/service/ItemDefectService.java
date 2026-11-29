@@ -13,7 +13,10 @@ import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
+import dev.chojo.ember.feature.inventory.entity.Procurement;
+import dev.chojo.ember.feature.inventory.entity.ProcurementStage;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.ProcurementRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.StationService;
@@ -42,6 +45,7 @@ import java.util.Optional;
 @Singleton
 public class ItemDefectService {
     private static final Logger log = LoggerFactory.getLogger(ItemDefectService.class);
+    private final ProcurementRepository procurementRepository;
 
     /** The longest note a damaged piece takes. */
     static final int NOTE_LIMIT = 2000;
@@ -58,7 +62,9 @@ public class ItemDefectService {
             ItemMovementService movementService,
             StationService stationService,
             StationMemberRepository memberRepository,
-            AccountRepository accountRepository) {
+            AccountRepository accountRepository,
+            ProcurementRepository procurementRepository) {
+        this.procurementRepository = procurementRepository;
         this.inventoryRepository = inventoryRepository;
         this.movementService = movementService;
         this.stationService = stationService;
@@ -142,12 +148,21 @@ public class ItemDefectService {
     public List<DamagedPiece> damaged(int stationId) {
         var inventories = new HashMap<Integer, String>();
         var names = new HashMap<Integer, String>();
+        Map<Integer, ProcurementStage> replacements = new HashMap<>();
+        for (Procurement order : procurementRepository.findOpen(stationId)) {
+            Integer replaced = order.replacesItemId();
+            if (replaced != null) replacements.put(replaced, order.stage());
+        }
         return inventoryRepository.findDamagedByStation(stationId).stream()
-                .map(item -> described(item, inventories, names))
+                .map(item -> described(item, inventories, names, replacements))
                 .toList();
     }
 
-    private DamagedPiece described(InventoryItem item, Map<Integer, String> inventories, Map<Integer, String> names) {
+    private DamagedPiece described(
+            InventoryItem item,
+            Map<Integer, String> inventories,
+            Map<Integer, String> names,
+            Map<Integer, ProcurementStage> replacements) {
         Integer holder = item.assignedTo();
         Integer markedBy = item.defectBy();
         String inventoryName = inventories.computeIfAbsent(
@@ -157,7 +172,8 @@ public class ItemDefectService {
                 item,
                 inventoryName,
                 holder == null ? null : names.computeIfAbsent(holder, this::nameOf),
-                markedBy == null ? null : names.computeIfAbsent(markedBy, this::nameOf));
+                markedBy == null ? null : names.computeIfAbsent(markedBy, this::nameOf),
+                replacements.get(item.id()));
     }
 
     private @Nullable Integer startSwap(int stationId, int memberId, InventoryItem item, @Nullable String note) {
@@ -219,10 +235,12 @@ public class ItemDefectService {
      * @param inventoryName the inventory it belongs to
      * @param holderName    the member who holds it, or {@code null} where nobody does
      * @param markedByName  the member who marked it damaged, or {@code null}
+     * @param replacement   how far the procurement replacing it has come, or {@code null} where none does
      */
     public record DamagedPiece(
             InventoryItem item,
             String inventoryName,
             @Nullable String holderName,
-            @Nullable String markedByName) {}
+            @Nullable String markedByName,
+            @Nullable ProcurementStage replacement) {}
 }

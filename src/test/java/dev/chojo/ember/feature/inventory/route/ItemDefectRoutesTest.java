@@ -49,7 +49,12 @@ class ItemDefectRoutesTest extends RepositoryTestBase {
                 .create(elsewhere.id(), "Fremdes", InventoryType.INTERNAL, false)
                 .id();
         var service = new ItemDefectService(
-                inventoryRepo, itemMovementService, mock(StationService.class), stationMemberRepo, accountRepo);
+                inventoryRepo,
+                itemMovementService,
+                mock(StationService.class),
+                stationMemberRepo,
+                accountRepo,
+                procurementRepo);
         harness = RouteHarness.serving(new ItemDefectRoutes(service, inventoryService))
                 .withStations(stationRepo);
     }

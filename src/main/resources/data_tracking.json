@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a759ac53139d4315a8aec4d265cee1c8e581f46303f525c65c268b9c90a89fbf",
-  "generatedAt": "2026-11-29T13:43:01Z",
+  "schemaHash": "sha256:935fd2dd3905ff493773b5d1f9b8f7d71a5c8fa083c37cd418b6242703bcfd43",
+  "generatedAt": "2026-11-29T21:12:11Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -9790,7 +9790,7 @@
     "equipment_procurement": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:9ace3155af7eee7ecbb286c320fb98338290a55249f6ae44dd2bdbef49a2b00f",
+      "tableHash": "sha256:a2cd688d1c29ed07d0f03af4b254f01c64fe3ffe09506ec469663ef2f2a7aa6b",
       "columns": [
         {
           "name": "id",
@@ -9861,6 +9861,27 @@
           "nullable": true,
           "verified": true,
           "description": "Who owns the piece the procurement brings, for a mixed inventory only: STATION for the station, CLUSTER for the association above it. Null for an inventory whose type already settles the owner, and for orders placed before the choice existed."
+        },
+        {
+          "name": "ordered_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the procurement was ordered. NULL while it is only planned."
+        },
+        {
+          "name": "ordered_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who marked the procurement ordered, NULL while it is planned or once that member is gone."
+        },
+        {
+          "name": "replaces_item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the lost or damaged piece the procurement replaces. NULL for a procurement of its own, and once the piece is booked as replaced."
         }
       ],
       "foreignKeys": [
@@ -9879,6 +9900,18 @@
         {
           "column": "movement_id",
           "refTable": "item_movement",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "ordered_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "replaces_item_id",
+          "refTable": "inventory_item",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },
@@ -9917,6 +9950,11 @@
             "column": "member_id",
             "strategy": "CASCADE",
             "reason": "FK ON DELETE CASCADE on member delete"
+          },
+          {
+            "column": "ordered_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the order, who marked it ordered is forgotten"
           }
         ]
       },
@@ -18838,6 +18876,178 @@
         ]
       },
       "description": "History of item assignments (lending/return log)."
+    },
+    "inventory_item_loss": {
+      "feature": "inventory",
+      "scope": "STATION",
+      "tableHash": "sha256:1d177a26e82ee96d3a583aa677826e18685ad80b62caf55f133ca5780eecf57a",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the piece belonged to."
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the inventory the piece was in, NULL once that inventory is deleted."
+        },
+        {
+          "name": "inventory_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of that inventory when the piece was replaced."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who had the piece last, NULL when nobody had it or once the member is gone."
+        },
+        {
+          "name": "member_name",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name of that member when the piece was replaced."
+        },
+        {
+          "name": "item_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of the piece."
+        },
+        {
+          "name": "internal_id",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The number on the piece, if it had one."
+        },
+        {
+          "name": "size_label",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The size of the piece, if its inventory has sizes."
+        },
+        {
+          "name": "lost_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the piece was reported lost, NULL for a damaged piece."
+        },
+        {
+          "name": "damaged_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the piece was marked damaged, NULL for a piece that was only lost."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The loss note or damage note of the piece."
+        },
+        {
+          "name": "replaced_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the piece was booked as replaced."
+        },
+        {
+          "name": "replaced_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who booked it, or who recorded the delivery of its replacement."
+        },
+        {
+          "name": "procurement_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the procurement that brought the replacement, NULL for a replacement booked by hand."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "procurement_id",
+          "refTable": "equipment_procurement",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "replaced_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "DELETE_EXPLICIT",
+            "reason": "Loss book entries of this member removed, their name goes with them"
+          },
+          {
+            "column": "replaced_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the entry, who booked it is forgotten"
+          }
+        ]
+      },
+      "description": "A lost or damaged piece that was replaced and deleted, kept so the station can see how much each member has lost."
     },
     "inventory_item_tag": {
       "feature": "inventory",

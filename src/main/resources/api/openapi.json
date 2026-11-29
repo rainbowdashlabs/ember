@@ -34531,6 +34531,63 @@
         } ]
       }
     },
+    "/api/v1/inventory-items/{id}/replaced" : {
+      "put" : {
+        "summary" : "Book a lost or damaged piece as replaced, which deletes it and keeps it in the loss book",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItemLoss"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/inventory-items/{itemId}/picture" : {
       "get" : {
         "summary" : "The photo a piece is shown with: its own, otherwise its kind's, otherwise its inventory's",
@@ -43989,6 +44046,64 @@
         }
       }
     },
+    "/api/v1/procurement/{id}/ordered" : {
+      "put" : {
+        "summary" : "Mark a planned procurement as ordered",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Put an ordered procurement back to planned",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/profile-changes/all" : {
       "get" : {
         "summary" : "Get all profile field changes for the station with pagination",
@@ -53377,6 +53492,36 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/MyInventoryItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/station-members/{memberId}/inventory-losses" : {
+      "get" : {
+        "summary" : "What a member has lost and got replaced, the latest first",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ItemLoss"
                   }
                 }
               }
@@ -64448,6 +64593,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "replacesItemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -64805,9 +64954,16 @@
           },
           "markedByName" : {
             "type" : [ "string", "null" ]
+          },
+          "replacement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProcurementStage"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "item", "inventoryName", "holderName", "markedByName" ]
+        "required" : [ "item", "inventoryName", "holderName", "markedByName", "replacement" ]
       },
       "DataTracking" : {
         "type" : "object",
@@ -74232,6 +74388,67 @@
         },
         "required" : [ "itemId", "containerId", "pathSegments", "pathIds", "pathDisplay" ]
       },
+      "ItemLoss" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inventoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberName" : {
+            "type" : [ "string", "null" ]
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "internalId" : {
+            "type" : [ "string", "null" ]
+          },
+          "sizeLabel" : {
+            "type" : [ "string", "null" ]
+          },
+          "lostAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "damagedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "replacedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "procurementId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "stationId", "inventoryId", "inventoryName", "memberId", "memberName", "itemName", "internalId", "sizeLabel", "lostAt", "damagedAt", "note", "replacedAt", "procurementId" ]
+      },
       "ItemNameCount" : {
         "type" : "object",
         "properties" : {
@@ -83162,9 +83379,30 @@
           },
           "owner" : {
             "$ref" : "#/components/schemas/ItemOwner"
+          },
+          "orderedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "orderedByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "replaces" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReplacedPiece"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "inventoryId", "inventoryName", "memberId", "memberName", "memberIdentity", "sizeId", "sizeLabel", "notes", "requestedAt", "fulfilledAt", "stock", "movementId", "owner" ]
+        "required" : [ "id", "inventoryId", "inventoryName", "memberId", "memberName", "memberIdentity", "sizeId", "sizeLabel", "notes", "requestedAt", "fulfilledAt", "stock", "movementId", "owner", "orderedAt", "orderedByName", "replaces" ]
+      },
+      "ProcurementStage" : {
+        "type" : "string",
+        "enum" : [ "PLANNED", "ORDERED" ]
       },
       "ProductDetail" : {
         "type" : "object",
@@ -87186,6 +87424,25 @@
             "format" : "int32"
           }
         }
+      },
+      "ReplacedPiece" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "internalId" : {
+            "type" : [ "string", "null" ]
+          },
+          "lost" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "internalId", "lost" ]
       },
       "ReplyPreviewResponse" : {
         "type" : "object",

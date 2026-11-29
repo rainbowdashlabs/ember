@@ -240,7 +240,8 @@ class DemoServiceTest extends RepositoryTestBase {
                 itemMovementService,
                 stationMemberRepo,
                 accountRepo,
-                noOpBus);
+                noOpBus,
+                newItemLossService());
         var eventTemplateService = new EventTemplateService(
                 eventTemplateRepo, attendanceRepo, memberEligibility, new AttendanceTemplateGuards(attendanceRepo));
         var feedTokenService = new FeedTokenService(feedTokenRepo);

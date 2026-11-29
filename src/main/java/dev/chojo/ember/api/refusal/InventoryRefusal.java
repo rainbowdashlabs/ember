@@ -1241,7 +1241,27 @@ public enum InventoryRefusal implements Refusal {
 
     /** A damaged piece handed to somebody before it was repaired. */
     CUSTODY_PIECE_DAMAGED(
-            334, HttpStatus.CONFLICT, "This piece is damaged, so mark it repaired before it is handed out");
+            334, HttpStatus.CONFLICT, "This piece is damaged, so mark it repaired before it is handed out"),
+
+    /** A piece to replace that is not written down in one of the station's inventories. */
+    REPLACED_PIECE_NOT_HERE(335, HttpStatus.NOT_FOUND, Sentences.ITEM_NOT_HERE),
+
+    /** A piece to replace that is neither lost nor damaged. */
+    REPLACED_PIECE_IN_ORDER(
+            336, HttpStatus.BAD_REQUEST, "This piece is neither lost nor damaged, so there is nothing to replace"),
+
+    /** A replacement ordered into another inventory than the piece it replaces. */
+    PROCUREMENT_REPLACES_ELSEWHERE(
+            337,
+            HttpStatus.BAD_REQUEST,
+            "A replacement goes into the inventory of the piece it replaces, so choose that inventory"),
+
+    /** A second open procurement for a piece that already has one. */
+    PROCUREMENT_REPLACEMENT_PLANNED(
+            338, HttpStatus.CONFLICT, "A replacement for this piece is already planned, so nothing was added"),
+
+    /** A procurement marked ordered or planned after it was delivered or deleted. */
+    PROCUREMENT_NOT_OPEN_TO_ORDER(339, HttpStatus.NOT_FOUND, "That procurement is no longer open");
 
     private final Definition definition;
 

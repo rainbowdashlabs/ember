@@ -39,6 +39,7 @@ import java.util.Optional;
 @Singleton
 public class ProcurementService {
     private static final Logger log = LoggerFactory.getLogger(ProcurementService.class);
+    private final ItemLossService lossService;
     private final ProcurementRepository procurementRepository;
     private final InventoryService inventoryService;
     private final InventoryRepository inventoryRepository;
@@ -59,7 +60,9 @@ public class ProcurementService {
             ItemMovementService movementService,
             StationMemberRepository stationMemberRepository,
             AccountRepository accountRepository,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            ItemLossService lossService) {
+        this.lossService = lossService;
         this.movementService = movementService;
         this.stationMemberRepository = stationMemberRepository;
         this.accountRepository = accountRepository;
@@ -75,7 +78,7 @@ public class ProcurementService {
      * Records something that has been ordered, in an inventory whose type settles whose piece it brings.
      *
      * @param memberId who it is for, or {@code null} for an order a cluster places for its own store
-     * @see #create(int, int, Integer, Integer, String, ItemOwner)
+     * @see #create(int, int, Integer, Integer, String, ItemOwner, Integer)
      */
     public Procurement create(
             int stationId,
@@ -83,7 +86,22 @@ public class ProcurementService {
             @Nullable Integer memberId,
             @Nullable Integer sizeId,
             @Nullable String notes) {
-        return create(stationId, inventoryId, memberId, sizeId, notes, null);
+        return create(stationId, inventoryId, memberId, sizeId, notes, null, null);
+    }
+
+    /**
+     * Records something that has been ordered and replaces nothing.
+     *
+     * @see #create(int, int, Integer, Integer, String, ItemOwner, Integer)
+     */
+    public Procurement create(
+            int stationId,
+            int inventoryId,
+            @Nullable Integer memberId,
+            @Nullable Integer sizeId,
+            @Nullable String notes,
+            @Nullable ItemOwner ownerKind) {
+        return create(stationId, inventoryId, memberId, sizeId, notes, ownerKind, null);
     }
 
     /**
@@ -95,7 +113,12 @@ public class ProcurementService {
      * outside Ember for.
      *
      * @param memberId  who it is for, or {@code null} for an order a cluster places for its own store
-     * @param ownerKind whose piece it brings, required for a mixed inventory and optional elsewhere
+     * <p>An order can replace a lost or damaged piece of the same inventory. Its delivery books that piece
+     * as replaced; until then the piece shows that a replacement is planned or ordered. A piece has one such
+     * order at a time.
+     *
+     * @param ownerKind      whose piece it brings, required for a mixed inventory and optional elsewhere
+     * @param replacesItemId the lost or damaged piece it replaces, or {@code null}
      */
     public Procurement create(
             int stationId,
@@ -103,7 +126,8 @@ public class ProcurementService {
             @Nullable Integer memberId,
             @Nullable Integer sizeId,
             @Nullable String notes,
-            @Nullable ItemOwner ownerKind) {
+            @Nullable ItemOwner ownerKind,
+            @Nullable Integer replacesItemId) {
         Inventory inventory = inventoryRepository
                 .findById(inventoryId)
                 .filter(candidate -> candidate.stationId() == stationId)
@@ -112,9 +136,17 @@ public class ProcurementService {
                 inventoryId,
                 InventoryRefusal.INVENTORY_NOT_HERE_FOR_ORDER,
                 InventoryRefusal.INVENTORY_ORDER_ON_A_COLLECTION);
+        if (replacesItemId != null) requireReplaceable(stationId, inventoryId, replacesItemId);
         String inventoryName = inventory.name();
         var procurement = procurementRepository.create(
-                stationId, inventoryId, memberId, sizeId, notes, null, ownerToStore(inventory, ownerKind));
+                stationId,
+                inventoryId,
+                memberId,
+                sizeId,
+                notes,
+                null,
+                ownerToStore(inventory, ownerKind),
+                replacesItemId);
         if (memberId != null) {
             eventBus.publish(new ProcurementCreated(stationId, memberId, inventoryId, inventoryName));
         }
@@ -175,7 +207,7 @@ public class ProcurementService {
         ItemOwner stored =
                 inventory.map(Inventory::inventoryType).orElse(null) == InventoryType.MIXED ? ItemOwner.STATION : null;
         var order = procurementRepository.create(
-                stationId, inventoryId, swap.memberId(), wantedSize, swap.reason(), movementId, stored);
+                stationId, inventoryId, swap.memberId(), wantedSize, swap.reason(), movementId, stored, null);
         Integer memberId = swap.memberId();
         if (memberId != null) {
             String inventoryName = inventory.map(Inventory::name).orElse("?");
@@ -188,6 +220,40 @@ public class ProcurementService {
                 movementId,
                 stationId);
         return order;
+    }
+
+    /** Refuses a replacement for a piece of another inventory, one in order, or one that already has one. */
+    private void requireReplaceable(int stationId, int inventoryId, int itemId) {
+        var item = lossService.requireReplaceable(stationId, itemId, null);
+        if (item.inventoryId() != inventoryId) throw InventoryRefusal.PROCUREMENT_REPLACES_ELSEWHERE.raise();
+        if (procurementRepository.findOpenReplacing(itemId).isPresent()) {
+            throw InventoryRefusal.PROCUREMENT_REPLACEMENT_PLANNED.raise();
+        }
+    }
+
+    /**
+     * Marks an open order as ordered, or puts it back to planned. Marking it ordered again keeps the first
+     * time and the first member.
+     *
+     * @param id        the order
+     * @param orderedBy who marks it ordered, or {@code null} to put it back to planned
+     * @throws RefusalResponse when the order is delivered or gone
+     */
+    public void setOrdered(int id, @Nullable Integer orderedBy) {
+        if (!procurementRepository.setOrdered(id, orderedBy)) {
+            throw InventoryRefusal.PROCUREMENT_NOT_OPEN_TO_ORDER.raise();
+        }
+        log.info("Procurement {} marked {}", id, orderedBy == null ? "planned" : "ordered by " + orderedBy);
+    }
+
+    /**
+     * The open order that replaces a piece, if one does.
+     *
+     * @param itemId the lost or damaged piece
+     * @return the order, or empty
+     */
+    public Optional<Procurement> openReplacing(int itemId) {
+        return procurementRepository.findOpenReplacing(itemId);
     }
 
     /**
@@ -261,11 +327,17 @@ public class ProcurementService {
                 var inventory = inventoryService.findById(proc.inventoryId()).orElseThrow();
                 var item = inventoryService.createItem(proc.inventoryId(), "", inventory.name(), proc.sizeId(), null);
                 fillSwap(proc, swap.get(), item.id(), actor);
+                settleReplaced(proc, actor);
                 announceFulfilled(proc);
                 return true;
             });
         }
+        return Transactions.call(() -> deliver(proc, actor));
+    }
 
+    /** Writes down what an order of its own brought, settles what it replaces and marks it delivered. */
+    private boolean deliver(Procurement proc, ItemMovementService.Actor actor) {
+        int id = proc.id();
         var inv = inventoryService.findById(proc.inventoryId());
         if (inv.isPresent()) {
             ItemOwner owner = ownerOf(proc, inv.get().inventoryType());
@@ -285,6 +357,7 @@ public class ProcurementService {
         }
 
         if (procurementRepository.fulfill(id)) {
+            settleReplaced(proc, actor);
             announceFulfilled(proc);
             return true;
         }
@@ -468,9 +541,16 @@ public class ProcurementService {
         if (swap.isPresent()) {
             return Transactions.call(() -> {
                 fillSwap(proc, swap.get(), itemId, actor);
+                settleReplaced(proc, actor);
                 return movementService.findById(swap.get().id()).orElseThrow();
             });
         }
+        return Transactions.call(() -> handOutFromStock(proc, memberId, itemId, actor));
+    }
+
+    /** Hands a stored piece out for an order of its own, settles what it replaces and marks it delivered. */
+    private ItemMovement handOutFromStock(Procurement proc, int memberId, int itemId, ItemMovementService.Actor actor) {
+        int id = proc.id();
         var movement = movementService.create(
                 proc.stationId(),
                 MovementPurpose.ISSUE,
@@ -484,6 +564,7 @@ public class ProcurementService {
                 actor,
                 itemId);
         procurementRepository.fulfill(id);
+        settleReplaced(proc, actor);
         log.info(
                 "Procurement {} settled from storage with item {} on movement {} (station={})",
                 id,
@@ -491,6 +572,12 @@ public class ProcurementService {
                 movement.id(),
                 proc.stationId());
         return movement;
+    }
+
+    /** Books the piece a delivered order replaces, where it replaces one. */
+    private void settleReplaced(Procurement proc, ItemMovementService.Actor actor) {
+        Integer replaced = proc.replacesItemId();
+        if (replaced != null) lossService.settleReplaced(proc.stationId(), replaced, proc.id(), actor.memberId());
     }
 
     /** What the movement shows it is for, which is the order it came out of. */

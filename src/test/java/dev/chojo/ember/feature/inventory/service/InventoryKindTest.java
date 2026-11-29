@@ -65,7 +65,8 @@ class InventoryKindTest extends RepositoryTestBase {
                 itemMovementService,
                 stationMemberRepo,
                 accountRepo,
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                newItemLossService());
         station = stationRepo.create("KindStation");
         account = accountRepo.create("kind-svc@test.com", "Kind", "Tester");
         member = stationMemberRepo.create(station.id(), account.id());

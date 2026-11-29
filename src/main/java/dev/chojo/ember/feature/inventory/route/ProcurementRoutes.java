@@ -101,6 +101,16 @@ public class ProcurementRoutes implements Routes {
                 this::issueFromStock,
                 StationPermission.INVENTORY_PROCUREMENT,
                 StationModule.INVENTORY_PROCUREMENT);
+        routes.put(
+                prefix + "/procurement/{id}/ordered",
+                this::markOrdered,
+                StationPermission.INVENTORY_PROCUREMENT,
+                StationModule.INVENTORY_PROCUREMENT);
+        routes.delete(
+                prefix + "/procurement/{id}/ordered",
+                this::markPlanned,
+                StationPermission.INVENTORY_PROCUREMENT,
+                StationModule.INVENTORY_PROCUREMENT);
         routes.delete(
                 prefix + "/procurement/{id}",
                 this::delete,
@@ -153,7 +163,8 @@ public class ProcurementRoutes implements Routes {
                 request.memberId(),
                 request.sizeId(),
                 request.notes(),
-                request.owner());
+                request.owner(),
+                request.replacesItemId());
         ctx.status(HttpStatus.CREATED).json(toResponse(procurement));
     }
 
@@ -178,6 +189,41 @@ public class ProcurementRoutes implements Routes {
         } else {
             throw InventoryRefusal.PROCUREMENT_NOT_FULFILLED.raise();
         }
+    }
+
+    @OpenApi(
+            path = "/api/v1/procurement/{id}/ordered",
+            methods = HttpMethod.PUT,
+            summary = "Mark a planned procurement as ordered",
+            tags = {"Procurement"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void markOrdered(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        int id = pathInt(ctx, "id");
+        requireOwnedOrNotFound(ctx, id, procurementService::findById, Procurement::stationId);
+        procurementService.setOrdered(id, session.member().id());
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/procurement/{id}/ordered",
+            methods = HttpMethod.DELETE,
+            summary = "Put an ordered procurement back to planned",
+            tags = {"Procurement"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = {
+                @OpenApiResponse(status = "204"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void markPlanned(Context ctx) {
+        int id = pathInt(ctx, "id");
+        requireOwnedOrNotFound(ctx, id, procurementService::findById, Procurement::stationId);
+        procurementService.setOrdered(id, null);
+        ctx.status(HttpStatus.NO_CONTENT);
     }
 
     @OpenApi(
@@ -240,6 +286,7 @@ public class ProcurementRoutes implements Routes {
 
     /** The order as the API shows it. An order a cluster places for its own store names no member. */
     private ProcurementResponse toResponse(Procurement procurement) {
+        Integer orderedBy = procurement.orderedBy();
         var member = procurement.memberId() == null
                 ? null
                 : memberService.findById(procurement.memberId()).orElse(null);
@@ -278,7 +325,18 @@ public class ProcurementRoutes implements Routes {
                         .orElse(null),
                 inventory != null
                         ? procurementService.ownerOf(procurement, inventory.inventoryType())
-                        : procurementService.ownerOf(procurement));
+                        : procurementService.ownerOf(procurement),
+                procurement.orderedAt(),
+                orderedBy == null ? null : names.called(orderedBy),
+                replacedPiece(procurement.replacesItemId()));
+    }
+
+    private @Nullable ReplacedPiece replacedPiece(@Nullable Integer itemId) {
+        if (itemId == null) return null;
+        return inventoryService
+                .findItemById(itemId)
+                .map(item -> new ReplacedPiece(item.id(), item.name(), item.internalId(), item.lostAt() != null))
+                .orElse(null);
     }
 
     /**
@@ -289,6 +347,10 @@ public class ProcurementRoutes implements Routes {
      *                   order of its own
      * @param owner      whose piece the order brings: the station's, or the association's, which is how a
      *                   request to an association outside Ember is noted down
+     * @param orderedAt    when it was ordered, or {@code null} while it is only planned
+     * @param orderedByName who marked it ordered, or {@code null}
+     * @param replaces     the lost or damaged piece it replaces, or {@code null} for an order of its own or
+     *                     once that piece is booked as replaced
      */
     public record ProcurementResponse(
             int id,
@@ -304,7 +366,18 @@ public class ProcurementRoutes implements Routes {
             @Nullable Instant fulfilledAt,
             List<StockPiece> stock,
             @Nullable Integer movementId,
-            ItemOwner owner) {}
+            ItemOwner owner,
+            @Nullable Instant orderedAt,
+            @Nullable String orderedByName,
+            @Nullable ReplacedPiece replaces) {}
+
+    /**
+     * A lost or damaged piece an order replaces.
+     *
+     * @param lost whether it is lost; otherwise it is damaged
+     */
+    public record ReplacedPiece(
+            int id, String name, @Nullable String internalId, boolean lost) {}
 
     /** A piece in storage that could be handed out against an order. */
     public record StockPiece(int id, String name, @Nullable String internalId) {}
@@ -318,11 +391,13 @@ public class ProcurementRoutes implements Routes {
     /**
      * @param memberId who it is for, left out for an order a cluster places for its own store
      * @param owner    whose piece it brings; required for a mixed inventory, otherwise it follows the type
+     * @param replacesItemId the lost or damaged piece of the same inventory it replaces, or {@code null}
      */
     public record CreateProcurementRequest(
             int inventoryId,
             @Nullable Integer memberId,
             @Nullable Integer sizeId,
             @Nullable String notes,
-            @Nullable ItemOwner owner) {}
+            @Nullable ItemOwner owner,
+            @Nullable Integer replacesItemId) {}
 }

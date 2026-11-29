@@ -62,7 +62,8 @@ class InventoryCheckCorrectionTest extends RepositoryTestBase {
                         itemMovementService,
                         mock(StationService.class),
                         stationMemberRepo,
-                        accountRepo));
+                        accountRepo,
+                        procurementRepo));
         station = stationRepo.create("CorrectionStation");
         account = accountRepo.create("correction@test.com", "Kora", "Rektur");
         member = stationMemberRepo.create(station.id(), account.id());
