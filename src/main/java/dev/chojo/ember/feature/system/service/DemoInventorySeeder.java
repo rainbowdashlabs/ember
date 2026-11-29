@@ -357,8 +357,8 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
         for (int i = 0; i < tshirtSizes.size(); i++)
             inventoryRepository.createSize(tshirt.id(), tshirtSizes.get(i), i, "");
 
-        var gemeindematerial =
-                inventoryRepository.create(stationId, "Gemeindematerial", InventoryType.EXTERNAL, false, false);
+        var gemeindematerial = inventoryRepository.create(
+                stationId, "Gemeindematerial", InventoryType.EXTERNAL, false, false, Glyph.of("warehouse", "#475569"));
         seedGemeindematerial(stationId, gemeindematerial.id());
 
         for (int groupId : List.of(anfaengerGroupId, fortgeschrittenGroupId)) {
@@ -567,12 +567,14 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
      * pieces and the state every screen has to read without complaining.
      */
     private void seedFurtherInventories(int stationId) {
-        var spiele = inventoryRepository.create(stationId, "Spiele", InventoryType.INTERNAL, false, false);
+        var spiele = inventoryRepository.create(
+                stationId, "Spiele", InventoryType.INTERNAL, false, false, Glyph.of("dice", "#db2777"));
         inventoryRepository.createItem(spiele.id(), null, "Die Siedler von Catan", null, null);
         inventoryRepository.createItem(spiele.id(), null, "Uno", null, null);
         inventoryRepository.createItem(spiele.id(), null, "Twister", null, null);
 
-        var sonstiges = inventoryRepository.create(stationId, "Sonstiges", InventoryType.INTERNAL, false, false);
+        var sonstiges = inventoryRepository.create(
+                stationId, "Sonstiges", InventoryType.INTERNAL, false, false, Glyph.of("box-open", "#64748b"));
         inventoryRepository.createItem(sonstiges.id(), null, "Laminiergerät", null, null);
         inventoryRepository.createItem(sonstiges.id(), null, "Playmobil-Feuerwehrauto", null, null);
         inventoryRepository.createItem(sonstiges.id(), null, "Ladestation", null, null);

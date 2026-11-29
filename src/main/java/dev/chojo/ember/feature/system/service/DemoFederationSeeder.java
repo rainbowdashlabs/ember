@@ -50,6 +50,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -222,6 +223,22 @@ public class DemoFederationSeeder implements DemoSeeder {
         stationRepository.updatePublicSlug(partnerStation.id(), "jf-partnerwache");
         stationRepository.markSetupComplete(partnerStation.id());
         log.info("Demo: Created partner station '{}' (id={})", partnerStation.name(), partnerStation.id());
+        stationRepository.updateLocation(
+                primaryStationId,
+                "Musterweg 12",
+                "10115",
+                "Berlin",
+                "Deutschland",
+                new BigDecimal("52.531200"),
+                new BigDecimal("13.384700"));
+        stationRepository.updateLocation(
+                partnerStation.id(),
+                "Wachstraße 3",
+                "12043",
+                "Berlin",
+                "Deutschland",
+                new BigDecimal("52.481000"),
+                new BigDecimal("13.435000"));
         stationRepository.updateDiscoverySettings(
                 partnerStation.id(),
                 DiscoveryVisibility.PUBLIC,
