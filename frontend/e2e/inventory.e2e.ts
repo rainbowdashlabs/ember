@@ -1184,3 +1184,90 @@ test.describe('Inventory', () => {
             await switchThemeTo(page, started)
         })
 })
+
+test.describe('Damaged pieces', () => {
+    /**
+     * A piece marked damaged on its own page stays out of everybody's hands until it is repaired.
+     *
+     * <p>The note is what whoever repairs it reads, so it is read back off the piece and off the list
+     * of damaged pieces. Handing the piece out is asked of the backend directly, because the screens
+     * already leave a damaged piece out of every picker and only the route can show the refusal.
+     * Marking it repaired takes it off the list again.
+     */
+    test('a damaged piece is listed, refused for hand-out and released once repaired', async ({managerPage: page}) => {
+        const headers = await apiHeaders(page)
+        const piece = await pieceOfItsOwn(page, headers)
+        const note = `Reißverschluss gerissen ${piece.code}`
+
+        await page.goto(`/station/inventory/item/${piece.id}`)
+        const panel = page.getByTestId('item-defect-panel')
+        await expect(panel).toBeVisible({timeout: 15000})
+        await expect(panel.getByTestId('item-defect-badge')).toBeHidden()
+
+        await panel.getByTestId('item-defect-mark').click()
+        await page.getByTestId('item-defect-note-input').fill(note)
+        await page.getByTestId('item-defect-save').click()
+
+        await expect(panel.getByTestId('item-defect-badge'), 'the piece shows as damaged').toBeVisible()
+        await expect(panel.getByTestId('item-defect-note')).toHaveText(note)
+
+        await page.goto('/station/inventory/damaged')
+        const damaged = page.getByTestId('inventory-damaged')
+        await expect(damaged.getByText(piece.code).first(), 'the piece is on the list of damaged pieces')
+            .toBeVisible({timeout: 15000})
+        await expect(damaged.getByText(note).first()).toBeVisible()
+
+        const {memberId} = await ownMember(page, 'Beschädigt')
+        const refused = await page.request.put(`/api/v1/inventory-items/${piece.id}/assign`,
+            {headers, data: {memberId, memberName: ''}})
+        expect(refused.status(), 'a damaged piece is not handed to anybody').toBe(409)
+        expect((await refused.json()).code).toBe('I-334')
+
+        await page.goto(`/station/inventory/item/${piece.id}`)
+        await expect(panel.getByTestId('item-defect-badge')).toBeVisible({timeout: 15000})
+        await panel.getByTestId('item-defect-repaired').click()
+        await expect(panel.getByTestId('item-defect-badge'), 'the repaired piece no longer shows as damaged')
+            .toBeHidden()
+        await expect(panel.getByTestId('item-defect-mark')).toBeVisible()
+
+        await page.goto('/station/inventory/damaged')
+        await expect(page.getByTestId('inventory-damaged')
+            .or(page.getByText('Im Moment ist kein Stück als beschädigt gemeldet.'))).toBeVisible({timeout: 15000})
+        await expect(page.getByText(piece.code), 'the repaired piece leaves the list').toHaveCount(0)
+    })
+
+    /**
+     * A check is where damage is usually found, so the member check marks a piece damaged on the spot.
+     *
+     * <p>The member is the story's own and holds one piece of an inventory of the story's own
+     * ({@link memberHoldingAPiece}), so the check has exactly one row and the piece it marks is known.
+     * The note typed beside the row is the note the piece carries afterwards.
+     */
+    test('a member check marks a held piece damaged with the note typed in the check', async ({managerPage: page}) => {
+        const note = `Visier gesprungen ${test.info().workerIndex}-${Date.now()}`
+        const member = await memberHoldingAPiece(page, 'Schaden')
+
+        await page.goto(`/station/inventory/checks/${member}`)
+        const damagedButton = page.locator('[data-testid^="damaged-item-"]')
+        await expect(damagedButton).toHaveCount(1, {timeout: 15000})
+        const pieceId = Number((await damagedButton.getAttribute('data-testid'))?.replace('damaged-item-', ''))
+        expect(pieceId, 'the row carries the id of the piece').toBeGreaterThan(0)
+
+        await damagedButton.click()
+        await page.getByPlaceholder('Optionale Notiz...').fill(note)
+
+        const finish = page.getByRole('button', {name: 'Prüfung abschließen'})
+        await expect(finish).toBeEnabled()
+        await finish.click()
+        const headers = await apiHeaders(page)
+        await expect.poll(async () => (await page.request.get(`/api/v1/inventory-items/${pieceId}`, {headers})
+            .then(r => r.json())).defectAt, {message: 'the finished check records the damage', timeout: 15000})
+            .toBeTruthy()
+
+        await page.goto(`/station/inventory/item/${pieceId}`)
+        const panel = page.getByTestId('item-defect-panel')
+        await expect(panel.getByTestId('item-defect-badge'), 'the checked piece shows as damaged')
+            .toBeVisible({timeout: 15000})
+        await expect(panel.getByTestId('item-defect-note')).toHaveText(note)
+    })
+})

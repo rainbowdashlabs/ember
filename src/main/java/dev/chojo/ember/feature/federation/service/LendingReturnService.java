@@ -10,9 +10,11 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
+import dev.chojo.ember.feature.inventory.service.ItemDefectService;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -63,6 +65,7 @@ public class LendingReturnService implements TaskSource {
     private final StationRepository stationRepository;
     private final StationService stationService;
     private final ItemCustodyService custodyService;
+    private final ItemDefectService defectService;
 
     @Inject
     public LendingReturnService(
@@ -72,7 +75,9 @@ public class LendingReturnService implements TaskSource {
             InventoryService inventoryService,
             StationRepository stationRepository,
             StationService stationService,
-            ItemCustodyService custodyService) {
+            ItemCustodyService custodyService,
+            ItemDefectService defectService) {
+        this.defectService = defectService;
         this.lendingService = lendingService;
         this.repository = repository;
         this.inventoryRepository = inventoryRepository;
@@ -120,6 +125,16 @@ public class LendingReturnService implements TaskSource {
         }
         String partner = lendingService.stationName(request.requestingStationUid(), stationId);
         for (var check : checks) {
+            if (check.state() == ReturnState.DAMAGED) {
+                String note = "Beschädigt zurückgekommen aus der Ausleihe an %s (Anfrage #%d)%s"
+                        .formatted(partner, request.id(), suffix(check.comment()));
+                String earlier = inventoryRepository
+                        .findItemById(check.itemId())
+                        .map(InventoryItem::defectNote)
+                        .orElse(null);
+                defectService.markDamaged(
+                        stationId, memberId, check.itemId(), ItemDefectService.appended(earlier, note));
+            }
             if (check.state() != ReturnState.MISSING) continue;
             String note = "Nicht zurückgekommen aus der Ausleihe an %s (Anfrage #%d)%s"
                     .formatted(partner, request.id(), suffix(check.comment()));

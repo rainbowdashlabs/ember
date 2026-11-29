@@ -20,7 +20,7 @@ function piece(id: number, patch: Partial<InventoryItem> = {}): InventoryItem {
     assignedTo: null,
     lostAt: null,
     lostNote: null,
-    lostNoteBy: null,
+    lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null,
     ownerKind: ItemOwner.STATION,
     ownerClusterId: null,
     ownerStationId: null,
@@ -35,6 +35,11 @@ function piece(id: number, patch: Partial<InventoryItem> = {}): InventoryItem {
 }
 
 describe('isAtHand', () => {
+  it('leaves out a damaged piece until it is repaired', () => {
+    expect(isAtHand(piece(9, {custody: ItemCustody.AT_STATION, defectAt: '2026-11-29T08:00:00Z'}))).toBe(false)
+    expect(isAtHand({...piece(9, {custody: ItemCustody.WITH_MEMBER}), damaged: true})).toBe(false)
+  })
+
   it('counts a piece standing at the station', () => {
     expect(isAtHand(piece(1))).toBe(true)
   })

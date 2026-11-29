@@ -28,7 +28,7 @@ function held(id: number, inventoryId: number, name: string, internalId: string)
     return {
         id, inventoryId, name, internalId, sizeId: inventoryId, artId: null, assignedTo: 1, containerId: null,
         custody: ItemCustody.WITH_MEMBER, custodyMovementId: null, custodyPartnerStationId: null, custodyStationId: null,
-        loanRequestItemId: null, lostAt: null, lostNote: null, lostNoteBy: null, metadata: {fields: {}},
+        loanRequestItemId: null, lostAt: null, lostNote: null, lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null, metadata: {fields: {}},
         ownerClusterId: null, ownerKind: ItemOwner.STATION, ownerStationId: null,
     }
 }

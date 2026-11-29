@@ -885,7 +885,13 @@ public abstract class RepositoryTestBase {
                 itemCustodyService,
                 inventoryService,
                 selfCheckRepo,
-                itemMovementService);
+                itemMovementService,
+                new dev.chojo.ember.feature.inventory.service.ItemDefectService(
+                        inventoryRepo,
+                        itemMovementService,
+                        mock(dev.chojo.ember.feature.station.service.StationService.class),
+                        stationMemberRepo,
+                        accountRepo));
         selfCheckNotifications = mock(Notifier.class);
         selfCheckService = new SelfCheckService(
                 selfCheckRepo,

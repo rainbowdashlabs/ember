@@ -144,6 +144,10 @@ function markLost(row: ExpectedRow) {
   row.result = 'LOST'
 }
 
+function markDamaged(row: ExpectedRow) {
+  row.result = 'DAMAGED'
+}
+
 function reset(row: ExpectedRow) {
   row.result = 'PENDING'
 }
@@ -222,6 +226,7 @@ const isLast = computed(() => walkIdx.value >= walkOrder.value.length - 1)
             @confirm="markConfirmed"
             @missing="markMissing"
             @lost="markLost"
+            @damaged="markDamaged"
             @reset="reset"
         />
 

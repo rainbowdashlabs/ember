@@ -11,7 +11,7 @@ import type {InventoryItem, ItemLastCheck} from '@/api/generated/schema'
  */
 export interface ExpectedRow {
   item: InventoryItem
-  result: 'PENDING' | 'CONFIRMED' | 'NOT_IN_POSSESSION' | 'LOST'
+  result: 'PENDING' | 'CONFIRMED' | 'NOT_IN_POSSESSION' | 'LOST' | 'DAMAGED'
   lastCheck?: ItemLastCheck
 }
 

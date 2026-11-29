@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
@@ -22,8 +23,19 @@ import Td from '@/components/table/Td.vue'
 import DataTable from '@/components/table/DataTable.vue'
 import TRow from '@/components/table/TRow.vue'
 import MetadataSection from './itemdetailhelp/MetadataSection.vue'
+import DefectPanel from '@/views/stationview/inventory/itemdetailview/DefectPanel.vue'
+import {ItemCustody, ItemOwner, type InventoryItem} from '@/api/generated/schema'
 
 const {t} = useI18n()
+
+/** A damaged jacket as the piece page shows it, with its note and who reported the damage. */
+const damagedSample = computed<InventoryItem>(() => ({
+  id: 1, inventoryId: 1, internalId: 'SK-052', name: t('helpCenter.itemDetail.defectSampleName'), sizeId: null, artId: null,
+  metadata: {fields: {}}, assignedTo: null, lostAt: null, lostNote: null, lostNoteBy: null, ownerKind: ItemOwner.STATION,
+  ownerClusterId: null, ownerStationId: null, loanRequestItemId: null, custody: ItemCustody.AT_STATION, custodyStationId: null,
+  custodyPartnerStationId: null, custodyMovementId: null, containerId: null, defectAt: '2026-11-12T08:00:00Z',
+  defectNote: t('helpCenter.itemDetail.defectSampleNote'), defectBy: 9,
+}) as InventoryItem)
 </script>
 
 <template>
@@ -59,6 +71,12 @@ const {t} = useI18n()
           </SuccessButton>
         </ButtonRow>
       </NeutralContainer>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.itemDetail.defectTitle')">
+      <p>{{ t('helpCenter.itemDetail.defectText') }}</p>
+      <p>{{ t('helpCenter.itemDetail.defectRepairText') }}</p>
+      <DefectPanel :item="damagedSample" :members="[{id: 9, name: 'Jonas Weber'}]" may-give-up :on-movement="false" preview/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.itemDetail.assignModalTitle')">

@@ -6,6 +6,7 @@
 <script lang="ts" setup>
 import {useI18n} from 'vue-i18n'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
+import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import PrimaryBadge from '@/components/badge/PrimaryBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
@@ -101,6 +102,7 @@ function dimmedWhenLost(item: InventoryItem): string {
     <template #cell-name="{row}">
       <router-link :to="{name: routes.item, params: {id: row.id}}" class="font-medium hover:text-primary hover:underline">{{ row.name }}</router-link>
       <span v-if="row.lostAt" class="ml-2 text-xs text-error font-normal">{{ t('inventory.edit.lost') }} ({{ formatDate(row.lostAt) }})</span>
+      <ErrorBadge v-else-if="row.defectAt" class="ml-2" data-testid="item-damaged-badge">{{ t('itemDefect.badge') }}</ErrorBadge>
       <InfoBadge v-if="lentItemMap.has(row.id)" class="ml-2">
         <font-awesome-icon :icon="['fas', 'arrow-right-arrow-left']" class="mr-0.5 h-2.5 w-2.5"/>
         {{ t('inventory.detail.lentTo') }} {{ lentItemMap.get(row.id) }}

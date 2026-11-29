@@ -21,7 +21,7 @@ import type {
 import type {ItemSearchText} from './itemRanking'
 import {isWithinReach} from './itemFilters'
 
-type ItemState = 'member' | 'storage' | 'lost' | 'away' | 'free'
+type ItemState = 'member' | 'storage' | 'lost' | 'damaged' | 'away' | 'free'
 
 /** The badge a row of the picker carries for where its piece is. */
 export interface ItemStateBadge {
@@ -31,11 +31,13 @@ export interface ItemStateBadge {
 
 /**
  * Where a piece is, as the picker words it. A piece with a partner, in the post or back with an owner
- * that is not the station is away, which the row shows rather than calling it free.
+ * that is not the station is away, which the row shows rather than calling it free. A damaged piece on
+ * the shelf shows as damaged, since it is there and only waits for its repair.
  */
 function itemState(item: InventoryItem): ItemState {
     if (item.lostAt) return 'lost'
     if (item.assignedTo != null) return 'member'
+    if (item.defectAt) return 'damaged'
     if (!isWithinReach(item)) return 'away'
     if (item.containerId != null) return 'storage'
     return 'free'
@@ -115,6 +117,7 @@ export function useItemCatalog(wantedSizeId: () => number | null | undefined, wi
         switch (itemState(item)) {
             case 'lost': return t('inventory.itemPicker.lost')
             case 'away': return t('inventory.itemPicker.away')
+            case 'damaged': return t('inventory.itemPicker.damaged')
             case 'member': return t('inventory.itemPicker.heldBy', {name: memberName(item.assignedTo)})
             case 'storage': {
                 const path = containerPathFor(containerById.value, item.containerId)
@@ -159,6 +162,7 @@ export function useItemCatalog(wantedSizeId: () => number | null | undefined, wi
             case 'storage': return {text: t('inventory.itemPicker.badgeStorage'), variant: 'success'}
             case 'lost': return {text: t('inventory.itemPicker.badgeLost'), variant: 'error'}
             case 'away': return {text: t('inventory.itemPicker.badgeAway'), variant: 'warning'}
+            case 'damaged': return {text: t('itemDefect.badge'), variant: 'error'}
             default: return {text: t('inventory.itemPicker.badgeFree'), variant: 'neutral'}
         }
     }

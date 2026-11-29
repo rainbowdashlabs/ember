@@ -1227,7 +1227,21 @@ public enum InventoryRefusal implements Refusal {
     SET_PART_QUANTITY(
             331,
             HttpStatus.BAD_REQUEST,
-            "Each kind in a set needs a number of at least one and a single piece exactly one, so nothing was saved");
+            "Each kind in a set needs a number of at least one and a single piece exactly one, so nothing was saved"),
+
+    /** A piece borrowed from a partner station marked damaged, which is the partner's piece to mark. */
+    DEFECT_ON_BORROWED_PIECE(
+            332,
+            HttpStatus.BAD_REQUEST,
+            "This piece belongs to a partner station, so describe the damage in the messages of the loan"),
+
+    /** A note on a damaged piece longer than any description of damage needs to be. */
+    DEFECT_NOTE_TOO_LONG(
+            333, HttpStatus.BAD_REQUEST, "This note is too long, so keep it under two thousand characters"),
+
+    /** A damaged piece handed to somebody before it was repaired. */
+    CUSTODY_PIECE_DAMAGED(
+            334, HttpStatus.CONFLICT, "This piece is damaged, so mark it repaired before it is handed out");
 
     private final Definition definition;
 

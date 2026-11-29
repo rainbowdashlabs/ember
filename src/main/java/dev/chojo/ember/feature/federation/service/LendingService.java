@@ -507,8 +507,8 @@ public class LendingService implements FederationServer {
      * @param assignedItemId the piece being set aside
      * @param stationId      the station doing the lending, whose gear it has to be
      * @throws RefusalResponse when the line is not one of the request's, the piece is not this
-     *                         station's to lend or does not fit the line, is reported missing, an open
-     *                         movement carries it, or another loan holds it
+     *                         station's to lend or does not fit the line, is damaged, is reported
+     *                         missing, an open movement carries it, or another loan holds it
      */
     public boolean assignItem(int requestId, int requestItemId, int assignedItemId, int stationId) {
         var line = repository
@@ -522,6 +522,7 @@ public class LendingService implements FederationServer {
         requireLendable(stationId, assignedItemId);
         var piece = inventoryRepository.findItemById(assignedItemId).orElse(null);
         if (piece != null && !fitsLine(line, piece)) throw FederationRefusal.LENDING_PIECE_NOT_FOR_LINE.raise();
+        if (piece != null && piece.damaged()) throw InventoryRefusal.CUSTODY_PIECE_DAMAGED.raise();
         ZoneId zone = availability.zoneOf(stationId);
         if (availability.blocked(
                 stationId, LineTarget.item(assignedItemId), dayStart(request, zone), dayEnd(request, zone))) {

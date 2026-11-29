@@ -258,10 +258,13 @@ defineExpose({ currentEntry })
           @update:model-value="writeNote(($event as string) ?? '')"
       />
     </div>
-    <ButtonRow pair align="center">
+    <ButtonRow align="center">
       <SuccessButton :icon="['fas', 'check']" @click="handleSetResult('CONFIRMED')">
         {{ t('inventory.check.confirmed') }}
       </SuccessButton>
+      <InfoButton :icon="['fas', 'screwdriver-wrench']" data-testid="rapid-damaged" @click="handleSetResult('DAMAGED')">
+        {{ t('inventory.check.damaged') }}
+      </InfoButton>
       <ErrorButton :icon="['fas', 'xmark']" @click="handleSetResult('LOST')">
         {{ t('inventory.check.lost') }}
       </ErrorButton>

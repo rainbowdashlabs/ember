@@ -78,6 +78,7 @@ public class InventoryCheckService {
     private final InventoryService inventoryService;
     private final SelfCheckRepository selfCheckRepository;
     private final ItemMovementService movementService;
+    private final ItemDefectService defectService;
 
     @Inject
     public InventoryCheckService(
@@ -91,7 +92,9 @@ public class InventoryCheckService {
             ItemCustodyService custodyService,
             InventoryService inventoryService,
             SelfCheckRepository selfCheckRepository,
-            ItemMovementService movementService) {
+            ItemMovementService movementService,
+            ItemDefectService defectService) {
+        this.defectService = defectService;
         this.selfCheckRepository = selfCheckRepository;
         this.movementService = movementService;
         this.checkRepository = checkRepository;
@@ -259,6 +262,7 @@ public class InventoryCheckService {
      * @return the created inventory check record
      */
     public InventoryCheck completeCheck(int stationId, int memberId, int checkedBy, List<CheckItemRequest> results) {
+        requireTheMarkedAreHere(stationId, results);
         requireTheMissingMayBeMarked(results);
         InventoryCheck check = checkRepository.createCheck(stationId, memberId, checkedBy);
 
@@ -267,6 +271,7 @@ public class InventoryCheckService {
                     check.id(), result.itemId(), result.inventoryId(), result.result(), result.note());
 
             markMissing(result, checkedBy);
+            markDamaged(stationId, result, checkedBy);
         }
 
         checkRepository.releaseLock(memberId);
@@ -333,12 +338,14 @@ public class InventoryCheckService {
      */
     public InventoryCheck completeContainerCheck(
             int stationId, int containerId, int checkedBy, boolean deep, List<CheckItemRequest> results) {
+        requireTheMarkedAreHere(stationId, results);
         requireTheMissingMayBeMarked(results);
         InventoryCheck check = checkRepository.createContainerCheck(stationId, containerId, checkedBy, deep);
         for (CheckItemRequest result : results) {
             checkRepository.createCheckItem(
                     check.id(), result.itemId(), result.inventoryId(), result.result(), result.note());
             markMissing(result, checkedBy);
+            markDamaged(stationId, result, checkedBy);
         }
         log.info(
                 "Completed container check {} on container {} by member {} (station={}, deep={}, results={})",
@@ -367,6 +374,40 @@ public class InventoryCheckService {
     private void markMissing(CheckItemRequest result, int checkedBy) {
         if (!marksAMissingPiece(result)) return;
         custodyService.markLost(Objects.requireNonNull(result.itemId()), result.note(), checkedBy);
+    }
+
+    /**
+     * Writes the damage a check found, on a piece of the station's own. A borrowed piece keeps the result on
+     * the check alone, as its loss would: its damage is the owner's to mark, told on the loan it came in on.
+     * Marking a damaged piece a member holds starts its swap, as marking it by hand does.
+     *
+     * @param stationId the station checking
+     * @param result    one line of the check
+     * @param checkedBy the member checking
+     */
+    private void markDamaged(int stationId, CheckItemRequest result, int checkedBy) {
+        Integer itemId = result.itemId();
+        if (result.result() != CheckResult.DAMAGED || itemId == null) return;
+        var item = inventoryRepository.findItemById(itemId).orElse(null);
+        if (item == null || item.borrowed() || item.lostAt() != null) return;
+        defectService.markDamaged(stationId, checkedBy, itemId, ItemDefectService.fitted(result.note()));
+    }
+
+    /**
+     * Refuses a check that would mark a piece of another station lost or damaged, before any of it is
+     * written. Such a piece looks as though it were not there, as it does everywhere else.
+     *
+     * @param stationId the station checking
+     * @param results   the check's lines
+     * @throws RefusalResponse when a line marks a piece the station neither keeps nor holds
+     */
+    private void requireTheMarkedAreHere(int stationId, List<CheckItemRequest> results) {
+        for (CheckItemRequest result : results) {
+            Integer itemId = result.itemId();
+            if (itemId == null) continue;
+            if (result.result() != CheckResult.LOST && result.result() != CheckResult.DAMAGED) continue;
+            inventoryService.requireOnStation(itemId, stationId);
+        }
     }
 
     /**

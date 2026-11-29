@@ -22,6 +22,11 @@ public enum CheckResult {
      */
     LOST,
     /**
+     * The item is there but damaged. Completing the check marks it damaged with the note, which keeps it
+     * from being handed out or lent until it is repaired.
+     */
+    DAMAGED,
+    /**
      * An item was found that the check did not expect. Used by container-scope
      * checks when the operator scans something that the system does not believe
      * belongs in the container.

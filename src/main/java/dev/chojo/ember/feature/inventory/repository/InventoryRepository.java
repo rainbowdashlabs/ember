@@ -54,7 +54,7 @@ public class InventoryRepository {
             "id, station_id, name, inventory_type, has_sizes, homogeneous, borrowed, icon, color, picture_key, description";
     private static final String INVENTORY_SIZE_COLUMNS = "id, inventory_id, label, position, note";
     private static final String INVENTORY_ITEM_COLUMNS =
-            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id";
+            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id, defect_at, defect_note, defect_by";
     private static final String INVENTORY_ITEM_HISTORY_COLUMNS =
             "id, item_id, member_id, member_name, given_out, returned, corrected";
     private static final String INVENTORY_REQUIREMENT_COLUMNS =
@@ -1709,6 +1709,60 @@ public class InventoryRepository {
                 .single(call().bind("note", note).bind("note_by", noteBy).bind("id", itemId))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Marks a piece damaged, or changes the note of one already damaged; when and by whom it was first
+     * marked stays.
+     *
+     * @param itemId the piece
+     * @param note   what was written about the damage, or {@code null}
+     * @param by     the member who marked it, or {@code null}
+     * @return {@code true} if the piece row was updated
+     */
+    public boolean markDefect(int itemId, @Nullable String note, @Nullable Integer by) {
+        return query("""
+                UPDATE inventory_item
+                SET defect_at = coalesce(defect_at, now()),
+                    defect_note = :note,
+                    defect_by = CASE WHEN defect_at IS NULL THEN :by ELSE defect_by END
+                WHERE id = :id;""")
+                .single(call().bind("note", note).bind("by", by).bind("id", itemId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Marks a piece repaired, which clears its damage.
+     *
+     * @param itemId the piece
+     * @return {@code true} if the piece row was updated
+     */
+    public boolean clearDefect(int itemId) {
+        return query("""
+                UPDATE inventory_item SET defect_at = NULL, defect_note = NULL, defect_by = NULL WHERE id = :id;""").single(call().bind("id", itemId)).update().changed();
+    }
+
+    /**
+     * The damaged pieces a station holds, the longest damaged first. A piece given up as lost is not among
+     * them: it is gone, whatever state it was in.
+     *
+     * @param stationId the station
+     * @return its damaged pieces
+     */
+    public List<InventoryItem> findDamagedByStation(int stationId) {
+        return query(
+                        """
+                SELECT %s FROM inventory_item ii
+                %s
+                WHERE %s AND ii.defect_at IS NOT NULL AND ii.lost_at IS NULL
+                ORDER BY ii.defect_at, ii.id;""",
+                        SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS),
+                        ItemCustodySql.joinInventory("ii", "i"),
+                        ItemCustodySql.heldBy("ii", "i"))
+                .single(call().bind(ItemCustodySql.STATION_BIND, stationId))
+                .map(InventoryItem.map())
+                .all();
     }
 
     /**

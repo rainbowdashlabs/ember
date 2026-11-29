@@ -42,6 +42,7 @@ const {t} = useI18n()
         </div>
         <SuccessBadge v-if="entry.result === 'CONFIRMED'">{{ t('itemDetail.checkHistory.result.CONFIRMED') }}</SuccessBadge>
         <ErrorBadge v-else-if="entry.result === 'LOST'">{{ t('itemDetail.checkHistory.result.LOST') }}</ErrorBadge>
+        <ErrorBadge v-else-if="entry.result === 'DAMAGED'">{{ t('itemDetail.checkHistory.result.DAMAGED') }}</ErrorBadge>
         <ErrorBadge v-else-if="entry.result === 'NOT_IN_POSSESSION'">{{ t('itemDetail.checkHistory.result.NOT_IN_POSSESSION') }}</ErrorBadge>
         <InfoBadge v-else>{{ entry.result }}</InfoBadge>
       </li>

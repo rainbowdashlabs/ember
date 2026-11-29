@@ -381,4 +381,7 @@ export default {
     'I-329': 'Eine Art oder ein Stück steht zweimal im Set. Nimm es nur einmal auf, es wurde nichts gespeichert',
     'I-330': 'Dieses Stück gehört zu einer Art. Leg die Art in das Set, es wurde nichts gespeichert',
     'I-331': 'Jede Art im Set braucht eine Anzahl von mindestens eins und ein einzelnes Stück genau eins, es wurde nichts gespeichert',
+    'I-332': 'Dieses Stück gehört einer Partnerwache. Beschreib den Schaden in den Nachrichten der Ausleihe',
+    'I-333': 'Die Notiz ist zu lang. Halte sie unter zweitausend Zeichen',
+    'I-334': 'Dieses Stück ist beschädigt. Melde es erst als repariert, bevor du es ausgibst',
 }
