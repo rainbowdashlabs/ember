@@ -156,11 +156,11 @@ public enum FederationRefusal implements Refusal {
     /** A partner asking what is free on a day that does not read as a day. */
     LENDING_DAY_NOT_A_DAY(35, HttpStatus.BAD_REQUEST, "A day asked about is not a day"),
 
-    /** A partner's request naming gear, a kind of thing or an inventory that is not this station's. */
+    /** A request naming gear, a kind of thing or an inventory the lending station does not offer the asking one. */
     LENDING_LINE_NAMES_FOREIGN_GEAR(
             36,
             HttpStatus.BAD_REQUEST,
-            "A line of the request names gear that is not this station's, so nothing was saved"),
+            "A line of the request names gear the lending station does not offer, so nothing was saved"),
 
     /** A sign-up for a partner's appointment naming a day that does not read as a day. */
     FEDERATED_REGISTRATION_DAY_NOT_A_DAY(37, HttpStatus.BAD_REQUEST, Sentences.DAY_NOT_A_DATE),
