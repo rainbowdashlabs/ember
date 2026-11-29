@@ -18,6 +18,11 @@ public enum ClaimOrigin {
     OWN_NEED,
     /** A partner station has been promised the gear, or already has it. */
     LOAN,
-    /** The station has set a period aside on purpose, so that nothing is lent out over it. */
-    BLOCK
+    /** The station has set a period aside on purpose, so that nothing of what it covers is lent out over it. */
+    BLOCK,
+    /**
+     * The station has set a number of pieces aside on purpose over a period, without saying which. It
+     * takes that many from the free count and leaves every piece pickable while some are free.
+     */
+    BLOCK_COUNT
 }

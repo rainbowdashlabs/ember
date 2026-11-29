@@ -229,7 +229,11 @@ public class EquipmentAvailabilityRepository {
      */
     public List<BlockClaim> blockClaims(int stationId, LocalDate from, LocalDate to) {
         return query("""
-                SELECT b.id, b.inventory_id, b.item_id, b.block_from, b.block_to, coalesce(b.reason, '') AS reason
+                SELECT b.id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to,
+                       coalesce(b.reason, '') AS reason,
+                       coalesce((SELECT array_agg(bi.item_id ORDER BY bi.item_id)
+                                 FROM federation_inventory_block_item bi
+                                 WHERE bi.block_id = b.id), '{}') AS item_ids
                 FROM federation_inventory_block b
                 WHERE b.station_id = :station_id
                   AND (:date_to::DATE IS NULL OR b.block_from <= :date_to::DATE)
@@ -241,7 +245,9 @@ public class EquipmentAvailabilityRepository {
                 .map(row -> new BlockClaim(
                         row.getInt("id"),
                         row.getObject("inventory_id", Integer.class),
-                        row.getObject("item_id", Integer.class),
+                        row.getObject("art_id", Integer.class),
+                        List.of((Integer[]) row.getArray("item_ids").getArray()),
+                        row.getObject("quantity", Integer.class),
                         row.getObject("block_from", LocalDate.class),
                         row.getObject("block_to", LocalDate.class),
                         row.getString("reason")))
@@ -306,7 +312,19 @@ public class EquipmentAvailabilityRepository {
     /**
      * One period a station has set aside, as the availability arithmetic reads it. A block naming
      * neither an inventory nor a piece holds everything the station has.
+     *
+     * @param inventoryId the inventory covered or holding the chosen pieces, or {@code null}
+     * @param artId       the kind covered, or {@code null}
+     * @param itemIds     the chosen pieces, empty for none
+     * @param quantity    how many pieces of the inventory or kind, or {@code null} for all
      */
     public record BlockClaim(
-            int id, Integer inventoryId, Integer itemId, LocalDate blockFrom, LocalDate blockTo, String reason) {}
+            int id,
+            @Nullable Integer inventoryId,
+            @Nullable Integer artId,
+            List<Integer> itemIds,
+            @Nullable Integer quantity,
+            LocalDate blockFrom,
+            LocalDate blockTo,
+            String reason) {}
 }

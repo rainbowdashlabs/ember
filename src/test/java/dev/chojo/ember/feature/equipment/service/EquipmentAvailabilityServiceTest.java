@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -229,7 +230,7 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
         assertEquals(2, withLoan.claimed());
         assertTrue(withLoan.claims().stream().anyMatch(c -> c.origin() == ClaimOrigin.LOAN));
 
-        var block = lendingRepo.createBlock(station.id(), drawer.id(), null, day, day, "Inspektion");
+        var block = lendingRepo.createBlock(station.id(), drawer.id(), null, List.of(), null, day, day, "Inspektion");
         var withBlock =
                 availability.availability(station.id(), LineTarget.art(blue.id()), from(day, 10), from(day, 12));
         assertTrue(withBlock.claims().stream().anyMatch(c -> c.origin() == ClaimOrigin.BLOCK));
@@ -264,11 +265,13 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
                 .freePieces(station.id(), target, from(day, 10), from(day, 12))
                 .isEmpty());
 
-        var drawerBlock = lendingRepo.createBlock(station.id(), drawer.id(), null, day, day, "Inspektion");
+        var drawerBlock =
+                lendingRepo.createBlock(station.id(), drawer.id(), null, List.of(), null, day, day, "Inspektion");
         assertEquals(List.of(), availability.freePieces(station.id(), target, from(day, 10), from(day, 12)));
         lendingRepo.deleteBlock(drawerBlock.id(), station.id());
 
-        var stationBlock = lendingRepo.createBlock(station.id(), null, null, day, day, "Wache geschlossen");
+        var stationBlock =
+                lendingRepo.createBlock(station.id(), null, null, List.of(), null, day, day, "Wache geschlossen");
         assertEquals(List.of(), availability.freePieces(station.id(), target, from(day, 10), from(day, 12)));
         lendingRepo.deleteBlock(stationBlock.id(), station.id());
     }
@@ -407,7 +410,7 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
         try {
             var tents = inventoryRepo.create(east.id(), "AvailSvcZelte", InventoryType.INTERNAL, false);
             LocalDate day = LocalDate.of(2031, 3, 10);
-            lendingRepo.createBlock(east.id(), tents.id(), null, day, day, "Prüfung");
+            lendingRepo.createBlock(east.id(), tents.id(), null, List.of(), null, day, day, "Prüfung");
             var target = LineTarget.inventory(tents.id());
 
             Instant early = day.atTime(1, 0).atZone(zone).toInstant();
@@ -438,5 +441,112 @@ class EquipmentAvailabilityServiceTest extends RepositoryTestBase {
             lendingRepo.findRequestsByStation(east.uid()).forEach(found -> lendingRepo.deleteRequest(found.uid()));
             stationRepo.delete(east.id());
         }
+    }
+
+    /** An inventory of different things with two kinds of two pieces each, for the blocks below. */
+    private static Games games(String name) {
+        var inventory = inventoryRepo.create(station.id(), name, InventoryType.INTERNAL, false, false);
+        var cards = artRepo.create(inventory.id(), name + "Karten", "", 0);
+        var boards = artRepo.create(inventory.id(), name + "Brett", "", 1);
+        var pieces = new ArrayList<InventoryItem>();
+        for (var kind : List.of(cards, boards)) {
+            for (int i = 1; i <= 2; i++) {
+                pieces.add(inventoryRepo.createItem(
+                        inventory.id(),
+                        "%s-%d-%d".formatted(name, kind.id(), i),
+                        kind.name(),
+                        null,
+                        kind.id(),
+                        InventoryItemMetadata.empty(),
+                        null,
+                        null));
+            }
+        }
+        return new Games(inventory, cards, boards, pieces);
+    }
+
+    private record Games(Inventory inventory, InventoryArt cards, InventoryArt boards, List<InventoryItem> pieces) {}
+
+    /** A block on one kind takes all of that kind and leaves the other kind and the inventory open. */
+    @Test
+    void aBlockOnAKindLeavesTheOtherKindOpen() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(301);
+        var games = games("AvailSvcKindBlock");
+        var block = lendingRepo.createBlock(
+                station.id(), games.inventory().id(), games.cards().id(), List.of(), null, day, day, "Turnier");
+        Instant start = from(day, 10);
+        Instant end = from(day, 12);
+
+        assertEquals(
+                List.of(),
+                availability.freePieces(
+                        station.id(), LineTarget.art(games.cards().id()), start, end));
+        assertEquals(
+                2,
+                availability
+                        .freePieces(station.id(), LineTarget.art(games.boards().id()), start, end)
+                        .size());
+        var product = LineTarget.inventory(games.inventory().id());
+        assertFalse(availability.blocked(station.id(), product, start, end));
+        assertEquals(
+                2, availability.availability(station.id(), product, start, end).free());
+        assertEquals(
+                List.of(games.pieces().get(2).id(), games.pieces().get(3).id()),
+                availability.freePieces(station.id(), product, start, end));
+        assertTrue(availability.blocked(
+                station.id(), LineTarget.item(games.pieces().getFirst().id()), start, end));
+
+        lendingRepo.deleteBlock(block.id(), station.id());
+        inventoryRepo.delete(games.inventory().id());
+    }
+
+    /**
+     * A block of a number of pieces takes that many from the free count, never more than there are, and
+     * leaves every piece pickable and nothing blocked.
+     */
+    @Test
+    void aBlockOfANumberTakesThatManyAndBlocksNothing() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(302);
+        var target = LineTarget.art(blue.id());
+        Instant start = from(day, 10);
+        Instant end = from(day, 12);
+        var four = lendingRepo.createBlock(station.id(), drawer.id(), blue.id(), List.of(), 4, day, day, "Zuhause");
+
+        var answer = availability.availability(station.id(), target, start, end);
+        assertEquals(2, answer.free());
+        assertTrue(answer.claims().stream().anyMatch(claim -> claim.origin() == ClaimOrigin.BLOCK_COUNT));
+        assertFalse(availability.blocked(station.id(), target, start, end));
+        assertEquals(
+                6, availability.freePieces(station.id(), target, start, end).size());
+        lendingRepo.deleteBlock(four.id(), station.id());
+
+        var tooMany = lendingRepo.createBlock(station.id(), drawer.id(), null, List.of(), 50, day, day, "Zuhause");
+        assertEquals(
+                0, availability.availability(station.id(), target, start, end).free());
+        lendingRepo.deleteBlock(tooMany.id(), station.id());
+    }
+
+    /** A block of chosen pieces takes exactly those and leaves the others of their kind and inventory. */
+    @Test
+    void aBlockOfChosenPiecesTakesExactlyThose() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(303);
+        var games = games("AvailSvcPieceBlock");
+        var chosen = List.of(games.pieces().get(0).id(), games.pieces().get(2).id());
+        var block =
+                lendingRepo.createBlock(station.id(), games.inventory().id(), null, chosen, null, day, day, "Lager");
+        Instant start = from(day, 10);
+        Instant end = from(day, 12);
+
+        var product = LineTarget.inventory(games.inventory().id());
+        assertFalse(availability.blocked(station.id(), product, start, end));
+        assertEquals(
+                2, availability.availability(station.id(), product, start, end).free());
+        var free = availability.freePieces(
+                station.id(), LineTarget.art(games.cards().id()), start, end);
+        assertEquals(List.of(games.pieces().get(1).id()), free);
+        assertTrue(availability.blocked(station.id(), LineTarget.item(chosen.getLast()), start, end));
+
+        lendingRepo.deleteBlock(block.id(), station.id());
+        inventoryRepo.delete(games.inventory().id());
     }
 }

@@ -16,6 +16,7 @@ import type {
     CreateBlockRequest,
     CreateLendingRequest,
     EnrichedMessage,
+    BlockListing,
     InventoryBlock,
     ItemAssignment,
     LendingCalendar,
@@ -230,6 +231,11 @@ export async function sendMessage(requestId: number, message: string): Promise<L
     return res.data
 }
 
-export const listBlocks = blocks.list
+/** The station's blocks, each with what it holds back, its chosen pieces and, for a number, the stock now. */
+export async function listBlocks(): Promise<BlockListing[]> {
+    const res = await client.get<BlockListing[]>('/lending/blocks')
+    return res.data
+}
+
 export const createBlock = blocks.create
 export const deleteBlock = blocks.remove

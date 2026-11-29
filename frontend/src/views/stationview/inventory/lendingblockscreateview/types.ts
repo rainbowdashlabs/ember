@@ -3,13 +3,15 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {InventoryItem} from '@/api/generated/schema'
+import type {BlockCover, CoverKind, CoverPiece} from '@/components/inventory/blockCover'
 
+/** One inventory the block being written covers, with what of it it holds back. */
 export interface BlockEntry {
   inventoryId: number
   inventoryName: string
-  allItems: boolean
-  items: InventoryItem[]
-  selectedItemIds: Set<number>
+  cover: BlockCover
+  kinds: CoverKind[]
+  /** The pieces free to choose. */
+  pieces: CoverPiece[]
   loadingItems: boolean
 }

@@ -24,12 +24,14 @@ import CalendarHeader from './lendingcalendarview/CalendarHeader.vue'
 import CalendarTrack from './lendingcalendarview/CalendarTrack.vue'
 import CreateBlockModal from './lendingcalendarview/CreateBlockModal.vue'
 import CalendarBarLegend from './lendingcalendarview/CalendarBarLegend.vue'
-import {barsOf, blocksOf, CALENDAR_DAYS, daysFrom, dragSpan} from './lendingcalendarview/calendarGrid'
+import {barsOf, CALENDAR_DAYS, daysFrom, dragSpan} from './lendingcalendarview/calendarGrid'
+import type {CoverKind} from '@/components/inventory/blockCover'
 
 /**
  * The lending calendar: every product of the station as a row, four weeks wide, with the requests
- * for it as bars and its block periods hatched. A drag over a product's days sets them aside for it,
- * a drag over the dates for the whole station; the list of block periods stays one link away.
+ * for it as bars and its block periods hatched or, where they take part of it, as bars. A drag over a
+ * product's or a kind's days sets them aside for it, a drag over the dates for the whole station; the
+ * list of block periods stays one link away.
  */
 const {t} = useI18n()
 const {loaded} = useSession()
@@ -64,9 +66,10 @@ function toggle(inventoryId: number) {
   open.value = next
 }
 
-/** A drag in progress: where it started, where it is now, and which product it is on, null for the dates. */
+/** A drag in progress: where it started, where it is now, and which product or kind it is on, null for the dates. */
 interface Drag {
   inventoryId: number | null
+  artId: number | null
   from: string
   to: string
 }
@@ -74,6 +77,7 @@ interface Drag {
 /** The days a finished drag set aside, waiting for a reason. */
 interface PendingBlock extends Drag {
   label: string
+  kinds: CoverKind[]
 }
 
 const drag = ref<Drag | null>(null)
@@ -83,15 +87,29 @@ const blockOpen = computed({
   set: (value: boolean) => { if (!value) pending.value = null },
 })
 
-function dragSpanOf(inventoryId: number | null) {
-  return drag.value && drag.value.inventoryId === inventoryId ? dragSpan(drag.value.from, drag.value.to) : null
+function dragSpanOf(inventoryId: number | null, artId: number | null = null) {
+  const current = drag.value
+  return current && current.inventoryId === inventoryId && current.artId === artId ? dragSpan(current.from, current.to) : null
+}
+
+function startDrag(inventoryId: number | null, artId: number | null, day: string) {
+  drag.value = {inventoryId, artId, from: day, to: day}
+}
+
+function extendDrag(inventoryId: number | null, artId: number | null, day: string) {
+  const current = drag.value
+  if (current && current.inventoryId === inventoryId && current.artId === artId) current.to = day
 }
 
 function finishDrag() {
   if (!drag.value) return
   const span = dragSpan(drag.value.from, drag.value.to)
-  const product = calendar.value?.rows.find(row => row.inventoryId === drag.value?.inventoryId)
-  pending.value = {...span, inventoryId: drag.value.inventoryId, label: product?.name ?? t('lendingCalendarPage.wholeStation')}
+  const {inventoryId, artId} = drag.value
+  const product = calendar.value?.rows.find(row => row.inventoryId === inventoryId)
+  const kind = product?.kinds.find(entry => entry.artId === artId)
+  const label = kind ? `${kind.name} (${product?.name})` : product?.name ?? t('lendingCalendarPage.wholeStation')
+  const kinds = (product?.kinds ?? []).map(entry => ({id: entry.artId, name: entry.name}))
+  pending.value = {...span, inventoryId, artId, label, kinds}
   drag.value = null
 }
 
@@ -120,8 +138,7 @@ onBeforeUnmount(() => window.removeEventListener('pointerup', finishDrag))
         <div class="grid min-w-[64rem] grid-cols-[12rem_1fr]">
           <span/>
           <CalendarHeader :days="days" :today="today" :dragging="dragSpanOf(null)"
-                          @drag-start="day => drag = {inventoryId: null, from: day, to: day}"
-                          @drag-over="day => { if (drag && drag.inventoryId === null) drag.to = day }"/>
+                          @drag-start="day => startDrag(null, null, day)" @drag-over="day => extendDrag(null, null, day)"/>
           <template v-for="row in calendar.rows" :key="row.inventoryId">
             <div class="flex items-center gap-1 border-t border-(--border) pr-2 text-sm">
               <LinkButton v-if="row.kinds.length > 0" :aria-expanded="open.has(row.inventoryId)"
@@ -132,16 +149,16 @@ onBeforeUnmount(() => window.removeEventListener('pointerup', finishDrag))
             </div>
             <CalendarTrack class="border-t border-(--border)" :row="{inventoryId: row.inventoryId, artId: null, pieceCount: row.pieceCount}"
                            :days="days" :bars="barsOf(calendar.bars, {inventoryId: row.inventoryId, artId: null, pieceCount: row.pieceCount})"
-                           :blocks="blocksOf(calendar.blocks, {inventoryId: row.inventoryId, artId: null})" :dragging="dragSpanOf(row.inventoryId)" draggable
+                           :blocks="calendar.blocks" :dragging="dragSpanOf(row.inventoryId)" draggable
                            :kinds="row.kinds.map(kind => ({inventoryId: row.inventoryId, artId: kind.artId, pieceCount: kind.pieceCount}))"
-                           @drag-start="day => drag = {inventoryId: row.inventoryId, from: day, to: day}"
-                           @drag-over="day => { if (drag && drag.inventoryId === row.inventoryId) drag.to = day }"/>
+                           @drag-start="day => startDrag(row.inventoryId, null, day)" @drag-over="day => extendDrag(row.inventoryId, null, day)"/>
             <template v-if="open.has(row.inventoryId)">
               <template v-for="kind in row.kinds" :key="kind.artId">
                 <span class="truncate pl-6 text-sm" :title="kind.name">{{ kind.name }}</span>
                 <CalendarTrack :row="{inventoryId: row.inventoryId, artId: kind.artId, pieceCount: kind.pieceCount}" :days="days"
                                :bars="barsOf(calendar.bars, {inventoryId: row.inventoryId, artId: kind.artId, pieceCount: kind.pieceCount})"
-                               :blocks="blocksOf(calendar.blocks, {inventoryId: row.inventoryId, artId: kind.artId})" :dragging="null" :draggable="false"/>
+                               :blocks="calendar.blocks" :dragging="dragSpanOf(row.inventoryId, kind.artId)" draggable
+                               @drag-start="day => startDrag(row.inventoryId, kind.artId, day)" @drag-over="day => extendDrag(row.inventoryId, kind.artId, day)"/>
               </template>
             </template>
           </template>
@@ -149,6 +166,6 @@ onBeforeUnmount(() => window.removeEventListener('pointerup', finishDrag))
       </div>
     </AsyncSection>
     <CreateBlockModal v-if="pending" v-model="blockOpen" :from="pending.from" :to="pending.to" :inventory-id="pending.inventoryId"
-                      :label="pending.label" @created="reload()"/>
+                      :art-id="pending.artId" :kinds="pending.kinds" :label="pending.label" @created="reload()"/>
   </ViewContent>
 </template>

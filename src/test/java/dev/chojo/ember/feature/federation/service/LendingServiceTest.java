@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.equipment.repository.EquipmentNeedRepository;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
 import dev.chojo.ember.feature.federation.FederationTestContracts;
 import dev.chojo.ember.feature.federation.contract.FederationRequest;
+import dev.chojo.ember.feature.federation.entity.BlockScope;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
@@ -324,7 +325,11 @@ class LendingServiceTest extends RepositoryTestBase {
     @Order(40)
     void createBlock() {
         var block = service.createBlock(
-                stationA.id(), null, null, LocalDate.now(), LocalDate.now().plusDays(7), "Maintenance");
+                stationA.id(),
+                new LendingService.BlockTarget(null, null, List.of(), null),
+                LocalDate.now(),
+                LocalDate.now().plusDays(7),
+                "Maintenance");
         assertNotNull(block);
         assertTrue(block.id() > 0);
         assertEquals("Maintenance", block.reason());
@@ -343,7 +348,7 @@ class LendingServiceTest extends RepositoryTestBase {
         var blocks = service.findBlocks(stationA.id());
         assertFalse(blocks.isEmpty());
         for (var block : blocks) {
-            assertTrue(service.deleteBlock(block.id(), stationA.id()));
+            assertTrue(service.deleteBlock(block.block().id(), stationA.id()));
         }
         assertTrue(service.findBlocks(stationA.id()).isEmpty());
     }
@@ -1993,7 +1998,12 @@ class LendingServiceTest extends RepositoryTestBase {
         lendingRepo.assignItem(
                 lendingRepo.addRequestItem(other, inv.id(), null, null, 1, null).id(), held.id());
         lendingRepo.updateRequestStatus(other, LendingStatus.APPROVED);
-        var block = service.createBlock(stationA.id(), null, blocked.id(), first, first, "Prüfung");
+        var block = service.createBlock(
+                stationA.id(),
+                new LendingService.BlockTarget(null, null, List.of(blocked.id()), null),
+                first,
+                first,
+                "Prüfung");
         int request = requestBetween(first, first.plusDays(1));
         lendingRepo.updateRequestStatus(request, LendingStatus.APPROVED);
         var line = lendingRepo.addRequestItem(request, inv.id(), null, null, 2, null);
@@ -2030,5 +2040,135 @@ class LendingServiceTest extends RepositoryTestBase {
                 .flatMap(stock -> stock.pieces().stream())
                 .map(InventoryItem::id)
                 .toList();
+    }
+
+    /**
+     * A kind brings its inventory along, chosen pieces bring theirs, and a block of a number of pieces is
+     * listed with how many there are to hold back now.
+     */
+    @Test
+    @Order(620)
+    void aBlockTakesItsInventoryFromAKindOrItsPieces() {
+        var inv = inventoryRepo.create(stationA.id(), "LendSvcBlockScope", InventoryType.INTERNAL, false, false);
+        var kind = artRepo.create(inv.id(), "LendSvcBlockKind", "", 0);
+        var first = inventoryRepo.createItem(inv.id(), "BS-001", "Catan", null, kind.id(), null, null, null);
+        var second = inventoryRepo.createItem(inv.id(), "BS-002", "Uno", null, null);
+        LocalDate day = LocalDate.now().plusDays(60);
+
+        var kindBlock = service.createBlock(
+                stationA.id(), new LendingService.BlockTarget(null, kind.id(), List.of(), 3), day, day, "Turnier");
+        assertEquals(inv.id(), kindBlock.inventoryId());
+        assertEquals(BlockScope.KIND, kindBlock.scope());
+        var pieceBlock = service.createBlock(
+                stationA.id(),
+                new LendingService.BlockTarget(null, null, List.of(first.id(), second.id(), first.id()), null),
+                day,
+                day,
+                "Lager");
+        assertEquals(inv.id(), pieceBlock.inventoryId());
+        assertEquals(List.of(first.id(), second.id()), pieceBlock.itemIds());
+        assertEquals(BlockScope.PIECES, pieceBlock.scope());
+
+        var listing = service.findBlocks(stationA.id()).stream()
+                .filter(entry -> entry.block().id() == kindBlock.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1, listing.stock());
+        assertEquals(List.of(), listing.pieces());
+        assertEquals(
+                List.of("Catan", "Uno"),
+                service.findBlocks(stationA.id()).stream()
+                        .filter(entry -> entry.block().id() == pieceBlock.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .pieces()
+                        .stream()
+                        .map(piece -> piece.name())
+                        .toList());
+        assertNull(service.findBlocks(stationA.id()).stream()
+                .filter(entry -> entry.block().id() == pieceBlock.id())
+                .findFirst()
+                .orElseThrow()
+                .stock());
+
+        inventoryRepo.deleteItem(first.id());
+        assertEquals(
+                List.of(second.id()),
+                lendingRepo.findBlock(pieceBlock.id()).orElseThrow().itemIds());
+        inventoryRepo.deleteItem(second.id());
+        assertTrue(lendingRepo.findBlock(pieceBlock.id()).isEmpty());
+        service.deleteBlock(kindBlock.id(), stationA.id());
+        inventoryRepo.delete(inv.id());
+    }
+
+    /** A block naming what does not fit together, or another station's gear, is refused and nothing is written. */
+    @Test
+    @Order(621)
+    void aBlockThatDoesNotFitIsRefused() {
+        var inv = inventoryRepo.create(stationA.id(), "LendSvcBlockRefused", InventoryType.INTERNAL, false, false);
+        var other = inventoryRepo.create(stationA.id(), "LendSvcBlockOther", InventoryType.INTERNAL, false, false);
+        var foreign = inventoryRepo.create(stationB.id(), "LendSvcBlockForeign", InventoryType.INTERNAL, false);
+        var kind = artRepo.create(inv.id(), "LendSvcRefusedKind", "", 0);
+        var piece = inventoryRepo.createItem(inv.id(), "BR-001", "Catan", null, null);
+        var otherPiece = inventoryRepo.createItem(other.id(), "BR-002", "Uno", null, null);
+        var foreignKind = artRepo.create(foreign.id(), "LendSvcForeignKind", "", 0);
+        var foreignPiece = inventoryRepo.createItem(foreign.id(), "BR-003", "Twister", null, null);
+        var secondForeign =
+                inventoryRepo.create(stationB.id(), "LendSvcBlockForeignTwo", InventoryType.INTERNAL, false, false);
+        var secondForeignPiece = inventoryRepo.createItem(secondForeign.id(), "BR-004", "Memory", null, null);
+        int before = service.findBlocks(stationA.id()).size();
+
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_COUNT_NOT_HERE,
+                new LendingService.BlockTarget(null, null, List.of(), 2));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_COUNT_NOT_HERE,
+                new LendingService.BlockTarget(null, null, List.of(piece.id()), 1));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_COUNT_TOO_SMALL,
+                new LendingService.BlockTarget(inv.id(), null, List.of(), 0));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(foreign.id(), null, List.of(), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(other.id(), kind.id(), List.of(), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(other.id(), null, List.of(piece.id()), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_SCOPE_MIXED,
+                new LendingService.BlockTarget(null, kind.id(), List.of(piece.id()), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_SCOPE_MIXED,
+                new LendingService.BlockTarget(null, null, List.of(piece.id(), otherPiece.id()), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(null, foreignKind.id(), List.of(), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(null, null, List.of(foreignPiece.id()), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(null, Integer.MAX_VALUE, List.of(), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(null, null, List.of(Integer.MAX_VALUE), null));
+        assertRefused(
+                FederationRefusal.LENDING_BLOCK_TARGET_NOT_HERE,
+                new LendingService.BlockTarget(null, null, List.of(foreignPiece.id(), secondForeignPiece.id()), null));
+        assertEquals(before, service.findBlocks(stationA.id()).size());
+        inventoryRepo.delete(secondForeign.id());
+
+        inventoryRepo.delete(inv.id());
+        inventoryRepo.delete(other.id());
+        inventoryRepo.delete(foreign.id());
+    }
+
+    private static void assertRefused(FederationRefusal expected, LendingService.BlockTarget target) {
+        LocalDate day = LocalDate.now().plusDays(61);
+        var refused =
+                assertThrows(RefusalResponse.class, () -> service.createBlock(stationA.id(), target, day, day, "Nein"));
+        assertEquals(expected, refused.refusal());
     }
 }

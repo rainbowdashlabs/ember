@@ -15,9 +15,10 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import LendingBlockGroupTile from './lendingblocksview/LendingBlockGroupTile.vue'
 import type {GroupedBlock} from './lendingblocksview/types'
+import {groupBlocks, kindInventories} from './lendingblocksview/blockGroups'
 import * as lending from '@/api/lending'
-import {inventory} from '@/api'
-import type {Inventory, InventoryBlock, InventoryItem} from '@/api/generated/schema'
+import {inventory, inventoryArts} from '@/api'
+import type {BlockListing, Inventory} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -30,81 +31,23 @@ const {t} = useI18n()
 const router = useRouter()
 const {loaded} = useSession()
 
-const blocks = ref<InventoryBlock[]>([])
+const blocks = ref<BlockListing[]>([])
 const inventories = ref<Inventory[]>([])
-const itemsMap = ref<Map<number, InventoryItem[]>>(new Map())
+const kindNames = ref<ReadonlyMap<number, string>>(new Map())
 
-/**
- * Blocks sharing a date range and a reason, shown as one. A block without an inventory covers all
- * of them, one with a piece names that piece, and the rest cover their whole inventory.
- */
-const groupedBlocks = computed<GroupedBlock[]>(() => {
-  const groups = new Map<string, GroupedBlock>()
-
-  for (const block of blocks.value) {
-    const key = `${block.blockFrom}|${block.blockTo}|${block.reason}`
-
-    if (!groups.has(key)) {
-      groups.set(key, {
-        key,
-        blockFrom: block.blockFrom,
-        blockTo: block.blockTo,
-        reason: block.reason,
-        isFullBlock: false,
-        inventories: [],
-        blockIds: [],
-      })
-    }
-
-    const group = groups.get(key)!
-    group.blockIds.push(block.id)
-
-    if (!block.inventoryId) {
-      group.isFullBlock = true
-    } else if (block.itemId) {
-      let inv = group.inventories.find(i => i.inventoryId === block.inventoryId)
-      if (!inv) {
-        inv = {inventoryId: block.inventoryId, inventoryName: getInventoryName(block.inventoryId), allItems: false, items: []}
-        group.inventories.push(inv)
-      }
-      const resolved = getItemName(block.inventoryId, block.itemId)
-      inv.items.push({id: block.itemId, name: resolved.name, internalId: resolved.internalId})
-    } else {
-      let inv = group.inventories.find(i => i.inventoryId === block.inventoryId)
-      if (!inv) {
-        inv = {inventoryId: block.inventoryId, inventoryName: getInventoryName(block.inventoryId), allItems: true, items: []}
-        group.inventories.push(inv)
-      } else {
-        inv.allItems = true
-      }
-    }
-  }
-
-  return [...groups.values()].sort((a, b) => a.blockFrom.localeCompare(b.blockFrom))
-})
+const groupedBlocks = computed<GroupedBlock[]>(() => groupBlocks(blocks.value, {
+  inventory: id => inventories.value.find(entry => entry.id === id)?.name ?? `#${id}`,
+  kind: id => kindNames.value.get(id) ?? `#${id}`,
+}))
 
 const {loading, failure, reload: loadBlocks} = useAsyncLoader(async () => {
   if (!loaded.value) return
-  const [b, invs] = await Promise.all([lending.listBlocks(), inventory.listInventories()])
-  blocks.value = b
+  const [listings, invs] = await Promise.all([lending.listBlocks(), inventory.listInventories()])
+  const kinds = await Promise.all(kindInventories(listings).map(id => inventoryArts.listArts(id)))
+  blocks.value = listings
   inventories.value = invs
-
-  const invIdsWithItems = new Set(b.filter(bl => bl.itemId && bl.inventoryId).map(bl => bl.inventoryId!))
-  const itemResults = await Promise.all(
-      [...invIdsWithItems].map(async id => ({id, items: await inventory.listItems(id)}))
-  )
-  itemsMap.value = new Map(itemResults.map(r => [r.id, r.items]))
+  kindNames.value = new Map(kinds.flat().map(kind => [kind.id, kind.name]))
 }, {errorMessageKey: 'lending.loadError'})
-
-function getInventoryName(id: number): string {
-  return inventories.value.find(i => i.id === id)?.name ?? `#${id}`
-}
-
-function getItemName(invId: number, itemId: number): { name: string | null; internalId: string | null } {
-  const items = itemsMap.value.get(invId)
-  const item = items?.find(i => i.id === itemId)
-  return {name: item?.name ?? null, internalId: item?.internalId ?? null}
-}
 
 watch(loaded, (v) => {
   if (v) loadBlocks()
