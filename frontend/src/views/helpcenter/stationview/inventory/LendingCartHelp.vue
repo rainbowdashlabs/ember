@@ -25,10 +25,10 @@ const {t} = useI18n()
 const lines = computed<CartLineView[]>(() => [
   {id: 1, stationId: '00000000-0000-0000-0000-000000000001', stationName: t('helpCenter.inventoryLendingCart.sampleStation'),
     inventoryId: 1, artId: 1, itemId: null, quantity: 3, inventoryName: t('helpCenter.inventoryLendingCart.sampleInventory'),
-    lineName: t('helpCenter.inventoryLendingCart.sampleKind'), pictureKey: null},
+    lineName: t('helpCenter.inventoryLendingCart.sampleKind'), pictureKey: null, setId: null},
   {id: 2, stationId: '00000000-0000-0000-0000-000000000001', stationName: t('helpCenter.inventoryLendingCart.sampleStation'),
     inventoryId: 2, artId: null, itemId: 5, quantity: 1, inventoryName: t('helpCenter.inventoryLendingCart.sampleGames'),
-    lineName: t('helpCenter.inventoryLendingCart.samplePiece'), pictureKey: null},
+    lineName: t('helpCenter.inventoryLendingCart.samplePiece'), pictureKey: null, setId: null},
 ])
 const details = computed(() => ({
   dateFrom: '2026-12-12', dateTo: '2026-12-14', occasion: t('helpCenter.inventoryLendingCart.sampleOccasion'), note: '',

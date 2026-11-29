@@ -18,6 +18,8 @@ import dev.chojo.ember.feature.federation.repository.LendingRepository.OfferedLi
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
 import dev.chojo.ember.feature.federation.service.LendingCartService.CartLineCheck;
 import dev.chojo.ember.feature.federation.service.LendingCartService.CartLineState;
 import dev.chojo.ember.feature.federation.service.LendingCartService.NewCartLine;
@@ -103,7 +105,7 @@ class LendingCartServiceTest {
 
     private static LendingCartLine line(
             int id, UUID station, int inventoryId, Integer artId, Integer itemId, int quantity) {
-        return new LendingCartLine(id, station, inventoryId, artId, itemId, quantity, "Funk", "", null);
+        return new LendingCartLine(id, station, inventoryId, artId, itemId, quantity, "Funk", "", null, null);
     }
 
     private final Map<UUID, List<RemoteProduct>> offered = new HashMap<>();
@@ -124,13 +126,29 @@ class LendingCartServiceTest {
     void aLineCountsSomethingAndAPieceOnce() {
         var refused = assertThrows(
                 RefusalResponse.class,
-                () -> service.add(STATION, new NewCartLine(NORTH, 7, null, null, 0, "", "", null)));
+                () -> service.add(STATION, new NewCartLine(NORTH, 7, null, null, 0, "", "", null, null)));
         assertEquals(FederationRefusal.LENDING_CART_LINE_INVALID, refused.refusal());
         assertThrows(
-                RefusalResponse.class, () -> service.add(STATION, new NewCartLine(NORTH, 7, 3, 14, 1, "", "", null)));
+                RefusalResponse.class,
+                () -> service.add(STATION, new NewCartLine(NORTH, 7, 3, 14, 1, "", "", null, null)));
 
-        service.add(STATION, new NewCartLine(NORTH, 9, null, 14, 4, " Spiele ", "Catan", null));
-        verify(carts).addLine(STATION, NORTH, 9, null, 14, 1, "Spiele", "Catan", null);
+        assertEquals(
+                FederationRefusal.LENDING_CART_LINE_INVALID,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> service.add(STATION, new NewCartLine(NORTH, 7, 3, null, 1, "", "", null, 4)))
+                        .refusal());
+        assertEquals(
+                FederationRefusal.LENDING_CART_LINE_INVALID,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> service.add(STATION, new NewCartLine(NORTH, 7, null, 14, 1, "", "", null, 4)))
+                        .refusal());
+        service.add(STATION, new NewCartLine(NORTH, 7, null, null, 2, "Funk", "Funkpaket", null, 4));
+        verify(carts).addLine(STATION, NORTH, 7, null, null, 4, 2, "Funk", "Funkpaket", null);
+
+        service.add(STATION, new NewCartLine(NORTH, 9, null, 14, 4, " Spiele ", "Catan", null, null));
+        verify(carts).addLine(STATION, NORTH, 9, null, 14, null, 1, "Spiele", "Catan", null);
     }
 
     /** Gear goes in the cart only from a station this one lends with. */
@@ -140,7 +158,7 @@ class LendingCartServiceTest {
 
         var refused = assertThrows(
                 RefusalResponse.class,
-                () -> service.add(STATION, new NewCartLine(SOUTH, 7, null, null, 1, "", "", null)));
+                () -> service.add(STATION, new NewCartLine(SOUTH, 7, null, null, 1, "", "", null, null)));
         assertEquals(FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND, refused.refusal());
     }
 
@@ -196,6 +214,58 @@ class LendingCartServiceTest {
                 checks.stream().map(c -> c.state()).toList());
         verify(catalog).findProductsOf(STATION, NORTH, List.of(7), DAY, null);
         verify(catalog).findProductsOf(STATION, SOUTH, List.of(8), DAY, null);
+    }
+
+    /**
+     * Sending a set line turns it into its parts merged with the kind line of the same kind, and with no
+     * note the first message names the set alone. A set the lending station no longer lists holds the
+     * whole list back.
+     */
+    @Test
+    void sendingASetSendsItsPartsAndNamesIt() {
+        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "Fest", "")));
+        when(carts.lines(STATION)).thenReturn(List.of(setLine(1, 7, 4, 2), line(2, NORTH, 7, 3, null, 1)));
+        var set = new RemoteSet(4, "Funkpaket", "", null, 2, List.of(new RemoteSetPart(3, null, 2, "FuG 3")));
+        offers(
+                NORTH,
+                new RemoteProduct(7, "Funk", "", null, null, null, null, List.of(kind(3, 9)), List.of(), List.of(set)));
+        var request = new LendingRequest(
+                41,
+                OWN,
+                NORTH,
+                LendingStatus.REQUESTED,
+                DAY,
+                DAY,
+                MEMBER,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "Fest",
+                UUID.randomUUID());
+        when(lending.createRequest(eq(STATION), eq(NORTH), any(), any(), anyInt(), any(), any(), anyString(), any()))
+                .thenReturn(request);
+
+        service.checkout(STATION, MEMBER, "Nora");
+
+        verify(lending)
+                .createRequest(
+                        eq(STATION),
+                        eq(NORTH),
+                        eq(DAY),
+                        eq(DAY),
+                        eq(MEMBER),
+                        isNull(),
+                        isNull(),
+                        eq("Fest"),
+                        eq(List.of(new RequestLine(7, null, 3, 5, null))));
+        verify(lending).sendMessage(41, STATION, MEMBER, "Nora", "2x Funkpaket");
+
+        when(carts.lines(STATION)).thenReturn(List.of(setLine(1, 7, 99, 1)));
+        assertEquals(
+                FederationRefusal.LENDING_CART_NOT_FREE,
+                assertThrows(RefusalResponse.class, () -> service.checkout(STATION, MEMBER, "Nora"))
+                        .refusal());
     }
 
     /** Sending opens one request per station with the note as first message and keeps what failed. */
@@ -369,15 +439,75 @@ class LendingCartServiceTest {
                 List.of(CartLineState.FREE, CartLineState.GONE, CartLineState.GONE, CartLineState.UNREACHABLE), states);
     }
 
+    private static LendingCartLine setLine(int id, int inventoryId, int setId, int quantity) {
+        return new LendingCartLine(id, NORTH, inventoryId, null, null, quantity, "Funk", "Funkpaket", null, setId);
+    }
+
+    private static Map<LendingCartService.ProductKey, LendingCartService.ProductAnswer> answered(
+            RemoteProduct product) {
+        var key = new LendingCartService.ProductKey(NORTH, product.inventoryId());
+        return Map.of(key, new LendingCartService.ProductAnswer(key, product));
+    }
+
+    /**
+     * A set line is checked against the whole sets free, and sending turns it into its parts, as many as the
+     * sets asked for, merged with lines of the same kind; a piece asked for twice stays one piece. The first
+     * message names the sets before the note.
+     */
+    @Test
+    void aSetLineBecomesItsPartsWhenSent() {
+        var set = new RemoteSet(
+                4,
+                "Funkpaket",
+                "",
+                null,
+                2,
+                List.of(new RemoteSetPart(3, null, 2, "FuG 3"), new RemoteSetPart(null, 14, 1, "Koffer")));
+        var product = new RemoteProduct(
+                7,
+                "Funk",
+                "",
+                null,
+                null,
+                null,
+                null,
+                List.of(kind(3, 9)),
+                List.of(new RemotePiece(14, "Koffer", "", null, true)),
+                List.of(set));
+
+        assertEquals(
+                CartLineState.FREE,
+                LendingCartService.checkLine(setLine(1, 7, 4, 2), product).state());
+        assertEquals(
+                CartLineState.SHORT,
+                LendingCartService.checkLine(setLine(1, 7, 4, 3), product).state());
+        assertEquals(
+                CartLineState.GONE,
+                LendingCartService.checkLine(setLine(1, 7, 5, 1), product).state());
+
+        var lines = List.of(setLine(1, 7, 4, 2), line(2, NORTH, 7, 3, null, 1), line(3, NORTH, 7, null, 14, 1));
+        assertEquals(
+                List.of(new RequestLine(7, null, 3, 5, null), new RequestLine(7, 14, null, 1, null)),
+                LendingCartService.requestLines(NORTH, lines, answered(product)));
+        assertEquals(
+                "2x Funkpaket\n\nFreitag abholen",
+                LendingCartService.firstMessage(NORTH, lines, answered(product), "Freitag abholen"));
+        assertEquals("2x Funkpaket", LendingCartService.firstMessage(NORTH, lines, answered(product), ""));
+        assertEquals(
+                "Nur Notiz",
+                LendingCartService.firstMessage(
+                        NORTH, List.of(line(2, NORTH, 7, 3, null, 1)), answered(product), "Nur Notiz"));
+    }
+
     /** A line counts at most 999, and names the station it is borrowed from. */
     @Test
     void aLineHasABoundAndAStation() {
         assertThrows(
                 RefusalResponse.class,
-                () -> service.add(STATION, new NewCartLine(NORTH, 7, null, null, 1000, "", "", null)));
+                () -> service.add(STATION, new NewCartLine(NORTH, 7, null, null, 1000, "", "", null, null)));
         assertThrows(
                 RefusalResponse.class,
-                () -> service.add(STATION, new NewCartLine(null, 7, null, null, 1, "", "", null)));
+                () -> service.add(STATION, new NewCartLine(null, 7, null, null, 1, "", "", null, null)));
         assertThrows(RefusalResponse.class, () -> service.setQuantity(STATION, 1, 1000));
     }
 
@@ -430,7 +560,7 @@ class LendingCartServiceTest {
 
         assertEquals(1, result.added());
         assertEquals(List.of("FuG 5", "Alt"), result.skipped());
-        verify(carts).addLine(STATION, NORTH, 7, 3, null, 2, "Funk", "FuG 3", "inv-photo");
+        verify(carts).addLine(STATION, NORTH, 7, 3, null, null, 2, "Funk", "FuG 3", "inv-photo");
 
         when(requests.findRequestById(42))
                 .thenReturn(Optional.of(new LendingRequest(

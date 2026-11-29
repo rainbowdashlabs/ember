@@ -214,6 +214,11 @@ public class RemoteLendingRoutes implements Routes {
             return pieces.stream().filter(piece -> piece.itemId() == itemId).findFirst();
         }
 
+        /** The set of this product with that id, where it offers it. */
+        public Optional<RemoteSet> set(int setId) {
+            return sets.stream().filter(set -> set.setId() == setId).findFirst();
+        }
+
         /** The count row of this product for that kind, the one without kind for {@code null}. */
         public Optional<RemoteKind> kind(@Nullable Integer artId) {
             return kinds.stream()

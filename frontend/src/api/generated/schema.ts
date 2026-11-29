@@ -74160,6 +74160,8 @@ export interface components {
             pictureKey: string | null;
             /** Format: int32 */
             quantity: number;
+            /** Format: int32 */
+            setId: number | null;
             /** Format: uuid */
             stationId: string;
             stationName: string;
@@ -80372,6 +80374,8 @@ export interface components {
             pictureKey?: string | null;
             /** Format: int32 */
             quantity?: number;
+            /** Format: int32 */
+            setId?: number | null;
         };
         NewClusterFlowRequest: {
             name?: string;

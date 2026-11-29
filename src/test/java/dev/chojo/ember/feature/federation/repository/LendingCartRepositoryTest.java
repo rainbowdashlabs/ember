@@ -41,8 +41,8 @@ class LendingCartRepositoryTest extends RepositoryTestBase {
     /** The same count put in twice is one line with both quantities. */
     @Test
     void theSameCountAddsUp() {
-        carts.addLine(station.id(), NORTH, 7, 3, null, 2, "Funk", "FuG 8b", null);
-        carts.addLine(station.id(), NORTH, 7, 3, null, 1, "Funk", "FuG 8b", "key");
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 2, "Funk", "FuG 8b", null);
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 1, "Funk", "FuG 8b", "key");
 
         var lines = carts.lines(station.id());
         assertEquals(1, lines.size());
@@ -53,8 +53,8 @@ class LendingCartRepositoryTest extends RepositoryTestBase {
     /** Counts add up to at most 999. */
     @Test
     void countsStopAtTheMostALineAsksFor() {
-        carts.addLine(station.id(), NORTH, 7, 3, null, 998, "Funk", "FuG 8b", null);
-        carts.addLine(station.id(), NORTH, 7, 3, null, 5, "Funk", "FuG 8b", null);
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 998, "Funk", "FuG 8b", null);
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 5, "Funk", "FuG 8b", null);
 
         assertEquals(999, carts.lines(station.id()).getFirst().quantity());
     }
@@ -62,9 +62,9 @@ class LendingCartRepositoryTest extends RepositoryTestBase {
     /** A count of the whole inventory is its own line beside a kind's. */
     @Test
     void aWholeInventoryIsALineOfItsOwn() {
-        carts.addLine(station.id(), NORTH, 7, null, null, 1, "Funk", "", null);
-        carts.addLine(station.id(), NORTH, 7, null, null, 1, "Funk", "", null);
-        carts.addLine(station.id(), NORTH, 7, 3, null, 1, "Funk", "FuG 8b", null);
+        carts.addLine(station.id(), NORTH, 7, null, null, null, 1, "Funk", "", null);
+        carts.addLine(station.id(), NORTH, 7, null, null, null, 1, "Funk", "", null);
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 1, "Funk", "FuG 8b", null);
 
         assertEquals(2, carts.countLines(station.id()));
     }
@@ -72,8 +72,8 @@ class LendingCartRepositoryTest extends RepositoryTestBase {
     /** A piece put in twice stays one piece, and its count cannot be changed. */
     @Test
     void aPieceStaysOne() {
-        carts.addLine(station.id(), NORTH, 9, null, 14, 1, "Spiele", "Catan", null);
-        carts.addLine(station.id(), NORTH, 9, null, 14, 1, "Spiele", "Catan", null);
+        carts.addLine(station.id(), NORTH, 9, null, 14, null, 1, "Spiele", "Catan", null);
+        carts.addLine(station.id(), NORTH, 9, null, 14, null, 1, "Spiele", "Catan", null);
 
         var line = carts.lines(station.id()).getFirst();
         assertEquals(1, line.quantity());
@@ -84,8 +84,8 @@ class LendingCartRepositoryTest extends RepositoryTestBase {
     @Test
     void detailsStayAndSentLinesGo() {
         carts.setDetails(station.id(), LocalDate.of(2030, 6, 12), null, "Sommerfest", "Abholung Freitag");
-        carts.addLine(station.id(), NORTH, 7, 3, null, 2, "Funk", "FuG 8b", null);
-        carts.addLine(station.id(), SOUTH, 8, null, null, 1, "Zelt", "", null);
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 2, "Funk", "FuG 8b", null);
+        carts.addLine(station.id(), SOUTH, 8, null, null, null, 1, "Zelt", "", null);
 
         int north = carts.lines(station.id()).getFirst().id();
         carts.removeLines(station.id(), List.of(north));
@@ -105,7 +105,7 @@ class LendingCartRepositoryTest extends RepositoryTestBase {
     /** One sending holds the cart until it lets go. */
     @Test
     void oneSendingAtATime() {
-        carts.addLine(station.id(), NORTH, 7, 3, null, 2, "Funk", "FuG 8b", null);
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 2, "Funk", "FuG 8b", null);
 
         assertTrue(carts.claimSending(station.id()));
         assertFalse(carts.claimSending(station.id()));
@@ -117,11 +117,26 @@ class LendingCartRepositoryTest extends RepositoryTestBase {
     @Test
     void anotherCartsLineIsLeftAlone() {
         var other = stationRepo.create("CartRepoOther");
-        carts.addLine(other.id(), NORTH, 7, 3, null, 2, "Funk", "FuG 8b", null);
+        carts.addLine(other.id(), NORTH, 7, 3, null, null, 2, "Funk", "FuG 8b", null);
         int lineId = carts.lines(other.id()).getFirst().id();
 
         assertFalse(carts.setQuantity(station.id(), lineId, 5));
         assertFalse(carts.removeLine(station.id(), lineId));
         assertTrue(carts.removeLine(other.id(), lineId));
+    }
+
+    /** A set is a line of its own beside the same inventory's kinds, and asking for it again adds up. */
+    @Test
+    void aSetIsALineOfItsOwn() {
+        carts.addLine(station.id(), NORTH, 7, 3, null, null, 1, "Funk", "FuG 8b", null);
+        carts.addLine(station.id(), NORTH, 7, null, null, 4, 1, "Funk", "Funkpaket", null);
+        carts.addLine(station.id(), NORTH, 7, null, null, 4, 2, "Funk", "Funkpaket", null);
+
+        var lines = carts.lines(station.id());
+        assertEquals(2, lines.size());
+        var set =
+                lines.stream().filter(line -> line.setId() != null).findFirst().orElseThrow();
+        assertEquals(4, set.setId());
+        assertEquals(3, set.quantity());
     }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:c31a647740bd7d402e9f728a52478ffc64df2cec1341cc04723627919e7c5fd4",
-  "generatedAt": "2026-11-29T00:39:59Z",
+  "schemaHash": "sha256:45ac4e9056d001c51b18d02575e1b141d26203cfd098ce0258b63ad6fa5eda2f",
+  "generatedAt": "2026-11-29T01:39:55Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21403,7 +21403,7 @@
     "lending_cart_line": {
       "feature": "federation",
       "scope": "STATION",
-      "tableHash": "sha256:53155239989f033735c28025b1a7a729cd17565614b025a57c188fe21fd3517a",
+      "tableHash": "sha256:62ae65c5f5534b61ea4991cbcab026c12cfd2e8040d47a9b8fc6c726a2fd7e6c",
       "columns": [
         {
           "name": "id",
@@ -21474,6 +21474,13 @@
           "nullable": true,
           "verified": true,
           "description": "The key of the photo the lending station last showed for the line, to ask for through this instance; NULL for none."
+        },
+        {
+          "name": "set_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The lending station's set the line asks for whole, in its own ids; null for a kind, a piece or the copies of an inventory. Sending turns it into the lines of its parts."
         },
         {
           "name": "added_at",

@@ -164,10 +164,11 @@ CREATE TABLE ember_schema.lending_cart_line
     inventory_name      TEXT        NOT NULL DEFAULT '',
     line_name           TEXT        NOT NULL DEFAULT '',
     picture_key         TEXT,
+    set_id              INTEGER,
     added_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT lending_cart_line_one_target CHECK (art_id IS NULL OR item_id IS NULL),
+    CONSTRAINT lending_cart_line_one_target CHECK (num_nonnulls(art_id, item_id, set_id) <= 1),
     CONSTRAINT lending_cart_line_piece_once CHECK (item_id IS NULL OR quantity = 1),
-    CONSTRAINT lending_cart_line_unique UNIQUE NULLS NOT DISTINCT (station_id, lending_station_uid, inventory_id, art_id, item_id)
+    CONSTRAINT lending_cart_line_unique UNIQUE NULLS NOT DISTINCT (station_id, lending_station_uid, inventory_id, art_id, item_id, set_id)
 );
 
 COMMENT ON TABLE ember_schema.lending_cart_line IS
@@ -182,6 +183,7 @@ COMMENT ON COLUMN ember_schema.lending_cart_line.quantity IS 'How many are wante
 COMMENT ON COLUMN ember_schema.lending_cart_line.inventory_name IS 'The inventory''s name as last shown by the lending station, for showing the cart without asking it.';
 COMMENT ON COLUMN ember_schema.lending_cart_line.line_name IS 'The kind''s or the piece''s name as last shown by the lending station; empty for a count of the whole inventory.';
 COMMENT ON COLUMN ember_schema.lending_cart_line.picture_key IS 'The key of the photo the lending station last showed for the line, to ask for through this instance; NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_cart_line.set_id IS 'The lending station''s set the line asks for whole, in its own ids; null for a kind, a piece or the copies of an inventory. Sending turns it into the lines of its parts.';
 COMMENT ON COLUMN ember_schema.lending_cart_line.added_at IS 'When the line was first put in the cart.';
 
 -- Every lending request has a last day, never before its first; a request written without one, or with one

@@ -22,7 +22,7 @@ const i18n = createI18n({
 
 function row(line: Partial<CartLineView>, check?: {free: number; state: 'FREE' | 'SHORT' | 'GONE' | 'UNREACHABLE'}) {
     const full: CartLineView = {id: 4, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: 3, itemId: null, quantity: 3,
-        inventoryName: 'Funk', lineName: 'FuG 8b', pictureKey: null, ...line}
+        inventoryName: 'Funk', lineName: 'FuG 8b', pictureKey: null, setId: null, ...line}
     return mount(CartLineRow, {props: {line: full, check: check && {lineId: 4, ...check}}, global: {plugins: [i18n]}})
 }
 

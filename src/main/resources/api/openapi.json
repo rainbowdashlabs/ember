@@ -61192,9 +61192,13 @@
           },
           "pictureKey" : {
             "type" : [ "string", "null" ]
+          },
+          "setId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey" ]
+        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId" ]
       },
       "CartView" : {
         "type" : "object",
@@ -79286,6 +79290,10 @@
           },
           "pictureKey" : {
             "type" : [ "string", "null" ]
+          },
+          "setId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
