@@ -20,7 +20,7 @@ networks:
 # per checkout and reaches them over the compose network alone. What the two copies share is written
 # once here, and each of them adds only what separates it.
 x-rustfs: &rustfs
-  image: rustfs/rustfs:1.0.4
+  image: rustfs/rustfs:1.0.6
   environment:
     RUSTFS_ACCESS_KEY: emberadmin
     RUSTFS_SECRET_KEY: emberadmin
