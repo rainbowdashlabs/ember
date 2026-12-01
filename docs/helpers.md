@@ -1,11 +1,8 @@
 # Reusable helpers
 
-Before writing a utility, check here. Most recurring jobs already have one place that does them, and
-several are enforced by lint rules or architecture tests, so a hand-written copy fails the build.
-Entries marked **(enforced)** are checked by a test or lint rule.
+Before writing a utility, check here. Most recurring jobs already have one place that does them, and several are enforced by lint rules or architecture tests, so a hand-written copy fails the build. Entries marked **(enforced)** are checked by a test or lint rule.
 
-Backend paths are relative to `src/main/java/dev/chojo/ember`, backend test paths to
-`src/test/java/dev/chojo/ember`, frontend paths to `frontend/src`.
+Backend paths are relative to `src/main/java/dev/chojo/ember`, backend test paths to `src/test/java/dev/chojo/ember`, frontend paths to `frontend/src`.
 
 ## Backend
 
@@ -26,12 +23,9 @@ Statements are text blocks with named binds (`:name`); `%s` is only for fragment
 
 A refusal is the named, translated answer for something a request may not do. **(enforced)**
 
-- One enum per area in `api/refusal/` (`InventoryRefusal`, ...), constants as
-  `NAME(number, HttpStatus.X, "Sentence")`. The code is the area prefix plus the number, e.g. `I-335`.
-- Throw with `X.raise()`, `.raise(String)` or `.raise(RefusalDetail)`. A detail is a value
-  (`RefusalDetail.text`, `count`, `room`, `range`), never an English sentence.
-- A new refusal goes at the end of its enum, one above the highest number there and in
-  `RetiredRefusals`. Codes are never reused; a removed code moves to `RetiredRefusals`.
+- One enum per area in `api/refusal/` (`InventoryRefusal`, ...), constants as `NAME(number, HttpStatus.X, "Sentence")`. The code is the area prefix plus the number, e.g. `I-335`.
+- Throw with `X.raise()`, `.raise(String)` or `.raise(RefusalDetail)`. A detail is a value (`RefusalDetail.text`, `count`, `room`, `range`), never an English sentence.
+- A new refusal goes at the end of its enum, one above the highest number there and in `RetiredRefusals`. Codes are never reused; a removed code moves to `RetiredRefusals`.
 - Its German text goes in `frontend/src/i18n/refusals/<area>.ts`, keyed by the constant's name.
 - A sentence shared by several refusals lives once in `Sentences`.
 
@@ -72,8 +66,7 @@ A refusal is the named, translated answer for something a request may not do. **
 
 ### Small utilities in `util/`
 
-- `Json`: shared mappers (`MAPPER`, `LENIENT`, `CONFIG_MAPPER`) and `document(text, refusal)` for client
-  JSON. JSONB configuration is a typed record with `parse()` and `toJson()`, never a string.
+- `Json`: shared mappers (`MAPPER`, `LENIENT`, `CONFIG_MAPPER`) and `document(text, refusal)` for client JSON. JSONB configuration is a typed record with `parse()` and `toJson()`, never a string.
 - `FilePaths.nameOf`, `FilePaths.createParentDirectories`.
 - `RandomTokens` and `Sha256` instead of hand-rolled `SecureRandom` or `MessageDigest`.
 - `Markdown`, `HtmlSanitizer`, `TextDiff` for text.
@@ -90,8 +83,7 @@ A refusal is the named, translated answer for something a request may not do. **
 | `feature/federation/FederationTestTransport` | Federation tests with both sides served in process. |
 | `api/TestUploads` | Multipart and chunked upload requests. |
 
-Test suites: `testServices` (default), `testRepositories`, `testOther` (routes and architecture rules),
-`testTracking`. Run one class with `./toolchain.sh be-test1 '<pattern>' <suite>`.
+Test suites: `testServices` (default), `testRepositories`, `testOther` (routes and architecture rules), `testTracking`. Run one class with `./toolchain.sh be-test1 '<pattern>' <suite>`.
 
 ## Frontend
 
@@ -147,11 +139,8 @@ Test suites: `testServices` (default), `testRepositories`, `testOther` (routes a
 
 ### Texts and help
 
-- Every visible text is translated through `useI18n()`; code outside components uses `translator` from
-  `util/translatorState.ts`. Texts live in `i18n/de-DE.ts`, help texts in `i18n/de-DE.helpcenter.ts`,
-  refusal texts in `i18n/refusals/`. Unused and missing keys fail lint. **(enforced)**
-- Help articles are built from `HelpArticle`, `HelpSection`, `HelpTip`, `HelpPermissionGuard`, and reuse
-  the real view components with sample data. `HelpCenterHint` links a view to its article.
+- Every visible text is translated through `useI18n()`; code outside components uses `translator` from `util/translatorState.ts`. Texts live in `i18n/de-DE.ts`, help texts in `i18n/de-DE.helpcenter.ts`, refusal texts in `i18n/refusals/`. Unused and missing keys fail lint. **(enforced)**
+- Help articles are built from `HelpArticle`, `HelpSection`, `HelpTip`, `HelpPermissionGuard`, and reuse the real view components with sample data. `HelpCenterHint` links a view to its article.
 
 ## Frontend tests
 

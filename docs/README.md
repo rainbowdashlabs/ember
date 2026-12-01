@@ -1,8 +1,6 @@
 # Ember developer wiki
 
-Guides for working on Ember: how the recurring kinds of change are built, end to end, and which
-existing pieces to reuse. Each guide lists every place a change touches, so nothing is forgotten
-between backend, frontend, tests and texts.
+Guides for working on Ember: how the recurring kinds of change are built, end to end, and which existing pieces to reuse. Each guide lists every place a change touches, so nothing is forgotten between backend, frontend, tests and texts.
 
 ## Guides
 
@@ -21,9 +19,8 @@ between backend, frontend, tests and texts.
 
 ## Writing a page
 
-- One page per kind of change. Start with a short "what it is", then an ordered checklist, then the
-  traps.
-- Name files and symbols with their path (`feature/inventory/handler/PieceMarkedHandler.java`), not with
-  line numbers, which go stale.
+- One page per kind of change. Start with a short "what it is", then an ordered checklist, then the traps.
+- Name files and symbols with their path (`feature/inventory/handler/PieceMarkedHandler.java`), not with line numbers, which go stale.
 - Point at one real, complete example in the code for every step.
 - Keep a page current when the mechanism it describes changes.
+- Write each paragraph and list item on one line and leave wrapping to the editor.
