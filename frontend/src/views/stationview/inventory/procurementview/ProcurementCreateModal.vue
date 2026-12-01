@@ -45,7 +45,10 @@ const props = defineProps<{
    * may be for the store, as a request sent to it may be.
    */
   memberOptional?: boolean
-  /** The lost or damaged piece a new order replaces, which settles its inventory, size, member and note. */
+  /**
+   * The lost or damaged piece a new order replaces, or the member's gap it fills, which settles its
+   * inventory and member and fills in size and note.
+   */
   replacing?: ReplacementSeed | null
 }>()
 
@@ -136,7 +139,7 @@ const {running: createSaving, failure: createFailure, run: submitCreate, clearEr
     sizeId: createSizeId.value ? Number(createSizeId.value) : undefined,
     notes: createNotes.value || undefined,
     owner: sentOwner.value,
-    replacesItemId: props.replacing?.itemId,
+    replacesItemId: props.replacing?.itemId ?? undefined,
   })
   createSuccess.value = true
   emit('created')

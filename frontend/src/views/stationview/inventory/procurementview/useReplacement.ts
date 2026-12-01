@@ -7,20 +7,21 @@ import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {inventory, procurement, stationMembers} from '@/api'
 import {
-    ProcurementStage,
     StationModule,
     StationPermission,
     type Inventory,
     type InventoryItem,
     type MemberWithName,
     type ProcurementResponse,
+    type ProcurementStage,
+    type RequiredInventoryItem,
 } from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
-import {replacementOf, type ReplacementSeed} from './replacement'
+import {gapOrderOf, replacementOf, stageOf as stageOfOrder, type ReplacementSeed} from './replacement'
 
 /**
- * Ordering the replacement of a lost or damaged piece from a list of such pieces: whether it may be
- * ordered, how far an order for it has come, and the order window to open for it.
+ * Ordering the replacement of a lost or damaged piece from a list of such pieces, or a piece a member is
+ * owed: whether it may be ordered, how far an order for it has come, and the order window to open for it.
  *
  * <p>Only an inventory of identical pieces takes orders, and only whoever may order with the procurement
  * module on sees any of it.
@@ -65,8 +66,7 @@ export function useReplacement() {
     /** How far the open order replacing a piece has come, or null where none does. */
     function stageOf(itemId: number): ProcurementStage | null {
         const order = orderReplacing(itemId)
-        if (!order) return null
-        return order.orderedAt ? ProcurementStage.ORDERED : ProcurementStage.PLANNED
+        return order ? stageOfOrder(order) : null
     }
 
     /** The open order replacing a piece, or null where none does. */
@@ -85,5 +85,18 @@ export function useReplacement() {
         showing.value = true
     }
 
-    return {canProcure, inventories, members, seed, showing, load, stageOf, orderIdOf, offers, start}
+    /** The open orders filling a member's gaps: placed for them and replacing nothing. */
+    function ordersFilling(memberId: number): ProcurementResponse[] {
+        return openOrders.value.filter(order => order.memberId === memberId
+            && order.replaces == null
+            && order.fulfilledAt == null)
+    }
+
+    /** Opens the order window for a piece a member is owed and nobody holds for them. */
+    function startGap(requirement: RequiredInventoryItem, memberId: number) {
+        seed.value = gapOrderOf(requirement, memberId)
+        showing.value = true
+    }
+
+    return {canProcure, inventories, members, seed, showing, load, stageOf, orderIdOf, offers, start, ordersFilling, startGap}
 }

@@ -33,6 +33,10 @@ vi.mock('@/composables/useSession', () => ({
     }),
 }))
 vi.mock('@/util/toast', () => ({showToast: vi.fn()}))
+vi.mock('vue-router', async (original) => ({
+    ...await original<typeof import('vue-router')>(),
+    useRouter: () => ({resolve: () => ({href: '/station/inventory/procurement'})}),
+}))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', missingWarn: false, fallbackWarn: false, messages: {'de-DE': {}, en: {}}})
 

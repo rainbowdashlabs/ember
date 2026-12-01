@@ -9476,6 +9476,9 @@ export default {
         replacementOrdered: 'Ersatz bestellt',
         replacementNote: 'Ersatz für {piece}',
         replacementOnMovement: 'Gehört zu einem laufenden Vorgang',
+        procureGap: 'Beschaffen',
+        gapPlanned: 'Beschaffung geplant',
+        gapOrdered: 'Beschaffung bestellt',
     },
     forms: {
         create: 'Umfrage erstellen',

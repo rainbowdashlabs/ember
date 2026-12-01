@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, onMounted, ref, toRef } from 'vue'
 import InventorySection from './InventorySection.vue'
 import HandOutModal from './inventorytab/HandOutModal.vue'
 import ReturnEverythingBar from './inventorytab/ReturnEverythingBar.vue'
@@ -13,6 +13,8 @@ import { useScanHandOut } from './inventorytab/useScanHandOut'
 import MovementsPanel from '@/components/inventory/MovementsPanel.vue'
 import UnknownScanModal from '@/views/stationview/inventory/UnknownScanModal.vue'
 import MemberLossesSection from './MemberLossesSection.vue'
+import ProcurementCreateModal from '@/views/stationview/inventory/procurementview/ProcurementCreateModal.vue'
+import { useReplacement } from '@/views/stationview/inventory/procurementview/useReplacement'
 import { StationModule, type MemberRequirements, type MovementResponse, type MyInventoryItem, type RequiredInventoryItem } from '@/api/generated/schema'
 import { useSession } from '@/composables/useSession'
 import { arrivingForMember } from '@/util/movementPieces'
@@ -75,6 +77,11 @@ const { scanValue, handOutMode, unknownCode } = scan
 const handingOut = ref(false)
 const handOutGap = ref<RequiredInventoryItem | null>(null)
 
+/** Ordering a piece the member is owed where the shelf has none, and the orders already filling gaps. */
+const ordering = useReplacement()
+const gapOrders = computed(() => ordering.ordersFilling(props.memberId))
+onMounted(() => { void ordering.load().catch(() => undefined) })
+
 /** Opens the hand-out for one gap, or for any piece where no gap is named. */
 function openHandOut(requirement: RequiredInventoryItem | null) {
   handOutGap.value = requirement
@@ -107,8 +114,11 @@ function openHandOut(requirement: RequiredInventoryItem | null) {
         :incoming="incoming"
         :can-assign="canAssign"
         :can-manage-inventory="canManageInventory && runsMovements"
+        :can-procure="ordering.canProcure.value"
+        :orders="gapOrders"
         @assign-item="openHandOut(null)"
         @fill-gap="openHandOut"
+        @procure-gap="ordering.startGap($event, memberId)"
         @request-exchange="emit('request-exchange', $event)"
         @unassign="emit('unassign', $event)"
         @reassign="emit('reassign', $event)"
@@ -131,6 +141,9 @@ function openHandOut(requirement: RequiredInventoryItem | null) {
         @hand-out-new="(inventoryId, sizeId) => emit('hand-out-new', inventoryId, sizeId)"
     />
 
+    <ProcurementCreateModal v-if="ordering.canProcure.value" v-model="ordering.showing.value"
+                            :inventories="ordering.inventories.value" :members="ordering.members.value"
+                            :replacing="ordering.seed.value" @created="ordering.load()"/>
     <MemberLossesSection :member-id="memberId"/>
 
     <UnknownScanModal

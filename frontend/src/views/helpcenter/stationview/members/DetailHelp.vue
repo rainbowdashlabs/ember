@@ -136,6 +136,7 @@ const tabs = [
     <HelpSection :title="t('helpCenter.membersDetail.missingTitle')">
       <p>{{ t('helpCenter.membersDetail.missingText') }}</p>
       <p>{{ t('helpCenter.membersDetail.missingHandOutText') }}</p>
+      <p>{{ t('helpCenter.membersDetail.missingProcureText') }}</p>
       <p>{{ t('helpCenter.membersDetail.incomingText') }}</p>
     </HelpSection>
 

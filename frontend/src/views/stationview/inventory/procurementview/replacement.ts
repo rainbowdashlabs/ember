@@ -3,12 +3,16 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {InventoryItem} from '@/api/generated/schema'
+import {ProcurementStage, type InventoryItem, type ProcurementResponse, type RequiredInventoryItem} from '@/api/generated/schema'
 import {pieceLabel} from '@/util/pieceLabel'
 
-/** What a new order starts with when it replaces a lost or damaged piece. */
+/**
+ * What a new order starts with when it is placed for one thing in particular: a lost or damaged piece
+ * it replaces, or a piece a member is owed and nobody holds for them.
+ */
 export interface ReplacementSeed {
-    itemId: number
+    /** The piece the order replaces, or null where it fills a gap instead. */
+    itemId: number | null
     inventoryId: number
     sizeId: number | null
     memberId: number | null
@@ -27,4 +31,14 @@ export function replacementOf(item: InventoryItem, notes: (piece: string) => str
         memberId: item.assignedTo ?? null,
         notes: notes(pieceLabel(item)),
     }
+}
+
+/** The order that fills a gap in a member's gear: the required inventory, for that member. */
+export function gapOrderOf(requirement: RequiredInventoryItem, memberId: number): ReplacementSeed {
+    return {itemId: null, inventoryId: requirement.inventoryId, sizeId: null, memberId, notes: ''}
+}
+
+/** How far an open order has come. */
+export function stageOf(order: ProcurementResponse): ProcurementStage {
+    return order.orderedAt ? ProcurementStage.ORDERED : ProcurementStage.PLANNED
 }
