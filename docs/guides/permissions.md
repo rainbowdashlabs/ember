@@ -24,7 +24,7 @@ Worked examples: `INVENTORY_PROCUREMENT` (a permission tied to a module part), `
    ```
    `StationPermissionSeedTest` fails without it. Callers that look a permission up by name skip a missing row silently, so the test is the only safety net.
 4. **Route gating**: name it on the route, `routes.get(path, handler, StationPermission.X, StationModule.Y)`. Several permissions mean "any one of them". A member without it gets `ROUTE_PERMISSION_MISSING` (403). Example: `feature/inventory/route/ProcurementRoutes.java`.
-5. **Checks inside a service** where the route role is not enough: `session.hasPermission(X)` and throw a feature refusal (see [Reusable helpers](../helpers.md#refusals)). Access decisions live in `*Guards` classes of the feature's service package.
+5. **Checks inside a service** where the route role is not enough: `session.hasPermission(X)` and throw a feature refusal (see [Refusals](../helpers/backend.md#refusals)). Access decisions live in `*Guards` classes of the feature's service package.
 6. **Splitting a permission** that members already hold: either let the old one include the new one in the enum, or backfill the grant tables (direct, group, user type) in the migration.
 7. **Association crossover** (optional): to let an association right grant it at the association's own station, add it in `ClusterPermission.atOwnStation`.
 8. **API types**: `./toolchain.sh api-types`.

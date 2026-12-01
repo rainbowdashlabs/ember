@@ -52,7 +52,7 @@ Migrations live in `src/main/resources/database/postgresql/1/`, and
 - A fix that needs schema takes the next free number on `main`. When the release branch is rebased
   onto that fix, its own patch moves above it by itself.
 
-How to write a patch is described in [Database migrations](docs/backend/migrations.md).
+How to write a patch is described in [Database migrations](docs/guides/migrations.md).
 
 `./toolchain.sh db-renumber-patch <from> <to>` renames a patch that is not on `main` yet, together with
 the version file and every test that names it. It refuses a patch that is on `main`.
