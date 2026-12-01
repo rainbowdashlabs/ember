@@ -9,6 +9,7 @@ Guides for working on Ember: how the recurring kinds of change are built, end to
 | [Notifications](backend/notifications.md) | Adding a notification type: event, handler, audience, texts, settings, tests |
 | [Permissions](backend/permissions.md) | Adding a station or cluster permission: enum, hierarchy, seed row, gating, labels |
 | [Modules](backend/modules.md) | Adding a station module or a part of one: switches, gating, what turns off with it |
+| [Database migrations](backend/migrations.md) | Patches, the one-patch-per-release rule, comments, migration tests, data tracking |
 | [Reusable helpers](helpers.md) | Utilities and components to use instead of writing them again |
 
 ## Ground rules

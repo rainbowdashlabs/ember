@@ -17,7 +17,7 @@ Backend paths are relative to `src/main/java/dev/chojo/ember`, backend test path
 | `util/sql/MemberNameSql` | A member's display name in SQL, instead of one name lookup per row. Kept equal to `MemberNameResolver` by test. |
 | `util/sql/FullTextSearch` | Postgres full text search fragments: vector, prefix query, headline. |
 
-Statements are text blocks with named binds (`:name`); `%s` is only for fragments fixed at compile time.
+Queries run through [SADU](https://docs.chojo.dev/sadu). Statements are text blocks with named binds (`:name`); `%s` is only for fragments fixed at compile time.
 
 ### Refusals
 
