@@ -1,5 +1,7 @@
 # Contributing
 
+How the code is organised and how common changes are built is described in the [developer wiki](docs/README.md). This file covers branches, versions, migrations, the changelog and releases.
+
 ## Branches
 
 | Branch | Holds | Pull requests go into |
@@ -49,6 +51,8 @@ Migrations live in `src/main/resources/database/postgresql/1/`, and
   A feature that needs schema while the release branch already has a patch edits that patch.
 - A fix that needs schema takes the next free number on `main`. When the release branch is rebased
   onto that fix, its own patch moves above it by itself.
+
+How to write a patch is described in [Database migrations](docs/backend/migrations.md).
 
 `./toolchain.sh db-renumber-patch <from> <to>` renames a patch that is not on `main` yet, together with
 the version file and every test that names it. It refuses a patch that is on `main`.

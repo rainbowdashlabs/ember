@@ -19,6 +19,8 @@ src/main/resources/database/
 
 - A branch that is not released yet carries **exactly one** patch of its own. Every further schema change on it edits that file.
 - A feature branch into a release branch (`release/vX.Y.Z`) adds to the release's patch. It creates `patch_<newest on main + 1>.sql` only when the release has none yet, and sets `version` to that number.
+- A fix that needs schema takes the next free number on `main`. When the release branch is rebased onto it, the release's own patch moves above it.
+- `./toolchain.sh db-renumber-patch <from> <to>` renames a patch that is not on `main` yet, together with the version file and every test that names it.
 - `./toolchain.sh ci-migration-order` runs the same check as CI: main's patches unchanged and at most one new patch on the release.
 
 ## A patch on main is frozen
