@@ -32,10 +32,10 @@ defineEmits<{
 
 <template>
   <NeutralContainer data-testid="procurement-entry">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <ProcurementEntryDetails :entry="entry"/>
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <ProcurementEntryDetails :entry="entry" class="min-w-0"/>
 
-      <ButtonRow v-if="canManageProcurement" class="shrink-0">
+      <ButtonRow v-if="canManageProcurement" align="end" class="xl:shrink-0">
         <SecondaryButton
             v-if="!entry.fulfilledAt && entry.stock.length > 0"
             :icon="['fas', 'box']"

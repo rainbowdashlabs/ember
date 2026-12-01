@@ -81,6 +81,7 @@ import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
+import dev.chojo.ember.feature.inventory.service.ItemDefectService;
 import dev.chojo.ember.feature.inventory.service.ProcurementService;
 import dev.chojo.ember.feature.knowledgebase.service.KbAccessService;
 import dev.chojo.ember.feature.knowledgebase.service.KbAuthorNameService;
@@ -514,7 +515,14 @@ class DemoServiceTest extends RepositoryTestBase {
                 fieldDefSvc,
                 itemMovementService,
                 procurementService,
-                itemCustodyService);
+                itemCustodyService,
+                new ItemDefectService(
+                        inventoryRepo,
+                        itemMovementService,
+                        stationService,
+                        stationMemberRepo,
+                        accountRepo,
+                        procurementRepo));
         var clusterSeeder = new DemoClusterSeeder(
                 accountRepo,
                 passwordHasher,

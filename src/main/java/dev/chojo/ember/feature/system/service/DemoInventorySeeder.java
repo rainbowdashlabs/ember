@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.inventory.repository.InventoryTagRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
+import dev.chojo.ember.feature.inventory.service.ItemDefectService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.inventory.service.ProcurementService;
 import dev.chojo.ember.feature.members.entity.NameParts;
@@ -66,6 +67,9 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
             "Riss im Material",
             "Reißverschluss defekt");
 
+    private static final List<String> DAMAGE_NOTES =
+            List.of("Ärmel aufgerissen", "Reißverschluss klemmt", "Riemen gerissen", "Sohle löst sich", "Naht offen");
+
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
     private final InventoryTagRepository tagRepository;
@@ -76,6 +80,7 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
     private final ItemMovementService movementService;
     private final ProcurementService procurementService;
     private final ItemCustodyService custodyService;
+    private final ItemDefectService defectService;
 
     @Inject
     public DemoInventorySeeder(
@@ -88,7 +93,8 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
             InventoryFieldDefinitionService fieldDefinitionService,
             ItemMovementService movementService,
             ProcurementService procurementService,
-            ItemCustodyService custodyService) {
+            ItemCustodyService custodyService,
+            ItemDefectService defectService) {
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
         this.tagRepository = tagRepository;
@@ -99,6 +105,7 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
         this.movementService = movementService;
         this.procurementService = procurementService;
         this.custodyService = custodyService;
+        this.defectService = defectService;
     }
 
     @Override
@@ -121,6 +128,7 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
                 station.stationId(), rng, members.betreuer(), members.anfaenger(), members.fortgeschritten());
         seedExchanges(station.stationId(), rng, members.anfaenger(), members.fortgeschritten(), members.betreuer());
         seedPlannedHandOuts(station.stationId(), rng, members.anfaenger());
+        seedDamaged(station.stationId(), rng, members.fortgeschritten(), members.betreuer());
         seedProcurements(station.stationId(), members.anfaenger(), members.fortgeschritten());
     }
 
@@ -250,6 +258,61 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
             planned++;
         }
         log.info("Demo: Planned {} hand-out(s)", planned);
+    }
+
+    private boolean freeToReplace(int itemId) {
+        return custodyService
+                .whyNotFreeToActOn(itemId, ItemCustodyService.Allowance.THE_LOSS_ITSELF)
+                .isEmpty();
+    }
+
+    /**
+     * Marks a few pieces damaged so the damaged list has something to show: two that members hold, which
+     * start a swap where the inventory allows one, and three on the shelf. Of the shelf pieces still free to be
+     * replaced, one gets a planned replacement and another an ordered one, so both marks appear on the list.
+     */
+    private void seedDamaged(
+            int stationId, Random rng, List<StationMember> holders, List<StationMember> betreuerMembers) {
+        if (betreuerMembers.isEmpty()) return;
+        int markedBy = betreuerMembers.getFirst().id();
+
+        int held = 0;
+        for (var holder : holders) {
+            if (held >= 2) break;
+            var pieces = inventoryRepository.findItemsByMember(holder.id()).stream()
+                    .filter(item -> item.lostAt() == null && !item.damaged())
+                    .filter(item -> !movementService.isOnAMovement(item.id()))
+                    .toList();
+            if (pieces.isEmpty()) continue;
+            var piece = pieces.get(rng.nextInt(pieces.size()));
+            defectService.markDamaged(stationId, markedBy, piece.id(), DAMAGE_NOTES.get(held));
+            held++;
+        }
+
+        var shelf = inventoryRepository.findByStation(stationId).stream()
+                .filter(inv -> inv.inventoryType() == InventoryType.INTERNAL && inv.homogeneous())
+                .flatMap(inv -> inventoryRepository.findStock(inv.id()).stream())
+                .filter(item -> item.lostAt() == null && !item.damaged())
+                .filter(item -> freeToReplace(item.id()))
+                .toList();
+        int onShelf = Math.min(3, shelf.size());
+        int replaced = 0;
+        for (int index = 0; index < onShelf; index++) {
+            var piece = shelf.get(index * shelf.size() / onShelf);
+            defectService.markDamaged(stationId, markedBy, piece.id(), DAMAGE_NOTES.get(2 + index));
+            if (replaced >= 2 || !freeToReplace(piece.id())) continue;
+            var replacement = procurementService.create(
+                    stationId,
+                    piece.inventoryId(),
+                    null,
+                    piece.sizeId(),
+                    "Ersatz für " + piece.name(),
+                    null,
+                    piece.id());
+            if (replaced == 1) procurementService.setOrdered(replacement.id(), markedBy);
+            replaced++;
+        }
+        log.info("Demo: Marked {} held and {} stocked pieces damaged", held, onShelf);
     }
 
     /**
