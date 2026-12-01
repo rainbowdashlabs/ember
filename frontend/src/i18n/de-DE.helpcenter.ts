@@ -2910,6 +2910,7 @@ volumes:
             subtitle: 'Welches Mitglied hat welche Ausrüstung?',
             whatShown: 'Was zeigt diese Seite?',
             whatShownText: 'Hier siehst du eine Übersicht aller Mitglieder und ihrer zugewiesenen Ausrüstung. Du kannst nach Gruppen und Rollen filtern.',
+            procuringText: 'Nutzt eure Wache die Beschaffung, steht „Beschaffung“ in der Spalte eines Inventars, solange für das Mitglied dort eine Beschaffung geplant oder bestellt ist.',
             customizeTitle: 'Anzeige anpassen',
             customizeText: 'Du kannst wählen, welche Inventare als Spalten angezeigt werden und welche Informationen (Name, interne ID, Größe) pro Gegenstand sichtbar sind.',
             filterTitle: 'Filter',

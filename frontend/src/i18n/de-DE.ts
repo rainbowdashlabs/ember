@@ -9399,6 +9399,7 @@ export default {
         export: 'Exportieren',
         exportFieldsHint: 'Zusätzliche Felder für den Export auswählen:',
         lost: 'Verloren',
+        procuring: 'Beschaffung',
         memberCount: 'Mitglieder',
     },
     exchangeReason: {
