@@ -32,6 +32,7 @@ import dev.chojo.ember.event.events.MovementDeclined;
 import dev.chojo.ember.event.events.MovementStarted;
 import dev.chojo.ember.event.events.NewsCreated;
 import dev.chojo.ember.event.events.NewsDeleted;
+import dev.chojo.ember.event.events.PieceMarked;
 import dev.chojo.ember.event.events.ProcurementCreated;
 import dev.chojo.ember.event.events.ProcurementFulfilled;
 import dev.chojo.ember.event.events.RegistrationDeadlineExpired;
@@ -71,8 +72,10 @@ import dev.chojo.ember.feature.inventory.handler.ClusterItemLostHandler;
 import dev.chojo.ember.feature.inventory.handler.MovementAdvancedHandler;
 import dev.chojo.ember.feature.inventory.handler.MovementDeclinedHandler;
 import dev.chojo.ember.feature.inventory.handler.MovementStartedHandler;
+import dev.chojo.ember.feature.inventory.handler.PieceMarkedHandler;
 import dev.chojo.ember.feature.inventory.handler.ProcurementCreatedHandler;
 import dev.chojo.ember.feature.inventory.handler.ProcurementFulfilledHandler;
+import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -1237,6 +1240,41 @@ class DomainEventHandlerTest {
                         .except(30),
                 NotificationType.MOVEMENT_DECLINED,
                 Delivery.ONCE_WHILE_UNREAD);
+    }
+
+    /** A damaged piece reaches whoever may repair it, and not the member who marked it. */
+    @Test
+    void aDamagedPieceReachesInventoryEditorsAndCheckersButNotWhoMarkedIt() {
+        var handler = new PieceMarkedHandler(notifier, mock(InventoryRepository.class));
+        assertEquals(PieceMarked.class, handler.eventType());
+
+        handler.handle(new PieceMarked(PieceMarked.Mark.DAMAGED, STATION_ID, 5, "Jacke", "JF-12", MEMBER_ID));
+
+        verify(notifier)
+                .notify(
+                        eq(StationAudience.holders(STATION_ID, StationPermission.INVENTORY_EDIT)
+                                .and(StationAudience.holders(STATION_ID, StationPermission.INVENTORY_CHECK))
+                                .except(MEMBER_ID)),
+                        eq(NotificationType.PIECE_DAMAGED),
+                        argThat(data -> "inventory-damaged".equals(data.link().route())
+                                && new NotificationParams.PieceDamaged("Jacke JF-12", "").equals(data.params())),
+                        eq(Delivery.EVERY_TIME));
+    }
+
+    /** A lost piece reaches whoever may book it as replaced or found again. */
+    @Test
+    void aLostPieceReachesInventoryEditors() {
+        var handler = new PieceMarkedHandler(notifier, mock(InventoryRepository.class));
+
+        handler.handle(new PieceMarked(PieceMarked.Mark.LOST, STATION_ID, 5, "Helm", null, null));
+
+        verify(notifier)
+                .notify(
+                        eq(StationAudience.holders(STATION_ID, StationPermission.INVENTORY_EDIT)),
+                        eq(NotificationType.PIECE_LOST),
+                        argThat(data -> "inventory-lost".equals(data.link().route())
+                                && new NotificationParams.PieceLost("Helm", "").equals(data.params())),
+                        eq(Delivery.EVERY_TIME));
     }
 
     @Test

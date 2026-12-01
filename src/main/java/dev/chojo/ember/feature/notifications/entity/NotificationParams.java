@@ -188,6 +188,10 @@ public sealed interface NotificationParams {
 
     record ProcurementFulfilled(String inventoryName) implements NotificationParams {}
 
+    record PieceDamaged(String pieceName, String inventoryName) implements NotificationParams {}
+
+    record PieceLost(String pieceName, String inventoryName) implements NotificationParams {}
+
     record NewForm(String title) implements NotificationParams {}
 
     record BoardTicketUpdate(String boardName, String ticketKey, String changeDescription)

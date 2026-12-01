@@ -238,6 +238,7 @@ import dev.chojo.ember.feature.inventory.handler.MovementAdvancedHandler;
 import dev.chojo.ember.feature.inventory.handler.MovementCancelledHandler;
 import dev.chojo.ember.feature.inventory.handler.MovementDeclinedHandler;
 import dev.chojo.ember.feature.inventory.handler.MovementStartedHandler;
+import dev.chojo.ember.feature.inventory.handler.PieceMarkedHandler;
 import dev.chojo.ember.feature.inventory.handler.ProcurementCreatedHandler;
 import dev.chojo.ember.feature.inventory.handler.ProcurementFulfilledHandler;
 import dev.chojo.ember.feature.inventory.route.FederatedInventoryTagRoutes;
@@ -909,6 +910,7 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(FormPublishedHandler.class);
         eventBinder.addBinding().to(FormDeletedHandler.class);
         eventBinder.addBinding().to(ProcurementCreatedHandler.class);
+        eventBinder.addBinding().to(PieceMarkedHandler.class);
         eventBinder.addBinding().to(ProcurementFulfilledHandler.class);
         eventBinder.addBinding().to(RegistrationDeadlineExpiredHandler.class);
         eventBinder.addBinding().to(MembersAddedToGroupHandler.class);

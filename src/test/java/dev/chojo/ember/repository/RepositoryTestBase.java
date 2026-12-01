@@ -690,7 +690,7 @@ public abstract class RepositoryTestBase {
         clusterProfileFieldRepo = new ClusterProfileFieldRepository();
         movementFlowRepo = new MovementFlowRepository();
         itemMovementRepo = new ItemMovementRepository();
-        itemCustodyService = new ItemCustodyService(inventoryRepo, itemMovementRepo);
+        itemCustodyService = new ItemCustodyService(inventoryRepo, itemMovementRepo, new DomainEventBus(Set.of()));
         borrowedGearService = new BorrowedGearService(inventoryRepo);
         movementFlowService = new MovementFlowService(movementFlowRepo, itemMovementRepo, clusterRepo);
         itemMovementDocumentRepo = new ItemMovementDocumentRepository();
@@ -905,7 +905,8 @@ public abstract class RepositoryTestBase {
                         mock(dev.chojo.ember.feature.station.service.StationService.class),
                         stationMemberRepo,
                         accountRepo,
-                        procurementRepo));
+                        procurementRepo,
+                        new DomainEventBus(Set.of())));
         selfCheckNotifications = mock(Notifier.class);
         selfCheckService = new SelfCheckService(
                 selfCheckRepo,

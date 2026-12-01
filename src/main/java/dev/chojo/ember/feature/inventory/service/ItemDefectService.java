@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.PieceMarked;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
@@ -56,6 +58,7 @@ public class ItemDefectService {
     private final StationService stationService;
     private final StationMemberRepository memberRepository;
     private final AccountRepository accountRepository;
+    private final DomainEventBus eventBus;
 
     @Inject
     public ItemDefectService(
@@ -64,8 +67,10 @@ public class ItemDefectService {
             StationService stationService,
             StationMemberRepository memberRepository,
             AccountRepository accountRepository,
-            ProcurementRepository procurementRepository) {
+            ProcurementRepository procurementRepository,
+            DomainEventBus eventBus) {
         this.procurementRepository = procurementRepository;
+        this.eventBus = eventBus;
         this.inventoryRepository = inventoryRepository;
         this.movementService = movementService;
         this.stationService = stationService;
@@ -94,6 +99,11 @@ public class ItemDefectService {
         boolean newlyDamaged = !item.damaged();
         inventoryRepository.markDefect(itemId, written, memberId);
         Integer swap = newlyDamaged ? startSwap(stationId, memberId, item, written) : null;
+        if (newlyDamaged) {
+            var marked = new PieceMarked(
+                    PieceMarked.Mark.DAMAGED, stationId, item.inventoryId(), item.name(), item.internalId(), memberId);
+            Transactions.afterCommit(() -> eventBus.publish(marked));
+        }
         log.info("Item {} marked damaged", itemId);
         return new Marked(require(itemId), swap);
     }

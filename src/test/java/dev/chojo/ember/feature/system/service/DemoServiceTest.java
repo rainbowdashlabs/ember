@@ -522,7 +522,8 @@ class DemoServiceTest extends RepositoryTestBase {
                         stationService,
                         stationMemberRepo,
                         accountRepo,
-                        procurementRepo));
+                        procurementRepo,
+                        new DomainEventBus(Set.of())));
         var clusterSeeder = new DemoClusterSeeder(
                 accountRepo,
                 passwordHasher,

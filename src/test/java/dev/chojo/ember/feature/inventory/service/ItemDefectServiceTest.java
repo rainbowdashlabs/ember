@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.PieceMarked;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -36,6 +38,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Pieces are marked damaged and repaired; a damaged piece a member holds is swapped where it can be. */
@@ -48,6 +52,7 @@ class ItemDefectServiceTest extends RepositoryTestBase {
     private int inventoryId;
     private StationService stations;
     private ItemDefectService service;
+    private DomainEventBus bus;
 
     @BeforeEach
     void setup() {
@@ -59,10 +64,11 @@ class ItemDefectServiceTest extends RepositoryTestBase {
                 .create(station.id(), "Jacken", InventoryType.MIXED, false)
                 .id();
         stations = mock(StationService.class);
+        bus = mock(DomainEventBus.class);
         when(stations.isModuleEnabled(anyInt(), eq(StationModule.INVENTORY_MOVEMENTS)))
                 .thenReturn(true);
         service = new ItemDefectService(
-                inventoryRepo, itemMovementService, stations, stationMemberRepo, accountRepo, procurementRepo);
+                inventoryRepo, itemMovementService, stations, stationMemberRepo, accountRepo, procurementRepo, bus);
     }
 
     @AfterEach
@@ -100,6 +106,20 @@ class ItemDefectServiceTest extends RepositoryTestBase {
         assertFalse(repaired.damaged());
         assertNull(repaired.defectNote());
         assertTrue(service.damaged(station.id()).isEmpty());
+    }
+
+    /** Marking a piece damaged announces it once; changing the note of a damaged piece does not again. */
+    @Test
+    void aNewlyDamagedPieceIsAnnouncedOnce() {
+        int jacket = piece();
+
+        service.markDamaged(station.id(), member.id(), jacket, "Riss");
+        service.markDamaged(station.id(), member.id(), jacket, "Auch der Ärmel");
+
+        var piece = inventoryRepo.findItemById(jacket).orElseThrow();
+        verify(bus, times(1))
+                .publish(new PieceMarked(
+                        PieceMarked.Mark.DAMAGED, station.id(), inventoryId, "Jacke", piece.internalId(), member.id()));
     }
 
     /** A damaged piece shows how far the procurement replacing it has come. */

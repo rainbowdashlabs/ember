@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
@@ -19,6 +20,7 @@ import dev.chojo.ember.feature.station.service.StationService;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -67,7 +69,8 @@ class ItemDefectBorrowedTest {
                 mock(StationService.class),
                 mock(StationMemberRepository.class),
                 mock(AccountRepository.class),
-                new ProcurementRepository());
+                new ProcurementRepository(),
+                new DomainEventBus(Set.of()));
 
         var refused = assertThrows(RefusalResponse.class, () -> service.markDamaged(1, 2, 5, "Riss"));
 
