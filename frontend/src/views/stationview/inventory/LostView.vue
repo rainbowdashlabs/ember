@@ -100,7 +100,8 @@ async function lostIn(inv: Inventory, memberMap: ReadonlyMap<number, MemberWithN
       <LostTable :items="lostItems">
         <template v-if="canEdit || replacement.canProcure.value" #actions="{row}">
           <ButtonRow>
-            <ReplacementAction :stage="replacement.stageOf(row.item.id)" :offered="replacement.offers(row.item)"
+            <ReplacementAction :stage="replacement.stageOf(row.item.id)" :order-id="replacement.orderIdOf(row.item.id)"
+                               :offered="replacement.offers(row.item)"
                                @procure="replacement.start(row.item)"/>
             <SecondaryButton v-if="canEdit" :icon="['fas', 'check']" data-testid="lost-replaced"
                              @click="requestReplaced(row)">

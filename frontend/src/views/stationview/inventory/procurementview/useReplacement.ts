@@ -58,11 +58,20 @@ export function useReplacement() {
         openOrders.value = open
     }
 
+    function orderReplacing(itemId: number): ProcurementResponse | undefined {
+        return openOrders.value.find(candidate => candidate.replaces?.id === itemId)
+    }
+
     /** How far the open order replacing a piece has come, or null where none does. */
     function stageOf(itemId: number): ProcurementStage | null {
-        const order = openOrders.value.find(candidate => candidate.replaces?.id === itemId)
+        const order = orderReplacing(itemId)
         if (!order) return null
         return order.orderedAt ? ProcurementStage.ORDERED : ProcurementStage.PLANNED
+    }
+
+    /** The open order replacing a piece, or null where none does. */
+    function orderIdOf(itemId: number): number | null {
+        return orderReplacing(itemId)?.id ?? null
     }
 
     /** Whether a replacement may be ordered for a piece here. */
@@ -76,5 +85,5 @@ export function useReplacement() {
         showing.value = true
     }
 
-    return {canProcure, inventories, members, seed, showing, load, stageOf, offers, start}
+    return {canProcure, inventories, members, seed, showing, load, stageOf, orderIdOf, offers, start}
 }

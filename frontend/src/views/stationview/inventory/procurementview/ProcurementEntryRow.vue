@@ -19,6 +19,8 @@ const { t } = useI18n()
 defineProps<{
   entry: ProcurementResponse
   canManageProcurement: boolean
+  /** Whether the address leads to this order, which then stands out. */
+  highlighted?: boolean
 }>()
 
 defineEmits<{
@@ -31,7 +33,7 @@ defineEmits<{
 </script>
 
 <template>
-  <NeutralContainer data-testid="procurement-entry">
+  <NeutralContainer :id="`entry-${entry.id}`" :class="{'ring-2 ring-primary': highlighted}" data-testid="procurement-entry">
     <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
       <ProcurementEntryDetails :entry="entry" class="min-w-0"/>
 

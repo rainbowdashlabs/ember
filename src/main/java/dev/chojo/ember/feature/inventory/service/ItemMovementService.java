@@ -44,10 +44,10 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.stream.IntStream;
 
 /**
@@ -594,13 +594,13 @@ public class ItemMovementService {
     }
 
     /**
-     * Which of these pieces an open movement carries.
+     * The oldest open movement carrying each of these pieces.
      *
      * @param itemIds the pieces
-     * @return the ones an open movement carries
+     * @return the movement per piece, holding only the pieces an open movement carries
      */
-    public Set<Integer> onAMovement(Collection<Integer> itemIds) {
-        return movementRepository.onAMovement(itemIds);
+    public Map<Integer, Integer> oldestOpenCarrying(Collection<Integer> itemIds) {
+        return movementRepository.oldestOpenCarrying(itemIds);
     }
 
     private void requireFree(@Nullable Integer itemId) {

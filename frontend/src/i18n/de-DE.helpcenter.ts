@@ -2714,7 +2714,7 @@ volumes:
             swapText: 'Hat ein Mitglied ein Stück aus einem Inventar gleicher Stücke, etwa eine Jacke, wird beim Melden ein Tausch in derselben Größe gestartet, wenn eure Wache Bewegungen nutzt. So bekommt das Mitglied schnell ein heiles Stück. Läuft der Tausch, legt er fest, was mit dem kaputten Stück geschieht.',
             emptyText: 'Ist nichts beschädigt, steht dort: „{empty}“',
             repairText: 'Ist das Stück wieder heil, klickst du auf „Repariert“. Lässt es sich nicht mehr reparieren, klickst du auf „Nicht mehr zu reparieren“. Dann gilt es als verloren, wie ein verschwundenes Stück.',
-            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich einen Ersatz. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“. Ist der Ersatz da, wird das beschädigte Stück als ersetzt ausgebucht und bleibt im Verlustbuch. Gehört das Stück zu einem laufenden Vorgang, etwa dem Tausch, den die Meldung gestartet hat, steht das an der Zeile, und „Nachbeschaffen“ fehlt, bis der Vorgang vorbei ist.',
+            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich einen Ersatz. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“, ein Klick darauf öffnet die Beschaffung. Ist der Ersatz da, wird das beschädigte Stück als ersetzt ausgebucht und bleibt im Verlustbuch. Gehört das Stück zu einem laufenden Vorgang, etwa dem Tausch, den die Meldung gestartet hat, steht das an der Zeile und führt zum Vorgang. „Nachbeschaffen“ fehlt dann, bis der Vorgang vorbei ist.',
             exampleTitle: 'So sieht die Liste aus',
             tip: 'Die Notiz kannst du jederzeit mit „Notiz ändern“ ergänzen, zum Beispiel wenn die Reparatur bestellt ist.',
             sampleJacket: 'Einsatzjacke Gr. 52',
@@ -2735,7 +2735,7 @@ volumes:
             actionsTitle: 'Ersetzt oder wiedergefunden',
             replacedText: 'Mit „Ersetzt“ buchst du ein Stück aus, für das es Ersatz gibt. Es verschwindet aus dem Inventar und aus allen Zählungen und bleibt im Verlustbuch. Auf der Seite des Mitglieds steht unter „Ersetzte Verluste“, was es schon verloren hat. Der Ersatz ist immer ein neues Stück mit eigener Kennung.',
             foundText: 'Taucht das alte Stück doch wieder auf, klickst du auf „Wiedergefunden“. Dann liegt es wieder bei dem, der es zuletzt hatte, oder im Lager.',
-            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich den Ersatz. Inventar, Größe, Mitglied und eine Notiz sind schon ausgefüllt. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“. Ist der Ersatz da, wird das alte Stück von selbst als ersetzt ausgebucht. Das geht nur bei Inventaren gleicher Stücke.',
+            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich den Ersatz. Inventar, Größe, Mitglied und eine Notiz sind schon ausgefüllt. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“, ein Klick darauf öffnet die Beschaffung. Ist der Ersatz da, wird das alte Stück von selbst als ersetzt ausgebucht. Das geht nur bei Inventaren gleicher Stücke.',
             tip: 'Beides dürfen alle, die das Inventar bearbeiten. Auf der Seite eines verlorenen Stücks stehen dieselben Knöpfe als „Als gefunden melden“ und „Als ersetzt ausbuchen“.',
         },
         inventoryOverview: {

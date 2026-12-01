@@ -3,8 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed, nextTick} from 'vue'
-import {useRoute} from 'vue-router'
+import {useQueryHighlight} from './useQueryHighlight'
 
 /**
  * The comment the address names, and the jump to it.
@@ -15,20 +14,6 @@ import {useRoute} from 'vue-router'
  * reader cannot see, nothing moves and the page reads as it always does.
  */
 export function useCommentHighlight() {
-  const route = useRoute()
-
-  const highlightId = computed<number | null>(() => {
-    const raw = route.query.comment
-    const id = Number(Array.isArray(raw) ? raw[0] : raw)
-    return Number.isInteger(id) && id > 0 ? id : null
-  })
-
-  async function revealComment() {
-    if (highlightId.value === null) return
-    await nextTick()
-    document.getElementById(`comment-${highlightId.value}`)
-      ?.scrollIntoView({behavior: 'smooth', block: 'center'})
-  }
-
-  return {highlightId, revealComment}
+  const {highlightId, reveal} = useQueryHighlight('comment')
+  return {highlightId, revealComment: reveal}
 }

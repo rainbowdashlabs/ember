@@ -64962,11 +64962,16 @@
               "type" : "null"
             } ]
           },
-          "onMovement" : {
-            "type" : "boolean"
+          "replacementId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "movementId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "item", "inventoryName", "holderName", "markedByName", "replacement", "onMovement" ]
+        "required" : [ "item", "inventoryName", "holderName", "markedByName", "replacement", "replacementId", "movementId" ]
       },
       "DataTracking" : {
         "type" : "object",

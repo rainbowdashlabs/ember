@@ -19,6 +19,8 @@ import ProcurementEntryRow from './ProcurementEntryRow.vue'
 const props = defineProps<{
   entries: ProcurementResponse[]
   canManageProcurement: boolean
+  /** The order the address leads to, or null. */
+  highlightId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -46,6 +48,7 @@ const doneEntries = computed(() => props.entries
       :key="entry.id"
       :entry="entry"
       :can-manage-procurement="props.canManageProcurement"
+      :highlighted="entry.id === props.highlightId"
       @fulfill="emit('fulfill', $event)"
       @ordered="(id, ordered) => emit('ordered', id, ordered)"
       @from-stock="emit('fromStock', $event)"
@@ -63,6 +66,7 @@ const doneEntries = computed(() => props.entries
         :key="entry.id"
         :entry="entry"
         :can-manage-procurement="props.canManageProcurement"
+        :highlighted="entry.id === props.highlightId"
         @fulfill="emit('fulfill', $event)"
         @ordered="(id, ordered) => emit('ordered', id, ordered)"
         @from-stock="emit('fromStock', $event)"

@@ -75635,8 +75635,11 @@ export interface components {
             inventoryName: string;
             item: components["schemas"]["InventoryItem"];
             markedByName: string | null;
-            onMovement: boolean;
+            /** Format: int32 */
+            movementId: number | null;
             replacement: components["schemas"]["ProcurementStage"] | null;
+            /** Format: int32 */
+            replacementId: number | null;
         };
         DataTracking: {
             fileStores?: {

@@ -38,9 +38,9 @@ describe('DamagedView', () => {
         listInventories.mockResolvedValue([{id: 3, homogeneous: true}, {id: 4, homogeneous: false}])
         listOpen.mockResolvedValue([])
         listDamaged.mockResolvedValue([
-            {...PIECE, item: {...PIECE.item, id: 7, inventoryId: 3}, replacement: null, onMovement: false},
-            {...PIECE, item: {...PIECE.item, id: 8, inventoryId: 3}, replacement: 'ORDERED', onMovement: false},
-            {...PIECE, item: {...PIECE.item, id: 9, inventoryId: 4}, replacement: null, onMovement: false},
+            {...PIECE, item: {...PIECE.item, id: 7, inventoryId: 3}, replacement: null, replacementId: null, movementId: null},
+            {...PIECE, item: {...PIECE.item, id: 8, inventoryId: 3}, replacement: 'ORDERED', replacementId: 4, movementId: null},
+            {...PIECE, item: {...PIECE.item, id: 9, inventoryId: 4}, replacement: null, replacementId: null, movementId: null},
         ])
         const view = await mountSuspended(DamagedView)
         await flushPromises()

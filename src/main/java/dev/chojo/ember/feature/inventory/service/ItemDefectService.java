@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Marks pieces damaged and repaired. A damaged piece is left out of hand-out and lending until it is marked
@@ -159,16 +158,16 @@ public class ItemDefectService {
     public List<DamagedPiece> damaged(int stationId) {
         var inventories = new HashMap<Integer, String>();
         var names = new HashMap<Integer, String>();
-        Map<Integer, ProcurementStage> replacements = new HashMap<>();
+        Map<Integer, Procurement> replacements = new HashMap<>();
         for (Procurement order : procurementRepository.findOpen(stationId)) {
             Integer replaced = order.replacesItemId();
-            if (replaced != null) replacements.put(replaced, order.stage());
+            if (replaced != null) replacements.put(replaced, order);
         }
         var pieces = inventoryRepository.findDamagedByStation(stationId);
-        Set<Integer> moving = movementService.onAMovement(
+        Map<Integer, Integer> movements = movementService.oldestOpenCarrying(
                 pieces.stream().map(InventoryItem::id).toList());
         return pieces.stream()
-                .map(item -> described(item, inventories, names, replacements, moving.contains(item.id())))
+                .map(item -> described(item, inventories, names, replacements.get(item.id()), movements.get(item.id())))
                 .toList();
     }
 
@@ -176,8 +175,8 @@ public class ItemDefectService {
             InventoryItem item,
             Map<Integer, String> inventories,
             Map<Integer, String> names,
-            Map<Integer, ProcurementStage> replacements,
-            boolean onMovement) {
+            @Nullable Procurement replacement,
+            @Nullable Integer movementId) {
         Integer holder = item.assignedTo();
         Integer markedBy = item.defectBy();
         String inventoryName = inventories.computeIfAbsent(
@@ -188,8 +187,9 @@ public class ItemDefectService {
                 inventoryName,
                 holder == null ? null : names.computeIfAbsent(holder, this::nameOf),
                 markedBy == null ? null : names.computeIfAbsent(markedBy, this::nameOf),
-                replacements.get(item.id()),
-                onMovement);
+                replacement == null ? null : replacement.stage(),
+                replacement == null ? null : replacement.id(),
+                movementId);
     }
 
     private @Nullable Integer startSwap(int stationId, int memberId, InventoryItem item, @Nullable String note) {
@@ -252,8 +252,9 @@ public class ItemDefectService {
      * @param holderName    the member who holds it, or {@code null} where nobody does
      * @param markedByName  the member who marked it damaged, or {@code null}
      * @param replacement   how far the procurement replacing it has come, or {@code null} where none does
-     * @param onMovement    whether an open movement carries it, such as the swap its damage started, which
-     *                      then brings the replacement itself
+     * @param replacementId the procurement replacing it, or {@code null} where none does
+     * @param movementId    the open movement carrying it, such as the swap its damage started, which then
+     *                      brings the replacement itself, or {@code null} where none does
      */
     public record DamagedPiece(
             InventoryItem item,
@@ -261,5 +262,6 @@ public class ItemDefectService {
             @Nullable String holderName,
             @Nullable String markedByName,
             @Nullable ProcurementStage replacement,
-            boolean onMovement) {}
+            @Nullable Integer replacementId,
+            @Nullable Integer movementId) {}
 }

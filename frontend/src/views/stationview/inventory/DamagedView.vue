@@ -26,7 +26,8 @@ import {useReplacement} from './procurementview/useReplacement'
  * Every damaged piece of the station in one list, the longest damaged first: what it is, out of which
  * inventory, who holds it, what is broken and since when. A row leads to the piece, where it is marked
  * repaired or beyond repair. Where the station orders gear, a replacement can be ordered from the row,
- * and the row then shows how far that order has come.
+ * and the row then shows how far that order has come and leads to it, or to the movement already bringing
+ * one.
  */
 const {t} = useI18n()
 const routes = useInventoryRoutes()
@@ -72,8 +73,8 @@ function itemHref(piece: DamagedPiece): string {
           <MutedText v-if="row.item.internalId" tag="div">{{ row.item.internalId }}</MutedText>
         </template>
         <template v-if="replacement.canProcure.value" #actions="{row}">
-          <ReplacementAction :stage="row.replacement ?? null" :offered="replacement.offers(row.item)"
-                             :on-movement="row.onMovement" @procure="replacement.start(row.item)"/>
+          <ReplacementAction :stage="row.replacement ?? null" :order-id="row.replacementId ?? null"
+                             :offered="replacement.offers(row.item)" :movement-id="row.movementId ?? null" @procure="replacement.start(row.item)"/>
         </template>
       </RecordTable>
     </AsyncSection>
