@@ -36,6 +36,16 @@ export function stationDayAhead(daysAhead: number): string {
 }
 
 /**
+ * A `yyyy-MM-dd` day the way the pages show it, as `dd.MM.yyyy`.
+ *
+ * @param day the day as {@link stationDay} returns it
+ */
+export function displayedDay(day: string): string {
+    const [year, month, date] = day.split('-')
+    return `${date}.${month}.${year}`
+}
+
+/**
  * The moment the station's clock shows a time of day, a number of days from today.
  *
  * <p>A story that sets the hour on its own clock gets a moment the browser, running on the station's
