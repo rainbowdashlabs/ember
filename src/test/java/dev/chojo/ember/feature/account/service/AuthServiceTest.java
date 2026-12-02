@@ -127,6 +127,8 @@ class AuthServiceTest extends RepositoryTestBase {
         assertFalse(result.success());
         assertEquals(
                 "Email not verified", result.message(), "Unverified branch is reachable only after a password verify");
+        assertTrue(result.addressUnconfirmed());
+        assertFalse(service.login(EMAIL, "not-the-password", "TestAgent", "DE").addressUnconfirmed());
     }
 
     @Test
@@ -250,6 +252,11 @@ class AuthServiceTest extends RepositoryTestBase {
                 Instant.now().plus(24, ChronoUnit.HOURS));
         assertEquals(AuthService.SetPasswordOutcome.OK, service.setPassword("set-pass-token", "NewSecurePass123!"));
         assertTrue(accountRepo.findCredential(account2.id()).isPresent());
+        assertTrue(
+                accountRepo.findById(account2.id()).orElseThrow().emailVerified(),
+                "the link went to the address, so following it verifies the address");
+        assertTrue(service.login("setpass@test.com", "NewSecurePass123!", "agent", "DE")
+                .success());
         accountRepo.delete(account2.id());
     }
 
@@ -308,6 +315,7 @@ class AuthServiceTest extends RepositoryTestBase {
             assertEquals(
                     AuthService.SetPasswordOutcome.OK, service.setPassword("forced-change-token", "ForcedChange123!"));
             assertTrue(accountRepo.isUnconfirmed(imported.id()));
+            assertFalse(accountRepo.findById(imported.id()).orElseThrow().emailVerified());
 
             accountRepo.createToken(
                     imported.id(),
@@ -318,6 +326,7 @@ class AuthServiceTest extends RepositoryTestBase {
                     AuthService.SetPasswordOutcome.OK,
                     service.setPassword("confirming-reset-token", "ConfirmedPass123!"));
             assertFalse(accountRepo.isUnconfirmed(imported.id()));
+            assertTrue(accountRepo.findById(imported.id()).orElseThrow().emailVerified());
         } finally {
             when(emailService.isGlobalMailConfigured()).thenReturn(false);
             accountRepo.delete(imported.id());
@@ -608,6 +617,16 @@ class AuthServiceTest extends RepositoryTestBase {
     void resendVerificationUnverified() {
         var account2 = accountRepo.create("unverified-resend@test.com", "U", "User");
         assertTrue(service.resendVerification("unverified-resend@test.com"));
+        accountRepo.delete(account2.id());
+    }
+
+    /** The sign-in page holds what was typed to sign in, which may be the sign-in name. */
+    @Test
+    @Order(24)
+    void resendVerificationBySignInName() {
+        var account2 = accountRepo.create("unverified-by-name@test.com", "U", "User");
+        accountRepo.updateUsername(account2.id(), "unverified.by.name");
+        assertTrue(service.resendVerification("unverified.by.name"));
         accountRepo.delete(account2.id());
     }
 

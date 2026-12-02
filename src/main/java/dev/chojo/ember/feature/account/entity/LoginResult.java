@@ -19,6 +19,8 @@ import java.time.Instant;
  * @param oneTimePasswordExpired whether the sign-in was refused because the password was a one-time
  *                        password whose time is up. Only ever set after the password proved right, so
  *                        it tells a guesser nothing a correct password would not.
+ * @param addressUnconfirmed whether the sign-in was refused because nobody has confirmed the account's
+ *                        address yet. Only ever set after the password proved right, for the same reason.
  */
 public record LoginResult(
         boolean success,
@@ -30,10 +32,11 @@ public record LoginResult(
         boolean twoFactorRequired,
         @Nullable String preAuthToken,
         @Nullable Instant preAuthTokenExpiresAt,
-        boolean oneTimePasswordExpired) {
+        boolean oneTimePasswordExpired,
+        boolean addressUnconfirmed) {
 
     public static LoginResult failure(String message) {
-        return new LoginResult(false, message, null, null, false, false, false, null, null, false);
+        return new LoginResult(false, message, null, null, false, false, false, null, null, false, false);
     }
 
     /**
@@ -41,23 +44,30 @@ public record LoginResult(
      */
     public static LoginResult oneTimePasswordHasExpired() {
         return new LoginResult(
-                false, "The one-time password has expired", null, null, false, false, false, null, null, true);
+                false, "The one-time password has expired", null, null, false, false, false, null, null, true, false);
+    }
+
+    /**
+     * A sign-in refused because nobody has confirmed the account's address yet.
+     */
+    public static LoginResult addressHasNotBeenConfirmed() {
+        return new LoginResult(false, "Email not verified", null, null, false, false, false, null, null, false, true);
     }
 
     public static LoginResult success(String token, Instant expiresAt) {
-        return new LoginResult(true, null, token, expiresAt, false, false, false, null, null, false);
+        return new LoginResult(true, null, token, expiresAt, false, false, false, null, null, false, false);
     }
 
     public static LoginResult passwordChangeRequired(String token, Instant expiresAt) {
-        return new LoginResult(true, null, token, expiresAt, true, false, false, null, null, false);
+        return new LoginResult(true, null, token, expiresAt, true, false, false, null, null, false, false);
     }
 
     public static LoginResult addressRequired(String token, Instant expiresAt) {
-        return new LoginResult(true, null, token, expiresAt, false, true, false, null, null, false);
+        return new LoginResult(true, null, token, expiresAt, false, true, false, null, null, false, false);
     }
 
     public static LoginResult twoFactorRequired(String preAuthToken, Instant expiresAt) {
-        return new LoginResult(true, null, null, null, false, false, true, preAuthToken, expiresAt, false);
+        return new LoginResult(true, null, null, null, false, false, true, preAuthToken, expiresAt, false, false);
     }
 
     /**

@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.26.5
+
+Wer sein Passwort über den Link in einer Mail festlegt, hat damit auch seine Adresse bestätigt und kann sich gleich anmelden.
+
+### Fehlerbehebungen
+
+- **Manche Mitglieder konnten sich nach dem Festlegen ihres Passworts nicht anmelden.** In manchen Fällen legte ein Mitglied sein Passwort über den Link in der Einrichtungs- oder Zurücksetzungsmail fest, und die Anmeldung wurde trotzdem abgelehnt, weil die Adresse als unbestätigt galt. Ein solcher Link bestätigt die Adresse jetzt, und wo sie noch unbestätigt ist, schickt die Anmeldeseite auf Wunsch eine neue Bestätigungsmail.
+
 ## v26.26.4
 
 Personen, die schon zu einer anderen Wache derselben Instanz gehören, lassen sich über den Mitgliederimport aufnehmen.

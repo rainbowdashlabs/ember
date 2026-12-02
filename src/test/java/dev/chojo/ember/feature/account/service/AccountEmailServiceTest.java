@@ -9,6 +9,7 @@ import dev.chojo.ember.api.auth.InstanceUserType;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.account.entity.TokenType;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailLocaleService;
 import dev.chojo.ember.feature.system.repository.ApplicationSettingRepository;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -62,6 +64,21 @@ class AccountEmailServiceTest extends RepositoryTestBase {
                 "right-address@test.com",
                 accountRepo.findById(account.id()).orElseThrow().email(),
                 "trimmed and folded to lower case, which is how an address is compared");
+    }
+
+    /** A link mailed to the old address would otherwise verify the new one. */
+    @Test
+    void theLinksMailedToTheOldAddressStopWorking() {
+        var expires = Instant.now().plusSeconds(600);
+        accountRepo.createToken(account.id(), "old-address-setup", TokenType.SET_PASSWORD, expires);
+        accountRepo.createToken(account.id(), "old-address-reset", TokenType.RESET_PASSWORD, expires);
+        accountRepo.createToken(account.id(), "old-address-verify", TokenType.VERIFY_EMAIL, expires);
+
+        service.setEmail(account.id(), "fresh-address@test.com");
+
+        assertTrue(accountRepo.findToken("old-address-setup").isEmpty());
+        assertTrue(accountRepo.findToken("old-address-reset").isEmpty());
+        assertTrue(accountRepo.findToken("old-address-verify").isEmpty());
     }
 
     @Test

@@ -346,6 +346,9 @@ public class AuthRoutes implements Routes {
         if (result.oneTimePasswordExpired()) {
             throw MemberRefusal.ONE_TIME_PASSWORD_EXPIRED.raise();
         }
+        if (result.addressUnconfirmed()) {
+            throw MemberRefusal.ADDRESS_NOT_CONFIRMED.raise();
+        }
         if (!result.success()) {
             throw MemberRefusal.SIGN_IN_REFUSED.raise();
         }

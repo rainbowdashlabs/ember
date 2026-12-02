@@ -961,7 +961,16 @@ public enum MemberRefusal implements Refusal {
     RULE_PERMISSIONS_FROM_OWN_ANSWER(
             264,
             HttpStatus.CONFLICT,
-            "A group that grants permissions cannot take its members from answers the members give themselves");
+            "A group that grants permissions cannot take its members from answers the members give themselves"),
+
+    /**
+     * A sign-in with the right password to an account whose address nobody has confirmed. Only told
+     * after the password proved right, so it names no account to anybody guessing.
+     */
+    ADDRESS_NOT_CONFIRMED(
+            265,
+            HttpStatus.UNAUTHORIZED,
+            "Your address is not confirmed yet. Request a new confirmation mail on the sign-in page");
 
     private final Definition definition;
 

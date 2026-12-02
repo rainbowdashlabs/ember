@@ -301,4 +301,5 @@ export default {
     'M-263': 'Jeder Block einer Regel braucht mindestens eine Bedingung, es wurde nichts gespeichert',
     'M-264': 'Eine Gruppe, die Berechtigungen vergibt, kann ihre Mitglieder nicht aus Antworten nehmen, die die '
         + 'Mitglieder selbst geben. Dafür taugen nur Felder der Wache, die für Mitglieder schreibgeschützt sind',
+    'M-265': 'Deine E-Mail-Adresse ist noch nicht bestätigt. Fordere unten eine neue Bestätigungsmail an',
 }

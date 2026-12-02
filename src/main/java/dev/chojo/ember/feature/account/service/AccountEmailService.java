@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.account.service;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.account.entity.TokenType;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailLocaleService;
@@ -104,7 +105,8 @@ public class AccountEmailService {
     }
 
     /**
-     * Writes a new address onto an account and ends every session it had.
+     * Writes a new address onto an account and ends every session it had, and every link mailed to the
+     * old address that would otherwise vouch for the new one.
      *
      * @param accountId the account
      * @param email     the new address
@@ -127,6 +129,7 @@ public class AccountEmailService {
         String previous = account.email();
         accountRepository.updateEmail(accountId, normalised);
         accountRepository.deleteSessionsByAccount(accountId);
+        forgetLinksToTheOldAddress(accountId);
         if (Account.isRealEmail(previous)) {
             String mailLocale = mailLocaleService.forAccount(accountId);
             emailService.sendEmailChangedNotice(
@@ -136,5 +139,15 @@ public class AccountEmailService {
         }
         log.info("Address of account {} set to a new one on its holder's behalf", accountId);
         return true;
+    }
+
+    /**
+     * Drops the setup, reset and confirmation links of an account whose address changed. Following one
+     * of them marks the address verified, which only holds for the address it was mailed to.
+     */
+    private void forgetLinksToTheOldAddress(int accountId) {
+        accountRepository.deleteTokensByAccountAndType(accountId, TokenType.SET_PASSWORD);
+        accountRepository.deleteTokensByAccountAndType(accountId, TokenType.RESET_PASSWORD);
+        accountRepository.deleteTokensByAccountAndType(accountId, TokenType.VERIFY_EMAIL);
     }
 }

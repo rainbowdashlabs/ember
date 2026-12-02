@@ -12,6 +12,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
+import ResendConfirmation from './ResendConfirmation.vue'
 
 const props = defineProps<{
   error: string
@@ -23,6 +24,8 @@ const props = defineProps<{
    * exactly the browsers that cannot hold a passkey.
    */
   passkeyAvailable?: boolean
+  /** Whether the sign-in was refused for an address nobody has confirmed yet. */
+  addressUnconfirmed?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -40,6 +43,7 @@ const {t} = useI18n()
 <template>
   <form class="space-y-4" @submit.prevent="emit('submit')">
     <Alert v-if="props.error" variant="error">{{ props.error }}</Alert>
+    <ResendConfirmation v-if="props.addressUnconfirmed" :identifier="identifier"/>
 
     <div class="space-y-1">
       <FieldLabel>{{ t('login.identifier') }}</FieldLabel>

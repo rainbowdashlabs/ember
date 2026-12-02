@@ -36,6 +36,7 @@ import ConsentStep from '@/components/consent/ConsentStep.vue'
 import LoginForm from '@/views/loginview/LoginForm.vue'
 import DevDemoFooter from '@/views/loginview/DevDemoFooter.vue'
 import {describeFailure} from '@/util/failure'
+import {apiErrorCode} from '@/util/apiError'
 import {decideSignInLanding} from '@/util/signInLanding'
 
 const {t} = useI18n()
@@ -186,8 +187,13 @@ async function resolveStationAndRedirect() {
   await navigateTo(landing.path)
 }
 
+/** The refusal a sign-in with the right password gets while nobody has confirmed the account's address. */
+const ADDRESS_NOT_CONFIRMED = 'M-265'
+const addressUnconfirmed = ref(false)
+
 const {running: loggingIn, error: loginError, run: handleLogin} = useAsyncAction(async () => {
   if (!identifier.value || !password.value) return
+  addressUnconfirmed.value = false
   conditionalAbort?.abort()
 
   const result = await auth.login({
@@ -208,6 +214,7 @@ const {running: loggingIn, error: loginError, run: handleLogin} = useAsyncAction
   await completeSignIn(result)
 }, {formatError: (e) => {
   if (e instanceof StorageDeniedError) return t('login.storageDenied')
+  addressUnconfirmed.value = apiErrorCode(e) === ADDRESS_NOT_CONFIRMED
   return describeFailure(e, t).message
 }})
 
@@ -259,6 +266,7 @@ const error = computed(() => loginError.value || demoError.value || passkeyError
                    :error="error" :loading="loading"
                    :registration-enabled="registrationEnabled"
                    :passkey-available="passkeyAvailable"
+                   :address-unconfirmed="addressUnconfirmed"
                    @submit="handleLogin" @passkey="handlePasskeyLogin"/>
 
         <DevDemoFooter v-if="isDev && hasDemoAccounts && consent === 'accepted'"

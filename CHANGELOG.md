@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.26.5
+
+Setting a password through the link in a mail confirms the address, so signing in works right after.
+
+### Fixes
+
+- **Some members could not sign in after setting their password.** In some cases a member set their password through the link in the setup or reset mail, and signing in was still refused because the address counted as unconfirmed. Following such a link now confirms the address, and where an address is still unconfirmed the sign-in page sends a new confirmation mail on request.
+
 ## v26.26.4
 
 People who already belong to another station of the same instance can be taken in through the member import.
