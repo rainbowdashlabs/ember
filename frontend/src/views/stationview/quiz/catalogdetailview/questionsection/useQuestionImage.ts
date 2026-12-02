@@ -4,8 +4,16 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import { ref } from 'vue'
-import type { QuizQuestion } from '@/api/generated/schema'
+import { QuizQuestionType, type QuizQuestion } from '@/api/generated/schema'
 import { quiz } from '@/api'
+
+/**
+ * The width a question's picture is fetched at for the editor. A thumbnail is enough beside the upload
+ * field; a picture places are set on is drawn large, so it comes at the largest stored width.
+ */
+function editorPictureWidth(type: QuizQuestionType): number {
+  return type === QuizQuestionType.IMAGE_LABEL ? 1024 : 300
+}
 
 /**
  * Owns the image attached to the question currently open in the editor: the
@@ -27,7 +35,7 @@ export function useQuestionImage() {
   function hydrate(question: QuizQuestion) {
     file.value = null
     preview.value = null
-    authSrc.value = question.imageUrl ? quiz.questionImageUrl(question.id, 300) : null
+    authSrc.value = question.imageUrl ? quiz.questionImageUrl(question.id, editorPictureWidth(question.quizQuestionType)) : null
     hasImage.value = !!question.imageUrl
   }
 

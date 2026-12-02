@@ -200,7 +200,7 @@ function onBatchDone() {
     </div>
   </div>
 
-  <ReadonlyQuestionList v-if="readonly" :questions="questions" :categories="categories" />
+  <ReadonlyQuestionList v-if="readonly" :questions="questions" :categories="categories" :show-pictures="!isFederated" />
 
   <ConfirmDeleteModal
       v-model="showDeleteQuestionModal"

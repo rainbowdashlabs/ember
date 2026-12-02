@@ -12,6 +12,8 @@ import type { QuizCategory, QuizQuestion } from '@/api/generated/schema'
 defineProps<{
   questions: QuizQuestion[]
   categories: QuizCategory[]
+  /** Whether the questions' pictures can be fetched, which only works for the reader's own station's catalog. */
+  showPictures: boolean
 }>()
 
 const { t } = useI18n()
@@ -21,7 +23,7 @@ const { t } = useI18n()
   <div v-if="questions.length > 0" class="space-y-3">
     <SubHeader>{{ t('quiz.questions.title') }}</SubHeader>
     <div class="space-y-2">
-      <ReadonlyQuestionCard v-for="q in questions" :key="q.id" :question="q" :categories="categories" />
+      <ReadonlyQuestionCard v-for="q in questions" :key="q.id" :question="q" :categories="categories" :show-pictures="showPictures" />
     </div>
   </div>
 </template>

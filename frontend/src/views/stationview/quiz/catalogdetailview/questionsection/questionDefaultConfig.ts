@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {QuizQuestionType} from '@/api/generated/schema'
+import {emptyImageLabel} from '../../imagelabelconfigeditor/imageLabelConfig'
 
 /**
  * Builds the empty editor config a question of the given type starts from, so
@@ -21,6 +22,8 @@ export function defaultConfigFor(type: QuizQuestionType): Record<string, unknown
       return { pairs: [{ left: '', right: '' }] }
     case QuizQuestionType.IMAGE_TEXT:
       return { imageUrl: '', answer: '' }
+    case QuizQuestionType.IMAGE_LABEL:
+      return emptyImageLabel()
     case QuizQuestionType.TRUE_FALSE:
       return { correctAnswer: true }
     case QuizQuestionType.ORDERING:
