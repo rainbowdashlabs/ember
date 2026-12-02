@@ -62,6 +62,7 @@ People who already have an account on this instance can be invited into a statio
 - **A tab could work in the station chosen in another tab.** With two tabs open in different stations, the older tab in some cases loaded or saved data in the station chosen last in the other tab, while it still showed its own. Each tab now keeps its own station.
 - **Some mails showed the wrong lifetime for their link.** The mails for a password reset, for setting up a new account and for an accepted station application showed a fixed number of hours instead of the lifetime the instance sets. They now show the lifetime the link actually has.
 - **Sidebar counters stayed behind.** The numbers beside the sidebar entries were only read again on some pages and often showed an old state until a reload. They now follow their lists after every change, on every page change, when the tab is shown again and once a minute.
+- **Checklists without a selection stayed empty.** A checklist created without choosing roles, groups, tags or people got no members. Such a checklist now takes in every member of the station, and existing ones fill up on the next refresh.
 
 ## v26.26.5
 

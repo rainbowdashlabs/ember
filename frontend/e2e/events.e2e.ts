@@ -748,8 +748,8 @@ test.describe('Events', () => {
             await page.getByRole('button', {name: 'Weiter'}).click()
 
             const dates = page.locator('input[type="date"]:visible')
-            await dates.first().fill('2027-03-01')
-            await dates.nth(1).fill('2027-03-14')
+            await dates.first().fill(stationDayAhead(90))
+            await dates.nth(1).fill(stationDayAhead(103))
             await page.getByRole('button', {name: 'Termine generieren'}).click()
             await expect(page.getByText(/\d+ Termine werden erstellt/)).toBeVisible()
             await page.getByRole('button', {name: 'Termine erstellen'}).click()

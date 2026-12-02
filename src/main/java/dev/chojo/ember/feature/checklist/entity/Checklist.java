@@ -55,6 +55,14 @@ public record Checklist(
     }
 
     /**
+     * Whether this list followed an appointment that has since been deleted. Deleting the
+     * appointment clears only the reference and leaves the date behind, which is what marks it.
+     */
+    public boolean lostItsEvent() {
+        return sourceEventId == null && sourceEventDate != null;
+    }
+
+    /**
      * Creates a row mapping for database result set conversion.
      */
     public static RowMapping<Checklist> map() {

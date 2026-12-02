@@ -5,6 +5,7 @@
  */
 import {statSync} from 'node:fs'
 import {test, expect, apiHeaders, pageAsThrowaway} from './fixtures/auth'
+import {stationDayAhead, displayedDay} from './fixtures/stationDay'
 import {demoSignIn, sessionHeaders} from './fixtures/session'
 import {unique} from './fixtures/unique'
 import {createMember} from './fixtures/member'
@@ -384,7 +385,8 @@ test.describe('Members', () => {
         const id = page.url().match(/detail\/(\d+)/)?.[1]
 
         await page.goto(`/station/members/edit/${id}`)
-        await page.locator(`[data-field="${dateField}"] input`).fill('2019-11-03')
+        const birthday = stationDayAhead(-2600)
+        await page.locator(`[data-field="${dateField}"] input`).fill(birthday)
         const save = page.locator('.save-button').last()
         await save.click()
         await expect(save, 'the answer was kept before the page is left').toHaveClass(/bg-success/)
@@ -395,7 +397,7 @@ test.describe('Members', () => {
         await expect(page.getByTestId('field-entry').filter({hasText: heading}),
             'and not as a question nobody answered').toHaveCount(0)
         await expect(page.locator(`[data-testid="field-entry"][data-field="${dateField}"]`),
-            'a date reads the way a date is written here').toContainText('03.11.2019')
+            'a date reads the way a date is written here').toContainText(displayedDay(birthday))
     })
 
     /**
@@ -546,9 +548,10 @@ test.describe('Members', () => {
         const surname = unique('Vollstaendig')
         const parent = unique('Elternteil')
         const allergy = unique('Heuschnupfen')
+        const birthday = displayedDay(stationDayAhead(-5600))
 
         await uploadCsv(page, 'Vorname;Nachname;Allergie;Geburtstag;Kontakt;Telefon;Kontakt Email\n'
-            + `Testperson;${surname};${allergy};04.03.2011;Anja ${parent};01700000000;`
+            + `Testperson;${surname};${allergy};${birthday};Anja ${parent};01700000000;`
             + `${parent.toLowerCase()}@example.test\n`)
 
         await mapColumn(page, 'Vorname', 'firstName')

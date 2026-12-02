@@ -128,7 +128,7 @@ Frontend
   fe-lint [name] [args] Every linter of the registry in scripts/linters.mjs, failing when one does, as
                         the build runs them. With a name only that one: eslint, duplication, icons,
                         helpcenter, help-index, api-types, browser-storage, em-dash, comments,
-                        changelog-languages. Trailing arguments reach it, e.g. `fe-lint eslint --fix`
+                        changelog-languages, e2e-dates. Trailing arguments reach it, e.g. `fe-lint eslint --fix`
   fe-eslint [args]      ESLint over the frontend; arguments reach it, e.g. `fe-eslint --fix` or
                         `fe-eslint src/views`. `fe-lint eslint` runs it the way the build does
   fe-dev                Dev server

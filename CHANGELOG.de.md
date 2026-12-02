@@ -62,6 +62,7 @@ Personen, die schon ein Konto auf dieser Instanz haben, lassen sich über ihren 
 - **Ein Tab konnte in der Wache eines anderen Tabs arbeiten.** Waren zwei Tabs in verschiedenen Wachen offen, lud oder speicherte der ältere Tab in manchen Fällen Daten in der Wache, die im anderen Tab zuletzt gewählt wurde, obwohl er noch seine eigene zeigte. Jeder Tab behält jetzt seine eigene Wache.
 - **Manche Mails zeigten eine falsche Gültigkeit ihres Links.** Die Mails zum Zurücksetzen des Passworts, zum Einrichten eines neuen Kontos und zu einem angenommenen Wachenantrag zeigten eine feste Zahl an Stunden statt der Gültigkeit, die die Instanz festlegt. Sie zeigen jetzt, wie lange der Link tatsächlich gültig ist.
 - **Die Zahlen in der Seitenleiste blieben stehen.** Die Zahlen neben den Einträgen der Seitenleiste wurden nur auf manchen Seiten neu gelesen und zeigten oft einen alten Stand, bis die Seite neu geladen wurde. Jetzt folgen sie ihren Listen nach jeder Änderung und bei jedem Seitenwechsel. Dazu kommen ein Abgleich, sobald der Tab wieder sichtbar wird, und einer pro Minute.
+- **Checklisten ohne Auswahl blieben leer.** Eine Checkliste, bei der keine Rollen, Gruppen, Merkmale oder Personen gewählt wurden, bekam keine Mitglieder. Eine solche Liste umfasst jetzt alle Mitglieder der Wache, und bestehende Listen füllen sich beim nächsten Auffrischen.
 
 ## v26.26.5
 

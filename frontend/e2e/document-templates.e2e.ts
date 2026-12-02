@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import type {Locator, Page} from '@playwright/test'
 import {test, expect} from './fixtures/auth'
+import {stationDayAhead} from './fixtures/stationDay'
 import {ownMember} from './fixtures/ownMember'
 import {unique} from './fixtures/unique'
 
@@ -161,7 +162,7 @@ test.describe('Document templates', () => {
         await picker.getByTestId('template-search').locator('input').fill(name)
         await picker.getByTestId('template-tile').filter({hasText: name}).getByTestId('template-tile-choose').click()
         const answers = dialog.getByTestId('generation-answers')
-        await answers.getByTestId('generation-answer-ist_am').fill('2026-09-30')
+        await answers.getByTestId('generation-answer-ist_am').fill(stationDayAhead(-60))
         await answers.getByTestId('generation-answer-aus_dem_verein_ausgetreten').locator('input').check()
         await answers.getByTestId('generation-answer-sonstiges').fill('Umzug')
         await expect(dialog.getByTestId('generated-preview')).toBeVisible()

@@ -352,8 +352,9 @@ public class ChecklistService {
      *
      * <p>Two sources, never both. An appointment occurrence resolves to the accepted sign-ups of
      * that one date; anything else resolves the filter rows against the station's current
-     * members with {@link RestrictionSet#matches}. A list that follows neither, which is what a
-     * deleted appointment leaves behind, resolves to nothing and marks nobody.
+     * members with {@link RestrictionSet#matches}, where a filter that selects nothing matches
+     * every member. A list whose appointment was deleted follows neither, resolves to nothing and
+     * marks nobody.
      *
      * @param checklist the list to resolve
      * @return what it follows and who currently matches
@@ -362,8 +363,8 @@ public class ChecklistService {
         if (checklist.followsEvent()) {
             return new MembershipResolution(true, resolveFromOccurrence(checklist));
         }
+        if (checklist.lostItsEvent()) return new MembershipResolution(false, Set.of());
         var filterRows = repository.findFilterRows(checklist.id());
-        if (filterRows.isEmpty()) return new MembershipResolution(false, Set.of());
         var restrictionSet = new RestrictionSet(filterRows, checklist.mode());
         var groups = new HashMap<Integer, List<Integer>>();
         var tags = new HashMap<Integer, List<Integer>>();

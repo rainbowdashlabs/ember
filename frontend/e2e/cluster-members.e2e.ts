@@ -5,6 +5,7 @@
  */
 import {test, expect, apiHeaders, enterCluster, clusterAccountOnlyWith, clusterPage,
     clusterStationManager, pageAsThrowaway} from './fixtures/auth'
+import {stationDayAhead} from './fixtures/stationDay'
 import type {Page} from '@playwright/test'
 
 /**
@@ -349,7 +350,7 @@ test.describe('Cluster members and fields', () => {
             expect(target, 'the association has a member to answer for').toBeTruthy()
 
             const saved = await page.request.put(`/api/v1/cluster/members/manage/${target.id}/profile`,
-                {headers, data: {values: [{fieldId, value: JSON.stringify('2020-01-31'), origin: 'CLUSTER'}]}})
+                {headers, data: {values: [{fieldId, value: JSON.stringify(stationDayAhead(-730)), origin: 'CLUSTER'}]}})
             expect(saved.ok(), await saved.text()).toBeTruthy()
 
             await page.goto(`/cluster/members/${target.id}`)

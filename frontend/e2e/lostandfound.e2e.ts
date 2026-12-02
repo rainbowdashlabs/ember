@@ -5,6 +5,7 @@
  */
 import type {APIRequestContext, Page} from '@playwright/test'
 import type {DemoAccount} from './fixtures/auth'
+import {stationDayAhead, displayedDay} from './fixtures/stationDay'
 import {test, expect, apiHeaders, demoAccounts, otherStationManager, pageAsThrowaway} from './fixtures/auth'
 import {allSections, sidebarEntry} from './fixtures/sidebar'
 import {unique} from './fixtures/unique'
@@ -146,9 +147,10 @@ test.describe('Lost and found', () => {
     test('a find keeps the date it was given rather than today', async ({managerPage: page}) => {
         const item = unique('Fundstueck-Datum')
 
-        await report(page, item, {foundAt: '2026-05-18'})
+        const foundAt = stationDayAhead(-14)
+        await report(page, item, {foundAt})
 
-        await expect(card(page, item).getByText('18.05.2026')).toBeVisible()
+        await expect(card(page, item).getByText(displayedDay(foundAt))).toBeVisible()
     })
 
     /**
