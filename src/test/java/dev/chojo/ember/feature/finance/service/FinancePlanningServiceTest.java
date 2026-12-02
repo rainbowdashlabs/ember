@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -58,11 +59,13 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        categories = new FinanceCategoryService(categoryRepo, new FinanceBudgetRepository(), stationRepo);
+        categories = new FinanceCategoryService(
+                categoryRepo, new FinanceBudgetRepository(), new FinanceBookingRepository(), stationRepo);
         var access = new FinanceAccessService(financeAccounts, restrictionService);
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(), categoryRepo, financeAccounts, access, restrictionService, stationRepo);
-        setup = new FinanceSetupService(new FinanceHolderRepository(), financeAccounts, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(), financeAccounts, new FinanceBookingRepository(), restrictionService);
         station = stationRepo.create("Finance Planning Service Station");
         otherStation = stationRepo.create("Finance Planning Other Station");
         readerAccount = accountRepo.create("planning-reader@test.com", "Rita", "Reader");

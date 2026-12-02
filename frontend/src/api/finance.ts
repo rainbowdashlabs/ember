@@ -7,11 +7,16 @@ import {isAxiosError} from 'axios'
 import client from './client'
 import {createCrudResource, queryParams} from './crud'
 import type {
+    AccountOpening,
     AccountRequest,
     AccountSetup,
+    AccountSummary,
+    BookingLine,
+    BookingRequest,
     BudgetRequest,
     BudgetView,
     Counterparty,
+    FinanceBooking,
     FinanceBudget,
     FinanceCategory,
     FinanceCategoryRequest,
@@ -22,7 +27,9 @@ import type {
     HolderRequest,
     MemberBankDetails,
     MemberBankRequest,
+    OpeningRequest,
     ReadableAccount,
+    TransferRequest,
 } from './generated/schema'
 
 const holders = createCrudResource<FinanceHolder, HolderRequest>('/finance/holders')
@@ -196,4 +203,57 @@ export async function saveMemberBank(memberId: number, request: MemberBankReques
 /** Removes a member's bank details. */
 export async function removeMemberBank(memberId: number): Promise<void> {
     await client.delete(`/finance/members/${memberId}/bank`)
+}
+
+/** One account the reader reaches, with whether they keep its books or only read it. */
+export async function getReadableAccount(id: number): Promise<ReadableAccount> {
+    const res = await client.get<ReadableAccount>(`/finance/accounts/${id}`)
+    return res.data
+}
+
+/** What an account held and took in a financial year; the current one where none is named. */
+export async function getAccountSummary(id: number, year?: number | null): Promise<AccountSummary> {
+    const res = await client.get<AccountSummary>(`/finance/accounts/${id}/summary`, {params: queryParams({year})})
+    return res.data
+}
+
+/** The bookings of an account in a financial year, the earliest first; the current year where none is named. */
+export async function listBookings(id: number, year?: number | null): Promise<BookingLine[]> {
+    const res = await client.get<BookingLine[]>(`/finance/accounts/${id}/bookings`, {params: queryParams({year})})
+    return res.data
+}
+
+/** Books money in or out of an account. */
+export async function createBooking(accountId: number, request: BookingRequest): Promise<FinanceBooking> {
+    const res = await client.post<FinanceBooking>(`/finance/accounts/${accountId}/bookings`, request)
+    return res.data
+}
+
+/** Changes a booking that is not part of a transfer. */
+export async function updateBooking(id: number, request: BookingRequest): Promise<FinanceBooking> {
+    const res = await client.put<FinanceBooking>(`/finance/bookings/${id}`, request)
+    return res.data
+}
+
+/** Removes a booking, and the other half with it where it is part of a transfer. */
+export async function removeBooking(id: number): Promise<void> {
+    await client.delete(`/finance/bookings/${id}`)
+}
+
+/** Moves money from one account to another, booked on both. */
+export async function createTransfer(request: TransferRequest): Promise<FinanceBooking[]> {
+    const res = await client.post<FinanceBooking[]>('/finance/transfers', request)
+    return res.data
+}
+
+/** Changes the day, the amount and the purpose of a transfer, named by either of its bookings. */
+export async function updateTransfer(bookingId: number, request: TransferRequest): Promise<FinanceBooking[]> {
+    const res = await client.put<FinanceBooking[]>(`/finance/transfers/${bookingId}`, request)
+    return res.data
+}
+
+/** Sets the day an account's books start and the money it held then. */
+export async function setOpening(accountId: number, request: OpeningRequest): Promise<AccountOpening> {
+    const res = await client.put<AccountOpening>(`/finance/accounts/${accountId}/opening`, request)
+    return res.data
 }

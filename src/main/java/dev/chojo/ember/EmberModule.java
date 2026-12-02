@@ -211,6 +211,7 @@ import dev.chojo.ember.feature.feed.route.UserFeedRoutes;
 import dev.chojo.ember.feature.feed.service.FeedMetricsService;
 import dev.chojo.ember.feature.finance.route.FinanceAccountRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceAddressBookRoutes;
+import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes;
 import dev.chojo.ember.feature.finance.route.FinancePlanningRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceSetupRoutes;
 import dev.chojo.ember.feature.form.handler.FormDeletedHandler;
@@ -715,6 +716,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FinanceAccountRoutes.class);
         routesBinder.addBinding().to(FinancePlanningRoutes.class);
         routesBinder.addBinding().to(FinanceAddressBookRoutes.class);
+        routesBinder.addBinding().to(FinanceBookingRoutes.class);
         routesBinder.addBinding().to(StationTransferAssetRoutes.class);
         routesBinder.addBinding().to(TransferRoutes.class);
         routesBinder.addBinding().to(AdminSettingsRoutes.class);

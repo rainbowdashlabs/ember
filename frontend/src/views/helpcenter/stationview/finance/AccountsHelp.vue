@@ -43,6 +43,7 @@ const table = useDataTable<ReadableAccount>({
 
     <HelpSection :title="t('helpCenter.financeAccounts.howTo')">
       <p>{{ t('helpCenter.financeAccounts.columnsText') }}</p>
+      <p>{{ t('helpCenter.financeAccounts.openText') }}</p>
       <p>{{ t('helpCenter.financeAccounts.filterText') }}</p>
     </HelpSection>
 

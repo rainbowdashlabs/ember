@@ -213,7 +213,7 @@ public class FinanceSetupRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/setup/accounts/{id}",
             methods = HttpMethod.DELETE,
-            summary = "Remove an account with everything recorded on it",
+            summary = "Remove an account that nothing is recorded on yet",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "204"))

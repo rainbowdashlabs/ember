@@ -7,6 +7,7 @@
 import {useI18n} from 'vue-i18n'
 import SidebarGroup from '@/components/navigation/SidebarGroup.vue'
 import SidebarLink from '@/components/navigation/SidebarLink.vue'
+import SidebarExpandableLink from '@/components/navigation/SidebarExpandableLink.vue'
 
 /** The articles of the finance menu, in the order the menu shows its pages, under the overview of the area. */
 defineProps<{
@@ -19,10 +20,14 @@ const {t} = useI18n()
 <template>
   <SidebarGroup :icon="['fas', 'coins']" :label="t('sidebar.finance')"
                 to="/helpcenter/station/finance" name="help-finance-module-overview" @navigate="close">
-    <SidebarLink :icon="['fas', 'building-columns']" name="help-finance-accounts"
-                 to="/helpcenter/station/finance/accounts" @navigate="close">
-      {{ t('sidebar.financeAccounts') }}
-    </SidebarLink>
+    <SidebarExpandableLink :icon="['fas', 'building-columns']" name="help-finance-accounts"
+                           to="/helpcenter/station/finance/accounts" @navigate="close">
+      <template #label>{{ t('sidebar.financeAccounts') }}</template>
+      <SidebarLink :icon="['fas', 'receipt']" name="help-finance-account"
+                   to="/helpcenter/station/finance/accounts/0" @navigate="close">
+        {{ t('helpCenter.financeAccount.title') }}
+      </SidebarLink>
+    </SidebarExpandableLink>
     <SidebarLink :icon="['fas', 'piggy-bank']" name="help-finance-budgets"
                  to="/helpcenter/station/finance/budgets" @navigate="close">
       {{ t('sidebar.financeBudgets') }}

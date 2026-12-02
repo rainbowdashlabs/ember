@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionType;
@@ -43,13 +44,18 @@ public class FinanceSetupService {
 
     private final FinanceHolderRepository holders;
     private final FinanceAccountRepository accounts;
+    private final FinanceBookingRepository bookings;
     private final RestrictionService restrictions;
 
     @Inject
     public FinanceSetupService(
-            FinanceHolderRepository holders, FinanceAccountRepository accounts, RestrictionService restrictions) {
+            FinanceHolderRepository holders,
+            FinanceAccountRepository accounts,
+            FinanceBookingRepository bookings,
+            RestrictionService restrictions) {
         this.holders = holders;
         this.accounts = accounts;
+        this.bookings = bookings;
         this.restrictions = restrictions;
     }
 
@@ -195,12 +201,17 @@ public class FinanceSetupService {
     }
 
     /**
-     * Removes an account with everything recorded on it.
+     * Removes an account that nothing is recorded on yet. One with bookings or a closed year is archived
+     * instead, because its records are kept.
      *
      * @param accountId the account, already known to be at the caller's station
      */
     public void deleteAccount(int accountId) {
-        accounts.delete(accountId);
+        Transactions.run(() -> {
+            bookings.lockAccount(accountId);
+            if (bookings.accountHasRecords(accountId)) throw FinanceRefusal.ACCOUNT_HAS_RECORDS.raise();
+            accounts.delete(accountId);
+        });
         log.info("Removed finance account {}", accountId);
     }
 

@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -48,7 +49,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        setup = new FinanceSetupService(new FinanceHolderRepository(), financeAccounts, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(), financeAccounts, new FinanceBookingRepository(), restrictionService);
         access = new FinanceAccessService(financeAccounts, restrictionService);
         station = stationRepo.create("Finance Setup Station");
         otherStation = stationRepo.create("Finance Other Station");

@@ -16557,7 +16557,7 @@
     "finance_account": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:5365407672b0201429d889de13d318bd6fa8808c54f838946caaca6d1783cfd2",
+      "tableHash": "sha256:cc9828dfc910083acd33a3006196db9851a8cff6acba659bf5058dca6db34018",
       "columns": [
         {
           "name": "id",
@@ -16649,6 +16649,20 @@
           "nullable": false,
           "verified": true,
           "description": "When the account was added."
+        },
+        {
+          "name": "opening_balance_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "What the account held in euro cents on the day its books start; the balance of any later day is this plus the bookings up to it."
+        },
+        {
+          "name": "opening_on",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The day the account's books start, or NULL when no day was set; no booking lies before it."
         }
       ],
       "foreignKeys": [
@@ -16876,6 +16890,243 @@
         ]
       },
       "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers."
+    },
+    "finance_booking": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:46d39f2ee875801b5c89d7a1d069c1cf51b56194f55e6b2f672326c13f3f9029",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station whose account the booking is on."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account the money moved on. An account with bookings is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes its bookings and accounts together."
+        },
+        {
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The financial year the booking falls in, named after the calendar year it starts in."
+        },
+        {
+          "name": "number",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The running number of the booking within its account and financial year, handed out by finance_booking_counter and never reused."
+        },
+        {
+          "name": "booked_on",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The day the money moved."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The amount in euro cents: above zero for money coming in, below zero for money going out, never more than a transfer carries."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References what the money was for, NULL only for a transfer between accounts. A category with bookings cannot be removed."
+        },
+        {
+          "name": "counterparty_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the address book entry the money went to or came from, or NULL."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member the money went to or came from, or NULL."
+        },
+        {
+          "name": "counterparty_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of whoever the money went to or came from as it was when booked, so the record stays readable when the entry or the member is gone; empty when nobody was named."
+        },
+        {
+          "name": "purpose",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the money was for, as it reads on the statement; empty when nothing was entered."
+        },
+        {
+          "name": "transfer_id",
+          "type": "uuid",
+          "nullable": true,
+          "verified": true,
+          "description": "The id the two bookings of a transfer between accounts share, NULL for a booking of its own."
+        },
+        {
+          "name": "created_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who booked it, NULL when unknown."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the booking was entered."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the booking was last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "category_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
+        },
+        {
+          "column": "counterparty_id",
+          "refTable": "finance_counterparty",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "created_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "RETAIN",
+            "reason": "FK ON DELETE SET NULL; the booking keeps the payee's name as written when booked",
+            "legalBasis": "Bookkeeping records are kept for ten years under the German tax code (Abgabenordnung section 147)"
+          },
+          {
+            "column": "created_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the booking, who entered it unlinked"
+          }
+        ]
+      },
+      "description": "One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station's records and outlive the members and address book entries they name."
+    },
+    "finance_booking_counter": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:ae6b45fb6733e786f1f9886e461bf19dad863bc876ed9d9b3ac8521ce0c5c5a8",
+      "columns": [
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account the numbers belong to."
+        },
+        {
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The financial year the numbers belong to."
+        },
+        {
+          "name": "last_number",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The highest number handed out so far."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Numbering state of an account, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "The last booking number handed out per account and financial year, so a number stays used when its booking is removed or moved."
     },
     "finance_budget": {
       "feature": "finance",
@@ -17191,6 +17442,73 @@
         "reason": "Names no member or account"
       },
       "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent."
+    },
+    "finance_closed_year": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:b694b78be88e3fda1bec0f9d397ce1aa3d53be8d8399efda75ebdf07d76ff7db",
+      "columns": [
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account whose year is closed."
+        },
+        {
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The financial year, named after the calendar year it starts in."
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the year was closed."
+        },
+        {
+          "name": "closed_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who closed it, NULL when unknown."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "closed_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The state of an account's year, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "closed_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the closed year, who closed it unlinked"
+          }
+        ]
+      },
+      "description": "A financial year of an account that is closed: its bookings are locked, and mistakes found later are corrected with a booking in an open year."
     },
     "finance_counterparty": {
       "feature": "finance",

@@ -2633,6 +2633,8 @@ volumes:
             howTo: 'So liest du die Liste',
             columnsText: 'Jede Zeile ist ein Konto mit seinem Namen und seiner Art. Bei einem Bankkonto steht die '
                 + 'IBAN dabei, in Blöcken zu vier Zeichen. Ein archiviertes Konto trägt ein graues Abzeichen.',
+            openText: 'Klicke auf den Namen eines Kontos, um es zu öffnen. Dort siehst du den Kontostand und alle '
+                + 'Buchungen eines Geschäftsjahres.',
             filterText: 'Klicke auf eine Spaltenüberschrift, um danach zu sortieren oder zu filtern. Über die '
                 + 'Spaltenauswahl oben rechts blendest du Spalten ein und aus.',
             exampleTitle: 'So sieht die Liste aus',
@@ -2738,6 +2740,35 @@ volumes:
                 + 'dort ab. Ohne IBAN gibt es keinen Zahlcode.',
             tip: 'Ein Eintrag, den du nicht mehr brauchst, wird besser archiviert als gelöscht. So findest du ihn '
                 + 'später noch.',
+        },
+        financeAccount: {
+            title: 'Konto',
+            subtitle: 'Kontostand und Buchungen eines Kontos',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Hier siehst du ein Konto, das du einsehen darfst oder dessen Bücher du führst. Oben stehen '
+                + 'seine Art, die IBAN, dein Zugriff und der Tag, ab dem gebucht wird.',
+            yearText: 'Mit den Pfeilen wechselst du das Geschäftsjahr. Alles darunter gilt für das gewählte Jahr.',
+            summaryTitle: 'Der Überblick',
+            summaryText: 'Die Kacheln zeigen, was zu Beginn des Jahres auf dem Konto war, was hereinkam und hinausging, '
+                + 'was zwischen Konten umgebucht wurde, was am Ende dastand und was heute auf dem Konto ist.',
+            closedText: 'Ein abgeschlossenes Geschäftsjahr trägt das Abzeichen „abgeschlossen“. In ihm lässt sich '
+                + 'nichts mehr buchen oder ändern.',
+            bookingsTitle: 'Die Buchungen',
+            bookingsText: 'Jede Buchung hat eine Nummer, einen Tag, einen Zahlungspartner, eine Kategorie und einen '
+                + 'Betrag. Was hereinkommt, steht grün mit Plus da, was hinausgeht, rot mit Minus.',
+            bookkeeperTitle: 'Wenn du die Bücher führst',
+            bookText: 'Mit „Buchung erfassen“ trägst du ein, was hereinkam oder hinausging. Den Betrag gibst du immer '
+                + 'ohne Vorzeichen ein, die Richtung wählst du oben im Dialog. Die Kategorien passen sich daran an.',
+            payeeText: 'Als Zahlungspartner wählst du ein Mitglied, einen Eintrag aus dem Adressbuch oder gibst einen '
+                + 'Namen ein.',
+            transferText: 'Mit „Umbuchung“ schiebst du Geld auf ein anderes Konto, dessen Bücher du auch führst. Die '
+                + 'Buchung erscheint dann auf beiden Konten.',
+            editText: 'Mit dem Stift änderst du eine Buchung, mit dem Papierkorb löschst du sie. Löschst du eine '
+                + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage.',
+            openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
+                + 'du buchst und was an diesem Tag auf dem Konto war.',
+            tip: 'Im Adressbuch angelegte Zahlungspartner sparen Tipparbeit, weil Name und Bankverbindung schon '
+                + 'hinterlegt sind.',
         },
         financeBudgets: {
             title: 'Haushaltsplan',

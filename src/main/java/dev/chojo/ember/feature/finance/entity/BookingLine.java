@@ -1,0 +1,19 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.entity;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A booking as an account's list shows it.
+ *
+ * @param otherAccountId   for a transfer, the account on the other side; null otherwise
+ * @param otherAccountName for a transfer, that account's name; null otherwise
+ */
+public record BookingLine(
+        FinanceBooking booking,
+        @Nullable Integer otherAccountId,
+        @Nullable String otherAccountName) {}

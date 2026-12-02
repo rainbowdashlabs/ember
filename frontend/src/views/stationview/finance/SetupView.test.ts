@@ -95,4 +95,19 @@ describe('SetupView', () => {
         expect(api.removeHolder).toHaveBeenCalledWith(1)
         expect(wrapper.text()).toContain('Diesem Kontoinhaber gehören noch Konten, er wurde nicht entfernt')
     })
+
+    it('shows why an account with bookings was not removed, and offers to archive it instead', async () => {
+        api.listHolders.mockResolvedValue([createFinanceHolder({id: 1})])
+        api.listAccountSetups.mockResolvedValue([createAccountSetup({account: createFinanceAccount({id: 10, holderId: 1})})])
+        api.removeAccount.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-060'}}})
+
+        const wrapper = await mountSetup()
+        await wrapper.get('[data-testid="finance-account-remove-10"]').trigger('click')
+        expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Archiviere es dann stattdessen')
+        await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
+        await flushPromises()
+
+        expect(wrapper.text()).toContain('Auf diesem Konto ist gebucht, es wurde nicht entfernt; archiviere es stattdessen')
+        expect(wrapper.find('[data-testid="finance-account-archive-10"]').exists()).toBe(true)
+    })
 })

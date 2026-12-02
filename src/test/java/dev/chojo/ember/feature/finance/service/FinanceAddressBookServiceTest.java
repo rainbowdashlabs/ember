@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -56,7 +57,8 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         book = new FinanceAddressBookService(
                 new FinanceAddressBookRepository(), access, stationMemberRepo, new PaymentCodeService());
         guards = new FinanceAddressBookGuards(book);
-        var setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, restrictionService);
+        var setup = new FinanceSetupService(
+                new FinanceHolderRepository(), accounts, new FinanceBookingRepository(), restrictionService);
         station = stationRepo.create("Finance Address Book Station");
         otherStation = stationRepo.create("Finance Address Book Other");
         keeperAccount = accountRepo.create("book-keeper@test.com", "Karla", "Keeper");

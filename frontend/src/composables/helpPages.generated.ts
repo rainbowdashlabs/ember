@@ -170,6 +170,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-federated-quiz-catalog', path: '/helpcenter/station/federation/quiz/0/0', i18nPrefix: 'helpCenter.federatedQuizCatalog'},
     {route: 'help-finance-module-overview', path: '/helpcenter/station/finance', i18nPrefix: 'helpCenter.financeOverview'},
     {route: 'help-finance-accounts', path: '/helpcenter/station/finance/accounts', i18nPrefix: 'helpCenter.financeAccounts'},
+    {route: 'help-finance-account', path: '/helpcenter/station/finance/accounts/0', i18nPrefix: 'helpCenter.financeAccount'},
     {route: 'help-finance-address-book', path: '/helpcenter/station/finance/address-book', i18nPrefix: 'helpCenter.financeAddressBook'},
     {route: 'help-finance-budgets', path: '/helpcenter/station/finance/budgets', i18nPrefix: 'helpCenter.financeBudgets'},
     {route: 'help-finance-setup', path: '/helpcenter/station/finance/setup', i18nPrefix: 'helpCenter.financeSetup'},

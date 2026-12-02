@@ -11,7 +11,9 @@ import {
     TagVisibility,
     type AccountInfo,
     type AccountSetup,
+    type BookingLine,
     type BudgetView,
+    type FinanceBooking,
     type FinanceBudget,
     type FinanceCategory,
     type FinanceAccount,
@@ -250,4 +252,20 @@ export function createBudgetView(budget: Partial<FinanceBudget> = {}, overrides:
         maySplit: true,
         ...overrides,
     }
+}
+
+/** A booking of fifty euros going out of the first account in 2026, to a name typed in. */
+export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): FinanceBooking {
+    const id = nextId++
+    return {
+        id, stationId: 'test-station', accountId: 1, year: 2026, number: id, bookedOn: '2026-03-01', amountCents: -5000,
+        categoryId: 1, counterpartyId: null, memberId: null, counterpartyName: 'Bäckerei Schmidt', purpose: '',
+        transfer: false, transferId: null, createdBy: null, createdAt: '2026-03-01T10:00:00Z', updatedAt: '2026-03-01T10:00:00Z',
+        ...overrides,
+    }
+}
+
+/** A booking as an account lists it, with no other account unless it is part of a transfer. */
+export function createBookingLine(booking: Partial<FinanceBooking> = {}, overrides: Partial<Omit<BookingLine, 'booking'>> = {}): BookingLine {
+    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, ...overrides}
 }

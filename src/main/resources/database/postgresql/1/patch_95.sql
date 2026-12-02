@@ -268,6 +268,94 @@ COMMENT ON COLUMN ember_schema.finance_member_bank.iban IS 'The IBAN without spa
 COMMENT ON COLUMN ember_schema.finance_member_bank.bic IS 'The BIC, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_member_bank.updated_at IS 'When the member last changed the details.';
 
+-- Money is booked on accounts: income and spending with a category and who it went to or came from, and transfers between two accounts. An account's books start on a day with an opening balance, and a closed financial year takes no more bookings.
+
+ALTER TABLE ember_schema.finance_account
+    ADD COLUMN opening_balance_cents BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN opening_on            DATE;
+
+COMMENT ON COLUMN ember_schema.finance_account.opening_balance_cents IS
+    'What the account held in euro cents on the day its books start; the balance of any later day is this plus the bookings up to it.';
+COMMENT ON COLUMN ember_schema.finance_account.opening_on IS
+    'The day the account''s books start, or NULL when no day was set; no booking lies before it.';
+
+CREATE TABLE ember_schema.finance_booking
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id        INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
+    year              INTEGER     NOT NULL,
+    number            INTEGER     NOT NULL,
+    booked_on         DATE        NOT NULL,
+    amount_cents      BIGINT      NOT NULL CHECK (amount_cents <> 0 AND abs(amount_cents) <= 99999999999),
+    category_id       INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    counterparty_id   INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
+    member_id         INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    counterparty_name TEXT        NOT NULL DEFAULT '',
+    purpose           TEXT        NOT NULL DEFAULT '',
+    transfer_id       UUID,
+    created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (account_id, year, number),
+    CHECK (transfer_id IS NOT NULL OR category_id IS NOT NULL),
+    CHECK (counterparty_id IS NULL OR member_id IS NULL)
+);
+
+CREATE INDEX idx_finance_booking_account_day ON ember_schema.finance_booking (account_id, booked_on);
+CREATE INDEX idx_finance_booking_category ON ember_schema.finance_booking (category_id) WHERE category_id IS NOT NULL;
+CREATE INDEX idx_finance_booking_transfer ON ember_schema.finance_booking (transfer_id) WHERE transfer_id IS NOT NULL;
+CREATE INDEX idx_finance_booking_member ON ember_schema.finance_booking (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_booking IS
+    'One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station''s records and outlive the members and address book entries they name.';
+COMMENT ON COLUMN ember_schema.finance_booking.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_booking.station_id IS 'References the station whose account the booking is on.';
+COMMENT ON COLUMN ember_schema.finance_booking.account_id IS 'References the account the money moved on. An account with bookings is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes its bookings and accounts together.';
+COMMENT ON COLUMN ember_schema.finance_booking.year IS 'The financial year the booking falls in, named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_booking.number IS 'The running number of the booking within its account and financial year, handed out by finance_booking_counter and never reused.';
+COMMENT ON COLUMN ember_schema.finance_booking.booked_on IS 'The day the money moved.';
+COMMENT ON COLUMN ember_schema.finance_booking.amount_cents IS 'The amount in euro cents: above zero for money coming in, below zero for money going out, never more than a transfer carries.';
+COMMENT ON COLUMN ember_schema.finance_booking.category_id IS 'References what the money was for, NULL only for a transfer between accounts. A category with bookings cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_booking.counterparty_id IS 'References the address book entry the money went to or came from, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_booking.member_id IS 'References the member the money went to or came from, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_booking.counterparty_name IS 'The name of whoever the money went to or came from as it was when booked, so the record stays readable when the entry or the member is gone; empty when nobody was named.';
+COMMENT ON COLUMN ember_schema.finance_booking.purpose IS 'What the money was for, as it reads on the statement; empty when nothing was entered.';
+COMMENT ON COLUMN ember_schema.finance_booking.transfer_id IS 'The id the two bookings of a transfer between accounts share, NULL for a booking of its own.';
+COMMENT ON COLUMN ember_schema.finance_booking.created_by IS 'References the member who booked it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_booking.created_at IS 'When the booking was entered.';
+COMMENT ON COLUMN ember_schema.finance_booking.updated_at IS 'When the booking was last changed.';
+
+CREATE TABLE ember_schema.finance_booking_counter
+(
+    account_id  INTEGER NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    year        INTEGER NOT NULL,
+    last_number INTEGER NOT NULL,
+    PRIMARY KEY (account_id, year)
+);
+
+COMMENT ON TABLE ember_schema.finance_booking_counter IS
+    'The last booking number handed out per account and financial year, so a number stays used when its booking is removed or moved.';
+COMMENT ON COLUMN ember_schema.finance_booking_counter.account_id IS 'References the account the numbers belong to.';
+COMMENT ON COLUMN ember_schema.finance_booking_counter.year IS 'The financial year the numbers belong to.';
+COMMENT ON COLUMN ember_schema.finance_booking_counter.last_number IS 'The highest number handed out so far.';
+
+CREATE TABLE ember_schema.finance_closed_year
+(
+    account_id INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    year       INTEGER     NOT NULL,
+    closed_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    closed_by  INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    PRIMARY KEY (account_id, year)
+);
+
+COMMENT ON TABLE ember_schema.finance_closed_year IS
+    'A financial year of an account that is closed: its bookings are locked, and mistakes found later are corrected with a booking in an open year.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.account_id IS 'References the account whose year is closed.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.year IS 'The financial year, named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.closed_at IS 'When the year was closed.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.closed_by IS 'References the member who closed it, NULL when unknown.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;

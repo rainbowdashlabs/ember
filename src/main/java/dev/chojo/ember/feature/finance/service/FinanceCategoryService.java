@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinancialYear;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -39,13 +40,18 @@ import java.util.Optional;
 public class FinanceCategoryService {
     private final FinanceCategoryRepository categories;
     private final FinanceBudgetRepository budgets;
+    private final FinanceBookingRepository bookings;
     private final StationRepository stations;
 
     @Inject
     public FinanceCategoryService(
-            FinanceCategoryRepository categories, FinanceBudgetRepository budgets, StationRepository stations) {
+            FinanceCategoryRepository categories,
+            FinanceBudgetRepository budgets,
+            FinanceBookingRepository bookings,
+            StationRepository stations) {
         this.categories = categories;
         this.budgets = budgets;
+        this.bookings = bookings;
         this.stations = stations;
     }
 
@@ -71,7 +77,8 @@ public class FinanceCategoryService {
     }
 
     /**
-     * Sets the month a station's financial year starts in and who sees its budgets.
+     * Sets the month a station's financial year starts in and who sees its budgets. The month stays once
+     * anything is booked, because bookings are numbered by their financial year.
      *
      * @param stationId        the station
      * @param yearStartMonth   the month, 1 for January
@@ -81,6 +88,9 @@ public class FinanceCategoryService {
     public FinanceSettings saveSettings(
             int stationId, int yearStartMonth, @Nullable BudgetVisibility budgetVisibility) {
         if (yearStartMonth < 1 || yearStartMonth > 12) throw FinanceRefusal.YEAR_START_MONTH_INVALID.raise();
+        if (yearStartMonth != settings(stationId).yearStartMonth() && bookings.stationHasBookings(stationId)) {
+            throw FinanceRefusal.YEAR_START_LOCKED.raise();
+        }
         var visibility =
                 Objects.requireNonNullElse(budgetVisibility, settings(stationId).budgetVisibility());
         var settings = new FinanceSettings(yearStartMonth, visibility);
@@ -160,7 +170,7 @@ public class FinanceCategoryService {
     }
 
     /**
-     * Removes a category with its budgets. One with categories below it stays.
+     * Removes a category with its budgets. One with categories below it or with bookings stays.
      *
      * @param category the category, already known to be at the caller's station
      */
@@ -168,6 +178,7 @@ public class FinanceCategoryService {
         Transactions.run(() -> {
             categories.lockStation(category.stationId());
             if (categories.hasChildren(category.id())) throw FinanceRefusal.CATEGORY_HAS_CHILDREN.raise();
+            if (bookings.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_IN_USE.raise();
             categories.delete(category.id());
         });
     }

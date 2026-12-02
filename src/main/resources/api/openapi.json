@@ -29019,6 +29019,201 @@
         } ]
       }
     },
+    "/api/v1/finance/accounts/{id}/bookings" : {
+      "post" : {
+        "summary" : "Book money on an account",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceBooking"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookingRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The bookings of an account in one financial year",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BookingLine"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/opening" : {
+      "put" : {
+        "summary" : "Set the day an account's books start and what it held then",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountOpening"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpeningRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/accounts/{id}/summary" : {
+      "get" : {
+        "summary" : "What an account held and moved in one financial year",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountSummary"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/bookings/{id}" : {
+      "put" : {
+        "summary" : "Change a booking that is not part of a transfer",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceBooking"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookingRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a booking, or both bookings of a transfer",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/budgets" : {
       "post" : {
         "summary" : "Set a budget aside, on its own or as a part of another",
@@ -29854,7 +30049,7 @@
         }
       },
       "delete" : {
-        "summary" : "Remove an account with everything recorded on it",
+        "summary" : "Remove an account that nothing is recorded on yet",
         "tags" : [ "Finance" ],
         "responses" : {
           "204" : {
@@ -29902,6 +30097,75 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ArchiveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/transfers" : {
+      "post" : {
+        "summary" : "Move money from one account of the station to another",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceBooking"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/transfers/{id}" : {
+      "put" : {
+        "summary" : "Change the day, amount and purpose of a transfer, given either of its bookings",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceBooking"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferRequest"
               }
             }
           }
@@ -59006,6 +59270,23 @@
         "type" : "string",
         "enum" : [ "BANK", "CASH", "CLEARING" ]
       },
+      "AccountOpening" : {
+        "type" : "object",
+        "properties" : {
+          "openingOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "openingOn", "balanceCents" ]
+      },
       "AccountOverview" : {
         "type" : "object",
         "properties" : {
@@ -59207,6 +59488,60 @@
       "AccountSort" : {
         "type" : "string",
         "enum" : [ "NAME", "LAST_SIGN_IN", "PASSKEYS" ]
+      },
+      "AccountSummary" : {
+        "type" : "object",
+        "properties" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "start" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "end" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "openingCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "incomeCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenseCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "transferCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "closingCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "closed" : {
+            "type" : "boolean"
+          },
+          "openingOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "openingBalanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "year", "start", "end", "openingCents", "incomeCents", "expenseCents", "transferCents", "closingCents", "balanceCents", "closed", "openingOn", "openingBalanceCents" ]
       },
       "AchievementItem" : {
         "type" : "object",
@@ -62565,6 +62900,56 @@
           }
         },
         "required" : [ "id", "ticketId", "url", "title", "position" ]
+      },
+      "BookingLine" : {
+        "type" : "object",
+        "properties" : {
+          "booking" : {
+            "$ref" : "#/components/schemas/FinanceBooking"
+          },
+          "otherAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "otherAccountName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "booking", "otherAccountId", "otherAccountName" ]
+      },
+      "BookingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "bookedOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyName" : {
+            "type" : [ "string", "null" ]
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "BooleanConfig" : {
         "type" : "object",
@@ -72666,6 +73051,74 @@
           }
         },
         "required" : [ "id", "stationId", "holderId", "name", "kind", "iban", "bic", "bankName", "archived", "openToMembers", "createdAt" ]
+      },
+      "FinanceBooking" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyName" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "transferId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "createdBy" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "updatedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "transfer" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "stationId", "accountId", "year", "number", "bookedOn", "amountCents", "categoryId", "counterpartyId", "memberId", "counterpartyName", "purpose", "transferId", "createdBy", "createdAt", "updatedAt", "transfer" ]
       },
       "FinanceBudget" : {
         "type" : "object",
@@ -83488,6 +83941,22 @@
           }
         },
         "required" : [ "fieldId", "requestUid", "documentId", "documentTitle", "memberName", "purpose", "fieldName", "role", "capacity", "memberId", "signerName", "statement" ]
+      },
+      "OpeningRequest" : {
+        "type" : "object",
+        "properties" : {
+          "openingOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "openingBalanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "Option" : {
         "type" : "object",
@@ -98741,6 +99210,33 @@
           "newOwnerMemberId" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "TransferRequest" : {
+        "type" : "object",
+        "properties" : {
+          "fromAccountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "toAccountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookedOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
           }
         }
       },

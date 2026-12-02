@@ -1,0 +1,171 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {flushPromises, type VueWrapper} from '@vue/test-utils'
+import {mountSuspended} from '@nuxt/test-utils/runtime'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import {AccountAccess, AccountKind, BudgetVisibility, CategoryDirection, type AccountSummary, type BookingLine, type ReadableAccount} from '@/api/generated/schema'
+import {createBookingLine, createFinanceAccount, createFinanceCategory} from '@/test/mocks/factories'
+import AccountView from './AccountView.vue'
+
+const SUMMARY: AccountSummary = {
+    year: 2026, start: '2026-04-01', end: '2027-04-01', openingCents: 100000, incomeCents: 50000, expenseCents: 20000,
+    transferCents: -10000, closingCents: 120000, balanceCents: 120000, closed: false, openingOn: null, openingBalanceCents: 0,
+}
+
+const api = vi.hoisted(() => ({
+    getReadableAccount: vi.fn(),
+    getFinanceSettings: vi.fn(),
+    listCategories: vi.fn(),
+    listCounterparties: vi.fn(async () => []),
+    listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
+    getAccountSummary: vi.fn(),
+    listBookings: vi.fn(),
+    createBooking: vi.fn(async () => ({})),
+    updateBooking: vi.fn(async () => ({})),
+    removeBooking: vi.fn(async () => {}),
+    createTransfer: vi.fn(async () => []),
+    updateTransfer: vi.fn(async () => []),
+    setOpening: vi.fn(async () => ({})),
+}))
+
+vi.mock('@/api/finance', () => api)
+vi.mock('@/api/stationMembers', () => ({
+    listCompletions: vi.fn(async () => [{id: 7, name: 'Paul Becker', memberUid: 'u7', stationUid: 's', stationName: null, nameColor: null, displayTag: null}]),
+}))
+vi.mock('vue-router', async original => ({...await original<typeof import('vue-router')>(), useRoute: () => ({params: {id: '1'}})}))
+
+const NBSP = ' '
+const ACCOUNT = createFinanceAccount({id: 1, name: 'Girokonto', kind: AccountKind.BANK, iban: 'DE89370400440532013000'})
+const DUES = createFinanceCategory({id: 1, name: 'Beiträge', direction: CategoryDirection.INCOME})
+const GEAR = createFinanceCategory({id: 2, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
+const LINES: BookingLine[] = [
+    createBookingLine({id: 10, number: 1, amountCents: 50000, categoryId: 1, counterpartyName: 'Beiträge März'}),
+    createBookingLine({id: 11, number: 2, amountCents: -10000, categoryId: null, transfer: true, counterpartyName: ''}, {otherAccountId: 2, otherAccountName: 'Kasse'}),
+]
+
+let view: VueWrapper | null = null
+
+afterEach(() => {
+    view?.unmount()
+    view = null
+})
+
+async function page(access: AccountAccess, summary: AccountSummary = SUMMARY): Promise<VueWrapper> {
+    api.getReadableAccount.mockResolvedValue({account: ACCOUNT, access})
+    api.getAccountSummary.mockImplementation(async (_id: number, year?: number | null) => ({...summary, year: year ?? summary.year}))
+    view = await mountSuspended(AccountView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
+    await flushPromises()
+    return view
+}
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS})
+    api.listCategories.mockResolvedValue([DUES, GEAR])
+    api.listBookings.mockResolvedValue(LINES)
+})
+
+describe('the account page', () => {
+    it('shows the year, the summary and the bookings, a transfer named by the other account', async () => {
+        const wrapper = await page(AccountAccess.VIEWER)
+
+        expect(wrapper.get('[data-testid="finance-year-label"]').text()).toBe('Geschäftsjahr 2026/27')
+        expect(wrapper.text()).toContain('01.04.2026 bis 31.03.2027')
+        expect(wrapper.get('[data-testid="finance-summary-closing"]').text()).toContain(`1.200,00${NBSP}€`)
+        expect(wrapper.get('[data-testid="finance-summary-expense"]').text()).toContain(`-200,00${NBSP}€`)
+        expect(wrapper.text()).toContain('DE89 3704 0044 0532 0130 00')
+        const rows = wrapper.findAll('[data-testid="finance-booking-row"]').map(row => row.text())
+        expect(rows.some(row => row.includes('Umbuchung an Kasse') && row.includes(`-100,00${NBSP}€`))).toBe(true)
+        expect(rows.some(row => row.includes(`+500,00${NBSP}€`))).toBe(true)
+        expect(wrapper.find('[data-testid="finance-booking-create"]').exists()).toBe(false)
+    })
+
+    it('loads the next financial year when stepping forward', async () => {
+        const wrapper = await page(AccountAccess.VIEWER)
+        await wrapper.get('[data-testid="finance-year-next"]').trigger('click')
+        await flushPromises()
+
+        expect(api.getAccountSummary).toHaveBeenLastCalledWith(1, 2027)
+        expect(api.listBookings).toHaveBeenLastCalledWith(1, 2027)
+    })
+
+    it('books money coming in from a member, the amount signed by the direction', async () => {
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-booking-create"]').trigger('click')
+        await wrapper.get('[data-testid="finance-booking-direction"] button').trigger('click')
+        await wrapper.get('[data-testid="finance-booking-amount"]').setValue('25')
+        await wrapper.get('[data-testid="finance-booking-category"]').setValue('1')
+        await wrapper.get('[data-testid="finance-booking-payee-kind"]').setValue('MEMBER')
+        await wrapper.get('[data-testid="finance-booking-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createBooking).toHaveBeenCalledWith(1, expect.objectContaining({amountCents: 2500, categoryId: 1, counterpartyId: null, counterpartyName: null}))
+    })
+
+    it('asks before deleting a transfer and names both halves as going', async () => {
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-booking-remove-11"]').trigger('click')
+
+        expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Die Buchung auf dem anderen Konto wird mitgelöscht')
+        await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
+        await flushPromises()
+        expect(api.removeBooking).toHaveBeenCalledWith(11)
+    })
+
+    it('takes no changes in a closed year', async () => {
+        const wrapper = await page(AccountAccess.BOOKKEEPER, {...SUMMARY, closed: true})
+
+        expect(wrapper.get('[data-testid="finance-summary-closed"]').text()).toBe('abgeschlossen')
+        expect(wrapper.get('[data-testid="finance-booking-create"]').attributes('disabled')).toBeDefined()
+        expect(wrapper.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(false)
+    })
+
+    it('moves money to another account the reader keeps the books of', async () => {
+        api.listReadableAccounts.mockResolvedValue([
+            {account: ACCOUNT, access: AccountAccess.BOOKKEEPER},
+            {account: createFinanceAccount({id: 2, name: 'Kasse'}), access: AccountAccess.BOOKKEEPER},
+            {account: createFinanceAccount({id: 3, name: 'Jugend'}), access: AccountAccess.VIEWER},
+        ])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-transfer-create"]').trigger('click')
+
+        const offered = wrapper.get('[data-testid="finance-transfer-target"]').findAll('option').map(option => option.text())
+        expect(offered).toEqual(['Konto wählen', 'Kasse'])
+        await wrapper.get('[data-testid="finance-transfer-target"]').setValue('2')
+        await wrapper.get('[data-testid="finance-transfer-amount"]').setValue('300')
+        await wrapper.get('[data-testid="finance-transfer-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({fromAccountId: 1, toAccountId: 2, amountCents: 30000}))
+    })
+
+    it('opens the opening balance with the stored amount in any year', async () => {
+        const wrapper = await page(AccountAccess.BOOKKEEPER, {...SUMMARY, openingOn: '2024-05-01', openingBalanceCents: 12345})
+        await wrapper.get('[data-testid="finance-opening-open"]').trigger('click')
+
+        expect((wrapper.get('[data-testid="finance-opening-amount"]').element as HTMLInputElement).value).toBe('123,45')
+    })
+
+    it('takes no new or changed bookings on an archived account, but still deletes one', async () => {
+        api.getReadableAccount.mockResolvedValue({account: {...ACCOUNT, archived: true}, access: AccountAccess.BOOKKEEPER})
+        api.getAccountSummary.mockResolvedValue(SUMMARY)
+        view = await mountSuspended(AccountView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
+        await flushPromises()
+
+        expect(view.find('[data-testid="finance-account-archived-hint"]').exists()).toBe(true)
+        expect(view.get('[data-testid="finance-booking-create"]').attributes('disabled')).toBeDefined()
+        expect(view.get('[data-testid="finance-transfer-create"]').attributes('disabled')).toBeDefined()
+        expect(view.get('[data-testid="finance-booking-edit-10"]').attributes('disabled')).toBeDefined()
+        expect(view.find('[data-testid="finance-booking-remove-10"]').exists()).toBe(true)
+    })
+
+    it('goes back no further than the year the books start in', async () => {
+        const wrapper = await page(AccountAccess.VIEWER, {...SUMMARY, openingOn: '2026-05-01'})
+
+        expect(wrapper.get('[data-testid="finance-year-previous"]').attributes('disabled')).toBeDefined()
+    })
+})

@@ -146,7 +146,76 @@ public enum FinanceRefusal implements Refusal {
     BIC_NOT_VALID(40, HttpStatus.BAD_REQUEST, "That is not a valid BIC"),
 
     /** A payment code asked for with more than a transfer can carry. */
-    PAYMENT_AMOUNT_TOO_HIGH(41, HttpStatus.BAD_REQUEST, "That amount is more than a transfer can carry");
+    PAYMENT_AMOUNT_TOO_HIGH(41, HttpStatus.BAD_REQUEST, "That amount is more than a transfer can carry"),
+
+    /** A booking that is not on an account the reader reads, or not at all. */
+    BOOKING_NOT_HERE(42, HttpStatus.NOT_FOUND, "That booking is not here"),
+
+    /** A booking of nothing. */
+    BOOKING_AMOUNT_ZERO(43, HttpStatus.BAD_REQUEST, "A booking needs an amount other than zero"),
+
+    /** A booking without the day the money moved. */
+    BOOKING_DATE_MISSING(44, HttpStatus.BAD_REQUEST, "A booking needs the day the money moved"),
+
+    /** A booking without a category for what the money was for. */
+    BOOKING_CATEGORY_MISSING(45, HttpStatus.BAD_REQUEST, "A booking needs a category"),
+
+    /** Income booked on a category for spending, or the other way round. */
+    BOOKING_CATEGORY_DIRECTION(46, HttpStatus.BAD_REQUEST, "That category takes money in the other direction"),
+
+    /** A new booking on a category that is archived. */
+    BOOKING_CATEGORY_ARCHIVED(47, HttpStatus.BAD_REQUEST, "That category is archived and takes no new bookings"),
+
+    /** A new booking on an account that is archived. */
+    ACCOUNT_ARCHIVED(48, HttpStatus.BAD_REQUEST, "That account is archived and takes no new bookings"),
+
+    /** A booking in, or out of, a financial year that is closed. */
+    YEAR_CLOSED(49, HttpStatus.CONFLICT, "That financial year is closed and takes no changes"),
+
+    /** A booking before the day an account's books start. */
+    BOOKING_BEFORE_OPENING(50, HttpStatus.BAD_REQUEST, "The account's books start later than that day"),
+
+    /** A booking naming both an address book entry and a member. */
+    BOOKING_TWO_PAYEES(
+            51, HttpStatus.BAD_REQUEST, "A booking names an entry of the address book or a member, not both"),
+
+    /** A transfer from an account to itself. */
+    TRANSFER_SAME_ACCOUNT(52, HttpStatus.BAD_REQUEST, "A transfer needs two different accounts"),
+
+    /** A transfer of nothing, or of less than nothing. */
+    TRANSFER_AMOUNT_NOT_POSITIVE(53, HttpStatus.BAD_REQUEST, "A transfer needs an amount above zero"),
+
+    /** A category removed while bookings use it. */
+    CATEGORY_IN_USE(54, HttpStatus.CONFLICT, "Bookings use this category, so it was not removed; archive it instead"),
+
+    /** The financial year moved to another month while bookings are numbered by it. */
+    YEAR_START_LOCKED(
+            55, HttpStatus.CONFLICT, "Bookings are numbered by the financial year, so its start stays as it is"),
+
+    /** A transfer changed as if it were a booking of its own. */
+    BOOKING_IS_TRANSFER(56, HttpStatus.BAD_REQUEST, "That booking is part of a transfer; change the transfer instead"),
+
+    /** A purpose longer than a statement shows. */
+    BOOKING_PURPOSE_TOO_LONG(57, HttpStatus.BAD_REQUEST, "That purpose is longer than a statement shows"),
+
+    /** An opening day moved after bookings already made, or past a closed year. */
+    OPENING_AFTER_BOOKINGS(
+            58, HttpStatus.CONFLICT, "Bookings or a closed year lie before that day, so the books cannot start later"),
+
+    /** A financial year asked for that is not a year. */
+    FINANCIAL_YEAR_INVALID(59, HttpStatus.BAD_REQUEST, "That is not a financial year"),
+
+    /** An account removed while bookings or a closed year are recorded on it. */
+    ACCOUNT_HAS_RECORDS(
+            60,
+            HttpStatus.CONFLICT,
+            "Bookings are recorded on this account, so it was not removed; archive it instead"),
+
+    /** A booking or a start of the books on a day far outside any kept financial year. */
+    BOOKING_DATE_OUT_OF_RANGE(61, HttpStatus.BAD_REQUEST, "That day lies outside the years the books are kept for"),
+
+    /** A transfer changed through a booking that is not part of one. */
+    BOOKING_NOT_A_TRANSFER(62, HttpStatus.BAD_REQUEST, "That booking is not part of a transfer");
 
     private final Definition definition;
 

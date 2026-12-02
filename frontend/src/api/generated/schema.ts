@@ -35411,6 +35411,216 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accounts/{id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bookings of an account in one financial year */
+        get: {
+            parameters: {
+                query?: {
+                    year?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingLine"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Book money on an account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BookingRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBooking"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the day an account's books start and what it held then */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OpeningRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountOpening"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What an account held and moved in one financial year */
+        get: {
+            parameters: {
+                query?: {
+                    year?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a booking that is not part of a transfer */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BookingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBooking"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a booking, or both bookings of a transfer */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/budgets": {
         parameters: {
             query?: never;
@@ -36433,7 +36643,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Remove an account with everything recorded on it */
+        /** Remove an account that nothing is recorded on yet */
         delete: {
             parameters: {
                 query?: never;
@@ -36490,6 +36700,88 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["AccountSetup"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move money from one account of the station to another */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TransferRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBooking"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the day, amount and purpose of a transfer, given either of its bookings */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBooking"][];
                     };
                 };
             };
@@ -75285,6 +75577,11 @@ export interface components {
         };
         /** @enum {string} */
         AccountKind: "BANK" | "CASH" | "CLEARING";
+        AccountOpening: {
+            /** Format: int64 */
+            balanceCents: number;
+            openingOn: components["schemas"]["LocalDate"] | null;
+        };
         AccountOverview: {
             associations: components["schemas"]["AssociationRole"][];
             confirmed: boolean | null;
@@ -75349,6 +75646,28 @@ export interface components {
         };
         /** @enum {string} */
         AccountSort: "NAME" | "LAST_SIGN_IN" | "PASSKEYS";
+        AccountSummary: {
+            /** Format: int64 */
+            balanceCents: number;
+            closed: boolean;
+            /** Format: int64 */
+            closingCents: number;
+            end: components["schemas"]["LocalDate"];
+            /** Format: int64 */
+            expenseCents: number;
+            /** Format: int64 */
+            incomeCents: number;
+            /** Format: int64 */
+            openingBalanceCents: number;
+            /** Format: int64 */
+            openingCents: number;
+            openingOn: components["schemas"]["LocalDate"] | null;
+            start: components["schemas"]["LocalDate"];
+            /** Format: int64 */
+            transferCents: number;
+            /** Format: int32 */
+            year: number;
+        };
         AchievementItem: {
             description?: string;
             title?: string;
@@ -76508,6 +76827,25 @@ export interface components {
             ticketId: number;
             title: string;
             url: string;
+        };
+        BookingLine: {
+            booking: components["schemas"]["FinanceBooking"];
+            /** Format: int32 */
+            otherAccountId: number | null;
+            otherAccountName: string | null;
+        };
+        BookingRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            bookedOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            counterpartyId?: number | null;
+            counterpartyName?: string | null;
+            /** Format: int32 */
+            memberId?: number | null;
+            purpose?: string | null;
         };
         BooleanConfig: {
             falseLabel: string;
@@ -79905,6 +80243,36 @@ export interface components {
             openToMembers: boolean;
             /** Format: uuid */
             stationId: string;
+        };
+        FinanceBooking: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: int64 */
+            amountCents: number;
+            bookedOn: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            counterpartyId: number | null;
+            counterpartyName: string;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            createdBy: number | null;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            memberId: number | null;
+            /** Format: int32 */
+            number: number;
+            purpose: string;
+            /** Format: uuid */
+            stationId: string;
+            transfer: boolean;
+            /** Format: uuid */
+            transferId: string | null;
+            updatedAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            year: number;
         };
         FinanceBudget: {
             /** Format: int32 */
@@ -83649,6 +84017,11 @@ export interface components {
             subject: string | null;
             /** Format: int32 */
             subjectId: number | null;
+        };
+        OpeningRequest: {
+            /** Format: int64 */
+            openingBalanceCents?: number;
+            openingOn?: components["schemas"]["LocalDate"] | null;
         };
         OpenSignatureResponse: {
             capacity: components["schemas"]["SignerCapacity"];
@@ -88890,6 +89263,16 @@ export interface components {
             /** Format: int32 */
             newOwnerMemberId?: number;
         };
+        TransferRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            bookedOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fromAccountId?: number;
+            purpose?: string | null;
+            /** Format: int32 */
+            toAccountId?: number;
+        };
         TransferStatusResponse: {
             readOnly: boolean;
             targetInstanceUrl: string | null;
@@ -89680,6 +90063,7 @@ export type AccountAccess = components['schemas']['AccountAccess'];
 export type AccountActionRequest = components['schemas']['AccountActionRequest'];
 export type AccountInfo = components['schemas']['AccountInfo'];
 export type AccountKind = components['schemas']['AccountKind'];
+export type AccountOpening = components['schemas']['AccountOpening'];
 export type AccountOverview = components['schemas']['AccountOverview'];
 export type AccountOverviewPage = components['schemas']['AccountOverviewPage'];
 export type AccountPasswordState = components['schemas']['AccountPasswordState'];
@@ -89688,6 +90072,7 @@ export type AccountSearchResult = components['schemas']['AccountSearchResult'];
 export type AccountSetup = components['schemas']['AccountSetup'];
 export type AccountSetupMail = components['schemas']['AccountSetupMail'];
 export type AccountSort = components['schemas']['AccountSort'];
+export type AccountSummary = components['schemas']['AccountSummary'];
 export type AchievementItem = components['schemas']['AchievementItem'];
 export type AchievementsConfig = components['schemas']['AchievementsConfig'];
 export type AckKind = components['schemas']['AckKind'];
@@ -89838,6 +90223,8 @@ export type BoardTicketKbLink = components['schemas']['BoardTicketKbLink'];
 export type BoardTicketLink = components['schemas']['BoardTicketLink'];
 export type BoardTicketTransitionResponse = components['schemas']['BoardTicketTransitionResponse'];
 export type BoardWeblink = components['schemas']['BoardWeblink'];
+export type BookingLine = components['schemas']['BookingLine'];
+export type BookingRequest = components['schemas']['BookingRequest'];
 export type BooleanConfig = components['schemas']['BooleanConfig'];
 export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
@@ -90309,6 +90696,7 @@ export type FillInTheBlank = components['schemas']['FillInTheBlank'];
 export type FillInTheBlankView = components['schemas']['FillInTheBlankView'];
 export type FilterTableType = components['schemas']['FilterTableType'];
 export type FinanceAccount = components['schemas']['FinanceAccount'];
+export type FinanceBooking = components['schemas']['FinanceBooking'];
 export type FinanceBudget = components['schemas']['FinanceBudget'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
@@ -90820,6 +91208,7 @@ export type OnboardingLevel = components['schemas']['OnboardingLevel'];
 export type OnboardingStatus = components['schemas']['OnboardingStatus'];
 export type OnboardingTaskState = components['schemas']['OnboardingTaskState'];
 export type OnboardingTaskView = components['schemas']['OnboardingTaskView'];
+export type OpeningRequest = components['schemas']['OpeningRequest'];
 export type OpenSignatureResponse = components['schemas']['OpenSignatureResponse'];
 export type Option = components['schemas']['Option'];
 export type Ordering = components['schemas']['Ordering'];
@@ -91546,6 +91935,7 @@ export type TransferBackendDescriptor = components['schemas']['TransferBackendDe
 export type TransferContext = components['schemas']['TransferContext'];
 export type TransferImportRequest = components['schemas']['TransferImportRequest'];
 export type TransferOwnershipRequest = components['schemas']['TransferOwnershipRequest'];
+export type TransferRequest = components['schemas']['TransferRequest'];
 export type TransferStatusResponse = components['schemas']['TransferStatusResponse'];
 export type TransientKeyRequest = components['schemas']['TransientKeyRequest'];
 export type TrashEntry = components['schemas']['TrashEntry'];

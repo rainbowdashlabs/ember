@@ -1,0 +1,166 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {computed, ref, watch} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {useRoute} from 'vue-router'
+import ViewContent from '@/components/layout/ViewContent.vue'
+import AsyncSection from '@/components/feedback/AsyncSection.vue'
+import Alert from '@/components/feedback/Alert.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import YearStepper from '@/components/finance/YearStepper.vue'
+import {
+    AccountAccess,
+    type AccountSummary,
+    type BookingLine,
+    type Counterparty,
+    type FinanceAccount,
+    type FinanceCategory,
+    type MemberCompletion,
+    type ReadableAccount,
+} from '@/api/generated/schema'
+import {getAccountSummary, getFinanceSettings, getReadableAccount, listBookings, listCategories, listCounterparties, listReadableAccounts, removeBooking} from '@/api/finance'
+import {listCompletions} from '@/api/stationMembers'
+import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {useConfirmDelete} from '@/composables/useConfirmDelete'
+import {useDataTable} from '@/composables/useDataTable'
+import {useSession} from '@/composables/useSession'
+import {stationToday} from '@/util/format'
+import {financialYearOf} from '@/components/finance/financialYear'
+import {bookingColumns} from './accountview/bookings'
+import AccountActions from './accountview/AccountActions.vue'
+import AccountHeader from './accountview/AccountHeader.vue'
+import BookingDialog from './accountview/BookingDialog.vue'
+import BookingTable from './accountview/BookingTable.vue'
+import OpeningDialog from './accountview/OpeningDialog.vue'
+import SummaryCards from './accountview/SummaryCards.vue'
+import TransferDialog from './accountview/TransferDialog.vue'
+
+/**
+ * One account for whoever reads it: what it is, what it held and took in a financial year, and every
+ * booking of that year. Whoever keeps its books also books money in and out, moves money to another
+ * account they keep the books of, changes and deletes bookings, and sets the day the books start. A
+ * closed year takes no changes, so its actions stay away; an archived account takes no new or changed
+ * bookings, but one can still be deleted. The years go back no further than the one the books start in.
+ */
+const {t} = useI18n()
+const route = useRoute()
+const {stationTimezone} = useSession()
+const accountId = computed(() => Number(route.params.id))
+const today = computed(() => stationToday(stationTimezone.value))
+
+const readable = ref<ReadableAccount | null>(null)
+const startMonth = ref(1)
+const categories = ref<FinanceCategory[]>([])
+const members = ref<MemberCompletion[]>([])
+const counterparties = ref<Counterparty[]>([])
+const targets = ref<FinanceAccount[]>([])
+const year = ref<number | null>(null)
+const summary = ref<AccountSummary | null>(null)
+const bookings = ref<BookingLine[]>([])
+
+const keepsBooks = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER)
+const archived = computed(() => readable.value?.account.archived === true)
+const canRemove = computed(() => keepsBooks.value && summary.value?.closed === false)
+const canBook = computed(() => canRemove.value && !archived.value)
+const firstYear = computed(() => summary.value?.openingOn ? financialYearOf(summary.value.openingOn, startMonth.value) : null)
+
+const {loading, failure} = useAsyncLoader(async () => {
+  const [account, settings, loadedCategories] = await Promise.all([getReadableAccount(accountId.value), getFinanceSettings(), listCategories()])
+  readable.value = account
+  startMonth.value = settings.yearStartMonth
+  categories.value = loadedCategories
+  if (account.access === AccountAccess.BOOKKEEPER) {
+    const [loadedMembers, loadedEntries, readables] = await Promise.all([
+      listCompletions().catch(() => []),
+      listCounterparties().catch(() => []),
+      listReadableAccounts().catch(() => []),
+    ])
+    members.value = loadedMembers
+    counterparties.value = loadedEntries
+    targets.value = readables.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.account)
+  }
+  await loadYear()
+})
+
+const yearLoad = useAsyncLoader(async isCurrent => {
+  await loadYearInto(isCurrent)
+}, {autoLoad: false})
+
+async function loadYearInto(isCurrent: () => boolean) {
+  const [loadedSummary, loadedBookings] = await Promise.all([getAccountSummary(accountId.value, year.value), listBookings(accountId.value, year.value)])
+  if (!isCurrent()) return
+  summary.value = loadedSummary
+  bookings.value = loadedBookings
+  year.value = loadedSummary.year
+}
+
+async function loadYear() {
+  await loadYearInto(() => true)
+}
+
+watch(year, (next, previous) => { if (previous !== null && next !== summary.value?.year) void yearLoad.reload() })
+
+const bookingOpen = ref(false)
+const transferOpen = ref(false)
+const openingOpen = ref(false)
+const editing = ref<BookingLine | null>(null)
+
+function edit(line: BookingLine | null) {
+  editing.value = line
+  if (line?.booking.transfer) transferOpen.value = true
+  else bookingOpen.value = true
+}
+
+function transfer() {
+  editing.value = null
+  transferOpen.value = true
+}
+
+const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove, failure: removeFailure} = useConfirmDelete<BookingLine>({
+  onDelete: line => removeBooking(line.booking.id),
+  onSuccess: () => yearLoad.reload(),
+})
+
+const openingCents = computed(() => summary.value?.openingOn ? summary.value.openingBalanceCents : null)
+
+const table = useDataTable<BookingLine>({
+  id: 'finance-bookings',
+  rows: bookings,
+  columns: computed(() => bookingColumns(t, categories.value)),
+  rowKey: line => line.booking.id,
+  sort: {key: 'number', direction: 'desc'},
+})
+</script>
+
+<template>
+  <ViewContent :title="readable?.account.name ?? t('pages.finance-account.title')" :subtitle="t('pages.finance-account.subtitle')">
+    <AsyncSection :loading="loading" :failure="failure">
+      <div v-if="readable && summary && year !== null" class="space-y-4">
+        <AccountHeader :readable="readable" :opening-on="summary.openingOn"/>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <YearStepper v-model="year" :start-month="startMonth" :span="summary" :first-year="firstYear"/>
+          <AccountActions v-if="keepsBooks" :editable="canBook" @book="edit(null)" @transfer="transfer" @opening="openingOpen = true"/>
+        </div>
+        <Alert v-if="keepsBooks && archived" variant="info" data-testid="finance-account-archived-hint">{{ t('finance.bookings.archivedHint') }}</Alert>
+        <FailureAlert :failure="yearLoad.failure.value ?? removeFailure"/>
+        <SummaryCards :summary="summary"/>
+        <BookingTable :table="table" :can-edit="canBook" :can-remove="canRemove" @edit="edit" @remove="requestDelete"/>
+      </div>
+    </AsyncSection>
+    <template v-if="readable && keepsBooks">
+      <BookingDialog v-model="bookingOpen" :account-id="readable.account.id" :line="editing" :categories="categories" :members="members"
+                     :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload"/>
+      <TransferDialog v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today" :on-saved="yearLoad.reload"/>
+      <OpeningDialog v-model="openingOpen" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
+                     :on-saved="yearLoad.reload"/>
+    </template>
+    <ConfirmDeleteModal v-model="removeOpen"
+                        :message="removing?.booking.transfer ? t('finance.bookings.removeTransferConfirm', {number: removing.booking.number}) : t('finance.bookings.removeConfirm', {number: removing?.booking.number ?? ''})"
+                        confirm-test-id="finance-booking-remove-confirm" @confirm="confirmRemove"/>
+  </ViewContent>
+</template>

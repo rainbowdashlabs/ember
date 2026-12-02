@@ -1,0 +1,551 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.AccountOpening;
+import dev.chojo.ember.feature.finance.entity.AccountSummary;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.BookingLine;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.TransferDraft;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.members.service.MemberNameResolver;
+import dev.chojo.ember.feature.station.entity.StationFormat;
+import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.sql.Transactions;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * What is booked on a station's accounts: income and spending with a category, and transfers between two
+ * accounts, which are a pair of bookings counting as neither.
+ *
+ * <p>Bookings are read by whoever reads the account and made, changed and removed by its bookkeepers; a
+ * transfer needs the bookkeepers of both accounts. Every booking is numbered within its account and financial
+ * year. A booking never lies before the day the account's books start, and never in a financial year that is
+ * closed: a mistake found after the close is corrected with a booking in an open year.
+ */
+@Singleton
+public class FinanceBookingService {
+    private static final Logger log = LoggerFactory.getLogger(FinanceBookingService.class);
+    private static final int PURPOSE_LIMIT = 140;
+    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
+    private static final int FIRST_YEAR = 1900;
+    private static final int LAST_YEAR = 2200;
+    private static final int NAME_LIMIT = 200;
+
+    private final FinanceBookingRepository bookings;
+    private final FinanceAccountRepository accounts;
+    private final FinanceCategoryRepository categories;
+    private final FinanceAddressBookRepository book;
+    private final FinanceAccessService access;
+    private final StationMemberRepository members;
+    private final MemberNameResolver names;
+    private final StationRepository stations;
+
+    @Inject
+    public FinanceBookingService(
+            FinanceBookingRepository bookings,
+            FinanceAccountRepository accounts,
+            FinanceCategoryRepository categories,
+            FinanceAddressBookRepository book,
+            FinanceAccessService access,
+            StationMemberRepository members,
+            MemberNameResolver names,
+            StationRepository stations) {
+        this.bookings = bookings;
+        this.accounts = accounts;
+        this.categories = categories;
+        this.book = book;
+        this.access = access;
+        this.members = members;
+        this.names = names;
+        this.stations = stations;
+    }
+
+    /**
+     * The bookings of an account the caller reads, in one financial year.
+     *
+     * <p>The other side of a transfer is named only when the caller reads that account too.
+     *
+     * @param session the caller
+     * @param account the account, already checked by {@link FinanceBookingGuards}
+     * @param year    the financial year
+     * @return the bookings, the earliest first
+     */
+    public List<BookingLine> bookings(StationSession session, ReadableAccount account, int year) {
+        requireYearInRange(year);
+        var readable = new HashSet<Integer>();
+        access.readable(session).forEach(other -> readable.add(other.account().id()));
+        return bookings.findByAccountAndYear(account.account().id(), year).stream()
+                .map(line -> {
+                    Integer other = line.otherAccountId();
+                    return other == null || readable.contains(other)
+                            ? line
+                            : new BookingLine(line.booking(), null, null);
+                })
+                .toList();
+    }
+
+    /**
+     * What an account the caller reads held and moved in one financial year. A year that ends before the
+     * account's books start held nothing; the balance counts the bookings up to today at the station.
+     *
+     * @param readable the account, already checked by {@link FinanceBookingGuards}
+     * @param year     the financial year
+     * @return the summary
+     */
+    public AccountSummary summary(ReadableAccount readable, int year) {
+        var account = readable.account();
+        int accountId = account.id();
+        requireYearInRange(year);
+        var span = settingsOf(account.stationId()).yearNamed(year);
+        var start = accounts.openingOf(accountId);
+        LocalDate openingOn = start.openingOn();
+        boolean beforeBooks = openingOn != null && !span.end().isAfter(openingOn);
+        long held = beforeBooks ? 0 : start.balanceCents();
+        long opening = held + bookings.sumBefore(accountId, span.start());
+        var moved = bookings.movements(accountId, span.start(), span.end());
+        long closing = opening + moved[0] - moved[1] + moved[2];
+        long balance = start.balanceCents()
+                + bookings.sumBefore(accountId, today(account.stationId()).plusDays(1));
+        return new AccountSummary(
+                year,
+                span.start(),
+                span.end(),
+                opening,
+                moved[0],
+                moved[1],
+                moved[2],
+                closing,
+                balance,
+                bookings.isClosed(accountId, year),
+                start.openingOn(),
+                start.balanceCents());
+    }
+
+    /**
+     * Sets the day an account's books start and what it held then.
+     *
+     * @param readable     the account, already checked by {@link FinanceBookingGuards}; the caller keeps its books
+     * @param openingOn    the day, or null for none
+     * @param balanceCents what the account held on that day
+     * @return where the books start now
+     */
+    public AccountOpening setOpening(ReadableAccount readable, @Nullable LocalDate openingOn, long balanceCents) {
+        var account = keptBooks(readable);
+        int accountId = account.id();
+        if (balanceCents > AMOUNT_LIMIT_CENTS || balanceCents < -AMOUNT_LIMIT_CENTS)
+            throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        if (openingOn != null) requireDayInRange(openingOn);
+        return Transactions.call(() -> {
+            bookings.lockAccount(accountId);
+            if (bookings.anyClosed(accountId)) throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
+            if (openingOn != null && bookings.bookedBefore(accountId, openingOn)) {
+                throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
+            }
+            accounts.setOpening(accountId, openingOn, balanceCents);
+            return accounts.openingOf(account.id());
+        });
+    }
+
+    /**
+     * Books money on an account.
+     *
+     * @param session  the caller
+     * @param readable the account, already checked by {@link FinanceBookingGuards}; the caller keeps its books
+     * @param draft    the booking entered
+     * @return the stored booking
+     */
+    public FinanceBooking create(StationSession session, ReadableAccount readable, BookingDraft draft) {
+        var account = keptBooks(readable);
+        int accountId = account.id();
+        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        var checked = checked(account, draft, true);
+        return Transactions.call(() -> {
+            bookings.lockAccount(accountId);
+            requireAfterOpening(account, checked.bookedOn());
+            int year = openYearOf(account, checked.bookedOn());
+            var created = bookings.create(withNumber(checked, year, bookings.nextNumber(accountId, year), session));
+            log.info("Booked {} on finance account {}", created.id(), accountId);
+            return created;
+        });
+    }
+
+    /**
+     * Changes a booking that is not part of a transfer.
+     *
+     * @param session  the caller, who keeps the books of the booking's account
+     * @param existing the booking, already checked by {@link FinanceBookingGuards}
+     * @param draft    the booking entered
+     * @return the stored booking
+     */
+    public FinanceBooking update(StationSession session, FinanceBooking existing, BookingDraft draft) {
+        if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
+        var account = access.requireBookkeeper(session, existing.accountId());
+        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        var checked = checked(account, draft, !Objects.equals(draft.categoryId(), existing.categoryId()));
+        return Transactions.call(() -> {
+            bookings.lockAccount(account.id());
+            var current = bookings.findById(existing.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
+            if (bookings.isClosed(account.id(), current.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            requireAfterOpening(account, checked.bookedOn());
+            int year = openYearOf(account, checked.bookedOn());
+            int number = year == current.year() ? current.number() : bookings.nextNumber(account.id(), year);
+            var changed = withNumber(checked, year, number, session);
+            return bookings.update(withId(changed, current)).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
+        });
+    }
+
+    /**
+     * Removes a booking, or both bookings of a transfer.
+     *
+     * @param session  the caller, who keeps the books of every account the booking touches
+     * @param existing the booking, already checked by {@link FinanceBookingGuards}
+     */
+    public void delete(StationSession session, FinanceBooking existing) {
+        var affected = affectedBy(existing);
+        affected.forEach(booking -> access.requireBookkeeper(session, booking.accountId()));
+        Transactions.run(() -> {
+            affected.stream().map(FinanceBooking::accountId).distinct().sorted().forEach(bookings::lockAccount);
+            for (var booking : affected) {
+                if (bookings.isClosed(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            }
+            affected.forEach(booking -> bookings.delete(booking.id()));
+        });
+        log.info("Removed finance booking {} and what belonged to it", existing.id());
+    }
+
+    /**
+     * Moves money from one account of the caller's station to another.
+     *
+     * @param session the caller, who keeps the books of both accounts
+     * @param draft   the transfer entered
+     * @return both bookings, the one taking the money out first
+     */
+    public List<FinanceBooking> transfer(StationSession session, TransferDraft draft) {
+        var from = access.requireBookkeeper(session, draft.fromAccountId());
+        var to = access.requireBookkeeper(session, draft.toAccountId());
+        var day = checkedTransfer(from, to, draft);
+        String purpose = checkedPurpose(draft.purpose());
+        var transferId = UUID.randomUUID();
+        return Transactions.call(() -> {
+            lockBoth(from, to);
+            requireAfterOpening(from, day);
+            requireAfterOpening(to, day);
+            var out = book(from, day, -draft.amountCents(), purpose, transferId, session);
+            var in = book(to, day, draft.amountCents(), purpose, transferId, session);
+            return List.of(out, in);
+        });
+    }
+
+    /**
+     * Changes a transfer: its day, amount and purpose. Its two accounts stay.
+     *
+     * @param session  the caller, who keeps the books of both accounts
+     * @param existing either booking of the transfer, already checked by {@link FinanceBookingGuards}
+     * @param draft    the transfer entered; its accounts are ignored
+     * @return both bookings, the one taking the money out first
+     */
+    public List<FinanceBooking> updateTransfer(StationSession session, FinanceBooking existing, TransferDraft draft) {
+        UUID transferId = existing.transferId();
+        if (transferId == null) throw FinanceRefusal.BOOKING_NOT_A_TRANSFER.raise();
+        var pair = bookings.findTransfer(transferId);
+        var out = pair.getFirst();
+        var in = pair.getLast();
+        var from = access.requireBookkeeper(session, out.accountId());
+        var to = access.requireBookkeeper(session, in.accountId());
+        var day = checkedTransfer(
+                from,
+                to,
+                new TransferDraft(from.id(), to.id(), draft.bookedOn(), draft.amountCents(), draft.purpose()));
+        String purpose = checkedPurpose(draft.purpose());
+        return Transactions.call(() -> {
+            lockBoth(from, to);
+            requireAfterOpening(from, day);
+            requireAfterOpening(to, day);
+            if (bookings.isClosed(from.id(), out.year()) || bookings.isClosed(to.id(), in.year())) {
+                throw FinanceRefusal.YEAR_CLOSED.raise();
+            }
+            var changedOut = moved(out, from, day, -draft.amountCents(), purpose);
+            var changedIn = moved(in, to, day, draft.amountCents(), purpose);
+            return List.of(
+                    bookings.update(changedOut).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise),
+                    bookings.update(changedIn).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise));
+        });
+    }
+
+    /**
+     * A booking on an account the caller reads.
+     *
+     * @param session   the caller
+     * @param bookingId the booking
+     * @return the booking
+     */
+    public FinanceBooking requireReadableBooking(StationSession session, int bookingId) {
+        var booking = bookings.findById(bookingId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
+        if (!access.accessOf(account(booking.accountId()), session.member().id())
+                .reads()) {
+            throw FinanceRefusal.BOOKING_NOT_HERE.raise();
+        }
+        return booking;
+    }
+
+    private static FinanceAccount keptBooks(ReadableAccount readable) {
+        if (!readable.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+        return readable.account();
+    }
+
+    private FinanceAccount account(int accountId) {
+        return accounts.findById(accountId).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+    }
+
+    private List<FinanceBooking> affectedBy(FinanceBooking booking) {
+        UUID transferId = booking.transferId();
+        return transferId == null ? List.of(booking) : bookings.findTransfer(transferId);
+    }
+
+    private void lockBoth(FinanceAccount first, FinanceAccount second) {
+        bookings.lockAccount(Math.min(first.id(), second.id()));
+        bookings.lockAccount(Math.max(first.id(), second.id()));
+    }
+
+    private FinanceBooking book(
+            FinanceAccount account,
+            LocalDate day,
+            long amount,
+            String purpose,
+            UUID transferId,
+            StationSession session) {
+        int year = openYearOf(account, day);
+        var booking = new FinanceBooking(
+                0,
+                account.stationId(),
+                account.id(),
+                year,
+                bookings.nextNumber(account.id(), year),
+                day,
+                amount,
+                null,
+                null,
+                null,
+                "",
+                purpose,
+                transferId,
+                session.member().id(),
+                Instant.EPOCH,
+                Instant.EPOCH);
+        return bookings.create(booking);
+    }
+
+    private FinanceBooking moved(
+            FinanceBooking existing, FinanceAccount account, LocalDate day, long amount, String purpose) {
+        int year = openYearOf(account, day);
+        int number = year == existing.year() ? existing.number() : bookings.nextNumber(account.id(), year);
+        return new FinanceBooking(
+                existing.id(),
+                existing.stationId(),
+                existing.accountId(),
+                year,
+                number,
+                day,
+                amount,
+                null,
+                null,
+                null,
+                "",
+                purpose,
+                existing.transferId(),
+                existing.createdBy(),
+                existing.createdAt(),
+                existing.updatedAt());
+    }
+
+    private LocalDate checkedTransfer(FinanceAccount from, FinanceAccount to, TransferDraft draft) {
+        if (from.id() == to.id()) throw FinanceRefusal.TRANSFER_SAME_ACCOUNT.raise();
+        if (from.archived() || to.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        if (draft.amountCents() <= 0) throw FinanceRefusal.TRANSFER_AMOUNT_NOT_POSITIVE.raise();
+        if (draft.amountCents() > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        LocalDate day = draft.bookedOn();
+        if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
+        requireDayInRange(day);
+        return day;
+    }
+
+    private int openYearOf(FinanceAccount account, LocalDate day) {
+        int year = settingsOf(account.stationId()).yearOf(day).year();
+        if (bookings.isClosed(account.id(), year)) throw FinanceRefusal.YEAR_CLOSED.raise();
+        return year;
+    }
+
+    private FinanceSettings settingsOf(int stationId) {
+        return categories.settings(stationId);
+    }
+
+    private FinanceBooking checked(FinanceAccount account, BookingDraft draft, boolean newCategory) {
+        if (draft.amountCents() == 0) throw FinanceRefusal.BOOKING_AMOUNT_ZERO.raise();
+        if (draft.amountCents() > AMOUNT_LIMIT_CENTS || draft.amountCents() < -AMOUNT_LIMIT_CENTS)
+            throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        LocalDate day = draft.bookedOn();
+        if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
+        requireDayInRange(day);
+        Integer categoryId = draft.categoryId();
+        if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
+        var category = categories
+                .findById(categoryId)
+                .filter(found -> found.stationId() == account.stationId())
+                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
+        if (newCategory && category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
+        boolean income = draft.amountCents() > 0;
+        if ((income && category.direction() == CategoryDirection.EXPENSE)
+                || (!income && category.direction() == CategoryDirection.INCOME)) {
+            throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
+        }
+        Integer counterpartyId = draft.counterpartyId();
+        Integer memberId = draft.memberId();
+        if (counterpartyId != null && memberId != null) throw FinanceRefusal.BOOKING_TWO_PAYEES.raise();
+        String name = payeeName(account.stationId(), counterpartyId, memberId, draft.counterpartyName());
+        return new FinanceBooking(
+                0,
+                account.stationId(),
+                account.id(),
+                0,
+                0,
+                day,
+                draft.amountCents(),
+                category.id(),
+                counterpartyId,
+                memberId,
+                name,
+                checkedPurpose(draft.purpose()),
+                null,
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH);
+    }
+
+    private String payeeName(
+            int stationId, @Nullable Integer counterpartyId, @Nullable Integer memberId, @Nullable String typed) {
+        if (counterpartyId != null) {
+            return book.findById(counterpartyId)
+                    .filter(found -> found.stationId() == stationId)
+                    .orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise)
+                    .name();
+        }
+        if (memberId != null) {
+            members.findById(memberId)
+                    .filter(found -> found.stationId() == stationId)
+                    .orElseThrow(FinanceRefusal.MEMBER_NOT_HERE::raise);
+            return names.official(memberId);
+        }
+        String name = Objects.requireNonNullElse(typed, "").strip();
+        if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
+        return name;
+    }
+
+    private static String checkedPurpose(@Nullable String typed) {
+        String purpose = Objects.requireNonNullElse(typed, "").strip();
+        if (purpose.length() > PURPOSE_LIMIT) throw FinanceRefusal.BOOKING_PURPOSE_TOO_LONG.raise();
+        return purpose;
+    }
+
+    /**
+     * Refuses a financial year far outside any the books are kept for.
+     *
+     * @param year the financial year
+     */
+    public static void requireYearInRange(int year) {
+        if (year < FIRST_YEAR || year > LAST_YEAR) throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
+    }
+
+    private static void requireDayInRange(LocalDate day) {
+        if (day.getYear() < FIRST_YEAR || day.getYear() > LAST_YEAR) {
+            throw FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE.raise();
+        }
+    }
+
+    private LocalDate today(int stationId) {
+        return StationFormat.today(stations.findById(stationId).orElse(null));
+    }
+
+    private void requireAfterOpening(FinanceAccount account, LocalDate day) {
+        LocalDate opening = accounts.openingOf(account.id()).openingOn();
+        if (opening != null && day.isBefore(opening)) throw FinanceRefusal.BOOKING_BEFORE_OPENING.raise();
+    }
+
+    private static FinanceBooking withNumber(FinanceBooking booking, int year, int number, StationSession session) {
+        return new FinanceBooking(
+                booking.id(),
+                booking.stationId(),
+                booking.accountId(),
+                year,
+                number,
+                booking.bookedOn(),
+                booking.amountCents(),
+                booking.categoryId(),
+                booking.counterpartyId(),
+                booking.memberId(),
+                booking.counterpartyName(),
+                booking.purpose(),
+                booking.transferId(),
+                session.member().id(),
+                booking.createdAt(),
+                booking.updatedAt());
+    }
+
+    private static FinanceBooking withId(FinanceBooking changed, FinanceBooking existing) {
+        return new FinanceBooking(
+                existing.id(),
+                existing.stationId(),
+                existing.accountId(),
+                changed.year(),
+                changed.number(),
+                changed.bookedOn(),
+                changed.amountCents(),
+                changed.categoryId(),
+                changed.counterpartyId(),
+                changed.memberId(),
+                changed.counterpartyName(),
+                changed.purpose(),
+                existing.transferId(),
+                existing.createdBy(),
+                existing.createdAt(),
+                existing.updatedAt());
+    }
+
+    /**
+     * The financial year it is today at the caller's station.
+     *
+     * @param session the caller
+     * @return the year, named after the calendar year it starts in
+     */
+    public int currentYear(StationSession session) {
+        var today = StationFormat.today(stations.findById(session.stationId()).orElse(null));
+        return settingsOf(session.stationId()).yearOf(today).year();
+    }
+}

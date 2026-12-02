@@ -11,6 +11,8 @@ import {
     RestrictionMode,
     TagVisibility,
     type AccountSetup,
+    type AccountSummary,
+    type BookingLine,
     type BudgetPeriod,
     type BudgetView,
     type Counterparty,
@@ -169,4 +171,30 @@ export const SAMPLE_COUNTERPARTIES: readonly Counterparty[] = [
     counterparty(2, 'Gemeinde Musterstadt', {iban: 'DE02500105170137075030'}),
     counterparty(3, 'Bäckerei Schmidt'),
     counterparty(4, 'Getränke Weber', {iban: 'DE02120300000000202051', archived: true}),
+]
+
+/** The current account of the support association in 2026, as its summary shows it. */
+export const SAMPLE_SUMMARY: AccountSummary = {
+    year: 2026, start: '2026-01-01', end: '2027-01-01', openingCents: 812450, incomeCents: 465000, expenseCents: 189990,
+    transferCents: -30000, closingCents: 1057460, balanceCents: 1057460, closed: false, openingOn: '2025-01-01', openingBalanceCents: 512450,
+}
+
+function line(id: number, number: number, bookedOn: string, amountCents: number, categoryId: number | null, counterpartyName: string, purpose: string,
+    other: {id: number, name: string} | null = null): BookingLine {
+    return {
+        booking: {
+            id, stationId: STATION, accountId: 1, year: 2026, number, bookedOn, amountCents, categoryId, counterpartyId: null, memberId: null,
+            counterpartyName, purpose, transfer: other !== null, transferId: other ? '00000000-0000-0000-0000-000000000001' : null,
+            createdBy: null, createdAt: CREATED, updatedAt: CREATED,
+        },
+        otherAccountId: other?.id ?? null,
+        otherAccountName: other?.name ?? null,
+    }
+}
+
+/** A few bookings of that account: dues coming in, boots paid, and money moved to the cash box. */
+export const SAMPLE_BOOKINGS: readonly BookingLine[] = [
+    line(1, 1, '2026-02-03', 420000, 1, 'Mitgliedsbeiträge 2026', 'Beiträge laut Liste'),
+    line(2, 2, '2026-03-12', -59990, 3, 'Feuerwehrbedarf Müller GmbH', 'Rechnung 2026-117, Stiefel'),
+    line(3, 3, '2026-04-01', -30000, null, '', 'Wechselgeld Sommerfest', {id: 2, name: 'Kasse Getränke'}),
 ]

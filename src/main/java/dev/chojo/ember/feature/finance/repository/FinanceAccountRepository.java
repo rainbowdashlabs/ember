@@ -7,13 +7,16 @@ package dev.chojo.ember.feature.finance.repository;
 
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.restriction.RestrictionSql;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,8 +28,8 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 /** Stores the accounts a station's money sits in. */
 @Singleton
 public class FinanceAccountRepository {
-    private static final String COLUMNS =
-            "id, station_id, holder_id, name, kind, iban, bic, bank_name, archived, open_to_members, created_at";
+    private static final String COLUMNS = """
+            id, station_id, holder_id, name, kind, iban, bic, bank_name, archived, open_to_members, created_at""";
     private static final String QUALIFIED_COLUMNS = SqlSupport.alias("a", COLUMNS);
 
     /**
@@ -156,6 +159,37 @@ public class FinanceAccountRepository {
     }
 
     /**
+     * Where an account's books start.
+     *
+     * @param id the account
+     * @return the start, {@link AccountOpening#NONE} when there is no such account
+     */
+    public AccountOpening openingOf(int id) {
+        return query("SELECT opening_on, opening_balance_cents FROM finance_account WHERE id = :id;")
+                .single(call().bind("id", id))
+                .map(row -> new AccountOpening(
+                        row.getObject("opening_on", LocalDate.class), row.getLong("opening_balance_cents")))
+                .first()
+                .orElse(AccountOpening.NONE);
+    }
+
+    /**
+     * Sets the day an account's books start and what it held then.
+     *
+     * @param id           the account
+     * @param openingOn    the day, or null for none
+     * @param balanceCents what it held on that day
+     * @return whether an account was changed
+     */
+    public boolean setOpening(int id, @Nullable LocalDate openingOn, long balanceCents) {
+        return query(
+                        "UPDATE finance_account SET opening_on = :opening_on, opening_balance_cents = :balance WHERE id = :id;")
+                .single(call().bind("id", id).bind("opening_on", openingOn).bind("balance", balanceCents))
+                .update()
+                .changed();
+    }
+
+    /**
      * Sets whether an account is archived.
      *
      * @param id       the account
@@ -170,7 +204,7 @@ public class FinanceAccountRepository {
     }
 
     /**
-     * Removes an account with everything recorded on it.
+     * Removes an account. The schema refuses while bookings or a closed year are recorded on it.
      *
      * @param id the account
      * @return whether an account was removed
