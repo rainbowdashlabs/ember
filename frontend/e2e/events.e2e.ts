@@ -5,7 +5,7 @@
  */
 import {test, expect, apiHeaders, type Page} from './fixtures/auth'
 import {pickMemberByName} from './fixtures/memberMenu'
-import {stationDay} from './fixtures/stationDay'
+import {stationDay, stationDayAhead} from './fixtures/stationDay'
 import {fillMoment, momentFields} from './fixtures/moment'
 import {openFormSection} from './fixtures/formSection'
 
@@ -629,8 +629,9 @@ test.describe('Events', () => {
         await managerPage.getByPlaceholder('Name des Termins').fill(event)
 
         const times = momentFields(managerPage)
-        await fillMoment(times.first(), '2026-12-01T18:00')
-        if (await times.count() > 1) await fillMoment(times.nth(1), '2026-12-01T20:00')
+        const day = stationDayAhead(7)
+        await fillMoment(times.first(), `${day}T18:00`)
+        if (await times.count() > 1) await fillMoment(times.nth(1), `${day}T20:00`)
 
         const signUp = managerPage.getByRole('switch', {name: 'Anmeldung erforderlich'})
         await expect(signUp).toHaveAttribute('aria-checked', 'false')
@@ -671,8 +672,9 @@ test.describe('Events', () => {
         await page.getByPlaceholder('Name des Termins').fill(name)
 
         const times = momentFields(page)
-        await fillMoment(times.first(), '2026-12-03T18:00')
-        if (await times.count() > 1) await fillMoment(times.nth(1), '2026-12-03T20:00')
+        const day = stationDayAhead(7)
+        await fillMoment(times.first(), `${day}T18:00`)
+        if (await times.count() > 1) await fillMoment(times.nth(1), `${day}T20:00`)
 
         await page.getByTestId('event-type-toggle').getByRole('switch').click()
         await page.getByTestId('repeat-end-kind').selectOption('afterCount')
@@ -702,8 +704,8 @@ test.describe('Events', () => {
         await page.getByRole('button', {name: 'Weiter'}).click()
 
         const dates = page.locator('input[type="date"]:visible')
-        await dates.first().fill('2026-12-01')
-        await dates.nth(1).fill('2026-12-31')
+        await dates.first().fill(stationDayAhead(1))
+        await dates.nth(1).fill(stationDayAhead(31))
 
         await page.getByRole('button', {name: 'Termine generieren'}).click()
         await expect(page.getByText(/\d+ Termine werden erstellt/)).toBeVisible()

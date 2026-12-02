@@ -7,6 +7,7 @@ import type {Page} from '@playwright/test'
 import {test, expect, answerStepUpPrompts, apiHeaders, stationOf} from './fixtures/auth'
 import {sidebarEntry} from './fixtures/sidebar'
 import {fillMoment, momentFields} from './fixtures/moment'
+import {stationDayAhead} from './fixtures/stationDay'
 import {unique} from './fixtures/unique'
 
 /** The stations the page's account belongs to, as the station switcher lists them. */
@@ -106,8 +107,9 @@ test.describe('A station per tab', () => {
         const name = unique('Tab-Termin')
         await first.getByPlaceholder('Name des Termins').fill(name)
         const times = momentFields(first)
-        await fillMoment(times.first(), '2026-12-10T18:00')
-        if (await times.count() > 1) await fillMoment(times.nth(1), '2026-12-10T20:00')
+        const day = stationDayAhead(7)
+        await fillMoment(times.first(), `${day}T18:00`)
+        if (await times.count() > 1) await fillMoment(times.nth(1), `${day}T20:00`)
         const saved = first.waitForResponse(response => response.request().method() === 'POST'
             && new URL(response.url()).pathname.startsWith('/api/v1/events'))
         await first.getByRole('button', {name: /Speichern|Erstellen/}).last().click()
