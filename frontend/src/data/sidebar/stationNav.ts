@@ -208,6 +208,13 @@ export const STATION_NAV: Entry[] = [
         ],
     },
     {
+        kind: 'group', key: 'finance', label: 'sidebar.finance', icon: 'coins', prefix: ['/station/finance'], visible: runs(StationModule.FINANCE),
+        children: [
+            {kind: 'page', key: 'finance-accounts', label: 'sidebar.financeAccounts', icon: 'building-columns', to: '/station/finance/accounts'},
+            {kind: 'page', key: 'finance-setup', label: 'sidebar.financeSetup', icon: 'sliders', to: '/station/finance/setup', visible: can(StationPermission.FINANCE_MANAGER)},
+        ],
+    },
+    {
         kind: 'group', key: 'inventory', label: 'sidebar.inventory', icon: 'boxes-stacked', prefix: ['/station/inventory'], onboarding: 'nav.inventory',
         visible: runs(StationModule.INVENTORY),
         badge: ({counts, session}) =>

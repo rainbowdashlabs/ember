@@ -4,12 +4,18 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {
+    AccountKind,
+    RestrictionMode,
     SidebarMode,
     TagVisibility,
     type AccountInfo,
+    type AccountSetup,
+    type FinanceAccount,
+    type FinanceHolder,
     type MemberGroup,
     type MemberIdentity,
     type MemberWithName,
+    type RestrictionAudience,
     type SessionInfo,
     type UserTag,
 } from '@/api/generated/schema'
@@ -151,6 +157,58 @@ export function createTag(overrides: Partial<UserTag> = {}): UserTag {
         color: null,
         visibility: TagVisibility.BADGE,
         position: id,
+        ...overrides,
+    }
+}
+
+/** The party money belongs to, with nothing but its name and address filled in. */
+export function createFinanceHolder(overrides: Partial<FinanceHolder> = {}): FinanceHolder {
+    const id = nextId++
+    return {
+        id,
+        stationId: 'test-station',
+        name: `Holder ${id}`,
+        address: 'Hauptstraße 1, 12345 Musterstadt',
+        taxNumber: null,
+        taxOffice: null,
+        exemptionNoticeDate: null,
+        exemptPurposes: null,
+        signatory: null,
+        vatNote: null,
+        createdAt: '2026-01-01T00:00:00Z',
+        ...overrides,
+    }
+}
+
+/** A cash box of the first holder, in use. */
+export function createFinanceAccount(overrides: Partial<FinanceAccount> = {}): FinanceAccount {
+    const id = nextId++
+    return {
+        id,
+        stationId: 'test-station',
+        holderId: 1,
+        name: `Account ${id}`,
+        kind: AccountKind.CASH,
+        iban: null,
+        bic: null,
+        bankName: null,
+        archived: false,
+        createdAt: '2026-01-01T00:00:00Z',
+        ...overrides,
+    }
+}
+
+/** An audience naming nobody, which on a finance account means nobody reaches it. */
+export function createAudience(overrides: Partial<RestrictionAudience> = {}): RestrictionAudience {
+    return {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: RestrictionMode.AND, ...overrides}
+}
+
+/** An account as its setup lists it, naming no bookkeeper and no viewer unless told to. */
+export function createAccountSetup(overrides: Partial<AccountSetup> = {}): AccountSetup {
+    return {
+        account: createFinanceAccount(),
+        bookkeepers: createAudience(),
+        viewers: createAudience(),
         ...overrides,
     }
 }

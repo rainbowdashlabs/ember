@@ -16554,6 +16554,417 @@
       },
       "description": "Global aggregate of feed reader User-Agents. No per-token attribution by design."
     },
+    "finance_account": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:85a355a6afca5e80a5b20125cf7eab5f76c05e57eed1ef5a831b2e571fa854be",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that keeps the account."
+        },
+        {
+          "name": "holder_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the holder the money belongs to. A holder with accounts cannot be removed."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The account's name as the station calls it."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "BANK for a bank account, CASH for a cash box, CLEARING for an account that only passes money through."
+        },
+        {
+          "name": "iban",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The IBAN of a bank account, without spaces, or NULL."
+        },
+        {
+          "name": "bic",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The BIC of a bank account, or NULL."
+        },
+        {
+          "name": "bank_name",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name of the bank, or NULL."
+        },
+        {
+          "name": "archived",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the account is no longer in use. An archived account keeps its history and takes no new bookings."
+        },
+        {
+          "name": "bookkeeper_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the bookkeeper restrictions combine: AND or OR."
+        },
+        {
+          "name": "viewer_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the viewer restrictions combine: AND or OR."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the account was added."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "holder_id",
+          "refTable": "finance_holder",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The station's own accounts, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody is open to nobody."
+    },
+    "finance_account_bookkeeper_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:0f7cf6d831c09c9fc748efe805279afbeb279ec5806e32f901262539979ddab9",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The account the bookkeepers book on."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Account access data; a member named in it goes with the member by cascade"
+      },
+      "description": "Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody."
+    },
+    "finance_account_viewer_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:0f7cf6d831c09c9fc748efe805279afbeb279ec5806e32f901262539979ddab9",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The account the viewers read."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Account access data; a member named in it goes with the member by cascade"
+      },
+      "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers."
+    },
+    "finance_holder": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:a7b880eef5cba07a9370a3d8ececb9d7b2ae39391f2c6f20bf87fb83d3971fca",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that keeps the holder."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The holder's legal name as it appears on receipts and invoices."
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The holder's postal address, several lines, empty when not entered."
+        },
+        {
+          "name": "tax_number",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The holder's tax number, or NULL when it has none on record."
+        },
+        {
+          "name": "tax_office",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The tax office that issued the holder's exemption notice, or NULL."
+        },
+        {
+          "name": "exemption_notice_date",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The date of the holder's latest tax exemption notice, or NULL. Donation receipts are only offered for a holder that has one."
+        },
+        {
+          "name": "exempt_purposes",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The purposes the holder is recognised for, as printed on donation receipts, or NULL."
+        },
+        {
+          "name": "signatory",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The person who signs the holder's receipts and invoices, or NULL."
+        },
+        {
+          "name": "vat_note",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the holder was added."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The station's own legal parties, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name."
+    },
     "form": {
       "feature": "forms",
       "scope": "STATION",

@@ -1,0 +1,43 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script lang="ts" setup>
+import {useI18n} from 'vue-i18n'
+import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
+import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import HelpTip from '@/components/helpcenter/HelpTip.vue'
+import HelpFeatureItem from '@/components/helpcenter/HelpFeatureItem.vue'
+
+/**
+ * The finance area: holders and accounts, who reaches an account, and what each page of the area is for.
+ */
+const {t} = useI18n()
+</script>
+
+<template>
+  <HelpArticle :title="t('helpCenter.financeOverview.title')" :subtitle="t('helpCenter.financeOverview.subtitle')">
+    <HelpSection :title="t('helpCenter.financeOverview.whatIs')">
+      <p>{{ t('helpCenter.financeOverview.whatIsText') }}</p>
+      <p>{{ t('helpCenter.financeOverview.holdersText') }}</p>
+      <p>{{ t('helpCenter.financeOverview.accountsText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeOverview.accessTitle')">
+      <p>{{ t('helpCenter.financeOverview.accessText') }}</p>
+      <p>{{ t('helpCenter.financeOverview.managerText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeOverview.pagesTitle')">
+      <div class="space-y-2">
+        <HelpFeatureItem :icon="['fas', 'building-columns']" :title="t('sidebar.financeAccounts')"
+                         :description="t('helpCenter.financeOverview.pageAccounts')"/>
+        <HelpFeatureItem :icon="['fas', 'sliders']" :title="t('sidebar.financeSetup')"
+                         :description="t('helpCenter.financeOverview.pageSetup')"/>
+      </div>
+    </HelpSection>
+
+    <HelpTip>{{ t('helpCenter.financeOverview.tip') }}</HelpTip>
+  </HelpArticle>
+</template>

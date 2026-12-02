@@ -35337,6 +35337,366 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accounts the caller reads or keeps the books of */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReadableAccount"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account the caller reads */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReadableAccount"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/holders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the holders the station's money belongs to */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceHolder"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a holder */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["HolderRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceHolder"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/holders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a holder */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["HolderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceHolder"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a holder no account belongs to */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List every account of the station with who may use it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSetup"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AccountRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSetup"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an account and who may use it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AccountRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSetup"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove an account with everything recorded on it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/accounts/{id}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Archive an account or take it back into use */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ArchiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSetup"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forms": {
         parameters: {
             query?: never;
@@ -74103,6 +74463,8 @@ export interface components {
             openByDefault?: boolean;
             title?: string;
         };
+        /** @enum {string} */
+        AccountAccess: "NONE" | "VIEWER" | "BOOKKEEPER";
         AccountActionRequest: {
             /** Format: int32 */
             accountId?: number;
@@ -74117,6 +74479,8 @@ export interface components {
             uid: string | null;
             username: string | null;
         };
+        /** @enum {string} */
+        AccountKind: "BANK" | "CASH" | "CLEARING";
         AccountOverview: {
             associations: components["schemas"]["AssociationRole"][];
             confirmed: boolean | null;
@@ -74149,6 +74513,17 @@ export interface components {
         };
         /** @enum {string} */
         AccountPasswordState: "NONE" | "ON" | "OFF" | "ONE_TIME";
+        AccountRequest: {
+            bankName?: string | null;
+            bic?: string | null;
+            bookkeepers?: components["schemas"]["RestrictionAudience"] | null;
+            /** Format: int32 */
+            holderId?: number;
+            iban?: string | null;
+            kind?: components["schemas"]["AccountKind"] | null;
+            name?: string | null;
+            viewers?: components["schemas"]["RestrictionAudience"] | null;
+        };
         AccountSearchResult: {
             displayName: string;
             email: string | null;
@@ -74158,6 +74533,11 @@ export interface components {
             lastName: string;
             /** Format: uuid */
             uid: string;
+        };
+        AccountSetup: {
+            account: components["schemas"]["FinanceAccount"];
+            bookkeepers: components["schemas"]["RestrictionAudience"];
+            viewers: components["schemas"]["RestrictionAudience"];
         };
         AccountSetupMail: {
             outcome: components["schemas"]["Outcome"];
@@ -74543,6 +74923,9 @@ export interface components {
             /** Format: int32 */
             accountId: number;
             name: string;
+        };
+        ArchiveRequest: {
+            archived?: boolean;
         };
         ArrayReference: {
             column: string;
@@ -78651,6 +79034,36 @@ export interface components {
         };
         /** @enum {string} */
         FilterTableType: "MEMBERS" | "EVENTS" | "INVENTORY" | "ATTENDANCE" | "NEWS" | "FORMS" | "QUIZ";
+        FinanceAccount: {
+            archived: boolean;
+            bankName: string | null;
+            bic: string | null;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            holderId: number;
+            iban: string | null;
+            /** Format: int32 */
+            id: number;
+            kind: components["schemas"]["AccountKind"];
+            name: string;
+            /** Format: uuid */
+            stationId: string;
+        };
+        FinanceHolder: {
+            address: string;
+            createdAt: components["schemas"]["Instant"];
+            exemptionNoticeDate: components["schemas"]["LocalDate"] | null;
+            exemptPurposes: string | null;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            signatory: string | null;
+            /** Format: uuid */
+            stationId: string;
+            taxNumber: string | null;
+            taxOffice: string | null;
+            vatNote: string | null;
+        };
         Findable: {
             findable: boolean;
         };
@@ -79343,6 +79756,16 @@ export interface components {
             memberIdentity: components["schemas"]["MemberIdentity"] | null;
             memberName: string;
             returned: components["schemas"]["Instant"] | null;
+        };
+        HolderRequest: {
+            address?: string | null;
+            exemptionNoticeDate?: components["schemas"]["LocalDate"] | null;
+            exemptPurposes?: string | null;
+            name?: string | null;
+            signatory?: string | null;
+            taxNumber?: string | null;
+            taxOffice?: string | null;
+            vatNote?: string | null;
         };
         HourlyStats: {
             avgDurationMs: number;
@@ -84187,6 +84610,10 @@ export interface components {
         ReactionRequest: {
             emoji?: string | null;
         };
+        ReadableAccount: {
+            access: components["schemas"]["AccountAccess"];
+            account: components["schemas"]["FinanceAccount"];
+        };
         RecentApplication: {
             created_at: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -84928,7 +85355,7 @@ export interface components {
             userTypes?: components["schemas"]["StationUserType"][] | null;
         };
         /** @enum {string} */
-        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT";
+        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "FINANCE_ACCOUNT_BOOKKEEPERS" | "FINANCE_ACCOUNT_VIEWERS";
         ResultFieldCondition: {
             /** Format: int32 */
             fieldId?: number;
@@ -86584,7 +87011,7 @@ export interface components {
             stationName: string;
         };
         /** @enum {string} */
-        StationModule: "INVENTORY" | "NEWS" | "EVENTS" | "ATTENDANCE" | "FORMS" | "LOST_AND_FOUND" | "WAITING_LIST" | "QUIZ" | "KNOWLEDGE_BASE" | "TEST_PROTOCOL" | "BOARDS" | "PROCEDURES" | "DOCUMENTS" | "INVENTORY_MOVEMENTS" | "INVENTORY_LENDING" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECKS" | "INVENTORY_MEMBER_CHECKS" | "INVENTORY_SELF_CHECKS" | "INVENTORY_CONTAINER_CHECKS";
+        StationModule: "INVENTORY" | "NEWS" | "EVENTS" | "ATTENDANCE" | "FORMS" | "LOST_AND_FOUND" | "WAITING_LIST" | "QUIZ" | "KNOWLEDGE_BASE" | "TEST_PROTOCOL" | "BOARDS" | "PROCEDURES" | "DOCUMENTS" | "FINANCE" | "INVENTORY_MOVEMENTS" | "INVENTORY_LENDING" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECKS" | "INVENTORY_MEMBER_CHECKS" | "INVENTORY_SELF_CHECKS" | "INVENTORY_CONTAINER_CHECKS";
         StationPage: {
             /** Format: int32 */
             containerId: number | null;
@@ -86612,7 +87039,7 @@ export interface components {
             visibility: components["schemas"]["PageVisibility"];
         };
         /** @enum {string} */
-        StationPermission: "USER" | "LOGIN" | "ATTENDANCE_READ" | "ATTENDANCE_EDIT" | "ATTENDANCE_CONFIGURE" | "ATTENDANCE_EXPORT" | "ATTENDANCE_MANAGER" | "INVENTORY_CREATE_EXTERNAL" | "INVENTORY_CREATE_INTERNAL" | "INVENTORY_READ" | "INVENTORY_CREATE" | "INVENTORY_MOVEMENTS" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECK" | "INVENTORY_LENDING_REQUEST" | "INVENTORY_LENDING_MANAGER" | "INVENTORY_EDIT" | "INVENTORY_ASSIGN" | "INVENTORY_STORAGE" | "INVENTORY_MANAGER" | "EVENT_MANAGE_TEMPLATE" | "EVENT_MANAGE_CATEGORY" | "EVENT_INTERNAL" | "EVENT_EDIT" | "EVENT_REGISTRATION" | "EVENTS_FEDERATE" | "EVENT_CALENDAR_FEEDS" | "EVENT_MANAGER" | "DOCUMENT_READ" | "DOCUMENT_READ_MEMBER" | "DOCUMENT_EDIT" | "DOCUMENT_EDIT_MEMBER" | "DOCUMENT_TEMPLATE_EDIT" | "DOCUMENT_SIGN_OTHERS" | "DOCUMENT_MANAGER" | "MEMBER_READ" | "MEMBER_NOTES" | "MEMBER_GUARDIAN" | "MEMBER_CHANGES" | "MEMBER_MANAGE_GROUP" | "MEMBER_MANAGE_TAGS" | "MEMBER_SELF_UPLOAD" | "MEMBER_EDIT" | "MEMBER_FIELDS" | "MEMBER_EXPORT" | "MEMBER_MANAGER" | "WAITLIST_READ" | "WAITLIST_ADD" | "WAITLIST_EDIT" | "WAITLIST_MANAGER" | "NEWS_EDIT" | "NEWS_FEDERATE" | "NEWS_MANAGER" | "POLL_VIEW_RESULTS" | "POLL_CREATE" | "POLL_MANAGER" | "LOST_AND_FOUND_CREATE" | "LOST_AND_FOUND_MANAGE" | "LOST_AND_FOUND_MANAGER" | "CHECKLIST_READ" | "CHECKLIST_MANAGE" | "CHECKLIST_MANAGER" | "TEST_CATALOG_VIEW" | "TEST_CATALOG_EDIT" | "TEST_CONFIGURE" | "TEST_RESULT_READ" | "TEST_REVIEW" | "TEST_CATALOG_SHARE" | "TEST_MANAGER" | "PROTOCOL_TESTER" | "PROTOCOL_CREATE" | "PROTOCOL_CONFIGURE" | "PROTOCOL_SHARE" | "PROTOCOL_MANAGER" | "BOARD_USE" | "BOARD_EDIT" | "BOARD_FEDERATE" | "BOARD_MANAGER" | "PAGE_EDIT" | "PAGE_FORMS_VIEW" | "PAGE_POLLS_VIEW" | "PAGE_MANAGER" | "PROCEDURE_READ" | "PROCEDURE_EDIT" | "PROCEDURE_MANAGER" | "KNOWLEDGE_EDIT" | "KNOWLEDGE_FEDERATE" | "KNOWLEDGE_MANAGER" | "MESSAGE_CHAT_EDIT" | "MESSAGE_CHAT_MODERATE" | "MESSAGE_CHAT_MANAGE" | "STATION_LOOK_AND_FEEL" | "STATION_GENERAL" | "STATION_MAIL" | "STATION_FEDERATION" | "STATION_MODULES" | "STATION_IMPORT_EXPORT" | "STATION_STATISTICS" | "STATION_MANAGER" | "STATION_ADMINISTRATOR";
+        StationPermission: "USER" | "LOGIN" | "ATTENDANCE_READ" | "ATTENDANCE_EDIT" | "ATTENDANCE_CONFIGURE" | "ATTENDANCE_EXPORT" | "ATTENDANCE_MANAGER" | "INVENTORY_CREATE_EXTERNAL" | "INVENTORY_CREATE_INTERNAL" | "INVENTORY_READ" | "INVENTORY_CREATE" | "INVENTORY_MOVEMENTS" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECK" | "INVENTORY_LENDING_REQUEST" | "INVENTORY_LENDING_MANAGER" | "INVENTORY_EDIT" | "INVENTORY_ASSIGN" | "INVENTORY_STORAGE" | "INVENTORY_MANAGER" | "EVENT_MANAGE_TEMPLATE" | "EVENT_MANAGE_CATEGORY" | "EVENT_INTERNAL" | "EVENT_EDIT" | "EVENT_REGISTRATION" | "EVENTS_FEDERATE" | "EVENT_CALENDAR_FEEDS" | "EVENT_MANAGER" | "DOCUMENT_READ" | "DOCUMENT_READ_MEMBER" | "DOCUMENT_EDIT" | "DOCUMENT_EDIT_MEMBER" | "DOCUMENT_TEMPLATE_EDIT" | "DOCUMENT_SIGN_OTHERS" | "DOCUMENT_MANAGER" | "MEMBER_READ" | "MEMBER_NOTES" | "MEMBER_GUARDIAN" | "MEMBER_CHANGES" | "MEMBER_MANAGE_GROUP" | "MEMBER_MANAGE_TAGS" | "MEMBER_SELF_UPLOAD" | "MEMBER_EDIT" | "MEMBER_FIELDS" | "MEMBER_EXPORT" | "MEMBER_MANAGER" | "WAITLIST_READ" | "WAITLIST_ADD" | "WAITLIST_EDIT" | "WAITLIST_MANAGER" | "NEWS_EDIT" | "NEWS_FEDERATE" | "NEWS_MANAGER" | "POLL_VIEW_RESULTS" | "POLL_CREATE" | "POLL_MANAGER" | "LOST_AND_FOUND_CREATE" | "LOST_AND_FOUND_MANAGE" | "LOST_AND_FOUND_MANAGER" | "CHECKLIST_READ" | "CHECKLIST_MANAGE" | "CHECKLIST_MANAGER" | "TEST_CATALOG_VIEW" | "TEST_CATALOG_EDIT" | "TEST_CONFIGURE" | "TEST_RESULT_READ" | "TEST_REVIEW" | "TEST_CATALOG_SHARE" | "TEST_MANAGER" | "PROTOCOL_TESTER" | "PROTOCOL_CREATE" | "PROTOCOL_CONFIGURE" | "PROTOCOL_SHARE" | "PROTOCOL_MANAGER" | "BOARD_USE" | "BOARD_EDIT" | "BOARD_FEDERATE" | "BOARD_MANAGER" | "PAGE_EDIT" | "PAGE_FORMS_VIEW" | "PAGE_POLLS_VIEW" | "PAGE_MANAGER" | "FINANCE_MANAGER" | "PROCEDURE_READ" | "PROCEDURE_EDIT" | "PROCEDURE_MANAGER" | "KNOWLEDGE_EDIT" | "KNOWLEDGE_FEDERATE" | "KNOWLEDGE_MANAGER" | "MESSAGE_CHAT_EDIT" | "MESSAGE_CHAT_MODERATE" | "MESSAGE_CHAT_MANAGE" | "STATION_LOOK_AND_FEEL" | "STATION_GENERAL" | "STATION_MAIL" | "STATION_FEDERATION" | "STATION_MODULES" | "STATION_IMPORT_EXPORT" | "STATION_STATISTICS" | "STATION_MANAGER" | "STATION_ADMINISTRATOR";
         StationPermissionsRequest: {
             permissions?: string[];
         };
@@ -88322,12 +88749,16 @@ export type AccessData = components['schemas']['AccessData'];
 export type AccessOverrideResponse = components['schemas']['AccessOverrideResponse'];
 export type AccessRequest = components['schemas']['AccessRequest'];
 export type AccordionConfig = components['schemas']['AccordionConfig'];
+export type AccountAccess = components['schemas']['AccountAccess'];
 export type AccountActionRequest = components['schemas']['AccountActionRequest'];
 export type AccountInfo = components['schemas']['AccountInfo'];
+export type AccountKind = components['schemas']['AccountKind'];
 export type AccountOverview = components['schemas']['AccountOverview'];
 export type AccountOverviewPage = components['schemas']['AccountOverviewPage'];
 export type AccountPasswordState = components['schemas']['AccountPasswordState'];
+export type AccountRequest = components['schemas']['AccountRequest'];
 export type AccountSearchResult = components['schemas']['AccountSearchResult'];
+export type AccountSetup = components['schemas']['AccountSetup'];
 export type AccountSetupMail = components['schemas']['AccountSetupMail'];
 export type AccountSort = components['schemas']['AccountSort'];
 export type AchievementItem = components['schemas']['AchievementItem'];
@@ -88378,6 +88809,7 @@ export type AppointmentField = components['schemas']['AppointmentField'];
 export type AppointmentTemplateField = components['schemas']['AppointmentTemplateField'];
 export type AppointRequest = components['schemas']['AppointRequest'];
 export type ApprovalCandidate = components['schemas']['ApprovalCandidate'];
+export type ArchiveRequest = components['schemas']['ArchiveRequest'];
 export type ArrayReference = components['schemas']['ArrayReference'];
 export type ArtAssignRequest = components['schemas']['ArtAssignRequest'];
 export type ArtChoice = components['schemas']['ArtChoice'];
@@ -88942,6 +89374,8 @@ export type FillInResponse = components['schemas']['FillInResponse'];
 export type FillInTheBlank = components['schemas']['FillInTheBlank'];
 export type FillInTheBlankView = components['schemas']['FillInTheBlankView'];
 export type FilterTableType = components['schemas']['FilterTableType'];
+export type FinanceAccount = components['schemas']['FinanceAccount'];
+export type FinanceHolder = components['schemas']['FinanceHolder'];
 export type Findable = components['schemas']['Findable'];
 export type FindableBecause = components['schemas']['FindableBecause'];
 export type FindablePreference = components['schemas']['FindablePreference'];
@@ -89046,6 +89480,7 @@ export type HibpConfigRequest = components['schemas']['HibpConfigRequest'];
 export type HibpConfigResponse = components['schemas']['HibpConfigResponse'];
 export type HiddenCategories = components['schemas']['HiddenCategories'];
 export type HistoryResponse = components['schemas']['HistoryResponse'];
+export type HolderRequest = components['schemas']['HolderRequest'];
 export type HourlyStats = components['schemas']['HourlyStats'];
 export type HourlyTotal = components['schemas']['HourlyTotal'];
 export type HourlyTrafficResponse = components['schemas']['HourlyTrafficResponse'];
@@ -89703,6 +90138,7 @@ export type Reach = components['schemas']['Reach'];
 export type ReachablePersonResponse = components['schemas']['ReachablePersonResponse'];
 export type ReactionGroupResponse = components['schemas']['ReactionGroupResponse'];
 export type ReactionRequest = components['schemas']['ReactionRequest'];
+export type ReadableAccount = components['schemas']['ReadableAccount'];
 export type RecentApplication = components['schemas']['RecentApplication'];
 export type RecentProblemReport = components['schemas']['RecentProblemReport'];
 export type RechainPlan = components['schemas']['RechainPlan'];
@@ -90279,6 +90715,18 @@ export type Written = components['schemas']['Written'];
 export type YoutubeFileRequest = components['schemas']['YoutubeFileRequest'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;
+
+export const AccountAccess = {
+    BOOKKEEPER: "BOOKKEEPER",
+    NONE: "NONE",
+    VIEWER: "VIEWER",
+} as const;
+
+export const AccountKind = {
+    BANK: "BANK",
+    CASH: "CASH",
+    CLEARING: "CLEARING",
+} as const;
 
 export const AccountPasswordState = {
     NONE: "NONE",
@@ -91522,6 +91970,8 @@ export const RestrictionType = {
     EVENT_TEMPLATE: "EVENT_TEMPLATE",
     EVENT_TEMPLATE_VIEW: "EVENT_TEMPLATE_VIEW",
     EVENT_VIEW: "EVENT_VIEW",
+    FINANCE_ACCOUNT_BOOKKEEPERS: "FINANCE_ACCOUNT_BOOKKEEPERS",
+    FINANCE_ACCOUNT_VIEWERS: "FINANCE_ACCOUNT_VIEWERS",
     FORM: "FORM",
     KB_FILE: "KB_FILE",
     KB_FOLDER: "KB_FOLDER",
@@ -91782,6 +92232,7 @@ export const StationModule = {
     BOARDS: "BOARDS",
     DOCUMENTS: "DOCUMENTS",
     EVENTS: "EVENTS",
+    FINANCE: "FINANCE",
     FORMS: "FORMS",
     INVENTORY: "INVENTORY",
     INVENTORY_CHECKS: "INVENTORY_CHECKS",
@@ -91828,6 +92279,7 @@ export const StationPermission = {
     EVENT_MANAGE_CATEGORY: "EVENT_MANAGE_CATEGORY",
     EVENT_MANAGE_TEMPLATE: "EVENT_MANAGE_TEMPLATE",
     EVENT_REGISTRATION: "EVENT_REGISTRATION",
+    FINANCE_MANAGER: "FINANCE_MANAGER",
     INVENTORY_ASSIGN: "INVENTORY_ASSIGN",
     INVENTORY_CHECK: "INVENTORY_CHECK",
     INVENTORY_CREATE: "INVENTORY_CREATE",

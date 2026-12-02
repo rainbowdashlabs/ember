@@ -28,6 +28,7 @@ export const GROUP_ICONS: Record<string, IconProp> = {
   BOARD_MANAGER: ['fas', 'table-columns'],
   KNOWLEDGE_MANAGER: ['fas', 'book'],
   PAGE_MANAGER: ['fas', 'file-lines'],
+  FINANCE_MANAGER: ['fas', 'coins'],
   PROCEDURE_MANAGER: ['fas', 'list-check'],
   STATION_MANAGER: ['fas', 'gear'],
   NEWS_FEDERATE: ['fas', 'share-nodes'],

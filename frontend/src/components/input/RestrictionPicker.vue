@@ -27,6 +27,8 @@ const props = withDefaults(defineProps<{
   showTags?: boolean
   showMembers?: boolean
   showMode?: boolean
+  /** What shows while nobody is named, where naming nobody does not mean that everybody sees it. */
+  emptyText?: string
 }>(), {
   groups: () => [],
   tags: () => [],
@@ -36,6 +38,7 @@ const props = withDefaults(defineProps<{
   showTags: true,
   showMembers: false,
   showMode: true,
+  emptyText: undefined,
 })
 
 const model = defineModel<RestrictionSelection>({required: true})
@@ -149,7 +152,7 @@ function reset() {
     </ErrorButton>
 
     <span v-if="!hasActiveSelection" class="text-xs text-(--text-muted) italic">
-      {{ t('restriction.noRestrictions') }}
+      {{ emptyText ?? t('restriction.noRestrictions') }}
     </span>
   </div>
 </template>

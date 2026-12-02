@@ -2591,6 +2591,83 @@ volumes:
             tip: 'Ein Dokument, das mehrere betrifft, lädst du einmal hoch und ordnest es beim '
                 + 'Öffnen den weiteren Mitgliedern zu. So bleibt es eine Datei statt drei.',
         },
+        financeOverview: {
+            title: 'Finanzen',
+            subtitle: 'Kontoinhaber, Konten und wer sie nutzt',
+            whatIs: 'Was du hier findest',
+            whatIsText: 'Im Bereich Finanzen hält die Wache fest, wo ihr Geld liegt. Das kann das Konto des '
+                + 'Fördervereins sein, die Kasse im Büro oder das Konto der Jugendfeuerwehr.',
+            holdersText: 'Ein Kontoinhaber ist, wem das Geld gehört: die Wache selbst, ihr Förderverein oder die '
+                + 'Jugendfeuerwehr. Jedes Konto gehört genau einem Kontoinhaber.',
+            accountsText: 'Ein Konto ist, wo das Geld liegt: ein Bankkonto, eine Kasse oder ein Verrechnungskonto.',
+            accessTitle: 'Wer ein Konto sieht',
+            accessText: 'Bei jedem Konto ist eingetragen, wer die Bücher führt und wer es nur einsehen darf. Nur '
+                + 'diese Personen sehen das Konto. Ist niemand eingetragen, sieht es niemand.',
+            managerText: 'Wer die Finanzen einrichtet, legt Kontoinhaber und Konten an. Ein Konto sieht diese Person '
+                + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
+            pagesTitle: 'Die Seiten im Bereich Finanzen',
+            pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
+            pageSetup: 'Kontoinhaber und Konten anlegen und festlegen, wer welches Konto nutzt.',
+            tip: 'Die Einrichtung siehst du nur mit dem Recht, die Finanzen einzurichten. Die Konten siehst du, '
+                + 'sobald du bei einem Konto eingetragen bist.',
+        },
+        financeAccounts: {
+            title: 'Konten',
+            subtitle: 'Die Konten, die du nutzt',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Hier stehen alle Konten, bei denen du eingetragen bist. Andere Konten der Wache siehst du '
+                + 'hier nicht.',
+            accessText: 'Rechts steht, ob du die Bücher eines Kontos führst oder es nur einsehen darfst. Wer die '
+                + 'Bücher führt, bucht später auf dem Konto. Wer es einsehen darf, schaut nur zu.',
+            howTo: 'So liest du die Liste',
+            columnsText: 'Jede Zeile ist ein Konto mit seinem Namen und seiner Art. Bei einem Bankkonto steht die '
+                + 'IBAN dabei, in Blöcken zu vier Zeichen. Ein archiviertes Konto trägt ein graues Abzeichen.',
+            filterText: 'Klicke auf eine Spaltenüberschrift, um danach zu sortieren oder zu filtern. Über die '
+                + 'Spaltenauswahl oben rechts blendest du Spalten ein und aus.',
+            exampleTitle: 'So sieht die Liste aus',
+            emptyTitle: 'Wenn die Liste leer ist',
+            emptyText: 'Bist du bei keinem Konto eingetragen, bleibt die Liste leer. Frag dann die Person, die die '
+                + 'Finanzen einrichtet, ob sie dich bei einem Konto einträgt.',
+            managerLabel: 'Nur für alle, die die Finanzen einrichten',
+            managerTitle: 'Leere Liste trotz Einrichtungsrecht',
+            managerText: 'Auch wer die Finanzen einrichtet, sieht ein Konto erst, wenn er dort eingetragen ist. Die '
+                + 'leere Liste zeigt dir dann einen Knopf, der zur Einrichtung führt.',
+            tip: 'Ein Konto, das nicht mehr gebraucht wird, wird archiviert statt gelöscht. So bleibt alles '
+                + 'erhalten, was darauf festgehalten ist.',
+        },
+        financeSetup: {
+            title: 'Finanzen einrichten',
+            subtitle: 'Kontoinhaber, Konten und wer sie nutzt',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Hier legst du an, wem das Geld gehört und wo es liegt. Die Seite hat zwei Reiter: Konten '
+                + 'und Kontoinhaber.',
+            noMoneyText: 'Beträge und Buchungen siehst du hier nicht. Dafür musst du bei einem Konto eingetragen sein.',
+            holdersTitle: 'Kontoinhaber',
+            holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
+                + 'Klicke dazu im Reiter Kontoinhaber auf „Kontoinhaber anlegen“. Nur der Name muss ausgefüllt sein.',
+            taxText: 'Die steuerlichen Angaben brauchst du erst für Spendenquittungen und Rechnungen. Ist das '
+                + 'Datum des Freistellungsbescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
+            removeHolderText: 'Mit dem Stift änderst du einen Kontoinhaber, mit dem Papierkorb entfernst du ihn. '
+                + 'Solange ihm noch Konten gehören, lässt er sich nicht entfernen.',
+            accountsTitle: 'Konten',
+            accountsText: 'Im Reiter Konten legst du mit „Konto anlegen“ ein Konto an. Wähle den Kontoinhaber, gib '
+                + 'dem Konto einen Namen und wähle seine Art.',
+            kindsText: 'Es gibt drei Arten: Bankkonto, Kasse und Verrechnungskonto. Nur bei einem Bankkonto trägst '
+                + 'du IBAN, BIC und Bank ein. Die IBAN wird beim Speichern geprüft.',
+            audienceTitle: 'Wer die Bücher führt und wer einsehen darf',
+            audienceText: 'Unter „Führen die Bücher“ wählst du, wer auf dem Konto bucht. Unter „Dürfen einsehen“ '
+                + 'wählst du, wer nur zuschauen darf, zum Beispiel die Kassenprüfer. Du kannst Gruppen, Tags, '
+                + 'Mitgliedstypen und einzelne Mitglieder wählen.',
+            nobodyText: 'Ist bei einem Konto niemand eingetragen, sieht es niemand, auch du nicht. Der Dialog '
+                + 'weist dann rot darauf hin, und in der Liste trägt das Konto ein rotes Abzeichen.',
+            archiveTitle: 'Archivieren und löschen',
+            archiveText: 'Ein Konto, das nicht mehr genutzt wird, archivierst du mit dem Kistensymbol. Mit demselben '
+                + 'Knopf nimmst du es wieder in Verwendung.',
+            deleteText: 'Mit dem Papierkorb löschst du ein Konto endgültig, mit allem, was darauf festgehalten ist. '
+                + 'Vorher erscheint eine Rückfrage.',
+            tip: 'Willst du ein Konto selbst sehen, trage dich bei ihm ein. Das Recht, die Finanzen einzurichten, '
+                + 'reicht dafür nicht.',
+        },
         documentsOverview: {
             title: 'Dokumente',
             subtitle: 'Deine Dokumente, die Ablage der Wache und die Vorlagen',

@@ -505,6 +505,16 @@ public enum StationPermission implements RouteRole {
     PAGE_MANAGER(PAGE_EDIT, PAGE_FORMS_VIEW, PAGE_POLLS_VIEW),
 
     /**
+     * Allows setting up the station's finances: the holders money belongs to, the accounts, who keeps
+     * the books of each account and who reads it.
+     *
+     * <p>It deliberately shows no balance and no booking. Reading an account takes being named among its
+     * bookkeepers or viewers, which the holder of this permission can do for themselves, so a station
+     * administrator is not handed every account of the station by holding it.
+     */
+    FINANCE_MANAGER(StationModule.FINANCE),
+
+    /**
      * Allows reading procedures assigned to the member.
      */
     PROCEDURE_READ(StationModule.PROCEDURES),
@@ -604,6 +614,7 @@ public enum StationPermission implements RouteRole {
             CHECKLIST_MANAGER,
             DOCUMENT_MANAGER,
             EVENT_MANAGER,
+            FINANCE_MANAGER,
             INVENTORY_MANAGER,
             KNOWLEDGE_MANAGER,
             LOGIN,

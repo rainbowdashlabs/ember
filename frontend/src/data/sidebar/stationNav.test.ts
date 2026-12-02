@@ -77,6 +77,27 @@ describe('STATION_NAV', () => {
         })
     })
 
+    describe('finance', () => {
+        function financePages(permissions: string[], modules?: string[]) {
+            const finance = section(nav(permissions, modules), 'finance')
+            return finance ? navPages([finance]).map(page => page.to) : []
+        }
+
+        it('leads every member to the accounts they reach', () => {
+            expect(financePages([])).toEqual(['/station/finance/accounts'])
+        })
+
+        it('adds the setup for whoever sets up the finances', () => {
+            expect(financePages([StationPermission.FINANCE_MANAGER])).toEqual(['/station/finance/accounts', '/station/finance/setup'])
+        })
+
+        it('is gone while the station runs no finances', () => {
+            const others = Object.values(StationModule).filter(module => module !== StationModule.FINANCE)
+
+            expect(financePages([StationPermission.FINANCE_MANAGER], others)).toEqual([])
+        })
+    })
+
     /**
      * A member who may neither write a test sheet nor sit one was once shown a section called
      * "Quiz & Prüfungen" with an empty "Prüfungen" heading. For them the tests are not there at all.

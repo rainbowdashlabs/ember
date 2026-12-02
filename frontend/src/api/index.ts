@@ -100,6 +100,7 @@ export * as adminTasks from './adminTasks'
 export * as signing from './signing'
 export * as accountLinks from './accountLinks'
 export * as messages from './messages'
+export * as finance from './finance'
 
 export {default as client} from './client'
 export type * from './types'
