@@ -14,7 +14,6 @@ import {
   StationModule,
   StationPermission,
   type Inventory,
-  type InventorySize,
   type MemberWithName,
   type MovementResponse,
   type ProcurementResponse,
@@ -26,15 +25,12 @@ import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import OverviewMovementsSection from './overviewview/OverviewMovementsSection.vue'
 import OverviewProcurementSection from './overviewview/OverviewProcurementSection.vue'
-import OverviewLostSection from './overviewview/OverviewLostSection.vue'
 import RequestFromOwnerPanel from './overviewview/RequestFromOwnerPanel.vue'
-import type { LostItem } from './overviewview/types'
 
 const { t } = useI18n()
 const { activeStation } = useStations()
 const { isModuleEnabled, hasPermission } = useSession()
 
-const lostItems = ref<LostItem[]>([])
 const exchangeList = ref<MovementResponse[]>([])
 const openProcurement = ref<ProcurementResponse[]>([])
 const inventoryTypeMap = ref<Map<number, string>>(new Map())
@@ -61,10 +57,6 @@ const openProcurementSorted = computed(() => openProcurement.value
     .slice()
     .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt)))
 
-const lostItemsSorted = computed(() => lostItems.value
-    .slice()
-    .sort((a, b) => (a.item.lostAt ?? '').localeCompare(b.item.lostAt ?? '')))
-
 const {loading, failure, reload} = useAsyncLoader(async () => {
   const stationId = activeStation.value?.stationId
   if (!stationId) return
@@ -87,34 +79,6 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   inventoryTypeMap.value = typeMap
 
   memberList.value = members
-  const memberMap = new Map<number, MemberWithName>()
-  for (const m of members) memberMap.set(m.id, m)
-
-  const lost: LostItem[] = []
-  for (const inv of inventories) {
-    const [items, sizes] = await Promise.all([
-      inventory.listItems(inv.id),
-      inv.hasSizes ? inventory.listSizes(inv.id) : Promise.resolve([]),
-    ])
-    const sizeMap = new Map<number, InventorySize>()
-    for (const s of sizes) sizeMap.set(s.id, s)
-
-    for (const item of items) {
-      if (item.lostAt) {
-        const owner = item.assignedTo ? memberMap.get(item.assignedTo) : null
-        const size = item.sizeId ? sizeMap.get(item.sizeId) : null
-        lost.push({
-          item,
-          inventoryName: inv.name ?? '',
-          inventoryType: inv.inventoryType ?? '',
-          sizeName: size?.label ?? '',
-          ownerName: owner ? (owner.name || owner.email || `#${owner.id}`) : '-',
-          ownerIdentity: owner?.identity ?? null,
-        })
-      }
-    }
-  }
-  lostItems.value = lost
 })
 
 watch(() => activeStation.value?.stationId, (newId, oldId) => {
@@ -141,8 +105,7 @@ watch(() => activeStation.value?.stationId, (newId, oldId) => {
         />
         <OverviewMovementsSection v-if="openExchanges.length > 0" :movements="openExchanges" />
         <OverviewProcurementSection v-if="openProcurement.length > 0" :entries="openProcurementSorted" :inventory-type-map="inventoryTypeMap" />
-        <OverviewLostSection v-if="lostItems.length > 0" :items="lostItemsSorted" />
-        <EmptyState v-if="lostItems.length === 0 && openExchanges.length === 0 && openProcurement.length === 0">{{ t('inventory.overview.noLost') }}</EmptyState>
+        <EmptyState v-if="openExchanges.length === 0 && openProcurement.length === 0">{{ t('inventory.overview.noLost') }}</EmptyState>
       </template>
     </div>
   </ViewContent>

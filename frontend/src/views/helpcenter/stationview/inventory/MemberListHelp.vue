@@ -26,6 +26,7 @@ const {t} = useI18n()
   <HelpArticle :title="t('helpCenter.inventoryMembers.title')" :subtitle="t('helpCenter.inventoryMembers.subtitle')">
     <HelpSection :title="t('helpCenter.inventoryMembers.whatShown')">
       <p>{{ t('helpCenter.inventoryMembers.whatShownText') }}</p>
+      <p>{{ t('helpCenter.inventoryMembers.procuringText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryMembers.customizeTitle')">

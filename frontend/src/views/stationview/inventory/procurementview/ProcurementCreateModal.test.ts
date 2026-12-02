@@ -10,6 +10,7 @@ import {createI18n} from 'vue-i18n'
 import type {Inventory, ItemOwner} from '@/api/generated/schema'
 import ProcurementCreateModal from './ProcurementCreateModal.vue'
 import ProcurementFields from './ProcurementFields.vue'
+import type {ReplacementSeed} from './replacement'
 
 const createProcurement = vi.fn()
 vi.mock('@/api', () => ({
@@ -39,7 +40,7 @@ const STUBS = {
 }
 
 /** Mounts the dialog closed and opens it, as the page does, which is when it starts from its preset. */
-async function dialog(props: {presetOwner?: ItemOwner, memberOptional?: boolean} = {}) {
+async function dialog(props: {presetOwner?: ItemOwner, memberOptional?: boolean, replacing?: ReplacementSeed} = {}) {
     const wrapper = shallowMount(ProcurementCreateModal, {
         props: {modelValue: false, inventories: [MIXED, EXTERNAL], members: [], ...props},
         global: {plugins: [i18n], stubs: STUBS},
@@ -120,5 +121,19 @@ describe('ProcurementCreateModal', () => {
         await submit(wrapper).trigger('click')
         await flushPromises()
         expect(createProcurement).toHaveBeenLastCalledWith(expect.objectContaining({inventoryId: 5, owner: 'CLUSTER'}))
+    })
+
+    it('starts an order that replaces a piece from that piece, offers only its inventory and sends what it replaces', async () => {
+        const wrapper = await dialog({replacing: {itemId: 41, inventoryId: 6, sizeId: null, memberId: 3, notes: 'Ersatz für Jacke (J-1)'}})
+        await flushPromises()
+
+        expect(fields(wrapper).props('inventories')).toEqual([EXTERNAL])
+        expect(fields(wrapper).props('inventoryId')).toBe('6')
+        expect(fields(wrapper).props('memberId')).toBe('3')
+        expect(fields(wrapper).props('notes')).toBe('Ersatz für Jacke (J-1)')
+
+        await submit(wrapper).trigger('click')
+        await flushPromises()
+        expect(createProcurement).toHaveBeenCalledWith(expect.objectContaining({inventoryId: 6, memberId: 3, replacesItemId: 41}))
     })
 })

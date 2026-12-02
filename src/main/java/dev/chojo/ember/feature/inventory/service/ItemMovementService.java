@@ -42,7 +42,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -589,6 +591,16 @@ public class ItemMovementService {
      */
     public boolean isOnAMovement(int itemId) {
         return movementRepository.isOnAMovement(itemId);
+    }
+
+    /**
+     * The oldest open movement carrying each of these pieces.
+     *
+     * @param itemIds the pieces
+     * @return the movement per piece, holding only the pieces an open movement carries
+     */
+    public Map<Integer, Integer> oldestOpenCarrying(Collection<Integer> itemIds) {
+        return movementRepository.oldestOpenCarrying(itemIds);
     }
 
     private void requireFree(@Nullable Integer itemId) {

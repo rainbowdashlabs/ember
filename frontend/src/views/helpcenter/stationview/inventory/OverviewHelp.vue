@@ -10,7 +10,6 @@ import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import Th from '@/components/table/Th.vue'
@@ -26,7 +25,6 @@ const {t} = useI18n()
   <HelpArticle :title="t('helpCenter.inventoryOverview.title')" :subtitle="t('helpCenter.inventoryOverview.subtitle')">
     <HelpSection :title="t('helpCenter.inventoryOverview.whatShown')">
       <p>{{ t('helpCenter.inventoryOverview.whatShownText') }}</p>
-      <p>{{ t('helpCenter.inventoryOverview.lostItems') }}</p>
       <p>{{ t('helpCenter.inventoryOverview.openExchanges') }}</p>
       <p>{{ t('helpCenter.inventoryOverview.openProcurement') }}</p>
       <p>{{ t('helpCenter.inventoryOverview.requestPanel') }}</p>
@@ -78,24 +76,6 @@ const {t} = useI18n()
       </DataTable>
     </NeutralContainer>
 
-    <NeutralContainer class="space-y-3">
-      <SubHeader>{{ t('inventory.overview.lost') }}</SubHeader>
-      <DataTable>
-        <template #head>
-          <Th>{{ t('inventory.overview.colItem') }}</Th>
-          <Th>{{ t('inventory.overview.colOwner') }}</Th>
-          <Th>{{ t('inventory.overview.colLostSince') }}</Th>
-        </template>
-        <TRow>
-          <Td>
-            <div class="font-medium">{{ t('helpCenter.sample.equipment.helmet') }} <MutedText size="base" class="font-normal">[M]</MutedText></div>
-            <MutedText tag="div">INV-0042</MutedText>
-          </Td>
-          <Td>{{ t('helpCenter.sample.people.erikaMusterfrau') }}</Td>
-          <Td><ErrorBadge>01.05.2026</ErrorBadge></Td>
-        </TRow>
-      </DataTable>
-    </NeutralContainer>
 
     <HelpTip>{{ t('helpCenter.inventoryOverview.tip') }}</HelpTip>
   </HelpArticle>

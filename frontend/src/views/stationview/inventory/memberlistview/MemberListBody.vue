@@ -23,6 +23,8 @@ const props = defineProps<{
   selectedExportFields: Set<number>
   selectedForExport: Set<number>
   itemsFor: (memberId: number, inventoryId: number) => InventoryItem[]
+  /** Whether an open procurement brings the member a piece of the inventory. */
+  procuringFor?: (memberId: number, inventoryId: number) => boolean
 }>()
 
 const emit = defineEmits<{
@@ -53,6 +55,7 @@ const fieldOptions = computed((): ExportFieldOption<number>[] =>
     :export-mode="exportMode"
     :selected-for-export="selectedForExport"
     :items-for="itemsFor"
+    :procuring-for="procuringFor"
     :parts="parts"
     @go-to-member="emit('go-to-member', $event)"
     @toggle-export-selection="emit('toggle-export-selection', $event)"

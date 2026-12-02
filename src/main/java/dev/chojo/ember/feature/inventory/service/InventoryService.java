@@ -1131,16 +1131,28 @@ public class InventoryService {
      *                         set aside for a loan
      */
     public boolean deleteItem(int id, @Nullable Integer actingClusterId) {
+        requireDeletable(id, actingClusterId);
+        boolean deleted = inventoryRepository.deleteItem(id);
+        if (deleted) log.info("Deleted item {}", id);
+        else log.warn("Delete skipped: item {} not found", id);
+        return deleted;
+    }
+
+    /**
+     * Refuses a piece the caller may not delete: one a partner lent, one of an association that is not the
+     * caller's, one an open movement carries or one set aside for a loan.
+     *
+     * @param id              the piece
+     * @param actingClusterId the body the caller answers for, or {@code null} when they act as the station
+     * @throws RefusalResponse when the piece may not be deleted
+     */
+    public void requireDeletable(int id, @Nullable Integer actingClusterId) {
         requireOwned(
                 id,
                 InventoryRefusal.INVENTORY_PARTNER_GEAR_NOT_YOURS_TO_DELETE,
                 InventoryRefusal.INVENTORY_ASSOCIATION_GEAR_NOT_YOURS_TO_DELETE,
                 actingClusterId);
         custodyService.requireFreeToActOn(id, ItemCustodyService.Allowance.THE_LOSS_ITSELF);
-        boolean deleted = inventoryRepository.deleteItem(id);
-        if (deleted) log.info("Deleted item {}", id);
-        else log.warn("Delete skipped: item {} not found", id);
-        return deleted;
     }
 
     /**

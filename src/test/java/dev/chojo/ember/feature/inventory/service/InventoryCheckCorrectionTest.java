@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -20,6 +21,8 @@ import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -62,7 +65,9 @@ class InventoryCheckCorrectionTest extends RepositoryTestBase {
                         itemMovementService,
                         mock(StationService.class),
                         stationMemberRepo,
-                        accountRepo));
+                        accountRepo,
+                        procurementRepo,
+                        new DomainEventBus(Set.of())));
         station = stationRepo.create("CorrectionStation");
         account = accountRepo.create("correction@test.com", "Kora", "Rektur");
         member = stationMemberRepo.create(station.id(), account.id());

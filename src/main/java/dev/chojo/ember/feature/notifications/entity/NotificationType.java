@@ -52,6 +52,8 @@ public enum NotificationType {
             NotificationParams.ProcurementFulfilled.class,
             "notification.procurementFulfilled",
             StationModule.INVENTORY_PROCUREMENT),
+    PIECE_DAMAGED(NotificationParams.PieceDamaged.class, "notification.pieceDamaged", StationModule.INVENTORY),
+    PIECE_LOST(NotificationParams.PieceLost.class, "notification.pieceLost", StationModule.INVENTORY),
     NEW_FORM(NotificationParams.NewForm.class, "notification.newForm", StationModule.FORMS),
     LOST_AND_FOUND_NEW(
             NotificationParams.LostAndFoundNew.class, "notification.lostAndFoundNew", StationModule.LOST_AND_FOUND),

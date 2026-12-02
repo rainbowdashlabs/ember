@@ -13,7 +13,8 @@ import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import QuantityStepper from '@/components/input/number/QuantityStepper.vue'
-import {blockPieceLabel, type BlockCover, type BlockMode, type CoverKind, type CoverPiece} from './blockCover'
+import type {BlockCover, BlockMode, CoverKind, CoverPiece} from './blockCover'
+import {pieceLabel} from '@/util/pieceLabel'
 
 /**
  * How much of one product or kind a block holds back: all of it, a number of its pieces without saying
@@ -97,7 +98,7 @@ function togglePiece(itemId: number, chosen: boolean) {
         <li v-for="piece in shownPieces" :key="piece.id">
           <label class="flex cursor-pointer items-center gap-2 text-sm">
             <CheckboxInput :model-value="cover.itemIds.includes(piece.id)" @update:model-value="value => togglePiece(piece.id, value)"/>
-            <span>{{ blockPieceLabel(piece) }}</span>
+            <span>{{ pieceLabel(piece) }}</span>
           </label>
         </li>
       </ul>

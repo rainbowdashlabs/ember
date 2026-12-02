@@ -25,7 +25,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
 @Singleton
 public class ProcurementRepository {
     private static final String EQUIPMENT_PROCUREMENT_COLUMNS =
-            "id, station_id, inventory_id, member_id, size_id, notes, requested_at, fulfilled_at, movement_id, owner_kind";
+            "id, station_id, inventory_id, member_id, size_id, notes, requested_at, fulfilled_at, movement_id, owner_kind, ordered_at, "
+                    + "ordered_by, replaces_item_id";
 
     /**
      * Creates a new procurement request, linked to the swap whose replacement it brings where there is one.
@@ -37,6 +38,7 @@ public class ProcurementRepository {
      * @param notes       additional notes
      * @param movementId  the swap waiting for this order, or {@code null} for an order of its own
      * @param ownerKind   whose piece the order brings, for a mixed inventory; {@code null} otherwise
+     * @param replacesItemId the lost or damaged piece the order replaces, or {@code null}
      * @return the created procurement
      */
     public Procurement create(
@@ -46,12 +48,14 @@ public class ProcurementRepository {
             @Nullable Integer sizeId,
             @Nullable String notes,
             @Nullable Integer movementId,
-            @Nullable ItemOwner ownerKind) {
+            @Nullable ItemOwner ownerKind,
+            @Nullable Integer replacesItemId) {
         return SqlSupport.insertReturning(
                 """
                 INSERT INTO equipment_procurement(station_id, inventory_id, member_id, size_id, notes, movement_id,
-                                                  owner_kind)
-                VALUES(:station_id, :inventory_id, :member_id, :size_id, :notes, :movement_id, :owner_kind)
+                                                  owner_kind, replaces_item_id)
+                VALUES(:station_id, :inventory_id, :member_id, :size_id, :notes, :movement_id, :owner_kind,
+                       :replaces_item_id)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("inventory_id", inventoryId)
@@ -59,7 +63,8 @@ public class ProcurementRepository {
                         .bind("size_id", sizeId)
                         .bind("notes", notes != null ? notes : "")
                         .bind("movement_id", movementId)
-                        .bind("owner_kind", ownerKind == null ? null : ownerKind.name()),
+                        .bind("owner_kind", ownerKind == null ? null : ownerKind.name())
+                        .bind("replaces_item_id", replacesItemId),
                 Procurement.map(),
                 EQUIPMENT_PROCUREMENT_COLUMNS);
     }
@@ -114,6 +119,41 @@ public class ProcurementRepository {
                 .single(call().bind("movement_id", movementId))
                 .map(Procurement.map())
                 .first();
+    }
+
+    /**
+     * The open order that replaces a piece, if one does.
+     *
+     * @param itemId the lost or damaged piece
+     * @return the order that is to replace it, or empty
+     */
+    public Optional<Procurement> findOpenReplacing(int itemId) {
+        return query("""
+                SELECT %s FROM equipment_procurement WHERE replaces_item_id = :item_id AND fulfilled_at IS NULL;""", EQUIPMENT_PROCUREMENT_COLUMNS)
+                .single(call().bind("item_id", itemId))
+                .map(Procurement.map())
+                .first();
+    }
+
+    /**
+     * Marks an open order as ordered, or back as only planned.
+     *
+     * @param id        the order
+     * @param orderedBy the member marking it ordered, or {@code null} to put it back to planned
+     * @return {@code true} when an open order changed
+     */
+    public boolean setOrdered(int id, @Nullable Integer orderedBy) {
+        return query("""
+                UPDATE equipment_procurement
+                SET ordered_at = CASE WHEN :ordered THEN coalesce(ordered_at, :now) END,
+                    ordered_by = CASE WHEN :ordered THEN coalesce(ordered_by, :ordered_by) END
+                WHERE id = :id AND fulfilled_at IS NULL;""")
+                .single(call().bind("id", id)
+                        .bind("ordered", orderedBy != null)
+                        .bind("now", Instant.now(), INSTANT_TIMESTAMP)
+                        .bind("ordered_by", orderedBy))
+                .update()
+                .changed();
     }
 
     /**

@@ -7,10 +7,13 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.PieceMarked;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementRepository;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -34,11 +37,16 @@ public class ItemCustodyService {
     private static final Logger log = LoggerFactory.getLogger(ItemCustodyService.class);
     private final InventoryRepository inventoryRepository;
     private final ItemMovementRepository movementRepository;
+    private final DomainEventBus eventBus;
 
     @Inject
-    public ItemCustodyService(InventoryRepository inventoryRepository, ItemMovementRepository movementRepository) {
+    public ItemCustodyService(
+            InventoryRepository inventoryRepository,
+            ItemMovementRepository movementRepository,
+            DomainEventBus eventBus) {
         this.inventoryRepository = inventoryRepository;
         this.movementRepository = movementRepository;
+        this.eventBus = eventBus;
     }
 
     /**
@@ -370,6 +378,11 @@ public class ItemCustodyService {
         Integer holder = custodian != null ? custodian : stationOf(item);
         inventoryRepository.updateCustody(itemId, ItemCustody.LOST, holder, item.assignedTo(), null);
         inventoryRepository.setLostNote(itemId, note, noteBy);
+        if (holder != null && !isMissing(item)) {
+            var marked = new PieceMarked(
+                    PieceMarked.Mark.LOST, holder, item.inventoryId(), item.name(), item.internalId(), noteBy);
+            Transactions.afterCommit(() -> eventBus.publish(marked));
+        }
         log.info("Item {} marked lost (was {})", itemId, item.custody());
         return inventoryRepository.findItemById(itemId);
     }

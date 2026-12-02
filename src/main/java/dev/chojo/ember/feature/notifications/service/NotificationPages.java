@@ -44,6 +44,8 @@ final class NotificationPages {
             Map.entry("inventory-movements", "/station/inventory/movements"),
             Map.entry("inventory-movement-detail", "/station/inventory/movement/{id}"),
             Map.entry("inventory-procurement", "/station/inventory/procurement"),
+            Map.entry("inventory-damaged", "/station/inventory/damaged"),
+            Map.entry("inventory-lost", "/station/inventory/lost"),
             Map.entry("inventory-lending-request", "/station/inventory/lending/request/{id}"),
             Map.entry("inventory-self-check", "/station/inventory/self-check/{id}"),
             Map.entry("inventory-self-check-review", "/station/inventory/checks/self/{id}"),

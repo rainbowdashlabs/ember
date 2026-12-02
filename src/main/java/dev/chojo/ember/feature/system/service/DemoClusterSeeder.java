@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.events.service.EventCrudService;
+import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
@@ -469,7 +470,13 @@ public class DemoClusterSeeder implements DemoSeeder {
      * cannot answer for itself.
      */
     private void seedGear(Cluster cluster, DemoStationContext member) {
-        var pool = inventoryRepository.create(cluster.homeStationId(), "Einsatzkleidung", InventoryType.EXTERNAL, true);
+        var pool = inventoryRepository.create(
+                cluster.homeStationId(),
+                "Einsatzkleidung",
+                InventoryType.EXTERNAL,
+                true,
+                true,
+                Glyph.of("shirt", "#1d4ed8"));
         inventoryRepository.createSize(pool.id(), "48", 0, null);
         inventoryRepository.createSize(pool.id(), "50", 1, null);
         var sizes = inventoryRepository.findSizes(pool.id());

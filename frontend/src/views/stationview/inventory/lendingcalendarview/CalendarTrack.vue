@@ -10,7 +10,7 @@ import {BlockScope, type CalendarBar, type CalendarBlock} from '@/api/generated/
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {formatDate} from '@/util/format'
 import CalendarBarChip from './CalendarBarChip.vue'
-import {blockPieceLabel} from '@/components/inventory/blockCover'
+import {pieceLabel} from '@/util/pieceLabel'
 import {clashDays, columnsOf, placeSpans, rowBlocks, type PartialBlock, type RowRef} from './calendarGrid'
 
 /**
@@ -68,7 +68,7 @@ function link(bar: CalendarBar) {
 }
 
 function blockWhat(block: CalendarBlock): string {
-  if (block.scope === BlockScope.PIECES) return block.pieces.map(blockPieceLabel).join(', ')
+  if (block.scope === BlockScope.PIECES) return block.pieces.map(pieceLabel).join(', ')
   if (block.scope === BlockScope.STATION) return t('lendingCalendarPage.wholeStation')
   const kind = block.scope === BlockScope.KIND
   if (block.quantity != null) {

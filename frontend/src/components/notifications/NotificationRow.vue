@@ -38,6 +38,8 @@ const typeIcons: Partial<Record<NotificationType, string>> = {
   PROFILE_FIELD_CHANGED: 'user',
   PROCUREMENT_REQUESTED: 'box-open',
   PROCUREMENT_FULFILLED: 'box-open',
+  PIECE_DAMAGED: 'screwdriver-wrench',
+  PIECE_LOST: 'circle-question',
   LOST_AND_FOUND_NEW: 'box-open',
   LOST_AND_FOUND_CLAIMED: 'box-open',
   LENDING_NEW_REQUEST: 'handshake',

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {BlockScope, type BlockListing} from '@/api/generated/schema'
-import {blockPieceLabel} from '@/components/inventory/blockCover'
+import {pieceLabel} from '@/util/pieceLabel'
 import type {GroupedBlock} from './types'
 
 /** The names a block list shows for inventories and kinds it knows only by id. */
@@ -36,7 +36,7 @@ export function groupBlocks(listings: readonly BlockListing[], names: BlockNames
       blockId: block.id,
       inventoryName: names.inventory(block.inventoryId),
       kindName: scope === BlockScope.KIND && block.artId != null ? names.kind(block.artId) : null,
-      pieces: pieces.map(blockPieceLabel),
+      pieces: pieces.map(pieceLabel),
       quantity: block.quantity ?? null,
       stock: stock ?? null,
     })

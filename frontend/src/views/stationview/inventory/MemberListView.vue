@@ -16,8 +16,9 @@ import MemberListHeader from './memberlistview/MemberListHeader.vue'
 import MemberListBody from './memberlistview/MemberListBody.vue'
 import MemberListFilters from './memberlistview/MemberListFilters.vue'
 import SearchInput from '@/components/input/text/SearchInput.vue'
-import { inventory, stationMembers, memberGroups, userTags } from '@/api'
-import type { Inventory, InventoryItem, MemberGroup, MemberWithName, UserTag } from '@/api/generated/schema'
+import { inventory, procurement, stationMembers, memberGroups, userTags } from '@/api'
+import { StationModule, type Inventory, type InventoryItem, type MemberGroup, type MemberWithName, type UserTag } from '@/api/generated/schema'
+import { useSession } from '@/composables/useSession'
 import { useMemberFilter } from '@/composables/useMemberFilter'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useDataTable } from '@/composables/useDataTable'
@@ -40,6 +41,8 @@ const tags = ref<UserTag[]>([])
 const memberGroupNames = ref<Map<number, string[]>>(new Map())
 const memberTagNames = ref<Map<number, string[]>>(new Map())
 const showEmpty = ref(false)
+const procuring = ref<ReadonlySet<string>>(new Set())
+const {isModuleEnabled} = useSession()
 
 const showName = ref(getItem('inv-members-show-name') !== 'false')
 const showInternalId = ref(getItem('inv-members-show-internal-id') === 'true')
@@ -84,6 +87,27 @@ function memberInventoryItems(memberId: number, inventoryId: number): InventoryI
   return memberItemMap.value.get(memberId)?.get(inventoryId) ?? []
 }
 
+function procuringKey(memberId: number, inventoryId: number): string {
+  return `${memberId}:${inventoryId}`
+}
+
+/** Whether an open procurement brings the member a piece of the inventory. */
+function procuringFor(memberId: number, inventoryId: number): boolean {
+  return procuring.value.has(procuringKey(memberId, inventoryId))
+}
+
+/**
+ * Reads which members an open procurement brings something, where the station uses procurement. A
+ * failure leaves the marks off, since the list of who holds what stands without them.
+ */
+async function loadProcuring() {
+  if (!isModuleEnabled(StationModule.INVENTORY_PROCUREMENT)) return
+  const open = await procurement.listOpen().catch(() => [])
+  procuring.value = new Set(open
+      .filter(order => order.memberId != null && order.fulfilledAt == null)
+      .map(order => procuringKey(order.memberId!, order.inventoryId)))
+}
+
 function formatItemLabel(item: InventoryItem): string {
   return itemLabel(item, parts.value)
 }
@@ -115,6 +139,7 @@ const {loading, failure} = useAsyncLoader(async () => {
   ])
   members.value = mems
   inventories.value = invs
+  void loadProcuring()
   groups.value = grps
   tags.value = tgs
 
@@ -239,6 +264,7 @@ function goToMember(memberId: number) {
           :selected-export-fields="selectedExportFields"
           :selected-for-export="selectedForExport"
           :items-for="memberInventoryItems"
+          :procuring-for="procuringFor"
           @toggle-export-field="toggleExportField"
           @go-to-member="goToMember"
           @toggle-export-selection="toggleExportSelection"

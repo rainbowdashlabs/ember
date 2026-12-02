@@ -16,11 +16,13 @@ import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Seeds demo lending requests, chat messages, and inventory blocks between stations.
@@ -84,28 +86,81 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         var partnerFeuerloescher = partnerStock(
                 partnerStationId,
                 "Feuerlöscher",
+                new Glyph("fire-extinguisher", "#dc2626"),
                 List.of(
-                        new Stock("FL-001", "Feuerlöscher ABC 6kg"),
-                        new Stock("FL-002", "Feuerlöscher ABC 6kg"),
-                        new Stock("FL-003", "Feuerlöscher CO2 5kg")));
+                        new Kind("Feuerlöscher ABC 6 kg", "Pulverlöscher für fast alles", ids("FL-%03d", 1, 4)),
+                        new Kind("Feuerlöscher CO2 5 kg", "Für Elektrik und Küche", ids("FL-%03d", 5, 6))),
+                List.of());
 
         var partnerSchlaeuche = partnerStock(
                 partnerStationId,
                 "Schläuche",
+                Glyph.of("boxes-stacked", "#b91c1c"),
                 List.of(
-                        new Stock("S-001", "B-Schlauch 20m"),
-                        new Stock("S-002", "B-Schlauch 20m"),
-                        new Stock("S-003", "C-Schlauch 15m"),
-                        new Stock("S-004", "C-Schlauch 15m")));
+                        new Kind("B-Schlauch 20 m", "Für die Versorgung", ids("S-%03d", 1, 6)),
+                        new Kind("C-Schlauch 15 m", "Für den Angriff", ids("S-%03d", 7, 12))),
+                List.of());
 
         var partnerZelte = partnerStock(
                 partnerStationId,
                 "Zelte",
-                List.of(new Stock("Z-001", "Mannschaftszelt 6x4m"), new Stock("Z-002", "Faltzelt 3x3m")));
+                new Glyph("tent", "#15803d"),
+                List.of(
+                        new Kind("Mannschaftszelt 6x4 m", "Für acht Feldbetten", ids("Z-%03d", 1, 2)),
+                        new Kind("Faltzelt 3x3 m", "In zwei Minuten aufgebaut", ids("Z-%03d", 3, 5))),
+                List.of());
 
-        offerToPartners(partnerStationId, partnerFeuerloescher.id());
-        offerToPartners(partnerStationId, partnerSchlaeuche.id());
-        offerToPartners(partnerStationId, partnerZelte.id());
+        var partnerFunk = partnerStock(
+                partnerStationId,
+                "Funkgeräte",
+                new Glyph("walkie-talkie", "#7c3aed"),
+                List.of(
+                        new Kind("Motorola DP4401", "Mit Display und Notruftaste", ids("FU-%02d", 1, 6)),
+                        new Kind("Hytera PD485", "Leicht und robust, für die Jugend", ids("FU-%02d", 7, 14)),
+                        new Kind("Mehrfachladestation", "Lädt sechs Geräte zugleich", ids("LS-%02d", 1, 3))),
+                List.of(new Stock("FK-01", "Funkkoffer mit Headsets")));
+
+        var partnerGarnituren = partnerStock(
+                partnerStationId,
+                "Festzeltgarnituren",
+                new Glyph("chair", "#a16207"),
+                List.of(
+                        new Kind("Biertisch", "220 x 50 cm", ids("BG-T%02d", 1, 6)),
+                        new Kind("Bierbank", "220 cm, für drei Personen", ids("BG-B%02d", 1, 12))),
+                List.of());
+
+        var partnerStrom = partnerStock(
+                partnerStationId,
+                "Strom und Licht",
+                new Glyph("bolt", "#ca8a04"),
+                List.of(
+                        new Kind("LED-Flutlicht", "Auf Stativ, 50 W", ids("L-%02d", 1, 4)),
+                        new Kind("Kabeltrommel 25 m", "Mit drei Steckdosen", ids("KT-%02d", 1, 4))),
+                List.of(new Stock("SE-01", "Stromerzeuger 2,8 kVA")));
+
+        var partnerSpiele = partnerStock(
+                partnerStationId,
+                "Spiele",
+                new Glyph("dice", "#db2777"),
+                List.of(),
+                List.of(
+                        new Stock(null, "Kubb"),
+                        new Stock(null, "Riesen-Jenga"),
+                        new Stock(null, "Leitergolf"),
+                        new Stock(null, "Activity"),
+                        new Stock(null, "Tischkicker"),
+                        new Stock(null, "Wikingerschach")));
+
+        for (var shelf : List.of(
+                partnerFeuerloescher,
+                partnerSchlaeuche,
+                partnerZelte,
+                partnerFunk,
+                partnerGarnituren,
+                partnerStrom,
+                partnerSpiele)) {
+            offerToPartners(partnerStationId, shelf.id());
+        }
 
         var approvedRequest = lendingService.createRequest(
                 stationId, partnerStationId, today.plusDays(7), today.plusDays(14), createdBy, null, null, "");
@@ -152,7 +207,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         lendingService.sendMessage(
                 returnedRequest.id(), partnerStationId, partnerMemberId, "Partner Manager", "Gerne, jederzeit wieder!");
 
-        var walkieTalkies = inventoryRepository.create(stationId, "Funkgeräte", InventoryType.INTERNAL, false, false);
+        var walkieTalkies = inventoryRepository.create(
+                stationId, "Funkgeräte", InventoryType.INTERNAL, false, false, Glyph.of("walkie-talkie", "#0f766e"));
         var wt1 = inventoryRepository.createItem(walkieTalkies.id(), "FG-001", "Motorola DP1400", null, null);
         var wt2 = inventoryRepository.createItem(walkieTalkies.id(), "FG-002", "Motorola DP1400", null, null);
         var wt3 = inventoryRepository.createItem(walkieTalkies.id(), "FG-003", "Motorola DP1400", null, null);
@@ -250,24 +306,46 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         shareService.setInventoryShare(stationId, inventoryId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
     }
 
-    /** One piece on the partner's shelf: what it is called on the label, and what it is. */
-    private record Stock(String internalId, String description) {}
+    /** One piece on the partner's shelf without a kind: what it is called on the label, and what it is. */
+    private record Stock(@Nullable String internalId, String description) {}
+
+    /** A kind on the partner's shelf, with the labels of its pieces, which are all called after it. */
+    private record Kind(String name, String description, List<String> internalIds) {}
+
+    /** The labels {@code pattern} gives the numbers {@code from} to {@code to}. */
+    private static List<String> ids(String pattern, int from, int to) {
+        return IntStream.rangeClosed(from, to).mapToObj(pattern::formatted).toList();
+    }
 
     /**
-     * An inventory at the partner station, made once.
+     * An inventory at the partner station, made once, with its kinds and the pieces that have none.
      *
      * <p>Every full station borrows from the same partner, and what the partner keeps is the partner's: made
      * again for the second station it would be a second shelf with the same name, which the database refuses
-     * and nobody meant.
+     * and nobody meant. A shelf of several kinds or loose pieces is mixed, so its pieces are distinguished.
      */
-    private Inventory partnerStock(int partnerStationId, String name, List<Stock> items) {
+    private Inventory partnerStock(
+            int partnerStationId, String name, Glyph glyph, List<Kind> kinds, List<Stock> loose) {
         var existing = inventoryRepository.findByStation(partnerStationId).stream()
                 .filter(inventory -> name.equals(inventory.name()))
                 .findFirst();
         if (existing.isPresent()) return existing.get();
 
-        var inventory = inventoryRepository.create(partnerStationId, name, InventoryType.INTERNAL, false);
-        for (Stock item : items) {
+        boolean homogeneous = kinds.size() <= 1 && loose.isEmpty();
+        var inventory =
+                inventoryRepository.create(partnerStationId, name, InventoryType.INTERNAL, false, homogeneous, glyph);
+        int position = 10;
+        for (Kind kind : kinds) {
+            var art = artRepository.create(inventory.id(), kind.name(), kind.description(), position, Glyph.NONE);
+            position += 10;
+            var pieces = kind.internalIds().stream()
+                    .map(label -> inventoryRepository
+                            .createItem(inventory.id(), label, kind.name(), null, null)
+                            .id())
+                    .toList();
+            artRepository.setArt(art.id(), pieces);
+        }
+        for (Stock item : loose) {
             inventoryRepository.createItem(inventory.id(), item.internalId(), item.description(), null, null);
         }
         return inventory;

@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.inventory.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.inventory.entity.AckKind;
 import dev.chojo.ember.feature.inventory.entity.ItemMovement;
 import dev.chojo.ember.feature.inventory.entity.ItemMovementLog;
@@ -17,7 +18,10 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -192,6 +196,32 @@ public class ItemMovementRepository {
         return SqlSupport.exists(
                 "SELECT 1 FROM inventory_item WHERE id = :item_id AND NOT %s;",
                 call().bind("item_id", itemId), ItemCustodySql.notOnAMovement("inventory_item"));
+    }
+
+    /**
+     * The oldest open movement carrying each of these pieces, read at once for a list of pieces: naming it
+     * as setting out or as promised, or carrying it among the further pieces of a dispatch.
+     *
+     * @param itemIds the pieces
+     * @return the movement per piece, holding only the pieces an open movement carries
+     */
+    public Map<Integer, Integer> oldestOpenCarrying(Collection<Integer> itemIds) {
+        if (itemIds.isEmpty()) return Map.of();
+        var carrying = new HashMap<Integer, Integer>();
+        query("""
+                SELECT DISTINCT ON (piece.id) piece.id AS item_id, m.id AS movement_id
+                FROM unnest(:item_ids) AS piece(id)
+                JOIN item_movement m ON m.state = :open
+                  AND (piece.id IN (m.outgoing_item_id, m.incoming_item_id)
+                       OR EXISTS (SELECT 1 FROM item_movement_item carried
+                                  WHERE carried.movement_id = m.id AND carried.item_id = piece.id))
+                ORDER BY piece.id, m.created_at, m.id;""")
+                .single(call().bind("item_ids", List.copyOf(itemIds), PostgreSqlTypes.INTEGER)
+                        .bind("open", MovementState.OPEN))
+                .map(row -> Map.entry(row.getInt("item_id"), row.getInt("movement_id")))
+                .all()
+                .forEach(entry -> carrying.put(entry.getKey(), entry.getValue()));
+        return carrying;
     }
 
     /**

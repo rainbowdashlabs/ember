@@ -62,7 +62,8 @@ class SwapProcurementTest extends RepositoryTestBase {
                 itemMovementService,
                 stationMemberRepo,
                 accountRepo,
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                newItemLossService());
         station = stationRepo.create("SwapProcurementStation");
         account = accountRepo.create("swap-procurement@test.com", "Swap", "Order");
         member = stationMemberRepo.create(station.id(), account.id());

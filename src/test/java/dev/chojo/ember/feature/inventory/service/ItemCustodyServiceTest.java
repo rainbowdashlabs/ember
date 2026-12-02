@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.PieceMarked;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
@@ -19,6 +21,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 class ItemCustodyServiceTest extends RepositoryTestBase {
     private static Station station;
@@ -135,6 +140,21 @@ class ItemCustodyServiceTest extends RepositoryTestBase {
         var back = inventoryRepo.findItemById(clusterGear).orElseThrow();
         assertNull(back.lostNote(), "a note about a loss that did not last is a note about nothing");
         assertNull(back.lostNoteBy());
+    }
+
+    /** A piece newly reported missing is announced to its station once, not again while it stays missing. */
+    @Test
+    void aNewlyLostPieceIsAnnouncedOnceToItsStation() {
+        var bus = mock(DomainEventBus.class);
+        var custody = new ItemCustodyService(inventoryRepo, itemMovementRepo, bus);
+        int itemId = stationOwned("C-ANNOUNCE");
+
+        custody.markLost(itemId, "Seit der Übung weg", member.id());
+        custody.markLost(itemId, "Immer noch weg", member.id());
+
+        verify(bus, times(1))
+                .publish(new PieceMarked(
+                        PieceMarked.Mark.LOST, station.id(), mixedInventoryId, "Glove", "C-ANNOUNCE", member.id()));
     }
 
     @Test

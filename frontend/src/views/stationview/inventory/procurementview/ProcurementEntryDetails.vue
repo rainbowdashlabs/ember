@@ -12,6 +12,7 @@ import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import SizeBadge from '@/components/badge/SizeBadge.vue'
 import MemberName from '@/components/avatar/MemberName.vue'
 import {ItemOwner, type ProcurementResponse} from '@/api/generated/schema'
+import {pieceLabel} from '@/util/pieceLabel'
 import { formatDate } from '@/util/format'
 import { useInventoryRoutes } from '@/composables/useInventoryRoutes'
 
@@ -32,6 +33,15 @@ const props = defineProps<{
  * noted down. An association's own orders all bring its own pieces, so its list leaves the mark out.
  */
 const fromTheAssociation = computed(() => !!routes.member && props.entry.owner === ItemOwner.CLUSTER)
+
+/** When it was ordered, and by whom where that is known. */
+const orderedLine = computed(() => {
+  const day = props.entry.orderedAt ? formatDate(props.entry.orderedAt) : ''
+  return props.entry.orderedByName
+    ? t('procurement.orderedOnBy', {day, name: props.entry.orderedByName})
+    : t('procurement.orderedOn', {day})
+})
+
 </script>
 
 <template>
@@ -40,7 +50,8 @@ const fromTheAssociation = computed(() => !!routes.member && props.entry.owner =
       <span class="font-medium">{{ entry.inventoryName }}</span>
       <SizeBadge>{{ entry.sizeLabel || t('common.unisize') }}</SizeBadge>
       <SuccessBadge v-if="entry.fulfilledAt">{{ t('procurement.fulfilled') }}</SuccessBadge>
-      <ErrorBadge v-else>{{ t('procurement.open') }}</ErrorBadge>
+      <InfoBadge v-else-if="entry.orderedAt" data-testid="procurement-stage">{{ t('procurement.ordered') }}</InfoBadge>
+      <ErrorBadge v-else data-testid="procurement-stage">{{ t('procurement.planned') }}</ErrorBadge>
       <InfoBadge v-if="fromTheAssociation" data-testid="procurement-from-association">
         {{ t('procurement.fromAssociation') }}
       </InfoBadge>
@@ -55,8 +66,14 @@ const fromTheAssociation = computed(() => !!routes.member && props.entry.owner =
       </template>
       <span>{{ formatDate(entry.requestedAt) }}</span>
     </div>
-    <div v-if="entry.fulfilledAt" class="text-xs text-(--text-muted)">
-      {{ t('procurement.fulfilledAt') }}: {{ formatDate(entry.fulfilledAt) }}
+    <div class="space-y-1">
+      <p v-if="entry.orderedAt && !entry.fulfilledAt" class="text-xs text-(--text-muted)">{{ orderedLine }}</p>
+      <p v-if="entry.replaces" class="text-sm" data-testid="procurement-replaces">
+        {{ t(entry.replaces.lost ? 'procurement.replacesLost' : 'procurement.replacesDamaged', {piece: pieceLabel(entry.replaces)}) }}
+      </p>
+      <p v-if="entry.fulfilledAt" class="text-xs text-(--text-muted)">
+        {{ t('procurement.fulfilledAt') }}: {{ formatDate(entry.fulfilledAt) }}
+      </p>
     </div>
     <div v-if="entry.notes" class="text-sm">{{ entry.notes }}</div>
     <NuxtLink
