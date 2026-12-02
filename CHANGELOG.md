@@ -2,11 +2,11 @@
 
 ## v26.26.5
 
-People whose address was never confirmed can ask for a new confirmation mail when signing in.
+Setting a password through the link in a mail confirms the address, so signing in works right after.
 
 ### Fixes
 
-- **Some members could not sign in with a password set for them.** When a manager set the password of a member whose address was not confirmed yet, the confirmation link stopped working and signing in was refused without a way forward. The sign-in page now shows that the address is not confirmed and sends a new confirmation mail on request.
+- **Some members could not sign in after setting their password.** In some cases a member set their password through the link in the setup or reset mail, and signing in was still refused because the address counted as unconfirmed. Following such a link now confirms the address, and where an address is still unconfirmed the sign-in page sends a new confirmation mail on request.
 
 ## v26.26.4
 

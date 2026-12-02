@@ -2,11 +2,11 @@
 
 ## v26.26.5
 
-Wer seine Adresse nie bestätigt hat, kann sich bei der Anmeldung eine neue Bestätigungsmail schicken lassen.
+Wer sein Passwort über den Link in einer Mail festlegt, hat damit auch seine Adresse bestätigt und kann sich gleich anmelden.
 
 ### Fehlerbehebungen
 
-- **Manche Mitglieder konnten sich mit einem für sie gesetzten Passwort nicht anmelden.** Setzte die Verwaltung das Passwort eines Mitglieds, dessen Adresse noch nicht bestätigt war, funktionierte der Bestätigungslink nicht mehr, und die Anmeldung wurde ohne Ausweg abgelehnt. Die Anmeldeseite zeigt jetzt, dass die Adresse noch nicht bestätigt ist, und schickt auf Wunsch eine neue Bestätigungsmail.
+- **Manche Mitglieder konnten sich nach dem Festlegen ihres Passworts nicht anmelden.** In manchen Fällen legte ein Mitglied sein Passwort über den Link in der Einrichtungs- oder Zurücksetzungsmail fest, und die Anmeldung wurde trotzdem abgelehnt, weil die Adresse als unbestätigt galt. Ein solcher Link bestätigt die Adresse jetzt, und wo sie noch unbestätigt ist, schickt die Anmeldeseite auf Wunsch eine neue Bestätigungsmail.
 
 ## v26.26.4
 

@@ -194,12 +194,14 @@ class PasskeyEnrollmentServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A passkey made through the setup mail proves the address, so it confirms an account a station
-     * import created. One made from a code shown in the room proves nothing about the address.
+     * A passkey made through the setup mail proves the address, so it verifies the address and confirms
+     * an account a station import created. One made from a code shown in the room proves nothing about the address.
      */
     @Test
-    void aPasskeyThroughTheSetupMailConfirmsAnImportedAccount() {
-        int accountId = newAccount();
+    void aPasskeyThroughTheSetupMailVerifiesTheAddressAndConfirmsAnImportedAccount() {
+        int accountId = accountRepo
+                .create("enroll-" + UUID.randomUUID() + "@test.com", "Enroll", "Owner")
+                .id();
         accountRepo.markUnconfirmed(accountId);
         var authenticator = new TestAuthenticator();
 
@@ -208,6 +210,7 @@ class PasskeyEnrollmentServiceTest extends RepositoryTestBase {
         assertTrue(service.finish(
                 code, inTheRoom.challengeToken(), authenticator.register(inTheRoom.optionsJson()), "DE"));
         assertTrue(accountRepo.isUnconfirmed(accountId));
+        assertFalse(accountRepo.findById(accountId).orElseThrow().emailVerified());
 
         accountRepo.createToken(
                 accountId,
@@ -226,6 +229,7 @@ class PasskeyEnrollmentServiceTest extends RepositoryTestBase {
             when(modeService.effectiveMode()).thenReturn(PasskeySettings.Mode.OPTIONAL);
         }
         assertFalse(accountRepo.isUnconfirmed(accountId));
+        assertTrue(accountRepo.findById(accountId).orElseThrow().emailVerified(), "and verifies the address");
     }
 
     @Test

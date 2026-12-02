@@ -201,10 +201,8 @@ public class PasskeyEnrollmentService {
                 passkeyService.finishTokenEnrollment(door.token().accountId(), challengeToken, credentialJson, country);
         if (factor.isEmpty()) return false;
 
-        if (door.token().tokenType() == TokenType.VERIFY_EMAIL) {
-            accountRepository.setEmailVerified(door.token().accountId());
-        }
         if (PASSWORDLESS_DOORS.contains(door.token().tokenType())) {
+            accountRepository.setEmailVerified(door.token().accountId());
             accountRepository.confirm(door.token().accountId());
         }
         log.info(

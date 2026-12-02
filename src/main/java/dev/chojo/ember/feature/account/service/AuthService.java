@@ -353,6 +353,9 @@ public class AuthService {
         }
 
         invalidateAfterPasswordRotation(accountToken.accountId(), null);
+        if (type != TokenType.FORCE_PASSWORD_CHANGE && accountRepository.setEmailVerified(accountToken.accountId())) {
+            log.info("Address of account {} verified through a {} link", accountToken.accountId(), type);
+        }
         if (confirmsOwnership(type, accountToken.accountId()) && accountRepository.confirm(accountToken.accountId())) {
             log.info("Account {} confirmed by its owner through a {} step", accountToken.accountId(), type);
         }

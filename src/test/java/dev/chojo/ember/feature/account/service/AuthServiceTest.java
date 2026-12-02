@@ -252,6 +252,11 @@ class AuthServiceTest extends RepositoryTestBase {
                 Instant.now().plus(24, ChronoUnit.HOURS));
         assertEquals(AuthService.SetPasswordOutcome.OK, service.setPassword("set-pass-token", "NewSecurePass123!"));
         assertTrue(accountRepo.findCredential(account2.id()).isPresent());
+        assertTrue(
+                accountRepo.findById(account2.id()).orElseThrow().emailVerified(),
+                "the link went to the address, so following it verifies the address");
+        assertTrue(service.login("setpass@test.com", "NewSecurePass123!", "agent", "DE")
+                .success());
         accountRepo.delete(account2.id());
     }
 
@@ -310,6 +315,7 @@ class AuthServiceTest extends RepositoryTestBase {
             assertEquals(
                     AuthService.SetPasswordOutcome.OK, service.setPassword("forced-change-token", "ForcedChange123!"));
             assertTrue(accountRepo.isUnconfirmed(imported.id()));
+            assertFalse(accountRepo.findById(imported.id()).orElseThrow().emailVerified());
 
             accountRepo.createToken(
                     imported.id(),
@@ -320,6 +326,7 @@ class AuthServiceTest extends RepositoryTestBase {
                     AuthService.SetPasswordOutcome.OK,
                     service.setPassword("confirming-reset-token", "ConfirmedPass123!"));
             assertFalse(accountRepo.isUnconfirmed(imported.id()));
+            assertTrue(accountRepo.findById(imported.id()).orElseThrow().emailVerified());
         } finally {
             when(emailService.isGlobalMailConfigured()).thenReturn(false);
             accountRepo.delete(imported.id());
