@@ -104,17 +104,24 @@ class FinanceRepositoryTest extends RepositoryTestBase {
         var account = accounts.create(
                 station.id(),
                 new AccountDraft(
-                        holder.id(), "Girokonto", AccountKind.BANK, "DE89370400440532013000", null, "Sparkasse"));
+                        holder.id(),
+                        "Girokonto",
+                        AccountKind.BANK,
+                        "DE89370400440532013000",
+                        null,
+                        "Sparkasse",
+                        false));
         assertEquals(AccountKind.BANK, account.kind());
         assertEquals(1, accounts.countByHolder(holder.id()));
 
         var changed = accounts.update(
-                        account.id(), new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null))
+                        account.id(), new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false))
                 .orElseThrow();
         assertEquals("Kasse", changed.name());
         assertNull(changed.iban());
         assertTrue(accounts.update(
-                        Integer.MAX_VALUE, new AccountDraft(holder.id(), "x", AccountKind.CASH, null, null, null))
+                        Integer.MAX_VALUE,
+                        new AccountDraft(holder.id(), "x", AccountKind.CASH, null, null, null, false))
                 .isEmpty());
 
         assertTrue(accounts.setArchived(account.id(), true));
@@ -132,11 +139,11 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     void anAccountIsReadByItsAudiencesOnly() {
         var holder = holders.create(station.id(), new HolderDraft("Station", null, null, null, null, null, null, null));
         var kept = accounts.create(
-                station.id(), new AccountDraft(holder.id(), "Kept", AccountKind.CASH, null, null, null));
+                station.id(), new AccountDraft(holder.id(), "Kept", AccountKind.CASH, null, null, null, false));
         var viewed = accounts.create(
-                station.id(), new AccountDraft(holder.id(), "Viewed", AccountKind.CASH, null, null, null));
+                station.id(), new AccountDraft(holder.id(), "Viewed", AccountKind.CASH, null, null, null, false));
         var closed = accounts.create(
-                station.id(), new AccountDraft(holder.id(), "Closed", AccountKind.CASH, null, null, null));
+                station.id(), new AccountDraft(holder.id(), "Closed", AccountKind.CASH, null, null, null, false));
         restrictionService.setAudience(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, kept.id(), only(bookkeeper));
         restrictionService.setAudience(RestrictionType.FINANCE_ACCOUNT_VIEWERS, viewed.id(), only(bookkeeper));
 

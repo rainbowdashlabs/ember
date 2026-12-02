@@ -170,6 +170,19 @@ public enum RestrictionType {
             "viewer_restriction_mode",
             StationPermission.FINANCE_MANAGER,
             true,
+            true),
+    /**
+     * Who owns a budget and looks after everything below it. Read like the account audiences, without a
+     * bypass, so a budget naming nobody is owned by nobody.
+     */
+    FINANCE_BUDGET_OWNERS(
+            "finance_budget_owner_restriction",
+            "budget_id",
+            "finance_budget",
+            "id",
+            "owner_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            true,
             true);
 
     private final String table;

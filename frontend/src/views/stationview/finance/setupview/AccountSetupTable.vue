@@ -10,6 +10,7 @@ import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import AccountKindLabel from '@/components/finance/AccountKindLabel.vue'
 import type {AccountSetup} from '@/api/generated/schema'
@@ -19,7 +20,8 @@ import {namesNobody} from './accountDraft'
 
 /**
  * The station's accounts as their setup lists them, each with buttons to change it, to archive it or
- * take it back into use, and to delete it. An account naming nobody is marked, because nobody reaches it.
+ * take it back into use, and to delete it. An account naming nobody is marked, because nobody reaches it,
+ * unless it is open to the members, which is marked as well.
  */
 defineProps<{
   table: DataTableApi<AccountSetup>
@@ -38,7 +40,7 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 function reachesNobody(setup: AccountSetup): boolean {
-  return namesNobody({bookkeepers: toRestriction(setup.bookkeepers), viewers: toRestriction(setup.viewers)})
+  return !setup.account.openToMembers && namesNobody({bookkeepers: toRestriction(setup.bookkeepers), viewers: toRestriction(setup.viewers)})
 }
 </script>
 
@@ -47,6 +49,9 @@ function reachesNobody(setup: AccountSetup): boolean {
     <template #cell-name="{row}">
       <span class="inline-flex flex-wrap items-center gap-2">
         <span class="font-medium">{{ row.account.name }}</span>
+        <InfoBadge v-if="row.account.openToMembers" :data-testid="`finance-account-open-${row.account.id}`">
+          {{ t('finance.setup.accounts.openBadge') }}
+        </InfoBadge>
         <ErrorBadge v-if="reachesNobody(row)" :data-testid="`finance-account-nobody-${row.account.id}`">
           {{ t('finance.setup.accounts.reachesNobody') }}
         </ErrorBadge>

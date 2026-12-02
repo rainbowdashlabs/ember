@@ -43,7 +43,77 @@ public enum FinanceRefusal implements Refusal {
     ACCOUNT_NOT_BOOKED_BY_YOU(9, HttpStatus.FORBIDDEN, "You read this account but do not keep its books"),
 
     /** An account saved without saying what kind of account it is. */
-    ACCOUNT_KIND_MISSING(10, HttpStatus.BAD_REQUEST, "An account needs a kind");
+    ACCOUNT_KIND_MISSING(10, HttpStatus.BAD_REQUEST, "An account needs a kind"),
+
+    /** A category that is not at this station, or not at all. */
+    CATEGORY_NOT_HERE(11, HttpStatus.NOT_FOUND, "That category is not here"),
+
+    /** A category saved without a name. */
+    CATEGORY_NAME_MISSING(12, HttpStatus.BAD_REQUEST, "A category needs a name"),
+
+    /** A category named like another one below the same parent. */
+    CATEGORY_NAME_TAKEN(13, HttpStatus.CONFLICT, "A category of that name is already there"),
+
+    /** A category placed below a category of another station, or one that does not exist. */
+    CATEGORY_PARENT_NOT_HERE(14, HttpStatus.BAD_REQUEST, "The category chosen above it is not here"),
+
+    /** A category placed more than one level deep, or below itself. */
+    CATEGORY_TOO_DEEP(15, HttpStatus.BAD_REQUEST, "Categories go one level deep, so this one cannot sit there"),
+
+    /** A category removed while categories still sit below it. */
+    CATEGORY_HAS_CHILDREN(16, HttpStatus.CONFLICT, "Categories still sit below this one, so it was not removed"),
+
+    /** A financial year set to start in a month that does not exist. */
+    YEAR_START_MONTH_INVALID(17, HttpStatus.BAD_REQUEST, "The financial year has to start in a month from 1 to 12"),
+
+    /** A budget that is not at this station, or not at all. */
+    BUDGET_NOT_HERE(18, HttpStatus.NOT_FOUND, "That budget is not here"),
+
+    /** A budget without a start, a one-time budget without a use-by date, or an end before the start. */
+    BUDGET_PERIOD_INVALID(
+            19,
+            HttpStatus.BAD_REQUEST,
+            "A budget needs a start, and a one-time budget a use-by date that is not before it"),
+
+    /** A budget planned with a negative amount. */
+    BUDGET_AMOUNT_NEGATIVE(20, HttpStatus.BAD_REQUEST, "A budget cannot be below zero"),
+
+    /** A budget planned for an account of another station, or one that does not exist. */
+    BUDGET_ACCOUNT_NOT_HERE(21, HttpStatus.BAD_REQUEST, "The account chosen for the budget is not here"),
+
+    /** A category saved without saying which money it takes. */
+    CATEGORY_DIRECTION_MISSING(22, HttpStatus.BAD_REQUEST, "A category needs a direction"),
+
+    /** A part of a budget that is not at this station, or not at all. */
+    BUDGET_PARENT_NOT_HERE(23, HttpStatus.BAD_REQUEST, "The budget this one is meant to be a part of is not here"),
+
+    /** A part whose category or account lies outside the budget it is split from. */
+    BUDGET_PART_OUTSIDE_FRAME(
+            24,
+            HttpStatus.BAD_REQUEST,
+            "A part takes the category of its budget or one below it, and the account of its budget if it has one"),
+
+    /** A budget split into parts moved to another category or account. */
+    BUDGET_HAS_PARTS(
+            25, HttpStatus.CONFLICT, "This budget is split into parts, so its category and account stay as they are"),
+
+    /** A budget changed by somebody who neither manages finances nor owns a budget above it. */
+    BUDGET_NOT_YOURS(26, HttpStatus.FORBIDDEN, "This budget is not yours to change"),
+
+    /** Parts set aside by an owner that would take more than their budget holds. */
+    BUDGET_PARTS_EXCEED(27, HttpStatus.CONFLICT, "The parts would take more than the budget holds"),
+
+    /** Owners naming a group, tag or member of another station. */
+    BUDGET_OWNERS_ELSEWHERE(28, HttpStatus.BAD_REQUEST, "The owners chosen for the budget are not all of this station"),
+
+    /** A category moved away from the category above it while parts of a budget there use it. */
+    CATEGORY_USED_BY_PARTS(
+            29,
+            HttpStatus.CONFLICT,
+            "Parts of a budget of the category above use this category, so it stays where it is"),
+
+    /** A part put on an account its owner does not read. */
+    BUDGET_ACCOUNT_NOT_YOURS(30, HttpStatus.FORBIDDEN, "A part can only go on an account you read");
 
     private final Definition definition;
 

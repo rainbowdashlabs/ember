@@ -2607,7 +2607,9 @@ volumes:
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
-            pageSetup: 'Kontoinhaber und Konten anlegen und festlegen, wer welches Konto nutzt.',
+            pageBudgets: 'Wofür die Wache Geld zurückgelegt hat, soweit die Wache es dir zeigt.',
+            pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, und die '
+                + 'Budgets planen.',
             tip: 'Die Einrichtung siehst du nur mit dem Recht, die Finanzen einzurichten. Die Konten siehst du, '
                 + 'sobald du bei einem Konto eingetragen bist.',
         },
@@ -2637,10 +2639,10 @@ volumes:
         },
         financeSetup: {
             title: 'Finanzen einrichten',
-            subtitle: 'Kontoinhaber, Konten und wer sie nutzt',
+            subtitle: 'Kontoinhaber, Konten, Kategorien und der Haushaltsplan',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier legst du an, wem das Geld gehört und wo es liegt. Die Seite hat zwei Reiter: Konten '
-                + 'und Kontoinhaber.',
+            whatIsText: 'Hier legst du an, wem das Geld gehört, wo es liegt und wofür es geplant ist. Die Seite hat '
+                + 'vier Reiter: Konten, Kontoinhaber, Kategorien und Haushaltsplan.',
             noMoneyText: 'Beträge und Buchungen siehst du hier nicht. Dafür musst du bei einem Konto eingetragen sein.',
             holdersTitle: 'Kontoinhaber',
             holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
@@ -2667,6 +2669,61 @@ volumes:
                 + 'Vorher erscheint eine Rückfrage.',
             tip: 'Willst du ein Konto selbst sehen, trage dich bei ihm ein. Das Recht, die Finanzen einzurichten, '
                 + 'reicht dafür nicht.',
+            categoriesTitle: 'Kategorien',
+            categoriesText: 'Kategorien ordnen, wofür Geld kommt und geht, zum Beispiel Mitgliedsbeiträge oder '
+                + 'Ausrüstung. Eine Kategorie kann unter einer anderen stehen, aber nur eine Ebene tief.',
+            directionText: 'Jede Kategorie hat eine Richtung: Einnahmen, Ausgaben oder beides. Das farbige '
+                + 'Abzeichen zeigt sie an. Ein Sommerfest bringt zum Beispiel Geld und kostet Geld.',
+            categoryArchiveText: 'Eine Kategorie, die du nicht mehr brauchst, archivierst du mit dem Kistensymbol. '
+                + 'Mit dem Papierkorb löschst du sie mit ihren geplanten Beträgen. Stehen noch andere darunter, '
+                + 'geht das nicht.',
+            settingsTitle: 'Einstellungen',
+            yearStartText: 'Im Reiter Haushaltsplan legst du oben fest, in welchem Monat euer Geschäftsjahr beginnt. '
+                + 'Wählst du später einen anderen Monat, verschiebt sich, welche Tage jedes Geschäftsjahr umfasst.',
+            visibilityText: 'Daneben wählst du, wer die Budgets sieht: nur wer ein Konto einsieht, alle Mitglieder '
+                + 'oder die Öffentlichkeit. Für die Öffentlichkeit kommt ein Baustein für Seiten erst später.',
+            budgetTitle: 'Budgets',
+            budgetText: 'Ein Budget legt Geld für eine Kategorie zurück, für die ganze Wache oder für ein Konto. '
+                + 'Ein einmaliges Budget gilt bis zu einem Datum. Was danach übrig ist, verfällt.',
+            repeatText: 'Ein wiederkehrendes Budget wird jeden Monat, jedes Vierteljahr, jedes Halbjahr oder jedes '
+                + 'Jahr wieder auf den vollen Betrag aufgefüllt. Ein Ende kannst du offen lassen.',
+            partsText: 'Mit dem Verzweigungssymbol spaltest du einen Teil von einem Budget ab. Der Teil hat seinen '
+                + 'eigenen Zeitraum und nimmt die Kategorie des Budgets oder eine darunter. Ein Teil kann wieder '
+                + 'aufgeteilt werden.',
+            reservedText: 'Solange ein Teil läuft, ist sein Betrag im Budget darüber verteilt. Ist er abgelaufen, wird '
+                + 'der Betrag dort wieder frei. Nehmen die Teile mehr, als da ist, steht das rot an der Karte.',
+            totalsText: 'Unten stehen die Summen der laufenden Budgets. Teile zählen nicht mit, weil sie schon im '
+                + 'Budget darüber stecken. Abgelaufene Budgets klappst du mit dem Knopf darunter auf.',
+            deleteBudgetText: 'Mit dem Papierkorb löschst du ein Budget mit allen Teilen, die davon abgespalten sind. '
+                + 'Vorher erscheint eine Rückfrage.',
+            ownersText: 'Unter „Verantwortlich“ wählst du, wer sich um ein Budget kümmert, zum Beispiel der '
+                + 'Vorstand für die Ausrüstung. Verantwortliche sehen das Budget mit allem darunter, spalten Teile ab '
+                + 'und verteilen das Geld darin. Das Budget selbst ändern sie nicht.',
+            openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Wache das Konto einsehen. '
+                + 'Buchen dürfen sie nicht, und öffentlich wird das Konto dadurch nie.',
+        },
+        financeBudgets: {
+            title: 'Haushaltsplan',
+            subtitle: 'Wofür die Wache Geld zurückgelegt hat',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Hier siehst du die Budgets der Wache: wofür Geld zurückgelegt ist, wie viel, und bis wann '
+                + 'oder wie oft es aufgefüllt wird. Ändern kannst du hier nichts.',
+            whoText: 'Welche Budgets du siehst, legt die Wache fest. Oft sind es nur die Budgets der Konten, die du '
+                + 'einsehen darfst. Siehst du keines, bleibt die Seite leer.',
+            howTo: 'So liest du den Plan',
+            cardText: 'Jede Karte ist ein Budget mit seiner Kategorie, dem Konto und dem Betrag. Darunter steht, '
+                + 'wer verantwortlich ist und welcher Zeitraum gerade läuft. Eingerückt darunter stehen die Teile, die davon abgespalten sind.',
+            totalsText: 'Unten stehen die Summen der laufenden Budgets. Abgelaufene Budgets klappst du mit dem Knopf '
+                + 'darunter auf.',
+            ownersTitle: 'Wenn du für ein Budget verantwortlich bist',
+            ownersText: 'Bist du für ein Budget verantwortlich, steht es oben unter „Meine Budgets“, mit allem '
+                + 'darunter. Dort spaltest du Teile ab, änderst oder löschst sie und wählst, wer für einen Teil '
+                + 'verantwortlich ist.',
+            ownersLimitText: 'Das Budget selbst änderst du nicht. Deine Teile dürfen zusammen nie mehr beiseitelegen, '
+                + 'als das Budget hält.',
+            exampleTitle: 'So sieht der Plan aus',
+            tip: 'Ein Budget ist kein Kontostand. Es zeigt, was für etwas zurückgelegt ist, nicht was schon '
+                + 'ausgegeben wurde.',
         },
         documentsOverview: {
             title: 'Dokumente',

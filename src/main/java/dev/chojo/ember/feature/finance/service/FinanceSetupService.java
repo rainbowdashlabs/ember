@@ -254,7 +254,8 @@ public class FinanceSetupService {
                 kind,
                 iban,
                 bank ? stripped(draft.bic()) : null,
-                bank ? stripped(draft.bankName()) : null);
+                bank ? stripped(draft.bankName()) : null,
+                draft.openToMembers());
     }
 
     private static @Nullable String stripped(@Nullable String value) {

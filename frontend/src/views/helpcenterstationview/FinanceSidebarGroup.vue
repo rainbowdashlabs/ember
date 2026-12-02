@@ -23,6 +23,10 @@ const {t} = useI18n()
                  to="/helpcenter/station/finance/accounts" @navigate="close">
       {{ t('sidebar.financeAccounts') }}
     </SidebarLink>
+    <SidebarLink :icon="['fas', 'piggy-bank']" name="help-finance-budgets"
+                 to="/helpcenter/station/finance/budgets" @navigate="close">
+      {{ t('sidebar.financeBudgets') }}
+    </SidebarLink>
     <SidebarLink :icon="['fas', 'sliders']" name="help-finance-setup"
                  to="/helpcenter/station/finance/setup" @navigate="close">
       {{ t('sidebar.financeSetup') }}

@@ -1,0 +1,93 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {computed, ref} from 'vue'
+import {useI18n} from 'vue-i18n'
+import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import SubHeader from '@/components/typography/SubHeader.vue'
+import type {BudgetView, FinanceAccount, FinanceCategory} from '@/api/generated/schema'
+import {removeBudget} from '@/api/finance'
+import {useConfirmDelete} from '@/composables/useConfirmDelete'
+import type {AudienceChoices} from './audienceChoices'
+import BudgetCard from './BudgetCard.vue'
+import BudgetDialog from './BudgetDialog.vue'
+import BudgetTree from './BudgetTree.vue'
+import {budgetTree, ownedTrees} from './budgets'
+import {formatCents} from './money'
+
+/**
+ * The budget plan with what its reader may do on it: setting a top-level budget aside where `canCreate`
+ * allows it, and changing, splitting and deleting budgets where each budget allows it. With
+ * `ownedFirst` the budgets the reader owns come first, under a heading of their own, which is where an
+ * owner works; a finance manager may split everything and keeps the plan as it is. Deleting a budget
+ * takes its parts with it, which the question before it shows.
+ */
+const props = defineProps<{
+  budgets: readonly BudgetView[]
+  categories: readonly FinanceCategory[]
+  /** The accounts the reader can pick for a budget. */
+  accounts: readonly FinanceAccount[]
+  choices: AudienceChoices
+  /** The day the periods are judged on, as an ISO date. */
+  today: string
+  canCreate?: boolean
+  ownedFirst?: boolean
+  onChanged: () => Promise<void> | void
+}>()
+
+const {t} = useI18n()
+const dialogOpen = ref(false)
+const editing = ref<BudgetView | null>(null)
+const parent = ref<BudgetView | null>(null)
+
+const owned = computed(() => props.ownedFirst ? ownedTrees(budgetTree(props.budgets)) : [])
+const hasParts = computed(() => editing.value !== null && props.budgets.some(view => view.budget.parentId === editing.value?.budget.id))
+
+function viewOf(id: number | null): BudgetView | null {
+  return props.budgets.find(view => view.budget.id === id) ?? null
+}
+
+function openDialog(view: BudgetView | null, splitFrom: BudgetView | null) {
+  editing.value = view
+  parent.value = view ? viewOf(view.budget.parentId) : splitFrom
+  dialogOpen.value = true
+}
+
+/** The budget about to be deleted as the question names it: its category, its name where it has one, its amount. */
+function removalLabel(view: BudgetView | null): string {
+  if (!view) return ''
+  const category = props.categories.find(candidate => candidate.id === view.budget.categoryId)?.name ?? ''
+  return [category, view.budget.name, formatCents(view.budget.amountCents)].filter(part => part).join(', ')
+}
+
+const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove, failure} = useConfirmDelete<BudgetView>({
+  onDelete: view => removeBudget(view.budget.id),
+  onSuccess: () => props.onChanged(),
+})
+</script>
+
+<template>
+  <div class="space-y-4">
+    <PrimaryButton v-if="canCreate" :icon="['fas', 'plus']" :disabled="categories.length === 0" data-testid="finance-budget-create"
+                   @click="openDialog(null, null)">
+      {{ t('finance.budgets.create') }}
+    </PrimaryButton>
+    <FailureAlert :failure="failure"/>
+    <section v-if="owned.length > 0" class="space-y-4" data-testid="finance-budgets-owned">
+      <SubHeader>{{ t('finance.budgets.owned') }}</SubHeader>
+      <BudgetCard v-for="node in owned" :key="node.view.budget.id" :node="node" :categories="categories" :choices="choices" :today="today"
+                  @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
+    </section>
+    <BudgetTree :budgets="budgets" :categories="categories" :choices="choices" :today="today"
+                @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
+    <BudgetDialog v-model="dialogOpen" :view="editing" :parent="parent" :has-parts="hasParts" :categories="categories"
+                  :accounts="accounts" :choices="choices" :budgets="budgets" :today="today" :on-saved="onChanged"/>
+    <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.budgets.removeConfirm', {budget: removalLabel(removing)})"
+                        confirm-test-id="finance-budget-remove-confirm" @confirm="confirmRemove"/>
+  </div>
+</template>

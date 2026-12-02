@@ -61,4 +61,18 @@ describe('the account dialog', () => {
         }))
         expect(onSaved).toHaveBeenCalled()
     })
+
+    it('opens an account to every member, which drops the warning that nobody sees it', async () => {
+        const {wrapper} = dialog()
+        expect(wrapper.find('[data-testid="finance-account-nobody"]').exists()).toBe(true)
+
+        await wrapper.get('[data-testid="finance-account-open"] [role="switch"]').trigger('click')
+        expect(wrapper.find('[data-testid="finance-account-nobody"]').exists()).toBe(false)
+
+        await wrapper.get('[data-testid="finance-account-name"]').setValue('Kasse')
+        await wrapper.get('[data-testid="finance-account-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.updateAccount).toHaveBeenCalledWith(9, expect.objectContaining({openToMembers: true}))
+    })
 })

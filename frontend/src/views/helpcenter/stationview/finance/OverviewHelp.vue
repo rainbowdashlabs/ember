@@ -33,6 +33,8 @@ const {t} = useI18n()
       <div class="space-y-2">
         <HelpFeatureItem :icon="['fas', 'building-columns']" :title="t('sidebar.financeAccounts')"
                          :description="t('helpCenter.financeOverview.pageAccounts')"/>
+        <HelpFeatureItem :icon="['fas', 'piggy-bank']" :title="t('sidebar.financeBudgets')"
+                         :description="t('helpCenter.financeOverview.pageBudgets')"/>
         <HelpFeatureItem :icon="['fas', 'sliders']" :title="t('sidebar.financeSetup')"
                          :description="t('helpCenter.financeOverview.pageSetup')"/>
       </div>

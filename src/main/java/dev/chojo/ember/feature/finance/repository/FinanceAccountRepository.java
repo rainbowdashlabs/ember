@@ -26,7 +26,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceAccountRepository {
     private static final String COLUMNS =
-            "id, station_id, holder_id, name, kind, iban, bic, bank_name, archived, created_at";
+            "id, station_id, holder_id, name, kind, iban, bic, bank_name, archived, open_to_members, created_at";
     private static final String QUALIFIED_COLUMNS = SqlSupport.alias("a", COLUMNS);
 
     /**
@@ -50,7 +50,8 @@ public class FinanceAccountRepository {
 
     /**
      * The accounts of a station a member reads, as a bookkeeper or as a viewer, each with that access.
-     * An account whose audiences name nobody is read by nobody.
+     * An account open to every member is read by every member as a viewer; one whose audiences name nobody
+     * and that is not open is read by nobody.
      *
      * @param stationId the station
      * @param memberId  the member
@@ -67,7 +68,7 @@ public class FinanceAccountRepository {
                          a.*,
                          CASE
                              WHEN %s AND %s THEN 'BOOKKEEPER'
-                             WHEN %s AND %s THEN 'VIEWER'
+                             WHEN a.open_to_members OR (%s AND %s) THEN 'VIEWER'
                              ELSE 'NONE'
                          END AS access
                      FROM finance_account a
@@ -107,9 +108,9 @@ public class FinanceAccountRepository {
                 """
                 INSERT
                 INTO
-                    finance_account(station_id, holder_id, name, kind, iban, bic, bank_name)
+                    finance_account(station_id, holder_id, name, kind, iban, bic, bank_name, open_to_members)
                 VALUES
-                    (:station_id, :holder_id, :name, :kind, :iban, :bic, :bank_name)
+                    (:station_id, :holder_id, :name, :kind, :iban, :bic, :bank_name, :open_to_members)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("holder_id", draft.holderId())
@@ -117,7 +118,8 @@ public class FinanceAccountRepository {
                         .bind("kind", draft.kind())
                         .bind("iban", draft.iban())
                         .bind("bic", draft.bic())
-                        .bind("bank_name", draft.bankName()),
+                        .bind("bank_name", draft.bankName())
+                        .bind("open_to_members", draft.openToMembers()),
                 FinanceAccount.map(),
                 COLUMNS);
     }
@@ -137,7 +139,8 @@ public class FinanceAccountRepository {
                     kind = :kind,
                     iban = :iban,
                     bic = :bic,
-                    bank_name = :bank_name
+                    bank_name = :bank_name,
+                    open_to_members = :open_to_members
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(call().bind("id", id)
@@ -146,7 +149,8 @@ public class FinanceAccountRepository {
                         .bind("kind", draft.kind())
                         .bind("iban", draft.iban())
                         .bind("bic", draft.bic())
-                        .bind("bank_name", draft.bankName()))
+                        .bind("bank_name", draft.bankName())
+                        .bind("open_to_members", draft.openToMembers()))
                 .map(FinanceAccount.map())
                 .first();
     }

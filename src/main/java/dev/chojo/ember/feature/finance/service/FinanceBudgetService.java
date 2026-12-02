@@ -1,0 +1,469 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetView;
+import dev.chojo.ember.feature.finance.entity.FinanceBudget;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionType;
+import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.feature.station.entity.StationFormat;
+import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.sql.Transactions;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+
+import java.time.LocalDate;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * The budgets a station sets aside, and the parts they are split into.
+ *
+ * <p>Every budget can be split into parts, and every part is a budget that can be split again. A part
+ * stays within its parent: its category is the parent's or one of that category's children, and a parent
+ * kept for one account passes that account on. While a part runs, its amount is set aside from the parent;
+ * after it ended, the parent has it free again. The parent of a budget is chosen when it is set aside and
+ * never changes, so no budget can end up below itself.
+ *
+ * <p>Finance managers set budgets aside and change any of them. A budget can have owners, who look after
+ * everything below it: they split it into parts, shift money between the parts, change and remove them and
+ * name their owners, without ever changing the budget they own or going beyond what it holds. Owners always
+ * see their budgets and everything below them, whatever else they may read.
+ *
+ * <p>Who else reads budgets is the station's choice. By default a budget of one account is read by whoever
+ * reads that account, and a budget of the whole station by everybody who reads at least one account. A
+ * station that opens its budgets shows all of them to every member.
+ */
+@Singleton
+public class FinanceBudgetService {
+    private final FinanceBudgetRepository budgets;
+    private final FinanceCategoryRepository categories;
+    private final FinanceAccountRepository accounts;
+    private final FinanceAccessService access;
+    private final RestrictionService restrictions;
+    private final StationRepository stations;
+
+    @Inject
+    public FinanceBudgetService(
+            FinanceBudgetRepository budgets,
+            FinanceCategoryRepository categories,
+            FinanceAccountRepository accounts,
+            FinanceAccessService access,
+            RestrictionService restrictions,
+            StationRepository stations) {
+        this.budgets = budgets;
+        this.categories = categories;
+        this.accounts = accounts;
+        this.access = access;
+        this.restrictions = restrictions;
+        this.stations = stations;
+    }
+
+    /**
+     * The budgets the caller may read, each with what it holds today and what the caller may do with it.
+     *
+     * @param session the caller
+     * @return the budgets, the earliest first
+     */
+    public List<BudgetView> budgets(StationSession session) {
+        var tree = new Tree(budgets.findByStation(session.stationId()));
+        var today = StationFormat.today(stations.findById(session.stationId()).orElse(null));
+        boolean manager = isManager(session);
+        var owned = budgets.ownedBy(session.stationId(), session.member().id());
+        var visible = visibleTo(session, tree, owned);
+        var owners = budgets.ownersAt(session.stationId());
+        var accountNames = new HashMap<Integer, String>();
+        accounts.findByStation(session.stationId()).forEach(account -> accountNames.put(account.id(), account.name()));
+        return tree.all().stream()
+                .filter(budget -> visible.contains(budget.id()))
+                .map(budget -> viewOf(budget, accountNames, owners, tree, today, manager, owned))
+                .toList();
+    }
+
+    /**
+     * One budget, for the route to check its station.
+     *
+     * @param id the budget
+     * @return the budget, empty when there is none of that id
+     */
+    public Optional<FinanceBudget> findBudget(int id) {
+        return budgets.findById(id);
+    }
+
+    /**
+     * Sets a budget aside: one of its own by a finance manager, or a part of another by a finance manager or
+     * an owner of that budget or one above it.
+     *
+     * @param session the caller
+     * @param draft   the budget entered
+     * @return the stored budget
+     */
+    public FinanceBudget create(StationSession session, BudgetDraft draft) {
+        int stationId = session.stationId();
+        Integer parentId = draft.parentId();
+        return Transactions.call(() -> {
+            budgets.lockStation(stationId);
+            var tree = new Tree(budgets.findByStation(stationId));
+            FinanceBudget parent = parentId == null
+                    ? null
+                    : tree.find(parentId).orElseThrow(FinanceRefusal.BUDGET_PARENT_NOT_HERE::raise);
+            boolean manager = isManager(session);
+            if (!manager) {
+                if (parent == null) throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
+                requireOwnsAtOrAbove(session, tree, parent, FinanceRefusal.BUDGET_PARENT_NOT_HERE);
+            }
+            var checked = checked(stationId, draft, parent);
+            var owners = ownersOf(stationId, draft.owners(), RestrictionAudience.empty());
+            if (!manager) {
+                var splitFrom = Objects.requireNonNull(parent, "an owner splits a budget");
+                requireReadableAccount(session, checked.accountId(), splitFrom.accountId());
+                requireRoomIn(splitFrom, tree, null, checked);
+            }
+            var created = budgets.create(stationId, checked);
+            restrictions.setAudience(RestrictionType.FINANCE_BUDGET_OWNERS, created.id(), owners);
+            return created;
+        });
+    }
+
+    /**
+     * Changes a budget: by a finance manager, or by an owner of a budget above it. Its parent stays; a budget
+     * split into parts keeps its category and account, so its parts stay within it.
+     *
+     * @param session the caller
+     * @param budget  the budget, already known to be at the caller's station
+     * @param draft   the values entered
+     * @return the stored budget
+     */
+    public FinanceBudget update(StationSession session, FinanceBudget budget, BudgetDraft draft) {
+        return Transactions.call(() -> {
+            budgets.lockStation(budget.stationId());
+            var tree = new Tree(budgets.findByStation(budget.stationId()));
+            boolean manager = isManager(session);
+            var parent = tree.parentOf(budget).orElse(null);
+            if (!manager) requireMayChange(session, tree, budget, parent);
+            var checked = checked(budget.stationId(), draft, parent);
+            var owners = ownersOf(
+                    budget.stationId(),
+                    draft.owners(),
+                    restrictions.audienceOf(RestrictionType.FINANCE_BUDGET_OWNERS, budget.id()));
+            boolean moves = checked.categoryId() != budget.categoryId()
+                    || !Objects.equals(checked.accountId(), budget.accountId());
+            if (moves && tree.hasParts(budget.id())) throw FinanceRefusal.BUDGET_HAS_PARTS.raise();
+            if (!manager) {
+                var splitFrom = Objects.requireNonNull(parent, "an owner changes a part");
+                if (!Objects.equals(checked.accountId(), budget.accountId())) {
+                    requireReadableAccount(session, checked.accountId(), splitFrom.accountId());
+                }
+                requireRoomIn(splitFrom, tree, budget.id(), checked);
+                requirePartsStillFit(budget, checked, tree);
+            }
+            var updated = budgets.update(budget.id(), checked).orElseThrow(FinanceRefusal.BUDGET_NOT_HERE::raise);
+            restrictions.setAudience(RestrictionType.FINANCE_BUDGET_OWNERS, budget.id(), owners);
+            return updated;
+        });
+    }
+
+    /**
+     * Removes a budget with its parts: by a finance manager, or by an owner of a budget above it.
+     *
+     * @param session the caller
+     * @param budget  the budget, already known to be at the caller's station
+     */
+    public void delete(StationSession session, FinanceBudget budget) {
+        Transactions.run(() -> {
+            budgets.lockStation(budget.stationId());
+            if (!isManager(session)) {
+                var tree = new Tree(budgets.findByStation(budget.stationId()));
+                requireMayChange(session, tree, budget, tree.parentOf(budget).orElse(null));
+            }
+            budgets.delete(budget.id());
+        });
+    }
+
+    private static boolean isManager(StationSession session) {
+        return session.hasPermission(StationPermission.FINANCE_MANAGER);
+    }
+
+    private Set<Integer> visibleTo(StationSession session, Tree tree, Set<Integer> owned) {
+        var visible = new HashSet<Integer>();
+        if (isManager(session)
+                || categories.settings(session.stationId()).budgetVisibility().openToMembers()) {
+            tree.all().forEach(budget -> visible.add(budget.id()));
+        } else {
+            readableByAccount(session, tree.all()).forEach(budget -> visible.add(budget.id()));
+        }
+        owned.forEach(id -> visible.addAll(tree.subtreeOf(id)));
+        return visible;
+    }
+
+    /**
+     * Refuses a caller who owns neither the budget nor one above it. A budget the caller cannot see at all is
+     * answered as not being there, so its id reveals nothing.
+     */
+    private void requireOwnsAtOrAbove(StationSession session, Tree tree, FinanceBudget budget, FinanceRefusal unseen) {
+        var owned = budgets.ownedBy(session.stationId(), session.member().id());
+        boolean owns = tree.lineOf(budget).stream().anyMatch(line -> owned.contains(line.id()));
+        if (owns) return;
+        if (!visibleTo(session, tree, owned).contains(budget.id())) throw unseen.raise();
+        throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
+    }
+
+    private void requireMayChange(
+            StationSession session, Tree tree, FinanceBudget budget, @Nullable FinanceBudget parent) {
+        if (parent != null) {
+            var owned = budgets.ownedBy(session.stationId(), session.member().id());
+            if (tree.lineOf(parent).stream().anyMatch(line -> owned.contains(line.id()))) return;
+            if (!visibleTo(session, tree, owned).contains(budget.id())) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
+            throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
+        }
+        var owned = budgets.ownedBy(session.stationId(), session.member().id());
+        if (!visibleTo(session, tree, owned).contains(budget.id())) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
+        throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
+    }
+
+    /**
+     * Refuses an owner who puts a part on an account they do not read. The account a part takes over from its
+     * budget is no choice of theirs and shows them nothing new, so it is always allowed.
+     */
+    private void requireReadableAccount(
+            StationSession session, @Nullable Integer accountId, @Nullable Integer inherited) {
+        if (accountId == null || accountId.equals(inherited)) return;
+        boolean reads = access.readable(session).stream()
+                .anyMatch(account -> account.account().id() == accountId);
+        if (!reads) throw FinanceRefusal.BUDGET_ACCOUNT_NOT_YOURS.raise();
+    }
+
+    /** Refuses a change that leaves the budget's own parts setting aside more than it then holds. */
+    private static void requirePartsStillFit(FinanceBudget budget, BudgetDraft changed, Tree tree) {
+        var start = Objects.requireNonNull(changed.startsOn(), "a checked draft has a start");
+        var reshaped = new FinanceBudget(
+                budget.id(),
+                budget.stationId(),
+                changed.categoryId(),
+                changed.accountId(),
+                budget.parentId(),
+                "",
+                changed.amountCents(),
+                start,
+                changed.endsOn(),
+                changed.repeatInterval());
+        var parts = tree.partsOf(budget.id());
+        for (var part : parts) {
+            var others = parts.stream().filter(other -> other.id() != part.id()).toList();
+            requireRoom(reshaped, others, part);
+        }
+    }
+
+    /**
+     * Refuses a part that would at some day, together with its siblings, set aside more than its parent holds.
+     */
+    private static void requireRoomIn(FinanceBudget parent, Tree tree, @Nullable Integer replacedId, BudgetDraft part) {
+        var start = Objects.requireNonNull(part.startsOn(), "a checked draft has a start");
+        var candidate = new FinanceBudget(
+                replacedId == null ? -1 : replacedId,
+                parent.stationId(),
+                part.categoryId(),
+                part.accountId(),
+                parent.id(),
+                "",
+                part.amountCents(),
+                start,
+                part.endsOn(),
+                part.repeatInterval());
+        var siblings = tree.partsOf(parent.id()).stream()
+                .filter(sibling -> !Integer.valueOf(sibling.id()).equals(replacedId))
+                .toList();
+        requireRoom(parent, siblings, candidate);
+    }
+
+    /**
+     * Refuses parts that would at some day take more than their parent holds. What the parts take only
+     * changes where one of them or the parent starts, so the largest sum is reached on one of those days.
+     */
+    private static void requireRoom(FinanceBudget parent, List<FinanceBudget> siblings, FinanceBudget part) {
+        var days = new TreeSet<LocalDate>();
+        days.add(part.startsOn());
+        days.add(parent.startsOn());
+        siblings.forEach(sibling -> days.add(sibling.startsOn()));
+        for (var day : days) {
+            var running = parent.periodOn(day).orElse(null);
+            if (running == null || part.periodOn(day).isEmpty()) continue;
+            long taken = part.amountCents()
+                    + siblings.stream()
+                            .filter(sibling -> sibling.periodOn(day).isPresent())
+                            .mapToLong(FinanceBudget::amountCents)
+                            .sum();
+            if (taken > parent.amountCents()) throw FinanceRefusal.BUDGET_PARTS_EXCEED.raise();
+        }
+    }
+
+    private RestrictionAudience ownersOf(int stationId, @Nullable RestrictionAudience given, RestrictionAudience kept) {
+        var owners = given == null ? kept : given.distinct();
+        if (!restrictions.ofStation(stationId, owners)) throw FinanceRefusal.BUDGET_OWNERS_ELSEWHERE.raise();
+        return owners;
+    }
+
+    private BudgetDraft checked(int stationId, BudgetDraft draft, @Nullable FinanceBudget parent) {
+        if (draft.amountCents() < 0) throw FinanceRefusal.BUDGET_AMOUNT_NEGATIVE.raise();
+        LocalDate startsOn = draft.startsOn();
+        LocalDate endsOn = draft.endsOn();
+        if (startsOn == null
+                || (draft.repeatInterval() == null && endsOn == null)
+                || (endsOn != null && endsOn.isBefore(startsOn))) {
+            throw FinanceRefusal.BUDGET_PERIOD_INVALID.raise();
+        }
+        var category = categories
+                .findById(draft.categoryId())
+                .filter(found -> found.stationId() == stationId)
+                .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
+        Integer accountId = draft.accountId();
+        if (accountId != null) {
+            accounts.findById(accountId)
+                    .filter(account -> account.stationId() == stationId)
+                    .orElseThrow(FinanceRefusal.BUDGET_ACCOUNT_NOT_HERE::raise);
+        }
+        if (parent != null && !fitsInto(category, accountId, parent)) {
+            throw FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME.raise();
+        }
+        String name = Objects.requireNonNullElse(draft.name(), "").strip();
+        return new BudgetDraft(
+                category.id(),
+                accountId,
+                parent == null ? null : parent.id(),
+                name,
+                draft.amountCents(),
+                startsOn,
+                endsOn,
+                draft.repeatInterval(),
+                draft.owners());
+    }
+
+    private static boolean fitsInto(FinanceCategory category, @Nullable Integer accountId, FinanceBudget parent) {
+        boolean sameCategory = category.id() == parent.categoryId();
+        boolean childCategory = Integer.valueOf(parent.categoryId()).equals(category.parentId());
+        Integer parentAccount = parent.accountId();
+        boolean accountFits = parentAccount == null || parentAccount.equals(accountId);
+        return (sameCategory || childCategory) && accountFits;
+    }
+
+    private List<FinanceBudget> readableByAccount(StationSession session, List<FinanceBudget> all) {
+        Set<Integer> readable = new HashSet<>();
+        access.readable(session)
+                .forEach(account -> readable.add(account.account().id()));
+        if (readable.isEmpty()) return List.of();
+        return all.stream()
+                .filter(budget -> budget.accountId() == null || readable.contains(budget.accountId()))
+                .toList();
+    }
+
+    private BudgetView viewOf(
+            FinanceBudget budget,
+            Map<Integer, String> accountNames,
+            Map<Integer, RestrictionAudience> ownersById,
+            Tree tree,
+            LocalDate today,
+            boolean manager,
+            Set<Integer> owned) {
+        boolean ownsHere = tree.lineOf(budget).stream().anyMatch(line -> owned.contains(line.id()));
+        boolean ownsAbove = tree.parentOf(budget)
+                .map(parent -> tree.lineOf(parent).stream().anyMatch(line -> owned.contains(line.id())))
+                .orElse(false);
+        var owners = manager || ownsHere
+                ? ownersById.getOrDefault(budget.id(), RestrictionAudience.empty())
+                : RestrictionAudience.empty();
+        var period = budget.periodOn(today).orElse(null);
+        long reserved = period == null
+                ? 0
+                : tree.partsOf(budget.id()).stream()
+                        .filter(part -> part.periodOn(today).isPresent())
+                        .mapToLong(FinanceBudget::amountCents)
+                        .sum();
+        long free = period == null ? 0 : budget.amountCents() - reserved;
+        Integer accountId = budget.accountId();
+        String accountName = accountId == null ? null : accountNames.get(accountId);
+        return new BudgetView(
+                budget, accountName, period, reserved, free, owners, manager || ownsAbove, manager || ownsHere);
+    }
+
+    /** A station's budgets as the tree their parents make. */
+    private static final class Tree {
+        private final List<FinanceBudget> all;
+        private final Map<Integer, FinanceBudget> byId = new HashMap<>();
+        private final Map<Integer, List<FinanceBudget>> parts = new HashMap<>();
+
+        private Tree(List<FinanceBudget> all) {
+            this.all = all;
+            for (var budget : all) {
+                byId.put(budget.id(), budget);
+                Integer parentId = budget.parentId();
+                if (parentId != null)
+                    parts.computeIfAbsent(parentId, id -> new ArrayList<>()).add(budget);
+            }
+        }
+
+        private List<FinanceBudget> all() {
+            return all;
+        }
+
+        private Optional<FinanceBudget> find(int id) {
+            return Optional.ofNullable(byId.get(id));
+        }
+
+        private Optional<FinanceBudget> parentOf(FinanceBudget budget) {
+            Integer parentId = budget.parentId();
+            return parentId == null ? Optional.empty() : find(parentId);
+        }
+
+        private List<FinanceBudget> partsOf(int id) {
+            return parts.getOrDefault(id, List.of());
+        }
+
+        private boolean hasParts(int id) {
+            return !partsOf(id).isEmpty();
+        }
+
+        /** The budget and every budget above it, the budget itself first. */
+        private List<FinanceBudget> lineOf(FinanceBudget budget) {
+            var line = new ArrayList<FinanceBudget>();
+            FinanceBudget current = budget;
+            while (current != null) {
+                line.add(current);
+                current = parentOf(current).orElse(null);
+            }
+            return line;
+        }
+
+        /** The ids of a budget and every budget below it. */
+        private Set<Integer> subtreeOf(int id) {
+            var ids = new HashSet<Integer>();
+            var open = new ArrayDeque<Integer>();
+            open.add(id);
+            while (!open.isEmpty()) {
+                int next = open.poll();
+                if (ids.add(next)) partsOf(next).forEach(part -> open.add(part.id()));
+            }
+            return ids;
+        }
+    }
+}

@@ -115,7 +115,13 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         var bank = setup.createAccount(
                 station.id(),
                 new AccountDraft(
-                        holder.id(), "Giro", AccountKind.BANK, "DE89 3704 0044 0532 0130 00", " COBADEFFXXX ", " "),
+                        holder.id(),
+                        "Giro",
+                        AccountKind.BANK,
+                        "DE89 3704 0044 0532 0130 00",
+                        " COBADEFFXXX ",
+                        " ",
+                        false),
                 nobody(),
                 nobody());
         assertEquals("DE89370400440532013000", bank.account().iban());
@@ -125,7 +131,7 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         var cash = setup.updateAccount(
                 station.id(),
                 bank.account().id(),
-                new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, "DE89370400440532013000", "X", "Y"),
+                new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, "DE89370400440532013000", "X", "Y", false),
                 nobody(),
                 nobody());
         assertNull(cash.account().iban());
@@ -143,7 +149,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 FinanceRefusal.IBAN_NOT_VALID,
                 () -> setup.createAccount(
                         station.id(),
-                        new AccountDraft(holder.id(), "Giro", AccountKind.BANK, "DE89370400440532013001", null, null),
+                        new AccountDraft(
+                                holder.id(), "Giro", AccountKind.BANK, "DE89370400440532013001", null, null, false),
                         nobody(),
                         nobody()));
         assertRefused(
@@ -172,9 +179,9 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         int sharedId = shared.account().id();
 
         assertEquals(List.of(keeper.id()), shared.bookkeepers().memberIds());
-        assertEquals(AccountAccess.BOOKKEEPER, access.accessOf(sharedId, keeper.id()));
-        assertEquals(AccountAccess.VIEWER, access.accessOf(sharedId, viewer.id()));
-        assertEquals(AccountAccess.NONE, access.accessOf(closed.account().id(), keeper.id()));
+        assertEquals(AccountAccess.BOOKKEEPER, access.accessOf(shared.account(), keeper.id()));
+        assertEquals(AccountAccess.VIEWER, access.accessOf(shared.account(), viewer.id()));
+        assertEquals(AccountAccess.NONE, access.accessOf(closed.account(), keeper.id()));
 
         var keeperSession = stationSession(keeper);
         var viewerSession = stationSession(viewer);
@@ -234,11 +241,9 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                         access.requireReadable(session, readable.account().id()).access());
             }
         }
-        assertEquals(
-                AccountAccess.BOOKKEEPER, access.accessOf(bothBooks.account().id(), keeper.id()));
-        assertEquals(AccountAccess.NONE, access.accessOf(bothBooks.account().id(), viewer.id()));
-        assertEquals(
-                AccountAccess.BOOKKEEPER, access.accessOf(groupBooks.account().id(), viewer.id()));
+        assertEquals(AccountAccess.BOOKKEEPER, access.accessOf(bothBooks.account(), keeper.id()));
+        assertEquals(AccountAccess.NONE, access.accessOf(bothBooks.account(), viewer.id()));
+        assertEquals(AccountAccess.BOOKKEEPER, access.accessOf(groupBooks.account(), viewer.id()));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_HERE,
                 () -> access.requireReadable(
@@ -250,6 +255,29 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         setup.deleteAccount(bothBooks.account().id());
     }
 
+    /** An account open to every member is read by every member of its station as a viewer, and by nobody elsewhere. */
+    @Test
+    void anOpenAccountIsReadByEveryMember() {
+        var open = setup.createAccount(
+                station.id(),
+                new AccountDraft(holder.id(), "Open", AccountKind.CASH, null, null, null, true),
+                only(keeper),
+                nobody());
+        int id = open.account().id();
+
+        assertTrue(open.account().openToMembers());
+        assertEquals(
+                AccountAccess.BOOKKEEPER,
+                access.requireReadable(stationSession(keeper), id).access());
+        assertEquals(
+                AccountAccess.VIEWER,
+                access.requireReadable(stationSession(viewer), id).access());
+        assertTrue(access.readable(stationSession(viewer)).stream()
+                .anyMatch(r -> r.account().id() == id));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> access.requireReadable(stationSession(stranger), id));
+        setup.deleteAccount(id);
+    }
+
     /** A body that names no account kind or no name is refused rather than failing. */
     @Test
     void missingNameOrKindIsRefused() {
@@ -257,14 +285,14 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
                 FinanceRefusal.ACCOUNT_KIND_MISSING,
                 () -> setup.createAccount(
                         station.id(),
-                        new AccountDraft(holder.id(), "Kasse", null, null, null, null),
+                        new AccountDraft(holder.id(), "Kasse", null, null, null, null, false),
                         nobody(),
                         nobody()));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NAME_MISSING,
                 () -> setup.createAccount(
                         station.id(),
-                        new AccountDraft(holder.id(), null, AccountKind.CASH, null, null, null),
+                        new AccountDraft(holder.id(), null, AccountKind.CASH, null, null, null, false),
                         nobody(),
                         nobody()));
         assertRefused(
@@ -295,7 +323,7 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     }
 
     private static AccountDraft cash(int holderId, String name) {
-        return new AccountDraft(holderId, name, AccountKind.CASH, null, null, null);
+        return new AccountDraft(holderId, name, AccountKind.CASH, null, null, null, false);
     }
 
     private static RestrictionAudience nobody() {

@@ -140,7 +140,8 @@ class FinanceSetupRoutesTest {
     }
 
     private static FinanceAccount account(int id, int stationId) {
-        return new FinanceAccount(id, stationId, 1, "Kasse", AccountKind.CASH, null, null, null, false, Instant.EPOCH);
+        return new FinanceAccount(
+                id, stationId, 1, "Kasse", AccountKind.CASH, null, null, null, false, false, Instant.EPOCH);
     }
 
     private static FinanceHolder holder(int id, int stationId) {

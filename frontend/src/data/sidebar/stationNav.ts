@@ -211,6 +211,7 @@ export const STATION_NAV: Entry[] = [
         kind: 'group', key: 'finance', label: 'sidebar.finance', icon: 'coins', prefix: ['/station/finance'], visible: runs(StationModule.FINANCE),
         children: [
             {kind: 'page', key: 'finance-accounts', label: 'sidebar.financeAccounts', icon: 'building-columns', to: '/station/finance/accounts'},
+            {kind: 'page', key: 'finance-budgets', label: 'sidebar.financeBudgets', icon: 'piggy-bank', to: '/station/finance/budgets'},
             {kind: 'page', key: 'finance-setup', label: 'sidebar.financeSetup', icon: 'sliders', to: '/station/finance/setup', visible: can(StationPermission.FINANCE_MANAGER)},
         ],
     },

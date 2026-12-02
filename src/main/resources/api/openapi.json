@@ -29019,6 +29019,242 @@
         } ]
       }
     },
+    "/api/v1/finance/budgets" : {
+      "post" : {
+        "summary" : "Set a budget aside, on its own or as a part of another",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceBudget"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BudgetRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the budgets the caller reads, each with what it holds today",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BudgetView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/budgets/{id}" : {
+      "put" : {
+        "summary" : "Change a budget; its parent stays",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceBudget"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BudgetRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a budget with its parts",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/categories" : {
+      "post" : {
+        "summary" : "Add a finance category",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceCategory"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceCategoryRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the station's finance categories, parents before their children",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceCategory"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/categories/{id}" : {
+      "put" : {
+        "summary" : "Change a finance category",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceCategory"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceCategoryRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a finance category with its budgets",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/categories/{id}/archived" : {
+      "put" : {
+        "summary" : "Archive a finance category or offer it again",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceCategory"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ArchiveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/holders" : {
       "post" : {
         "summary" : "Add a holder",
@@ -29117,6 +29353,49 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/finance/settings" : {
+      "get" : {
+        "summary" : "How the station keeps its finances, with the financial year today falls in",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Set the month the financial year starts in",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceSettingsResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceSettingsRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/finance/setup/accounts" : {
@@ -58495,6 +58774,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "openToMembers" : {
+            "type" : "boolean"
           }
         }
       },
@@ -62030,6 +62312,114 @@
         },
         "required" : [ "currentFolder", "folders", "files", "currentLevel", "folderLevels", "fileLevels", "folderReach", "fileReach" ]
       },
+      "BudgetInterval" : {
+        "type" : "string",
+        "enum" : [ "MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY" ]
+      },
+      "BudgetPeriod" : {
+        "type" : "object",
+        "properties" : {
+          "start" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "end" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "start", "end" ]
+      },
+      "BudgetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "parentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startsOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "endsOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "repeatInterval" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetInterval"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "owners" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "BudgetView" : {
+        "type" : "object",
+        "properties" : {
+          "budget" : {
+            "$ref" : "#/components/schemas/FinanceBudget"
+          },
+          "accountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "period" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetPeriod"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reservedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "freeCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "owners" : {
+            "$ref" : "#/components/schemas/RestrictionAudience"
+          },
+          "mayChange" : {
+            "type" : "boolean"
+          },
+          "maySplit" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "budget", "accountName", "period", "reservedCents", "freeCents", "owners", "mayChange", "maySplit" ]
+      },
+      "BudgetVisibility" : {
+        "type" : "string",
+        "enum" : [ "ACCOUNT_READERS", "MEMBERS", "PUBLIC" ]
+      },
       "BulkDeleteRequest" : {
         "type" : "object",
         "properties" : {
@@ -62856,6 +63246,10 @@
           }
         },
         "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures" ]
+      },
+      "CategoryDirection" : {
+        "type" : "string",
+        "enum" : [ "INCOME", "EXPENSE", "BOTH" ]
       },
       "CategoryRequest" : {
         "type" : "object",
@@ -71852,11 +72246,110 @@
           "archived" : {
             "type" : "boolean"
           },
+          "openToMembers" : {
+            "type" : "boolean"
+          },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "holderId", "name", "kind", "iban", "bic", "bankName", "archived", "createdAt" ]
+        "required" : [ "id", "stationId", "holderId", "name", "kind", "iban", "bic", "bankName", "archived", "openToMembers", "createdAt" ]
+      },
+      "FinanceBudget" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "parentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startsOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "endsOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "repeatInterval" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetInterval"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "amountCents", "startsOn", "endsOn", "repeatInterval" ]
+      },
+      "FinanceCategory" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "parentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "direction" : {
+            "$ref" : "#/components/schemas/CategoryDirection"
+          },
+          "archived" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "stationId", "parentId", "name", "direction", "archived" ]
+      },
+      "FinanceCategoryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "parentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "direction" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CategoryDirection"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
       },
       "FinanceHolder" : {
         "type" : "object",
@@ -71902,6 +72395,45 @@
           }
         },
         "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionNoticeDate", "exemptPurposes", "signatory", "vatNote", "createdAt" ]
+      },
+      "FinanceSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "yearStartMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "budgetVisibility" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetVisibility"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "FinanceSettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "yearStartMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "budgetVisibility" : {
+            "$ref" : "#/components/schemas/BudgetVisibility"
+          },
+          "currentYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "currentStart" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "currentEnd" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "yearStartMonth", "budgetVisibility", "currentYear", "currentStart", "currentEnd" ]
       },
       "Findable" : {
         "type" : "object",
@@ -90300,7 +90832,7 @@
       },
       "RestrictionType" : {
         "type" : "string",
-        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS" ]
+        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS", "FINANCE_BUDGET_OWNERS" ]
       },
       "ResultFieldCondition" : {
         "type" : "object",

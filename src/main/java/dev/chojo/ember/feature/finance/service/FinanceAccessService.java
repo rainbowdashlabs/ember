@@ -21,10 +21,10 @@ import java.util.List;
 /**
  * Who may read and book on which finance account.
  *
- * <p>An account is read by the people named among its bookkeepers or its viewers, and booked on by its
- * bookkeepers. Nobody gets through for holding a permission: an account naming nobody is closed to
- * everybody, the people who set up the station's finances included, until they name themselves. An
- * account another station keeps, or one the reader may not read, is answered as not being there.
+ * <p>An account is read by the people named among its bookkeepers or its viewers, or by every member when it
+ * is open to members, and booked on by its bookkeepers. Nobody gets through for holding a permission: an account
+ * naming nobody is closed to everybody, the people who set up the station's finances included, until they name
+ * themselves. An account another station keeps, or one the reader may not read, is answered as not being there.
  */
 @Singleton
 public class FinanceAccessService {
@@ -40,15 +40,17 @@ public class FinanceAccessService {
     /**
      * What a member may do on an account.
      *
-     * @param accountId the account
-     * @param memberId  the member
-     * @return the access, {@link AccountAccess#NONE} when they are named in neither audience
+     * @param account  the account, of the member's station
+     * @param memberId the member
+     * @return the access, {@link AccountAccess#NONE} when they are named in neither audience and the account is
+     *     not open to every member
      */
-    public AccountAccess accessOf(int accountId, int memberId) {
-        if (restrictions.restrictedTo(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, accountId, memberId)) {
+    public AccountAccess accessOf(FinanceAccount account, int memberId) {
+        if (restrictions.restrictedTo(RestrictionType.FINANCE_ACCOUNT_BOOKKEEPERS, account.id(), memberId)) {
             return AccountAccess.BOOKKEEPER;
         }
-        if (restrictions.restrictedTo(RestrictionType.FINANCE_ACCOUNT_VIEWERS, accountId, memberId)) {
+        if (account.openToMembers()
+                || restrictions.restrictedTo(RestrictionType.FINANCE_ACCOUNT_VIEWERS, account.id(), memberId)) {
             return AccountAccess.VIEWER;
         }
         return AccountAccess.NONE;
@@ -75,7 +77,7 @@ public class FinanceAccessService {
         var account = accounts.findById(accountId)
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
-        var access = accessOf(accountId, session.member().id());
+        var access = accessOf(account, session.member().id());
         if (!access.reads()) throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
         return new ReadableAccount(account, access);
     }

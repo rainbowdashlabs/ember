@@ -35411,6 +35411,292 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the budgets the caller reads, each with what it holds today */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set a budget aside, on its own or as a part of another */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBudget"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a budget; its parent stays */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBudget"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a budget with its parts */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the station's finance categories, parents before their children */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceCategory"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a finance category */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceCategoryRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceCategory"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a finance category */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceCategoryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceCategory"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a finance category with its budgets */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/categories/{id}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Archive a finance category or offer it again */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ArchiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceCategory"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/holders": {
         parameters: {
             query?: never;
@@ -35528,6 +35814,66 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the station keeps its finances, with the financial year today falls in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceSettingsResponse"];
+                    };
+                };
+            };
+        };
+        /** Set the month the financial year starts in */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceSettingsResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -74522,6 +74868,7 @@ export interface components {
             iban?: string | null;
             kind?: components["schemas"]["AccountKind"] | null;
             name?: string | null;
+            openToMembers?: boolean;
             viewers?: components["schemas"]["RestrictionAudience"] | null;
         };
         AccountSearchResult: {
@@ -75747,6 +76094,41 @@ export interface components {
             folderReach: components["schemas"]["Reach"];
             folders: components["schemas"]["KbFolder"][];
         };
+        /** @enum {string} */
+        BudgetInterval: "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY";
+        BudgetPeriod: {
+            end: components["schemas"]["LocalDate"];
+            start: components["schemas"]["LocalDate"];
+        };
+        BudgetRequest: {
+            /** Format: int32 */
+            accountId?: number | null;
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: int32 */
+            categoryId?: number;
+            endsOn?: components["schemas"]["LocalDate"] | null;
+            name?: string | null;
+            owners?: components["schemas"]["RestrictionAudience"] | null;
+            /** Format: int32 */
+            parentId?: number | null;
+            repeatInterval?: components["schemas"]["BudgetInterval"] | null;
+            startsOn?: components["schemas"]["LocalDate"] | null;
+        };
+        BudgetView: {
+            accountName: string | null;
+            budget: components["schemas"]["FinanceBudget"];
+            /** Format: int64 */
+            freeCents: number;
+            mayChange: boolean;
+            maySplit: boolean;
+            owners: components["schemas"]["RestrictionAudience"];
+            period: components["schemas"]["BudgetPeriod"] | null;
+            /** Format: int64 */
+            reservedCents: number;
+        };
+        /** @enum {string} */
+        BudgetVisibility: "ACCOUNT_READERS" | "MEMBERS" | "PUBLIC";
         BulkDeleteRequest: {
             fileIds?: number[];
             folderIds?: number[];
@@ -76014,6 +76396,8 @@ export interface components {
             quizQuestionType: string;
             title: string;
         };
+        /** @enum {string} */
+        CategoryDirection: "INCOME" | "EXPENSE" | "BOTH";
         CategoryRequest: {
             color?: string | null;
             isPublic?: boolean | null;
@@ -79046,8 +79430,44 @@ export interface components {
             id: number;
             kind: components["schemas"]["AccountKind"];
             name: string;
+            openToMembers: boolean;
             /** Format: uuid */
             stationId: string;
+        };
+        FinanceBudget: {
+            /** Format: int32 */
+            accountId: number | null;
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int32 */
+            categoryId: number;
+            endsOn: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            parentId: number | null;
+            repeatInterval: components["schemas"]["BudgetInterval"] | null;
+            startsOn: components["schemas"]["LocalDate"];
+            /** Format: uuid */
+            stationId: string;
+        };
+        FinanceCategory: {
+            archived: boolean;
+            direction: components["schemas"]["CategoryDirection"];
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            parentId: number | null;
+            /** Format: uuid */
+            stationId: string;
+        };
+        FinanceCategoryRequest: {
+            direction?: components["schemas"]["CategoryDirection"] | null;
+            name?: string | null;
+            /** Format: int32 */
+            parentId?: number | null;
         };
         FinanceHolder: {
             address: string;
@@ -79063,6 +79483,20 @@ export interface components {
             taxNumber: string | null;
             taxOffice: string | null;
             vatNote: string | null;
+        };
+        FinanceSettingsRequest: {
+            budgetVisibility?: components["schemas"]["BudgetVisibility"] | null;
+            /** Format: int32 */
+            yearStartMonth?: number;
+        };
+        FinanceSettingsResponse: {
+            budgetVisibility: components["schemas"]["BudgetVisibility"];
+            currentEnd: components["schemas"]["LocalDate"];
+            currentStart: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            currentYear: number;
+            /** Format: int32 */
+            yearStartMonth: number;
         };
         Findable: {
             findable: boolean;
@@ -85355,7 +85789,7 @@ export interface components {
             userTypes?: components["schemas"]["StationUserType"][] | null;
         };
         /** @enum {string} */
-        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "FINANCE_ACCOUNT_BOOKKEEPERS" | "FINANCE_ACCOUNT_VIEWERS";
+        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "FINANCE_ACCOUNT_BOOKKEEPERS" | "FINANCE_ACCOUNT_VIEWERS" | "FINANCE_BUDGET_OWNERS";
         ResultFieldCondition: {
             /** Format: int32 */
             fieldId?: number;
@@ -88917,6 +89351,11 @@ export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
+export type BudgetInterval = components['schemas']['BudgetInterval'];
+export type BudgetPeriod = components['schemas']['BudgetPeriod'];
+export type BudgetRequest = components['schemas']['BudgetRequest'];
+export type BudgetView = components['schemas']['BudgetView'];
+export type BudgetVisibility = components['schemas']['BudgetVisibility'];
 export type BulkDeleteRequest = components['schemas']['BulkDeleteRequest'];
 export type BulkMoveRequest = components['schemas']['BulkMoveRequest'];
 export type BulkOutcome = components['schemas']['BulkOutcome'];
@@ -88960,6 +89399,7 @@ export type CatalogTransferInfo = components['schemas']['CatalogTransferInfo'];
 export type CatalogTransferPicture = components['schemas']['CatalogTransferPicture'];
 export type CatalogTransferProblem = components['schemas']['CatalogTransferProblem'];
 export type CatalogTransferQuestion = components['schemas']['CatalogTransferQuestion'];
+export type CategoryDirection = components['schemas']['CategoryDirection'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
 export type CategoryUsage = components['schemas']['CategoryUsage'];
 export type CategoryUsageResponse = components['schemas']['CategoryUsageResponse'];
@@ -89375,7 +89815,12 @@ export type FillInTheBlank = components['schemas']['FillInTheBlank'];
 export type FillInTheBlankView = components['schemas']['FillInTheBlankView'];
 export type FilterTableType = components['schemas']['FilterTableType'];
 export type FinanceAccount = components['schemas']['FinanceAccount'];
+export type FinanceBudget = components['schemas']['FinanceBudget'];
+export type FinanceCategory = components['schemas']['FinanceCategory'];
+export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
+export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
+export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
 export type Findable = components['schemas']['Findable'];
 export type FindableBecause = components['schemas']['FindableBecause'];
 export type FindablePreference = components['schemas']['FindablePreference'];
@@ -90830,6 +91275,19 @@ export const BoardTicketHistoryAction = {
     TITLE_CHANGED: "TITLE_CHANGED",
 } as const;
 
+export const BudgetInterval = {
+    HALF_YEARLY: "HALF_YEARLY",
+    MONTHLY: "MONTHLY",
+    QUARTERLY: "QUARTERLY",
+    YEARLY: "YEARLY",
+} as const;
+
+export const BudgetVisibility = {
+    ACCOUNT_READERS: "ACCOUNT_READERS",
+    MEMBERS: "MEMBERS",
+    PUBLIC: "PUBLIC",
+} as const;
+
 export const CalloutVariant = {
     INFO: "INFO",
     SUCCESS: "SUCCESS",
@@ -90857,6 +91315,12 @@ export const CartLineState = {
     GONE: "GONE",
     SHORT: "SHORT",
     UNREACHABLE: "UNREACHABLE",
+} as const;
+
+export const CategoryDirection = {
+    BOTH: "BOTH",
+    EXPENSE: "EXPENSE",
+    INCOME: "INCOME",
 } as const;
 
 export const CellContentType = {
@@ -91972,6 +92436,7 @@ export const RestrictionType = {
     EVENT_VIEW: "EVENT_VIEW",
     FINANCE_ACCOUNT_BOOKKEEPERS: "FINANCE_ACCOUNT_BOOKKEEPERS",
     FINANCE_ACCOUNT_VIEWERS: "FINANCE_ACCOUNT_VIEWERS",
+    FINANCE_BUDGET_OWNERS: "FINANCE_BUDGET_OWNERS",
     FORM: "FORM",
     KB_FILE: "KB_FILE",
     KB_FOLDER: "KB_FOLDER",

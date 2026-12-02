@@ -8,7 +8,14 @@ import {createCrudResource} from './crud'
 import type {
     AccountRequest,
     AccountSetup,
+    BudgetRequest,
+    BudgetView,
+    FinanceBudget,
+    FinanceCategory,
+    FinanceCategoryRequest,
     FinanceHolder,
+    FinanceSettingsRequest,
+    FinanceSettingsResponse,
     HolderRequest,
     ReadableAccount,
 } from './generated/schema'
@@ -44,3 +51,41 @@ export async function listReadableAccounts(): Promise<ReadableAccount[]> {
     const res = await client.get<ReadableAccount[]>('/finance/accounts')
     return res.data
 }
+
+/** The station's financial year setting, with the current financial year it gives. */
+export async function getFinanceSettings(): Promise<FinanceSettingsResponse> {
+    const res = await client.get<FinanceSettingsResponse>('/finance/settings')
+    return res.data
+}
+
+/** Sets the month the station's financial year starts in and who sees its budgets. */
+export async function saveFinanceSettings(request: FinanceSettingsRequest): Promise<FinanceSettingsResponse> {
+    const res = await client.put<FinanceSettingsResponse>('/finance/settings', request)
+    return res.data
+}
+
+const categories = createCrudResource<FinanceCategory, FinanceCategoryRequest>('/finance/categories')
+
+/** The station's categories, each top-level one followed by the ones below it. */
+export const listCategories = categories.list
+export const createCategory = categories.create
+export const updateCategory = categories.update
+/** Removes a category with its budgets; the server refuses while categories sit below it. */
+export const removeCategory = categories.remove
+
+/** Archives a category, or takes an archived one back into use. */
+export async function setCategoryArchived(id: number, archived: boolean): Promise<FinanceCategory> {
+    const res = await client.put<FinanceCategory>(`/finance/categories/${id}/archived`, {archived})
+    return res.data
+}
+
+const budgets = createCrudResource<BudgetView, BudgetRequest, BudgetRequest, BudgetView, FinanceBudget, FinanceBudget>('/finance/budgets')
+
+/** The budgets the reader sees, the earliest first, each with what it holds today. */
+export const listBudgets = budgets.list
+/** Sets a budget aside, on its own or as a part of another. */
+export const createBudget = budgets.create
+/** Changes a budget; its parent stays whatever is sent. */
+export const updateBudget = budgets.update
+/** Removes a budget together with its parts. */
+export const removeBudget = budgets.remove

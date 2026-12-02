@@ -3,16 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {AccountKind, type AccountRequest, type AccountSetup, type FinanceHolder, type MemberCompletion, type MemberGroup, type UserTag} from '@/api/generated/schema'
+import {AccountKind, type AccountRequest, type AccountSetup, type FinanceHolder} from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import {emptyRestriction, namesSomebody, toRestriction} from '@/components/input/restriction'
-
-/** The people an account's bookkeepers and viewers are picked from. */
-export interface AudienceChoices {
-    groups: MemberGroup[]
-    tags: UserTag[]
-    members: MemberCompletion[]
-}
 
 /** An account as its dialog edits it. */
 export interface AccountDraft {
@@ -25,6 +18,8 @@ export interface AccountDraft {
     bankName: string
     bookkeepers: RestrictionSelection
     viewers: RestrictionSelection
+    /** Whether every member of the station reads the account as a viewer. */
+    openToMembers: boolean
 }
 
 /**
@@ -45,6 +40,7 @@ export function accountDraft(setup: AccountSetup | null | undefined, holders: re
             bankName: '',
             bookkeepers: emptyRestriction(),
             viewers: emptyRestriction(),
+            openToMembers: false,
         }
     }
     const {account} = setup
@@ -57,6 +53,7 @@ export function accountDraft(setup: AccountSetup | null | undefined, holders: re
         bankName: account.bankName ?? '',
         bookkeepers: toRestriction(setup.bookkeepers),
         viewers: toRestriction(setup.viewers),
+        openToMembers: account.openToMembers,
     }
 }
 
@@ -83,6 +80,7 @@ export function accountRequest(draft: AccountDraft & {holderId: number}): Accoun
         bankName: bank ? given(draft.bankName) : null,
         bookkeepers: draft.bookkeepers,
         viewers: draft.viewers,
+        openToMembers: draft.openToMembers,
     }
 }
 

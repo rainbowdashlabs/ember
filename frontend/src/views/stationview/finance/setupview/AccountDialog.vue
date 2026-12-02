@@ -19,7 +19,8 @@ import {AccountKind, type AccountSetup, type FinanceHolder} from '@/api/generate
 import {createAccount, updateAccount} from '@/api/finance'
 import {ACCOUNT_KIND_ORDER} from '@/components/finance/accounts'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {accountDraft, accountRequest, type AccountDraft, type AudienceChoices} from './accountDraft'
+import {accountDraft, accountRequest, type AccountDraft} from './accountDraft'
+import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import AccountAudienceFields from './AccountAudienceFields.vue'
 import BankFields from './BankFields.vue'
 
@@ -91,7 +92,8 @@ watch(open, isOpen => {
         <TextInput v-model="draft.name" maxlength="200" data-testid="finance-account-name"/>
       </LabelledField>
       <BankFields v-if="draft.kind === AccountKind.BANK" v-model:iban="draft.iban" v-model:bic="draft.bic" v-model:bank-name="draft.bankName"/>
-      <AccountAudienceFields v-model:bookkeepers="draft.bookkeepers" v-model:viewers="draft.viewers" :choices="choices"/>
+      <AccountAudienceFields v-model:bookkeepers="draft.bookkeepers" v-model:viewers="draft.viewers" v-model:open-to-members="draft.openToMembers"
+                             :choices="choices"/>
       <FailureAlert :failure="failure"/>
       <ButtonRow pair align="end">
         <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>

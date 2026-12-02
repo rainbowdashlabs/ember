@@ -5,11 +5,15 @@
  */
 import {
     AccountKind,
+    CategoryDirection,
     RestrictionMode,
     SidebarMode,
     TagVisibility,
     type AccountInfo,
     type AccountSetup,
+    type BudgetView,
+    type FinanceBudget,
+    type FinanceCategory,
     type FinanceAccount,
     type FinanceHolder,
     type MemberGroup,
@@ -193,6 +197,7 @@ export function createFinanceAccount(overrides: Partial<FinanceAccount> = {}): F
         bic: null,
         bankName: null,
         archived: false,
+        openToMembers: false,
         createdAt: '2026-01-01T00:00:00Z',
         ...overrides,
     }
@@ -209,6 +214,40 @@ export function createAccountSetup(overrides: Partial<AccountSetup> = {}): Accou
         account: createFinanceAccount(),
         bookkeepers: createAudience(),
         viewers: createAudience(),
+        ...overrides,
+    }
+}
+
+/** A top-level expense category in use. */
+export function createFinanceCategory(overrides: Partial<FinanceCategory> = {}): FinanceCategory {
+    const id = nextId++
+    return {id, stationId: 'test-station', parentId: null, name: `Category ${id}`, direction: CategoryDirection.EXPENSE, archived: false, ...overrides}
+}
+
+/** A station-wide one-time budget of one hundred euros for the first category, usable through 2026. */
+export function createFinanceBudget(overrides: Partial<FinanceBudget> = {}): FinanceBudget {
+    const id = nextId++
+    return {
+        id, stationId: 'test-station', categoryId: 1, accountId: null, parentId: null, name: '', amountCents: 10000,
+        startsOn: '2026-01-01', endsOn: '2026-12-31', repeatInterval: null, ...overrides,
+    }
+}
+
+/**
+ * A budget as the plan lists it, running through 2026 with nothing set aside for parts, for the
+ * whole station, owned by nobody, and changeable and splittable by its reader.
+ */
+export function createBudgetView(budget: Partial<FinanceBudget> = {}, overrides: Partial<Omit<BudgetView, 'budget'>> = {}): BudgetView {
+    const created = createFinanceBudget(budget)
+    return {
+        budget: created,
+        period: {start: '2026-01-01', end: '2027-01-01'},
+        reservedCents: 0,
+        freeCents: created.amountCents,
+        accountName: null,
+        owners: createAudience(),
+        mayChange: true,
+        maySplit: true,
         ...overrides,
     }
 }

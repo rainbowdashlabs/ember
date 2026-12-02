@@ -6,10 +6,16 @@
 import {
     AccountAccess,
     AccountKind,
+    BudgetInterval,
+    CategoryDirection,
     RestrictionMode,
     TagVisibility,
     type AccountSetup,
+    type BudgetPeriod,
+    type BudgetView,
     type FinanceAccount,
+    type FinanceBudget,
+    type FinanceCategory,
     type FinanceHolder,
     type MemberGroup,
     type ReadableAccount,
@@ -41,7 +47,7 @@ export const SAMPLE_HOLDERS: readonly FinanceHolder[] = [
 ]
 
 function account(id: number, holderId: number, name: string, kind: AccountKind, parts: Partial<FinanceAccount> = {}): FinanceAccount {
-    return {id, stationId: STATION, holderId, name, kind, iban: null, bic: null, bankName: null, archived: false, createdAt: CREATED, ...parts}
+    return {id, stationId: STATION, holderId, name, kind, iban: null, bic: null, bankName: null, archived: false, openToMembers: false, createdAt: CREATED, ...parts}
 }
 
 const CURRENT = account(1, 1, 'Girokonto Förderverein', AccountKind.BANK, {iban: 'DE89370400440532013000', bic: 'COBADEFFXXX', bankName: 'Sparkasse Musterstadt'})
@@ -68,3 +74,80 @@ export const SAMPLE_SETUPS: readonly AccountSetup[] = [
     {account: YOUTH, bookkeepers: audience(), viewers: audience()},
     {account: OLD, bookkeepers: audience(), viewers: audience({tagIds: [1]})},
 ]
+
+function category(id: number, name: string, direction: CategoryDirection, parentId: number | null = null): FinanceCategory {
+    return {id, stationId: STATION, parentId, name, direction, archived: false}
+}
+
+/** Dues coming in, gear and its boots going out, and the summer festival taking money both ways. */
+export const SAMPLE_CATEGORIES: readonly FinanceCategory[] = [
+    category(1, 'Mitgliedsbeiträge', CategoryDirection.INCOME),
+    category(2, 'Ausrüstung', CategoryDirection.EXPENSE),
+    category(3, 'Stiefel', CategoryDirection.EXPENSE, 2),
+    category(4, 'Sommerfest', CategoryDirection.BOTH),
+]
+
+/** The day the budget samples are shown on, so their periods read the same whenever the help is opened. */
+export const SAMPLE_TODAY = '2026-06-15'
+
+interface SampleBudget {
+    id: number
+    categoryId: number
+    amountCents: number
+    startsOn: string
+    endsOn?: string | null
+    repeatInterval?: BudgetInterval | null
+    parentId?: number | null
+    accountId?: number | null
+    name?: string
+}
+
+interface SampleView {
+    period: BudgetPeriod | null
+    reservedCents?: number
+    accountName?: string | null
+    owners?: RestrictionAudience
+    mayChange?: boolean
+    maySplit?: boolean
+}
+
+function budget(sample: SampleBudget, view: SampleView): BudgetView {
+    const planned: FinanceBudget = {
+        stationId: STATION, endsOn: null, repeatInterval: null, parentId: null, accountId: null, name: '', ...sample,
+    }
+    const reservedCents = view.reservedCents ?? 0
+    return {
+        budget: planned, reservedCents, freeCents: planned.amountCents - reservedCents,
+        accountName: null, owners: audience(), mayChange: true, maySplit: true, ...view,
+    }
+}
+
+/**
+ * A plan as a station keeps it: the dues coming in every year, a yearly frame for gear owned by the
+ * board with the boots split off until autumn and a monthly part for the cash box, this summer's
+ * festival, and last summer's that has run out. Every budget may be changed and split, as a finance
+ * manager sees them.
+ */
+export const SAMPLE_BUDGETS: readonly BudgetView[] = [
+    budget({id: 1, categoryId: 1, amountCents: 420000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.YEARLY},
+        {period: {start: '2026-01-01', end: '2027-01-01'}}),
+    budget({id: 2, categoryId: 2, amountCents: 250000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.YEARLY},
+        {period: {start: '2026-01-01', end: '2027-01-01'}, reservedCents: 65000, owners: audience({groupIds: [1]})}),
+    budget({id: 3, categoryId: 3, amountCents: 60000, startsOn: '2026-03-01', endsOn: '2026-09-30', parentId: 2, name: 'Neue Stiefel'},
+        {period: {start: '2026-03-01', end: '2026-10-01'}}),
+    budget({id: 4, categoryId: 2, amountCents: 5000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.MONTHLY, parentId: 2, accountId: 2},
+        {period: {start: '2026-06-01', end: '2026-07-01'}, accountName: 'Kasse Getränke'}),
+    budget({id: 5, categoryId: 4, amountCents: 150000, startsOn: '2026-04-01', endsOn: '2026-08-31', accountId: 1, name: 'Sommerfest 2026'},
+        {period: {start: '2026-04-01', end: '2026-09-01'}, accountName: 'Girokonto Förderverein'}),
+    budget({id: 6, categoryId: 4, amountCents: 120000, startsOn: '2025-04-01', endsOn: '2025-08-31', accountId: 1, name: 'Sommerfest 2025'},
+        {period: null, accountName: 'Girokonto Förderverein'}),
+]
+
+/**
+ * The same plan as the board's treasurer sees it, who owns the gear: the gear and its parts may be
+ * split, the parts changed, the gear itself not; everything else only shows.
+ */
+export const SAMPLE_OWNER_BUDGETS: readonly BudgetView[] = SAMPLE_BUDGETS.map(view => {
+    const belowGear = view.budget.parentId === 2
+    return {...view, mayChange: belowGear, maySplit: belowGear || view.budget.id === 2}
+})

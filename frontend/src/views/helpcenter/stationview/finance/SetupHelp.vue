@@ -21,18 +21,22 @@ import AccountSetupTable from '@/views/stationview/finance/setupview/AccountSetu
 import AccountAudienceFields from '@/views/stationview/finance/setupview/AccountAudienceFields.vue'
 import BankFields from '@/views/stationview/finance/setupview/BankFields.vue'
 import HolderCard from '@/views/stationview/finance/setupview/HolderCard.vue'
+import PlanningHelp from './setuphelp/PlanningHelp.vue'
 import {SAMPLE_GROUPS, SAMPLE_HOLDERS, SAMPLE_SETUPS, SAMPLE_TAGS} from './sampleFinance'
 
 /**
  * The finance setup: the holders the money belongs to, the accounts with their kind and bank details,
  * who keeps the books of an account and who reads it, archiving and deleting. It shows that an account
- * naming nobody is seen by nobody, the person setting it up included.
+ * naming nobody is seen by nobody, the person setting it up included. The categories, the start of the
+ * financial year and the budgets follow in {@link PlanningHelp}.
  */
 const {t} = useI18n()
 
 const tabs = computed(() => [
   {key: 'accounts', label: t('finance.setup.tabAccounts')},
   {key: 'holders', label: t('finance.setup.tabHolders')},
+  {key: 'categories', label: t('finance.setup.tabCategories')},
+  {key: 'budget', label: t('finance.setup.tabBudget')},
 ])
 
 const choices = {groups: SAMPLE_GROUPS, tags: SAMPLE_TAGS, members: []}
@@ -55,7 +59,7 @@ const table = useDataTable<AccountSetup>({
     <HelpSection :title="t('helpCenter.financeSetup.whatIs')">
       <p>{{ t('helpCenter.financeSetup.whatIsText') }}</p>
       <p>{{ t('helpCenter.financeSetup.noMoneyText') }}</p>
-      <NeutralContainer>
+      <NeutralContainer inert>
         <TabBar :model-value="'accounts'" :tabs="tabs"/>
       </NeutralContainer>
     </HelpSection>
@@ -63,7 +67,7 @@ const table = useDataTable<AccountSetup>({
     <HelpSection :title="t('helpCenter.financeSetup.holdersTitle')">
       <p>{{ t('helpCenter.financeSetup.holdersText') }}</p>
       <p>{{ t('helpCenter.financeSetup.taxText') }}</p>
-      <div class="space-y-2">
+      <div inert class="space-y-2">
         <HolderCard v-for="holder in SAMPLE_HOLDERS" :key="holder.id" :holder="holder" :accounts="holder.id === 1 ? 3 : 1"/>
       </div>
       <p>{{ t('helpCenter.financeSetup.removeHolderText') }}</p>
@@ -71,24 +75,27 @@ const table = useDataTable<AccountSetup>({
 
     <HelpSection :title="t('helpCenter.financeSetup.accountsTitle')">
       <p>{{ t('helpCenter.financeSetup.accountsText') }}</p>
-      <PrimaryButton :icon="['fas', 'plus']">{{ t('finance.setup.accounts.create') }}</PrimaryButton>
-      <NeutralContainer>
-        <AccountSetupTable :table="table" plain/>
-      </NeutralContainer>
+      <div inert class="space-y-2">
+        <PrimaryButton :icon="['fas', 'plus']">{{ t('finance.setup.accounts.create') }}</PrimaryButton>
+        <NeutralContainer>
+          <AccountSetupTable :table="table" plain/>
+        </NeutralContainer>
+      </div>
       <p>{{ t('helpCenter.financeSetup.kindsText') }}</p>
-      <NeutralContainer>
+      <NeutralContainer inert>
         <BankFields :iban="formatIban(bank?.iban ?? '')" :bic="bank?.bic ?? ''" :bank-name="bank?.bankName ?? ''"/>
       </NeutralContainer>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeSetup.audienceTitle')">
       <p>{{ t('helpCenter.financeSetup.audienceText') }}</p>
-      <NeutralContainer>
-        <AccountAudienceFields :bookkeepers="bookkeepers" :viewers="viewers" :choices="choices"/>
+      <NeutralContainer inert>
+        <AccountAudienceFields :bookkeepers="bookkeepers" :viewers="viewers" :open-to-members="false" :choices="choices"/>
       </NeutralContainer>
+      <p>{{ t('helpCenter.financeSetup.openText') }}</p>
       <p>{{ t('helpCenter.financeSetup.nobodyText') }}</p>
-      <NeutralContainer>
-        <AccountAudienceFields :bookkeepers="nobody" :viewers="nobody" :choices="choices"/>
+      <NeutralContainer inert>
+        <AccountAudienceFields :bookkeepers="nobody" :viewers="nobody" :open-to-members="false" :choices="choices"/>
       </NeutralContainer>
     </HelpSection>
 
@@ -96,6 +103,8 @@ const table = useDataTable<AccountSetup>({
       <p>{{ t('helpCenter.financeSetup.archiveText') }}</p>
       <p>{{ t('helpCenter.financeSetup.deleteText') }}</p>
     </HelpSection>
+
+    <PlanningHelp/>
 
     <HelpTip>{{ t('helpCenter.financeSetup.tip') }}</HelpTip>
   </HelpArticle>

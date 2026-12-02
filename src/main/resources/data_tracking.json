@@ -16557,7 +16557,7 @@
     "finance_account": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:85a355a6afca5e80a5b20125cf7eab5f76c05e57eed1ef5a831b2e571fa854be",
+      "tableHash": "sha256:5365407672b0201429d889de13d318bd6fa8808c54f838946caaca6d1783cfd2",
       "columns": [
         {
           "name": "id",
@@ -16623,6 +16623,13 @@
           "description": "Whether the account is no longer in use. An archived account keeps its history and takes no new bookings."
         },
         {
+          "name": "open_to_members",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether every member of the station reads the account as a viewer. It is never shown outside the station."
+        },
+        {
           "name": "bookkeeper_restriction_mode",
           "type": "text",
           "nullable": false,
@@ -16672,7 +16679,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody is open to nobody."
+      "description": "Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody and not open to every member is open to nobody."
     },
     "finance_account_bookkeeper_restriction": {
       "feature": "finance",
@@ -16858,6 +16865,315 @@
       },
       "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers."
     },
+    "finance_budget": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:54e00d05c8c9cd26cf216296c99543eb7f6500261e42a3f014d24645b53c721c",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that sets the budget aside."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the category the money is for. A part takes its parent's category or one of its children."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the account the budget is for, or NULL for the whole station. A part of a budget with an account takes the same account."
+        },
+        {
+          "name": "parent_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the budget this one is a part of, or NULL for a budget of its own. Removing a budget removes its parts."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the budget is for beyond its category, such as a grant, empty when nothing is added."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The amount in euro cents, never negative; for a recurring budget the amount of every period."
+        },
+        {
+          "name": "starts_on",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The first day of the budget, and of the first period of a recurring one."
+        },
+        {
+          "name": "ends_on",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The last day of the budget: the use-by date of a one-time budget, after which its leftover lapses, or the day a recurring budget stops. NULL for a recurring budget without end."
+        },
+        {
+          "name": "repeat_interval",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "How often a recurring budget is topped back up to its amount: MONTHLY, QUARTERLY, HALF_YEARLY or YEARLY, counted from its start. NULL for a one-time budget."
+        },
+        {
+          "name": "owner_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the owner restrictions combine: AND or OR."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the budget was set aside."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "category_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "parent_id",
+          "refTable": "finance_budget",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The station's own plan, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "An amount a station sets aside for a category, for the whole station or one account. Either a one-time pot from its start to its use-by date, or recurring: topped back up to its amount every interval counted from its start. A budget with a parent is a part of it: while the part runs, its amount is set aside from the parent."
+    },
+    "finance_budget_owner_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:93902380d3d332aadec6750d184e3da3fb63b262808b2aa76b6246e515f564c6",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "budget_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The budget the owners look after."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "budget_id",
+          "refTable": "finance_budget",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Budget ownership data; a member named in it goes with the member by cascade"
+      },
+      "description": "Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody."
+    },
+    "finance_category": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:b611abce38e97848a7e9268e58b919a0c9e8429676be6ddbd6c1e8c798b2a450",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that keeps the category."
+        },
+        {
+          "name": "parent_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the category this one sits below, or NULL for a top-level category. A parent has no parent of its own."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The category's name, unique below its parent ignoring case."
+        },
+        {
+          "name": "direction",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Which money the category takes: INCOME, EXPENSE or BOTH."
+        },
+        {
+          "name": "archived",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the category is no longer offered for new bookings. It keeps its history."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the category was added."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "parent_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The station's own categories, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent."
+    },
     "finance_holder": {
       "feature": "finance",
       "scope": "STATION",
@@ -16964,6 +17280,57 @@
         "reason": "Names no member or account"
       },
       "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name."
+    },
+    "finance_settings": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:c1728cee4064b54ad2e326761342ffd2198f49959f166dc9f93ac33dd5f6410d",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the settings belong to."
+        },
+        {
+          "name": "year_start_month",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in."
+        },
+        {
+          "name": "budget_visibility",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who sees the station's budgets: ACCOUNT_READERS for the people who read an account (each account's budgets to its readers), MEMBERS for every member, PUBLIC also for anybody on the station's public pages. Open budgets show amounts and use, never bookings or names."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year."
     },
     "form": {
       "feature": "forms",

@@ -83,12 +83,12 @@ describe('STATION_NAV', () => {
             return finance ? navPages([finance]).map(page => page.to) : []
         }
 
-        it('leads every member to the accounts they reach', () => {
-            expect(financePages([])).toEqual(['/station/finance/accounts'])
+        it('leads every member to the accounts they reach and the budget plan', () => {
+            expect(financePages([])).toEqual(['/station/finance/accounts', '/station/finance/budgets'])
         })
 
         it('adds the setup for whoever sets up the finances', () => {
-            expect(financePages([StationPermission.FINANCE_MANAGER])).toEqual(['/station/finance/accounts', '/station/finance/setup'])
+            expect(financePages([StationPermission.FINANCE_MANAGER])).toEqual(['/station/finance/accounts', '/station/finance/budgets', '/station/finance/setup'])
         })
 
         it('is gone while the station runs no finances', () => {

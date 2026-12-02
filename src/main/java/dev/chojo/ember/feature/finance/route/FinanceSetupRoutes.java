@@ -243,7 +243,8 @@ public class FinanceSetupRoutes implements Routes {
      * An account as entered, with who may use it.
      *
      * @param bookkeepers who books on the account; nobody when left out
-     * @param viewers     who reads it without booking; nobody when left out
+     * @param viewers       who reads it without booking; nobody when left out
+     * @param openToMembers whether every member of the station reads it as a viewer
      */
     public record AccountRequest(
             int holderId,
@@ -253,9 +254,10 @@ public class FinanceSetupRoutes implements Routes {
             @Nullable String bic,
             @Nullable String bankName,
             @Nullable RestrictionAudience bookkeepers,
-            @Nullable RestrictionAudience viewers) {
+            @Nullable RestrictionAudience viewers,
+            boolean openToMembers) {
         AccountDraft draft() {
-            return new AccountDraft(holderId, name, kind, iban, bic, bankName);
+            return new AccountDraft(holderId, name, kind, iban, bic, bankName, openToMembers);
         }
 
         RestrictionAudience bookkeepersOrNobody() {

@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The values of an account as somebody enters them, before they are checked and stored.
  *
- * @param iban the IBAN as typed, spaces allowed; checked and stored without them
+ * @param iban          the IBAN as typed, spaces allowed; checked and stored without them
+ * @param openToMembers whether every member of the station reads it as a viewer
  */
 public record AccountDraft(
         int holderId,
@@ -18,4 +19,5 @@ public record AccountDraft(
         @Nullable AccountKind kind,
         @Nullable String iban,
         @Nullable String bic,
-        @Nullable String bankName) {}
+        @Nullable String bankName,
+        boolean openToMembers) {}

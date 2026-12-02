@@ -42,6 +42,7 @@ CREATE TABLE ember_schema.finance_account
     bic                         TEXT,
     bank_name                   TEXT,
     archived                    BOOLEAN     NOT NULL DEFAULT FALSE,
+    open_to_members             BOOLEAN     NOT NULL DEFAULT FALSE,
     bookkeeper_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (bookkeeper_restriction_mode IN ('AND', 'OR')),
     viewer_restriction_mode     TEXT        NOT NULL DEFAULT 'AND' CHECK (viewer_restriction_mode IN ('AND', 'OR')),
     created_at                  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -51,7 +52,7 @@ CREATE INDEX idx_finance_account_station ON ember_schema.finance_account (statio
 CREATE INDEX idx_finance_account_holder ON ember_schema.finance_account (holder_id);
 
 COMMENT ON TABLE ember_schema.finance_account IS
-    'Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody is open to nobody.';
+    'Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody and not open to every member is open to nobody.';
 COMMENT ON COLUMN ember_schema.finance_account.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_account.station_id IS 'References the station that keeps the account.';
 COMMENT ON COLUMN ember_schema.finance_account.holder_id IS 'References the holder the money belongs to. A holder with accounts cannot be removed.';
@@ -61,6 +62,7 @@ COMMENT ON COLUMN ember_schema.finance_account.iban IS 'The IBAN of a bank accou
 COMMENT ON COLUMN ember_schema.finance_account.bic IS 'The BIC of a bank account, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_account.bank_name IS 'The name of the bank, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_account.archived IS 'Whether the account is no longer in use. An archived account keeps its history and takes no new bookings.';
+COMMENT ON COLUMN ember_schema.finance_account.open_to_members IS 'Whether every member of the station reads the account as a viewer. It is never shown outside the station.';
 COMMENT ON COLUMN ember_schema.finance_account.bookkeeper_restriction_mode IS 'How the bookkeeper restrictions combine: AND or OR.';
 COMMENT ON COLUMN ember_schema.finance_account.viewer_restriction_mode IS 'How the viewer restrictions combine: AND or OR.';
 COMMENT ON COLUMN ember_schema.finance_account.created_at IS 'When the account was added.';
@@ -113,6 +115,109 @@ COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.user_type IS
 COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.group_id IS 'Required group membership.';
 COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.tag_id IS 'Required tag.';
 COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+-- A station sets when its financial year starts and who sees its budgets, sorts its money into categories and sets budgets aside, split into parts and looked after by their owners.
+
+CREATE TABLE ember_schema.finance_settings
+(
+    station_id        INTEGER  PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    year_start_month  SMALLINT NOT NULL DEFAULT 1 CHECK (year_start_month BETWEEN 1 AND 12),
+    budget_visibility TEXT     NOT NULL DEFAULT 'ACCOUNT_READERS' CHECK (budget_visibility IN ('ACCOUNT_READERS', 'MEMBERS', 'PUBLIC'))
+);
+
+COMMENT ON TABLE ember_schema.finance_settings IS
+    'How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year.';
+COMMENT ON COLUMN ember_schema.finance_settings.station_id IS 'References the station the settings belong to.';
+COMMENT ON COLUMN ember_schema.finance_settings.year_start_month IS
+    'The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
+    'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
+
+CREATE TABLE ember_schema.finance_category
+(
+    id         SERIAL PRIMARY KEY,
+    station_id INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    parent_id  INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    name       TEXT        NOT NULL,
+    direction  TEXT        NOT NULL CHECK (direction IN ('INCOME', 'EXPENSE', 'BOTH')),
+    archived   BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_category_station ON ember_schema.finance_category (station_id);
+CREATE UNIQUE INDEX idx_finance_category_name
+    ON ember_schema.finance_category (station_id, parent_id, lower(name)) NULLS NOT DISTINCT;
+
+COMMENT ON TABLE ember_schema.finance_category IS
+    'What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent.';
+COMMENT ON COLUMN ember_schema.finance_category.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_category.station_id IS 'References the station that keeps the category.';
+COMMENT ON COLUMN ember_schema.finance_category.parent_id IS 'References the category this one sits below, or NULL for a top-level category. A parent has no parent of its own.';
+COMMENT ON COLUMN ember_schema.finance_category.name IS 'The category''s name, unique below its parent ignoring case.';
+COMMENT ON COLUMN ember_schema.finance_category.direction IS 'Which money the category takes: INCOME, EXPENSE or BOTH.';
+COMMENT ON COLUMN ember_schema.finance_category.archived IS 'Whether the category is no longer offered for new bookings. It keeps its history.';
+COMMENT ON COLUMN ember_schema.finance_category.created_at IS 'When the category was added.';
+
+CREATE TABLE ember_schema.finance_budget
+(
+    id                     SERIAL PRIMARY KEY,
+    station_id             INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    category_id            INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id) ON DELETE CASCADE,
+    account_id             INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    parent_id              INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
+    name                   TEXT        NOT NULL DEFAULT '',
+    amount_cents           BIGINT      NOT NULL CHECK (amount_cents >= 0),
+    starts_on              DATE        NOT NULL,
+    ends_on                DATE,
+    repeat_interval        TEXT CHECK (repeat_interval IN ('MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY')),
+    owner_restriction_mode TEXT NOT NULL DEFAULT 'AND' CHECK (owner_restriction_mode IN ('AND', 'OR')),
+    created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (repeat_interval IS NOT NULL OR ends_on IS NOT NULL),
+    CHECK (ends_on IS NULL OR ends_on >= starts_on)
+);
+
+CREATE INDEX idx_finance_budget_station ON ember_schema.finance_budget (station_id);
+CREATE INDEX idx_finance_budget_parent ON ember_schema.finance_budget (parent_id) WHERE parent_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_budget IS
+    'An amount a station sets aside for a category, for the whole station or one account. Either a one-time pot from its start to its use-by date, or recurring: topped back up to its amount every interval counted from its start. A budget with a parent is a part of it: while the part runs, its amount is set aside from the parent.';
+COMMENT ON COLUMN ember_schema.finance_budget.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_budget.station_id IS 'References the station that sets the budget aside.';
+COMMENT ON COLUMN ember_schema.finance_budget.category_id IS 'References the category the money is for. A part takes its parent''s category or one of its children.';
+COMMENT ON COLUMN ember_schema.finance_budget.account_id IS 'References the account the budget is for, or NULL for the whole station. A part of a budget with an account takes the same account.';
+COMMENT ON COLUMN ember_schema.finance_budget.parent_id IS 'References the budget this one is a part of, or NULL for a budget of its own. Removing a budget removes its parts.';
+COMMENT ON COLUMN ember_schema.finance_budget.name IS 'What the budget is for beyond its category, such as a grant, empty when nothing is added.';
+COMMENT ON COLUMN ember_schema.finance_budget.amount_cents IS 'The amount in euro cents, never negative; for a recurring budget the amount of every period.';
+COMMENT ON COLUMN ember_schema.finance_budget.starts_on IS 'The first day of the budget, and of the first period of a recurring one.';
+COMMENT ON COLUMN ember_schema.finance_budget.ends_on IS 'The last day of the budget: the use-by date of a one-time budget, after which its leftover lapses, or the day a recurring budget stops. NULL for a recurring budget without end.';
+COMMENT ON COLUMN ember_schema.finance_budget.repeat_interval IS 'How often a recurring budget is topped back up to its amount: MONTHLY, QUARTERLY, HALF_YEARLY or YEARLY, counted from its start. NULL for a one-time budget.';
+COMMENT ON COLUMN ember_schema.finance_budget.owner_restriction_mode IS 'How the owner restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_budget.created_at IS 'When the budget was set aside.';
+
+CREATE TABLE ember_schema.finance_budget_owner_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    budget_id INT NOT NULL REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_budget_owner_restriction_budget
+    ON ember_schema.finance_budget_owner_restriction (budget_id);
+
+COMMENT ON TABLE ember_schema.finance_budget_owner_restriction IS
+    'Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.budget_id IS 'The budget the owners look after.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.member_id IS
     'Specific member (always OR-connected, bypasses AND/OR mode).';
 
 INSERT INTO ember_schema.station_permission (name)

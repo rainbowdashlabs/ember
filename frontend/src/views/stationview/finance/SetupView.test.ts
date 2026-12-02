@@ -15,6 +15,7 @@ import HolderPanel from './setupview/HolderPanel.vue'
 const api = vi.hoisted(() => ({
     listHolders: vi.fn(async (): Promise<FinanceHolder[]> => []),
     listAccountSetups: vi.fn(async (): Promise<AccountSetup[]> => []),
+    listCategories: vi.fn(async () => []),
     removeHolder: vi.fn(async () => {}),
     removeAccount: vi.fn(async () => {}),
     setAccountArchived: vi.fn(async () => ({})),
