@@ -5,6 +5,7 @@
  */
 import {BudgetInterval, CategoryDirection, type BudgetView, type FinanceBudget, type FinanceCategory} from '@/api/generated/schema'
 import {formatDate, shiftIsoDate} from '@/util/format'
+import {formatCents} from './money'
 
 /**
  * Budgets as the plan shows them. A budget is money set aside for a category, once until a use-by
@@ -160,4 +161,45 @@ export function runsOn(budget: BudgetSpan, day: string): boolean {
 export function partsExceedFrame(frame: BudgetSpan, parts: readonly BudgetSpan[]): boolean {
     const days = [frame.startsOn, ...parts.map(part => part.startsOn)].filter(day => runsOn(frame, day))
     return days.some(day => parts.filter(part => runsOn(part, day)).reduce((sum, part) => sum + part.amountCents, 0) > frame.amountCents)
+}
+
+/** The translation keys a budget's use is written with, one for spending and one for income. */
+export interface BudgetUsageKeys {
+    spending: string
+    income: string
+}
+
+/** How the budget plan writes a budget's use. */
+export const PLAN_USAGE_KEYS: BudgetUsageKeys = {spending: 'finance.budgets.usage', income: 'finance.budgets.usageIncome'}
+
+/** A budget's use in its running period, written out, and whether it calls for a warning. */
+export interface BudgetUsageLine {
+    text: string
+    /** Whether an expense budget is overspent. An income budget beyond its plan is no warning. */
+    warning: boolean
+}
+
+/**
+ * How a running budget's use reads: what an expense budget used and has left, or what an income budget
+ * took in and still has open. An overspent expense budget calls for a warning.
+ *
+ * @param usedCents   what the bookings used, or null where the reader may not see it
+ * @param leftCents   what is left, below zero when used beyond the amount, or null where withheld
+ * @param takesIncome whether the budget plans income
+ * @param t           the translator
+ * @param keys        the keys to write it with, the budget plan's where none are given
+ * @return the line, or null where the use is withheld
+ */
+export function budgetUsage(
+    usedCents: number | null | undefined,
+    leftCents: number | null | undefined,
+    takesIncome: boolean,
+    t: Translate,
+    keys: BudgetUsageKeys = PLAN_USAGE_KEYS,
+): BudgetUsageLine | null {
+    if (usedCents === null || usedCents === undefined || leftCents === null || leftCents === undefined) return null
+    return {
+        text: t(takesIncome ? keys.income : keys.spending, {used: formatCents(usedCents), left: formatCents(leftCents)}),
+        warning: !takesIncome && leftCents < 0,
+    }
 }

@@ -1,0 +1,442 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetInterval;
+import dev.chojo.ember.feature.finance.entity.BudgetView;
+import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceOverview;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.TransferDraft;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
+import dev.chojo.ember.repository.RepositoryTestBase;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The finance overview follows the reading rules of what it sums up, budgets show their use, and the public
+ * budget block answers only for a station that opens its budgets to the public.
+ */
+class FinanceOverviewServiceTest extends RepositoryTestBase {
+    private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+    private static final LocalDate DAY =
+            LocalDate.now().getDayOfYear() > 3 ? LocalDate.now().minusDays(2) : LocalDate.now();
+
+    private static FinanceOverviewService overview;
+    private static FinanceBudgetService budgets;
+    private static FinanceBookingService bookings;
+    private static FinanceInvoiceService invoices;
+    private static FinanceCategoryService categories;
+    private static FinanceAddressBookService addressBook;
+
+    private static Station station;
+    private static Account keeperAccount;
+    private static Account viewerAccount;
+    private static Account managerAccount;
+    private static StationMember keeper;
+    private static StationMember viewer;
+    private static StationMember manager;
+    private static FinanceAccount kept;
+    private static FinanceAccount seen;
+    private static FinanceCategory gear;
+    private static FinanceCategory dues;
+
+    @BeforeAll
+    static void setup() {
+        var accounts = new FinanceAccountRepository();
+        var bookingRepo = new FinanceBookingRepository();
+        var categoryRepo = new FinanceCategoryRepository();
+        var invoiceRepo = new FinanceInvoiceRepository();
+        var addressRepo = new FinanceAddressBookRepository();
+        var access = new FinanceAccessService(accounts, restrictionService);
+        var payees = new PayeeNames(addressRepo, stationMemberRepo, memberNameResolver);
+        bookings = new FinanceBookingService(
+                bookingRepo, accounts, categoryRepo, invoiceRepo, access, payees, stationRepo);
+        budgets = new FinanceBudgetService(
+                new FinanceBudgetRepository(),
+                categoryRepo,
+                accounts,
+                bookingRepo,
+                access,
+                restrictionService,
+                stationRepo);
+        invoices = new FinanceInvoiceService(
+                invoiceRepo,
+                categoryRepo,
+                access,
+                payees,
+                memberDocumentRepo,
+                newDocumentService(),
+                newDocumentIntake(),
+                stationRepo);
+        addressBook = new FinanceAddressBookService(addressRepo, access, stationMemberRepo, new PaymentCodeService());
+        categories = new FinanceCategoryService(
+                categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, stationRepo);
+        overview = new FinanceOverviewService(
+                access,
+                bookings,
+                budgets,
+                invoices,
+                addressBook,
+                bookingRepo,
+                categoryRepo,
+                new ModuleAvailability(stationRepo, clusterRepo),
+                stationRepo);
+        var setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+
+        station = stationRepo.create("Finance Overview Station");
+        keeperAccount = accountRepo.create("overview-keeper@test.com", "Karl", "Keeper");
+        viewerAccount = accountRepo.create("overview-viewer@test.com", "Vera", "Viewer");
+        managerAccount = accountRepo.create("overview-manager@test.com", "Mona", "Manager");
+        keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
+        viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
+        manager = stationMemberRepo.create(station.id(), managerAccount.id());
+        var holder =
+                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        kept = setup.createAccount(station.id(), draft(holder.id(), "Kasse"), only(keeper), nobody())
+                .account();
+        seen = setup.createAccount(station.id(), draft(holder.id(), "Giro"), only(keeper), only(viewer))
+                .account();
+        gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
+        dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
+
+        var keeperSession = stationSession(keeper);
+        book(keeperSession, kept, -15_000, gear);
+        book(keeperSession, seen, -2_000, gear);
+        book(keeperSession, seen, 5_000, dues);
+        bookings.transfer(keeperSession, new TransferDraft(kept.id(), seen.id(), DAY, 1_000, "Einzahlung"));
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(station.id());
+        accountRepo.delete(keeperAccount.id());
+        accountRepo.delete(viewerAccount.id());
+        accountRepo.delete(managerAccount.id());
+    }
+
+    /** A viewer sees the accounts they read and the category sums of those accounts only. */
+    @Test
+    void aViewerSeesTheirAccountsOnly() {
+        var read = overview.overview(stationSession(viewer));
+
+        assertEquals(
+                List.of(seen.id()), read.accounts().stream().map(a -> a.id()).toList());
+        var giro = read.accounts().getFirst();
+        assertEquals(5_000, giro.incomeCents());
+        assertEquals(2_000, giro.expenseCents());
+        assertEquals(4_000, giro.balanceCents());
+        var gearSum = categorySum(read, gear);
+        assertEquals(2_000, gearSum.expenseCents());
+        assertEquals(5_000, categorySum(read, dues).incomeCents());
+
+        var keeperRead = overview.overview(stationSession(keeper));
+        assertEquals(2, keeperRead.accounts().size());
+        assertEquals(17_000, categorySum(keeperRead, gear).expenseCents());
+    }
+
+    /** Holding the finance permission without a role on an account shows no account and no sums. */
+    @Test
+    void aManagerWithoutARoleSeesNoAccounts() {
+        var read = overview.overview(stationSession(manager, StationPermission.FINANCE_MANAGER));
+
+        assertTrue(read.accounts().isEmpty());
+        assertTrue(read.categories().isEmpty());
+        assertTrue(read.openInvoices().next().stream().allMatch(invoice -> invoice.accountId() == null));
+    }
+
+    /** Invoices in the inbox show for those who sort it; open ones for the readers of their account. */
+    @Test
+    void inboxInvoicesShowOnlyForSorters() {
+        var keeperSession = stationSession(keeper);
+        var inbox = upload(keeperSession);
+        var onSeen = upload(keeperSession);
+        var open = invoices.approve(
+                keeperSession, invoices.update(keeperSession, onSeen, invoice(seen.id(), 3_000L, DAY.plusDays(10))));
+        var onKept = upload(keeperSession);
+        invoices.approve(
+                keeperSession, invoices.update(keeperSession, onKept, invoice(kept.id(), 4_000L, DAY.plusDays(5))));
+
+        var viewerIds = invoiceIds(overview.overview(stationSession(viewer)));
+        assertEquals(List.of(open.invoice().id()), viewerIds);
+
+        var keeperRead = overview.overview(keeperSession).openInvoices();
+        assertEquals(3, keeperRead.count());
+        assertEquals(7_000, keeperRead.payableCents());
+        assertEquals(onKept.invoice().id(), keeperRead.next().getFirst().id());
+        assertEquals(inbox.invoice().id(), keeperRead.next().getLast().id());
+
+        var managerIds = invoiceIds(overview.overview(stationSession(manager, StationPermission.FINANCE_MANAGER)));
+        assertEquals(List.of(inbox.invoice().id()), managerIds);
+        assertTrue(invoiceIds(overview.overview(stationSession(viewer))).stream()
+                .noneMatch(id -> id == inbox.invoice().id()));
+
+        invoices.delete(keeperSession, inbox);
+        invoices.delete(keeperSession, open);
+        invoices.delete(
+                keeperSession,
+                invoices.requireReadable(keeperSession, onKept.invoice().id()));
+    }
+
+    /**
+     * The use of a budget kept for an account stays with the account's readers: neither a finance manager
+     * without a role on it nor an owner who does not read the account sees it. The use of a budget of the whole
+     * station goes to everybody who reads an account, never to a finance manager without any role, unless the
+     * station opens its budgets to every member.
+     */
+    @Test
+    void theUseOfAnAccountBudgetStaysWithItsReaders() {
+        var accountFrame = budgets.create(
+                managerSession(),
+                new BudgetDraft(
+                        gear.id(),
+                        kept.id(),
+                        null,
+                        null,
+                        10_000,
+                        DAY.minusMonths(1),
+                        null,
+                        BudgetInterval.YEARLY,
+                        only(viewer)));
+        var stationFrame = budgets.create(managerSession(), yearly(null, 30_000));
+        try {
+            var managerView = viewOf(budgets.budgets(managerSession()), accountFrame.id());
+            assertNull(managerView.usedCents());
+            assertNull(managerView.leftCents());
+            var ownerView = viewOf(budgets.budgets(stationSession(viewer)), accountFrame.id());
+            assertNull(ownerView.usedCents());
+            assertEquals(
+                    15_000L,
+                    viewOf(budgets.budgets(stationSession(keeper)), accountFrame.id())
+                            .usedCents());
+            assertEquals(
+                    2_000L,
+                    viewOf(budgets.budgets(stationSession(viewer)), stationFrame.id())
+                            .usedCents());
+            assertNull(
+                    viewOf(budgets.budgets(managerSession()), stationFrame.id()).usedCents());
+            assertTrue(overview.overview(managerSession()).budgets().stream()
+                    .allMatch(budget -> budget.usedCents() == null && budget.leftCents() == null));
+
+            var ownerOverview = overview.overview(stationSession(viewer)).budgets().stream()
+                    .filter(budget -> budget.id() == accountFrame.id())
+                    .findFirst()
+                    .orElseThrow();
+            assertNull(ownerOverview.usedCents());
+
+            categories.saveSettings(station.id(), 1, BudgetVisibility.MEMBERS);
+            assertEquals(
+                    2_000L,
+                    viewOf(budgets.budgets(managerSession()), stationFrame.id()).usedCents());
+            assertEquals(
+                    15_000L,
+                    viewOf(budgets.budgets(managerSession()), accountFrame.id()).usedCents());
+        } finally {
+            categories.saveSettings(station.id(), 1, BudgetVisibility.ACCOUNT_READERS);
+            budgets.delete(managerSession(), accountFrame);
+            budgets.delete(managerSession(), stationFrame);
+        }
+    }
+
+    /** The owner of only a part, below a budget they do not see, finds that part in their overview. */
+    @Test
+    void anOwnerOfAPartFindsItInTheOverview() {
+        var frame = budgets.create(managerSession(), yearly(kept.id(), 10_000));
+        var part = budgets.create(
+                managerSession(),
+                new BudgetDraft(
+                        gear.id(),
+                        kept.id(),
+                        frame.id(),
+                        "Stiefel",
+                        2_000,
+                        DAY.minusMonths(1),
+                        null,
+                        BudgetInterval.YEARLY,
+                        only(viewer)));
+        try {
+            var listed = overview.overview(stationSession(viewer)).budgets().stream()
+                    .map(budget -> budget.id())
+                    .toList();
+            assertTrue(listed.contains(part.id()));
+            assertFalse(listed.contains(frame.id()));
+        } finally {
+            budgets.delete(managerSession(), frame);
+        }
+    }
+
+    /** A budget shows what its bookings used and what is left, which goes below zero when overspent. */
+    @Test
+    void aBudgetShowsItsUseAndMayBeOverspent() {
+        var frame = budgets.create(managerSession(), yearly(kept.id(), 10_000));
+
+        var view = budgets.budgets(stationSession(keeper)).stream()
+                .filter(budget -> budget.budget().id() == frame.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(15_000L, view.usedCents());
+        assertEquals(-5_000L, view.leftCents());
+
+        var listed = overview.overview(stationSession(keeper)).budgets().stream()
+                .filter(budget -> budget.id() == frame.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(-5_000L, listed.leftCents());
+        assertEquals("Ausrüstung", listed.categoryName());
+        assertTrue(overview.overview(stationSession(viewer)).budgets().stream()
+                .noneMatch(budget -> budget.id() == frame.id()));
+        budgets.delete(managerSession(), frame);
+    }
+
+    /** The public budget block answers only while the station runs its finances and opens its budgets to the public. */
+    @Test
+    void publicBudgetsAnswerOnlyWhenPublic() {
+        var frame = budgets.create(managerSession(), yearly(null, 20_000));
+        try {
+            categories.saveSettings(station.id(), 1, BudgetVisibility.MEMBERS);
+            assertTrue(overview.publicBudgets(station.id()).isEmpty());
+
+            categories.saveSettings(station.id(), 1, BudgetVisibility.PUBLIC);
+            var shown = overview.publicBudgets(station.id()).stream()
+                    .filter(budget -> budget.amountCents() == 20_000)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals("Ausrüstung", shown.categoryName());
+            assertEquals(17_000, shown.usedCents());
+            assertEquals(3_000, shown.leftCents());
+
+            stationRepo.setModuleDisabled(station.id(), StationModule.FINANCE, true);
+            assertTrue(overview.publicBudgets(station.id()).isEmpty());
+        } finally {
+            stationRepo.setModuleDisabled(station.id(), StationModule.FINANCE, false);
+            categories.saveSettings(station.id(), 1, BudgetVisibility.ACCOUNT_READERS);
+            budgets.delete(managerSession(), frame);
+        }
+    }
+
+    /** The overview shows whether the member gave their own bank details. */
+    @Test
+    void ownBankDetailsAreFlagged() {
+        var session = stationSession(viewer);
+        assertFalse(overview.overview(session).ownBank());
+        addressBook.saveOwnBank(session, "Vera Viewer", "DE89370400440532013000", null);
+        assertTrue(overview.overview(session).ownBank());
+        addressBook.deleteOwnBank(session);
+    }
+
+    private static FinanceOverview.FinanceOverviewCategory categorySum(FinanceOverview read, FinanceCategory category) {
+        return read.categories().stream()
+                .filter(total -> total.categoryId() == category.id())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static List<Integer> invoiceIds(FinanceOverview read) {
+        return read.openInvoices().next().stream().map(invoice -> invoice.id()).toList();
+    }
+
+    private static void book(StationSession session, FinanceAccount account, long cents, FinanceCategory category) {
+        bookings.create(
+                session,
+                new ReadableAccount(account, AccountAccess.BOOKKEEPER),
+                new BookingDraft(DAY, cents, category.id(), null, null, "Händler", null));
+    }
+
+    private static InvoiceView upload(StationSession session) {
+        return invoices.upload(
+                session, TestUploads.of("rechnung.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+    }
+
+    private static InvoiceDraft invoice(int accountId, long amount, LocalDate due) {
+        return new InvoiceDraft(
+                InvoiceDirection.INCOMING,
+                accountId,
+                gear.id(),
+                null,
+                null,
+                "Lieferant",
+                "4711",
+                null,
+                due,
+                amount,
+                null,
+                null,
+                null);
+    }
+
+    private static BudgetDraft yearly(Integer accountId, long amount) {
+        return new BudgetDraft(
+                gear.id(), accountId, null, null, amount, DAY.minusMonths(1), null, BudgetInterval.YEARLY, null);
+    }
+
+    private static StationSession managerSession() {
+        return stationSession(manager, StationPermission.FINANCE_MANAGER);
+    }
+
+    private static AccountDraft draft(int holderId, String name) {
+        return new AccountDraft(holderId, name, AccountKind.CASH, null, null, null, false);
+    }
+
+    private static RestrictionAudience nobody() {
+        return RestrictionAudience.empty();
+    }
+
+    private static RestrictionAudience only(StationMember... members) {
+        return new RestrictionAudience(
+                List.of(),
+                List.of(),
+                List.of(),
+                Arrays.stream(members).map(StationMember::id).toList(),
+                RestrictionMode.AND);
+    }
+
+    private static BudgetView viewOf(List<BudgetView> views, int id) {
+        return views.stream()
+                .filter(view -> view.budget().id() == id)
+                .findFirst()
+                .orElseThrow();
+    }
+}

@@ -10,19 +10,22 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
-import type {BudgetView, FinanceCategory} from '@/api/generated/schema'
+import {CategoryDirection, type BudgetView, type FinanceCategory} from '@/api/generated/schema'
 import {audienceWords, namesSomebody, toRestriction} from '@/components/input/restriction'
 import type {AudienceChoices} from './audienceChoices'
 import CategoryDirectionBadge from './CategoryDirectionBadge.vue'
 import BudgetCard from './BudgetCard.vue'
-import {budgetPeriodText, budgetSchedule, type BudgetNode} from './budgets'
+import {budgetPeriodText, budgetSchedule, budgetUsage, type BudgetNode} from './budgets'
 import {formatCents} from './money'
 
 /**
  * One budget with its parts indented below it, each again a card of its own: the category and the
  * name, the account, the amount, how it runs and which period runs today. A budget split into parts
  * shows how much of it the running parts take and how much is left, and warns where they take more
- * than there is. Each card offers what its reader may do with it: to change and delete it where the
+ * than there is. A running budget shows how much its bookings used in the current period and how much
+ * is left, with an overspent expense budget marked as a warning; an income budget shows what came in
+ * and what is still open instead. The use is left out where the server withholds it: from a reader of
+ * no account while budgets stay with account readers, and on a budget kept for an account they do not read. Each card offers what its reader may do with it: to change and delete it where the
  * budget allows it, to split a part off where they may split it. Its owners show
  * where the reader sees them.
  */
@@ -45,6 +48,9 @@ const {t} = useI18n()
 const budget = computed(() => props.node.view.budget)
 const category = computed(() => props.categories.find(candidate => candidate.id === budget.value.categoryId))
 const overdrawn = computed(() => props.node.view.freeCents < 0)
+const usage = computed(() => props.node.view.period
+  ? budgetUsage(props.node.view.usedCents, props.node.view.leftCents, category.value?.direction === CategoryDirection.INCOME, t)
+  : null)
 const owners = computed(() => namesSomebody(toRestriction(props.node.view.owners))
   ? audienceWords(props.node.view.owners, props.choices.groups, props.choices.tags, t)
   : '')
@@ -74,6 +80,10 @@ const owners = computed(() => namesSomebody(toRestriction(props.node.view.owners
       </MutedText>
       <MutedText v-if="owners" tag="p" size="sm" :data-testid="`finance-budget-owners-${budget.id}`">{{ t('finance.budgets.ownersLine', {owners}) }}</MutedText>
       <MutedText tag="p" size="sm" :data-testid="`finance-budget-period-${budget.id}`">{{ budgetPeriodText(node.view, today, t) }}</MutedText>
+      <p v-if="usage" class="text-sm" :class="usage.warning ? 'font-semibold text-error' : 'text-(--text-muted)'"
+         :data-testid="`finance-budget-usage-${budget.id}`">
+        {{ usage.text }}
+      </p>
       <p v-if="node.parts.length > 0" class="text-sm" :class="overdrawn ? 'font-semibold text-error' : 'text-(--text-muted)'"
          :data-testid="`finance-budget-split-${budget.id}`">
         {{ t('finance.budgets.split', {reserved: formatCents(node.view.reservedCents), free: formatCents(node.view.freeCents)}) }}

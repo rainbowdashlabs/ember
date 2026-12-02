@@ -12,7 +12,7 @@ import BudgetPlan from '@/components/finance/BudgetPlan.vue'
 import {SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_OWNER_BUDGETS, SAMPLE_SETUPS, SAMPLE_TAGS, SAMPLE_TODAY} from './sampleFinance'
 
 /**
- * The members' budget plan: which budgets it shows and why, how a card, its parts and the sums read,
+ * The members' budget plan: which budgets it shows and why, how a card, its use, its parts and the sums read,
  * and how an owner works on the budget they own. The sample shows the plan as an owner sees it and sits
  * in an inert block.
  */
@@ -36,6 +36,9 @@ function keepSample() {
 
     <HelpSection :title="t('helpCenter.financeBudgets.howTo')">
       <p>{{ t('helpCenter.financeBudgets.cardText') }}</p>
+      <p>{{ t('helpCenter.financeBudgets.usageText') }}</p>
+      <p>{{ t('helpCenter.financeBudgets.usageIncomeText') }}</p>
+      <p>{{ t('helpCenter.financeBudgets.usageHiddenText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.totalsText') }}</p>
     </HelpSection>
 

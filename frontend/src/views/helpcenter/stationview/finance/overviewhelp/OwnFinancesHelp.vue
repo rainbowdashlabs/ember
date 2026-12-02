@@ -12,18 +12,33 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import OwnBankDetails from '@/views/stationview/finance/overviewview/OwnBankDetails.vue'
-import {SAMPLE_BANK} from '../sampleFinance'
+import OverviewAccounts from '@/views/stationview/finance/overviewview/OverviewAccounts.vue'
+import OverviewInvoices from '@/views/stationview/finance/overviewview/OverviewInvoices.vue'
+import OverviewBudgets from '@/views/stationview/finance/overviewview/OverviewBudgets.vue'
+import OverviewCategories from '@/views/stationview/finance/overviewview/OverviewCategories.vue'
+import {rollUpCategories} from '@/views/stationview/finance/overviewview/categorySums'
+import {SAMPLE_BANK, SAMPLE_CATEGORIES, SAMPLE_OVERVIEW} from '../sampleFinance'
 
 /**
- * The reader's own finances, the page the finance area opens on: the bank details they are paid back
- * to, who sees them, and how to change or remove them. The sample sits in an inert block.
+ * The reader's own finances, the page the finance area opens on: the overview of the accounts they
+ * read, the bank details they are paid back to, who sees them, and how to change or remove them. The
+ * samples sit in inert blocks.
  */
 const {t} = useI18n()
+const sums = rollUpCategories(SAMPLE_OVERVIEW.categories, SAMPLE_CATEGORIES)
 </script>
 
 <template>
   <HelpSection :title="t('helpCenter.financeOverview.ownTitle')">
     <p>{{ t('helpCenter.financeOverview.ownText') }}</p>
+    <p>{{ t('helpCenter.financeOverview.overviewText') }}</p>
+    <div inert class="space-y-4">
+      <OverviewAccounts :accounts="SAMPLE_OVERVIEW.accounts" year-label="2026"/>
+      <OverviewInvoices :invoices="SAMPLE_OVERVIEW.openInvoices"/>
+      <OverviewBudgets :budgets="SAMPLE_OVERVIEW.budgets"/>
+      <OverviewCategories :sums="sums" year-label="2026"/>
+    </div>
+    <p>{{ t('helpCenter.financeOverview.overviewEmptyText') }}</p>
     <p>{{ t('helpCenter.financeOverview.bankText') }}</p>
     <NeutralContainer inert class="space-y-3">
       <SubHeader>{{ t('finance.ownBank.title') }}</SubHeader>

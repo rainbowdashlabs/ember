@@ -87,6 +87,8 @@ class FinancePlanningRoutesTest {
                         new BudgetPeriod(budget.startsOn(), LocalDate.of(2027, 1, 1)),
                         100,
                         400,
+                        150L,
+                        250L,
                         RestrictionAudience.empty(),
                         false,
                         false)));
@@ -96,6 +98,8 @@ class FinancePlanningRoutesTest {
 
         assertEquals(500, listed.get(0).get("budget").get("amountCents").asLong());
         assertEquals(400, listed.get(0).get("freeCents").asLong());
+        assertEquals(150, listed.get(0).get("usedCents").asLong());
+        assertEquals(250, listed.get(0).get("leftCents").asLong());
         assertEquals("YEARLY", listed.get(0).get("budget").get("repeatInterval").asText());
     }
 

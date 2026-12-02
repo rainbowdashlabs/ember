@@ -59,6 +59,24 @@ public class FinanceInvoiceRepository {
     }
 
     /**
+     * The invoices of a station still waiting for somebody: those in the inbox and those open for payment.
+     *
+     * @param stationId the station
+     * @return the invoices, the one due first first and those without a due date last
+     */
+    public List<FinanceInvoice> findWaiting(int stationId) {
+        return query("""
+                SELECT %s
+                FROM finance_invoice
+                WHERE station_id = :station_id
+                  AND status IN ('INBOX', 'OPEN')
+                ORDER BY due_date NULLS LAST, id;""", COLUMNS)
+                .single(call().bind("station_id", stationId))
+                .map(FinanceInvoice.map())
+                .all();
+    }
+
+    /**
      * One invoice of a station with its file.
      *
      * @param stationId the station

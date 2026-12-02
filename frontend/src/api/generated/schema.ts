@@ -36813,6 +36813,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's overview of the station's finances */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceOverview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/settings": {
         parameters: {
             query?: never;
@@ -61117,6 +61153,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/pages/{stationUid}/finance-budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The running budgets a station shows on its public pages */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancePublicBudget"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/pages/{stationUid}/landing": {
         parameters: {
             query?: never;
@@ -77244,12 +77318,16 @@ export interface components {
             budget: components["schemas"]["FinanceBudget"];
             /** Format: int64 */
             freeCents: number;
+            /** Format: int64 */
+            leftCents: number | null;
             mayChange: boolean;
             maySplit: boolean;
             owners: components["schemas"]["RestrictionAudience"];
             period: components["schemas"]["BudgetPeriod"] | null;
             /** Format: int64 */
             reservedCents: number;
+            /** Format: int64 */
+            usedCents: number | null;
         };
         /** @enum {string} */
         BudgetVisibility: "ACCOUNT_READERS" | "MEMBERS" | "PUBLIC";
@@ -77550,7 +77628,7 @@ export interface components {
             /** Format: int32 */
             count: number;
         };
-        CellConfig: components["schemas"]["AccordionConfig"] | components["schemas"]["AchievementsConfig"] | components["schemas"]["AddressCardConfig"] | components["schemas"]["AudioEmbedConfig"] | components["schemas"]["BlogSignupConfig"] | components["schemas"]["CalloutConfig"] | components["schemas"]["CodeBlockConfig"] | components["schemas"]["CountdownConfig"] | components["schemas"]["DividerConfig"] | components["schemas"]["ExternalLinkCardConfig"] | components["schemas"]["FeaturedEventConfig"] | components["schemas"]["FileDownloadConfig"] | components["schemas"]["FillInConfig"] | components["schemas"]["FormsCtaConfig"] | components["schemas"]["HeroBannerConfig"] | components["schemas"]["ImageConfig"] | components["schemas"]["ImageGalleryConfig"] | components["schemas"]["KbArticleConfig"] | components["schemas"]["MapConfig"] | components["schemas"]["MarkdownConfig"] | components["schemas"]["MemberListConfig"] | components["schemas"]["MemberSpotlightConfig"] | components["schemas"]["NestedRowsConfig"] | components["schemas"]["NewsTeaserConfig"] | components["schemas"]["PageLinkConfig"] | components["schemas"]["PartnerStationsConfig"] | components["schemas"]["PastEventRecapConfig"] | components["schemas"]["PdfConfig"] | components["schemas"]["PollEmbedConfig"] | components["schemas"]["QuizTeaserConfig"] | components["schemas"]["QuoteConfig"] | components["schemas"]["SignatureConfig"] | components["schemas"]["SpacerConfig"] | components["schemas"]["StatsCounterConfig"] | components["schemas"]["TabsConfig"] | components["schemas"]["UpcomingEventsConfig"] | components["schemas"]["VideoConfig"];
+        CellConfig: components["schemas"]["AccordionConfig"] | components["schemas"]["AchievementsConfig"] | components["schemas"]["AddressCardConfig"] | components["schemas"]["AudioEmbedConfig"] | components["schemas"]["BlogSignupConfig"] | components["schemas"]["CalloutConfig"] | components["schemas"]["CodeBlockConfig"] | components["schemas"]["CountdownConfig"] | components["schemas"]["DividerConfig"] | components["schemas"]["ExternalLinkCardConfig"] | components["schemas"]["FeaturedEventConfig"] | components["schemas"]["FileDownloadConfig"] | components["schemas"]["FillInConfig"] | components["schemas"]["FinanceBudgetsConfig"] | components["schemas"]["FormsCtaConfig"] | components["schemas"]["HeroBannerConfig"] | components["schemas"]["ImageConfig"] | components["schemas"]["ImageGalleryConfig"] | components["schemas"]["KbArticleConfig"] | components["schemas"]["MapConfig"] | components["schemas"]["MarkdownConfig"] | components["schemas"]["MemberListConfig"] | components["schemas"]["MemberSpotlightConfig"] | components["schemas"]["NestedRowsConfig"] | components["schemas"]["NewsTeaserConfig"] | components["schemas"]["PageLinkConfig"] | components["schemas"]["PartnerStationsConfig"] | components["schemas"]["PastEventRecapConfig"] | components["schemas"]["PdfConfig"] | components["schemas"]["PollEmbedConfig"] | components["schemas"]["QuizTeaserConfig"] | components["schemas"]["QuoteConfig"] | components["schemas"]["SignatureConfig"] | components["schemas"]["SpacerConfig"] | components["schemas"]["StatsCounterConfig"] | components["schemas"]["TabsConfig"] | components["schemas"]["UpcomingEventsConfig"] | components["schemas"]["VideoConfig"];
         CellConfigByType: {
             ACCORDION: components["schemas"]["AccordionConfig"];
             ACHIEVEMENTS: components["schemas"]["AchievementsConfig"];
@@ -77566,6 +77644,7 @@ export interface components {
             FEATURED_EVENT: components["schemas"]["FeaturedEventConfig"];
             FILE_DOWNLOAD: components["schemas"]["FileDownloadConfig"];
             FILL_IN: components["schemas"]["FillInConfig"];
+            FINANCE_BUDGETS: components["schemas"]["FinanceBudgetsConfig"];
             FORMS_CTA: components["schemas"]["FormsCtaConfig"];
             HERO_BANNER: components["schemas"]["HeroBannerConfig"];
             IMAGE: components["schemas"]["ImageConfig"];
@@ -77592,7 +77671,7 @@ export interface components {
             VIDEO: components["schemas"]["VideoConfig"];
         };
         /** @enum {string} */
-        CellContentType: "EMPTY" | "MARKDOWN" | "IMAGE" | "VIDEO" | "CALLOUT" | "QUOTE" | "DIVIDER" | "SPACER" | "ACCORDION" | "PDF" | "FILE_DOWNLOAD" | "COUNTDOWN" | "FEATURED_EVENT" | "UPCOMING_EVENTS" | "KB_ARTICLE" | "NEWS_TEASER" | "PAGE_LINK" | "MAP" | "ADDRESS_CARD" | "PARTNER_STATIONS" | "MEMBER_SPOTLIGHT" | "MEMBER_LIST_SPOTLIGHT" | "STATS_COUNTER" | "IMAGE_GALLERY" | "HERO_BANNER" | "PAST_EVENT_RECAP" | "TABS" | "ACHIEVEMENTS" | "EXTERNAL_LINK_CARD" | "BLOG_SIGNUP" | "AUDIO_EMBED" | "POLL_EMBED" | "QUIZ_TEASER" | "FORMS_CTA" | "CODE_BLOCK" | "NESTED_ROWS" | "SIGNATURE" | "FILL_IN";
+        CellContentType: "EMPTY" | "MARKDOWN" | "IMAGE" | "VIDEO" | "CALLOUT" | "QUOTE" | "DIVIDER" | "SPACER" | "ACCORDION" | "PDF" | "FILE_DOWNLOAD" | "COUNTDOWN" | "FEATURED_EVENT" | "UPCOMING_EVENTS" | "KB_ARTICLE" | "NEWS_TEASER" | "PAGE_LINK" | "MAP" | "ADDRESS_CARD" | "PARTNER_STATIONS" | "MEMBER_SPOTLIGHT" | "MEMBER_LIST_SPOTLIGHT" | "STATS_COUNTER" | "IMAGE_GALLERY" | "HERO_BANNER" | "PAST_EVENT_RECAP" | "TABS" | "ACHIEVEMENTS" | "EXTERNAL_LINK_CARD" | "BLOG_SIGNUP" | "AUDIO_EMBED" | "POLL_EMBED" | "QUIZ_TEASER" | "FORMS_CTA" | "CODE_BLOCK" | "NESTED_ROWS" | "SIGNATURE" | "FILL_IN" | "FINANCE_BUDGETS";
         CellResponse: {
             checked: boolean;
             /** Format: int32 */
@@ -80620,6 +80699,9 @@ export interface components {
             /** Format: uuid */
             stationId: string;
         };
+        FinanceBudgetsConfig: {
+            title?: string;
+        };
         FinanceCategory: {
             archived: boolean;
             direction: components["schemas"]["CategoryDirection"];
@@ -80718,6 +80800,94 @@ export interface components {
             vatCents?: number | null;
             /** Format: int32 */
             vatRatePermille?: number | null;
+        };
+        FinanceOverview: {
+            accounts: components["schemas"]["FinanceOverviewAccount"][];
+            budgets: components["schemas"]["FinanceOverviewBudget"][];
+            categories: components["schemas"]["FinanceOverviewCategory"][];
+            openInvoices: components["schemas"]["FinanceOverviewInvoices"];
+            ownBank: boolean;
+            /** Format: int32 */
+            year: number;
+            yearEnd: components["schemas"]["LocalDate"];
+            yearStart: components["schemas"]["LocalDate"];
+        };
+        FinanceOverviewAccount: {
+            access: components["schemas"]["AccountAccess"];
+            archived: boolean;
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: int64 */
+            expenseCents: number;
+            /** Format: int32 */
+            id: number;
+            /** Format: int64 */
+            incomeCents: number;
+            kind: components["schemas"]["AccountKind"];
+            name: string;
+        };
+        FinanceOverviewBudget: {
+            accountName: string | null;
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int32 */
+            categoryId: number;
+            categoryName: string;
+            /** Format: int32 */
+            id: number;
+            /** Format: int64 */
+            leftCents: number | null;
+            name: string;
+            periodEnd: components["schemas"]["LocalDate"];
+            periodStart: components["schemas"]["LocalDate"];
+            takesIncome: boolean;
+            /** Format: int64 */
+            usedCents: number | null;
+        };
+        FinanceOverviewCategory: {
+            /** Format: int32 */
+            categoryId: number;
+            /** Format: int64 */
+            expenseCents: number;
+            /** Format: int64 */
+            incomeCents: number;
+            name: string;
+            /** Format: int32 */
+            parentId: number | null;
+        };
+        FinanceOverviewInvoice: {
+            /** Format: int32 */
+            accountId: number | null;
+            /** Format: int64 */
+            amountCents: number | null;
+            counterpartyName: string;
+            direction: components["schemas"]["InvoiceDirection"];
+            dueDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            id: number;
+            status: components["schemas"]["InvoiceStatus"];
+        };
+        FinanceOverviewInvoices: {
+            /** Format: int32 */
+            count: number;
+            next: components["schemas"]["FinanceOverviewInvoice"][];
+            /** Format: int64 */
+            payableCents: number;
+            /** Format: int64 */
+            receivableCents: number;
+        };
+        FinancePublicBudget: {
+            /** Format: int64 */
+            amountCents: number;
+            categoryName: string;
+            /** Format: int64 */
+            leftCents: number;
+            name: string;
+            periodEnd: components["schemas"]["LocalDate"];
+            periodStart: components["schemas"]["LocalDate"];
+            takesIncome: boolean;
+            /** Format: int64 */
+            usedCents: number;
         };
         FinanceSettingsRequest: {
             budgetVisibility?: components["schemas"]["BudgetVisibility"] | null;
@@ -91108,12 +91278,20 @@ export type FilterTableType = components['schemas']['FilterTableType'];
 export type FinanceAccount = components['schemas']['FinanceAccount'];
 export type FinanceBooking = components['schemas']['FinanceBooking'];
 export type FinanceBudget = components['schemas']['FinanceBudget'];
+export type FinanceBudgetsConfig = components['schemas']['FinanceBudgetsConfig'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
 export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
 export type FinanceInvoice = components['schemas']['FinanceInvoice'];
 export type FinanceInvoiceRequest = components['schemas']['FinanceInvoiceRequest'];
+export type FinanceOverview = components['schemas']['FinanceOverview'];
+export type FinanceOverviewAccount = components['schemas']['FinanceOverviewAccount'];
+export type FinanceOverviewBudget = components['schemas']['FinanceOverviewBudget'];
+export type FinanceOverviewCategory = components['schemas']['FinanceOverviewCategory'];
+export type FinanceOverviewInvoice = components['schemas']['FinanceOverviewInvoice'];
+export type FinanceOverviewInvoices = components['schemas']['FinanceOverviewInvoices'];
+export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
 export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
 export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
 export type Findable = components['schemas']['Findable'];
@@ -92642,6 +92820,7 @@ export const CellContentType = {
     FEATURED_EVENT: "FEATURED_EVENT",
     FILE_DOWNLOAD: "FILE_DOWNLOAD",
     FILL_IN: "FILL_IN",
+    FINANCE_BUDGETS: "FINANCE_BUDGETS",
     FORMS_CTA: "FORMS_CTA",
     HERO_BANNER: "HERO_BANNER",
     IMAGE: "IMAGE",

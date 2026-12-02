@@ -24,6 +24,7 @@ import type {
     FinanceCounterpartyRequest,
     FinanceHolder,
     FinanceInvoiceRequest,
+    FinanceOverview,
     FinanceSettingsRequest,
     FinanceSettingsResponse,
     HolderRequest,
@@ -326,4 +327,10 @@ export async function payInvoice(id: number, request: InvoicePaymentRequest): Pr
 /** Undoes the payment of an invoice: its booking and stamped copy go, and it is open again. */
 export async function undoInvoicePayment(id: number): Promise<void> {
     await client.delete(`/finance/invoices/${id}/payment`)
+}
+
+/** The reader's overview of the station's finances: their accounts, waiting invoices, category sums and running budgets. */
+export async function getFinanceOverview(): Promise<FinanceOverview> {
+    const res = await client.get<FinanceOverview>('/finance/overview')
+    return res.data
 }

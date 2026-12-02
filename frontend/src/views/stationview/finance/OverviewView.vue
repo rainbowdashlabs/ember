@@ -4,15 +4,29 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
+import Spinner from '@/components/feedback/Spinner.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import {getFinanceOverview, listCategories} from '@/api/finance'
+import type {FinanceCategory, FinanceOverview} from '@/api/generated/schema'
+import {financialYearLabel} from '@/components/finance/financialYear'
+import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
 import OwnBankCard from './overviewview/OwnBankCard.vue'
+import OverviewAccounts from './overviewview/OverviewAccounts.vue'
+import OverviewInvoices from './overviewview/OverviewInvoices.vue'
+import OverviewBudgets from './overviewview/OverviewBudgets.vue'
+import OverviewCategories from './overviewview/OverviewCategories.vue'
+import {rollUpCategories} from './overviewview/categorySums'
 
 /**
- * The reader's own side of the station's finances, one card per matter. For now that is the bank
- * details the reader is paid back to; their dues and their reimbursements join as cards of their own.
+ * The station's finances as far as the reader reads them, and the reader's own side of them. The
+ * accounts they read with their balance and the year's sums, the invoices still waiting, the running
+ * budgets they see and the year's sums per category, each shown only where there is something in it;
+ * then the bank details the reader is paid back to. A member who reads no account sees only their own
+ * part, never empty boxes.
  */
 const {t} = useI18n()
 const {sessionInfo} = useSession()
@@ -20,11 +34,33 @@ const name = computed(() => {
   const account = sessionInfo.value?.account
   return account ? `${account.firstName} ${account.lastName}`.trim() : ''
 })
+
+const overview = ref<FinanceOverview | null>(null)
+const categories = ref<FinanceCategory[]>([])
+
+const {loading, failure} = useAsyncLoader(async () => {
+  const loaded = await getFinanceOverview()
+  categories.value = loaded.categories.some(total => total.parentId !== null) ? await listCategories() : []
+  overview.value = loaded
+})
+
+const yearLabel = computed(() => overview.value
+  ? financialYearLabel(overview.value.year, Number(overview.value.yearStart.slice(5, 7)))
+  : '')
+const categorySums = computed(() => overview.value ? rollUpCategories(overview.value.categories, categories.value) : [])
 </script>
 
 <template>
   <ViewContent :title="t('pages.finance-overview.title')" :subtitle="t('pages.finance-overview.subtitle')">
-    <div class="space-y-4">
+    <div class="space-y-6">
+      <FailureAlert :failure="failure"/>
+      <Spinner v-if="loading" size="lg"/>
+      <template v-else-if="overview">
+        <OverviewAccounts v-if="overview.accounts.length > 0" :accounts="overview.accounts" :year-label="yearLabel"/>
+        <OverviewInvoices v-if="overview.openInvoices.count > 0" :invoices="overview.openInvoices"/>
+        <OverviewBudgets v-if="overview.budgets.length > 0" :budgets="overview.budgets"/>
+        <OverviewCategories v-if="categorySums.length > 0" :sums="categorySums" :year-label="yearLabel"/>
+      </template>
       <OwnBankCard :name="name"/>
     </div>
   </ViewContent>

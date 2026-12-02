@@ -9,10 +9,12 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetPeriod;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -36,6 +38,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 /**
  * The budgets a station sets aside, and the parts they are split into.
@@ -54,12 +57,19 @@ import java.util.TreeSet;
  * <p>Who else reads budgets is the station's choice. By default a budget of one account is read by whoever
  * reads that account, and a budget of the whole station by everybody who reads at least one account. A
  * station that opens its budgets shows all of them to every member.
+ *
+ * <p>How much of a budget's running period is used and left is shown, as sums, to everybody who sees it
+ * once the station opens its budgets to members or the public. Otherwise it is shown only to readers of at
+ * least one account, and for a budget kept for one account only to the readers of that account. Which
+ * bookings make up that use is shown only to the readers of their accounts. How a booking is counted
+ * against a budget is set out in {@code BudgetUsage}.
  */
 @Singleton
 public class FinanceBudgetService {
     private final FinanceBudgetRepository budgets;
     private final FinanceCategoryRepository categories;
     private final FinanceAccountRepository accounts;
+    private final FinanceBookingRepository bookings;
     private final FinanceAccessService access;
     private final RestrictionService restrictions;
     private final StationRepository stations;
@@ -69,36 +79,124 @@ public class FinanceBudgetService {
             FinanceBudgetRepository budgets,
             FinanceCategoryRepository categories,
             FinanceAccountRepository accounts,
+            FinanceBookingRepository bookings,
             FinanceAccessService access,
             RestrictionService restrictions,
             StationRepository stations) {
         this.budgets = budgets;
         this.categories = categories;
         this.accounts = accounts;
+        this.bookings = bookings;
         this.access = access;
         this.restrictions = restrictions;
         this.stations = stations;
     }
 
     /**
-     * The budgets the caller may read, each with what it holds today and what the caller may do with it.
+     * The budgets the caller may read, each with what it holds and used today and what the caller may do
+     * with it.
      *
      * @param session the caller
      * @return the budgets, the earliest first
      */
     public List<BudgetView> budgets(StationSession session) {
-        var tree = new Tree(budgets.findByStation(session.stationId()));
-        var today = StationFormat.today(stations.findById(session.stationId()).orElse(null));
+        int stationId = session.stationId();
+        var tree = new Tree(budgets.findByStation(stationId));
+        var today = todayAt(stationId);
         boolean manager = isManager(session);
-        var owned = budgets.ownedBy(session.stationId(), session.member().id());
+        var owned = budgets.ownedBy(stationId, session.member().id());
         var visible = visibleTo(session, tree, owned);
-        var owners = budgets.ownersAt(session.stationId());
+        var owners = budgets.ownersAt(stationId);
         var accountNames = new HashMap<Integer, String>();
-        accounts.findByStation(session.stationId()).forEach(account -> accountNames.put(account.id(), account.name()));
-        return tree.all().stream()
+        accounts.findByStation(stationId).forEach(account -> accountNames.put(account.id(), account.name()));
+        var shown = tree.all().stream()
                 .filter(budget -> visible.contains(budget.id()))
-                .map(budget -> viewOf(budget, accountNames, owners, tree, today, manager, owned))
                 .toList();
+        var used = usedToday(stationId, tree, shown, today);
+        var showsUse = usageShownTo(session);
+        return shown.stream()
+                .map(budget ->
+                        viewOf(budget, accountNames, owners, tree, today, used, showsUse.test(budget), manager, owned))
+                .toList();
+    }
+
+    /**
+     * Which budgets the caller sees the use of. A station that opens its budgets to every member shows the use
+     * of every budget to everybody who sees it. Otherwise the use sums up the money of accounts, so it stays
+     * with their readers: the use of a budget kept for one account with that account's readers, the use of a
+     * budget of the whole station with everybody who reads at least one account. Seeing a budget as a finance
+     * manager or as an owner shows its plan, not the money.
+     */
+    private Predicate<FinanceBudget> usageShownTo(StationSession session) {
+        if (categories.settings(session.stationId()).budgetVisibility().openToMembers()) return budget -> true;
+        var readable = new HashSet<Integer>();
+        access.readable(session)
+                .forEach(account -> readable.add(account.account().id()));
+        if (readable.isEmpty()) return budget -> false;
+        return budget -> budget.accountId() == null || readable.contains(budget.accountId());
+    }
+
+    /**
+     * The budgets of a station that run today and are no part of another, with what they hold and used, for a
+     * station that opens its budgets to the public. Nothing about who owns them or which accounts they are for
+     * is included.
+     *
+     * @param stationId the station, already known to show its budgets in public
+     * @return the budgets, the earliest first
+     */
+    public List<RunningBudget> runningFrames(int stationId) {
+        var tree = new Tree(budgets.findByStation(stationId));
+        var today = todayAt(stationId);
+        var frames = tree.all().stream()
+                .filter(budget -> budget.parentId() == null)
+                .filter(budget -> budget.periodOn(today).isPresent())
+                .toList();
+        var used = usedToday(stationId, tree, frames, today);
+        return frames.stream()
+                .map(budget -> {
+                    var period = budget.periodOn(today).orElseThrow();
+                    long reserved = reservedOn(budget, tree, today);
+                    long spent = used.getOrDefault(budget.id(), 0L);
+                    return new RunningBudget(budget, period, reserved, spent, budget.amountCents() - reserved - spent);
+                })
+                .toList();
+    }
+
+    /**
+     * A budget running today, with what it holds and used.
+     *
+     * @param budget        the budget
+     * @param period        the period running today
+     * @param reservedCents what its parts running today set aside from it
+     * @param usedCents     what the bookings counted against it took in the period: spending for an expense budget,
+     *                      income for an income budget, each net of what went the other way
+     * @param leftCents     its amount less what its parts set aside and what it used, below zero when used beyond
+     */
+    public record RunningBudget(
+            FinanceBudget budget, BudgetPeriod period, long reservedCents, long usedCents, long leftCents) {}
+
+    private LocalDate todayAt(int stationId) {
+        return StationFormat.today(stations.findById(stationId).orElse(null));
+    }
+
+    /**
+     * What some budgets used in their periods running today, counting every booking of the station once against
+     * the budget it belongs to. Only the days those periods reach are read.
+     */
+    private Map<Integer, Long> usedToday(int stationId, Tree tree, List<FinanceBudget> asked, LocalDate today) {
+        var span = BudgetUsage.spanOf(asked, today).orElse(null);
+        if (span == null) return Map.of();
+        var byId = new HashMap<Integer, FinanceCategory>();
+        categories.findByStation(stationId).forEach(category -> byId.put(category.id(), category));
+        var counted = bookings.findCountable(stationId, span.start(), span.end());
+        return new BudgetUsage(tree.all(), byId).usedOn(counted, today);
+    }
+
+    private static long reservedOn(FinanceBudget budget, Tree tree, LocalDate today) {
+        return tree.partsOf(budget.id()).stream()
+                .filter(part -> part.periodOn(today).isPresent())
+                .mapToLong(FinanceBudget::amountCents)
+                .sum();
     }
 
     /**
@@ -383,6 +481,8 @@ public class FinanceBudgetService {
             Map<Integer, RestrictionAudience> ownersById,
             Tree tree,
             LocalDate today,
+            Map<Integer, Long> used,
+            boolean showsUse,
             boolean manager,
             Set<Integer> owned) {
         boolean ownsHere = tree.lineOf(budget).stream().anyMatch(line -> owned.contains(line.id()));
@@ -393,17 +493,23 @@ public class FinanceBudgetService {
                 ? ownersById.getOrDefault(budget.id(), RestrictionAudience.empty())
                 : RestrictionAudience.empty();
         var period = budget.periodOn(today).orElse(null);
-        long reserved = period == null
-                ? 0
-                : tree.partsOf(budget.id()).stream()
-                        .filter(part -> part.periodOn(today).isPresent())
-                        .mapToLong(FinanceBudget::amountCents)
-                        .sum();
+        long reserved = period == null ? 0 : reservedOn(budget, tree, today);
         long free = period == null ? 0 : budget.amountCents() - reserved;
+        Long spent = !showsUse ? null : period == null ? 0L : used.getOrDefault(budget.id(), 0L);
+        Long left = spent == null ? null : period == null ? 0L : free - spent;
         Integer accountId = budget.accountId();
         String accountName = accountId == null ? null : accountNames.get(accountId);
         return new BudgetView(
-                budget, accountName, period, reserved, free, owners, manager || ownsAbove, manager || ownsHere);
+                budget,
+                accountName,
+                period,
+                reserved,
+                free,
+                spent,
+                left,
+                owners,
+                manager || ownsAbove,
+                manager || ownsHere);
     }
 
     /** A station's budgets as the tree their parents make. */

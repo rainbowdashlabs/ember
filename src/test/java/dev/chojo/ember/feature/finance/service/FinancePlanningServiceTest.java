@@ -68,7 +68,13 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 stationRepo);
         var access = new FinanceAccessService(financeAccounts, restrictionService);
         budgets = new FinanceBudgetService(
-                new FinanceBudgetRepository(), categoryRepo, financeAccounts, access, restrictionService, stationRepo);
+                new FinanceBudgetRepository(),
+                categoryRepo,
+                financeAccounts,
+                new FinanceBookingRepository(),
+                access,
+                restrictionService,
+                stationRepo);
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(), financeAccounts, new FinanceBookingRepository(), restrictionService);
         station = stationRepo.create("Finance Planning Service Station");

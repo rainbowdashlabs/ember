@@ -70,7 +70,7 @@ const {running: saving, failure, run: save} = useAsyncAction(async () => {
       </LabelledField>
     </div>
     <Alert v-if="visibility === BudgetVisibility.PUBLIC" variant="info" data-testid="finance-budget-public-hint">
-      {{ t('finance.settings.publicLater') }}
+      {{ t('finance.settings.publicBlock') }}
     </Alert>
     <FailureAlert :failure="failure"/>
     <ButtonRow align="end">

@@ -5,8 +5,10 @@
  */
 package dev.chojo.ember.feature.finance.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
+import dev.chojo.ember.feature.finance.entity.CategoryTotal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
@@ -236,6 +238,60 @@ public class FinanceBookingRepository {
                 .map(row -> new long[] {row.getLong("income"), row.getLong("expense"), row.getLong("transfers")})
                 .first()
                 .orElse(new long[] {0, 0, 0});
+    }
+
+    /**
+     * The bookings of a station within a span of days that budgets can count: those with a category, transfers
+     * left out.
+     *
+     * @param stationId the station
+     * @param from      the first day
+     * @param until     the first day after the span
+     * @return the bookings, the earliest first
+     */
+    public List<FinanceBooking> findCountable(int stationId, LocalDate from, LocalDate until) {
+        return query("""
+                SELECT %s
+                FROM finance_booking
+                WHERE station_id = :station_id
+                  AND transfer_id IS NULL
+                  AND category_id IS NOT NULL
+                  AND booked_on >= :from
+                  AND booked_on < :until
+                ORDER BY booked_on, id;""", COLUMNS)
+                .single(call().bind("station_id", stationId).bind("from", from).bind("until", until))
+                .map(FinanceBooking.map())
+                .all();
+    }
+
+    /**
+     * What came in and went out per category on some accounts within a span of days, transfers left out.
+     *
+     * @param accountIds the accounts
+     * @param from       the first day
+     * @param until      the first day after the span
+     * @return one total per category booked on, ordered by category
+     */
+    public List<CategoryTotal> totalsByCategory(List<Integer> accountIds, LocalDate from, LocalDate until) {
+        if (accountIds.isEmpty()) return List.of();
+        return query("""
+                SELECT
+                    category_id,
+                    coalesce(sum(amount_cents) FILTER (WHERE amount_cents > 0), 0) AS income,
+                    coalesce(-sum(amount_cents) FILTER (WHERE amount_cents < 0), 0) AS expense
+                FROM finance_booking
+                WHERE account_id = ANY(:account_ids::INT[])
+                  AND transfer_id IS NULL
+                  AND category_id IS NOT NULL
+                  AND booked_on >= :from
+                  AND booked_on < :until
+                GROUP BY category_id
+                ORDER BY category_id;""")
+                .single(call().bind("account_ids", accountIds, PostgreSqlTypes.INTEGER)
+                        .bind("from", from)
+                        .bind("until", until))
+                .map(row -> new CategoryTotal(row.getInt("category_id"), row.getLong("income"), row.getLong("expense")))
+                .all();
     }
 
     /**

@@ -23,6 +23,7 @@ import {
     type FinanceCategory,
     type FinanceHolder,
     type FinanceInvoice,
+    type FinanceOverview,
     type InvoiceView,
     type MemberBankDetails,
     type MemberGroup,
@@ -113,6 +114,7 @@ interface SampleBudget {
 interface SampleView {
     period: BudgetPeriod | null
     reservedCents?: number
+    usedCents?: number
     accountName?: string | null
     owners?: RestrictionAudience
     mayChange?: boolean
@@ -124,29 +126,31 @@ function budget(sample: SampleBudget, view: SampleView): BudgetView {
         stationId: STATION, endsOn: null, repeatInterval: null, parentId: null, accountId: null, name: '', ...sample,
     }
     const reservedCents = view.reservedCents ?? 0
+    const usedCents = view.period ? view.usedCents ?? 0 : 0
+    const freeCents = planned.amountCents - reservedCents
     return {
-        budget: planned, reservedCents, freeCents: planned.amountCents - reservedCents,
+        budget: planned, reservedCents, freeCents, usedCents, leftCents: view.period ? freeCents - usedCents : 0,
         accountName: null, owners: audience(), mayChange: true, maySplit: true, ...view,
     }
 }
 
 /**
  * A plan as a station keeps it: the dues coming in every year, a yearly frame for gear owned by the
- * board with the boots split off until autumn and a monthly part for the cash box, this summer's
+ * board with the boots split off until autumn and already overspent, a monthly part for the cash box, this summer's
  * festival, and last summer's that has run out. Every budget may be changed and split, as a finance
  * manager sees them.
  */
 export const SAMPLE_BUDGETS: readonly BudgetView[] = [
     budget({id: 1, categoryId: 1, amountCents: 420000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.YEARLY},
-        {period: {start: '2026-01-01', end: '2027-01-01'}}),
+        {period: {start: '2026-01-01', end: '2027-01-01'}, usedCents: 310000}),
     budget({id: 2, categoryId: 2, amountCents: 250000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.YEARLY},
-        {period: {start: '2026-01-01', end: '2027-01-01'}, reservedCents: 65000, owners: audience({groupIds: [1]})}),
+        {period: {start: '2026-01-01', end: '2027-01-01'}, reservedCents: 65000, usedCents: 140000, owners: audience({groupIds: [1]})}),
     budget({id: 3, categoryId: 3, amountCents: 60000, startsOn: '2026-03-01', endsOn: '2026-09-30', parentId: 2, name: 'Neue Stiefel'},
-        {period: {start: '2026-03-01', end: '2026-10-01'}}),
+        {period: {start: '2026-03-01', end: '2026-10-01'}, usedCents: 72000}),
     budget({id: 4, categoryId: 2, amountCents: 5000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.MONTHLY, parentId: 2, accountId: 2},
-        {period: {start: '2026-06-01', end: '2026-07-01'}, accountName: 'Kasse Getränke'}),
+        {period: {start: '2026-06-01', end: '2026-07-01'}, usedCents: 3200, accountName: 'Kasse Getränke'}),
     budget({id: 5, categoryId: 4, amountCents: 150000, startsOn: '2026-04-01', endsOn: '2026-08-31', accountId: 1, name: 'Sommerfest 2026'},
-        {period: {start: '2026-04-01', end: '2026-09-01'}, accountName: 'Girokonto Förderverein'}),
+        {period: {start: '2026-04-01', end: '2026-09-01'}, usedCents: 48000, accountName: 'Girokonto Förderverein'}),
     budget({id: 6, categoryId: 4, amountCents: 120000, startsOn: '2025-04-01', endsOn: '2025-08-31', accountId: 1, name: 'Sommerfest 2025'},
         {period: null, accountName: 'Girokonto Förderverein'}),
 ]
@@ -231,3 +235,41 @@ export const SAMPLE_INVOICES: readonly InvoiceView[] = [
         bookingId: 4, paidOn: '2026-04-28', paidCopy: true,
     }, 'Gebührenbescheid', {year: 2026, number: 4}),
 ]
+
+/**
+ * The overview a treasurer sees on their own finance page: the association's giro account and the
+ * drinks cash box, three invoices still waiting (one of them in the inbox and not checked yet), the
+ * running gear and festival budgets and what was booked per category this year.
+ */
+export const SAMPLE_OVERVIEW: FinanceOverview = {
+    year: 2026, yearStart: '2026-01-01', yearEnd: '2027-01-01', ownBank: true,
+    accounts: [
+        {id: 1, name: 'Girokonto Förderverein', kind: AccountKind.BANK, archived: false, access: AccountAccess.BOOKKEEPER,
+            balanceCents: 1234567, incomeCents: 820000, expenseCents: 560000},
+        {id: 2, name: 'Kasse Getränke', kind: AccountKind.CASH, archived: false, access: AccountAccess.VIEWER,
+            balanceCents: 42050, incomeCents: 180000, expenseCents: 165000},
+    ],
+    openInvoices: {
+        count: 3, payableCents: 59500, receivableCents: 25000,
+        next: [
+            {id: 11, direction: InvoiceDirection.INCOMING, status: InvoiceStatus.OPEN, counterpartyName: 'Feuerwehrausstatter Müller',
+                dueDate: '2026-06-20', amountCents: 59500, accountId: 1},
+            {id: 12, direction: InvoiceDirection.OUTGOING, status: InvoiceStatus.OPEN, counterpartyName: 'Gemeinde Musterstadt',
+                dueDate: '2026-06-30', amountCents: 25000, accountId: 1},
+            {id: 13, direction: InvoiceDirection.INCOMING, status: InvoiceStatus.INBOX, counterpartyName: '',
+                dueDate: null, amountCents: null, accountId: null},
+        ],
+    },
+    categories: [
+        {categoryId: 1, parentId: null, name: 'Mitgliedsbeiträge', incomeCents: 310000, expenseCents: 0},
+        {categoryId: 2, parentId: null, name: 'Ausrüstung', incomeCents: 0, expenseCents: 68000},
+        {categoryId: 3, parentId: 2, name: 'Stiefel', incomeCents: 0, expenseCents: 72000},
+        {categoryId: 4, parentId: null, name: 'Sommerfest', incomeCents: 112000, expenseCents: 48000},
+    ],
+    budgets: [
+        {id: 2, categoryId: 2, categoryName: 'Ausrüstung', name: '', accountName: null, takesIncome: false, amountCents: 250000,
+            usedCents: 140000, leftCents: 45000, periodStart: '2026-01-01', periodEnd: '2027-01-01'},
+        {id: 5, categoryId: 4, categoryName: 'Sommerfest', name: 'Sommerfest 2026', accountName: 'Girokonto Förderverein', takesIncome: false,
+            amountCents: 150000, usedCents: 48000, leftCents: 102000, periodStart: '2026-04-01', periodEnd: '2026-09-01'},
+    ],
+}

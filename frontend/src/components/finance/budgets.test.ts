@@ -9,7 +9,7 @@ import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
 import {BudgetInterval, CategoryDirection} from '@/api/generated/schema'
 import {createBudgetView, createFinanceBudget, createFinanceCategory} from '@/test/mocks/factories'
-import {budgetPeriodText, budgetSchedule, budgetState, budgetTree, ownedTrees, partsExceedFrame, runningTotals, splitByState} from './budgets'
+import {budgetPeriodText, budgetSchedule, budgetState, budgetUsage, budgetTree, ownedTrees, partsExceedFrame, runningTotals, splitByState} from './budgets'
 
 const t = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}}).global.t
 const TODAY = '2026-06-15'
@@ -102,5 +102,27 @@ describe('partsExceedFrame', () => {
 
     it('ignores what a part takes on days its budget does not run', () => {
         expect(partsExceedFrame(frame, [{amountCents: 900000, startsOn: '2027-01-01', endsOn: null}])).toBe(false)
+    })
+})
+
+describe('budgetUsage', () => {
+    it('writes what an expense budget used and has left, and warns once it is overspent', () => {
+        expect(budgetUsage(40000, 60000, false, t)).toEqual({text: 'verbraucht 400,00\u00a0€, übrig 600,00\u00a0€', warning: false})
+        expect(budgetUsage(125000, -25000, false, t)?.warning).toBe(true)
+    })
+
+    it('writes what an income budget took in and has open, without a warning beyond its plan', () => {
+        const usage = budgetUsage(130000, -30000, true, t)
+        expect(usage?.text).toContain('eingegangen')
+        expect(usage?.warning).toBe(false)
+    })
+
+    it('writes it with the keys it is given', () => {
+        const keys = {spending: 'stationPages.cells.financeUsage', income: 'stationPages.cells.financeUsageIncome'}
+        expect(budgetUsage(0, 100, true, t, keys)?.text).toContain('offen')
+    })
+
+    it('leaves out a use that is withheld', () => {
+        expect(budgetUsage(null, null, false, t)).toBeNull()
     })
 })

@@ -240,7 +240,7 @@ export function createFinanceBudget(overrides: Partial<FinanceBudget> = {}): Fin
 }
 
 /**
- * A budget as the plan lists it, running through 2026 with nothing set aside for parts, for the
+ * A budget as the plan lists it, running through 2026 with nothing set aside for parts or used, for the
  * whole station, owned by nobody, and changeable and splittable by its reader.
  */
 export function createBudgetView(budget: Partial<FinanceBudget> = {}, overrides: Partial<Omit<BudgetView, 'budget'>> = {}): BudgetView {
@@ -250,6 +250,8 @@ export function createBudgetView(budget: Partial<FinanceBudget> = {}, overrides:
         period: {start: '2026-01-01', end: '2027-01-01'},
         reservedCents: 0,
         freeCents: created.amountCents,
+        usedCents: 0,
+        leftCents: created.amountCents,
         accountName: null,
         owners: createAudience(),
         mayChange: true,

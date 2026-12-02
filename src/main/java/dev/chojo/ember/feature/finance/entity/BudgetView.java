@@ -15,6 +15,13 @@ import org.jspecify.annotations.Nullable;
  * @param period        the period running today, null before its start and after its end
  * @param reservedCents what its parts running today set aside from it
  * @param freeCents     what is left of its amount after its running parts, zero when it does not run today
+ * @param usedCents     what the bookings counted against it took in its running period: spending for an expense
+ *                      budget, income for an income budget, each net of what went the other way; zero when it does
+ *                      not run today, null when the reader may not see it: a budget kept for an account they
+ *                      do not read, or any budget for a reader of no account, unless the station opens its budgets
+ *                      to every member
+ * @param leftCents     what is left of its amount after its running parts and its use, below zero when used beyond
+ *                      it; zero when it does not run today, null whenever the use is withheld
  * @param owners        who owns it; shown to finance managers and its owners, empty for everybody else
  * @param mayChange     whether the reader may change or remove it: a finance manager, or an owner of a budget
  *                      above it
@@ -27,6 +34,8 @@ public record BudgetView(
         @Nullable BudgetPeriod period,
         long reservedCents,
         long freeCents,
+        @Nullable Long usedCents,
+        @Nullable Long leftCents,
         RestrictionAudience owners,
         boolean mayChange,
         boolean maySplit) {}

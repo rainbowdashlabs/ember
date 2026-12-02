@@ -48,6 +48,7 @@ export const CHOOSER_CATEGORIES = [
         {type: 'MEMBER_SPOTLIGHT', icon: 'user', key: 'chooseMemberSpotlight'},
         {type: 'MEMBER_LIST_SPOTLIGHT', icon: 'users', key: 'chooseMemberList'},
         {type: 'STATS_COUNTER', icon: 'chart-bar', key: 'chooseStats'},
+        {type: 'FINANCE_BUDGETS', icon: 'coins', key: 'chooseFinanceBudgets'},
         {type: 'ACHIEVEMENTS', icon: 'trophy', key: 'chooseAchievements'},
     ]},
     {key: 'catEngage', items: [

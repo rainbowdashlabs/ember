@@ -116,6 +116,11 @@ class ResponseHeaderPolicyTest {
     }
 
     @Test
+    void thePublicBudgetsAreAskedForAgainEveryTime() {
+        assertEquals("public, no-cache", header(get(PREFIX + "/public/pages/wache/finance-budgets"), "Cache-Control"));
+    }
+
+    @Test
     void theDemoDataIsHeldForAMinute() {
         assertEquals("public, max-age=60", header(get(PREFIX + "/demo/status"), "Cache-Control"));
     }

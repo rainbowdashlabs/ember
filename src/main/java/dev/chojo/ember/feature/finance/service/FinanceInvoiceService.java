@@ -104,6 +104,21 @@ public class FinanceInvoiceService {
     }
 
     /**
+     * The invoices of the caller's station still waiting for somebody: the open ones on the accounts they read,
+     * and the ones in the inbox when they sort it.
+     *
+     * @param session the caller
+     * @return the invoices, the one due first first and those without a due date last
+     */
+    public List<FinanceInvoice> waiting(StationSession session) {
+        var reader = Reader.of(session, access);
+        return invoices.findWaiting(session.stationId()).stream()
+                .filter(invoice -> invoice.status() == InvoiceStatus.OPEN || reader.sorts())
+                .filter(reader::reads)
+                .toList();
+    }
+
+    /**
      * An invoice of the caller's station they read.
      *
      * @param session   the caller

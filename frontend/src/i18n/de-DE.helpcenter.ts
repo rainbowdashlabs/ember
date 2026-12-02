@@ -2603,6 +2603,12 @@ volumes:
             ownTitle: 'Meine Finanzen',
             ownText: 'Öffnest du den Bereich Finanzen, landest du bei Meine Finanzen. Hier steht, was die Finanzen '
                 + 'der Wache mit dir zu tun haben.',
+            overviewText: 'Führst du bei einem Konto die Bücher oder darfst es einsehen, steht oben der Überblick: '
+                + 'jedes deiner Konten mit dem Stand von heute und den Einnahmen und Ausgaben im Geschäftsjahr, die '
+                + 'offenen Rechnungen mit den nächsten fälligen, die laufenden Budgets mit Verbrauch und Rest und die '
+                + 'Einnahmen und Ausgaben je Kategorie.',
+            overviewEmptyText: 'Ein Teil erscheint nur, wenn etwas darin steht. Darfst du kein Konto einsehen, siehst '
+                + 'du hier nur deine eigenen Angaben.',
             bankText: 'Hast du für die Wache Geld ausgelegt, bekommst du es auf das Konto zurück, das du hier einträgst. '
                 + 'Nur wer bei einem Konto dieser Wache die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
             bankChangeText: 'Mit „Bearbeiten“ änderst du die Bankverbindung, mit „Entfernen“ löschst du sie. Vorher '
@@ -2613,7 +2619,8 @@ volumes:
             managerText: 'Wer die Finanzen einrichtet, legt Kontoinhaber und Konten an. Ein Konto sieht diese Person '
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
-            pageOwn: 'Deine Bankverbindung für Erstattungen, später auch deine Beiträge und Erstattungen.',
+            pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets und deine Bankverbindung für '
+                + 'Erstattungen, später auch deine Beiträge und Erstattungen.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
             pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
             pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
@@ -2693,7 +2700,8 @@ volumes:
             yearStartText: 'Im Reiter Haushaltsplan legst du oben fest, in welchem Monat euer Geschäftsjahr beginnt. '
                 + 'Wählst du später einen anderen Monat, verschiebt sich, welche Tage jedes Geschäftsjahr umfasst.',
             visibilityText: 'Daneben wählst du, wer die Budgets sieht: nur wer ein Konto einsieht, alle Mitglieder '
-                + 'oder die Öffentlichkeit. Für die Öffentlichkeit kommt ein Baustein für Seiten erst später.',
+                + 'oder die Öffentlichkeit. Öffentlich zeigst du sie mit dem Baustein „Budgets“, den du im Seiteneditor '
+                + 'einer öffentlichen Seite hinzufügst.',
             budgetTitle: 'Budgets',
             budgetText: 'Ein Budget legt Geld für eine Kategorie zurück, für die ganze Wache oder für ein Konto. '
                 + 'Ein einmaliges Budget gilt bis zu einem Datum. Was danach übrig ist, verfällt.',
@@ -2833,6 +2841,17 @@ volumes:
             howTo: 'So liest du den Plan',
             cardText: 'Jede Karte ist ein Budget mit seiner Kategorie, dem Konto und dem Betrag. Darunter steht, '
                 + 'wer verantwortlich ist und welcher Zeitraum gerade läuft. Eingerückt darunter stehen die Teile, die davon abgespalten sind.',
+            usageText: 'Bei einem laufenden Budget steht, wie viel die Buchungen im aktuellen Zeitraum verbraucht '
+                + 'haben und wie viel übrig ist. Ist mehr ausgegeben als übrig war, ist der Rest rot. Jede Buchung zählt '
+                + 'bei genau einem Budget, dem genauesten, das zu ihrer Kategorie und ihrem Konto passt. Was ein Teil '
+                + 'verbraucht, zählt deshalb beim Teil und nicht noch einmal beim Budget darüber. Ist ein Teil abgelaufen '
+                + 'oder in einen neuen Zeitraum gegangen, zählt sein früherer Verbrauch wieder beim Budget darüber.',
+            usageIncomeText: 'Bei einem Budget für Einnahmen steht stattdessen, was eingegangen ist und was noch offen ist. '
+                + 'Geld, das zurückkommt, wird verrechnet, wo die Kategorie beide Richtungen zulässt: Eine Erstattung senkt den Verbrauch, eine Rückzahlung die Einnahmen. '
+                + 'Die Buchungen selbst siehst du nur bei den Konten, die du einsehen darfst.',
+            usageHiddenText: 'Den Verbrauch siehst du nur mit Zugang zu den Konten: bei einem Budget für ein Konto, wenn du '
+                + 'dieses Konto einsehen darfst, bei einem Budget für die ganze Wache, wenn du irgendein Konto einsehen '
+                + 'darfst. Zeigt die Wache ihre Budgets allen Mitgliedern, sieht jedes Mitglied den Verbrauch.',
             totalsText: 'Unten stehen die Summen der laufenden Budgets. Abgelaufene Budgets klappst du mit dem Knopf '
                 + 'darunter auf.',
             ownersTitle: 'Wenn du für ein Budget verantwortlich bist',
@@ -2842,8 +2861,8 @@ volumes:
             ownersLimitText: 'Das Budget selbst änderst du nicht. Deine Teile dürfen zusammen nie mehr beiseitelegen, '
                 + 'als das Budget hält.',
             exampleTitle: 'So sieht der Plan aus',
-            tip: 'Ein Budget ist kein Kontostand. Es zeigt, was für etwas zurückgelegt ist, nicht was schon '
-                + 'ausgegeben wurde.',
+            tip: 'Ein Budget ist kein Kontostand. Es zeigt, was für etwas zurückgelegt ist und wie viel davon im '
+                + 'laufenden Zeitraum verbraucht ist, nicht wie viel auf einem Konto liegt.',
         },
         documentsOverview: {
             title: 'Dokumente',
@@ -7219,6 +7238,7 @@ volumes:
             contentTypeVideo: 'Ein YouTube-Video oder eine andere Video-URL.',
             contentTypeNewsTeaser: 'Verweist auf eine Neuigkeit der Wache und zeigt sie immer mit ihrem aktuellen Titel, Datum und Anfang. Gesucht wird nach dem Titel, die neuesten zuerst, mit „Mehr anzeigen" kommen ältere dazu. Der Block zeigt allen Lesern dasselbe, deshalb stehen auf einer Seite nur Neuigkeiten aus dem öffentlichen Blog zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle veröffentlichten Neuigkeiten, die alle Mitglieder lesen dürfen, auch interne. Neuigkeiten nur für einen Teil der Wache lassen sich nicht wählen und nicht speichern. Ist eine Neuigkeit hier nicht mehr verfügbar, zeigt der Block einen Hinweis.',
             contentTypeFeaturedEvent: 'Zeigt einen Termin immer mit seinem aktuellen Namen, seiner Zeit und einem Link. Auf einer Seite stehen nur Termine aus dem öffentlichen Kalender zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle Termine, die alle Mitglieder sehen dürfen, auch interne. Termine nur für einen Teil der Wache lassen sich nicht wählen und nicht speichern.',
+            contentTypeFinanceBudgets: 'Zeigt die laufenden Budgets der Wache mit Kategorie, Betrag, Verbrauch, Rest und Zeitraum. Buchungen und Namen zeigt der Block nie. Er zeigt die Budgets nur, solange in den Finanzeinstellungen die Budgets öffentlich sind, sonst steht dort ein Hinweis. Den Baustein gibt es nur für Seiten.',
             previewTitle: 'Vorschau',
             previewText: 'Klicke auf den Vorschau-Button oben rechts, um zu sehen, wie die Seite für Besucher aussieht.',
             saveTitle: 'Speichern',

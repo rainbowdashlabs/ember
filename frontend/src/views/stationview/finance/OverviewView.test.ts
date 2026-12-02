@@ -1,0 +1,81 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {flushPromises} from '@vue/test-utils'
+import {mountSuspended} from '@nuxt/test-utils/runtime'
+import {AccountAccess, AccountKind, InvoiceDirection, InvoiceStatus, type FinanceOverview} from '@/api/generated/schema'
+import {createFinanceCategory} from '@/test/mocks/factories'
+import OverviewView from './OverviewView.vue'
+
+const api = vi.hoisted(() => ({
+    getFinanceOverview: vi.fn(),
+    listCategories: vi.fn(),
+    getOwnBank: vi.fn(async () => null),
+    saveOwnBank: vi.fn(),
+    removeOwnBank: vi.fn(),
+}))
+
+vi.mock('@/api/finance', () => api)
+
+function overview(parts: Partial<FinanceOverview> = {}): FinanceOverview {
+    return {
+        year: 2026, yearStart: '2026-01-01', yearEnd: '2027-01-01', ownBank: false,
+        accounts: [], categories: [], budgets: [],
+        openInvoices: {count: 0, payableCents: 0, receivableCents: 0, next: []},
+        ...parts,
+    }
+}
+
+async function shown() {
+    const view = await mountSuspended(OverviewView)
+    await flushPromises()
+    return view
+}
+
+/** The reader's finance page: the station's finances as far as they read them, then their own part. */
+describe('OverviewView', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        api.listCategories.mockResolvedValue([])
+    })
+
+    it('shows only the own part to a member who reads no account', async () => {
+        api.getFinanceOverview.mockResolvedValue(overview())
+
+        const view = await shown()
+
+        expect(view.find('[data-testid="finance-own-bank"]').exists()).toBe(true)
+        for (const section of ['accounts', 'invoices', 'budgets', 'categories']) {
+            expect(view.find(`[data-testid="finance-overview-${section}"]`).exists()).toBe(false)
+        }
+        expect(api.listCategories).not.toHaveBeenCalled()
+    })
+
+    it('shows the accounts, waiting invoices, budgets and category sums rolled up to their parents', async () => {
+        api.getFinanceOverview.mockResolvedValue(overview({
+            accounts: [{id: 7, name: 'Girokonto', kind: AccountKind.BANK, archived: false, access: AccountAccess.VIEWER,
+                balanceCents: 123456, incomeCents: 50000, expenseCents: 20000}],
+            openInvoices: {count: 1, payableCents: 59500, receivableCents: 0, next: [
+                {id: 11, direction: InvoiceDirection.INCOMING, status: InvoiceStatus.OPEN, counterpartyName: 'Ausstatter Müller',
+                    dueDate: '2026-06-20', amountCents: 59500, accountId: 7},
+            ]},
+            budgets: [{id: 3, categoryId: 2, categoryName: 'Ausrüstung', name: '', accountName: null, takesIncome: false, amountCents: 100000,
+                usedCents: 120000, leftCents: -20000, periodStart: '2026-01-01', periodEnd: '2027-01-01'}],
+            categories: [{categoryId: 4, parentId: 2, name: 'Stiefel', incomeCents: 0, expenseCents: 20000}],
+        }))
+        api.listCategories.mockResolvedValue([createFinanceCategory({id: 2, name: 'Ausrüstung'})])
+
+        const view = await shown()
+
+        expect(view.get('[data-testid="finance-overview-account-7"]').text()).toContain('1.234,56')
+        expect(view.get('[data-testid="finance-overview-account-7"] a').attributes('href')).toBe('/station/finance/accounts/7')
+        expect(view.get('[data-testid="finance-overview-invoice-11"] a').attributes('href')).toBe('/station/finance/invoices/11')
+        expect(view.get('[data-testid="finance-overview-budget-usage-3"]').classes()).toContain('text-error')
+        expect(view.get('[data-testid="finance-overview-category-2"]').text()).toContain('Ausrüstung')
+        expect(view.get('[data-testid="finance-overview-category-2"]').text()).toContain('Stiefel')
+        expect(view.find('[data-testid="finance-own-bank"]').exists()).toBe(true)
+    })
+})

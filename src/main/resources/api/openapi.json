@@ -30199,6 +30199,24 @@
         } ]
       }
     },
+    "/api/v1/finance/overview" : {
+      "get" : {
+        "summary" : "The caller's overview of the station's finances",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/settings" : {
       "get" : {
         "summary" : "How the station keeps its finances, with the financial year today falls in",
@@ -48711,6 +48729,35 @@
         }
       }
     },
+    "/api/v1/public/pages/{stationUid}/finance-budgets" : {
+      "get" : {
+        "summary" : "The running budgets a station shows on its public pages",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinancePublicBudget"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "stationUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/public/pages/{stationUid}/landing" : {
       "get" : {
         "responses" : {
@@ -63442,6 +63489,14 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "usedCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "leftCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
           "owners" : {
             "$ref" : "#/components/schemas/RestrictionAudience"
           },
@@ -63452,7 +63507,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "budget", "accountName", "period", "reservedCents", "freeCents", "owners", "mayChange", "maySplit" ]
+        "required" : [ "budget", "accountName", "period", "reservedCents", "freeCents", "usedCents", "leftCents", "owners", "mayChange", "maySplit" ]
       },
       "BudgetVisibility" : {
         "type" : "string",
@@ -64386,6 +64441,8 @@
         }, {
           "$ref" : "#/components/schemas/FillInConfig"
         }, {
+          "$ref" : "#/components/schemas/FinanceBudgetsConfig"
+        }, {
           "$ref" : "#/components/schemas/FormsCtaConfig"
         }, {
           "$ref" : "#/components/schemas/HeroBannerConfig"
@@ -64551,13 +64608,16 @@
           },
           "FILL_IN" : {
             "$ref" : "#/components/schemas/FillInConfig"
+          },
+          "FINANCE_BUDGETS" : {
+            "$ref" : "#/components/schemas/FinanceBudgetsConfig"
           }
         },
-        "required" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN" ]
+        "required" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN", "FINANCE_BUDGETS" ]
       },
       "CellContentType" : {
         "type" : "string",
-        "enum" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN" ]
+        "enum" : [ "EMPTY", "MARKDOWN", "IMAGE", "VIDEO", "CALLOUT", "QUOTE", "DIVIDER", "SPACER", "ACCORDION", "PDF", "FILE_DOWNLOAD", "COUNTDOWN", "FEATURED_EVENT", "UPCOMING_EVENTS", "KB_ARTICLE", "NEWS_TEASER", "PAGE_LINK", "MAP", "ADDRESS_CARD", "PARTNER_STATIONS", "MEMBER_SPOTLIGHT", "MEMBER_LIST_SPOTLIGHT", "STATS_COUNTER", "IMAGE_GALLERY", "HERO_BANNER", "PAST_EVENT_RECAP", "TABS", "ACHIEVEMENTS", "EXTERNAL_LINK_CARD", "BLOG_SIGNUP", "AUDIO_EMBED", "POLL_EMBED", "QUIZ_TEASER", "FORMS_CTA", "CODE_BLOCK", "NESTED_ROWS", "SIGNATURE", "FILL_IN", "FINANCE_BUDGETS" ]
       },
       "CellResponse" : {
         "type" : "object",
@@ -73449,6 +73509,14 @@
         },
         "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "amountCents", "startsOn", "endsOn", "repeatInterval" ]
       },
+      "FinanceBudgetsConfig" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
       "FinanceCategory" : {
         "type" : "object",
         "properties" : {
@@ -73724,6 +73792,240 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "FinanceOverview" : {
+        "type" : "object",
+        "properties" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "yearStart" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "yearEnd" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "accounts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceOverviewAccount"
+            }
+          },
+          "openInvoices" : {
+            "$ref" : "#/components/schemas/FinanceOverviewInvoices"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceOverviewCategory"
+            }
+          },
+          "budgets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceOverviewBudget"
+            }
+          },
+          "ownBank" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "year", "yearStart", "yearEnd", "accounts", "openInvoices", "categories", "budgets", "ownBank" ]
+      },
+      "FinanceOverviewAccount" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/AccountKind"
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "access" : {
+            "$ref" : "#/components/schemas/AccountAccess"
+          },
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "incomeCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenseCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "name", "kind", "archived", "access", "balanceCents", "incomeCents", "expenseCents" ]
+      },
+      "FinanceOverviewBudget" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "accountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "takesIncome" : {
+            "type" : "boolean"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "usedCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "leftCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "periodStart" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "periodEnd" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "id", "categoryId", "categoryName", "name", "accountName", "takesIncome", "amountCents", "usedCents", "leftCents", "periodStart", "periodEnd" ]
+      },
+      "FinanceOverviewCategory" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "parentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "incomeCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenseCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "categoryId", "parentId", "name", "incomeCents", "expenseCents" ]
+      },
+      "FinanceOverviewInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "direction" : {
+            "$ref" : "#/components/schemas/InvoiceDirection"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/InvoiceStatus"
+          },
+          "counterpartyName" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "direction", "status", "counterpartyName", "dueDate", "amountCents", "accountId" ]
+      },
+      "FinanceOverviewInvoices" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "payableCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivableCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "next" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceOverviewInvoice"
+            }
+          }
+        },
+        "required" : [ "count", "payableCents", "receivableCents", "next" ]
+      },
+      "FinancePublicBudget" : {
+        "type" : "object",
+        "properties" : {
+          "categoryName" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "takesIncome" : {
+            "type" : "boolean"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "usedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "leftCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "periodStart" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "periodEnd" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "categoryName", "name", "takesIncome", "amountCents", "usedCents", "leftCents", "periodStart", "periodEnd" ]
       },
       "FinanceSettingsRequest" : {
         "type" : "object",
