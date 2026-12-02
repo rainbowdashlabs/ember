@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.26.5
+
+Wer seine Adresse nie bestätigt hat, kann sich bei der Anmeldung eine neue Bestätigungsmail schicken lassen.
+
+### Fehlerbehebungen
+
+- **Manche Mitglieder konnten sich mit einem für sie gesetzten Passwort nicht anmelden.** Setzte die Verwaltung das Passwort eines Mitglieds, dessen Adresse noch nicht bestätigt war, funktionierte der Bestätigungslink nicht mehr, und die Anmeldung wurde ohne Ausweg abgelehnt. Die Anmeldeseite zeigt jetzt, dass die Adresse noch nicht bestätigt ist, und schickt auf Wunsch eine neue Bestätigungsmail.
+
 ## v26.26.4
 
 Personen, die schon zu einer anderen Wache derselben Instanz gehören, lassen sich über den Mitgliederimport aufnehmen.

@@ -694,11 +694,12 @@ public class AuthService {
      * a stranger can do with this is unlock an account they still have no password for, on an
      * instance where the address gate was worth nothing to begin with.
      *
-     * @param email the email address
+     * @param email the email address, or the sign-in name of the account, which is what the sign-in page
+     *              holds when a sign-in is refused for the unconfirmed address
      * @return {@code true} if the verification email was sent
      */
     public boolean resendVerification(String email) {
-        Optional<Account> accountOpt = accountRepository.findByEmail(email);
+        Optional<Account> accountOpt = findByLoginName(email);
         if (accountOpt.isEmpty() || accountOpt.get().emailVerified()) {
             log.info("Verification mail not resent for '{}': unknown address or already verified", email);
             return false;
@@ -822,7 +823,7 @@ public class AuthService {
 
         if (account.hasRealEmail() && !account.emailVerified()) {
             log.info("Login failed for account {} ({}): email not verified", account.id(), identifier);
-            return LoginResult.failure("Email not verified");
+            return LoginResult.addressHasNotBeenConfirmed();
         }
 
         if (passwordHasher.needsRehash(credOpt.get().passwordHash())) {

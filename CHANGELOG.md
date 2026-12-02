@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.26.5
+
+People whose address was never confirmed can ask for a new confirmation mail when signing in.
+
+### Fixes
+
+- **Some members could not sign in with a password set for them.** When a manager set the password of a member whose address was not confirmed yet, the confirmation link stopped working and signing in was refused without a way forward. The sign-in page now shows that the address is not confirmed and sends a new confirmation mail on request.
+
 ## v26.26.4
 
 People who already belong to another station of the same instance can be taken in through the member import.

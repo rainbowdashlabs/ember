@@ -127,6 +127,8 @@ class AuthServiceTest extends RepositoryTestBase {
         assertFalse(result.success());
         assertEquals(
                 "Email not verified", result.message(), "Unverified branch is reachable only after a password verify");
+        assertTrue(result.addressUnconfirmed());
+        assertFalse(service.login(EMAIL, "not-the-password", "TestAgent", "DE").addressUnconfirmed());
     }
 
     @Test
@@ -608,6 +610,16 @@ class AuthServiceTest extends RepositoryTestBase {
     void resendVerificationUnverified() {
         var account2 = accountRepo.create("unverified-resend@test.com", "U", "User");
         assertTrue(service.resendVerification("unverified-resend@test.com"));
+        accountRepo.delete(account2.id());
+    }
+
+    /** The sign-in page holds what was typed to sign in, which may be the sign-in name. */
+    @Test
+    @Order(24)
+    void resendVerificationBySignInName() {
+        var account2 = accountRepo.create("unverified-by-name@test.com", "U", "User");
+        accountRepo.updateUsername(account2.id(), "unverified.by.name");
+        assertTrue(service.resendVerification("unverified.by.name"));
         accountRepo.delete(account2.id());
     }
 

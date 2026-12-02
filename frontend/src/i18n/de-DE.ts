@@ -308,6 +308,8 @@ export default {
         incomplete: 'Unvollständig',
         withPasskey: 'Mit Passkey anmelden',
         passkeyElsewhere: 'Mit einem anderen Gerät anmelden',
+        resendConfirmation: 'Bestätigungsmail erneut senden',
+        confirmationSent: 'Eine neue Bestätigungsmail ist unterwegs. Bestätige deine Adresse mit dem Link darin und melde dich dann an.',
     },
     /** One word everywhere: Passkey, always explained by the same sentence. */
     passkeys: {

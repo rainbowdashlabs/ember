@@ -53,12 +53,14 @@ class AuthRoutesTest {
     }
 
     @Test
-    void anExpiredOneTimePasswordIsRefusedWithItsOwnCodeAndAnyOtherFailureWithTheUsualOne() {
+    void anExpiredOneTimePasswordAndAnUnconfirmedAddressAreRefusedWithTheirOwnCodesAndAnyOtherFailureWithTheUsualOne() {
         var auth = mock(AuthService.class);
         when(auth.login(eq("lena@test.com"), any(), any(), any(), any(), anyBoolean()))
                 .thenReturn(LoginResult.oneTimePasswordHasExpired());
         when(auth.login(eq("tom@test.com"), any(), any(), any(), any(), anyBoolean()))
                 .thenReturn(LoginResult.failure("Invalid email or password"));
+        when(auth.login(eq("mia@test.com"), any(), any(), any(), any(), anyBoolean()))
+                .thenReturn(LoginResult.addressHasNotBeenConfirmed());
         var harness = RouteHarness.serving(new AuthRoutes(
                 auth,
                 new AuthRateLimiter(Clock.systemUTC()),
@@ -73,6 +75,9 @@ class AuthRoutesTest {
             var wrong = client.post(
                     PREFIX + "/auth/login", body("{\"identifier\": \"tom@test.com\", \"password\": \"wrong\"}"));
             assertEquals(MemberRefusal.SIGN_IN_REFUSED, refusalOf(wrong));
+            var unconfirmed = client.post(
+                    PREFIX + "/auth/login", body("{\"identifier\": \"mia@test.com\", \"password\": \"k7mq-x2pd\"}"));
+            assertEquals(MemberRefusal.ADDRESS_NOT_CONFIRMED, refusalOf(unconfirmed));
         });
     }
 }
