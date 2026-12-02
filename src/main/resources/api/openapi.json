@@ -80118,6 +80118,13 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "target" : {
+            "$ref" : "#/components/schemas/MailLogTarget"
+          },
           "pruned" : {
             "type" : "boolean"
           },
@@ -80125,7 +80132,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "mailboxId", "ruleId", "ruleName", "sender", "subject", "attachmentName", "outcome", "reason", "documentId", "pruned", "createdAt" ]
+        "required" : [ "id", "mailboxId", "ruleId", "ruleName", "sender", "subject", "attachmentName", "outcome", "reason", "documentId", "invoiceId", "target", "pruned", "createdAt" ]
       },
       "LogFacet" : {
         "type" : "object",
@@ -80599,7 +80606,11 @@
       },
       "MailImportOutcome" : {
         "type" : "string",
-        "enum" : [ "IMPORTED", "DUPLICATE", "SENDER_NOT_ALLOWED", "NO_RULE_MATCHED", "TYPE_NOT_ALLOWED", "TOO_LARGE", "TOO_SMALL", "NO_ATTACHMENT", "QUOTA_EXCEEDED", "AUTHENTICATION_FAILED", "NO_SIGNATURE", "SIGNATURE_NOT_ALIGNED", "SIGNATURE_FAILED", "FAILED" ]
+        "enum" : [ "IMPORTED", "DUPLICATE", "SENDER_NOT_ALLOWED", "NO_RULE_MATCHED", "TYPE_NOT_ALLOWED", "TOO_LARGE", "TOO_SMALL", "NO_ATTACHMENT", "QUOTA_EXCEEDED", "AUTHENTICATION_FAILED", "NO_SIGNATURE", "SIGNATURE_NOT_ALIGNED", "SIGNATURE_FAILED", "MODULE_OFF", "FAILED" ]
+      },
+      "MailLogTarget" : {
+        "type" : "string",
+        "enum" : [ "DOCUMENTS", "FINANCE_INBOX", "UNSORTED" ]
       },
       "MailProvider" : {
         "type" : "object",
@@ -80682,6 +80693,10 @@
       "MailRuleAction" : {
         "type" : "string",
         "enum" : [ "NOTHING", "MARK_SEEN", "FLAG", "MOVE" ]
+      },
+      "MailRuleTarget" : {
+        "type" : "string",
+        "enum" : [ "DOCUMENTS", "FINANCE_INBOX" ]
       },
       "MailSecurity" : {
         "type" : "string",
@@ -93058,6 +93073,28 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "target" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MailRuleTarget"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "financeDirection" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceDirection"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "financeAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "financeCategoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -93130,9 +93167,27 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "target" : {
+            "$ref" : "#/components/schemas/MailRuleTarget"
+          },
+          "financeDirection" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceDirection"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "financeAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "financeCategoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "mailboxId", "name", "position", "enabled", "subjectFilter", "attachmentNameFilter", "acceptedTypes", "minSizeBytes", "includeInline", "titleSource", "hidden", "keepOnArchive", "readSubjectForMember", "action", "moveToFolder", "senderPatterns", "tags" ]
+        "required" : [ "id", "mailboxId", "name", "position", "enabled", "subjectFilter", "attachmentNameFilter", "acceptedTypes", "minSizeBytes", "includeInline", "titleSource", "hidden", "keepOnArchive", "readSubjectForMember", "action", "moveToFolder", "senderPatterns", "tags", "target", "financeDirection", "financeAccountId", "financeCategoryId" ]
       },
       "RuleSubject" : {
         "type" : "string",

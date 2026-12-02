@@ -51,6 +51,9 @@ function either(first: Condition, second: Condition): Condition {
 /** Absences are read by appointments and by attendance; with both switched off nothing reads them. */
 const readsAbsences: Condition = either(runs(StationModule.EVENTS), runs(StationModule.ATTENDANCE))
 
+/** Mail rules file into the documents or into the finance inbox; with both switched off nothing takes mail in. */
+const filesMail: Condition = either(runs(StationModule.DOCUMENTS), runs(StationModule.FINANCE))
+
 function both(first: Condition, second: Condition): Condition {
     return context => first(context) && second(context)
 }
@@ -353,7 +356,7 @@ export const STATION_NAV: Entry[] = [
             {kind: 'page', key: 'station-manage', label: 'sidebar.general', icon: 'sliders', to: '/station/manage', onboarding: 'nav.manage', visible: can(StationPermission.STATION_GENERAL)},
             {kind: 'page', key: 'station-theme', label: 'sidebar.stationTheme', icon: 'palette', to: '/station/manage/theme', visible: can(StationPermission.STATION_LOOK_AND_FEEL)},
             {kind: 'page', key: 'station-mailing', label: 'sidebar.stationMailing', icon: 'envelope', to: '/station/manage/mailing', onboarding: 'nav.manage.mailing', visible: can(StationPermission.STATION_MAIL)},
-            {kind: 'page', key: 'station-mail-import', label: 'sidebar.stationMailImport', icon: 'envelope-open-text', to: '/station/manage/mail-import', visible: both(can(StationPermission.STATION_MAIL), runs(StationModule.DOCUMENTS))},
+            {kind: 'page', key: 'station-mail-import', label: 'sidebar.stationMailImport', icon: 'envelope-open-text', to: '/station/manage/mail-import', visible: both(can(StationPermission.STATION_MAIL), filesMail)},
             {kind: 'page', key: 'station-chats', label: 'sidebar.stationChats', icon: 'comments', to: '/station/manage/chats', visible: managesChats},
             {kind: 'page', key: 'station-modules', label: 'sidebar.stationModules', icon: 'puzzle-piece', to: '/station/manage/modules', visible: can(StationPermission.STATION_MODULES)},
             {kind: 'page', key: 'station-manage-cluster', label: 'sidebar.stationCluster', icon: 'sitemap', to: '/station/manage/cluster', visible: can(StationPermission.STATION_GENERAL)},

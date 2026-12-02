@@ -423,6 +423,42 @@ COMMENT ON COLUMN ember_schema.finance_invoice.created_by IS 'References the mem
 COMMENT ON COLUMN ember_schema.finance_invoice.created_at IS 'When the invoice was put in.';
 COMMENT ON COLUMN ember_schema.finance_invoice.updated_at IS 'When the invoice was last changed.';
 
+-- A mail rule files into the documents, as before, or into the finance inbox, where each attachment it takes becomes an invoice with the direction, account and category the rule sets.
+
+ALTER TABLE ember_schema.mail_rule
+    ADD COLUMN target              TEXT    NOT NULL DEFAULT 'DOCUMENTS' CHECK (target IN ('DOCUMENTS', 'FINANCE_INBOX')),
+    ADD COLUMN finance_direction   TEXT CHECK (finance_direction IN ('INCOMING', 'OUTGOING')),
+    ADD COLUMN finance_account_id  INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE SET NULL,
+    ADD COLUMN finance_category_id INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE SET NULL,
+    ADD CONSTRAINT mail_rule_finance_target CHECK (
+        (target = 'FINANCE_INBOX' AND finance_direction IS NOT NULL)
+            OR (target = 'DOCUMENTS' AND finance_direction IS NULL AND finance_account_id IS NULL
+                AND finance_category_id IS NULL));
+
+COMMENT ON COLUMN ember_schema.mail_rule.target IS
+    'Where the rule files what it takes: DOCUMENTS into the document store, FINANCE_INBOX into the finance inbox as invoices.';
+COMMENT ON COLUMN ember_schema.mail_rule.finance_direction IS
+    'INCOMING or OUTGOING, the direction every invoice the rule files is given. NULL for a rule filing into the documents.';
+COMMENT ON COLUMN ember_schema.mail_rule.finance_account_id IS
+    'References the account every invoice the rule files is put on while it is usable, or NULL for none. NULL for a rule filing into the documents.';
+COMMENT ON COLUMN ember_schema.mail_rule.finance_category_id IS
+    'References the category every invoice the rule files is given while it is usable, or NULL for none. NULL for a rule filing into the documents.';
+
+COMMENT ON COLUMN ember_schema.mail_import_entry.outcome
+    IS 'IMPORTED, DUPLICATE, SENDER_NOT_ALLOWED, NO_RULE_MATCHED, TYPE_NOT_ALLOWED, TOO_LARGE, TOO_SMALL, NO_ATTACHMENT, QUOTA_EXCEEDED, AUTHENTICATION_FAILED, NO_SIGNATURE, SIGNATURE_NOT_ALIGNED, SIGNATURE_FAILED, MODULE_OFF or FAILED.';
+
+ALTER TABLE ember_schema.mail_import_entry
+    ADD COLUMN target TEXT NOT NULL DEFAULT 'DOCUMENTS' CHECK (target IN ('DOCUMENTS', 'FINANCE_INBOX', 'UNSORTED'));
+
+COMMENT ON COLUMN ember_schema.mail_import_entry.target IS
+    'Where the entry belongs when it was written: DOCUMENTS or FINANCE_INBOX after the rule that took the message, and for a message no rule took after the mailbox''s enabled rules, UNSORTED where they file into both. Decides who reads the entry, and stays when the rules are changed or removed.';
+
+-- The same file can be both a document and an invoice of a station, so what is a duplicate is decided within one target.
+DROP INDEX IF EXISTS ember_schema.idx_mail_import_entry_hash;
+CREATE UNIQUE INDEX idx_mail_import_entry_hash
+    ON ember_schema.mail_import_entry (station_id, target, content_hash)
+    WHERE content_hash IS NOT NULL AND outcome = 'IMPORTED';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;

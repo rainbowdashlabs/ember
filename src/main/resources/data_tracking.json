@@ -23531,7 +23531,7 @@
       "description": "Messages this mailbox has already dealt with. Kept for as long as the documents they produced, which is longer than the readable log."
     },
     "mail_import_entry": {
-      "tableHash": "sha256:7ee992d37127b4b33ae2b9458690bad087c3cbe370a953ab84e137e55a11432d",
+      "tableHash": "sha256:4fa036a54516ddb88eeb0ab6a45d7dd59a9d95c14f9d146b3db3bfebb5dcedb1",
       "columns": [
         {
           "name": "id",
@@ -23594,7 +23594,7 @@
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "IMPORTED, DUPLICATE, SENDER_NOT_ALLOWED, NO_RULE_MATCHED, TYPE_NOT_ALLOWED, TOO_LARGE, TOO_SMALL, NO_ATTACHMENT, QUOTA_EXCEEDED, AUTHENTICATION_FAILED, NO_SIGNATURE, SIGNATURE_NOT_ALIGNED, SIGNATURE_FAILED or FAILED."
+          "description": "IMPORTED, DUPLICATE, SENDER_NOT_ALLOWED, NO_RULE_MATCHED, TYPE_NOT_ALLOWED, TOO_LARGE, TOO_SMALL, NO_ATTACHMENT, QUOTA_EXCEEDED, AUTHENTICATION_FAILED, NO_SIGNATURE, SIGNATURE_NOT_ALIGNED, SIGNATURE_FAILED, MODULE_OFF or FAILED."
         },
         {
           "name": "reason",
@@ -23621,6 +23621,13 @@
           "type": "timestamp",
           "nullable": false,
           "verified": true
+        },
+        {
+          "name": "target",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the entry belongs when it was written: DOCUMENTS or FINANCE_INBOX after the rule that took the message, and for a message no rule took after the mailbox's enabled rules, UNSORTED where they file into both. Decides who reads the entry, and stays when the rules are changed or removed."
         }
       ],
       "foreignKeys": [
@@ -23899,7 +23906,7 @@
       "description": "Which mail provider a receiving domain has refused outright, so it is not tried there again."
     },
     "mail_rule": {
-      "tableHash": "sha256:c5cacdd94b62a858f3daa26542cc3b386605459d3406208654a242888d21cf31",
+      "tableHash": "sha256:b7801093295d027a5d5241b3771c9432d83a3271e1f0bca30b8b9da57a0683c8",
       "columns": [
         {
           "name": "id",
@@ -24012,9 +24019,49 @@
           "type": "timestamp",
           "nullable": false,
           "verified": true
+        },
+        {
+          "name": "target",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the rule files what it takes: DOCUMENTS into the document store, FINANCE_INBOX into the finance inbox as invoices."
+        },
+        {
+          "name": "finance_direction",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "INCOMING or OUTGOING, the direction every invoice the rule files is given. NULL for a rule filing into the documents."
+        },
+        {
+          "name": "finance_account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the account every invoice the rule files is put on while it is usable, or NULL for none. NULL for a rule filing into the documents."
+        },
+        {
+          "name": "finance_category_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the category every invoice the rule files is given while it is usable, or NULL for none. NULL for a rule filing into the documents."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "finance_account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "finance_category_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "mailbox_id",
           "refTable": "mail_mailbox",

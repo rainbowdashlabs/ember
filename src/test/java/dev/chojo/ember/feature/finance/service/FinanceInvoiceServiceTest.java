@@ -97,7 +97,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 newDocumentIntake(),
-                stationRepo);
+                stationRepo,
+                new InvoiceInbox(invoiceRepo, accounts, categoryRepo, documents));
         var bookingService = new FinanceBookingService(
                 bookings,
                 accounts,

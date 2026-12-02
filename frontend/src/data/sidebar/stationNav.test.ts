@@ -258,4 +258,24 @@ describe('STATION_NAV', () => {
             expect(absencesShown(neither)).toBe(false)
         })
     })
+    describe('mail import', () => {
+        function mailImportShown(modules: string[]) {
+            const manage = section(nav([StationPermission.STATION_ADMINISTRATOR, StationPermission.STATION_MAIL], modules), 'manage')
+            return manage !== undefined && navPages([manage]).some(page => page.to === '/station/manage/mail-import')
+        }
+
+        function without(...off: string[]) {
+            return Object.values(StationModule).filter(module => !off.includes(module))
+        }
+
+        it('is there while the documents or the finances run, since a rule files into either', () => {
+            expect(mailImportShown(Object.values(StationModule))).toBe(true)
+            expect(mailImportShown(without(StationModule.DOCUMENTS))).toBe(true)
+            expect(mailImportShown(without(StationModule.FINANCE))).toBe(true)
+        })
+
+        it('is gone once neither the documents nor the finances run', () => {
+            expect(mailImportShown(without(StationModule.DOCUMENTS, StationModule.FINANCE))).toBe(false)
+        })
+    })
 })

@@ -128,22 +128,31 @@ public class FinanceInvoiceRepository {
      * @param documentId the document holding its file
      * @param direction  which way its money goes
      * @param createdBy  the member putting it in, or null
+     * @param accountId  the account it is put on, or null
+     * @param categoryId what its money is for, or null
      * @return the stored invoice
      */
     public FinanceInvoice create(
-            int stationId, int documentId, InvoiceDirection direction, @Nullable Integer createdBy) {
+            int stationId,
+            int documentId,
+            InvoiceDirection direction,
+            @Nullable Integer createdBy,
+            @Nullable Integer accountId,
+            @Nullable Integer categoryId) {
         return insertReturning(
                 """
                 INSERT
                 INTO
-                    finance_invoice(station_id, document_id, direction, status, created_by)
+                    finance_invoice(station_id, document_id, direction, status, created_by, account_id, category_id)
                 VALUES
-                    (:station_id, :document_id, :direction, 'INBOX', :created_by)
+                    (:station_id, :document_id, :direction, 'INBOX', :created_by, :account_id, :category_id)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("document_id", documentId)
                         .bind("direction", direction)
-                        .bind("created_by", createdBy),
+                        .bind("created_by", createdBy)
+                        .bind("account_id", accountId)
+                        .bind("category_id", categoryId),
                 FinanceInvoice.map(),
                 COLUMNS);
     }

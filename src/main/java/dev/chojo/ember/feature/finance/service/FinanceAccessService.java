@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -92,6 +93,29 @@ public class FinanceAccessService {
         boolean keepsBooks =
                 readable(session).stream().anyMatch(account -> account.access().books());
         if (!keepsBooks) throw FinanceRefusal.KEEPS_NO_BOOKS.raise();
+    }
+
+    /**
+     * Whether the caller sorts the station's invoice inbox: they set up the finances or keep the books of an
+     * account.
+     *
+     * @param session the caller
+     * @return true when they sort the inbox
+     */
+    public boolean sortsInbox(StationSession session) {
+        return sortsInbox(session, readable(session));
+    }
+
+    /**
+     * Whether the caller sorts the station's invoice inbox, given the accounts they read.
+     *
+     * @param session  the caller
+     * @param readable the accounts of the caller's station they read
+     * @return true when they hold {@link StationPermission#FINANCE_MANAGER} or keep the books of one of them
+     */
+    static boolean sortsInbox(StationSession session, List<ReadableAccount> readable) {
+        return session.hasPermission(StationPermission.FINANCE_MANAGER)
+                || readable.stream().anyMatch(account -> account.access().books());
     }
 
     /**

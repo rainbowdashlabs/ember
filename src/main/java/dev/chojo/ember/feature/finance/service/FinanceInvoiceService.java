@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
-import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.entity.Uploader;
@@ -16,6 +15,7 @@ import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -25,7 +25,6 @@ import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.storage.entity.StorageCategory;
-import dev.chojo.ember.util.sql.Transactions;
 import io.javalin.http.UploadedFile;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -69,6 +68,7 @@ public class FinanceInvoiceService {
     private final DocumentService documentService;
     private final DocumentIntake intake;
     private final StationRepository stations;
+    private final InvoiceInbox inbox;
 
     @Inject
     public FinanceInvoiceService(
@@ -79,7 +79,8 @@ public class FinanceInvoiceService {
             DocumentRepository documents,
             DocumentService documentService,
             DocumentIntake intake,
-            StationRepository stations) {
+            StationRepository stations,
+            InvoiceInbox inbox) {
         this.invoices = invoices;
         this.categories = categories;
         this.access = access;
@@ -88,6 +89,7 @@ public class FinanceInvoiceService {
         this.documentService = documentService;
         this.intake = intake;
         this.stations = stations;
+        this.inbox = inbox;
     }
 
     /**
@@ -146,18 +148,17 @@ public class FinanceInvoiceService {
         if (!Reader.of(session, access).sorts()) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
         int stationId = session.stationId();
         var upload = intake.admit(stationId, StorageCategory.MEMBER_DOCUMENTS, file, DocumentDoor.STATION.intake());
-        var invoice = Transactions.call(() -> {
-            var document = documentService.storeInvoice(
-                    stationId,
-                    DocumentIntake.titleOf(title, upload),
-                    upload.fileName(),
-                    upload.declaredType(),
-                    upload.data(),
-                    Uploader.member(session.member().id()));
-            return invoices.create(
-                    stationId, document.id(), direction, session.member().id());
-        });
-        log.info("Put invoice {} into the inbox of station {}", invoice.id(), stationId);
+        var invoice = inbox.receive(
+                stationId,
+                new InvoiceArrival(
+                        DocumentIntake.titleOf(title, upload),
+                        upload.fileName(),
+                        upload.declaredType(),
+                        upload.data(),
+                        Uploader.member(session.member().id()),
+                        direction,
+                        null,
+                        null));
         return requireReadable(session, invoice.id());
     }
 
@@ -323,11 +324,10 @@ public class FinanceInvoiceService {
     /** What one caller reads of a station's invoices. */
     private record Reader(Map<Integer, AccountAccess> accounts, boolean sorts) {
         static Reader of(StationSession session, FinanceAccessService access) {
+            var readable = access.readable(session);
             var accounts = new HashMap<Integer, AccountAccess>();
-            access.readable(session)
-                    .forEach(readable -> accounts.put(readable.account().id(), readable.access()));
-            boolean keepsBooks = accounts.values().stream().anyMatch(AccountAccess::books);
-            return new Reader(accounts, keepsBooks || session.hasPermission(StationPermission.FINANCE_MANAGER));
+            readable.forEach(each -> accounts.put(each.account().id(), each.access()));
+            return new Reader(accounts, FinanceAccessService.sortsInbox(session, readable));
         }
 
         boolean reads(FinanceInvoice invoice) {

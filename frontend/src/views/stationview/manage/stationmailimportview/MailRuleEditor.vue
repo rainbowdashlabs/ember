@@ -17,14 +17,19 @@ import RuleSenderPatterns from './RuleSenderPatterns.vue'
 import RuleFilterFields from './RuleFilterFields.vue'
 import RuleToggles from './RuleToggles.vue'
 import RuleTagList from './RuleTagList.vue'
+import RuleTargetFields from './RuleTargetFields.vue'
 import type {MailRuleDraft} from '@/api/mailImport'
-import {MailRuleAction, MailTitleSource, type RuleResponse} from '@/api/generated/schema'
+import {InvoiceDirection, MailRuleAction, MailRuleTarget, MailTitleSource, type RuleResponse} from '@/api/generated/schema'
 
 /**
  * Writing a rule.
  *
  * <p>A rule cannot be saved without a sender, because an empty filter reads naturally as "everything" and
  * here that would be an open door left open by showing nothing.
+ *
+ * <p>A rule files into the documents or into the finance inbox. A finance rule gives its invoices a direction
+ * and, where wanted, an account and a category; tags, hiding and the member in the subject belong to documents
+ * and are not offered for it.
  */
 const props = defineProps<{
   /** The rule being changed, or null when one is being written. */
@@ -32,6 +37,8 @@ const props = defineProps<{
   supportedTypes: string[]
   /** Where a new rule goes in the order. */
   position: number
+  /** The targets the station can file into, the rule's own among them. */
+  targets: MailRuleTarget[]
 }>()
 
 const emit = defineEmits<{
@@ -56,6 +63,12 @@ const action = ref<MailRuleAction>(MailRuleAction.MARK_SEEN)
 const moveToFolder = ref('')
 const senderPatterns = ref<string[]>([])
 const tags = ref<string[]>([])
+const target = ref<MailRuleTarget>(MailRuleTarget.DOCUMENTS)
+const financeDirection = ref<InvoiceDirection>(InvoiceDirection.INCOMING)
+const financeAccountId = ref<number | null>(null)
+const financeCategoryId = ref<number | null>(null)
+
+const toFinance = computed(() => target.value === MailRuleTarget.FINANCE_INBOX)
 
 const canSave = computed(() =>
     name.value.trim() !== ''
@@ -79,9 +92,14 @@ watch(() => props.rule, (rule) => {
   moveToFolder.value = rule?.moveToFolder ?? ''
   senderPatterns.value = rule ? [...rule.senderPatterns] : []
   tags.value = rule ? [...rule.tags] : []
+  target.value = rule?.target ?? props.targets[0] ?? MailRuleTarget.DOCUMENTS
+  financeDirection.value = rule?.financeDirection ?? InvoiceDirection.INCOMING
+  financeAccountId.value = rule?.financeAccountId ?? null
+  financeCategoryId.value = rule?.financeCategoryId ?? null
 }, {immediate: true})
 
 function save() {
+  const documents = !toFinance.value
   emit('save', {
     name: name.value.trim(),
     position: props.rule?.position ?? props.position,
@@ -92,15 +110,20 @@ function save() {
     minSizeBytes: Math.max(minSizeKilobytes.value, 0) * 1024,
     includeInline: includeInline.value,
     titleSource: titleSource.value,
-    hidden: hidden.value,
-    keepOnArchive: keepOnArchive.value,
-    readSubjectForMember: readSubjectForMember.value,
+    hidden: documents && hidden.value,
+    keepOnArchive: documents && keepOnArchive.value,
+    readSubjectForMember: documents && readSubjectForMember.value,
     action: action.value,
     moveToFolder: action.value === MailRuleAction.MOVE ? moveToFolder.value.trim() : null,
     senderPatterns: senderPatterns.value,
-    tags: tags.value,
+    tags: documents ? tags.value : [],
+    target: target.value,
+    financeDirection: documents ? null : financeDirection.value,
+    financeAccountId: documents ? null : financeAccountId.value,
+    financeCategoryId: documents ? null : financeCategoryId.value,
   })
 }
+
 </script>
 
 <template>
@@ -117,6 +140,15 @@ function save() {
         </div>
       </div>
 
+      <RuleTargetFields
+          v-model:account-id="financeAccountId"
+          v-model:category-id="financeCategoryId"
+          v-model:direction="financeDirection"
+          v-model:target="target"
+          :rule="rule"
+          :targets="targets"
+      />
+
       <RuleSenderPatterns v-model="senderPatterns"/>
 
       <RuleFilterFields
@@ -130,13 +162,14 @@ function save() {
           :supported-types="supportedTypes"
       />
 
-      <RuleTagList v-model="tags"/>
+      <RuleTagList v-if="!toFinance" v-model="tags"/>
 
       <RuleToggles
           v-model:hidden="hidden"
           v-model:include-inline="includeInline"
           v-model:keep-on-archive="keepOnArchive"
           v-model:read-subject-for-member="readSubjectForMember"
+          :documents="!toFinance"
       />
 
       <ButtonRow pair align="end">

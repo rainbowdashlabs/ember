@@ -2790,6 +2790,8 @@ volumes:
             uploadTitle: 'Rechnungen in den Eingang legen',
             uploadText: 'Wähle oben, ob die Rechnungen erhalten oder gestellt sind, und ziehe die Dateien in das Feld '
                 + 'oder wähle sie aus. Jede Datei wird eine Rechnung im Eingang.',
+            mailText: 'Rechnungen können auch per Mail ankommen: Unter Verwalten im Post-Import legt eine Regel für den '
+                + 'Rechnungseingang jeden passenden Anhang als Rechnung in den Eingang.',
             listTitle: 'Die Liste',
             tabsText: 'Die Reiter teilen die Rechnungen nach ihrem Stand: Eingang, Offen, Bezahlt, Storniert und Alle. '
                 + 'Im Eingang und bei den offenen liegt die Arbeit.',
@@ -7715,7 +7717,7 @@ volumes:
         },
         mailImport: {
             title: 'Post-Import',
-            subtitle: 'Anhänge aus einem Postfach automatisch als Dokumente ablegen.',
+            subtitle: 'Anhänge aus einem Postfach automatisch als Dokumente oder Rechnungen ablegen.',
             whatIs: 'Was macht der Post-Import?',
             whatIsText: 'Papier kommt als Mail: das Amt schickt die Bescheinigung als PDF, die Praxis die Untersuchung, der Ausrüster den Prüfbericht. Bisher wurde jede dieser Dateien von Hand geöffnet, heruntergeladen, umbenannt und wieder hochgeladen.',
             whatIsText2: 'Hier verbindest du ein Postfach einmal, sagst welchen Absendern du traust und welche Dateiarten du willst, und jeder Anhang, der durchkommt, wird von selbst ein Dokument. Der Text der Nachricht wird dabei nie gelesen, nie gespeichert und nie durchsucht: von einer Nachricht bleibt nur, wer sie geschickt hat, wie sie heißt und welche Dateien daran hingen.',
@@ -7729,6 +7731,8 @@ volumes:
             senderDkimText: 'Deshalb kannst du je Postfach die Absendersignatur prüfen lassen (DKIM). Ist das an, wird eine Nachricht nur angenommen, wenn sie eine gültige Signatur genau der Domain trägt, aus der sie zu kommen behauptet; alles andere wird abgelehnt und steht mit dem Grund im Protokoll. Das setzt voraus, dass deine Absender ihre Mail signieren, sonst lehnst du auch die gewöhnliche Post ab. Die Prüfung ist deshalb aus, bis du sie einschaltest.',
             ruleTitle: 'Regeln',
             ruleOrderText: 'Regeln sind geordnet und die erste passende nimmt die Nachricht, die anderen kommen nicht mehr dran. Ob eine Regel passt, entscheiden Absender, Betreff und Dateiname. Wer die PDFs und die Fotos desselben Absenders unterschiedlich ablegen will, trennt sie am Dateinamen.',
+            ruleTargetText: 'Jede Regel legt entweder in die Dokumente oder in den Rechnungseingang der Finanzen ab. Zur Wahl steht, was die Wache eingeschaltet hat. Eine Regel für den Rechnungseingang macht aus jedem Anhang eine Rechnung im Eingang und gibt vor, ob es eine Eingangs- oder eine Ausgangsrechnung ist.',
+            ruleFinanceText: 'Wer möchte, gibt der Regel auch ein Konto und eine Kategorie vor. Als Konto stehen nur Konten zur Wahl, deren Bücher du führst, als Kategorie nur die, die zur Art der Rechnung passen. Ist das Konto oder die Kategorie später archiviert oder entfernt, kommt die Rechnung ohne sie an. Tags, Verbergen und die Zuordnung über den Betreff gibt es nur für Dokumente.',
             ruleTypeText: 'Welche Dateiart ein Anhang ist, wird an seinem Inhalt erkannt und nicht am Namen. Eine Datei, die anders heißt als sie ist, wird abgelehnt.',
             ruleSizeText: 'Die Mindestgröße hält kleine Bilder heraus, sonst füllt sich die Ablage mit dem Wappen aus jeder Signatur. Nach oben gilt die Dateigrenze der Wache; ist der Speicher voll, steht das im Protokoll und es wird nichts halb abgelegt.',
             ruleActionText: 'Nach dem Ablegen kannst du die Nachricht liegen lassen, als gelesen markieren, markieren oder in einen Ordner verschieben. Löschen wird nicht angeboten: Verschieben tut dasselbe und lässt sich zurücknehmen.',
@@ -7736,7 +7740,8 @@ volumes:
             memberText: 'Meistens niemandem, und das ist der normale Fall: Post aus dem Büro lässt nicht erkennen, wen sie betrifft. Das Dokument landet in der Ablage der Wache, und wer mag, ordnet es später auf der Dokumentenseite einer Person zu.',
             memberSubjectText: 'Zu einer Person kommt ein Dokument nur über den Betreff, und nur wenn die Regel das ausdrücklich erlaubt. Das ist eine Vermutung über eine Zeile, die ein Mensch getippt hat: passt der Betreff auf zwei Personen, wird niemandem zugeordnet. Ein Dokument bei der falschen Person ist schlimmer als eines bei keiner.',
             logTitle: 'Das Protokoll',
-            logText: 'Jede angesehene Nachricht steht dort mit dem Ergebnis, auch die, aus denen nichts übernommen wurde: Absender nicht erlaubt, keine Regel passt, Dateiart nicht erlaubt, zu groß, zu klein, kein Anhang, schon vorhanden. Wenn eine Regel scheinbar nichts tut, ist das die einzige Stelle, die es beantwortet.',
+            logText: 'Jede angesehene Nachricht steht dort mit dem Ergebnis, sichtbar für alle, die ihren Bereich einsehen dürfen, auch die, aus denen nichts übernommen wurde: Absender nicht erlaubt, keine Regel passt, Dateiart nicht erlaubt, zu groß, zu klein, kein Anhang, schon vorhanden. Wenn eine Regel scheinbar nichts tut, ist das die einzige Stelle, die es beantwortet. Steht dort „Bereich abgeschaltet“, legt die Regel in einen Bereich ab, den die Wache abgeschaltet hat: die Nachricht wartet und wird übernommen, sobald der Bereich wieder eingeschaltet ist.',
+            logAccessText: 'Wer welche Einträge sieht, hängt am Bereich: Einträge von Regeln für die Dokumente sieht, wer Dokumente einsehen darf, Einträge von Regeln für den Rechnungseingang sieht, wer Bücher führt oder die Finanzen einrichtet. Eine Nachricht, die keine Regel genommen hat, gehört zu dem Bereich, in den die Regeln ihres Postfachs ablegen; legen die Regeln in beide ab, sehen ihn die Leser beider Bereiche. Eine Rechnung im Protokoll öffnest du direkt von dort.',
             logDuplicateText: 'Dieselbe Datei wird nicht zweimal abgelegt, auch wenn sie weitergeleitet erneut ankommt. Was lesbar im Protokoll steht, wird nach einem Jahr entfernt; woran eine Datei wiedererkannt wird, bleibt, damit eine später erneut zugestellte Mail kein zweites Dokument wird.',
             tip: 'Fang mit einer engen Regel an: eine Absenderadresse, PDF, als gelesen markieren. Wenn das läuft, erweitere sie. Und schau nach dem ersten „Jetzt abrufen" ins Protokoll, dort steht, was wirklich passiert ist.',
         },

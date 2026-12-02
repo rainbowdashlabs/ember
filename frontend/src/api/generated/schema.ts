@@ -83031,6 +83031,8 @@ export interface components {
             /** Format: int32 */
             id: number;
             /** Format: int32 */
+            invoiceId: number | null;
+            /** Format: int32 */
             mailboxId: number;
             outcome: components["schemas"]["MailImportOutcome"];
             pruned: boolean;
@@ -83040,6 +83042,7 @@ export interface components {
             ruleName: string | null;
             sender: string | null;
             subject: string | null;
+            target: components["schemas"]["MailLogTarget"];
         };
         LogFacet: {
             /** Format: int32 */
@@ -83233,7 +83236,7 @@ export interface components {
             smtpUser: string;
         };
         /** @enum {string} */
-        MailImportOutcome: "IMPORTED" | "DUPLICATE" | "SENDER_NOT_ALLOWED" | "NO_RULE_MATCHED" | "TYPE_NOT_ALLOWED" | "TOO_LARGE" | "TOO_SMALL" | "NO_ATTACHMENT" | "QUOTA_EXCEEDED" | "AUTHENTICATION_FAILED" | "NO_SIGNATURE" | "SIGNATURE_NOT_ALIGNED" | "SIGNATURE_FAILED" | "FAILED";
+        MailImportOutcome: "IMPORTED" | "DUPLICATE" | "SENDER_NOT_ALLOWED" | "NO_RULE_MATCHED" | "TYPE_NOT_ALLOWED" | "TOO_LARGE" | "TOO_SMALL" | "NO_ATTACHMENT" | "QUOTA_EXCEEDED" | "AUTHENTICATION_FAILED" | "NO_SIGNATURE" | "SIGNATURE_NOT_ALIGNED" | "SIGNATURE_FAILED" | "MODULE_OFF" | "FAILED";
         MailingConfigRequest: {
             /** Format: int32 */
             notificationDigestIntervalMinutes?: number;
@@ -83246,6 +83249,8 @@ export interface components {
             /** Format: int32 */
             stationShare: number;
         };
+        /** @enum {string} */
+        MailLogTarget: "DOCUMENTS" | "FINANCE_INBOX" | "UNSORTED";
         MailProvider: {
             name: string;
             type: components["schemas"]["MailProviderType"];
@@ -83276,6 +83281,8 @@ export interface components {
         };
         /** @enum {string} */
         MailRuleAction: "NOTHING" | "MARK_SEEN" | "FLAG" | "MOVE";
+        /** @enum {string} */
+        MailRuleTarget: "DOCUMENTS" | "FINANCE_INBOX";
         /** @enum {string} */
         MailSecurity: "SSL" | "STARTTLS" | "NONE";
         MailTestResponse: {
@@ -87377,6 +87384,11 @@ export interface components {
             action?: components["schemas"]["MailRuleAction"];
             attachmentNameFilter?: string | null;
             enabled?: boolean;
+            /** Format: int32 */
+            financeAccountId?: number | null;
+            /** Format: int32 */
+            financeCategoryId?: number | null;
+            financeDirection?: components["schemas"]["InvoiceDirection"] | null;
             hidden?: boolean;
             includeInline?: boolean;
             keepOnArchive?: boolean;
@@ -87390,6 +87402,7 @@ export interface components {
             senderPatterns?: string[];
             subjectFilter?: string | null;
             tags?: string[];
+            target?: components["schemas"]["MailRuleTarget"] | null;
             titleSource?: components["schemas"]["MailTitleSource"];
         };
         RuleResponse: {
@@ -87397,6 +87410,11 @@ export interface components {
             action: components["schemas"]["MailRuleAction"];
             attachmentNameFilter: string | null;
             enabled: boolean;
+            /** Format: int32 */
+            financeAccountId: number | null;
+            /** Format: int32 */
+            financeCategoryId: number | null;
+            financeDirection: components["schemas"]["InvoiceDirection"] | null;
             hidden: boolean;
             /** Format: int32 */
             id: number;
@@ -87414,6 +87432,7 @@ export interface components {
             senderPatterns: string[];
             subjectFilter: string | null;
             tags: string[];
+            target: components["schemas"]["MailRuleTarget"];
             titleSource: components["schemas"]["MailTitleSource"];
         };
         /** @enum {string} */
@@ -91614,12 +91633,14 @@ export type MailFallbackPayload = components['schemas']['MailFallbackPayload'];
 export type MailImportOutcome = components['schemas']['MailImportOutcome'];
 export type MailingConfigRequest = components['schemas']['MailingConfigRequest'];
 export type MailingConfigResponse = components['schemas']['MailingConfigResponse'];
+export type MailLogTarget = components['schemas']['MailLogTarget'];
 export type MailProvider = components['schemas']['MailProvider'];
 export type MailProviderType = components['schemas']['MailProviderType'];
 export type MailReaches = components['schemas']['MailReaches'];
 export type MailRecord = components['schemas']['MailRecord'];
 export type MailReplyTo = components['schemas']['MailReplyTo'];
 export type MailRuleAction = components['schemas']['MailRuleAction'];
+export type MailRuleTarget = components['schemas']['MailRuleTarget'];
 export type MailSecurity = components['schemas']['MailSecurity'];
 export type MailTestResponse = components['schemas']['MailTestResponse'];
 export type MailTitleSource = components['schemas']['MailTitleSource'];
@@ -93418,6 +93439,7 @@ export const MailImportOutcome = {
     DUPLICATE: "DUPLICATE",
     FAILED: "FAILED",
     IMPORTED: "IMPORTED",
+    MODULE_OFF: "MODULE_OFF",
     NO_ATTACHMENT: "NO_ATTACHMENT",
     NO_RULE_MATCHED: "NO_RULE_MATCHED",
     NO_SIGNATURE: "NO_SIGNATURE",
@@ -93428,6 +93450,12 @@ export const MailImportOutcome = {
     TOO_LARGE: "TOO_LARGE",
     TOO_SMALL: "TOO_SMALL",
     TYPE_NOT_ALLOWED: "TYPE_NOT_ALLOWED",
+} as const;
+
+export const MailLogTarget = {
+    DOCUMENTS: "DOCUMENTS",
+    FINANCE_INBOX: "FINANCE_INBOX",
+    UNSORTED: "UNSORTED",
 } as const;
 
 export const MailProviderType = {
@@ -93450,6 +93478,11 @@ export const MailRuleAction = {
     MARK_SEEN: "MARK_SEEN",
     MOVE: "MOVE",
     NOTHING: "NOTHING",
+} as const;
+
+export const MailRuleTarget = {
+    DOCUMENTS: "DOCUMENTS",
+    FINANCE_INBOX: "FINANCE_INBOX",
 } as const;
 
 export const MailSecurity = {

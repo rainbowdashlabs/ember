@@ -103,15 +103,17 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 access,
                 restrictionService,
                 stationRepo);
+        var overviewDocuments = newDocumentService();
         invoices = new FinanceInvoiceService(
                 invoiceRepo,
                 categoryRepo,
                 access,
                 payees,
                 memberDocumentRepo,
-                newDocumentService(),
+                overviewDocuments,
                 newDocumentIntake(),
-                stationRepo);
+                stationRepo,
+                new InvoiceInbox(invoiceRepo, accounts, categoryRepo, overviewDocuments));
         addressBook = new FinanceAddressBookService(addressRepo, access, stationMemberRepo, new PaymentCodeService());
         categories = new FinanceCategoryService(
                 categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, stationRepo);
