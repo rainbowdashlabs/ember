@@ -5,12 +5,23 @@
  */
 package dev.chojo.ember.feature.finance.entity;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * An invoice with the file it is kept in.
  *
  * @param title     what the document is called
  * @param fileName  the name it was uploaded under
  * @param mimeType  what kind of file it is
- * @param sizeBytes how large the file is
+ * @param sizeBytes     how large the file is
+ * @param bookingYear   the financial year of the booking that paid it, null while unpaid
+ * @param bookingNumber that booking's number within its account and year, null while unpaid
  */
-public record InvoiceView(FinanceInvoice invoice, String title, String fileName, String mimeType, long sizeBytes) {}
+public record InvoiceView(
+        FinanceInvoice invoice,
+        String title,
+        String fileName,
+        String mimeType,
+        long sizeBytes,
+        @Nullable Integer bookingYear,
+        @Nullable Integer bookingNumber) {}

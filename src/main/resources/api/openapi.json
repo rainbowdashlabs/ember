@@ -29938,6 +29938,66 @@
             "type" : "integer",
             "format" : "int32"
           }
+        }, {
+          "name" : "original",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/payment" : {
+      "post" : {
+        "summary" : "Pay an open invoice: book its amount on its account and mark it paid",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceBooking"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoicePaymentRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Undo the payment of an invoice: remove its booking and open it again",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
         } ]
       }
     },
@@ -63128,9 +63188,13 @@
           },
           "otherAccountName" : {
             "type" : [ "string", "null" ]
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "booking", "otherAccountId", "otherAccountName" ]
+        "required" : [ "booking", "otherAccountId", "otherAccountName", "invoiceId" ]
       },
       "BookingRequest" : {
         "type" : "object",
@@ -73571,6 +73635,20 @@
           "note" : {
             "type" : "string"
           },
+          "bookingId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "paidOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "paidCopy" : {
+            "type" : "boolean"
+          },
           "createdBy" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -73582,7 +73660,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "createdBy", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
       },
       "FinanceInvoiceRequest" : {
         "type" : "object",
@@ -77419,6 +77497,17 @@
         "type" : "string",
         "enum" : [ "INCOMING", "OUTGOING" ]
       },
+      "InvoicePaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "paidOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "InvoiceStatus" : {
         "type" : "string",
         "enum" : [ "INBOX", "OPEN", "PAID", "CANCELLED" ]
@@ -77441,9 +77530,17 @@
           "sizeBytes" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "bookingYear" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "bookingNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes" ]
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",

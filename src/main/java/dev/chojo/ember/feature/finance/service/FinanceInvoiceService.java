@@ -22,6 +22,8 @@ import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.station.entity.StationFormat;
+import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.storage.entity.StorageCategory;
 import dev.chojo.ember.util.sql.Transactions;
 import io.javalin.http.UploadedFile;
@@ -36,7 +38,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * The invoices kept with a station's finances.
@@ -58,6 +59,7 @@ public class FinanceInvoiceService {
     private static final int NOTE_LIMIT = 2000;
     private static final int FIRST_YEAR = 1900;
     private static final int LAST_YEAR = 2200;
+    private static final int RETENTION_YEARS = 10;
 
     private final FinanceInvoiceRepository invoices;
     private final FinanceCategoryRepository categories;
@@ -66,6 +68,7 @@ public class FinanceInvoiceService {
     private final DocumentRepository documents;
     private final DocumentService documentService;
     private final DocumentIntake intake;
+    private final StationRepository stations;
 
     @Inject
     public FinanceInvoiceService(
@@ -75,7 +78,8 @@ public class FinanceInvoiceService {
             PayeeNames payees,
             DocumentRepository documents,
             DocumentService documentService,
-            DocumentIntake intake) {
+            DocumentIntake intake,
+            StationRepository stations) {
         this.invoices = invoices;
         this.categories = categories;
         this.access = access;
@@ -83,6 +87,7 @@ public class FinanceInvoiceService {
         this.documents = documents;
         this.documentService = documentService;
         this.intake = intake;
+        this.stations = stations;
     }
 
     /**
@@ -203,7 +208,8 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * Removes an invoice with its file. A paid invoice is part of the books and is kept.
+     * Removes an invoice with its file. A paid invoice is part of the books and is kept until ten years after the
+     * end of the financial year it was paid in.
      *
      * @param session the caller, who handles the invoice
      * @param view    the invoice, already checked by {@link FinanceInvoiceGuards}
@@ -211,19 +217,29 @@ public class FinanceInvoiceService {
     public void delete(StationSession session, InvoiceView view) {
         var invoice = view.invoice();
         requireHandles(session, invoice);
-        if (invoice.status() == InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_RETAINED.raise();
+        if (invoice.status() == InvoiceStatus.PAID && retainedOn(invoice, today(invoice.stationId()))) {
+            throw FinanceRefusal.INVOICE_RETAINED.raise();
+        }
         documentService.delete(document(invoice));
         log.info("Removed invoice {} of station {}", invoice.id(), invoice.stationId());
     }
 
     /**
-     * The file of an invoice.
+     * Whether a paid invoice still has to be kept on a day: until ten years after the end of the financial year it
+     * was paid in, as the tax code asks of bookkeeping records.
      *
-     * @param view the invoice, already checked by {@link FinanceInvoiceGuards}
-     * @return the bytes, empty when the store lost them
+     * @param invoice the invoice, paid
+     * @param day     the day asked about
+     * @return true while it has to be kept
      */
-    public Optional<byte[]> file(InvoiceView view) {
-        return documentService.read(document(view.invoice()));
+    boolean retainedOn(FinanceInvoice invoice, LocalDate day) {
+        LocalDate paidOn = Objects.requireNonNull(invoice.paidOn(), "a paid invoice has a day it was paid");
+        var yearEnd = categories.settings(invoice.stationId()).yearOf(paidOn).end();
+        return day.isBefore(yearEnd.plusYears(RETENTION_YEARS));
+    }
+
+    private LocalDate today(int stationId) {
+        return StationFormat.today(stations.findById(stationId).orElse(null));
     }
 
     private Document document(FinanceInvoice invoice) {

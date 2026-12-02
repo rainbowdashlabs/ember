@@ -5,7 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {financialYearLabel, financialYearOf} from './financialYear'
+import {bookingReference, financialYearLabel, financialYearOf} from './financialYear'
 
 describe('financialYearLabel', () => {
     it('names a year starting in January after its calendar year alone', () => {
@@ -23,5 +23,13 @@ describe('financialYearOf', () => {
         expect(financialYearOf('2027-03-31', 4)).toBe(2026)
         expect(financialYearOf('2027-04-01', 4)).toBe(2027)
         expect(financialYearOf('2027-01-01', 1)).toBe(2027)
+    })
+})
+
+describe('bookingReference', () => {
+    it('labels a booking with its financial year and its number four digits wide', () => {
+        expect(bookingReference(2026, 7, 1)).toBe('2026-0007')
+        expect(bookingReference(2026, 7, 4)).toBe('2026/27-0007')
+        expect(bookingReference(2026, 12345, 1)).toBe('2026-12345')
     })
 })

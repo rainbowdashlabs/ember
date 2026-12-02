@@ -383,10 +383,14 @@ CREATE TABLE ember_schema.finance_invoice
     vat_rate_permille INTEGER CHECK (vat_rate_permille IS NULL OR vat_rate_permille BETWEEN 0 AND 1000),
     vat_cents         BIGINT CHECK (vat_cents IS NULL OR vat_cents BETWEEN 0 AND 99999999999),
     note              TEXT        NOT NULL DEFAULT '',
+    booking_id        INTEGER UNIQUE REFERENCES ember_schema.finance_booking (id) ON DELETE SET NULL,
+    paid_on           DATE,
+    paid_copy         BOOLEAN     NOT NULL DEFAULT FALSE,
     created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (counterparty_id IS NULL OR member_id IS NULL),
+    CHECK ((status = 'PAID') = (paid_on IS NOT NULL)),
     CHECK (status = 'INBOX' OR (account_id IS NOT NULL AND amount_cents IS NOT NULL AND category_id IS NOT NULL))
 );
 
@@ -412,6 +416,9 @@ COMMENT ON COLUMN ember_schema.finance_invoice.amount_cents IS 'The gross amount
 COMMENT ON COLUMN ember_schema.finance_invoice.vat_rate_permille IS 'The VAT rate in tenths of a percent for reference, such as 190 for 19 percent, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_invoice.vat_cents IS 'The VAT contained in the gross amount in euro cents for reference, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_invoice.note IS 'Free text for the bookkeepers, empty when none.';
+COMMENT ON COLUMN ember_schema.finance_invoice.booking_id IS 'References the booking that paid it, NULL until it is paid. That booking is changed and removed through the invoice only.';
+COMMENT ON COLUMN ember_schema.finance_invoice.paid_on IS 'The day it was paid, set exactly while it is paid.';
+COMMENT ON COLUMN ember_schema.finance_invoice.paid_copy IS 'Whether a copy of its file with a paid stamp is kept beside the original and served in its place.';
 COMMENT ON COLUMN ember_schema.finance_invoice.created_by IS 'References the member who put it in, NULL when it arrived by mail or the member is gone.';
 COMMENT ON COLUMN ember_schema.finance_invoice.created_at IS 'When the invoice was put in.';
 COMMENT ON COLUMN ember_schema.finance_invoice.updated_at IS 'When the invoice was last changed.';

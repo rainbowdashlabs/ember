@@ -247,7 +247,15 @@ public enum FinanceRefusal implements Refusal {
     INVOICE_DIRECTION_INVALID(71, HttpStatus.BAD_REQUEST, "An invoice is either incoming or outgoing"),
 
     /** An invoice entered with an amount of zero or less. */
-    INVOICE_AMOUNT_NOT_POSITIVE(72, HttpStatus.BAD_REQUEST, "An invoice needs an amount above zero");
+    INVOICE_AMOUNT_NOT_POSITIVE(72, HttpStatus.BAD_REQUEST, "An invoice needs an amount above zero"),
+
+    /** A booking changed or removed that paid an invoice; that happens through the invoice. */
+    BOOKING_PAYS_INVOICE(
+            73, HttpStatus.CONFLICT, "This booking paid an invoice; undo the payment on the invoice instead"),
+
+    /** An invoice paid that is not open, or a payment undone on one that is not paid. */
+    INVOICE_NOT_PAYABLE(
+            74, HttpStatus.CONFLICT, "Only an open invoice is paid, and only a paid one has its payment undone");
 
     private final Definition definition;
 

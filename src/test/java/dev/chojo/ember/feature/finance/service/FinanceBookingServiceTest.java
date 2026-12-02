@@ -79,6 +79,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 bookingRepo,
                 financeAccounts,
                 categoryRepo,
+                new FinanceInvoiceRepository(),
                 access,
                 new PayeeNames(addressBook, stationMemberRepo, memberNameResolver),
                 stationRepo);

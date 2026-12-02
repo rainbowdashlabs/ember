@@ -14,8 +14,8 @@ import {InvoiceStatus} from '@/api/generated/schema'
 
 /**
  * What can be done with an invoice the reader handles: saving the form, letting an invoice in the inbox
- * through once it names an account, an amount and a category, cancelling an open one or reopening a
- * cancelled one, and deleting it.
+ * through once it has an account, an amount and a category, paying an open one, cancelling an open
+ * one or reopening a cancelled one, and deleting it.
  */
 defineProps<{
   status: InvoiceStatus
@@ -24,6 +24,8 @@ defineProps<{
   savable: boolean
   /** Whether the form holds what an invoice needs to leave the inbox, on an account the reader keeps the books of. */
   approvable: boolean
+  /** Whether the reader may pay the invoice: it is open and the reader keeps the books of its account. */
+  payable?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -31,6 +33,7 @@ const emit = defineEmits<{
   approve: []
   cancel: [cancelled: boolean]
   remove: []
+  pay: []
 }>()
 
 const {t} = useI18n()
@@ -44,6 +47,10 @@ const {t} = useI18n()
     <SuccessButton v-if="status === InvoiceStatus.INBOX" :icon="['fas', 'check']" :disabled="busy || !approvable" data-testid="finance-invoice-approve"
                    @click="emit('approve')">
       {{ t('finance.invoices.approve') }}
+    </SuccessButton>
+    <SuccessButton v-if="status === InvoiceStatus.OPEN && payable" :icon="['fas', 'money-bill-wave']" :disabled="busy" data-testid="finance-invoice-pay"
+                   @click="emit('pay')">
+      {{ t('finance.payment.pay') }}
     </SuccessButton>
     <SecondaryButton v-if="status === InvoiceStatus.OPEN" :icon="['fas', 'ban']" :disabled="busy" data-testid="finance-invoice-cancel" @click="emit('cancel', true)">
       {{ t('finance.invoices.cancel') }}

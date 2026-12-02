@@ -25,27 +25,34 @@ import {
   type MemberCompletion,
   type ReadableAccount,
 } from '@/api/generated/schema'
-import {approveInvoice, getInvoice, listCategories, listCounterparties, listReadableAccounts, removeInvoice, setInvoiceCancelled, updateInvoice} from '@/api/finance'
+import {approveInvoice, getFinanceSettings, getInvoice, listCategories, listCounterparties, listReadableAccounts, removeInvoice, setInvoiceCancelled, updateInvoice} from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
 import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceDraft} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import {usePermissions} from '@/composables/usePermissions'
+import {useSession} from '@/composables/useSession'
+import {stationToday} from '@/util/format'
 import InvoiceActions from './invoicedetailview/InvoiceActions.vue'
 import InvoiceFacts from './invoicedetailview/InvoiceFacts.vue'
 import InvoiceForm from './invoicedetailview/InvoiceForm.vue'
 import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
+import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
+import PayInvoiceDialog from './invoicedetailview/PayInvoiceDialog.vue'
 
 /**
  * One invoice: its file beside what is known about it. Whoever handles it fills in the form, lets it
  * out of the inbox once it names an account, an amount and a category, cancels or reopens it, and
- * deletes it; everybody else reads it as it stands. A paid invoice stays as it is.
+ * deletes it; whoever keeps the books of its account pays it once it is open, and takes a payment back.
+ * Everybody else reads it as it stands, and a paid invoice is read as it stands by everybody, with how
+ * it was paid above it.
  */
 const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
 const {hasPermission, isModuleEnabled} = usePermissions()
+const {stationTimezone} = useSession()
 const invoiceId = computed(() => Number(route.params.id))
 
 const view = ref<InvoiceView | null>(null)
@@ -64,6 +71,17 @@ const accountChoices = computed(() => accounts.value
   .map(readable => readable.account))
 const approvable = computed(() => draft.value !== null && readyForApproval(draft.value) && bookkeeperOf.value.includes(draft.value.accountId ?? -1))
 const savable = computed(() => draft.value !== null && invoiceProblem(draft.value) === null)
+const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null && bookkeeperOf.value.includes(view.value.invoice.accountId))
+const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN && keepsAccountBooks.value)
+const accountName = computed(() => accounts.value.find(readable => readable.account.id === view.value?.invoice.accountId)?.account.name ?? '')
+const today = computed(() => stationToday(stationTimezone.value))
+const payOpen = ref(false)
+const startMonth = ref(1)
+
+/** Reads the invoice again, after it was paid or its payment taken back. */
+async function reloadInvoice() {
+  show(await getInvoice(invoiceId.value))
+}
 
 function show(loaded: InvoiceView) {
   view.value = loaded
@@ -71,9 +89,10 @@ function show(loaded: InvoiceView) {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [loaded, readables, loadedCategories] = await Promise.all([
-    getInvoice(invoiceId.value), listReadableAccounts().catch(() => []), listCategories().catch(() => []),
+  const [loaded, readables, loadedCategories, settings] = await Promise.all([
+    getInvoice(invoiceId.value), listReadableAccounts().catch(() => []), listCategories().catch(() => []), getFinanceSettings().catch(() => null),
   ])
+  startMonth.value = settings?.yearStartMonth ?? 1
   accounts.value = readables
   categories.value = loadedCategories
   show(loaded)
@@ -140,14 +159,19 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
                 {{ t('finance.invoices.incomplete') }}
               </Alert>
               <FailureAlert :failure="acting.failure.value ?? removeFailure"/>
-              <InvoiceActions :status="view.invoice.status" :busy="acting.running.value" :savable="savable" :approvable="approvable"
-                              @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)"/>
+              <InvoiceActions :status="view.invoice.status" :busy="acting.running.value" :savable="savable" :approvable="approvable" :payable="payable"
+                              @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)" @pay="payOpen = true"/>
             </template>
-            <InvoiceFacts v-else :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
+            <template v-else>
+              <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
+                              :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice"/>
+              <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
+            </template>
           </div>
         </div>
       </div>
     </AsyncSection>
+    <PayInvoiceDialog v-if="view" v-model="payOpen" :invoice="view.invoice" :today="today" :on-paid="reloadInvoice"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.invoices.removeConfirm')" confirm-test-id="finance-invoice-remove-confirm"
                         @confirm="confirmRemove"/>
   </ViewContent>

@@ -77,4 +77,6 @@ export default {
     'FI-070': 'Rechnungen nutzen diese Kategorie, deshalb wurde sie nicht entfernt. Archiviere sie stattdessen',
     'FI-071': 'Eine Rechnung ist entweder eingehend oder ausgehend',
     'FI-072': 'Eine Rechnung braucht einen Betrag über null',
+    'FI-073': 'Mit dieser Buchung wurde eine Rechnung bezahlt, nimm stattdessen die Zahlung an der Rechnung zurück',
+    'FI-074': 'Nur eine offene Rechnung wird bezahlt, und nur bei einer bezahlten lässt sich die Zahlung zurücknehmen',
 }

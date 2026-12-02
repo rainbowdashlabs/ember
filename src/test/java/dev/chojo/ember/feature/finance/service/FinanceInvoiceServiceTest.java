@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -37,12 +38,17 @@ import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -55,6 +61,10 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
     private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
     private static FinanceInvoiceService invoices;
+    private static FinanceInvoicePaymentService payments;
+    private static FinanceBookingService bookingService;
+    private static FinanceBookingGuards bookingGuards;
+    private static FinanceBookingRepository bookingRepo;
     private static FinanceSetupService setup;
     private static FinanceCategoryService categories;
     private static DocumentService documents;
@@ -86,7 +96,28 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
                 memberDocumentRepo,
                 documents,
-                newDocumentIntake());
+                newDocumentIntake(),
+                stationRepo);
+        var bookingService = new FinanceBookingService(
+                bookings,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                access,
+                new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                stationRepo);
+        payments = new FinanceInvoicePaymentService(
+                invoiceRepo,
+                bookingService,
+                access,
+                memberDocumentRepo,
+                documents,
+                new PaidStamp(),
+                categoryRepo,
+                stationRepo);
+        bookingGuards = new FinanceBookingGuards(access, bookingService);
+        bookingRepo = bookings;
+        FinanceInvoiceServiceTest.bookingService = bookingService;
         setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookings, restrictionService);
         categories = new FinanceCategoryService(
                 categoryRepo, new FinanceBudgetRepository(), bookings, invoiceRepo, stationRepo);
@@ -125,7 +156,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void anInvoiceIsCheckedOutOfTheInbox() {
         var inbox = upload(stationSession(manager, StationPermission.FINANCE_MANAGER));
         assertEquals(InvoiceStatus.INBOX, inbox.invoice().status());
-        assertArrayEquals(PDF, invoices.file(inbox).orElseThrow());
+        assertArrayEquals(PDF, payments.file(inbox, false).orElseThrow());
         assertRefused(FinanceRefusal.INVOICE_INCOMPLETE, () -> invoices.approve(stationSession(keeper), inbox));
 
         var filled = invoices.update(stationSession(keeper), inbox, draft(account.id(), gear.id(), 11_900L));
@@ -147,7 +178,10 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 invoices.setCancelled(stationSession(keeper), cancelled, false)
                         .invoice()
                         .status());
-        assertRefused(FinanceRefusal.CATEGORY_USED_BY_INVOICES, () -> categories.delete(gear));
+        var spare =
+                categories.create(station.id(), new CategoryDraft(null, "Nur Rechnungen", CategoryDirection.EXPENSE));
+        invoices.update(stationSession(keeper), upload(stationSession(keeper)), draft(account.id(), spare.id(), 1L));
+        assertRefused(FinanceRefusal.CATEGORY_USED_BY_INVOICES, () -> categories.delete(spare));
         assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(account.id()));
         invoices.delete(stationSession(keeper), open);
         assertTrue(memberDocumentRepo.findById(open.invoice().documentId()).isEmpty());
@@ -335,7 +369,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 stationSession(keeper),
                 invoices.update(
                         stationSession(keeper), upload(stationSession(keeper)), draft(account.id(), gear.id(), 900L)));
-        invoiceRepo.setStatus(open.invoice().id(), InvoiceStatus.OPEN, InvoiceStatus.PAID);
+        payments.pay(stationSession(keeper), open, LocalDate.of(2026, 2, 1), null);
         var paid =
                 invoices.requireReadable(stationSession(keeper), open.invoice().id());
 
@@ -395,6 +429,169 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> invoices.update(keeperSession, inbox, draft(elsewhere.id(), gear.id(), 1L)));
+    }
+
+    /**
+     * Paying books the amount as spending on the invoice's account, stamps a copy of a PDF and locks the booking
+     * to the invoice; undoing removes both and opens the invoice again.
+     */
+    @Test
+    void anInvoiceIsPaidAndThePaymentUndone() throws Exception {
+        var keeperSession = stationSession(keeper);
+        var uploaded = invoices.upload(
+                keeperSession,
+                TestUploads.of("echt.pdf", "application/pdf", realPdf()),
+                null,
+                InvoiceDirection.INCOMING);
+        var open = invoices.approve(
+                keeperSession, invoices.update(keeperSession, uploaded, draft(account.id(), gear.id(), 4_200L)));
+
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 4, 2), null);
+
+        assertEquals(-4_200, booking.amountCents());
+        assertEquals("4711", booking.purpose());
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        assertEquals(InvoiceStatus.PAID, paid.invoice().status());
+        assertEquals(booking.id(), paid.invoice().bookingId());
+        assertTrue(paid.invoice().paidCopy());
+        assertFalse(Arrays.equals(realPdf(), payments.file(paid, false).orElseThrow()));
+        assertTrue(payments.file(paid, true).orElseThrow().length > 0);
+        assertRefused(
+                FinanceRefusal.BOOKING_PAYS_INVOICE,
+                () -> bookingService.delete(keeperSession, bookingGuards.requireBooking(keeperSession, booking.id())));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> payments.pay(keeperSession, paid, LocalDate.of(2026, 4, 2), null));
+        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(keeperSession, paid));
+
+        payments.undo(keeperSession, paid);
+
+        var reopened = invoices.requireReadable(keeperSession, open.invoice().id());
+        assertEquals(InvoiceStatus.OPEN, reopened.invoice().status());
+        assertFalse(reopened.invoice().paidCopy());
+        assertTrue(bookingRepo.findById(booking.id()).isEmpty());
+        assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened));
+    }
+
+    /** An outgoing invoice is paid as income; a closed year keeps its payment; viewers pay nothing. */
+    @Test
+    void paymentsFollowDirectionAndYears() {
+        var keeperSession = stationSession(keeper);
+        var outgoing = invoices.update(
+                keeperSession,
+                upload(keeperSession),
+                new InvoiceDraft(
+                        InvoiceDirection.OUTGOING,
+                        account.id(),
+                        dues.id(),
+                        null,
+                        null,
+                        "Mitglied",
+                        "R-7",
+                        null,
+                        null,
+                        1_500L,
+                        null,
+                        null,
+                        null));
+        var open = invoices.approve(keeperSession, outgoing);
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> payments.pay(stationSession(viewer), open, LocalDate.of(2025, 5, 1), null));
+
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2025, 5, 1), "Beitrag");
+
+        assertEquals(1_500, booking.amountCents());
+        assertFalse(invoices.requireReadable(keeperSession, open.invoice().id())
+                .invoice()
+                .paidCopy());
+        bookingRepo.close(account.id(), 2025, keeper.id());
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        assertRefused(FinanceRefusal.YEAR_CLOSED, () -> payments.undo(keeperSession, paid));
+    }
+
+    /** Removing a paid invoice's document after its years removes the stamped copy with it. */
+    @Test
+    void theStampedCopyGoesWithTheDocument() throws Exception {
+        var keeperSession = stationSession(keeper);
+        var uploaded = invoices.upload(
+                keeperSession,
+                TestUploads.of("weg.pdf", "application/pdf", realPdf()),
+                null,
+                InvoiceDirection.INCOMING);
+        var open = invoices.approve(
+                keeperSession, invoices.update(keeperSession, uploaded, draft(account.id(), gear.id(), 77L)));
+        payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null);
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        var document = memberDocumentRepo.findById(paid.invoice().documentId()).orElseThrow();
+        assertTrue(documents.readPaidCopy(document).isPresent());
+
+        documents.delete(document);
+
+        assertTrue(documents.readPaidCopy(document).isEmpty());
+    }
+
+    /** A payment books the invoice as it was read: one changed in between is not marked paid. */
+    @Test
+    void aChangedInvoiceIsNotMarkedPaid() {
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 300L)));
+        invoices.update(keeperSession, open, draft(account.id(), gear.id(), 400L));
+
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null));
+        assertEquals(
+                InvoiceStatus.OPEN,
+                invoices.requireReadable(keeperSession, open.invoice().id())
+                        .invoice()
+                        .status());
+    }
+
+    /** The booking of a paid invoice is not changed directly; a viewer does not undo the payment. */
+    @Test
+    void thePaymentStaysWithTheInvoice() {
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 55L)));
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 3, 4), null);
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+
+        assertRefused(
+                FinanceRefusal.BOOKING_PAYS_INVOICE,
+                () -> bookingService.update(
+                        keeperSession,
+                        bookingGuards.requireBooking(keeperSession, booking.id()),
+                        new BookingDraft(LocalDate.of(2026, 3, 4), -55, gear.id(), null, null, null, null)));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> payments.undo(stationSession(viewer), paid));
+        assertEquals("2026/27", FinanceInvoicePaymentService.yearLabel(7, 2026));
+        assertEquals("2026", FinanceInvoicePaymentService.yearLabel(1, 2026));
+    }
+
+    /** A paid invoice is kept until ten years after the end of the financial year it was paid in. */
+    @Test
+    void aPaidInvoiceIsKeptTenYears() {
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 10L)));
+        payments.pay(keeperSession, open, LocalDate.of(2026, 6, 1), null);
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id()).invoice();
+
+        assertTrue(invoices.retainedOn(paid, LocalDate.of(2036, 12, 31)));
+        assertFalse(invoices.retainedOn(paid, LocalDate.of(2037, 1, 1)));
+    }
+
+    private static byte[] realPdf() throws IOException {
+        try (var document = new PDDocument()) {
+            document.addPage(new PDPage());
+            var out = new ByteArrayOutputStream();
+            document.save(out);
+            return out.toByteArray();
+        }
     }
 
     private static InvoiceView upload(StationSession session) {

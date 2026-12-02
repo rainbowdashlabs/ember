@@ -36468,7 +36468,9 @@ export interface paths {
         /** The file of an invoice the caller reads */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    original?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -36491,6 +36493,68 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay an open invoice: book its amount on its account and mark it paid */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InvoicePaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBooking"];
+                    };
+                };
+            };
+        };
+        /** Undo the payment of an invoice: remove its booking and open it again */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -77093,6 +77157,8 @@ export interface components {
         BookingLine: {
             booking: components["schemas"]["FinanceBooking"];
             /** Format: int32 */
+            invoiceId: number | null;
+            /** Format: int32 */
             otherAccountId: number | null;
             otherAccountName: string | null;
         };
@@ -80600,6 +80666,8 @@ export interface components {
             /** Format: int64 */
             amountCents: number | null;
             /** Format: int32 */
+            bookingId: number | null;
+            /** Format: int32 */
             categoryId: number | null;
             /** Format: int32 */
             counterpartyId: number | null;
@@ -80618,6 +80686,8 @@ export interface components {
             /** Format: int32 */
             memberId: number | null;
             note: string;
+            paidCopy: boolean;
+            paidOn: components["schemas"]["LocalDate"] | null;
             /** Format: uuid */
             stationId: string;
             status: components["schemas"]["InvoiceStatus"];
@@ -81950,9 +82020,17 @@ export interface components {
         };
         /** @enum {string} */
         InvoiceDirection: "INCOMING" | "OUTGOING";
+        InvoicePaymentRequest: {
+            paidOn?: components["schemas"]["LocalDate"];
+            purpose?: string | null;
+        };
         /** @enum {string} */
         InvoiceStatus: "INBOX" | "OPEN" | "PAID" | "CANCELLED";
         InvoiceView: {
+            /** Format: int32 */
+            bookingNumber: number | null;
+            /** Format: int32 */
+            bookingYear: number | null;
             fileName: string;
             invoice: components["schemas"]["FinanceInvoice"];
             mimeType: string;
@@ -91213,6 +91291,7 @@ export type InviteEntry = components['schemas']['InviteEntry'];
 export type InviteRequest = components['schemas']['InviteRequest'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
+export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
 export type InvoiceStatus = components['schemas']['InvoiceStatus'];
 export type InvoiceView = components['schemas']['InvoiceView'];
 export type Issued = components['schemas']['Issued'];

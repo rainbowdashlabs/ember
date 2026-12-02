@@ -26,3 +26,15 @@ export function financialYearOf(day: string, startMonth: number): number {
     const month = Number(day.slice(5, 7))
     return month < startMonth ? year - 1 : year
 }
+
+/**
+ * A booking as its stamp and the invoice it paid name it: the name of its financial year and its
+ * number four digits wide, `2026-0007` or `2026/27-0007`.
+ *
+ * @param year       the financial year, named after the calendar year it starts in
+ * @param number     the booking's number within that year
+ * @param startMonth the month the station's financial years start in, 1 to 12
+ */
+export function bookingReference(year: number, number: number, startMonth: number): string {
+    return `${financialYearLabel(year, startMonth)}-${String(number).padStart(4, '0')}`
+}

@@ -169,4 +169,24 @@ describe('the account page', () => {
 
         expect(wrapper.get('[data-testid="finance-year-previous"]').attributes('disabled')).toBeDefined()
     })
+
+    it('links a booking that paid an invoice to the invoice, in place of changing or deleting it', async () => {
+        api.listBookings.mockResolvedValue([...LINES, createBookingLine({id: 12, number: 3, amountCents: -4000, categoryId: 2}, {invoiceId: 44})])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(wrapper.get('[data-testid="finance-booking-invoice-12"]').html()).toContain('/station/finance/invoices/44')
+        expect(wrapper.find('[data-testid="finance-booking-edit-12"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-remove-12"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(true)
+    })
+
+    it('leaves a reader without an actions column while no booking paid an invoice', async () => {
+        const reader = await page(AccountAccess.VIEWER)
+        const readerColumns = reader.findAll('th').length
+        reader.unmount()
+        view = null
+        const bookkeeper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(bookkeeper.findAll('th').length).toBe(readerColumns + 1)
+    })
 })

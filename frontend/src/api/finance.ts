@@ -28,6 +28,7 @@ import type {
     FinanceSettingsResponse,
     HolderRequest,
     InvoiceDirection,
+    InvoicePaymentRequest,
     InvoiceView,
     MemberBankDetails,
     MemberBankRequest,
@@ -274,9 +275,17 @@ export async function getInvoice(id: number): Promise<InvoiceView> {
     return res.data
 }
 
-/** The file of an invoice, for showing it or saving it. */
-export async function getInvoiceFile(id: number): Promise<Blob> {
-    const res = await withReadableRefusal(client.get<Blob>(`/finance/invoices/${id}/file`, {responseType: 'blob'}))
+/**
+ * Where the file of an invoice is served: the stamped copy of a paid invoice, or with `original` the
+ * file as it arrived.
+ */
+export function invoiceFilePath(id: number, original = false): string {
+    return original ? `/finance/invoices/${id}/file?original=true` : `/finance/invoices/${id}/file`
+}
+
+/** The file of an invoice, for showing it or saving it; the stamped copy of a paid one unless the original is asked for. */
+export async function getInvoiceFile(id: number, original = false): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(invoiceFilePath(id, original), {responseType: 'blob'}))
     return res.data
 }
 
@@ -306,4 +315,15 @@ export async function setInvoiceCancelled(id: number, cancelled: boolean): Promi
 /** Removes an invoice that is not paid, with its file. */
 export async function removeInvoice(id: number): Promise<void> {
     await client.delete(`/finance/invoices/${id}`)
+}
+
+/** Pays an open invoice: books it on its account and keeps a stamped copy of a PDF. */
+export async function payInvoice(id: number, request: InvoicePaymentRequest): Promise<FinanceBooking> {
+    const res = await client.post<FinanceBooking>(`/finance/invoices/${id}/payment`, request)
+    return res.data
+}
+
+/** Undoes the payment of an invoice: its booking and stamped copy go, and it is open again. */
+export async function undoInvoicePayment(id: number): Promise<void> {
+    await client.delete(`/finance/invoices/${id}/payment`)
 }

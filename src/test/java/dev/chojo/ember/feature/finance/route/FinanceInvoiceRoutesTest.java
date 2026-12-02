@@ -9,15 +9,18 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
+import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 
@@ -39,8 +42,9 @@ class FinanceInvoiceRoutesTest {
     private static final int STATION = 15;
 
     private final FinanceInvoiceService invoices = mock(FinanceInvoiceService.class);
+    private final FinanceInvoicePaymentService payments = mock(FinanceInvoicePaymentService.class);
     private final FinanceInvoiceGuards guards = mock(FinanceInvoiceGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceInvoiceRoutes(invoices, guards));
+    private final RouteHarness harness = RouteHarness.serving(new FinanceInvoiceRoutes(invoices, payments, guards));
 
     /** An upload without a direction is an incoming invoice; one with an unknown direction is refused. */
     @Test
@@ -65,12 +69,54 @@ class FinanceInvoiceRoutesTest {
     void theFileIsServed() {
         var view = view();
         when(guards.requireInvoice(any(), eq(4))).thenReturn(view);
-        when(invoices.file(view)).thenReturn(Optional.of(new byte[] {1, 2}));
+        when(payments.file(view, false)).thenReturn(Optional.of(new byte[] {1, 2}));
         var session = harness.as(TestSessions.member(STATION));
 
         var response = harness.request(client -> client.get(PREFIX + "/finance/invoices/4/file", session));
 
         assertTrue(header(response, "Content-Type").startsWith("application/pdf"));
+    }
+
+    /** Paying takes the day and purpose from the body; undoing answers no content; the original is served on request. */
+    @Test
+    void paymentsGoToTheService() {
+        var view = view();
+        when(guards.requireInvoice(any(), eq(4))).thenReturn(view);
+        when(payments.file(view, true)).thenReturn(Optional.of(new byte[] {3}));
+        when(payments.pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), eq("R-1")))
+                .thenReturn(new FinanceBooking(
+                        1,
+                        STATION,
+                        2,
+                        2026,
+                        1,
+                        LocalDate.of(2026, 3, 1),
+                        -100,
+                        3,
+                        null,
+                        null,
+                        "",
+                        "R-1",
+                        null,
+                        null,
+                        Instant.EPOCH,
+                        Instant.EPOCH));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var paid = harness.request(client -> client.post(
+                PREFIX + "/finance/invoices/4/payment",
+                RouteHarness.body("{\"paidOn\":\"2026-03-01\",\"purpose\":\"R-1\"}"),
+                session));
+        var undone = harness.request(client -> client.delete(PREFIX + "/finance/invoices/4/payment", null, session));
+        var original =
+                harness.request(client -> client.get(PREFIX + "/finance/invoices/4/file?original=true", session));
+
+        assertEquals(201, paid.code());
+        assertEquals(204, undone.code());
+        assertEquals(200, original.code());
+        verify(payments).pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), eq("R-1"));
+        verify(payments).undo(any(), eq(view));
+        verify(payments).file(view, true);
     }
 
     /** An invoice out of reach is not removed. */
@@ -105,8 +151,11 @@ class FinanceInvoiceRoutesTest {
                 null,
                 "",
                 null,
+                null,
+                false,
+                null,
                 Instant.EPOCH,
                 Instant.EPOCH);
-        return new InvoiceView(invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2);
+        return new InvoiceView(invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null);
     }
 }

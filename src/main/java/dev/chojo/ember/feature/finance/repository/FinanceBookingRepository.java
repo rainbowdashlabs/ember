@@ -43,11 +43,13 @@ public class FinanceBookingRepository {
                 SELECT
                     %s,
                     o.account_id AS other_account_id,
-                    oa.name AS other_account_name
+                    oa.name AS other_account_name,
+                    fi.id AS invoice_id
                 FROM
                     finance_booking b
                     LEFT JOIN finance_booking o ON o.transfer_id = b.transfer_id AND o.id <> b.id
                     LEFT JOIN finance_account oa ON oa.id = o.account_id
+                    LEFT JOIN finance_invoice fi ON fi.booking_id = b.id
                 WHERE b.account_id = :account_id
                   AND b.year = :year
                 ORDER BY b.booked_on, b.number;""", QUALIFIED)
@@ -55,7 +57,8 @@ public class FinanceBookingRepository {
                 .map(row -> new BookingLine(
                         FinanceBooking.map().map(row),
                         row.getObject("other_account_id", Integer.class),
-                        row.getString("other_account_name")))
+                        row.getString("other_account_name"),
+                        row.getObject("invoice_id", Integer.class)))
                 .all();
     }
 

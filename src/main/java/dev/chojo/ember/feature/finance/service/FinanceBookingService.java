@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -43,7 +44,8 @@ import java.util.UUID;
  * <p>Bookings are read by whoever reads the account and made, changed and removed by its bookkeepers; a
  * transfer needs the bookkeepers of both accounts. Every booking is numbered within its account and financial
  * year. A booking never lies before the day the account's books start, and never in a financial year that is
- * closed: a mistake found after the close is corrected with a booking in an open year.
+ * closed: a mistake found after the close is corrected with a booking in an open year. The booking that
+ * paid an invoice is changed and removed through the invoice only.
  */
 @Singleton
 public class FinanceBookingService {
@@ -56,6 +58,7 @@ public class FinanceBookingService {
     private final FinanceBookingRepository bookings;
     private final FinanceAccountRepository accounts;
     private final FinanceCategoryRepository categories;
+    private final FinanceInvoiceRepository invoices;
     private final FinanceAccessService access;
     private final PayeeNames payees;
     private final StationRepository stations;
@@ -65,12 +68,14 @@ public class FinanceBookingService {
             FinanceBookingRepository bookings,
             FinanceAccountRepository accounts,
             FinanceCategoryRepository categories,
+            FinanceInvoiceRepository invoices,
             FinanceAccessService access,
             PayeeNames payees,
             StationRepository stations) {
         this.bookings = bookings;
         this.accounts = accounts;
         this.categories = categories;
+        this.invoices = invoices;
         this.access = access;
         this.payees = payees;
         this.stations = stations;
@@ -95,7 +100,7 @@ public class FinanceBookingService {
                     Integer other = line.otherAccountId();
                     return other == null || readable.contains(other)
                             ? line
-                            : new BookingLine(line.booking(), null, null);
+                            : new BookingLine(line.booking(), null, null, line.invoiceId());
                 })
                 .toList();
     }
@@ -195,6 +200,7 @@ public class FinanceBookingService {
      */
     public FinanceBooking update(StationSession session, FinanceBooking existing, BookingDraft draft) {
         if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
+        if (invoices.paidBy(existing.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
         var account = access.requireBookkeeper(session, existing.accountId());
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         var checked = checked(account, draft, !Objects.equals(draft.categoryId(), existing.categoryId()));
@@ -217,6 +223,7 @@ public class FinanceBookingService {
      * @param existing the booking, already checked by {@link FinanceBookingGuards}
      */
     public void delete(StationSession session, FinanceBooking existing) {
+        if (invoices.paidBy(existing.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
         var affected = affectedBy(existing);
         affected.forEach(booking -> access.requireBookkeeper(session, booking.accountId()));
         Transactions.run(() -> {
@@ -227,6 +234,22 @@ public class FinanceBookingService {
             affected.forEach(booking -> bookings.delete(booking.id()));
         });
         log.info("Removed finance booking {} and what belonged to it", existing.id());
+    }
+
+    /**
+     * Removes the booking that paid an invoice, as the invoice's payment is undone. Like every removal it is
+     * refused in a closed year. The caller checks who may undo the payment.
+     *
+     * @param bookingId the booking
+     */
+    void removePayment(int bookingId) {
+        var booking = bookings.findById(bookingId).orElse(null);
+        if (booking == null) return;
+        Transactions.run(() -> {
+            bookings.lockAccount(booking.accountId());
+            if (bookings.isClosed(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            bookings.delete(booking.id());
+        });
     }
 
     /**

@@ -193,25 +193,29 @@ function line(id: number, number: number, bookedOn: string, amountCents: number,
         },
         otherAccountId: other?.id ?? null,
         otherAccountName: other?.name ?? null,
+        invoiceId: null,
     }
 }
 
-/** A few bookings of that account: dues coming in, boots paid, and money moved to the cash box. */
+/** A few bookings of that account: dues coming in, boots paid, money moved to the cash box, and an invoice paid. */
 export const SAMPLE_BOOKINGS: readonly BookingLine[] = [
     line(1, 1, '2026-02-03', 420000, 1, 'Mitgliedsbeiträge 2026', 'Beiträge laut Liste'),
     line(2, 2, '2026-03-12', -59990, 3, 'Feuerwehrbedarf Müller GmbH', 'Rechnung 2026-117, Stiefel'),
     line(3, 3, '2026-04-01', -30000, null, '', 'Wechselgeld Sommerfest', {id: 2, name: 'Kasse Getränke'}),
+    {...line(4, 4, '2026-04-28', -12000, 2, 'Gemeinde Musterstadt', 'G-4411'), invoiceId: 3},
 ]
 
-function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoice>, title: string): InvoiceView {
+function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoice>, title: string, booking: {year: number, number: number} | null = null): InvoiceView {
     return {
         invoice: {
             id, stationId: STATION, documentId: id, direction: InvoiceDirection.INCOMING, status, accountId: null, categoryId: null,
             counterpartyId: null, memberId: null, counterpartyName: '', invoiceNumber: '', invoiceDate: null, dueDate: null,
-            amountCents: null, vatRatePermille: null, vatCents: null, note: '', createdBy: null, createdAt: CREATED, updatedAt: CREATED,
+            amountCents: null, vatRatePermille: null, vatCents: null, note: '', bookingId: null, paidOn: null, paidCopy: false,
+            createdBy: null, createdAt: CREATED, updatedAt: CREATED,
             ...parts,
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
+        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null,
     }
 }
 
@@ -224,5 +228,6 @@ export const SAMPLE_INVOICES: readonly InvoiceView[] = [
     }, 'Rechnung Müller'),
     invoice(3, InvoiceStatus.PAID, {
         accountId: 1, categoryId: 2, counterpartyName: 'Gemeinde Musterstadt', invoiceNumber: 'G-4411', dueDate: '2026-04-30', amountCents: 12000,
-    }, 'Gebührenbescheid'),
+        bookingId: 4, paidOn: '2026-04-28', paidCopy: true,
+    }, 'Gebührenbescheid', {year: 2026, number: 4}),
 ]

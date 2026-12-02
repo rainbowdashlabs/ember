@@ -10,10 +10,12 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
+import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -41,11 +43,14 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 @Singleton
 public class FinanceInvoiceRoutes implements Routes {
     private final FinanceInvoiceService invoices;
+    private final FinanceInvoicePaymentService payments;
     private final FinanceInvoiceGuards guards;
 
     @Inject
-    public FinanceInvoiceRoutes(FinanceInvoiceService invoices, FinanceInvoiceGuards guards) {
+    public FinanceInvoiceRoutes(
+            FinanceInvoiceService invoices, FinanceInvoicePaymentService payments, FinanceInvoiceGuards guards) {
         this.invoices = invoices;
+        this.payments = payments;
         this.guards = guards;
     }
 
@@ -67,6 +72,13 @@ public class FinanceInvoiceRoutes implements Routes {
                 StationPermission.LOGIN,
                 StationModule.FINANCE);
         routes.delete(prefix + "/finance/invoices/{id}", this::delete, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(
+                prefix + "/finance/invoices/{id}/payment", this::pay, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.delete(
+                prefix + "/finance/invoices/{id}/payment",
+                this::undoPayment,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
     }
 
     @OpenApi(
@@ -110,12 +122,19 @@ public class FinanceInvoiceRoutes implements Routes {
             path = "/api/v1/finance/invoices/{id}/file",
             methods = HttpMethod.GET,
             summary = "The file of an invoice the caller reads",
+            description = "A paid invoice is served as its copy with the paid stamp unless the original is asked for.",
+            queryParams =
+                    @OpenApiParam(
+                            name = "original",
+                            type = Boolean.class,
+                            description = "true for the file as it arrived"),
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/octet-stream")))
     private void file(Context ctx) {
         var view = guards.requireInvoice(StationSession.from(ctx), pathInt(ctx, "id"));
-        var data = invoices.file(view).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
+        boolean original = Boolean.parseBoolean(ctx.queryParam("original"));
+        var data = payments.file(view, original).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
         FileResponse.send(ctx, view.mimeType(), view.fileName(), data);
     }
 
@@ -174,6 +193,34 @@ public class FinanceInvoiceRoutes implements Routes {
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
+    @OpenApi(
+            path = "/api/v1/finance/invoices/{id}/payment",
+            methods = HttpMethod.POST,
+            summary = "Pay an open invoice: book its amount on its account and mark it paid",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoicePaymentRequest.class)),
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBooking.class)))
+    private void pay(Context ctx) {
+        var session = StationSession.from(ctx);
+        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
+        var request = ctx.bodyAsClass(InvoicePaymentRequest.class);
+        ctx.status(HttpStatus.CREATED).json(payments.pay(session, view, request.paidOn(), request.purpose()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/invoices/{id}/payment",
+            methods = HttpMethod.DELETE,
+            summary = "Undo the payment of an invoice: remove its booking and open it again",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "204"))
+    private void undoPayment(Context ctx) {
+        var session = StationSession.from(ctx);
+        payments.undo(session, guards.requireInvoice(session, pathInt(ctx, "id")));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
     private static InvoiceDirection directionOf(@Nullable String value) {
         if (value == null || value.isBlank()) return InvoiceDirection.INCOMING;
         try {
@@ -221,6 +268,15 @@ public class FinanceInvoiceRoutes implements Routes {
                     note);
         }
     }
+
+    /**
+     * How an invoice is paid.
+     *
+     * @param paidOn  the day the money moved
+     * @param purpose what the statement shows, the invoice number when left out
+     */
+    public record InvoicePaymentRequest(
+            LocalDate paidOn, @Nullable String purpose) {}
 
     /** Whether an invoice is cancelled from now on. */
     public record InvoiceCancelRequest(boolean cancelled) {}

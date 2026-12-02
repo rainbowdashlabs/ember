@@ -11,18 +11,24 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import {InvoiceStatus} from '@/api/generated/schema'
 import {invoiceDraft} from '@/components/finance/invoices'
+import {bookingReference} from '@/components/finance/financialYear'
 import InvoiceActions from '@/views/stationview/finance/invoicedetailview/InvoiceActions.vue'
 import InvoiceForm from '@/views/stationview/finance/invoicedetailview/InvoiceForm.vue'
+import PaidNote from '@/views/stationview/finance/invoicedetailview/PaidNote.vue'
 import {SAMPLE_CATEGORIES, SAMPLE_COUNTERPARTIES, SAMPLE_INVOICES, SAMPLE_SETUPS} from './sampleFinance'
 
 /**
  * One invoice: the file beside the form, how the VAT is suggested, letting an invoice out of the inbox,
- * cancelling and deleting, and what a reader who only reads sees. The samples sit in an inert block.
+ * paying it with its stamped copy, taking a payment back, cancelling and deleting, how long a paid
+ * invoice is kept, and what a reader who only reads sees. The samples sit in an inert block.
  */
 const {t} = useI18n()
 const sample = SAMPLE_INVOICES[1]
 const draft = sample ? invoiceDraft(sample.invoice) : null
 const accounts = SAMPLE_SETUPS.map(setup => setup.account)
+const paid = SAMPLE_INVOICES[2]
+const paidBooking = paid?.bookingYear && paid.bookingNumber ? bookingReference(paid.bookingYear, paid.bookingNumber, 1) : null
+const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
 </script>
 
 <template>
@@ -53,6 +59,19 @@ const accounts = SAMPLE_SETUPS.map(setup => setup.account)
       <div inert>
         <InvoiceActions :status="InvoiceStatus.INBOX" :busy="false" savable approvable/>
       </div>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeInvoice.payTitle')">
+      <p>{{ t('helpCenter.financeInvoice.payText') }}</p>
+      <div inert>
+        <InvoiceActions :status="InvoiceStatus.OPEN" :busy="false" savable approvable payable/>
+      </div>
+      <p>{{ t('helpCenter.financeInvoice.stampText') }}</p>
+      <div v-if="paid" inert>
+        <PaidNote :invoice="paid.invoice" :account-name="accountName" :booking="paidBooking" undoable/>
+      </div>
+      <p>{{ t('helpCenter.financeInvoice.undoText') }}</p>
+      <p>{{ t('helpCenter.financeInvoice.keepText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.readOnlyText') }}</p>
     </HelpSection>
 

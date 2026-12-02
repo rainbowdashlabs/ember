@@ -52,6 +52,9 @@ public class DocumentService {
     /** The bytes as they were uploaded. */
     private static final Variant CONTENT = new Variant("content");
 
+    /** The copy of an invoice's file with its paid stamp, kept as a variant of the file itself. */
+    private static final Variant PAID_COPY = new Variant("paid");
+
     /** What every sealed file is. */
     public static final String SEALED_TYPE = "application/pdf";
 
@@ -179,6 +182,44 @@ public class DocumentService {
         describe(document, data);
         log.info("Stored document {} for station {} ({} bytes)", document.id(), stationId, data.length);
         return repository.findById(document.id()).orElse(document);
+    }
+
+    /**
+     * Keeps a copy of an invoice's file with its paid stamp beside the original, as a variant of the file, so
+     * removing the document's file removes the copy with it.
+     *
+     * @param document the invoice's document
+     * @param pdf      the stamped copy
+     */
+    public void storePaidCopy(Document document, byte[] pdf) {
+        storage.store(
+                scope(document.stationId()),
+                StorageCategory.MEMBER_DOCUMENTS,
+                contentKey(document.id()),
+                PAID_COPY,
+                pdf,
+                SEALED_TYPE);
+    }
+
+    /**
+     * The copy of an invoice's file with its paid stamp.
+     *
+     * @param document the invoice's document
+     * @return the copy, empty when none is kept
+     */
+    public Optional<byte[]> readPaidCopy(Document document) {
+        return storage.readAllBytes(
+                scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()), PAID_COPY);
+    }
+
+    /**
+     * Drops the copy of an invoice's file with its paid stamp, as when the payment is undone.
+     *
+     * @param document the invoice's document
+     */
+    public void deletePaidCopy(Document document) {
+        storage.delete(
+                scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()), PAID_COPY);
     }
 
     /**

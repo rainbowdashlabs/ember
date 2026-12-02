@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
     setInvoiceCancelled: vi.fn(),
     removeInvoice: vi.fn(async () => {}),
     getInvoiceFile: vi.fn(),
+    getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1})),
 }))
 
 vi.mock('@/api/finance', () => api)

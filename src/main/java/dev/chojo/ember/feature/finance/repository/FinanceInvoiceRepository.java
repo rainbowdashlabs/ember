@@ -16,6 +16,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -31,7 +32,7 @@ public class FinanceInvoiceRepository {
     private static final String COLUMNS = """
             id, station_id, document_id, direction, status, account_id, category_id, counterparty_id, member_id,
             counterparty_name, invoice_number, invoice_date, due_date, amount_cents, vat_rate_permille, vat_cents,
-            note, created_by, created_at, updated_at""";
+            note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at""";
     private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
 
     /**
@@ -44,10 +45,12 @@ public class FinanceInvoiceRepository {
         return query("""
                 SELECT
                     %s,
-                    d.title, d.file_name, d.mime_type, d.size_bytes
+                    d.title, d.file_name, d.mime_type, d.size_bytes,
+                    b.year AS booking_year, b.number AS booking_number
                 FROM
                     finance_invoice i
                     JOIN member_document d ON d.id = i.document_id
+                    LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
                 ORDER BY i.created_at DESC, i.id DESC;""", QUALIFIED)
                 .single(call().bind("station_id", stationId))
@@ -66,10 +69,12 @@ public class FinanceInvoiceRepository {
         return query("""
                 SELECT
                     %s,
-                    d.title, d.file_name, d.mime_type, d.size_bytes
+                    d.title, d.file_name, d.mime_type, d.size_bytes,
+                    b.year AS booking_year, b.number AS booking_number
                 FROM
                     finance_invoice i
                     JOIN member_document d ON d.id = i.document_id
+                    LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
                   AND i.id = :id;""", QUALIFIED)
                 .single(call().bind("station_id", stationId).bind("id", id))
@@ -83,7 +88,9 @@ public class FinanceInvoiceRepository {
                 row.getString("title"),
                 row.getString("file_name"),
                 row.getString("mime_type"),
-                row.getLong("size_bytes"));
+                row.getLong("size_bytes"),
+                row.getObject("booking_year", Integer.class),
+                row.getObject("booking_number", Integer.class));
     }
 
     /**
@@ -202,6 +209,76 @@ public class FinanceInvoiceRepository {
                   AND account_id IS NOT NULL
                   AND amount_cents IS NOT NULL
                   AND category_id IS NOT NULL;""").single(call().bind("id", id)).update().changed();
+    }
+
+    /**
+     * Marks an open invoice paid by a booking, if it still stands as it was booked.
+     *
+     * @param booked    the invoice as it was read when the booking was made
+     * @param bookingId the booking that paid it
+     * @param paidOn    the day it was paid
+     * @return whether an invoice was changed; false when it was no longer open or was changed in between
+     */
+    public boolean markPaid(FinanceInvoice booked, int bookingId, LocalDate paidOn) {
+        return query("""
+                UPDATE finance_invoice
+                SET status = 'PAID', booking_id = :booking_id, paid_on = :paid_on, updated_at = now()
+                WHERE id = :id
+                  AND status = 'OPEN'
+                  AND direction = :direction
+                  AND account_id = :account_id
+                  AND amount_cents = :amount_cents
+                  AND category_id = :category_id;""")
+                .single(call().bind("id", booked.id())
+                        .bind("booking_id", bookingId)
+                        .bind("paid_on", paidOn)
+                        .bind("direction", booked.direction())
+                        .bind("account_id", booked.accountId())
+                        .bind("amount_cents", booked.amountCents())
+                        .bind("category_id", booked.categoryId()))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Takes a paid invoice back into the open ones, without its booking and its stamped copy.
+     *
+     * @param id the invoice
+     * @return whether an invoice was changed; false when it was not paid
+     */
+    public boolean markUnpaid(int id) {
+        return query("""
+                UPDATE finance_invoice
+                SET status = 'OPEN', booking_id = NULL, paid_on = NULL, paid_copy = FALSE, updated_at = now()
+                WHERE id = :id AND status = 'PAID';""").single(call().bind("id", id)).update().changed();
+    }
+
+    /**
+     * Records that a stamped copy of an invoice's file is kept, if the invoice is still paid by that booking.
+     *
+     * @param id        the invoice
+     * @param bookingId the booking the copy was stamped for
+     * @return whether the invoice was changed; false when its payment was undone in between
+     */
+    public boolean markPaidCopy(int id, int bookingId) {
+        return query(
+                        "UPDATE finance_invoice SET paid_copy = TRUE WHERE id = :id AND status = 'PAID' AND booking_id = :booking_id;")
+                .single(call().bind("id", id).bind("booking_id", bookingId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * The invoice a booking paid.
+     *
+     * @param bookingId the booking
+     * @return the invoice, empty when the booking paid none
+     */
+    public Optional<FinanceInvoice> paidBy(int bookingId) {
+        return query("SELECT %s FROM finance_invoice WHERE booking_id = :booking_id;", COLUMNS)
+                .single(call().bind("booking_id", bookingId))
+                .map(FinanceInvoice.map())
+                .first();
     }
 
     /**

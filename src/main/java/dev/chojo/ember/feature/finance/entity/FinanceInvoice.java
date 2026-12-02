@@ -23,6 +23,9 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param amountCents      the gross amount, null while it is in the inbox without one
  * @param vatRatePermille  the VAT rate in tenths of a percent for reference, or null
  * @param vatCents         the VAT contained in the gross amount for reference, or null
+ * @param bookingId        the booking that paid it, null until it is paid
+ * @param paidOn           the day it was paid, set exactly while it is paid
+ * @param paidCopy         whether a copy of its file with a paid stamp is served in place of the original
  */
 public record FinanceInvoice(
         int id,
@@ -42,6 +45,9 @@ public record FinanceInvoice(
         @Nullable Integer vatRatePermille,
         @Nullable Long vatCents,
         String note,
+        @Nullable Integer bookingId,
+        @Nullable LocalDate paidOn,
+        boolean paidCopy,
         @Nullable Integer createdBy,
         Instant createdAt,
         Instant updatedAt) {
@@ -66,6 +72,9 @@ public record FinanceInvoice(
                 row.getObject("vat_rate_permille", Integer.class),
                 row.getObject("vat_cents", Long.class),
                 row.getString("note"),
+                row.getObject("booking_id", Integer.class),
+                row.getObject("paid_on", LocalDate.class),
+                row.getBoolean("paid_copy"),
                 row.getObject("created_by", Integer.class),
                 row.get("created_at", INSTANT_TIMESTAMP),
                 row.get("updated_at", INSTANT_TIMESTAMP));

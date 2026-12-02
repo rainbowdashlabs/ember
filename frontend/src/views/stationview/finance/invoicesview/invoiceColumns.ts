@@ -10,7 +10,7 @@ import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tab
 import type {Translate} from '@/util/failure'
 
 /**
- * The columns of the invoice list: whether it was received or sent, the due date, who it is from or
+ * The columns of the invoice list: whether it was received or sent, the due date, the day it was paid, who it is from or
  * to, its number, the gross amount, the account, and where it stands. An invoice not yet read in
  * shows its file's title in place of a payee.
  *
@@ -27,6 +27,7 @@ export function invoiceColumns(t: Translate, accountName: (id: number) => string
             options: enumOptions(['INCOMING', 'OUTGOING'], direction => t(`finance.invoices.directionName.${direction}`)),
         },
         {key: 'dueDate', label: t('finance.invoices.dueDate'), type: ColumnTypes.DATE, value: view => view.invoice.dueDate},
+        {key: 'paidOn', label: t('finance.invoices.paidOn'), type: ColumnTypes.DATE, value: view => view.invoice.paidOn},
         {key: 'payee', label: t('finance.invoices.payee'), type: ColumnTypes.TEXT, value: view => view.invoice.counterpartyName || view.title, pinned: true},
         {key: 'number', label: t('finance.invoices.number'), type: ColumnTypes.TEXT, value: view => view.invoice.invoiceNumber},
         {

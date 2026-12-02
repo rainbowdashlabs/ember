@@ -2806,8 +2806,19 @@ volumes:
             approveText: 'Mit „Prüfen und freigeben“ holst du die Rechnung aus dem Eingang. Dafür braucht sie ein Konto, '
                 + 'dessen Bücher du führst, einen Betrag und eine Kategorie. Danach wartet sie auf die Zahlung.',
             cancelText: 'Eine offene Rechnung stornierst du, eine stornierte öffnest du wieder. Löschen entfernt die '
-                + 'Rechnung mit ihrer Datei, vorher erscheint eine Rückfrage. Eine bezahlte Rechnung bleibt, wie sie ist.',
+                + 'Rechnung mit ihrer Datei, vorher erscheint eine Rückfrage.',
             readOnlyText: 'Darfst du das Konto nur einsehen, siehst du die Angaben ohne Formular und ohne Knöpfe.',
+            payTitle: 'Bezahlen',
+            payText: 'Ist eine Rechnung offen und führst du die Bücher ihres Kontos, bezahlst du sie mit „Bezahlen“. '
+                + 'Wähle den Tag und prüfe den Verwendungszweck. Die Zahlung wird mit Kategorie und Zahlungspartner der '
+                + 'Rechnung auf dem Konto gebucht.',
+            stampText: 'Ein PDF bekommt dabei einen Stempel mit Tag, Konto und Buchung. Die Seite zeigt dann die '
+                + 'gestempelte Kopie, mit „Original zeigen“ siehst du die Datei, wie sie ankam. Auf dem Konto führt die '
+                + 'Buchung mit „Rechnung“ zurück zur Rechnung.',
+            undoText: 'Mit „Zahlung zurücknehmen“ wird die Buchung gelöscht und die Rechnung ist wieder offen. Vorher '
+                + 'erscheint eine Rückfrage. In einem abgeschlossenen Geschäftsjahr geht das nicht mehr.',
+            keepText: 'Eine bezahlte Rechnung gehört zu den Büchern. Sie lässt sich erst zehn Jahre nach dem Ende ihres '
+                + 'Geschäftsjahres löschen.',
             tip: 'Die Rechnungsnummer und der Fälligkeitstag helfen später beim Bezahlen und beim Abgleich mit dem '
                 + 'Kontoauszug.',
         },
