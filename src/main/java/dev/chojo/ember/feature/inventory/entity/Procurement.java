@@ -28,6 +28,9 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *                    order of its own
  * @param ownerKind   whose piece the order brings, stored for a mixed inventory only; {@code null} where
  *                    the inventory's type settles it, or for an order placed before the choice existed
+ * @param orderedAt      when it was ordered, or {@code null} while it is only planned
+ * @param orderedBy      the member who marked it ordered, or {@code null}
+ * @param replacesItemId the lost or damaged piece it replaces, or {@code null} for an order of its own
  */
 public record Procurement(
         int id,
@@ -39,7 +42,10 @@ public record Procurement(
         Instant requestedAt,
         Instant fulfilledAt,
         Integer movementId,
-        @Nullable ItemOwner ownerKind) {
+        @Nullable ItemOwner ownerKind,
+        @Nullable Instant orderedAt,
+        @Nullable Integer orderedBy,
+        @Nullable Integer replacesItemId) {
     /**
      * Creates a row mapping for database result set conversion.
      */
@@ -54,7 +60,15 @@ public record Procurement(
                 row.get("requested_at", INSTANT_TIMESTAMP),
                 row.get("fulfilled_at", INSTANT_TIMESTAMP),
                 row.getObject("movement_id", Integer.class),
-                ownerOf(row.getString("owner_kind")));
+                ownerOf(row.getString("owner_kind")),
+                row.get("ordered_at", INSTANT_TIMESTAMP),
+                row.getObject("ordered_by", Integer.class),
+                row.getObject("replaces_item_id", Integer.class));
+    }
+
+    /** How far it has come while open: planned until somebody marks it ordered. */
+    public ProcurementStage stage() {
+        return orderedAt == null ? ProcurementStage.PLANNED : ProcurementStage.ORDERED;
     }
 
     private static @Nullable ItemOwner ownerOf(@Nullable String stored) {

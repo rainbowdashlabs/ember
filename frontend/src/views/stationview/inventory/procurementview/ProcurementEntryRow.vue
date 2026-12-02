@@ -19,22 +19,25 @@ const { t } = useI18n()
 defineProps<{
   entry: ProcurementResponse
   canManageProcurement: boolean
+  /** Whether the address leads to this order, which then stands out. */
+  highlighted?: boolean
 }>()
 
 defineEmits<{
   fulfill: [id: number]
   fromStock: [entry: ProcurementResponse]
+  ordered: [id: number, ordered: boolean]
   delete: [id: number]
 }>()
 
 </script>
 
 <template>
-  <NeutralContainer data-testid="procurement-entry">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <ProcurementEntryDetails :entry="entry"/>
+  <NeutralContainer :id="`entry-${entry.id}`" :class="{'ring-2 ring-primary': highlighted}" data-testid="procurement-entry">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <ProcurementEntryDetails :entry="entry" class="min-w-0"/>
 
-      <ButtonRow v-if="canManageProcurement" class="shrink-0">
+      <ButtonRow v-if="canManageProcurement" align="end" class="xl:shrink-0">
         <SecondaryButton
             v-if="!entry.fulfilledAt && entry.stock.length > 0"
             :icon="['fas', 'box']"
@@ -42,6 +45,14 @@ defineEmits<{
             @click="$emit('fromStock', entry)"
         >
           {{ t('procurement.fromStock') }}
+        </SecondaryButton>
+        <SecondaryButton
+            v-if="!entry.fulfilledAt"
+            :icon="entry.orderedAt ? ['fas', 'rotate-left'] : ['fas', 'cart-shopping']"
+            data-testid="procurement-ordered"
+            @click="$emit('ordered', entry.id, !entry.orderedAt)"
+        >
+          {{ entry.orderedAt ? t('procurement.markPlanned') : t('procurement.markOrdered') }}
         </SecondaryButton>
         <PrimaryButton
             v-if="!entry.fulfilledAt"

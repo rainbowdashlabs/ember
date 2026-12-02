@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -15,11 +15,14 @@ import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useInventoryRoutes } from '@/composables/useInventoryRoutes'
 import { useConfirmDelete } from '@/composables/useConfirmDelete'
+import { useQueryHighlight } from '@/composables/useQueryHighlight'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import { describeFailure } from '@/util/failure'
 import ProcurementList from './procurementview/ProcurementList.vue'
 import ProcurementCreateModal from './procurementview/ProcurementCreateModal.vue'
 import ProcurementStockModal from './procurementview/ProcurementStockModal.vue'
+import ProcurementTotals from './procurementview/ProcurementTotals.vue'
+import {keptFilter, totalKeyOf, totalsOf} from './procurementview/orderTotals'
 
 const { t } = useI18n()
 const routes = useInventoryRoutes()
@@ -31,6 +34,8 @@ const inventories = ref<Inventory[]>([])
 const members = ref<MemberWithName[]>([])
 
 const showCreateModal = ref(false)
+
+const {highlightId, reveal: revealEntry} = useQueryHighlight('entry')
 
 /**
  * The orders, what may be ordered, and who they can be for.
@@ -48,6 +53,8 @@ const {loading, failure} = useAsyncLoader(async () => {
   inventories.value = inv
   members.value = m
 })
+
+watch(loading, busy => { if (!busy) void revealEntry() })
 
 /**
  * What may be ordered more of: only an inventory holding one thing in many copies.
@@ -103,6 +110,25 @@ function onCreated() {
   void reloadEntries()
 }
 
+/** Marks an order ordered, or puts it back to planned. */
+async function setOrdered(id: number, ordered: boolean) {
+  failure.value = null
+  try {
+    await (ordered ? procurement.markOrdered(id) : procurement.markPlanned(id))
+  } catch (e) {
+    failure.value = describeFailure(e, t)
+    return
+  }
+  await reloadEntries()
+}
+
+const totals = computed(() => totalsOf(entries.value))
+const totalFilter = ref<string | null>(null)
+watch(totals, current => { totalFilter.value = keptFilter(totalFilter.value, current) })
+const shownEntries = computed(() => totalFilter.value === null
+    ? entries.value
+    : entries.value.filter(entry => totalKeyOf(entry) === totalFilter.value))
+
 </script>
 
 <template>
@@ -130,10 +156,13 @@ function onCreated() {
         :failure="failure"
         :loading="loading"
       >
+        <ProcurementTotals v-model="totalFilter" :totals="totals" class="mb-6"/>
         <ProcurementList
-          :entries="entries"
+          :entries="shownEntries"
           :can-manage-procurement="canManageProcurement"
+          :highlight-id="highlightId"
           @fulfill="fulfillEntry"
+          @ordered="setOrdered"
           @from-stock="openFromStock"
           @delete="deleteEntry"
         />

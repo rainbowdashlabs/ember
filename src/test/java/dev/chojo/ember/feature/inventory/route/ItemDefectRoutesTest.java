@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.inventory.route;
 
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.service.ItemDefectService;
@@ -18,6 +19,8 @@ import io.javalin.testtools.Response;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
@@ -49,7 +52,13 @@ class ItemDefectRoutesTest extends RepositoryTestBase {
                 .create(elsewhere.id(), "Fremdes", InventoryType.INTERNAL, false)
                 .id();
         var service = new ItemDefectService(
-                inventoryRepo, itemMovementService, mock(StationService.class), stationMemberRepo, accountRepo);
+                inventoryRepo,
+                itemMovementService,
+                mock(StationService.class),
+                stationMemberRepo,
+                accountRepo,
+                procurementRepo,
+                new DomainEventBus(Set.of()));
         harness = RouteHarness.serving(new ItemDefectRoutes(service, inventoryService))
                 .withStations(stationRepo);
     }

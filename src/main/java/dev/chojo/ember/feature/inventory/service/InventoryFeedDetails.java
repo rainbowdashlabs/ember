@@ -48,6 +48,10 @@ public class InventoryFeedDetails implements FeedDetailsContributor {
                 details.putIfPresent(details.label("inventory", "Inventory"), inventoryName);
                 addInventoryType(details);
             }
+            case NotificationParams.PieceDamaged(String _, String inventoryName) ->
+                details.putIfPresent(details.label("inventory", "Inventory"), inventoryName);
+            case NotificationParams.PieceLost(String _, String inventoryName) ->
+                details.putIfPresent(details.label("inventory", "Inventory"), inventoryName);
             case NotificationParams.ProcurementFulfilled(String inventoryName) -> {
                 details.putIfPresent(details.label("inventory", "Inventory"), inventoryName);
                 addInventoryType(details);

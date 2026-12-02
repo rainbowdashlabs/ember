@@ -62,6 +62,7 @@ const emit = defineEmits<{
   unassign: []
   markLost: []
   markFound: []
+  markReplaced: []
 }>()
 
 /** The piece's own photo, which the header shows before its kind's and its inventory's. */
@@ -116,6 +117,7 @@ watch(() => props.itemId, async id => {
       @unassign="emit('unassign')"
       @mark-lost="emit('markLost')"
       @mark-found="emit('markFound')"
+      @mark-replaced="emit('markReplaced')"
   />
 
   <ItemPresentationPanel

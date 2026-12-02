@@ -11,6 +11,7 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {formatDate} from '@/util/format'
 import OverviewBlock from './OverviewBlock.vue'
+import OverviewCard from './OverviewCard.vue'
 import RequestRow from './RequestRow.vue'
 import type {BorrowBlocks, BorrowedGroup} from './overviewBlocks'
 
@@ -48,13 +49,13 @@ function requestLink(id: number) {
     </template>
     <OverviewBlock v-if="reads" v-slot="{limit}" :title="t('lendingOverview.withUs')" :count="borrowed.length" :empty="t('lendingOverview.withUsEmpty')"
                    :whole="!blocks">
-      <li v-for="group in borrowed.slice(0, limit)" :key="group.requestId" class="py-2" data-testid="lending-overview-borrowed">
-        <component :is="requestLink(group.requestId) ? RouterLink : 'span'" :to="requestLink(group.requestId)" class="hover:underline">
+      <OverviewCard v-for="group in borrowed.slice(0, limit)" :key="group.requestId" data-testid="lending-overview-borrowed">
+        <component :is="requestLink(group.requestId) ? RouterLink : 'span'" :to="requestLink(group.requestId)" class="text-inherit no-underline hover:no-underline">
           <span class="font-medium">{{ group.stationName }}</span>
           <MutedText class="ml-2">{{ t('lendingOverview.until', {day: formatDate(group.dueOn)}) }}</MutedText>
         </component>
         <MutedText tag="p">{{ group.pieces.map(piece => piece.internalId ? `${piece.name} (${piece.internalId})` : piece.name).join(', ') }}</MutedText>
-      </li>
+      </OverviewCard>
     </OverviewBlock>
     <OverviewBlock v-if="blocks" v-slot="{limit}" :title="t('lendingOverview.giveBackSoon')" :count="blocks.giveBackSoon.length"
                    :empty="t('lendingOverview.giveBackSoonEmpty')">

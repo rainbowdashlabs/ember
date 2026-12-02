@@ -26,6 +26,7 @@ import type {
     ItemOwner,
     ItemRequest,
     LossReportTerms,
+    ItemLoss,
     LostRequest,
     MemberRequirements,
     MyInventoryItem,
@@ -276,6 +277,18 @@ export async function markLost(id: number, request: LostRequest = {}): Promise<I
 
 export async function markFound(id: number): Promise<InventoryItem> {
     const res = await client.delete<InventoryItem>(`/inventory-items/${id}/lost`)
+    return res.data
+}
+
+/** Books a lost or damaged piece as replaced: it leaves the inventory and stays in the loss book. */
+export async function markReplaced(id: number): Promise<ItemLoss> {
+    const res = await client.put<ItemLoss>(`/inventory-items/${id}/replaced`)
+    return res.data
+}
+
+/** What a member has lost and got replaced, the latest first. */
+export async function memberLosses(memberId: number): Promise<ItemLoss[]> {
+    const res = await client.get<ItemLoss[]>(`/station-members/${memberId}/inventory-losses`)
     return res.data
 }
 

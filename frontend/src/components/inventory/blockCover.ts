@@ -69,8 +69,3 @@ export function coverPiecesOf(items: readonly InventoryItem[]): CoverPiece[] {
         .filter(item => isAvailable(item.custody))
         .map(item => ({id: item.id, name: item.name ?? '', internalId: item.internalId ?? null, artId: item.artId ?? null}))
 }
-
-/** A piece as the block list shows it, with the station's own number where it has one. */
-export function blockPieceLabel(piece: {name: string; internalId?: string | null}): string {
-    return piece.internalId ? `${piece.name} (${piece.internalId})` : piece.name
-}

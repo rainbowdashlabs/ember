@@ -74,7 +74,7 @@ const distance = computed(() => props.summary.distanceKm == null
 
 <template>
   <RouterLink :to="link" class="flex h-full flex-col overflow-hidden rounded-theme border border-(--border) bg-(--bg)
-                transition-colors hover:border-primary focus-visible:border-primary" data-testid="lending-product-tile">
+                text-inherit no-underline transition-colors hover:border-primary hover:no-underline focus-visible:border-primary" data-testid="lending-product-tile">
     <div class="flex aspect-[4/3] items-center justify-center bg-bg-light-accent/40 dark:bg-bg-dark-accent/40">
       <PieceThumb :picture-src="pictureSrc" :glyph="glyph" fit="cover"/>
     </div>

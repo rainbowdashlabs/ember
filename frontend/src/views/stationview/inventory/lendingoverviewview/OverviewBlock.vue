@@ -42,7 +42,7 @@ const limit = computed(() => props.whole || open.value ? Number.POSITIVE_INFINIT
       </LinkButton>
     </div>
     <MutedText v-if="count === 0" tag="p">{{ empty }}</MutedText>
-    <ul v-else class="divide-y divide-(--border)">
+    <ul v-else class="space-y-2">
       <slot :limit="limit"/>
     </ul>
   </section>

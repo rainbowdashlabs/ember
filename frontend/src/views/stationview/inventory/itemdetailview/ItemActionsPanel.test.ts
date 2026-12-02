@@ -25,10 +25,11 @@ describe('ItemActionsPanel', () => {
     })
 
     /** A missing piece is neither handed out nor taken back; it comes back by being found. */
-    it('offers only finding it again for a missing piece', () => {
+    it('offers only finding it again or booking it replaced for a missing piece', () => {
         const wrapper = panel(false, {custody: 'LOST', lostAt: '2026-05-01T08:00:00Z'})
 
-        expect(wrapper.findAll('button'), 'found again, and nothing else').toHaveLength(1)
+        expect(wrapper.findAll('button'), 'found again or replaced, and nothing else').toHaveLength(2)
+        expect(wrapper.find('[data-testid="item-mark-replaced"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="item-missing-hint"]').exists()).toBe(true)
     })
 

@@ -33,3 +33,13 @@ export async function procureForSwap(movementId: number): Promise<ProcurementRes
     const res = await client.post<ProcurementResponse>(`/movements/${movementId}/procure`)
     return res.data
 }
+
+/** Marks a planned order as ordered. */
+export async function markOrdered(id: number): Promise<void> {
+    await client.put(`/procurement/${id}/ordered`)
+}
+
+/** Puts an ordered order back to planned. */
+export async function markPlanned(id: number): Promise<void> {
+    await client.delete(`/procurement/${id}/ordered`)
+}

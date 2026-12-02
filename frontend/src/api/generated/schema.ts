@@ -41326,6 +41326,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory-items/{id}/replaced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Book a lost or damaged piece as replaced, which deletes it and keeps it in the loss book */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemLoss"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-items/{itemId}/picture": {
         parameters: {
             query?: never;
@@ -54707,6 +54772,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/{id}/ordered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a planned procurement as ordered */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Put an ordered procurement back to planned */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/open": {
         parameters: {
             query?: never;
@@ -67517,6 +67656,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/station-members/{memberId}/inventory-losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a member has lost and got replaced, the latest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    memberId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemLoss"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/station-members/{memberId}/inventory-requirements": {
         parameters: {
             query?: never;
@@ -75339,6 +75516,8 @@ export interface components {
             notes?: string | null;
             owner?: components["schemas"]["ItemOwner"] | null;
             /** Format: int32 */
+            replacesItemId?: number | null;
+            /** Format: int32 */
             sizeId?: number | null;
         };
         CreateRequest: {
@@ -75456,6 +75635,11 @@ export interface components {
             inventoryName: string;
             item: components["schemas"]["InventoryItem"];
             markedByName: string | null;
+            /** Format: int32 */
+            movementId: number | null;
+            replacement: components["schemas"]["ProcurementStage"] | null;
+            /** Format: int32 */
+            replacementId: number | null;
         };
         DataTracking: {
             fileStores?: {
@@ -78689,6 +78873,27 @@ export interface components {
             pathIds: number[];
             pathSegments: string[];
         };
+        ItemLoss: {
+            damagedAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            id: number;
+            internalId: string | null;
+            /** Format: int32 */
+            inventoryId: number | null;
+            inventoryName: string;
+            itemName: string;
+            lostAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            memberId: number | null;
+            memberName: string | null;
+            note: string | null;
+            /** Format: int32 */
+            procurementId: number | null;
+            replacedAt: components["schemas"]["Instant"];
+            sizeLabel: string | null;
+            /** Format: uuid */
+            stationId: string;
+        };
         ItemNameCount: {
             name: string;
             /** Format: int32 */
@@ -80765,7 +80970,7 @@ export interface components {
             push: boolean | null;
         };
         /** @enum {string} */
-        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED";
+        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED";
         NumberConfig: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -81751,13 +81956,18 @@ export interface components {
             /** Format: int32 */
             movementId: number | null;
             notes: string;
+            orderedAt: components["schemas"]["Instant"] | null;
+            orderedByName: string | null;
             owner: components["schemas"]["ItemOwner"];
+            replaces: components["schemas"]["ReplacedPiece"] | null;
             requestedAt: components["schemas"]["Instant"];
             /** Format: int32 */
             sizeId: number | null;
             sizeLabel: string | null;
             stock: components["schemas"]["StockPiece"][];
         };
+        /** @enum {string} */
+        ProcurementStage: "PLANNED" | "ORDERED";
         ProductDetail: {
             distanceKm: number | null;
             product: components["schemas"]["RemoteProduct"];
@@ -83131,6 +83341,13 @@ export interface components {
             /** Format: int32 */
             laneId?: number;
             orderedIds?: number[];
+        };
+        ReplacedPiece: {
+            /** Format: int32 */
+            id: number;
+            internalId: string | null;
+            lost: boolean;
+            name: string;
         };
         ReplaceFormShareLinkRequest: {
             currentToken?: string | null;
@@ -87382,6 +87599,7 @@ export type ItemEnumValue = components['schemas']['ItemEnumValue'];
 export type ItemFieldValues = components['schemas']['ItemFieldValues'];
 export type ItemLastCheck = components['schemas']['ItemLastCheck'];
 export type ItemLocationResponse = components['schemas']['ItemLocationResponse'];
+export type ItemLoss = components['schemas']['ItemLoss'];
 export type ItemNameCount = components['schemas']['ItemNameCount'];
 export type ItemNumberValue = components['schemas']['ItemNumberValue'];
 export type ItemOwner = components['schemas']['ItemOwner'];
@@ -87814,6 +88032,7 @@ export type ProcedureTemplateDetail = components['schemas']['ProcedureTemplateDe
 export type ProcedureTemplateItem = components['schemas']['ProcedureTemplateItem'];
 export type ProcedureTemplateRequest = components['schemas']['ProcedureTemplateRequest'];
 export type ProcurementResponse = components['schemas']['ProcurementResponse'];
+export type ProcurementStage = components['schemas']['ProcurementStage'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductList = components['schemas']['ProductList'];
 export type ProductSummary = components['schemas']['ProductSummary'];
@@ -87995,6 +88214,7 @@ export type ReorderCategoriesRequest = components['schemas']['ReorderCategoriesR
 export type ReorderChecklistRequest = components['schemas']['ReorderChecklistRequest'];
 export type ReorderColumnsRequest = components['schemas']['ReorderColumnsRequest'];
 export type ReorderRequest = components['schemas']['ReorderRequest'];
+export type ReplacedPiece = components['schemas']['ReplacedPiece'];
 export type ReplaceFormShareLinkRequest = components['schemas']['ReplaceFormShareLinkRequest'];
 export type ReplacePageShareLinkRequest = components['schemas']['ReplacePageShareLinkRequest'];
 export type ReplaceQuestionRequest = components['schemas']['ReplaceQuestionRequest'];
@@ -89394,6 +89614,8 @@ export const NotificationType = {
     NEW_FORM: "NEW_FORM",
     NEW_NEWS: "NEW_NEWS",
     PARTNER_SIGNATURE_WITHDRAWN: "PARTNER_SIGNATURE_WITHDRAWN",
+    PIECE_DAMAGED: "PIECE_DAMAGED",
+    PIECE_LOST: "PIECE_LOST",
     PROCEDURE_ASSIGNED: "PROCEDURE_ASSIGNED",
     PROCEDURE_DOCUMENT_WITHDRAWN: "PROCEDURE_DOCUMENT_WITHDRAWN",
     PROCEDURE_ITEM_CHECKED: "PROCEDURE_ITEM_CHECKED",
@@ -89578,6 +89800,11 @@ export const ProcedureStatus = {
 export const ProcedureStepKind = {
     CHECK: "CHECK",
     DOCUMENT: "DOCUMENT",
+} as const;
+
+export const ProcurementStage = {
+    ORDERED: "ORDERED",
+    PLANNED: "PLANNED",
 } as const;
 
 export const ProfileFieldScope = {

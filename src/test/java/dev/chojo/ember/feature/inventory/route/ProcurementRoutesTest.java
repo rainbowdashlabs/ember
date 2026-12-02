@@ -43,6 +43,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -58,12 +59,14 @@ class ProcurementRoutesTest {
         var members = mock(StationMemberService.class);
         var names = mock(MemberNameResolver.class);
         var inventories = mock(InventoryService.class);
-        var forMara = new Procurement(1, STATION, INVENTORY, MEMBER_ID, 2, "L", Instant.EPOCH, null, null, null);
-        var forTheStore = new Procurement(2, STATION, INVENTORY, null, null, "", Instant.EPOCH, null, null, null);
+        var forMara = new Procurement(
+                1, STATION, INVENTORY, MEMBER_ID, 2, "L", Instant.EPOCH, null, null, null, null, null, null);
+        var forTheStore = new Procurement(
+                2, STATION, INVENTORY, null, null, "", Instant.EPOCH, null, null, null, null, null, null);
         when(procurements.findByStation(STATION)).thenReturn(List.of(forMara, forTheStore));
-        when(procurements.create(anyInt(), anyInt(), any(), any(), any(), any()))
+        when(procurements.create(anyInt(), anyInt(), any(), any(), any(), any(), any()))
                 .thenReturn(forMara);
-        when(procurements.create(STATION, 99, null, null, null, null))
+        when(procurements.create(STATION, 99, null, null, null, null, null))
                 .thenThrow(InventoryRefusal.INVENTORY_NOT_HERE_ON_PROCUREMENT.raise());
         when(procurements.ownerOf(any())).thenReturn(ItemOwner.STATION);
         when(procurements.ownerOf(any(), any())).thenReturn(ItemOwner.STATION);
@@ -130,7 +133,8 @@ class ProcurementRoutesTest {
     void aSwapIsOrderedForOverHttpOnlyByWhoeverMayOrder() {
         var procurements = mock(ProcurementService.class);
         var inventories = mock(InventoryService.class);
-        var forTheSwap = new Procurement(4, STATION, INVENTORY, null, null, "Zu klein", Instant.EPOCH, null, 31, null);
+        var forTheSwap = new Procurement(
+                4, STATION, INVENTORY, null, null, "Zu klein", Instant.EPOCH, null, 31, null, null, null, null);
         when(procurements.createForSwap(STATION, 31)).thenReturn(forTheSwap);
         when(procurements.createForSwap(STATION, 32)).thenThrow(InventoryRefusal.MOVEMENT_REPLACEMENT_IN_STOCK.raise());
         when(procurements.waitingSwapOf(forTheSwap))
@@ -174,6 +178,55 @@ class ProcurementRoutesTest {
             assertEquals(
                     403,
                     client.post(PREFIX + "/movements/31/procure", body("{}"), reader)
+                            .code());
+        });
+    }
+
+    @Test
+    void anOrderIsMarkedOrderedAndPlannedOverHttpOnlyByWhoeverMayOrderAndOnlyAtItsStation() {
+        var procurements = mock(ProcurementService.class);
+        var ours = new Procurement(
+                4, STATION, INVENTORY, null, null, "", Instant.EPOCH, null, null, null, null, null, null);
+        var theirs =
+                new Procurement(6, 999, INVENTORY, null, null, "", Instant.EPOCH, null, null, null, null, null, null);
+        when(procurements.findById(4)).thenReturn(Optional.of(ours));
+        when(procurements.findById(6)).thenReturn(Optional.of(theirs));
+        var harness = RouteHarness.serving(new ProcurementRoutes(
+                procurements,
+                mock(StationMemberService.class),
+                mock(MemberNameResolver.class),
+                mock(InventoryService.class),
+                mock(MemberIdentityFactory.class),
+                mock(MovementGuards.class)));
+        var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+        var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    204,
+                    client.put(PREFIX + "/procurement/4/ordered", body(""), buyer)
+                            .code());
+            verify(procurements).setOrdered(4, MEMBER_ID);
+            assertEquals(
+                    204,
+                    client.delete(PREFIX + "/procurement/4/ordered", null, buyer)
+                            .code());
+            verify(procurements).setOrdered(4, null);
+            assertEquals(
+                    404,
+                    client.put(PREFIX + "/procurement/6/ordered", body(""), buyer)
+                            .code());
+            assertEquals(
+                    404,
+                    client.delete(PREFIX + "/procurement/6/ordered", null, buyer)
+                            .code());
+            assertEquals(
+                    403,
+                    client.put(PREFIX + "/procurement/4/ordered", body(""), reader)
+                            .code());
+            assertEquals(
+                    403,
+                    client.delete(PREFIX + "/procurement/4/ordered", null, reader)
                             .code());
         });
     }

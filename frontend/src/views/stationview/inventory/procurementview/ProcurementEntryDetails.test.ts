@@ -8,6 +8,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import ProcurementEntryDetails from './ProcurementEntryDetails.vue'
+import {testOrder} from './testOrders'
 import type {ItemOwner, ProcurementResponse} from '@/api/generated/schema'
 
 const routes = vi.hoisted(() => ({member: 'station-member' as string | undefined, movement: 'station-movement'}))
@@ -23,11 +24,7 @@ const i18n = createI18n({
 })
 
 function order(movementId: number | null, owner: ItemOwner = 'STATION'): ProcurementResponse {
-    return {
-        id: 1, inventoryId: 2, inventoryName: 'Jacken', memberId: null, memberName: '', memberIdentity: null,
-        sizeId: null, sizeLabel: null, notes: '', requestedAt: '2026-05-01T08:00:00Z', fulfilledAt: null,
-        stock: [], movementId, owner,
-    }
+    return testOrder({movementId, owner})
 }
 
 /** What an order shows about itself on the procurement page. */
@@ -60,5 +57,26 @@ describe('ProcurementEntryDetails', () => {
         } finally {
             routes.member = 'station-member'
         }
+    })
+
+    it('shows an open order as planned until it is ordered, and when and by whom it was ordered', () => {
+        const planned = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry: testOrder()}})
+        const ordered = mount(ProcurementEntryDetails, {
+            global: {plugins: [i18n]},
+            props: {entry: testOrder({orderedAt: '2026-05-03T08:00:00Z', orderedByName: 'Rita'})},
+        })
+
+        expect(planned.find('[data-testid="procurement-stage"]').text()).toBe('procurement.planned')
+        expect(ordered.find('[data-testid="procurement-stage"]').text()).toBe('procurement.ordered')
+        expect(ordered.text()).toContain('procurement.orderedOnBy')
+    })
+
+    it('names the lost or damaged piece an order replaces', () => {
+        const replacing = mount(ProcurementEntryDetails, {
+            global: {plugins: [i18n]},
+            props: {entry: testOrder({replaces: {id: 9, name: 'Jacke', internalId: 'J-1', lost: true}})},
+        })
+
+        expect(replacing.find('[data-testid="procurement-replaces"]').text()).toBe('procurement.replacesLost')
     })
 })

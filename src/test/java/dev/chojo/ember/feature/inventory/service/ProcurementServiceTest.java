@@ -55,7 +55,8 @@ class ProcurementServiceTest extends RepositoryTestBase {
                 itemMovementService,
                 stationMemberRepo,
                 accountRepo,
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                newItemLossService());
         station = stationRepo.create("ProcStation");
         account = accountRepo.create("proc-svc@test.com", "Proc", "Tester");
         member = stationMemberRepo.create(station.id(), account.id());
@@ -368,7 +369,7 @@ class ProcurementServiceTest extends RepositoryTestBase {
                 .create(station.id(), "Older", InventoryType.MIXED, false)
                 .id();
         try {
-            var older = procurementRepo.create(station.id(), mixed, null, null, "", null, null);
+            var older = procurementRepo.create(station.id(), mixed, null, null, "", null, null, null);
             assertEquals(ItemOwner.STATION, service.ownerOf(older));
         } finally {
             inventoryRepo.delete(mixed);
@@ -385,7 +386,7 @@ class ProcurementServiceTest extends RepositoryTestBase {
                 .create(home.id(), "Gemischt", InventoryType.MIXED, false)
                 .id();
         try {
-            var older = procurementRepo.create(home.id(), mixed, null, null, "", null, null);
+            var older = procurementRepo.create(home.id(), mixed, null, null, "", null, null, null);
             assertEquals(ItemOwner.CLUSTER, service.ownerOf(older));
         } finally {
             inventoryRepo.delete(mixed);

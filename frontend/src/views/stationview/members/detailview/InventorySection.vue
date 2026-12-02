@@ -12,7 +12,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import InventoryItemCard from '@/views/stationview/inventory/InventoryItemCard.vue'
 import MissingSlotCard from './inventorytab/MissingSlotCard.vue'
 import IncomingGearCard from './inventorytab/IncomingGearCard.vue'
-import type { MovementResponse, MyInventoryItem, RequiredInventoryItem } from '@/api/generated/schema'
+import type { MovementResponse, MyInventoryItem, ProcurementResponse, RequiredInventoryItem } from '@/api/generated/schema'
 import { fillsAGap } from '@/util/movementPieces'
 
 const { t } = useI18n()
@@ -27,6 +27,9 @@ const { t } = useI18n()
  * <p>A piece an open movement is bringing them stands there too, and fills a gap rather than standing
  * beside it: a gap that is already being filled offers no second hand-out. An exchange fills one only
  * once the piece it swaps has left the member, since until then they still hold it.
+ *
+ * <p>A gap nothing is on its way to fill can be ordered, and an open order placed for the member in that
+ * inventory then stands in the gap and leads to the order.
  */
 const props = defineProps<{
   memberInventory: MyInventoryItem[]
@@ -35,11 +38,16 @@ const props = defineProps<{
   incoming?: MovementResponse[]
   canAssign: boolean
   canManageInventory: boolean
+  /** Whether a missing piece may be ordered. */
+  canProcure?: boolean
+  /** The member's open orders that fill gaps, replacing nothing. */
+  orders?: ProcurementResponse[]
 }>()
 
 const emit = defineEmits<{
   assignItem: []
   fillGap: [requirement: RequiredInventoryItem]
+  procureGap: [requirement: RequiredInventoryItem]
   requestExchange: [item: MyInventoryItem]
   unassign: [item: MyInventoryItem]
   reassign: [item: MyInventoryItem]
@@ -88,6 +96,11 @@ const heldIds = computed(() => new Set(props.memberInventory.map(item => item.id
 function openGaps(group: InventoryGroup): number {
   const filling = group.incoming.filter(movement => fillsAGap(movement, heldIds.value)).length
   return Math.max(0, group.missing - filling)
+}
+
+/** The order standing in the given gap of an inventory, counted from one, or null. */
+function orderInGap(group: InventoryGroup, slot: number): ProcurementResponse | null {
+  return (props.orders ?? []).filter(order => order.inventoryId === group.inventoryId)[slot - 1] ?? null
 }
 
 function countOf(group: InventoryGroup): string {
@@ -139,7 +152,10 @@ function countOf(group: InventoryGroup): string {
               :key="`missing-${slot}`"
               :inventory-name="group.inventoryName"
               :can-hand-out="canAssign"
+              :can-procure="canProcure && !!group.requirement?.homogeneous"
+              :order="orderInGap(group, slot)"
               @hand-out="group.requirement && emit('fillGap', group.requirement)"
+              @procure="group.requirement && emit('procureGap', group.requirement)"
           />
         </div>
       </div>

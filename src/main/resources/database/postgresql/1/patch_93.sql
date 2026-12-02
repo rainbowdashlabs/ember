@@ -352,6 +352,61 @@ CREATE TRIGGER federation_inventory_block_drop_emptied
     FOR EACH ROW
 EXECUTE FUNCTION ember_schema.federation_inventory_block_drop_emptied();
 
+-- A procurement is planned first and ordered later, and can replace a lost or damaged piece. A replaced piece
+-- is written into the loss book and then deleted, so the book keeps how much a member has lost.
+
+ALTER TABLE ember_schema.equipment_procurement
+    ADD COLUMN ordered_at       TIMESTAMP NULL,
+    ADD COLUMN ordered_by       INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    ADD COLUMN replaces_item_id INTEGER   NULL REFERENCES ember_schema.inventory_item (id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN ember_schema.equipment_procurement.ordered_at IS 'When the procurement was ordered. NULL while it is only planned.';
+COMMENT ON COLUMN ember_schema.equipment_procurement.ordered_by IS 'References the member who marked the procurement ordered, NULL while it is planned or once that member is gone.';
+COMMENT ON COLUMN ember_schema.equipment_procurement.replaces_item_id IS 'References the lost or damaged piece the procurement replaces. NULL for a procurement of its own, and once the piece is booked as replaced.';
+
+CREATE UNIQUE INDEX equipment_procurement_open_per_replaced_item
+    ON ember_schema.equipment_procurement (replaces_item_id)
+    WHERE replaces_item_id IS NOT NULL AND fulfilled_at IS NULL;
+
+CREATE TABLE ember_schema.inventory_item_loss
+(
+    id             SERIAL PRIMARY KEY,
+    station_id     INTEGER   NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    inventory_id   INTEGER   NULL REFERENCES ember_schema.inventory (id) ON DELETE SET NULL,
+    inventory_name TEXT      NOT NULL,
+    member_id      INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    member_name    TEXT      NULL,
+    item_name      TEXT      NOT NULL,
+    internal_id    TEXT      NULL,
+    size_label     TEXT      NULL,
+    lost_at        TIMESTAMP NULL,
+    damaged_at     TIMESTAMP NULL,
+    note           TEXT      NULL,
+    replaced_at    TIMESTAMP NOT NULL DEFAULT now(),
+    replaced_by    INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    procurement_id INTEGER   NULL REFERENCES ember_schema.equipment_procurement (id) ON DELETE SET NULL
+);
+
+CREATE INDEX idx_inventory_item_loss_station ON ember_schema.inventory_item_loss (station_id);
+CREATE INDEX idx_inventory_item_loss_member ON ember_schema.inventory_item_loss (member_id);
+
+COMMENT ON TABLE ember_schema.inventory_item_loss IS 'A lost or damaged piece that was replaced and deleted, kept so the station can see how much each member has lost.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.id IS 'Primary key.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.station_id IS 'References the station the piece belonged to.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.inventory_id IS 'References the inventory the piece was in, NULL once that inventory is deleted.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.inventory_name IS 'The name of that inventory when the piece was replaced.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.member_id IS 'References the member who had the piece last, NULL when nobody had it or once the member is gone.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.member_name IS 'The name of that member when the piece was replaced.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.item_name IS 'The name of the piece.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.internal_id IS 'The number on the piece, if it had one.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.size_label IS 'The size of the piece, if its inventory has sizes.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.lost_at IS 'When the piece was reported lost, NULL for a damaged piece.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.damaged_at IS 'When the piece was marked damaged, NULL for a piece that was only lost.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.note IS 'The loss note or damage note of the piece.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.replaced_at IS 'When the piece was booked as replaced.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.replaced_by IS 'References the member who booked it, or who recorded the delivery of its replacement.';
+COMMENT ON COLUMN ember_schema.inventory_item_loss.procurement_id IS 'References the procurement that brought the replacement, NULL for a replacement booked by hand.';
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

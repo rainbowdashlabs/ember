@@ -215,13 +215,21 @@ export const STATION_NAV: Entry[] = [
             + (session.isModuleEnabled(StationModule.INVENTORY_LENDING) ? counts.lendingRequests : 0),
         children: [
             {kind: 'page', key: 'inventory-overview', label: 'sidebar.inventoryOverview', icon: 'boxes-stacked', to: '/station/inventory', visible: can(StationPermission.INVENTORY_READ)},
+            {kind: 'page', key: 'inventory-manage', label: 'sidebar.inventoryManage', icon: 'box-open', to: '/station/inventory/manage', visible: can(StationPermission.INVENTORY_CREATE)},
             {kind: 'page', key: 'inventory-my', label: 'sidebar.myInventory', icon: 'boxes-stacked', to: '/station/inventory/my', visible: ({counts}) => counts.myInventoryCount > 0},
             {kind: 'page', key: 'inventory-members', label: 'sidebar.inventoryMembers', icon: 'users', to: '/station/inventory/members', visible: can(StationPermission.INVENTORY_READ)},
             {kind: 'page', key: 'inventory-assign', label: 'sidebar.inventoryAssign', icon: 'user-plus', to: '/station/inventory/assign', visible: can(StationPermission.INVENTORY_ASSIGN)},
             {kind: 'page', key: 'inventory-storage', label: 'sidebar.inventoryStorage', icon: 'warehouse', to: '/station/inventory/storage', visible: can(StationPermission.INVENTORY_READ)},
-            {kind: 'page', key: 'inventory-damaged', label: 'sidebar.inventoryDamaged', icon: 'screwdriver-wrench', to: '/station/inventory/damaged', visible: canAny(StationPermission.INVENTORY_EDIT, StationPermission.INVENTORY_CHECK)},
-            {kind: 'page', key: 'inventory-movements', label: 'sidebar.inventoryMovements', icon: 'rotate', to: '/station/inventory/movements', badge: ({counts}) => counts.openMovements, visible: runs(StationModule.INVENTORY_MOVEMENTS)},
-            {kind: 'page', key: 'inventory-procurement', label: 'sidebar.inventoryProcurement', icon: 'folder-plus', to: '/station/inventory/procurement', visible: both(runs(StationModule.INVENTORY_PROCUREMENT), can(StationPermission.INVENTORY_PROCUREMENT))},
+            {
+                kind: 'group', key: 'inventory-organisation', label: 'sidebar.inventoryOrganisation', icon: 'list-check',
+                badge: ({counts, session}) => session.isModuleEnabled(StationModule.INVENTORY_MOVEMENTS) ? counts.openMovements : 0,
+                children: [
+                    {kind: 'page', key: 'inventory-movements', label: 'sidebar.inventoryMovements', icon: 'rotate', to: '/station/inventory/movements', badge: ({counts}) => counts.openMovements, visible: runs(StationModule.INVENTORY_MOVEMENTS)},
+                    {kind: 'page', key: 'inventory-lost', label: 'sidebar.inventoryLost', icon: 'circle-question', to: '/station/inventory/lost', visible: can(StationPermission.INVENTORY_READ)},
+                    {kind: 'page', key: 'inventory-damaged', label: 'sidebar.inventoryDamaged', icon: 'screwdriver-wrench', to: '/station/inventory/damaged', visible: canAny(StationPermission.INVENTORY_EDIT, StationPermission.INVENTORY_CHECK)},
+                    {kind: 'page', key: 'inventory-procurement', label: 'sidebar.inventoryProcurement', icon: 'folder-plus', to: '/station/inventory/procurement', visible: both(runs(StationModule.INVENTORY_PROCUREMENT), can(StationPermission.INVENTORY_PROCUREMENT))},
+                ],
+            },
             {
                 kind: 'group', key: 'inventory-checks', label: 'sidebar.inventoryCheck', icon: 'clipboard-check', prefix: ['/station/inventory/checks'], visible: both(runs(StationModule.INVENTORY_CHECKS), can(StationPermission.INVENTORY_CHECK)),
                 children: [
@@ -232,7 +240,6 @@ export const STATION_NAV: Entry[] = [
             {
                 kind: 'group', key: 'inventory-settings', label: 'sidebar.inventorySettings', icon: 'gears',
                 children: [
-                    {kind: 'page', key: 'inventory-manage', label: 'sidebar.inventoryManage', icon: 'box-open', to: '/station/inventory/manage', visible: can(StationPermission.INVENTORY_CREATE)},
                     {kind: 'page', key: 'inventory-flows', label: 'sidebar.inventoryFlows', icon: 'diagram-project', to: '/station/inventory/flows', visible: both(runs(StationModule.INVENTORY_MOVEMENTS), can(StationPermission.INVENTORY_MANAGER))},
                     {kind: 'page', key: 'inventory-requirements', label: 'sidebar.inventoryRequirements', icon: 'clipboard-list', to: '/station/inventory/requirements', visible: can(StationPermission.INVENTORY_READ)},
                 ],

@@ -27,6 +27,8 @@ const props = defineProps<{
   exportMode: boolean
   selectedForExport: Set<number>
   itemsFor: (memberId: number, inventoryId: number) => InventoryItem[]
+  /** Whether an open procurement brings the member a piece of the inventory. */
+  procuringFor?: (memberId: number, inventoryId: number) => boolean
   parts: ItemLabelParts
 }>()
 
@@ -78,7 +80,8 @@ function handleRowClick(member: MemberWithName) {
       </RowLink>
     </template>
     <template v-for="column in inventoryColumns" :key="column.key" #[`cell-${column.key}`]="{row}">
-      <MemberInventoryItems :items="itemsFor(row.id, column.inventoryId)" :parts="parts" />
+      <MemberInventoryItems :items="itemsFor(row.id, column.inventoryId)" :parts="parts"
+                            :procuring="procuringFor?.(row.id, column.inventoryId) ?? false" />
     </template>
     <template #empty>
       <EmptyState>{{ t('inventoryMembers.empty') }}</EmptyState>

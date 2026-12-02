@@ -151,6 +151,7 @@ import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryTagRepository;
+import dev.chojo.ember.feature.inventory.repository.ItemLossRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementDocumentRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementItemRepository;
 import dev.chojo.ember.feature.inventory.repository.ItemMovementRepository;
@@ -163,10 +164,12 @@ import dev.chojo.ember.feature.inventory.service.InventoryArtService;
 import dev.chojo.ember.feature.inventory.service.InventoryCheckService;
 import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
+import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.InventoryTagService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
+import dev.chojo.ember.feature.inventory.service.ItemLossService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.inventory.service.LeavingMemberGear;
 import dev.chojo.ember.feature.inventory.service.LineTargetService;
@@ -489,6 +492,16 @@ public abstract class RepositoryTestBase {
      *
      * @return the intake
      */
+    /** A loss book service over the shared repositories, with picture files left alone. */
+    protected static ItemLossService newItemLossService() {
+        return new ItemLossService(
+                inventoryRepo,
+                inventoryService,
+                new ItemLossRepository(),
+                mock(InventoryPictureService.class),
+                memberNameResolver);
+    }
+
     protected static DocumentIntake newDocumentIntake() {
         return new DocumentIntake(
                 new StorageQuotaService(new StorageUsageRepository(), new Storage(), new DomainEventBus(Set.of())));
@@ -677,7 +690,7 @@ public abstract class RepositoryTestBase {
         clusterProfileFieldRepo = new ClusterProfileFieldRepository();
         movementFlowRepo = new MovementFlowRepository();
         itemMovementRepo = new ItemMovementRepository();
-        itemCustodyService = new ItemCustodyService(inventoryRepo, itemMovementRepo);
+        itemCustodyService = new ItemCustodyService(inventoryRepo, itemMovementRepo, new DomainEventBus(Set.of()));
         borrowedGearService = new BorrowedGearService(inventoryRepo);
         movementFlowService = new MovementFlowService(movementFlowRepo, itemMovementRepo, clusterRepo);
         itemMovementDocumentRepo = new ItemMovementDocumentRepository();
@@ -891,7 +904,9 @@ public abstract class RepositoryTestBase {
                         itemMovementService,
                         mock(dev.chojo.ember.feature.station.service.StationService.class),
                         stationMemberRepo,
-                        accountRepo));
+                        accountRepo,
+                        procurementRepo,
+                        new DomainEventBus(Set.of())));
         selfCheckNotifications = mock(Notifier.class);
         selfCheckService = new SelfCheckService(
                 selfCheckRepo,

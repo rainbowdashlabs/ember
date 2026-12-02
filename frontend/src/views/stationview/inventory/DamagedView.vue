@@ -18,19 +18,26 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {useRouter} from 'vue-router'
+import ProcurementCreateModal from './procurementview/ProcurementCreateModal.vue'
+import ReplacementAction from './procurementview/ReplacementAction.vue'
+import {useReplacement} from './procurementview/useReplacement'
 
 /**
  * Every damaged piece of the station in one list, the longest damaged first: what it is, out of which
  * inventory, who holds it, what is broken and since when. A row leads to the piece, where it is marked
- * repaired or beyond repair.
+ * repaired or beyond repair. Where the station orders gear, a replacement can be ordered from the row,
+ * and the row then shows how far that order has come and leads to it, or to the movement already bringing
+ * one.
  */
 const {t} = useI18n()
 const routes = useInventoryRoutes()
 const router = useRouter()
 const pieces = ref<DamagedPiece[]>([])
 
-const {loading, failure} = useAsyncLoader(async (isCurrent) => {
-  const answer = await inventory.listDamaged()
+const replacement = useReplacement()
+
+const {loading, failure, reload} = useAsyncLoader(async (isCurrent) => {
+  const [answer] = await Promise.all([inventory.listDamaged(), replacement.load(undefined, false)])
   if (isCurrent()) pieces.value = answer
 })
 
@@ -65,7 +72,15 @@ function itemHref(piece: DamagedPiece): string {
           <span v-else class="font-medium">{{ text || row.item.internalId }}</span>
           <MutedText v-if="row.item.internalId" tag="div">{{ row.item.internalId }}</MutedText>
         </template>
+        <template v-if="replacement.canProcure.value" #actions="{row}">
+          <ReplacementAction :stage="row.replacement ?? null" :order-id="row.replacementId ?? null"
+                             :offered="replacement.offers(row.item)" :movement-id="row.movementId ?? null" @procure="replacement.start(row.item)"/>
+        </template>
       </RecordTable>
     </AsyncSection>
+    <ProcurementCreateModal v-if="replacement.canProcure.value" v-model="replacement.showing.value"
+                            :inventories="replacement.inventories.value" :members="replacement.members.value"
+                            :replacing="replacement.seed.value" :member-optional="replacement.seed.value?.memberId == null"
+                            @created="reload"/>
   </ViewContent>
 </template>
