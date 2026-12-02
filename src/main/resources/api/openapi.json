@@ -29626,6 +29626,487 @@
         } ]
       }
     },
+    "/api/v1/finance/dues/entries/{id}" : {
+      "put" : {
+        "summary" : "Change what a member owes",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesEntry"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesAmount"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a member's dues from their plan, as long as nothing was paid on them",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/dues/entries/{id}/payment-code" : {
+      "get" : {
+        "summary" : "A payment code a banking app scans to pay what the caller still owes",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "amountCents",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "text",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/dues/entries/{id}/payments" : {
+      "post" : {
+        "summary" : "Book a payment on open dues; payments add up",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceBooking"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesPaymentRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The bookings that paid a member's dues",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesPayment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/dues/entries/{id}/payments/{bookingId}" : {
+      "delete" : {
+        "summary" : "Undo a payment of dues by removing its booking",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "bookingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/dues/entries/{id}/waive" : {
+      "post" : {
+        "summary" : "Let open dues go",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesEntry"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesWaiver"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Take back that dues were let go",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesEntry"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/dues/mine" : {
+      "get" : {
+        "summary" : "The dues the caller owes or owed, with where to pay them",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceOwnDues"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/dues/missing" : {
+      "get" : {
+        "summary" : "The open dues of every plan the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/dues/plans" : {
+      "post" : {
+        "summary" : "Set up a dues plan and make an entry for every member it takes in",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesPlan"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesPlanRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the dues plans paid into the accounts the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesPlan"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/dues/plans/{id}" : {
+      "get" : {
+        "summary" : "One dues plan the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesPlan"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Change a dues plan; dues without payments take the new amount",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesPlan"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesPlanChange"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a dues plan nothing was paid under",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/dues/plans/{id}/entries" : {
+      "post" : {
+        "summary" : "Add the members an audience takes in to a plan; an audience naming nobody adds every member",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesEntry"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RestrictionAudience"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The dues each member owes under a plan",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesEntry"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/holders" : {
       "post" : {
         "summary" : "Add a holder",
@@ -69698,6 +70179,10 @@
           }
         }
       },
+      "DuesStatus" : {
+        "type" : "string",
+        "enum" : [ "OPEN", "PAID", "WAIVED" ]
+      },
       "EditMessageRequest" : {
         "type" : "object",
         "properties" : {
@@ -73862,6 +74347,288 @@
           }
         }
       },
+      "FinanceDuesAmount" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "FinanceDuesEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "planId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberName" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/DuesStatus"
+          },
+          "waiveReason" : {
+            "type" : "string"
+          },
+          "amountSet" : {
+            "type" : "boolean"
+          },
+          "planName" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "updatedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "createdAt", "updatedAt" ]
+      },
+      "FinanceDuesPayment" : {
+        "type" : "object",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "bookingId", "entryId", "bookedOn", "amountCents", "year", "number" ]
+      },
+      "FinanceDuesPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "paidOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "FinanceDuesPlan" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "rates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          },
+          "entryCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "openCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missingCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "updatedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+      },
+      "FinanceDuesPlanChange" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "rates" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          }
+        }
+      },
+      "FinanceDuesPlanRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "rates" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          },
+          "payers" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "FinanceDuesRate" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "groupId", "amountCents" ]
+      },
+      "FinanceDuesWaiver" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "FinanceHolder" : {
         "type" : "object",
         "properties" : {
@@ -74094,6 +74861,9 @@
           "openReimbursements" : {
             "$ref" : "#/components/schemas/FinanceOverviewReimbursements"
           },
+          "missingDues" : {
+            "$ref" : "#/components/schemas/FinanceOverviewDues"
+          },
           "categories" : {
             "type" : "array",
             "items" : {
@@ -74110,7 +74880,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "year", "yearStart", "yearEnd", "accounts", "openInvoices", "openReimbursements", "categories", "budgets", "ownBank" ]
+        "required" : [ "year", "yearStart", "yearEnd", "accounts", "openInvoices", "openReimbursements", "missingDues", "categories", "budgets", "ownBank" ]
       },
       "FinanceOverviewAccount" : {
         "type" : "object",
@@ -74215,6 +74985,26 @@
         },
         "required" : [ "categoryId", "parentId", "name", "incomeCents", "expenseCents" ]
       },
+      "FinanceOverviewDues" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "first" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesEntry"
+            }
+          }
+        },
+        "required" : [ "count", "leftCents", "first" ]
+      },
       "FinanceOverviewInvoice" : {
         "type" : "object",
         "properties" : {
@@ -74292,6 +75082,27 @@
           }
         },
         "required" : [ "count", "totalCents", "first" ]
+      },
+      "FinanceOwnDues" : {
+        "type" : "object",
+        "properties" : {
+          "entry" : {
+            "$ref" : "#/components/schemas/FinanceDuesEntry"
+          },
+          "payee" : {
+            "type" : "string"
+          },
+          "iban" : {
+            "type" : [ "string", "null" ]
+          },
+          "bic" : {
+            "type" : [ "string", "null" ]
+          },
+          "purpose" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "entry", "payee", "iban", "bic", "purpose" ]
       },
       "FinancePublicBudget" : {
         "type" : "object",
@@ -84809,7 +85620,7 @@
       },
       "NotificationType" : {
         "type" : "string",
-        "enum" : [ "NEW_NEWS", "NEWS_COMMENT", "COMMENT_MENTION", "EVENT_COMMENT", "EVENT_REGISTRATION_STATUS", "MOVEMENT_ADVANCED", "MOVEMENT_RAISED", "MOVEMENT_DECLINED", "MOVEMENT_CANCELLED", "NEW_EVENT", "NEW_EVENTS_BATCH", "MEMBER_ADDED_TO_GROUP", "PROFILE_FIELD_CHANGED", "PROCUREMENT_REQUESTED", "PROCUREMENT_FULFILLED", "PIECE_DAMAGED", "PIECE_LOST", "NEW_FORM", "LOST_AND_FOUND_NEW", "LOST_AND_FOUND_CLAIMED", "WAITLIST_NEW_ENTRY", "LENDING_NEW_REQUEST", "LENDING_STATUS_CHANGE", "LENDING_NEW_MESSAGE", "BOARD_TICKET_UPDATE", "REGISTRATION_DEADLINE_EXPIRED", "EVENT_CANCELLED", "EVENT_REMINDER", "REGISTRATION_CLOSING", "REGISTRATION_ANSWER_MISSING", "EVENT_DATE_DROPPED", "EVENT_MOVED", "EVENT_DATE_RESTORED", "EVENT_CHANGED", "PROCEDURE_ASSIGNED", "PROCEDURE_RESOLVED", "PROCEDURE_REOPENED", "PROCEDURE_ITEM_CHECKED", "PROCEDURE_DOCUMENT_WITHDRAWN", "SELF_CHECK_ASSIGNED", "SELF_CHECK_SUBMITTED", "SELF_CHECK_ROW_REFUSED", "WAITLIST_PUBLIC_REGISTRATION", "WAITLIST_INVITATION_ANSWERED", "WAITLIST_TRIAL_ENDED", "WAITLIST_INVITATION_DATES_GONE", "STORAGE_WARNING", "MAILBOX_SUSPENDED", "MAIL_IMPORT_UNBOUND", "CLUSTER_APPLICATION_SUBMITTED", "CLUSTER_APPLICATION_APPROVED", "CLUSTER_APPLICATION_DENIED", "CLUSTER_APPLICATION_WITHDRAWN", "CLUSTER_STATION_RELEASED", "CLUSTER_MODULE_DENIED", "CLUSTER_ITEM_ISSUED", "CLUSTER_ITEM_LOST", "CLUSTER_QUOTA_CHANGED", "CLUSTER_MEMBER_ROLE_CHANGED", "CLUSTER_FIELD_VALUE_CHANGED", "EXPIRY_REMINDER", "FEDERATION_REQUEST_RECEIVED", "FEDERATION_REQUEST_ACCEPTED", "FEDERATION_REQUEST_DECLINED", "NAME_CHANGE_REQUESTED", "NAME_CHANGE_APPROVED", "NAME_CHANGE_DENIED", "SIGNATURE_REQUESTED", "SIGNATURE_REMINDER", "DOCUMENT_SIGNED", "DOCUMENT_SCAN_REJECTED", "ACCOUNT_LINK_ACCEPTED", "ASSOCIATION_LINK_ACCEPTED", "SIGNATURE_WITHDRAWN", "PARTNER_SIGNATURE_WITHDRAWN", "MESSAGE_REPORTED", "FINANCE_REIMBURSEMENT_SUBMITTED", "FINANCE_REIMBURSEMENT_APPROVED", "FINANCE_REIMBURSEMENT_PAID", "FINANCE_REIMBURSEMENT_REJECTED" ]
+        "enum" : [ "NEW_NEWS", "NEWS_COMMENT", "COMMENT_MENTION", "EVENT_COMMENT", "EVENT_REGISTRATION_STATUS", "MOVEMENT_ADVANCED", "MOVEMENT_RAISED", "MOVEMENT_DECLINED", "MOVEMENT_CANCELLED", "NEW_EVENT", "NEW_EVENTS_BATCH", "MEMBER_ADDED_TO_GROUP", "PROFILE_FIELD_CHANGED", "PROCUREMENT_REQUESTED", "PROCUREMENT_FULFILLED", "PIECE_DAMAGED", "PIECE_LOST", "NEW_FORM", "LOST_AND_FOUND_NEW", "LOST_AND_FOUND_CLAIMED", "WAITLIST_NEW_ENTRY", "LENDING_NEW_REQUEST", "LENDING_STATUS_CHANGE", "LENDING_NEW_MESSAGE", "BOARD_TICKET_UPDATE", "REGISTRATION_DEADLINE_EXPIRED", "EVENT_CANCELLED", "EVENT_REMINDER", "REGISTRATION_CLOSING", "REGISTRATION_ANSWER_MISSING", "EVENT_DATE_DROPPED", "EVENT_MOVED", "EVENT_DATE_RESTORED", "EVENT_CHANGED", "PROCEDURE_ASSIGNED", "PROCEDURE_RESOLVED", "PROCEDURE_REOPENED", "PROCEDURE_ITEM_CHECKED", "PROCEDURE_DOCUMENT_WITHDRAWN", "SELF_CHECK_ASSIGNED", "SELF_CHECK_SUBMITTED", "SELF_CHECK_ROW_REFUSED", "WAITLIST_PUBLIC_REGISTRATION", "WAITLIST_INVITATION_ANSWERED", "WAITLIST_TRIAL_ENDED", "WAITLIST_INVITATION_DATES_GONE", "STORAGE_WARNING", "MAILBOX_SUSPENDED", "MAIL_IMPORT_UNBOUND", "CLUSTER_APPLICATION_SUBMITTED", "CLUSTER_APPLICATION_APPROVED", "CLUSTER_APPLICATION_DENIED", "CLUSTER_APPLICATION_WITHDRAWN", "CLUSTER_STATION_RELEASED", "CLUSTER_MODULE_DENIED", "CLUSTER_ITEM_ISSUED", "CLUSTER_ITEM_LOST", "CLUSTER_QUOTA_CHANGED", "CLUSTER_MEMBER_ROLE_CHANGED", "CLUSTER_FIELD_VALUE_CHANGED", "EXPIRY_REMINDER", "FEDERATION_REQUEST_RECEIVED", "FEDERATION_REQUEST_ACCEPTED", "FEDERATION_REQUEST_DECLINED", "NAME_CHANGE_REQUESTED", "NAME_CHANGE_APPROVED", "NAME_CHANGE_DENIED", "SIGNATURE_REQUESTED", "SIGNATURE_REMINDER", "DOCUMENT_SIGNED", "DOCUMENT_SCAN_REJECTED", "ACCOUNT_LINK_ACCEPTED", "ASSOCIATION_LINK_ACCEPTED", "SIGNATURE_WITHDRAWN", "PARTNER_SIGNATURE_WITHDRAWN", "MESSAGE_REPORTED", "FINANCE_REIMBURSEMENT_SUBMITTED", "FINANCE_REIMBURSEMENT_APPROVED", "FINANCE_REIMBURSEMENT_PAID", "FINANCE_REIMBURSEMENT_REJECTED", "FINANCE_DUES_OWED", "FINANCE_DUES_PAID" ]
       },
       "NumberConfig" : {
         "type" : "object",

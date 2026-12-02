@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -125,8 +126,15 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 reimbursementRepo,
                 handlers,
                 eventBus);
-        var bookingService =
-                new FinanceBookingService(bookings, accounts, categoryRepo, invoiceRepo, access, payees, stationRepo);
+        var bookingService = new FinanceBookingService(
+                bookings,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                access,
+                payees,
+                stationRepo);
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -153,7 +161,12 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 eventBus);
         setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookings, restrictionService);
         categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookings, invoiceRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookings,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                stationRepo);
         station = stationRepo.create("Finance Reimbursement Station");
         elsewhere = stationRepo.create("Finance Reimbursement Elsewhere");
         keeper = person(station, "keeper", "Rita");

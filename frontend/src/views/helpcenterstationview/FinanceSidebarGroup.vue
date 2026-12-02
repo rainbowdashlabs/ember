@@ -40,6 +40,14 @@ const {t} = useI18n()
                  to="/helpcenter/station/finance/reimbursements" @navigate="close">
       {{ t('sidebar.financeReimbursements') }}
     </SidebarLink>
+    <SidebarExpandableLink :icon="['fas', 'money-check']" name="help-finance-dues"
+                           to="/helpcenter/station/finance/dues" @navigate="close">
+      <template #label>{{ t('sidebar.financeDues') }}</template>
+      <SidebarLink :icon="['fas', 'list']" name="help-finance-dues-plan"
+                   to="/helpcenter/station/finance/dues/0" @navigate="close">
+        {{ t('helpCenter.financeDuesPlan.title') }}
+      </SidebarLink>
+    </SidebarExpandableLink>
     <SidebarLink :icon="['fas', 'piggy-bank']" name="help-finance-budgets"
                  to="/helpcenter/station/finance/budgets" @navigate="close">
       {{ t('sidebar.financeBudgets') }}

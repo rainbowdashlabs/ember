@@ -16,16 +16,18 @@ import OwnBankDetails from '@/views/stationview/finance/overviewview/OwnBankDeta
 import OverviewAccounts from '@/views/stationview/finance/overviewview/OverviewAccounts.vue'
 import OverviewInvoices from '@/views/stationview/finance/overviewview/OverviewInvoices.vue'
 import OverviewReimbursements from '@/views/stationview/finance/overviewview/OverviewReimbursements.vue'
+import OverviewDues from '@/views/stationview/finance/overviewview/OverviewDues.vue'
 import OverviewBudgets from '@/views/stationview/finance/overviewview/OverviewBudgets.vue'
 import OverviewCategories from '@/views/stationview/finance/overviewview/OverviewCategories.vue'
 import ReimbursementList from '@/views/stationview/finance/overviewview/ReimbursementList.vue'
 import {rollUpCategories} from '@/views/stationview/finance/overviewview/categorySums'
-import {SAMPLE_BANK, SAMPLE_CATEGORIES, SAMPLE_OVERVIEW, SAMPLE_REIMBURSEMENTS} from '../sampleFinance'
+import OwnDuesList from '@/views/stationview/finance/overviewview/OwnDuesList.vue'
+import {SAMPLE_BANK, SAMPLE_CATEGORIES, SAMPLE_OVERVIEW, SAMPLE_OWN_DUES, SAMPLE_REIMBURSEMENTS, SAMPLE_TODAY} from '../sampleFinance'
 
 /**
- * The reader's own finances, the page the finance area opens on: the overview of the accounts they read, the
- * reimbursements they file, the bank details they are paid back to, who sees them, and how to change or remove
- * them. The samples sit in inert blocks.
+ * The reader's own finances, the page the finance area opens on: the overview of the accounts they read, their
+ * dues with the payment code, the reimbursements they file, the bank details they are paid back to, who sees
+ * them, and how to change or remove them. The samples sit in inert blocks.
  */
 const {t} = useI18n()
 const sums = rollUpCategories(SAMPLE_OVERVIEW.categories, SAMPLE_CATEGORIES)
@@ -39,10 +41,16 @@ const sums = rollUpCategories(SAMPLE_OVERVIEW.categories, SAMPLE_CATEGORIES)
       <OverviewAccounts :accounts="SAMPLE_OVERVIEW.accounts" year-label="2026"/>
       <OverviewInvoices :invoices="SAMPLE_OVERVIEW.openInvoices"/>
       <OverviewReimbursements :reimbursements="SAMPLE_OVERVIEW.openReimbursements"/>
+      <OverviewDues :dues="SAMPLE_OVERVIEW.missingDues" :today="SAMPLE_TODAY"/>
       <OverviewBudgets :budgets="SAMPLE_OVERVIEW.budgets"/>
       <OverviewCategories :sums="sums" year-label="2026"/>
     </div>
     <p>{{ t('helpCenter.financeOverview.overviewEmptyText') }}</p>
+    <p>{{ t('helpCenter.financeOverview.duesText') }}</p>
+    <NeutralContainer inert class="space-y-3">
+      <SubHeader>{{ t('finance.dues.ownTitle') }}</SubHeader>
+      <OwnDuesList :dues="SAMPLE_OWN_DUES" :today="SAMPLE_TODAY"/>
+    </NeutralContainer>
     <p>{{ t('helpCenter.financeOverview.reimbursementText') }}</p>
     <NeutralContainer inert class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">

@@ -318,7 +318,7 @@ public class FinanceBookingRepository {
     }
 
     /**
-     * Whether an account has a booking, a closed year or an invoice.
+     * Whether an account has a booking, a closed year, an invoice or a dues plan.
      *
      * @param accountId the account
      * @return true when anything is recorded on it
@@ -329,7 +329,9 @@ public class FinanceBookingRepository {
                 UNION ALL
                 SELECT 1 FROM finance_closed_year WHERE account_id = :account_id
                 UNION ALL
-                SELECT 1 FROM finance_invoice WHERE account_id = :account_id;""", call().bind("account_id", accountId));
+                SELECT 1 FROM finance_invoice WHERE account_id = :account_id
+                UNION ALL
+                SELECT 1 FROM finance_dues_plan WHERE account_id = :account_id;""", call().bind("account_id", accountId));
     }
 
     /**

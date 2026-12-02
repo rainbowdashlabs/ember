@@ -19,6 +19,7 @@ import java.util.List;
  * @param accounts     the accounts the member reads
  * @param openInvoices the invoices still waiting for somebody, as far as the member reads them
  * @param openReimbursements the reimbursements waiting to be approved or paid that the member handles
+ * @param missingDues  the dues not yet paid under the plans whose accounts the member reads
  * @param categories   income and spending per category in the year, over the accounts the member reads
  * @param budgets      the budgets running today that are no part of another, as far as the member sees them, and
  *                     the top-most ones the member owns below a budget they do not see
@@ -31,6 +32,7 @@ public record FinanceOverview(
         List<FinanceOverviewAccount> accounts,
         FinanceOverviewInvoices openInvoices,
         FinanceOverviewReimbursements openReimbursements,
+        FinanceOverviewDues missingDues,
         List<FinanceOverviewCategory> categories,
         List<FinanceOverviewBudget> budgets,
         boolean ownBank) {
@@ -72,6 +74,15 @@ public record FinanceOverview(
      * @param first      the ones filed first, up to five
      */
     public record FinanceOverviewReimbursements(int count, long totalCents, List<FinanceReimbursement> first) {}
+
+    /**
+     * The dues not yet paid.
+     *
+     * @param count     how many there are
+     * @param leftCents what is still owed on them together
+     * @param first     the ones due first, up to five
+     */
+    public record FinanceOverviewDues(int count, long leftCents, List<FinanceDuesEntry> first) {}
 
     /**
      * An invoice waiting for somebody.

@@ -13,6 +13,9 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -33,6 +36,19 @@ public class PayeeNames {
         this.book = book;
         this.members = members;
         this.names = names;
+    }
+
+    /**
+     * The official names of members of a station, read at once, as a list of dues names them.
+     *
+     * @param memberIds the members, already known to belong to the station
+     * @return each member's official name, by member
+     */
+    public Map<Integer, String> officialNames(Collection<Integer> memberIds) {
+        names.identified(memberIds);
+        var official = new HashMap<Integer, String>();
+        memberIds.forEach(id -> official.put(id, names.official(id)));
+        return official;
     }
 
     /**

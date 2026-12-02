@@ -647,4 +647,18 @@ public sealed interface NotificationParams {
      * @param reason      why it was turned down
      */
     record ReimbursementRejected(String description, String reason) implements NotificationParams {}
+
+    /**
+     * A member owes dues under a plan.
+     *
+     * @param planName what the plan is called
+     */
+    record DuesOwed(String planName) implements NotificationParams {}
+
+    /**
+     * A member's dues are paid in full.
+     *
+     * @param planName what the plan is called
+     */
+    record DuesPaid(String planName) implements NotificationParams {}
 }

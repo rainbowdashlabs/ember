@@ -45,6 +45,7 @@ class FinanceOverviewRoutesTest {
                         List.of(),
                         new FinanceOverviewInvoices(0, 0, 0, List.of()),
                         new FinanceOverview.FinanceOverviewReimbursements(0, 0, List.of()),
+                        new FinanceOverview.FinanceOverviewDues(0, 0, List.of()),
                         List.of(),
                         List.of(),
                         true));

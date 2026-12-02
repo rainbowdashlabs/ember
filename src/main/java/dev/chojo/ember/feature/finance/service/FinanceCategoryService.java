@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -43,6 +44,7 @@ public class FinanceCategoryService {
     private final FinanceBudgetRepository budgets;
     private final FinanceBookingRepository bookings;
     private final FinanceInvoiceRepository invoices;
+    private final FinanceDuesRepository dues;
     private final StationRepository stations;
 
     @Inject
@@ -51,11 +53,13 @@ public class FinanceCategoryService {
             FinanceBudgetRepository budgets,
             FinanceBookingRepository bookings,
             FinanceInvoiceRepository invoices,
+            FinanceDuesRepository dues,
             StationRepository stations) {
         this.categories = categories;
         this.budgets = budgets;
         this.bookings = bookings;
         this.invoices = invoices;
+        this.dues = dues;
         this.stations = stations;
     }
 
@@ -162,19 +166,21 @@ public class FinanceCategoryService {
     }
 
     /**
-     * Archives a category or offers it again.
+     * Archives a category or offers it again. A category a dues plan with open dues books on stays offered, since
+     * archiving it would stop every payment on that plan.
      *
      * @param categoryId the category, already known to be at the caller's station
      * @param archived   whether it is archived from now on
      * @return the category
      */
     public FinanceCategory setArchived(int categoryId, boolean archived) {
+        if (archived && dues.categoryHasOpenDues(categoryId)) throw FinanceRefusal.CATEGORY_USED_BY_DUES.raise();
         categories.setArchived(categoryId, archived);
         return categories.findById(categoryId).orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
     }
 
     /**
-     * Removes a category with its budgets. One with categories below it, bookings or invoices stays.
+     * Removes a category with its budgets. One with categories below it, bookings, invoices or dues plans stays.
      *
      * @param category the category, already known to be at the caller's station
      */
@@ -184,6 +190,7 @@ public class FinanceCategoryService {
             if (categories.hasChildren(category.id())) throw FinanceRefusal.CATEGORY_HAS_CHILDREN.raise();
             if (bookings.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_IN_USE.raise();
             if (invoices.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_USED_BY_INVOICES.raise();
+            if (dues.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_USED_BY_DUES.raise();
             categories.delete(category.id());
         });
     }

@@ -88,6 +88,8 @@ const typeIcons: Partial<Record<NotificationType, string>> = {
   FINANCE_REIMBURSEMENT_APPROVED: 'hand-holding-dollar',
   FINANCE_REIMBURSEMENT_PAID: 'hand-holding-dollar',
   FINANCE_REIMBURSEMENT_REJECTED: 'hand-holding-dollar',
+  FINANCE_DUES_OWED: 'money-check',
+  FINANCE_DUES_PAID: 'money-check',
   NAME_CHANGE_APPROVED: 'id-card',
   NAME_CHANGE_DENIED: 'id-card',
   SIGNATURE_REQUESTED: 'file-signature',

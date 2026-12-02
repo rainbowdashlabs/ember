@@ -22,9 +22,16 @@ import type {
     FinanceCategory,
     FinanceCategoryRequest,
     FinanceCounterpartyRequest,
+    FinanceDuesEntry,
+    FinanceDuesPayment,
+    FinanceDuesPaymentRequest,
+    FinanceDuesPlan,
+    FinanceDuesPlanChange,
+    FinanceDuesPlanRequest,
     FinanceHolder,
     FinanceInvoiceRequest,
     FinanceOverview,
+    FinanceOwnDues,
     FinanceReimbursement,
     FinanceReimbursementApproval,
     FinanceReimbursementPayment,
@@ -39,6 +46,7 @@ import type {
     MemberBankRequest,
     OpeningRequest,
     ReadableAccount,
+    RestrictionAudience,
     TransferRequest,
 } from './generated/schema'
 
@@ -401,4 +409,102 @@ export async function payReimbursement(id: number, request: FinanceReimbursement
 export async function getReimbursementReceipt(id: number): Promise<Blob> {
     const res = await withReadableRefusal(client.get<Blob>(`/finance/reimbursements/${id}/file`, {responseType: 'blob'}))
     return res.data
+}
+
+/** The dues plans paid into the accounts the reader reads, the latest year first. */
+export async function listDuesPlans(): Promise<FinanceDuesPlan[]> {
+    const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans')
+    return res.data
+}
+
+/** One dues plan the reader reads. */
+export async function getDuesPlan(id: number): Promise<FinanceDuesPlan> {
+    const res = await client.get<FinanceDuesPlan>(`/finance/dues/plans/${id}`)
+    return res.data
+}
+
+/** Sets up a dues plan; every member its payers take in owes dues under it. */
+export async function createDuesPlan(request: FinanceDuesPlanRequest): Promise<FinanceDuesPlan> {
+    const res = await client.post<FinanceDuesPlan>('/finance/dues/plans', request)
+    return res.data
+}
+
+/** Changes a dues plan; dues without payments take the new amount. */
+export async function updateDuesPlan(id: number, request: FinanceDuesPlanChange): Promise<FinanceDuesPlan> {
+    const res = await client.put<FinanceDuesPlan>(`/finance/dues/plans/${id}`, request)
+    return res.data
+}
+
+/** Removes a dues plan nothing was paid under. */
+export async function deleteDuesPlan(id: number): Promise<void> {
+    await client.delete(`/finance/dues/plans/${id}`)
+}
+
+/** The dues each member owes under a plan. */
+export async function listDuesEntries(planId: number): Promise<FinanceDuesEntry[]> {
+    const res = await client.get<FinanceDuesEntry[]>(`/finance/dues/plans/${planId}/entries`)
+    return res.data
+}
+
+/** Adds the members an audience takes in to a plan, each who owes nothing under it yet. */
+export async function addDuesMembers(planId: number, audience: RestrictionAudience): Promise<FinanceDuesEntry[]> {
+    const res = await client.post<FinanceDuesEntry[]>(`/finance/dues/plans/${planId}/entries`, audience)
+    return res.data
+}
+
+/** The open dues of every plan the reader reads. */
+export async function listMissingDues(): Promise<FinanceDuesEntry[]> {
+    const res = await client.get<FinanceDuesEntry[]>('/finance/dues/missing')
+    return res.data
+}
+
+/** The dues the reader owes or owed, with where to pay them. */
+export async function listOwnDues(): Promise<FinanceOwnDues[]> {
+    const res = await client.get<FinanceOwnDues[]>('/finance/dues/mine')
+    return res.data
+}
+
+/** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
+export function ownDuesPaymentCodePath(entryId: number): string {
+    return `/finance/dues/entries/${entryId}/payment-code`
+}
+
+/** Changes what a member owes. */
+export async function changeDuesAmount(entryId: number, amountCents: number): Promise<FinanceDuesEntry> {
+    const res = await client.put<FinanceDuesEntry>(`/finance/dues/entries/${entryId}`, {amountCents})
+    return res.data
+}
+
+/** Removes a member's dues from their plan, as long as nothing was paid on them. */
+export async function removeDuesEntry(entryId: number): Promise<void> {
+    await client.delete(`/finance/dues/entries/${entryId}`)
+}
+
+/** Lets open dues go. */
+export async function waiveDues(entryId: number, reason: string): Promise<FinanceDuesEntry> {
+    const res = await client.post<FinanceDuesEntry>(`/finance/dues/entries/${entryId}/waive`, {reason})
+    return res.data
+}
+
+/** Takes back that dues were let go. */
+export async function unwaiveDues(entryId: number): Promise<FinanceDuesEntry> {
+    const res = await client.delete<FinanceDuesEntry>(`/finance/dues/entries/${entryId}/waive`)
+    return res.data
+}
+
+/** The bookings that paid a member's dues. */
+export async function listDuesPayments(entryId: number): Promise<FinanceDuesPayment[]> {
+    const res = await client.get<FinanceDuesPayment[]>(`/finance/dues/entries/${entryId}/payments`)
+    return res.data
+}
+
+/** Books a payment on open dues; payments add up. */
+export async function payDues(entryId: number, request: FinanceDuesPaymentRequest): Promise<FinanceBooking> {
+    const res = await client.post<FinanceBooking>(`/finance/dues/entries/${entryId}/payments`, request)
+    return res.data
+}
+
+/** Undoes a payment of dues by removing its booking. */
+export async function undoDuesPayment(entryId: number, bookingId: number): Promise<void> {
+    await client.delete(`/finance/dues/entries/${entryId}/payments/${bookingId}`)
 }

@@ -202,7 +202,9 @@ public enum NotificationType {
     FINANCE_REIMBURSEMENT_REJECTED(
             NotificationParams.ReimbursementRejected.class,
             "notification.financeReimbursementRejected",
-            StationModule.FINANCE);
+            StationModule.FINANCE),
+    FINANCE_DUES_OWED(NotificationParams.DuesOwed.class, "notification.financeDuesOwed", StationModule.FINANCE),
+    FINANCE_DUES_PAID(NotificationParams.DuesPaid.class, "notification.financeDuesPaid", StationModule.FINANCE);
 
     private final Class<? extends NotificationParams> paramsType;
     private final String localeKey;

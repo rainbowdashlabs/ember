@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview;
@@ -34,6 +35,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -77,6 +79,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
     private static FinanceInvoiceService invoices;
     private static FinanceCategoryService categories;
     private static FinanceAddressBookService addressBook;
+    private static FinanceDuesService duesService;
 
     private static Station station;
     private static Account keeperAccount;
@@ -100,7 +103,14 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         var access = new FinanceAccessService(accounts, restrictionService);
         var payees = new PayeeNames(addressRepo, stationMemberRepo, memberNameResolver);
         bookings = new FinanceBookingService(
-                bookingRepo, accounts, categoryRepo, invoiceRepo, access, payees, stationRepo);
+                bookingRepo,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                access,
+                payees,
+                stationRepo);
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -131,13 +141,31 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 new DomainEventBus(Set.of()));
         addressBook = new FinanceAddressBookService(addressRepo, access, stationMemberRepo, new PaymentCodeService());
         categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookingRepo,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                stationRepo);
+        duesService = new FinanceDuesService(
+                new FinanceDuesRepository(),
+                access,
+                accounts,
+                new FinanceHolderRepository(),
+                categoryRepo,
+                bookings,
+                payees,
+                restrictionService,
+                privateTags,
+                new PaymentCodeService(),
+                new DomainEventBus(Set.of()));
         overview = new FinanceOverviewService(
                 access,
                 bookings,
                 budgets,
                 invoices,
                 openReimbursements(),
+                duesService,
                 addressBook,
                 bookingRepo,
                 categoryRepo,
@@ -177,6 +205,34 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
     }
 
     /** A viewer sees the accounts they read and the category sums of those accounts only. */
+    /** Missing dues show to the readers of their plan's account, the ones due first ahead. */
+    @Test
+    void missingDuesShowToTheReadersOfTheirPlansAccount() {
+        var keeperSession = stationSession(keeper);
+        duesService.create(
+                keeperSession,
+                kept.id(),
+                new DuesPlanDraft(dues.id(), "Kasse 2026", 2026, 3000L, LocalDate.of(2026, 6, 30), List.of()),
+                only(viewer));
+        duesService.create(
+                keeperSession,
+                seen.id(),
+                new DuesPlanDraft(dues.id(), "Giro 2026", 2026, 6000L, LocalDate.of(2026, 3, 31), List.of()),
+                only(viewer));
+
+        var keeperRead = overview.overview(keeperSession).missingDues();
+        var viewerRead = overview.overview(stationSession(viewer)).missingDues();
+
+        assertEquals(2, keeperRead.count());
+        assertEquals(9_000, keeperRead.leftCents());
+        assertEquals(
+                List.of("Giro 2026", "Kasse 2026"),
+                keeperRead.first().stream().map(entry -> entry.planName()).toList());
+        assertEquals(1, viewerRead.count());
+        assertEquals(6_000, viewerRead.leftCents());
+        assertEquals(0, overview.overview(managerSession()).missingDues().count());
+    }
+
     @Test
     void aViewerSeesTheirAccountsOnly() {
         var read = overview.overview(stationSession(viewer));

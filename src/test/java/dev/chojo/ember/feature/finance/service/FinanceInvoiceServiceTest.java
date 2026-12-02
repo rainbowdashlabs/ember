@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -122,6 +123,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 accounts,
                 categoryRepo,
                 invoiceRepo,
+                new FinanceDuesRepository(),
                 access,
                 new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
                 stationRepo);
@@ -141,7 +143,12 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         FinanceInvoiceServiceTest.bookingService = bookingService;
         setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookings, restrictionService);
         categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookings, invoiceRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookings,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                stationRepo);
         station = stationRepo.create("Finance Invoice Station");
         keeperAccount = accountRepo.create("invoice-keeper@test.com", "Ines", "Keeper");
         viewerAccount = accountRepo.create("invoice-viewer@test.com", "Ivo", "Viewer");

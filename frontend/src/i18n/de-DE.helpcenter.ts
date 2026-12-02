@@ -2607,9 +2607,14 @@ volumes:
                 + 'jedes deiner Konten mit dem Stand von heute und den Einnahmen und Ausgaben im Geschäftsjahr, die '
                 + 'offenen Rechnungen mit den nächsten fälligen, die laufenden Budgets mit Verbrauch und Rest und die '
                 + 'Einnahmen und Ausgaben je Kategorie. Bearbeitest du Erstattungen, stehen dort auch die offenen: wie '
-                + 'viele auf Freigabe oder Auszahlung warten, was sie zusammen ausmachen und die fünf ältesten.',
+                + 'viele auf Freigabe oder Auszahlung warten, was sie zusammen ausmachen und die fünf ältesten. Liest du '
+                + 'ein Konto, auf das Beiträge gezahlt werden, stehen dort auch die offenen Beiträge mit den zuerst '
+                + 'fälligen; jeder führt zu seinem Beitragsplan.',
             overviewEmptyText: 'Ein Teil erscheint nur, wenn etwas darin steht. Darfst du kein Konto einsehen, siehst '
                 + 'du hier nur deine eigenen Angaben.',
+            duesText: 'Oben stehen deine Mitgliedsbeiträge: was du zahlst, bis wann und was schon bezahlt ist. Bei '
+                + 'einem offenen Beitrag stehen Empfänger, IBAN und Verwendungszweck, und der Zahlcode füllt die '
+                + 'Überweisung in deiner Banking-App aus.',
             reimbursementText: 'Hast du Geld für die Wache ausgelegt, reichst du unter Erstattungen den Beleg ein. Gib an, '
                 + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird.',
             reimbursementStepsText: 'Solange die Erstattung eingereicht ist, kannst du sie ändern oder zurückziehen. Wer die '
@@ -2625,9 +2630,10 @@ volumes:
             managerText: 'Wer die Finanzen einrichtet, legt Kontoinhaber und Konten an. Ein Konto sieht diese Person '
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
-            pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets, deine Erstattungen und deine '
-                + 'Bankverbindung, später auch deine Beiträge.',
+            pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets, deine Beiträge, deine '
+                + 'Erstattungen und deine Bankverbindung.',
             pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für alle, die Bücher führen.',
+            pageDues: 'Mitgliedsbeiträge planen, Zahlungen buchen und sehen, wer noch fehlt. Für alle, die ein Konto lesen, auf das Beiträge gezahlt werden.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
             pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
             pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
@@ -2854,6 +2860,52 @@ volumes:
                 + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',
             tip: 'Die Rechnungsnummer und der Fälligkeitstag helfen später beim Bezahlen und beim Abgleich mit dem '
                 + 'Kontoauszug.',
+        },
+        financeDues: {
+            title: 'Beiträge',
+            subtitle: 'Mitgliedsbeiträge planen und einsammeln',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Ein Beitragsplan legt fest, was die Mitglieder für ein Jahr zahlen, bis wann und auf welches Konto. '
+                + 'Für jedes Mitglied steht darunter ein Beitrag: offen, bezahlt oder erlassen. Ein offener Beitrag nach '
+                + 'dem Fälligkeitsdatum ist überfällig.',
+            whoText: 'Die Seite sieht, wer ein Konto liest, auf das Beiträge gezahlt werden. Wer bei dem Konto die Bücher '
+                + 'führt, legt Pläne an und bucht Zahlungen.',
+            planTitle: 'Einen Plan anlegen',
+            planText: 'Gib dem Plan einen Namen, ein Jahr, einen Betrag und ein Fälligkeitsdatum. Wähle das Konto und die '
+                + 'Kategorie, auf die die Zahlungen gebucht werden. Unter „Wer zahlt“ wählst du Gruppen, Merkmale oder '
+                + 'einzelne Mitglieder; ohne Auswahl zahlen alle aktuellen Mitglieder.',
+            ratesText: 'Mit einer Ermäßigung zahlen die Mitglieder einer Gruppe weniger, etwa die Jugend. Wer in mehreren '
+                + 'Gruppen mit Ermäßigung ist, zahlt den niedrigsten Betrag. Ein Klick auf den Namen öffnet den Plan.',
+            missingTitle: 'Wer noch fehlt',
+            missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge aller Pläne, die noch nicht bezahlt sind. Eine '
+                + 'Zahlung buchst du direkt hier mit dem Geldschein.',
+            memberTitle: 'Für die Mitglieder',
+            memberText: 'Jedes Mitglied sieht seine Beiträge unter Meine Finanzen, mit Empfänger, IBAN, '
+                + 'Verwendungszweck und einem Zahlcode für die Banking-App.',
+            noticeText: 'Ein Mitglied wird benachrichtigt, wenn es einen Beitrag zu zahlen hat und wenn sein Beitrag '
+                + 'ganz bezahlt ist.',
+            tip: 'Hat das Konto des Plans eine IBAN, können die Mitglieder mit dem Zahlcode überweisen, ohne etwas '
+                + 'abzutippen.',
+        },
+        financeDuesPlan: {
+            title: 'Beitragsplan',
+            subtitle: 'Zahlungen buchen und Beiträge pflegen',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Oben stehen Konto, Jahr, Fälligkeit und Betrag des Plans. Darunter steht jedes Mitglied mit dem, '
+                + 'was es zahlt, schon gezahlt hat und noch offen ist.',
+            payTitle: 'Zahlungen und Erlass',
+            payText: 'Mit dem Geldschein buchst du eine Zahlung. Der Betrag steht schon auf dem, was noch offen ist; zahlt '
+                + 'jemand in Teilen, werden die Zahlungen zusammengezählt. Jede Zahlung ist eine Buchung auf dem Konto. '
+                + 'Unter „Zahlungen“ nimmst du eine zurück, die Buchung wird dabei gelöscht.',
+            waiveText: 'Mit der Hand erlässt du einen Beitrag, etwa für ein Ehrenmitglied; das lässt sich zurücknehmen. '
+                + 'Den Grund sehen nur, wer die Bücher führt, und das Mitglied selbst. Mit dem Stift änderst du, was '
+                + 'ein einzelnes Mitglied zahlt, nie aber auf weniger, als schon gezahlt ist.',
+            changeTitle: 'Den Plan ändern',
+            changeText: 'Änderst du den Betrag oder die Ermäßigungen, übernehmen ihn alle Beiträge ohne Zahlung, die '
+                + 'weder erlassen noch mit dem Stift geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
+                + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Einen Beitrag oder einen '
+                + 'ganzen Plan, auf den noch nichts gezahlt wurde, kannst du entfernen.',
+            tip: 'Eine Zahlung lässt sich nur hier zurücknehmen, nicht auf der Seite des Kontos.',
         },
         financeReimbursements: {
             title: 'Erstattungen',

@@ -10,11 +10,13 @@ import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewDues;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewInvoices;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinancePublicBudget;
@@ -31,9 +33,11 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -42,7 +46,8 @@ import java.util.Objects;
  * pages where the station opens its budgets to the public.
  *
  * <p>Every part of the member's overview follows the same rules as the page it summarises: accounts, their sums
- * and their invoices are shown to the account's readers, and budgets as the budget plan shows them. The finance
+ * and their invoices are shown to the account's readers, missing dues to the readers of their plan's account,
+ * and budgets as the budget plan shows them. The finance
  * management permission adds two things, both as on those pages: the inbox, which managers sort, and every
  * budget's plan. The use of a budget stays with the readers of accounts, unless the station opens
  * its budgets to every member: a budget kept for an account with that account's readers, a budget of the whole
@@ -52,12 +57,14 @@ import java.util.Objects;
 @Singleton
 public class FinanceOverviewService {
     private static final int NEXT_INVOICES = 5;
+    private static final int FIRST_DUES = 5;
 
     private final FinanceAccessService access;
     private final FinanceBookingService bookingService;
     private final FinanceBudgetService budgets;
     private final FinanceInvoiceService invoices;
     private final FinanceReimbursementService reimbursements;
+    private final FinanceDuesService dues;
     private final FinanceAddressBookService addressBook;
     private final FinanceBookingRepository bookings;
     private final FinanceCategoryRepository categories;
@@ -71,6 +78,7 @@ public class FinanceOverviewService {
             FinanceBudgetService budgets,
             FinanceInvoiceService invoices,
             FinanceReimbursementService reimbursements,
+            FinanceDuesService dues,
             FinanceAddressBookService addressBook,
             FinanceBookingRepository bookings,
             FinanceCategoryRepository categories,
@@ -81,6 +89,7 @@ public class FinanceOverviewService {
         this.budgets = budgets;
         this.invoices = invoices;
         this.reimbursements = reimbursements;
+        this.dues = dues;
         this.addressBook = addressBook;
         this.bookings = bookings;
         this.categories = categories;
@@ -108,6 +117,7 @@ public class FinanceOverviewService {
                 readable.stream().map(account -> accountOf(account, year)).toList(),
                 invoicesOf(invoices.waiting(session)),
                 reimbursements.open(session),
+                duesOf(dues.missing(session)),
                 categoriesOf(readable, year, categoryById),
                 headBudgets(budgets.budgets(session)).stream()
                         .map(view -> budgetOf(view, categoryById))
@@ -176,6 +186,17 @@ public class FinanceOverviewService {
                 summary.balanceCents(),
                 summary.incomeCents(),
                 summary.expenseCents());
+    }
+
+    /** The dues not yet paid, the ones due first ahead, as far as the caller reads their plans' accounts. */
+    private static FinanceOverviewDues duesOf(List<FinanceDuesEntry> missing) {
+        var first = missing.stream()
+                .sorted(Comparator.comparing(FinanceDuesEntry::dueOn)
+                        .thenComparing(entry -> entry.memberName().toLowerCase(Locale.ROOT)))
+                .limit(FIRST_DUES)
+                .toList();
+        long left = missing.stream().mapToLong(FinanceDuesEntry::leftCents).sum();
+        return new FinanceOverviewDues(missing.size(), left, first);
     }
 
     private static FinanceOverviewInvoices invoicesOf(List<FinanceInvoice> waiting) {

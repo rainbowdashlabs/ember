@@ -7,7 +7,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, AccountKind, InvoiceDirection, InvoiceStatus, type FinanceOverview} from '@/api/generated/schema'
-import {createFinanceCategory, createFinanceReimbursement} from '@/test/mocks/factories'
+import {createFinanceCategory, createFinanceDuesEntry, createFinanceReimbursement} from '@/test/mocks/factories'
 import OverviewView from './OverviewView.vue'
 
 const api = vi.hoisted(() => ({
@@ -26,6 +26,7 @@ function overview(parts: Partial<FinanceOverview> = {}): FinanceOverview {
         accounts: [], categories: [], budgets: [],
         openInvoices: {count: 0, payableCents: 0, receivableCents: 0, next: []},
         openReimbursements: {count: 0, totalCents: 0, first: []},
+        missingDues: {count: 0, leftCents: 0, first: []},
         ...parts,
     }
 }
@@ -49,13 +50,13 @@ describe('OverviewView', () => {
         const view = await shown()
 
         expect(view.find('[data-testid="finance-own-bank"]').exists()).toBe(true)
-        for (const section of ['accounts', 'invoices', 'reimbursements', 'budgets', 'categories']) {
+        for (const section of ['accounts', 'invoices', 'reimbursements', 'dues', 'budgets', 'categories']) {
             expect(view.find(`[data-testid="finance-overview-${section}"]`).exists()).toBe(false)
         }
         expect(api.listCategories).not.toHaveBeenCalled()
     })
 
-    it('shows the accounts, waiting invoices, budgets and category sums rolled up to their parents', async () => {
+    it('shows the accounts, waiting invoices, missing dues, budgets and category sums rolled up to their parents', async () => {
         api.getFinanceOverview.mockResolvedValue(overview({
             accounts: [{id: 7, name: 'Girokonto', kind: AccountKind.BANK, archived: false, access: AccountAccess.VIEWER,
                 balanceCents: 123456, incomeCents: 50000, expenseCents: 20000}],
@@ -64,6 +65,7 @@ describe('OverviewView', () => {
                     dueDate: '2026-06-20', amountCents: 59500, accountId: 7},
             ]},
             openReimbursements: {count: 1, totalCents: 4590, first: [createFinanceReimbursement({id: 21, amountCents: 4590})]},
+            missingDues: {count: 1, leftCents: 4000, first: [createFinanceDuesEntry({id: 31, planId: 5, paidCents: 2000})]},
             budgets: [{id: 3, categoryId: 2, categoryName: 'Ausrüstung', name: '', accountName: null, takesIncome: false, amountCents: 100000,
                 usedCents: 120000, leftCents: -20000, periodStart: '2026-01-01', periodEnd: '2027-01-01'}],
             categories: [{categoryId: 4, parentId: 2, name: 'Stiefel', incomeCents: 0, expenseCents: 20000}],
@@ -77,6 +79,8 @@ describe('OverviewView', () => {
         expect(view.get('[data-testid="finance-overview-invoice-11"] a').attributes('href')).toBe('/station/finance/invoices/11')
         expect(view.get('[data-testid="finance-overview-reimbursement-sums"]').text()).toContain('45,90')
         expect(view.get('[data-testid="finance-overview-reimbursement-21"] a').attributes('href')).toBe('/station/finance/reimbursements')
+        expect(view.get('[data-testid="finance-overview-dues-sums"]').text()).toContain('40,00')
+        expect(view.get('[data-testid="finance-overview-dues-31"] a').attributes('href')).toBe('/station/finance/dues/5')
         expect(view.get('[data-testid="finance-overview-budget-usage-3"]').classes()).toContain('text-error')
         expect(view.get('[data-testid="finance-overview-category-2"]').text()).toContain('Ausrüstung')
         expect(view.get('[data-testid="finance-overview-category-2"]').text()).toContain('Stiefel')

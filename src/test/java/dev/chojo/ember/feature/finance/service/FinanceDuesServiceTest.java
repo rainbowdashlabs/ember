@@ -1,0 +1,585 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.MemberRefusal;
+import dev.chojo.ember.event.DomainEvent;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.DomainEventHandler;
+import dev.chojo.ember.event.events.DuesOwed;
+import dev.chojo.ember.event.events.DuesPaid;
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.members.entity.MemberGroup;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.entity.TagVisibility;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.repository.RepositoryTestBase;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Membership dues: a plan makes an entry per member at the lowest rate of their groups, payments add up and are
+ * undone through the dues only, dues are let go, and only the readers of the account and the member themselves
+ * see them.
+ */
+class FinanceDuesServiceTest extends RepositoryTestBase {
+    private static final LocalDate DUE = LocalDate.of(2027, 3, 31);
+    private static final List<DomainEvent> published = new ArrayList<>();
+    private static FinanceDuesService dues;
+    private static FinanceBookingService bookingService;
+    private static FinanceCategoryService categories;
+    private static FinanceSetupService setup;
+    private static FinanceBookingRepository bookingRepo;
+
+    private static Station station;
+    private static Account keeperAccount;
+    private static Account adultAccount;
+    private static Account youthAccount;
+    private static StationMember keeper;
+    private static StationMember adult;
+    private static StationMember youth;
+    private static StationMember reader;
+    private static StationMember payingReader;
+    private static StationMember manager;
+    private static Station elsewhere;
+    private static int holderId;
+    private static MemberGroup youthGroup;
+    private static FinanceAccount account;
+    private static FinanceCategory fees;
+    private static FinanceCategory gear;
+
+    @BeforeAll
+    static void setup() {
+        var eventBus = new DomainEventBus(Set.of(recorder(DuesOwed.class), recorder(DuesPaid.class)));
+        var accounts = new FinanceAccountRepository();
+        var bookings = new FinanceBookingRepository();
+        bookingRepo = bookings;
+        var categoryRepo = new FinanceCategoryRepository();
+        var duesRepo = new FinanceDuesRepository();
+        var holders = new FinanceHolderRepository();
+        var access = new FinanceAccessService(accounts, restrictionService);
+        var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
+        bookingService = new FinanceBookingService(
+                bookings,
+                accounts,
+                categoryRepo,
+                new FinanceInvoiceRepository(),
+                duesRepo,
+                access,
+                payees,
+                stationRepo);
+        dues = new FinanceDuesService(
+                duesRepo,
+                access,
+                accounts,
+                holders,
+                categoryRepo,
+                bookingService,
+                payees,
+                restrictionService,
+                privateTags,
+                new PaymentCodeService(),
+                eventBus);
+        setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
+        categories = new FinanceCategoryService(
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookings,
+                new FinanceInvoiceRepository(),
+                duesRepo,
+                stationRepo);
+        station = stationRepo.create("Finance Dues Station");
+        keeperAccount = accountRepo.create("dues-keeper@test.com", "Doris", "Keeper");
+        adultAccount = accountRepo.create("dues-adult@test.com", "Dieter", "Adult");
+        youthAccount = accountRepo.create("dues-youth@test.com", "Dana", "Youth");
+        keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
+        adult = stationMemberRepo.create(station.id(), adultAccount.id());
+        youth = stationMemberRepo.create(station.id(), youthAccount.id());
+        reader = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("dues-reader@test.com", "Rita", "Reader").id());
+        payingReader = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("dues-paying-reader@test.com", "Paul", "Reader")
+                        .id());
+        manager = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("dues-manager@test.com", "Mona", "Manager").id());
+        elsewhere = stationRepo.create("Finance Dues Elsewhere");
+        youthGroup = memberGroupRepo.create(station.id(), "Jugend");
+        memberGroupRepo.addMember(youthGroup.id(), youth.id());
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+        account = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(
+                                holder.id(),
+                                "Girokonto",
+                                AccountKind.BANK,
+                                "DE89 3704 0044 0532 0130 00",
+                                null,
+                                null,
+                                false),
+                        only(keeper),
+                        new RestrictionAudience(
+                                List.of(),
+                                List.of(),
+                                List.of(),
+                                List.of(reader.id(), payingReader.id()),
+                                RestrictionMode.OR))
+                .account();
+        holderId = holder.id();
+        fees = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
+        gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(station.id());
+        stationRepo.delete(elsewhere.id());
+        accountRepo.delete(keeperAccount.id());
+        accountRepo.delete(adultAccount.id());
+        accountRepo.delete(youthAccount.id());
+    }
+
+    @BeforeEach
+    void forgetEvents() {
+        published.clear();
+    }
+
+    /** Every member the payers take in owes the plan's amount, a member of a group with a rate the lower one. */
+    @Test
+    void aPlanMakesAnEntryPerMemberAtTheLowestRate() {
+        var plan = plan("Beitrag 2027", RestrictionAudience.empty());
+
+        var entries = dues.entries(session(keeper), plan);
+        assertEquals(6, entries.size());
+        assertEquals(6000L, entryOf(entries, adult).amountCents());
+        assertEquals(2400L, entryOf(entries, youth).amountCents());
+        assertEquals(6, plan.openCount());
+        assertEquals(32_400L, plan.missingCents());
+        assertTrue(published.stream()
+                .anyMatch(event -> event instanceof DuesOwed owed
+                        && owed.memberIds().containsAll(List.of(keeper.id(), adult.id(), youth.id()))));
+        assertTrue(dues.own(session(youth)).stream()
+                .anyMatch(own ->
+                        own.entry().planId() == plan.id() && "Förderverein".equals(own.payee()) && own.iban() != null));
+        assertTrue(dues.ownCode(session(youth), entryOf(entries, youth), null, null).length > 0);
+    }
+
+    /** Payments add up to paid, only what is left can be paid, and undoing a payment opens the dues again. */
+    @Test
+    void paymentsAddUpAndAreUndoneThroughTheDues() {
+        var plan = plan("Beitrag 2028", only(adult));
+        var entry = entryOf(dues.entries(session(keeper), plan), adult);
+
+        var first = dues.pay(session(keeper), entry, DUE, 2000L, null);
+        assertEquals(DuesStatus.OPEN, reread(entry).status());
+        assertRefused(FinanceRefusal.DUES_OVERPAID, () -> dues.pay(session(keeper), entry, DUE, 5000L, null));
+        dues.pay(session(keeper), entry, DUE, null, null);
+
+        var paid = reread(entry);
+        assertEquals(DuesStatus.PAID, paid.status());
+        assertEquals(6000L, paid.paidCents());
+        assertEquals("Beitrag 2028", first.purpose());
+        assertEquals(fees.id(), first.categoryId());
+        assertEquals(adult.id(), first.memberId());
+        assertTrue(published.stream()
+                .anyMatch(event -> event instanceof DuesPaid duesPaid && duesPaid.memberId() == adult.id()));
+        assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.pay(session(keeper), paid, DUE, 100L, null));
+        assertRefused(FinanceRefusal.BOOKING_PAYS_DUES, () -> bookingService.delete(session(keeper), first));
+        assertRefused(
+                FinanceRefusal.BOOKING_PAYS_DUES,
+                () -> bookingService.update(
+                        session(keeper), first, new BookingDraft(DUE, 2000L, fees.id(), null, null, "x", "")));
+        assertRefused(FinanceRefusal.DUES_HAVE_PAYMENTS, () -> dues.removeEntry(session(keeper), paid));
+        assertRefused(FinanceRefusal.DUES_HAVE_PAYMENTS, () -> dues.delete(session(keeper), plan));
+
+        dues.undoPayment(session(keeper), paid, first.id());
+
+        var reopened = reread(entry);
+        assertEquals(DuesStatus.OPEN, reopened.status());
+        assertEquals(4000L, reopened.paidCents());
+        assertEquals(1, dues.payments(reopened).size());
+    }
+
+    /** Open dues are let go and owed again; only the account's readers and the member see them. */
+    @Test
+    void duesAreLetGoAndReadByTheirReadersOnly() {
+        var plan = plan("Beitrag 2029", only(adult));
+        var entry = entryOf(dues.entries(session(keeper), plan), adult);
+
+        var waived = dues.waive(session(keeper), entry, "Ehrenmitglied");
+        assertEquals(DuesStatus.WAIVED, waived.status());
+        assertEquals("Ehrenmitglied", waived.waiveReason());
+        assertFalse(dues.missing(session(keeper)).stream().anyMatch(found -> found.id() == entry.id()));
+        assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.pay(session(keeper), waived, DUE, null, null));
+        assertEquals(DuesStatus.OPEN, dues.unwaive(session(keeper), waived).status());
+
+        assertEquals(entry.id(), dues.requireEntry(session(adult), entry.id()).id());
+        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(session(youth), entry.id()));
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(session(adult), plan.id()));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> dues.waive(session(adult), entry, null));
+        assertTrue(dues.plans(session(adult)).isEmpty());
+
+        dues.removeEntry(session(keeper), entry);
+        var readded = dues.addMembers(session(keeper), plan, only(adult));
+        assertEquals(1, readded.size());
+        dues.delete(session(keeper), plan);
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(session(keeper), plan.id()));
+    }
+
+    /**
+     * A plan books on income only, changing its amount reaches the dues nothing was paid on, and its category stays.
+     */
+    @Test
+    void aPlanTakesIncomeAndRepricesUnpaidDues() {
+        assertRefused(
+                FinanceRefusal.BOOKING_CATEGORY_DIRECTION,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(gear.id(), "Falsch", 2030, 100L, DUE, List.of()),
+                        null));
+        var plan = plan("Beitrag 2030", only(adult));
+
+        var changed = dues.update(
+                session(keeper), plan, new DuesPlanDraft(fees.id(), "Beitrag 2030", 2030, 7200L, DUE, plan.rates()));
+
+        assertEquals(7200L, changed.amountCents());
+        assertEquals(
+                7200L, entryOf(dues.entries(session(keeper), changed), adult).amountCents());
+
+        var youthFees =
+                categories.create(station.id(), new CategoryDraft(null, "Jugendbeiträge", CategoryDirection.INCOME));
+        dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(youthFees.id(), "Jugend 2030", 2030, 1200L, DUE, List.of()),
+                only(youth));
+        assertRefused(FinanceRefusal.CATEGORY_USED_BY_DUES, () -> categories.delete(youthFees));
+    }
+
+    /** Saving a plan without changing its amounts leaves every amount; a new amount skips dues set by hand. */
+    @Test
+    void handSetAmountsSurviveChangesOfThePlan() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2031", 2031, 6000L, DUE, List.of()),
+                payers(adult, youth));
+        var handSet = dues.changeAmount(session(keeper), entryOf(dues.entries(session(keeper), plan), adult), 3000L);
+        assertTrue(handSet.amountSet());
+
+        var renamed = dues.update(
+                session(keeper), plan, new DuesPlanDraft(fees.id(), "Beitrag 2031 neu", 2031, 6000L, DUE, List.of()));
+        assertEquals(
+                3000L, entryOf(dues.entries(session(keeper), renamed), adult).amountCents());
+
+        var raised = dues.update(
+                session(keeper), plan, new DuesPlanDraft(fees.id(), "Beitrag 2031 neu", 2031, 7000L, DUE, List.of()));
+        var entries = dues.entries(session(keeper), raised);
+        assertEquals(3000L, entryOf(entries, adult).amountCents());
+        assertEquals(7000L, entryOf(entries, youth).amountCents());
+    }
+
+    /** An amount is set on open dues only and never below what was paid; setting it to what was paid pays them. */
+    @Test
+    void anAmountNeverFallsBelowWhatWasPaid() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2032", 2032, 6000L, DUE, List.of()),
+                payers(adult));
+        var entry = entryOf(dues.entries(session(keeper), plan), adult);
+        dues.pay(session(keeper), entry, DUE, 2000L, null);
+
+        assertRefused(FinanceRefusal.DUES_BELOW_PAID, () -> dues.changeAmount(session(keeper), entry, 1000L));
+        published.clear();
+        var paid = dues.changeAmount(session(keeper), entry, 2000L);
+
+        assertEquals(DuesStatus.PAID, paid.status());
+        assertTrue(published.stream().anyMatch(event -> event instanceof DuesPaid));
+        assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.changeAmount(session(keeper), paid, 4000L));
+        var raised = dues.update(
+                session(keeper), plan, new DuesPlanDraft(fees.id(), "Beitrag 2032", 2032, 9000L, DUE, List.of()));
+        assertEquals(
+                2000L, entryOf(dues.entries(session(keeper), raised), adult).amountCents());
+    }
+
+    /** Why dues were let go is read by whoever keeps the books and by the member, never by another reader. */
+    @Test
+    void theWaiveReasonStaysWithTheBooksAndTheMember() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2033", 2033, 6000L, DUE, List.of()),
+                payers(payingReader));
+        dues.waive(session(keeper), entryOf(dues.entries(session(keeper), plan), payingReader), "Ehrenmitglied");
+
+        assertEquals(
+                "Ehrenmitglied",
+                entryOf(dues.entries(session(keeper), plan), payingReader).waiveReason());
+        assertEquals(
+                "", entryOf(dues.entries(session(reader), plan), payingReader).waiveReason());
+        assertEquals(
+                "Ehrenmitglied",
+                entryOf(dues.entries(session(payingReader), plan), payingReader).waiveReason());
+        assertTrue(dues.own(session(payingReader)).stream()
+                .anyMatch(own -> own.entry().planId() == plan.id()
+                        && own.entry().waiveReason().equals("Ehrenmitglied")));
+    }
+
+    /**
+     * A category a plan with open dues books on is not archived. Once archived, dues opened again are still paid
+     * on it.
+     */
+    @Test
+    void aCategoryWithOpenDuesStaysOffered() {
+        var spare =
+                categories.create(station.id(), new CategoryDraft(null, "Förderbeiträge", CategoryDirection.INCOME));
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(spare.id(), "Förder 2034", 2034, 1000L, DUE, List.of()),
+                payers(adult));
+
+        assertRefused(FinanceRefusal.CATEGORY_USED_BY_DUES, () -> categories.setArchived(spare.id(), true));
+        dues.waive(session(keeper), entryOf(dues.entries(session(keeper), plan), adult), null);
+        assertTrue(categories.setArchived(spare.id(), true).archived());
+
+        var reopened = dues.unwaive(session(keeper), entryOf(dues.entries(session(keeper), plan), adult));
+        var booking = dues.pay(session(keeper), reopened, DUE, null, null);
+        assertEquals(spare.id(), booking.categoryId());
+    }
+
+    /** A viewer changes nothing, not even their own dues; they still read them and their payment code. */
+    @Test
+    void aViewerChangesNothing() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2035", 2035, 6000L, DUE, List.of()),
+                payers(payingReader));
+        var own = entryOf(dues.entries(session(keeper), plan), payingReader);
+        var booking = dues.pay(session(keeper), own, DUE, 1000L, null);
+        var viewer = session(reader);
+        var draft = new DuesPlanDraft(fees.id(), "Beitrag 2035", 2035, 6000L, DUE, List.of());
+
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.create(viewer, account.id(), draft, null));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.update(viewer, plan, draft));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.pay(viewer, own, DUE, 100L, null));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.waive(viewer, own, null));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.changeAmount(viewer, own, 100L));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.undoPayment(viewer, own, booking.id()));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.addMembers(viewer, plan, payers(adult)));
+        var self = session(payingReader);
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.pay(self, own, DUE, 100L, null));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.waive(self, own, null));
+        assertEquals(own.id(), dues.requireEntry(self, own.id()).id());
+    }
+
+    /** Setting up the finances without a role on an account shows no plan, no missing dues and no entry. */
+    @Test
+    void aFinanceManagerWithoutARoleSeesNoDues() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2036", 2036, 6000L, DUE, List.of()),
+                payers(adult));
+        var entry = entryOf(dues.entries(session(keeper), plan), adult);
+        var managing = stationSession(manager, StationPermission.FINANCE_MANAGER);
+
+        assertTrue(dues.plans(managing).isEmpty());
+        assertTrue(dues.missing(managing).isEmpty());
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(managing, plan.id()));
+        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(managing, entry.id()));
+    }
+
+    /** Rates and payers name people of the station only, and never by a private tag. */
+    @Test
+    void aPlanNamesPeopleOfTheStationOnly() {
+        var foreignGroup = memberGroupRepo.create(elsewhere.id(), "Fremd");
+        var foreignMember = stationMemberRepo.create(
+                elsewhere.id(),
+                accountRepo.create("dues-foreign@test.com", "Fritz", "Fremd").id());
+        var secret = userTagRepo.create(station.id(), "Geheim", null, TagVisibility.PRIVATE);
+
+        assertRefused(
+                FinanceRefusal.DUES_PEOPLE_ELSEWHERE,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(
+                                fees.id(),
+                                "Fremd",
+                                2037,
+                                6000L,
+                                DUE,
+                                List.of(new FinanceDuesRate(foreignGroup.id(), 100L))),
+                        payers(adult)));
+        assertRefused(
+                FinanceRefusal.DUES_PEOPLE_ELSEWHERE,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(fees.id(), "Fremd", 2037, 6000L, DUE, List.of()),
+                        payers(foreignMember)));
+        var byTag = new RestrictionAudience(List.of(), List.of(), List.of(secret.id()), List.of(), RestrictionMode.OR);
+        assertRefused(
+                MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(fees.id(), "Geheim", 2037, 6000L, DUE, List.of()),
+                        byTag));
+    }
+
+    /** A payment is undone only through its own dues and only while its year is open. */
+    @Test
+    void undoingNeedsTheEntrysOwnBookingInAnOpenYear() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2026", 2026, 6000L, DUE, List.of()),
+                payers(adult, youth));
+        var entries = dues.entries(session(keeper), plan);
+        var adultEntry = entryOf(entries, adult);
+        var youthEntry = entryOf(entries, youth);
+        var youthBooking = dues.pay(session(keeper), youthEntry, DUE, 1000L, null);
+        var oldBooking = dues.pay(session(keeper), adultEntry, LocalDate.of(2025, 12, 1), 1000L, null);
+
+        assertRefused(
+                FinanceRefusal.BOOKING_NOT_HERE,
+                () -> dues.undoPayment(session(keeper), adultEntry, youthBooking.id()));
+        bookingRepo.close(account.id(), 2025, keeper.id());
+        assertRefused(FinanceRefusal.YEAR_CLOSED, () -> dues.undoPayment(session(keeper), adultEntry, oldBooking.id()));
+    }
+
+    /** The payment code is the member's own, and only for dues still open. */
+    @Test
+    void thePaymentCodeIsForOwnOpenDuesOnly() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2038", 2038, 6000L, DUE, List.of()),
+                payers(adult, youth));
+        var entries = dues.entries(session(keeper), plan);
+        var adultEntry = entryOf(entries, adult);
+        dues.pay(session(keeper), adultEntry, DUE, null, null);
+
+        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.ownCode(session(youth), adultEntry, null, null));
+        assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.ownCode(session(adult), reread(adultEntry), null, null));
+    }
+
+    /** An account with a dues plan keeps its records and is archived rather than removed. */
+    @Test
+    void anAccountWithAPlanKeepsItsRecords() {
+        var spare = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holderId, "Sparkonto", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        dues.create(
+                session(keeper),
+                spare.id(),
+                new DuesPlanDraft(fees.id(), "Spar 2039", 2039, 1000L, DUE, List.of()),
+                payers(adult));
+
+        assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(spare.id()));
+    }
+
+    private static RestrictionAudience payers(StationMember... members) {
+        return new RestrictionAudience(
+                List.of(),
+                List.of(),
+                List.of(),
+                Arrays.stream(members).map(StationMember::id).toList(),
+                RestrictionMode.OR);
+    }
+
+    private static FinanceDuesPlan plan(String name, RestrictionAudience payers) {
+        return dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(
+                        fees.id(), name, 2027, 6000L, DUE, List.of(new FinanceDuesRate(youthGroup.id(), 2400L))),
+                payers);
+    }
+
+    private static FinanceDuesEntry entryOf(List<FinanceDuesEntry> entries, StationMember who) {
+        return entries.stream()
+                .filter(entry -> entry.memberId() != null && entry.memberId() == who.id())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static FinanceDuesEntry reread(FinanceDuesEntry entry) {
+        return dues.requireEntry(session(keeper), entry.id());
+    }
+
+    private static StationSession session(StationMember who) {
+        return stationSession(who);
+    }
+
+    private static RestrictionAudience only(StationMember who) {
+        return new RestrictionAudience(List.of(), List.of(), List.of(), List.of(who.id()), RestrictionMode.AND);
+    }
+
+    private static <T extends DomainEvent> DomainEventHandler<T> recorder(Class<T> type) {
+        return new DomainEventHandler<>() {
+            @Override
+            public Class<T> eventType() {
+                return type;
+            }
+
+            @Override
+            public void handle(T event) {
+                published.add(event);
+            }
+        };
+    }
+}

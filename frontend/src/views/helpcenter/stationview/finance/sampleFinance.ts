@@ -8,6 +8,7 @@ import {
     AccountKind,
     BudgetInterval,
     CategoryDirection,
+    DuesStatus,
     InvoiceDirection,
     InvoiceStatus,
     ReadingSource,
@@ -23,10 +24,13 @@ import {
     type FinanceAccount,
     type FinanceBudget,
     type FinanceCategory,
+    type FinanceDuesEntry,
+    type FinanceDuesPlan,
     type FinanceHolder,
     type FinanceInvoice,
     type FinanceOverview,
     type InvoiceReading,
+    type FinanceOwnDues,
     type FinanceReimbursement,
     type InvoiceView,
     type MemberBankDetails,
@@ -260,6 +264,13 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
         {id: 2, name: 'Kasse Getränke', kind: AccountKind.CASH, archived: false, access: AccountAccess.VIEWER,
             balanceCents: 42050, incomeCents: 180000, expenseCents: 165000},
     ],
+    missingDues: {
+        count: 2, leftCents: 10000,
+        first: [
+            dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000),
+            dues(4, 'Jonas Klein', DuesStatus.OPEN, 6000, 0),
+        ],
+    },
     openReimbursements: {
         count: 2, totalCents: 6970,
         first: [
@@ -306,4 +317,37 @@ export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
     reimbursement(2, ReimbursementStatus.APPROVED, 'Arbeitshandschuhe', 2380),
     reimbursement(3, ReimbursementStatus.PAID, 'Verbandkasten', 3199, {paidOn: '2026-05-04', bookingYear: 2026, bookingNumber: 12}),
     reimbursement(4, ReimbursementStatus.REJECTED, 'Getränke Übung 12. Juni', 4590, {invoiceId: null, rejectReason: 'Schon einmal eingereicht'}),
+]
+
+/** The membership fee of the year, paid into the current account, with a lower rate for the members of one group. */
+export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
+    {
+        id: 1, stationId: STATION, accountId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31',
+        rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, missingCents: 10000, paidCents: 10400,
+        createdAt: CREATED, updatedAt: CREATED,
+    },
+]
+
+function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
+    return {
+        id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, paidCents, status, waiveReason: '', amountSet: false,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, createdAt: CREATED, updatedAt: CREATED, ...parts,
+    }
+}
+
+/** Two members paid, one paid half and is overdue, one open in full, and an honorary member let go. */
+export const SAMPLE_DUES_ENTRIES: readonly FinanceDuesEntry[] = [
+    dues(1, 'Anna Schmidt', DuesStatus.PAID, 6000, 6000),
+    dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000),
+    dues(3, 'Lena Wolf', DuesStatus.PAID, 2400, 2400),
+    dues(4, 'Jonas Klein', DuesStatus.OPEN, 6000, 0),
+    dues(5, 'Erika Braun', DuesStatus.WAIVED, 6000, 0, {waiveReason: 'Ehrenmitglied'}),
+]
+
+/** A member's dues as they read them: this year's still partly open, last year's paid. */
+export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
+    {entry: dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000), payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null,
+        purpose: 'Mitgliedsbeitrag 2026, Paul Becker'},
+    {entry: dues(6, 'Paul Becker', DuesStatus.PAID, 6000, 6000, {planName: 'Mitgliedsbeitrag 2025', year: 2025, dueOn: '2025-03-31'}),
+        payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker'},
 ]

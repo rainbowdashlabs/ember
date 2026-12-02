@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -80,6 +81,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 financeAccounts,
                 categoryRepo,
                 new FinanceInvoiceRepository(),
+                new FinanceDuesRepository(),
                 access,
                 new PayeeNames(addressBook, stationMemberRepo, memberNameResolver),
                 stationRepo);
@@ -87,7 +89,12 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(), financeAccounts, bookingRepo, restrictionService);
         categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookingRepo, new FinanceInvoiceRepository(), stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookingRepo,
+                new FinanceInvoiceRepository(),
+                new FinanceDuesRepository(),
+                stationRepo);
         station = stationRepo.create("Finance Booking Station");
         otherStation = stationRepo.create("Finance Booking Other");
         keeperAccount = accountRepo.create("booking-keeper@test.com", "Kurt", "Keeper");

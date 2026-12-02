@@ -282,7 +282,41 @@ public enum FinanceRefusal implements Refusal {
 
     /** A member approving, paying or rejecting their own reimbursement, which takes a second person. */
     REIMBURSEMENT_OWN(
-            81, HttpStatus.FORBIDDEN, "Another person approves, pays or rejects a reimbursement, not its member");
+            81, HttpStatus.FORBIDDEN, "Another person approves, pays or rejects a reimbursement, not its member"),
+
+    /** A dues plan that is not at this station, or not on an account the reader reads. */
+    DUES_PLAN_NOT_HERE(82, HttpStatus.NOT_FOUND, "That dues plan is not here"),
+
+    /** Dues that are not at this station, or that the reader may not see. */
+    DUES_ENTRY_NOT_HERE(83, HttpStatus.NOT_FOUND, "Those dues are not here"),
+
+    /** A dues plan saved without a name. */
+    DUES_NAME_MISSING(84, HttpStatus.BAD_REQUEST, "A dues plan needs a name"),
+
+    /** A dues plan saved without the day the dues are due. */
+    DUES_DUE_DATE_MISSING(85, HttpStatus.BAD_REQUEST, "A dues plan needs a due date"),
+
+    /** A dues plan or entry removed after something was paid on it. */
+    DUES_HAVE_PAYMENTS(86, HttpStatus.CONFLICT, "Dues were paid on this, so it was not removed"),
+
+    /** Dues paid or let go that are not open, or let go again. */
+    DUES_NOT_OPEN(87, HttpStatus.CONFLICT, "Only open dues are paid or let go"),
+
+    /** A payment of more than is still owed. */
+    DUES_OVERPAID(88, HttpStatus.BAD_REQUEST, "That is more than is still owed"),
+
+    /** Rates or members of a dues plan naming a group or member of another station. */
+    DUES_PEOPLE_ELSEWHERE(
+            89, HttpStatus.BAD_REQUEST, "The groups or members chosen for the dues are not all of this station"),
+
+    /** A category removed that a dues plan books its payments on, or archived while that plan has open dues. */
+    CATEGORY_USED_BY_DUES(90, HttpStatus.CONFLICT, "A dues plan books on this category, so it stays as it is"),
+
+    /** A booking changed or removed that paid dues; that happens through the dues. */
+    BOOKING_PAYS_DUES(91, HttpStatus.CONFLICT, "This booking paid dues; take the payment back at the dues instead"),
+
+    /** Dues set to less than was already paid on them. */
+    DUES_BELOW_PAID(92, HttpStatus.BAD_REQUEST, "That is less than was already paid on these dues");
 
     private final Definition definition;
 

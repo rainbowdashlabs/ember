@@ -6,6 +6,7 @@
 import {
     AccountKind,
     CategoryDirection,
+    DuesStatus,
     InvoiceDirection,
     InvoiceStatus,
     ReimbursementStatus,
@@ -20,6 +21,8 @@ import {
     type FinanceBudget,
     type FinanceCategory,
     type FinanceAccount,
+    type FinanceDuesEntry,
+    type FinanceDuesPlan,
     type FinanceHolder,
     type Counterparty,
     type FinanceInvoice,
@@ -306,6 +309,24 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
         bookingYear: null, bookingNumber: null, reading: null, ownReceipt: false, ...overrides,
+    }
+}
+
+/** A plan of sixty euros for 2026, paid into account 1, due at the end of March, with nobody under it yet. */
+export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}): FinanceDuesPlan {
+    return {
+        id: nextId++, stationId: 'test-station', accountId: 1, categoryId: 1, name: 'Beitrag 2026', year: 2026, amountCents: 6000,
+        dueOn: '2026-03-31', rates: [], entryCount: 0, openCount: 0, missingCents: 0, paidCents: 0,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
+    }
+}
+
+/** A member's open dues of sixty euros under a plan on account 1, nothing paid yet. */
+export function createFinanceDuesEntry(overrides: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
+    return {
+        id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, paidCents: 0,
+        status: DuesStatus.OPEN, waiveReason: '', amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
     }
 }
 

@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -59,6 +60,7 @@ public class FinanceBookingService {
     private final FinanceAccountRepository accounts;
     private final FinanceCategoryRepository categories;
     private final FinanceInvoiceRepository invoices;
+    private final FinanceDuesRepository dues;
     private final FinanceAccessService access;
     private final PayeeNames payees;
     private final StationRepository stations;
@@ -69,6 +71,7 @@ public class FinanceBookingService {
             FinanceAccountRepository accounts,
             FinanceCategoryRepository categories,
             FinanceInvoiceRepository invoices,
+            FinanceDuesRepository dues,
             FinanceAccessService access,
             PayeeNames payees,
             StationRepository stations) {
@@ -76,6 +79,7 @@ public class FinanceBookingService {
         this.accounts = accounts;
         this.categories = categories;
         this.invoices = invoices;
+        this.dues = dues;
         this.access = access;
         this.payees = payees;
         this.stations = stations;
@@ -176,10 +180,28 @@ public class FinanceBookingService {
      * @return the stored booking
      */
     public FinanceBooking create(StationSession session, ReadableAccount readable, BookingDraft draft) {
+        return create(session, readable, draft, true);
+    }
+
+    /**
+     * Books a payment of dues on the category of its plan, which the plan keeps in use even after the category
+     * was archived, so dues opened again later can still be paid.
+     *
+     * @param session  the caller, who keeps the books of the account
+     * @param readable the plan's account
+     * @param draft    the payment on the plan's category
+     * @return the stored booking
+     */
+    FinanceBooking createForPlan(StationSession session, ReadableAccount readable, BookingDraft draft) {
+        return create(session, readable, draft, false);
+    }
+
+    private FinanceBooking create(
+            StationSession session, ReadableAccount readable, BookingDraft draft, boolean refuseArchivedCategory) {
         var account = keptBooks(readable);
         int accountId = account.id();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-        var checked = checked(account, draft, true);
+        var checked = checked(account, draft, refuseArchivedCategory);
         return Transactions.call(() -> {
             bookings.lockAccount(accountId);
             requireAfterOpening(account, checked.bookedOn());
@@ -200,7 +222,7 @@ public class FinanceBookingService {
      */
     public FinanceBooking update(StationSession session, FinanceBooking existing, BookingDraft draft) {
         if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
-        if (invoices.paidBy(existing.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
+        requireNoPayment(existing);
         var account = access.requireBookkeeper(session, existing.accountId());
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         var checked = checked(account, draft, !Objects.equals(draft.categoryId(), existing.categoryId()));
@@ -223,7 +245,7 @@ public class FinanceBookingService {
      * @param existing the booking, already checked by {@link FinanceBookingGuards}
      */
     public void delete(StationSession session, FinanceBooking existing) {
-        if (invoices.paidBy(existing.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
+        requireNoPayment(existing);
         var affected = affectedBy(existing);
         affected.forEach(booking -> access.requireBookkeeper(session, booking.accountId()));
         Transactions.run(() -> {
@@ -237,7 +259,7 @@ public class FinanceBookingService {
     }
 
     /**
-     * Removes the booking that paid an invoice, as the invoice's payment is undone. Like every removal it is
+     * Removes the booking that paid an invoice or dues, as the payment is undone. Like every removal it is
      * refused in a closed year. The caller checks who may undo the payment.
      *
      * @param bookingId the booking
@@ -327,6 +349,16 @@ public class FinanceBookingService {
             throw FinanceRefusal.BOOKING_NOT_HERE.raise();
         }
         return booking;
+    }
+
+    /**
+     * Refuses a booking that paid an invoice or dues; those change and go with the invoice or the dues only.
+     *
+     * @param booking the booking
+     */
+    private void requireNoPayment(FinanceBooking booking) {
+        if (invoices.paidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
+        if (dues.entryPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_DUES.raise();
     }
 
     private static FinanceAccount keptBooks(ReadableAccount readable) {

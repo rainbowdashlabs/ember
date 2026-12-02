@@ -14,25 +14,29 @@ import type {FinanceCategory, FinanceOverview} from '@/api/generated/schema'
 import {financialYearLabel} from '@/components/finance/financialYear'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
+import {stationToday} from '@/util/format'
 import OwnBankCard from './overviewview/OwnBankCard.vue'
 import OverviewAccounts from './overviewview/OverviewAccounts.vue'
 import OverviewInvoices from './overviewview/OverviewInvoices.vue'
 import OverviewReimbursements from './overviewview/OverviewReimbursements.vue'
+import OverviewDues from './overviewview/OverviewDues.vue'
 import OverviewBudgets from './overviewview/OverviewBudgets.vue'
 import OverviewCategories from './overviewview/OverviewCategories.vue'
+import OwnDuesCard from './overviewview/OwnDuesCard.vue'
 import OwnReimbursementsCard from './overviewview/OwnReimbursementsCard.vue'
 import {rollUpCategories} from './overviewview/categorySums'
 
 /**
  * The station's finances as far as the reader reads them, and the reader's own side of them. The
  * accounts they read with their balance and the year's sums, the invoices still waiting, the reimbursements
- * waiting for them to approve or pay, the running
+ * waiting for them to approve or pay, the dues still missing under the plans of accounts they read, the running
  * budgets they see and the year's sums per category, each shown only where there is something in it;
- * then one card per matter of the reader's own: the reimbursements they asked for and the bank details
- * they are paid back to. A member who reads no account sees only their own part, never empty boxes.
+ * then one card per matter of the reader's own: their dues, the reimbursements they asked for and the
+ * bank details they are paid back to. A member who reads no account sees only their own part, never empty boxes.
  */
 const {t} = useI18n()
-const {sessionInfo} = useSession()
+const {sessionInfo, stationTimezone} = useSession()
+const today = computed(() => stationToday(stationTimezone.value))
 const name = computed(() => {
   const account = sessionInfo.value?.account
   return account ? `${account.firstName} ${account.lastName}`.trim() : ''
@@ -62,9 +66,11 @@ const categorySums = computed(() => overview.value ? rollUpCategories(overview.v
         <OverviewAccounts v-if="overview.accounts.length > 0" :accounts="overview.accounts" :year-label="yearLabel"/>
         <OverviewInvoices v-if="overview.openInvoices.count > 0" :invoices="overview.openInvoices"/>
         <OverviewReimbursements v-if="overview.openReimbursements.count > 0" :reimbursements="overview.openReimbursements"/>
+        <OverviewDues v-if="overview.missingDues.count > 0" :dues="overview.missingDues" :today="today"/>
         <OverviewBudgets v-if="overview.budgets.length > 0" :budgets="overview.budgets"/>
         <OverviewCategories v-if="categorySums.length > 0" :sums="categorySums" :year-label="yearLabel"/>
       </template>
+      <OwnDuesCard/>
       <OwnReimbursementsCard/>
       <OwnBankCard :name="name"/>
     </div>

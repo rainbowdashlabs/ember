@@ -501,6 +501,100 @@ COMMENT ON COLUMN ember_schema.finance_reimbursement.reject_reason IS 'Why a rej
 COMMENT ON COLUMN ember_schema.finance_reimbursement.created_at IS 'When the member filed it.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.updated_at IS 'When it was last changed.';
 
+-- Membership dues: a plan sets what the members owe for a year, one entry per member keeps what each owes and has paid.
+
+CREATE TABLE ember_schema.finance_dues_plan
+(
+    id           SERIAL PRIMARY KEY,
+    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
+    category_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
+    name         TEXT        NOT NULL,
+    year         INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
+    amount_cents BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    due_on       DATE        NOT NULL,
+    created_by   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_dues_plan_station ON ember_schema.finance_dues_plan (station_id);
+CREATE INDEX idx_finance_dues_plan_account ON ember_schema.finance_dues_plan (account_id);
+CREATE INDEX idx_finance_dues_plan_category ON ember_schema.finance_dues_plan (category_id);
+
+COMMENT ON TABLE ember_schema.finance_dues_plan IS
+    'What the members owe as dues for one year, paid into one account. Creating the plan creates one entry per member it takes in.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.station_id IS 'References the station that collects the dues.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.account_id IS 'References the account the dues are paid into; its holder is who the members owe. An account with a plan is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.category_id IS 'References the category of income the payments are booked on. A category with a plan cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.name IS 'What the plan is called, such as the membership fee of a year; it is also the default purpose of a payment.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.year IS 'The year the dues are for.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents, unless a rate of one of their groups is lower.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.due_on IS 'The day the dues are due.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.created_by IS 'References the member who set the plan up, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.created_at IS 'When the plan was set up.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.updated_at IS 'When the plan was last changed.';
+
+CREATE TABLE ember_schema.finance_dues_rate
+(
+    plan_id      INTEGER NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
+    group_id     INTEGER NOT NULL REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    amount_cents BIGINT  NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    PRIMARY KEY (plan_id, group_id)
+);
+
+CREATE INDEX idx_finance_dues_rate_group ON ember_schema.finance_dues_rate (group_id);
+
+COMMENT ON TABLE ember_schema.finance_dues_rate IS
+    'A lower amount a dues plan sets for the members of a group, such as the youth members. A member of several such groups owes the lowest.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.plan_id IS 'References the plan the rate belongs to.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.group_id IS 'References the group whose members owe the rate.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.amount_cents IS 'What the members of the group owe in euro cents.';
+
+CREATE TABLE ember_schema.finance_dues_entry
+(
+    id           SERIAL PRIMARY KEY,
+    plan_id      INTEGER     NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
+    member_id    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    member_name  TEXT        NOT NULL,
+    amount_cents BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    waived       BOOLEAN     NOT NULL DEFAULT FALSE,
+    waive_reason TEXT        NOT NULL DEFAULT '',
+    amount_set   BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (plan_id, member_id)
+);
+
+CREATE INDEX idx_finance_dues_entry_member ON ember_schema.finance_dues_entry (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_dues_entry IS
+    'What one member owes under a dues plan. It is open until its payments add up to its amount, paid then, or waived.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.plan_id IS 'References the plan the dues are owed under. A plan with payments cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.member_id IS 'References the member who owes the dues, NULL once the member is gone; the entry is kept with the payments booked on it.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.member_name IS 'The member''s official name as it was when the entry was made, so the entry stays readable once the member is gone.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_cents IS 'What the member owes in euro cents.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.waived IS 'Whether the dues were let go, whatever was paid on them so far.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.waive_reason IS 'Why the dues were let go, shown to the bookkeepers and the member; empty otherwise.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_set IS 'Whether the amount was set by hand for this member, which a change of the plan''s amounts leaves as it is.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.created_at IS 'When the entry was made.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.updated_at IS 'When the entry was last changed.';
+
+CREATE TABLE ember_schema.finance_dues_payment
+(
+    booking_id INTEGER PRIMARY KEY REFERENCES ember_schema.finance_booking (id) ON DELETE CASCADE,
+    entry_id   INTEGER NOT NULL REFERENCES ember_schema.finance_dues_entry (id)
+);
+
+CREATE INDEX idx_finance_dues_payment_entry ON ember_schema.finance_dues_payment (entry_id);
+
+COMMENT ON TABLE ember_schema.finance_dues_payment IS
+    'A booking that pays dues. Several bookings may pay one entry; they add up. The booking is changed and removed through the dues only.';
+COMMENT ON COLUMN ember_schema.finance_dues_payment.booking_id IS 'References the income booking that paid; removing it removes the payment.';
+COMMENT ON COLUMN ember_schema.finance_dues_payment.entry_id IS 'References the dues entry it paid. An entry with payments cannot be removed; the key is checked at the end of the statement, so a station leaving takes both together.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;

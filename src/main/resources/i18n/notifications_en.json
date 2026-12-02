@@ -241,7 +241,9 @@
     "FINANCE_REIMBURSEMENT_SUBMITTED": "Reimbursement filed: {description}",
     "FINANCE_REIMBURSEMENT_APPROVED": "Reimbursement approved: {description}",
     "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid: {description}",
-    "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected: {description}"
+    "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected: {description}",
+    "FINANCE_DUES_OWED": "Dues owed: {planName}",
+    "FINANCE_DUES_PAID": "Dues paid: {planName}"
   },
   "digest": {
     "subject.one": "{stationName}: 1 new notification",
@@ -329,7 +331,9 @@
     "FINANCE_REIMBURSEMENT_SUBMITTED": "New reimbursement",
     "FINANCE_REIMBURSEMENT_APPROVED": "Reimbursement approved",
     "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid",
-    "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected"
+    "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected",
+    "FINANCE_DUES_OWED": "Dues owed",
+    "FINANCE_DUES_PAID": "Dues paid"
   },
   "message": {
     "notification.newNews": "{title} - by {author}",
@@ -436,7 +440,9 @@
     "notification.financeReimbursementSubmitted": "{memberName} asks for money back: {description}",
     "notification.financeReimbursementApproved": "Your reimbursement is approved: {description}",
     "notification.financeReimbursementPaid": "Your reimbursement is paid: {description}",
-    "notification.financeReimbursementRejected": "Your reimbursement was rejected: {description}. Reason: {reason}"
+    "notification.financeReimbursementRejected": "Your reimbursement was rejected: {description}. Reason: {reason}",
+    "notification.financeDuesOwed": "You owe dues: {planName}",
+    "notification.financeDuesPaid": "Your dues are paid: {planName}"
   },
   "push": {
     "testTitle": "Push notifications are set up",

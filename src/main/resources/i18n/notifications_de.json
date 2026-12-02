@@ -241,7 +241,9 @@
     "FINANCE_REIMBURSEMENT_SUBMITTED": "Erstattung beantragt: {description}",
     "FINANCE_REIMBURSEMENT_APPROVED": "Erstattung freigegeben: {description}",
     "FINANCE_REIMBURSEMENT_PAID": "Erstattung ausgezahlt: {description}",
-    "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt: {description}"
+    "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt: {description}",
+    "FINANCE_DUES_OWED": "Beitrag fällig: {planName}",
+    "FINANCE_DUES_PAID": "Beitrag bezahlt: {planName}"
   },
   "digest": {
     "subject.one": "{stationName}: 1 neue Benachrichtigung",
@@ -329,7 +331,9 @@
     "FINANCE_REIMBURSEMENT_SUBMITTED": "Neue Erstattung",
     "FINANCE_REIMBURSEMENT_APPROVED": "Erstattung freigegeben",
     "FINANCE_REIMBURSEMENT_PAID": "Erstattung ausgezahlt",
-    "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt"
+    "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt",
+    "FINANCE_DUES_OWED": "Beitrag fällig",
+    "FINANCE_DUES_PAID": "Beitrag bezahlt"
   },
   "message": {
     "notification.newNews": "{title} - von {author}",
@@ -436,7 +440,9 @@
     "notification.financeReimbursementSubmitted": "{memberName} möchte Geld zurück: {description}",
     "notification.financeReimbursementApproved": "Deine Erstattung ist freigegeben: {description}",
     "notification.financeReimbursementPaid": "Deine Erstattung ist ausgezahlt: {description}",
-    "notification.financeReimbursementRejected": "Deine Erstattung wurde abgelehnt: {description}. Grund: {reason}"
+    "notification.financeReimbursementRejected": "Deine Erstattung wurde abgelehnt: {description}. Grund: {reason}",
+    "notification.financeDuesOwed": "Du hast einen Beitrag zu zahlen: {planName}",
+    "notification.financeDuesPaid": "Dein Beitrag ist bezahlt: {planName}"
   },
   "push": {
     "testTitle": "Push-Benachrichtigungen sind eingerichtet",
