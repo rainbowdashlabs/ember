@@ -13,10 +13,12 @@ import {
     type AccountSetup,
     type BudgetPeriod,
     type BudgetView,
+    type Counterparty,
     type FinanceAccount,
     type FinanceBudget,
     type FinanceCategory,
     type FinanceHolder,
+    type MemberBankDetails,
     type MemberGroup,
     type ReadableAccount,
     type RestrictionAudience,
@@ -151,3 +153,20 @@ export const SAMPLE_OWNER_BUDGETS: readonly BudgetView[] = SAMPLE_BUDGETS.map(vi
     const belowGear = view.budget.parentId === 2
     return {...view, mayChange: belowGear, maySplit: belowGear || view.budget.id === 2}
 })
+
+/** The bank details a member stored to be paid back to. */
+export const SAMPLE_BANK: MemberBankDetails = {
+    memberId: 1, accountHolder: 'Sabine Hoffmann', iban: 'DE02120300000000202051', bic: 'BYLADEM1001', updatedAt: '2026-10-07T17:42:00Z',
+}
+
+function counterparty(id: number, name: string, parts: Partial<Counterparty> = {}): Counterparty {
+    return {id, stationId: STATION, name, iban: null, bic: null, address: '', email: null, note: '', archived: false, createdAt: CREATED, ...parts}
+}
+
+/** An outfitter and the town hall with bank details, a bakery without, and a former supplier archived. */
+export const SAMPLE_COUNTERPARTIES: readonly Counterparty[] = [
+    counterparty(1, 'Feuerwehrbedarf Müller GmbH', {iban: 'DE89370400440532013000', email: 'rechnung@mueller-feuerwehr.de'}),
+    counterparty(2, 'Gemeinde Musterstadt', {iban: 'DE02500105170137075030'}),
+    counterparty(3, 'Bäckerei Schmidt'),
+    counterparty(4, 'Getränke Weber', {iban: 'DE02120300000000202051', archived: true}),
+]

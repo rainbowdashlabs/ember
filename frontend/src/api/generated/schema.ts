@@ -35697,6 +35697,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/counterparties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the station's finance address book */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Counterparty"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an entry to the finance address book */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceCounterpartyRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Counterparty"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/counterparties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an entry of the finance address book */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceCounterpartyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Counterparty"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove an entry of the finance address book */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/counterparties/{id}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Archive an entry of the finance address book or offer it again */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ArchiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Counterparty"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/counterparties/{id}/payment-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment code a banking app scans to fill in a transfer to the entry */
+        get: {
+            parameters: {
+                query?: {
+                    amountCents?: number;
+                    text?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/holders": {
         parameters: {
             query?: never;
@@ -35814,6 +36019,259 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/me/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own bank details for money paid to them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberBankDetails"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Store the caller's own bank details */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MemberBankRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberBankDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove the caller's own bank details */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/members/{memberId}/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bank details a member of the station gave */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    memberId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberBankDetails"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Store the bank details of a member for them */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    memberId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MemberBankRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberBankDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove the bank details of a member for them */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    memberId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/members/{memberId}/payment-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment code a banking app scans to fill in a transfer to a member */
+        get: {
+            parameters: {
+                query?: {
+                    amountCents?: number;
+                    text?: string;
+                };
+                header?: never;
+                path: {
+                    memberId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/members/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bank details of the station's members */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberBankDetails"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -77229,6 +77687,20 @@ export interface components {
             sublabel?: string;
             targetDate?: string;
         };
+        Counterparty: {
+            address: string;
+            archived: boolean;
+            bic: string | null;
+            createdAt: components["schemas"]["Instant"];
+            email: string | null;
+            iban: string | null;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            note: string;
+            /** Format: uuid */
+            stationId: string;
+        };
         CountResponse: {
             /** Format: int64 */
             count: number;
@@ -79468,6 +79940,14 @@ export interface components {
             name?: string | null;
             /** Format: int32 */
             parentId?: number | null;
+        };
+        FinanceCounterpartyRequest: {
+            address?: string | null;
+            bic?: string | null;
+            email?: string | null;
+            iban?: string | null;
+            name?: string | null;
+            note?: string | null;
         };
         FinanceHolder: {
             address: string;
@@ -82060,6 +82540,19 @@ export interface components {
             /** Format: int32 */
             memberId: number;
             reason: string | null;
+        };
+        MemberBankDetails: {
+            accountHolder: string;
+            bic: string | null;
+            iban: string;
+            /** Format: int32 */
+            memberId: number;
+            updatedAt: components["schemas"]["Instant"];
+        };
+        MemberBankRequest: {
+            accountHolder?: string;
+            bic?: string | null;
+            iban?: string;
         };
         MemberCard: {
             children: components["schemas"]["MemberIdentity"][];
@@ -89515,6 +90008,7 @@ export type CorrectMovementRequest = components['schemas']['CorrectMovementReque
 export type CorrectRowRequest = components['schemas']['CorrectRowRequest'];
 export type CountDetail = components['schemas']['CountDetail'];
 export type CountdownConfig = components['schemas']['CountdownConfig'];
+export type Counterparty = components['schemas']['Counterparty'];
 export type CountResponse = components['schemas']['CountResponse'];
 export type CountUnit = components['schemas']['CountUnit'];
 export type CreateAndAssignRequest = components['schemas']['CreateAndAssignRequest'];
@@ -89818,6 +90312,7 @@ export type FinanceAccount = components['schemas']['FinanceAccount'];
 export type FinanceBudget = components['schemas']['FinanceBudget'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
+export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
 export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
 export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
@@ -90176,6 +90671,8 @@ export type MediaFolderRequest = components['schemas']['MediaFolderRequest'];
 export type MediaPruneResult = components['schemas']['MediaPruneResult'];
 export type MediaTagRequest = components['schemas']['MediaTagRequest'];
 export type MemberAbsence = components['schemas']['MemberAbsence'];
+export type MemberBankDetails = components['schemas']['MemberBankDetails'];
+export type MemberBankRequest = components['schemas']['MemberBankRequest'];
 export type MemberCard = components['schemas']['MemberCard'];
 export type MemberCardLabel = components['schemas']['MemberCardLabel'];
 export type MemberCheckState = components['schemas']['MemberCheckState'];

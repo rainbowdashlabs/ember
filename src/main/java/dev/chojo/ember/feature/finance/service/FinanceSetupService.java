@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.AccountSetup;
+import dev.chojo.ember.feature.finance.entity.Bic;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -253,7 +254,7 @@ public class FinanceSetupService {
                 name,
                 kind,
                 iban,
-                bank ? stripped(draft.bic()) : null,
+                bank ? Bic.checked(draft.bic()) : null,
                 bank ? stripped(draft.bankName()) : null,
                 draft.openToMembers());
     }

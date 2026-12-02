@@ -9,9 +9,11 @@ import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import HelpFeatureItem from '@/components/helpcenter/HelpFeatureItem.vue'
+import OwnFinancesHelp from './overviewhelp/OwnFinancesHelp.vue'
 
 /**
- * The finance area: holders and accounts, who reaches an account, and what each page of the area is for.
+ * The finance area and the page it opens on, the reader's own finances: holders and accounts, who
+ * reaches an account, the reader's bank details, and what each page of the area is for.
  */
 const {t} = useI18n()
 </script>
@@ -24,6 +26,8 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.financeOverview.accountsText') }}</p>
     </HelpSection>
 
+    <OwnFinancesHelp/>
+
     <HelpSection :title="t('helpCenter.financeOverview.accessTitle')">
       <p>{{ t('helpCenter.financeOverview.accessText') }}</p>
       <p>{{ t('helpCenter.financeOverview.managerText') }}</p>
@@ -31,10 +35,14 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.financeOverview.pagesTitle')">
       <div class="space-y-2">
+        <HelpFeatureItem :icon="['fas', 'wallet']" :title="t('sidebar.financeOwn')"
+                         :description="t('helpCenter.financeOverview.pageOwn')"/>
         <HelpFeatureItem :icon="['fas', 'building-columns']" :title="t('sidebar.financeAccounts')"
                          :description="t('helpCenter.financeOverview.pageAccounts')"/>
         <HelpFeatureItem :icon="['fas', 'piggy-bank']" :title="t('sidebar.financeBudgets')"
                          :description="t('helpCenter.financeOverview.pageBudgets')"/>
+        <HelpFeatureItem :icon="['fas', 'address-book']" :title="t('sidebar.financeAddressBook')"
+                         :description="t('helpCenter.financeOverview.pageAddressBook')"/>
         <HelpFeatureItem :icon="['fas', 'sliders']" :title="t('sidebar.financeSetup')"
                          :description="t('helpCenter.financeOverview.pageSetup')"/>
       </div>

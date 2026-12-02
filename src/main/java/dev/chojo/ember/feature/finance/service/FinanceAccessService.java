@@ -83,6 +83,18 @@ public class FinanceAccessService {
     }
 
     /**
+     * Refuses a caller who keeps the books of no account of their station. The address book and members'
+     * bank details are theirs to read, because they are the ones who pay.
+     *
+     * @param session the caller
+     */
+    public void requireKeepsBooks(StationSession session) {
+        boolean keepsBooks =
+                readable(session).stream().anyMatch(account -> account.access().books());
+        if (!keepsBooks) throw FinanceRefusal.KEEPS_NO_BOOKS.raise();
+    }
+
+    /**
      * An account of the caller's station they keep the books of.
      *
      * @param session   the caller

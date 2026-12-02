@@ -2600,13 +2600,22 @@ volumes:
             holdersText: 'Ein Kontoinhaber ist, wem das Geld gehört: die Wache selbst, ihr Förderverein oder die '
                 + 'Jugendfeuerwehr. Jedes Konto gehört genau einem Kontoinhaber.',
             accountsText: 'Ein Konto ist, wo das Geld liegt: ein Bankkonto, eine Kasse oder ein Verrechnungskonto.',
+            ownTitle: 'Meine Finanzen',
+            ownText: 'Öffnest du den Bereich Finanzen, landest du bei Meine Finanzen. Hier steht, was die Finanzen '
+                + 'der Wache mit dir zu tun haben.',
+            bankText: 'Hast du für die Wache Geld ausgelegt, bekommst du es auf das Konto zurück, das du hier einträgst. '
+                + 'Nur wer bei einem Konto dieser Wache die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
+            bankChangeText: 'Mit „Bearbeiten“ änderst du die Bankverbindung, mit „Entfernen“ löschst du sie. Vorher '
+                + 'erscheint eine Rückfrage.',
             accessTitle: 'Wer ein Konto sieht',
             accessText: 'Bei jedem Konto ist eingetragen, wer die Bücher führt und wer es nur einsehen darf. Nur '
                 + 'diese Personen sehen das Konto. Ist niemand eingetragen, sieht es niemand.',
             managerText: 'Wer die Finanzen einrichtet, legt Kontoinhaber und Konten an. Ein Konto sieht diese Person '
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
+            pageOwn: 'Deine Bankverbindung für Erstattungen, später auch deine Beiträge und Erstattungen.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
+            pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
             pageBudgets: 'Wofür die Wache Geld zurückgelegt hat, soweit die Wache es dir zeigt.',
             pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, und die '
                 + 'Budgets planen.',
@@ -2701,6 +2710,34 @@ volumes:
                 + 'und verteilen das Geld darin. Das Budget selbst ändern sie nicht.',
             openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Wache das Konto einsehen. '
                 + 'Buchen dürfen sie nicht, und öffentlich wird das Konto dadurch nie.',
+        },
+        financeAddressBook: {
+            title: 'Adressbuch',
+            subtitle: 'An wen die Wache zahlt und von wem sie Geld bekommt',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Im Adressbuch stehen Firmen und Personen, mit denen die Wache Geld austauscht, zum Beispiel '
+                + 'der Ausrüster oder die Gemeinde. Zu jedem Eintrag gehören Name, Bankverbindung, Anschrift und E-Mail.',
+            whoText: 'Das Adressbuch sehen nur die Personen, die bei einem Konto die Bücher führen. Alle anderen sehen '
+                + 'einen Hinweis darauf.',
+            howTo: 'So benutzt du es',
+            createText: 'Mit „Eintrag anlegen“ fügst du jemanden hinzu. Nur der Name muss ausgefüllt sein. Die IBAN '
+                + 'darfst du mit Leerzeichen eingeben, sie wird beim Speichern geprüft.',
+            actionsText: 'Rechts an jedem Eintrag zeigst du den Zahlcode, bearbeitest, archivierst oder löschst ihn. '
+                + 'Ein archivierter Eintrag rückt nach unten und trägt ein graues Abzeichen. Die Liste hat zwei Reiter: '
+                + 'Einträge und Mitglieder.',
+            membersTitle: 'Bankverbindungen der Mitglieder',
+            membersText: 'Im Reiter Mitglieder stehen alle Mitglieder der Wache mit ihrer Bankverbindung. Die meisten '
+                + 'tragen sie selbst unter Meine Finanzen ein. Für Mitglieder ohne Zugang zu Ember trägst du sie hier '
+                + 'mit dem Stift ein, änderst oder entfernst sie.',
+            membersCodeText: 'Hat ein Mitglied eine Bankverbindung, zeigst du auch für es einen Zahlcode, zum Beispiel '
+                + 'um eine Auslage zurückzuzahlen.',
+            codeTitle: 'Zahlcode',
+            codeText: 'Ein Zahlcode ist ein Bild, das deine Banking-App scannt. Sie füllt dann Empfänger, IBAN, Betrag '
+                + 'und Verwendungszweck der Überweisung aus. Betrag und Zweck kannst du vorher angeben.',
+            codeSafeText: 'Durch das Scannen wird nichts bezahlt. Du prüfst die Überweisung in der App und schickst sie '
+                + 'dort ab. Ohne IBAN gibt es keinen Zahlcode.',
+            tip: 'Ein Eintrag, den du nicht mehr brauchst, wird besser archiviert als gelöscht. So findest du ihn '
+                + 'später noch.',
         },
         financeBudgets: {
             title: 'Haushaltsplan',

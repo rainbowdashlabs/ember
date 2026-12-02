@@ -16768,8 +16768,14 @@
         ]
       },
       "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Account access data; a member named in it goes with the member by cascade"
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
       },
       "description": "Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody."
     },
@@ -16860,8 +16866,14 @@
         ]
       },
       "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Account access data; a member named in it goes with the member by cascade"
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
       },
       "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers."
     },
@@ -17084,8 +17096,14 @@
         ]
       },
       "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Budget ownership data; a member named in it goes with the member by cascade"
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
       },
       "description": "Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody."
     },
@@ -17173,6 +17191,106 @@
         "reason": "Names no member or account"
       },
       "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent."
+    },
+    "finance_counterparty": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:065c1cd37cafd4900d486e4bfadaff551a96385de57eabb83bd8ef0f05a37615",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station whose address book holds the entry."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name money is paid to or comes from."
+        },
+        {
+          "name": "iban",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The IBAN without spaces, checked by its check digits, or NULL when none is known."
+        },
+        {
+          "name": "bic",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The BIC, or NULL."
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The postal address, several lines, empty when not entered."
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The address invoices and receipts are sent to, or NULL."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Free text for the bookkeepers, empty when none."
+        },
+        {
+          "name": "archived",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the entry is no longer offered for new bookings. It keeps its history."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the entry was added."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "People and companies outside the station the station pays or is paid by, not members of the instance"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here."
     },
     "finance_holder": {
       "feature": "finance",
@@ -17280,6 +17398,79 @@
         "reason": "Names no member or account"
       },
       "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name."
+    },
+    "finance_member_bank": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:ee88ae3c9ea8bc0a3110c0864c56746eacb84fdbce2ebd9fc3758daa74b3e4b4",
+      "columns": [
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the member the bank details belong to."
+        },
+        {
+          "name": "account_holder",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the bank account is held in, which need not be the member's."
+        },
+        {
+          "name": "iban",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The IBAN without spaces, checked by its check digits."
+        },
+        {
+          "name": "bic",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The BIC, or NULL."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the member last changed the details."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member's station."
     },
     "finance_settings": {
       "feature": "finance",

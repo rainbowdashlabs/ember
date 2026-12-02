@@ -1,0 +1,63 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {useI18n} from 'vue-i18n'
+import RecordTable from '@/components/table/RecordTable.vue'
+import IconButton from '@/components/button/IconButton.vue'
+import DeleteButton from '@/components/button/DeleteButton.vue'
+import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
+import EmptyState from '@/components/feedback/EmptyState.vue'
+import type {Counterparty} from '@/api/generated/schema'
+import type {DataTableApi} from '@/composables/useDataTable'
+import {formatIban} from '@/components/finance/accounts'
+
+/**
+ * The address book as a table, each entry with buttons to draw a payment code for it, to change it,
+ * to archive it or take it back into use, and to delete it. An entry without an IBAN gets no payment
+ * code, so that button stays disabled for it.
+ */
+defineProps<{
+  table: DataTableApi<Counterparty>
+  /** Without the container around it, for a table that already sits in one. */
+  plain?: boolean
+  /** Set while an entry is being archived, so the archive buttons cannot be pressed twice. */
+  archiving?: boolean
+}>()
+
+const emit = defineEmits<{
+  paymentCode: [entry: Counterparty]
+  edit: [entry: Counterparty]
+  archive: [entry: Counterparty]
+  remove: [entry: Counterparty]
+}>()
+
+const {t} = useI18n()
+</script>
+
+<template>
+  <RecordTable :table="table" :plain="plain" test-id="finance-counterparties" row-test-id="finance-counterparty-row">
+    <template #cell-iban="{row}">
+      <span class="font-mono whitespace-nowrap">{{ row.iban ? formatIban(row.iban) : '' }}</span>
+    </template>
+    <template #cell-archived="{row}">
+      <SecondaryBadge v-if="row.archived">{{ t('finance.account.archived') }}</SecondaryBadge>
+    </template>
+    <template #actions="{row}">
+      <div class="flex items-center gap-1">
+        <IconButton :icon="['fas', 'qrcode']" :label="t('finance.paymentCode.open')" :disabled="!row.iban"
+                    :data-testid="`finance-counterparty-code-${row.id}`" @click="emit('paymentCode', row)"/>
+        <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-counterparty-edit-${row.id}`" @click="emit('edit', row)"/>
+        <IconButton :icon="row.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"
+                    :label="row.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive')"
+                    :disabled="archiving" :data-testid="`finance-counterparty-archive-${row.id}`" @click="emit('archive', row)"/>
+        <DeleteButton :label="t('common.delete')" :data-testid="`finance-counterparty-remove-${row.id}`" @click="emit('remove', row)"/>
+      </div>
+    </template>
+    <template #empty>
+      <EmptyState :message="t('finance.addressBook.empty')"/>
+    </template>
+  </RecordTable>
+</template>

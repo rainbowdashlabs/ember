@@ -113,7 +113,40 @@ public enum FinanceRefusal implements Refusal {
             "Parts of a budget of the category above use this category, so it stays where it is"),
 
     /** A part put on an account its owner does not read. */
-    BUDGET_ACCOUNT_NOT_YOURS(30, HttpStatus.FORBIDDEN, "A part can only go on an account you read");
+    BUDGET_ACCOUNT_NOT_YOURS(30, HttpStatus.FORBIDDEN, "A part can only go on an account you read"),
+
+    /** A counterparty that is not at this station, or not at all. */
+    COUNTERPARTY_NOT_HERE(31, HttpStatus.NOT_FOUND, "That entry of the address book is not here"),
+
+    /** A counterparty saved without a name. */
+    COUNTERPARTY_NAME_MISSING(32, HttpStatus.BAD_REQUEST, "An entry of the address book needs a name"),
+
+    /** A payment code asked for somebody whose IBAN is not known. */
+    PAYEE_WITHOUT_IBAN(33, HttpStatus.BAD_REQUEST, "No IBAN is known for the payee, so there is no payment code"),
+
+    /** Bank details saved without the name the account is held in. */
+    BANK_HOLDER_MISSING(34, HttpStatus.BAD_REQUEST, "The bank details need the name the account is held in"),
+
+    /** A member that is not at this station. */
+    MEMBER_NOT_HERE(35, HttpStatus.NOT_FOUND, Sentences.MEMBER_NOT_HERE),
+
+    /** A payment code asked for with an amount of zero or less. */
+    PAYMENT_AMOUNT_NOT_POSITIVE(36, HttpStatus.BAD_REQUEST, "A payment needs an amount above zero"),
+
+    /** A payment code that could not be drawn. */
+    PAYMENT_CODE_NOT_DRAWN(37, HttpStatus.INTERNAL_SERVER_ERROR, "The payment code could not be drawn"),
+
+    /** The address book or bank details asked for by somebody who keeps no account's books. */
+    KEEPS_NO_BOOKS(38, HttpStatus.FORBIDDEN, "This is for the people who keep the books of an account"),
+
+    /** A name or account holder longer than any bank takes. */
+    FINANCE_TEXT_TOO_LONG(39, HttpStatus.BAD_REQUEST, "That name is longer than a bank takes"),
+
+    /** A BIC that is not shaped like one. */
+    BIC_NOT_VALID(40, HttpStatus.BAD_REQUEST, "That is not a valid BIC"),
+
+    /** A payment code asked for with more than a transfer can carry. */
+    PAYMENT_AMOUNT_TOO_HIGH(41, HttpStatus.BAD_REQUEST, "That amount is more than a transfer can carry");
 
     private final Definition definition;
 

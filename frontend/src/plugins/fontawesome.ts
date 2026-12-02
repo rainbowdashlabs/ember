@@ -41,7 +41,7 @@ import {
     faSnowflake, faRadio, faWalkieTalkie, faHeadphones, faStapler, faToolbox, faScrewdriverWrench, faWrench, faHammer,
     faFireExtinguisher, faWaterLadder, faBatteryFull, faTrowel, faKitMedical, faSuitcaseMedical,
     faTruckMedical, faDice, faDiceD20, faTent, faRuler, faBagShopping, faBriefcase,
-    faComments, faFaceSmile, faCrown, faCoins, faBuildingColumns, faLandmark, faCodeBranch, faPiggyBank,
+    faComments, faFaceSmile, faCrown, faCoins, faBuildingColumns, faLandmark, faCodeBranch, faPiggyBank, faQrcode, faAddressBook, faWallet,
 } from '@fortawesome/free-solid-svg-icons'
 import {
     faGithub, faWindows, faApple, faLinux, faAndroid, faChrome, faFirefoxBrowser, faSafari,
@@ -54,7 +54,7 @@ library.add(
     faCartShopping,
     faStore,
     faComments, faFaceSmile, faCrown,
-    faCoins, faBuildingColumns, faLandmark, faCodeBranch, faPiggyBank,
+    faCoins, faBuildingColumns, faLandmark, faCodeBranch, faPiggyBank, faQrcode, faAddressBook, faWallet,
     faDiagramProject, faSun, faMoon, faCheck, faAngleDown, faAngleUp, faAnglesDown, faAnglesUp, faEllipsis,
     faEquals, faXmark, faXmarkCircle, faSpinner, faCircleInfo, faCircleCheck, faCircle,
     faCircleDot, faCircleUp, faTriangleExclamation, faDownload, faUpload, faTrash, faPen, faLock, faLockOpen,

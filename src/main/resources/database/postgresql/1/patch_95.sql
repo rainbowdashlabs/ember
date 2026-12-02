@@ -220,6 +220,54 @@ COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.tag_id IS 'Requi
 COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.member_id IS
     'Specific member (always OR-connected, bypasses AND/OR mode).';
 
+-- A station keeps an address book of the people and companies money goes to or comes from, and members give the bank account money paid to them goes to.
+
+CREATE TABLE ember_schema.finance_counterparty
+(
+    id         SERIAL PRIMARY KEY,
+    station_id INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name       TEXT        NOT NULL,
+    iban       TEXT,
+    bic        TEXT,
+    address    TEXT        NOT NULL DEFAULT '',
+    email      TEXT,
+    note       TEXT        NOT NULL DEFAULT '',
+    archived   BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_counterparty_station ON ember_schema.finance_counterparty (station_id);
+
+COMMENT ON TABLE ember_schema.finance_counterparty IS
+    'Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.station_id IS 'References the station whose address book holds the entry.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.name IS 'The name money is paid to or comes from.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.iban IS 'The IBAN without spaces, checked by its check digits, or NULL when none is known.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.bic IS 'The BIC, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.address IS 'The postal address, several lines, empty when not entered.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.email IS 'The address invoices and receipts are sent to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.note IS 'Free text for the bookkeepers, empty when none.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.archived IS 'Whether the entry is no longer offered for new bookings. It keeps its history.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.created_at IS 'When the entry was added.';
+
+CREATE TABLE ember_schema.finance_member_bank
+(
+    member_id      INTEGER     PRIMARY KEY REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    account_holder TEXT        NOT NULL,
+    iban           TEXT        NOT NULL,
+    bic            TEXT,
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE ember_schema.finance_member_bank IS
+    'The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member''s station.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.member_id IS 'References the member the bank details belong to.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.account_holder IS 'The name the bank account is held in, which need not be the member''s.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.iban IS 'The IBAN without spaces, checked by its check digits.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.bic IS 'The BIC, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.updated_at IS 'When the member last changed the details.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;
