@@ -130,6 +130,28 @@ describe('the invoice page', () => {
         expect(api.approveInvoice).toHaveBeenCalledWith(7)
     })
 
+    it('leaves changing, approving, paying and undoing the reader\'s own receipt to somebody else', async () => {
+        const parts = {id: 7, accountId: 5, categoryId: 2, amountCents: 4590}
+        const inbox = await page(createInvoiceView(parts, {ownReceipt: true}), AccountAccess.BOOKKEEPER)
+        expect(inbox.find('[data-testid="finance-invoice-save"]').exists()).toBe(false)
+        expect(inbox.find('[data-testid="finance-invoice-approve"]').exists()).toBe(false)
+        expect(inbox.find('[data-testid="finance-invoice-own-receipt"]').exists()).toBe(true)
+        inbox.unmount()
+
+        const open = await page(createInvoiceView({...parts, status: InvoiceStatus.OPEN}, {ownReceipt: true}), AccountAccess.BOOKKEEPER)
+        expect(open.find('[data-testid="finance-invoice-pay"]').exists()).toBe(false)
+        open.unmount()
+
+        const paid = await page(createInvoiceView({...parts, status: InvoiceStatus.PAID, paidOn: '2026-06-12', bookingId: 3}, {ownReceipt: true}),
+            AccountAccess.BOOKKEEPER)
+        expect(paid.find('[data-testid="finance-payment-undo"]').exists()).toBe(false)
+        expect(paid.find('[data-testid="finance-invoice-own-receipt"]').exists()).toBe(true)
+        paid.unmount()
+
+        const other = await page(createInvoiceView({...parts, status: InvoiceStatus.PAID, paidOn: '2026-06-12', bookingId: 3}), AccountAccess.BOOKKEEPER)
+        expect(other.find('[data-testid="finance-payment-undo"]').exists()).toBe(true)
+    })
+
     it('suggests the VAT from the gross amount and the rate, and saves what is typed over it', async () => {
         const wrapper = await page(createInvoiceView({id: 7}), AccountAccess.BOOKKEEPER)
         await wrapper.get('[data-testid="finance-invoice-amount"]').setValue('119')

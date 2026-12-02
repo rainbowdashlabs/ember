@@ -1,0 +1,85 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+/** @vitest-environment happy-dom */
+import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {flushPromises, mount} from '@vue/test-utils'
+import {createI18n} from 'vue-i18n'
+import deDE from '@/i18n/de-DE'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import FileUploadField from '@/components/input/FileUploadField.vue'
+import {AccountAccess, ReimbursementStatus, type FinanceReimbursement, type ReadableAccount} from '@/api/generated/schema'
+import {createFinanceAccount, createFinanceReimbursement} from '@/test/mocks/factories'
+import OwnReimbursementsCard from './OwnReimbursementsCard.vue'
+
+const api = vi.hoisted(() => ({
+    listOwnReimbursements: vi.fn(async (): Promise<FinanceReimbursement[]> => []),
+    listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
+    submitReimbursement: vi.fn(async () => ({})),
+    updateReimbursement: vi.fn(async () => ({})),
+    withdrawReimbursement: vi.fn(async () => {}),
+    getReimbursementReceipt: vi.fn(),
+}))
+
+vi.mock('@/api/finance', () => api)
+
+const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})
+
+async function card() {
+    const wrapper = mount(OwnReimbursementsCard, {global: {plugins: [i18n()], stubs: {Modal: {template: '<div><slot/></div>'}}}})
+    await flushPromises()
+    return wrapper
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('the reimbursements of a member', () => {
+    it('shows where each stands, the reason of a rejected one, and changes only while submitted', async () => {
+        api.listOwnReimbursements.mockResolvedValue([
+            createFinanceReimbursement({id: 1}),
+            createFinanceReimbursement({id: 2, status: ReimbursementStatus.REJECTED, rejectReason: 'Doppelt', invoiceId: null}),
+            createFinanceReimbursement({id: 3, status: ReimbursementStatus.PAID, paidOn: '2026-06-10'}),
+        ])
+        const wrapper = await card()
+
+        expect(wrapper.get('[data-testid="finance-reimbursement-reason-2"]').text()).toBe('Abgelehnt: Doppelt')
+        expect(wrapper.get('[data-testid="finance-reimbursement-3"]').text()).toContain('Ausgezahlt am 10.06.2026')
+        expect(wrapper.find('[data-testid="finance-reimbursement-edit-1"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-edit-3"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-reimbursement-receipt-2"]').exists()).toBe(false)
+    })
+
+    it('files a reimbursement with its receipt, its amount in cents and the account suggested', async () => {
+        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 4, name: 'Kasse'}), access: AccountAccess.VIEWER}])
+        const wrapper = await card()
+        await wrapper.get('[data-testid="finance-reimbursement-create"]').trigger('click')
+        await wrapper.get('[data-testid="finance-reimbursement-description"]').setValue(' Getränke ')
+        await wrapper.get('[data-testid="finance-reimbursement-amount"]').setValue('45,90')
+        await wrapper.get('[data-testid="finance-reimbursement-account"]').setValue('4')
+
+        expect(wrapper.get('[data-testid="finance-reimbursement-submit"]').attributes('disabled')).toBeDefined()
+        const file = new File(['png'], 'beleg.png', {type: 'image/png'})
+        wrapper.findComponent(FileUploadField).vm.$emit('select', file)
+        await flushPromises()
+        await wrapper.get('[data-testid="finance-reimbursement-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.submitReimbursement).toHaveBeenCalledWith({file, description: 'Getränke', amountCents: 4590, accountId: 4})
+        expect(api.listOwnReimbursements).toHaveBeenCalledTimes(2)
+    })
+
+    it('withdraws a submitted reimbursement only after asking', async () => {
+        api.listOwnReimbursements.mockResolvedValue([createFinanceReimbursement({id: 1})])
+        const wrapper = await card()
+        await wrapper.get('[data-testid="finance-reimbursement-withdraw-1"]').trigger('click')
+
+        expect(api.withdrawReimbursement).not.toHaveBeenCalled()
+        expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Der Beleg wird gelöscht')
+        await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
+        await flushPromises()
+
+        expect(api.withdrawReimbursement).toHaveBeenCalledWith(1)
+    })
+})

@@ -57,6 +57,7 @@ public class FinanceOverviewService {
     private final FinanceBookingService bookingService;
     private final FinanceBudgetService budgets;
     private final FinanceInvoiceService invoices;
+    private final FinanceReimbursementService reimbursements;
     private final FinanceAddressBookService addressBook;
     private final FinanceBookingRepository bookings;
     private final FinanceCategoryRepository categories;
@@ -69,6 +70,7 @@ public class FinanceOverviewService {
             FinanceBookingService bookingService,
             FinanceBudgetService budgets,
             FinanceInvoiceService invoices,
+            FinanceReimbursementService reimbursements,
             FinanceAddressBookService addressBook,
             FinanceBookingRepository bookings,
             FinanceCategoryRepository categories,
@@ -78,6 +80,7 @@ public class FinanceOverviewService {
         this.bookingService = bookingService;
         this.budgets = budgets;
         this.invoices = invoices;
+        this.reimbursements = reimbursements;
         this.addressBook = addressBook;
         this.bookings = bookings;
         this.categories = categories;
@@ -104,6 +107,7 @@ public class FinanceOverviewService {
                 year.end(),
                 readable.stream().map(account -> accountOf(account, year)).toList(),
                 invoicesOf(invoices.waiting(session)),
+                reimbursements.open(session),
                 categoriesOf(readable, year, categoryById),
                 headBudgets(budgets.budgets(session)).stream()
                         .map(view -> budgetOf(view, categoryById))

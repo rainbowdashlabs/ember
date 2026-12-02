@@ -41,6 +41,8 @@ const {t} = useI18n()
                          :description="t('helpCenter.financeOverview.pageAccounts')"/>
         <HelpFeatureItem :icon="['fas', 'file-invoice-dollar']" :title="t('sidebar.financeInvoices')"
                          :description="t('helpCenter.financeOverview.pageInvoices')"/>
+        <HelpFeatureItem :icon="['fas', 'hand-holding-dollar']" :title="t('sidebar.financeReimbursements')"
+                         :description="t('helpCenter.financeOverview.pageReimbursements')"/>
         <HelpFeatureItem :icon="['fas', 'piggy-bank']" :title="t('sidebar.financeBudgets')"
                          :description="t('helpCenter.financeOverview.pageBudgets')"/>
         <HelpFeatureItem :icon="['fas', 'address-book']" :title="t('sidebar.financeAddressBook')"

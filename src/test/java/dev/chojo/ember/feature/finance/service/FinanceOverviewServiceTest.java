@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
@@ -35,6 +36,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -50,11 +52,15 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * The finance overview follows the reading rules of what it sums up, budgets show their use, and the public
@@ -119,7 +125,10 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                         categoryRepo,
                         overviewDocuments,
                         new InvoiceFileReader(),
-                        new FinanceAddressBookRepository()));
+                        new FinanceAddressBookRepository()),
+                new FinanceReimbursementRepository(),
+                new ReimbursementHandlers(access, accounts, restrictionService),
+                new DomainEventBus(Set.of()));
         addressBook = new FinanceAddressBookService(addressRepo, access, stationMemberRepo, new PaymentCodeService());
         categories = new FinanceCategoryService(
                 categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, stationRepo);
@@ -128,6 +137,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 bookings,
                 budgets,
                 invoices,
+                openReimbursements(),
                 addressBook,
                 bookingRepo,
                 categoryRepo,
@@ -373,6 +383,13 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         addressBook.saveOwnBank(session, "Vera Viewer", "DE89370400440532013000", null);
         assertTrue(overview.overview(session).ownBank());
         addressBook.deleteOwnBank(session);
+    }
+
+    /** The open reimbursements, which the reimbursement tests cover, left empty here. */
+    private static FinanceReimbursementService openReimbursements() {
+        var reimbursements = mock(FinanceReimbursementService.class);
+        when(reimbursements.open(any())).thenReturn(new FinanceOverview.FinanceOverviewReimbursements(0, 0, List.of()));
+        return reimbursements;
     }
 
     private static FinanceOverview.FinanceOverviewCategory categorySum(FinanceOverview read, FinanceCategory category) {

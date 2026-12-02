@@ -11,6 +11,7 @@ import {
     InvoiceDirection,
     InvoiceStatus,
     ReadingSource,
+    ReimbursementStatus,
     RestrictionMode,
     TagVisibility,
     type AccountSetup,
@@ -26,6 +27,7 @@ import {
     type FinanceInvoice,
     type FinanceOverview,
     type InvoiceReading,
+    type FinanceReimbursement,
     type InvoiceView,
     type MemberBankDetails,
     type MemberGroup,
@@ -221,7 +223,7 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
             ...parts,
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
-        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, reading: null,
+        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, reading: null, ownReceipt: false,
     }
 }
 
@@ -258,6 +260,13 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
         {id: 2, name: 'Kasse Getränke', kind: AccountKind.CASH, archived: false, access: AccountAccess.VIEWER,
             balanceCents: 42050, incomeCents: 180000, expenseCents: 165000},
     ],
+    openReimbursements: {
+        count: 2, totalCents: 6970,
+        first: [
+            reimbursement(1, ReimbursementStatus.SUBMITTED, 'Getränke Übung 12. Juni', 4590, {accountId: null}),
+            reimbursement(2, ReimbursementStatus.APPROVED, 'Arbeitshandschuhe', 2380),
+        ],
+    },
     openInvoices: {
         count: 3, payableCents: 59500, receivableCents: 25000,
         next: [
@@ -282,3 +291,19 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
             amountCents: 150000, usedCents: 48000, leftCents: 102000, periodStart: '2026-04-01', periodEnd: '2026-09-01'},
     ],
 }
+
+function reimbursement(id: number, status: ReimbursementStatus, description: string, amountCents: number, parts: Partial<FinanceReimbursement> = {}): FinanceReimbursement {
+    return {
+        id, stationId: STATION, memberId: 7, memberName: 'Paul Becker', description, amountCents, status, rejectReason: '',
+        invoiceId: 10 + id, accountId: 2, suggestedAccountId: null, categoryId: 3, paidOn: null, bookingYear: null, bookingNumber: null,
+        fileName: 'beleg.jpg', mimeType: 'image/jpeg', createdAt: CREATED, updatedAt: CREATED, ...parts,
+    }
+}
+
+/** A member's drinks for a drill waiting, gloves approved, a first aid kit paid, and a doubled receipt rejected. */
+export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
+    reimbursement(1, ReimbursementStatus.SUBMITTED, 'Getränke Übung 12. Juni', 4590, {accountId: null}),
+    reimbursement(2, ReimbursementStatus.APPROVED, 'Arbeitshandschuhe', 2380),
+    reimbursement(3, ReimbursementStatus.PAID, 'Verbandkasten', 3199, {paidOn: '2026-05-04', bookingYear: 2026, bookingNumber: 12}),
+    reimbursement(4, ReimbursementStatus.REJECTED, 'Getränke Übung 12. Juni', 4590, {invoiceId: null, rejectReason: 'Schon einmal eingereicht'}),
+]

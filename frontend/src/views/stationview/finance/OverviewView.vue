@@ -17,16 +17,19 @@ import {useSession} from '@/composables/useSession'
 import OwnBankCard from './overviewview/OwnBankCard.vue'
 import OverviewAccounts from './overviewview/OverviewAccounts.vue'
 import OverviewInvoices from './overviewview/OverviewInvoices.vue'
+import OverviewReimbursements from './overviewview/OverviewReimbursements.vue'
 import OverviewBudgets from './overviewview/OverviewBudgets.vue'
 import OverviewCategories from './overviewview/OverviewCategories.vue'
+import OwnReimbursementsCard from './overviewview/OwnReimbursementsCard.vue'
 import {rollUpCategories} from './overviewview/categorySums'
 
 /**
  * The station's finances as far as the reader reads them, and the reader's own side of them. The
- * accounts they read with their balance and the year's sums, the invoices still waiting, the running
+ * accounts they read with their balance and the year's sums, the invoices still waiting, the reimbursements
+ * waiting for them to approve or pay, the running
  * budgets they see and the year's sums per category, each shown only where there is something in it;
- * then the bank details the reader is paid back to. A member who reads no account sees only their own
- * part, never empty boxes.
+ * then one card per matter of the reader's own: the reimbursements they asked for and the bank details
+ * they are paid back to. A member who reads no account sees only their own part, never empty boxes.
  */
 const {t} = useI18n()
 const {sessionInfo} = useSession()
@@ -58,9 +61,11 @@ const categorySums = computed(() => overview.value ? rollUpCategories(overview.v
       <template v-else-if="overview">
         <OverviewAccounts v-if="overview.accounts.length > 0" :accounts="overview.accounts" :year-label="yearLabel"/>
         <OverviewInvoices v-if="overview.openInvoices.count > 0" :invoices="overview.openInvoices"/>
+        <OverviewReimbursements v-if="overview.openReimbursements.count > 0" :reimbursements="overview.openReimbursements"/>
         <OverviewBudgets v-if="overview.budgets.length > 0" :budgets="overview.budgets"/>
         <OverviewCategories v-if="categorySums.length > 0" :sums="categorySums" :year-label="yearLabel"/>
       </template>
+      <OwnReimbursementsCard/>
       <OwnBankCard :name="name"/>
     </div>
   </ViewContent>

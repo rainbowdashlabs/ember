@@ -8,6 +8,7 @@ import {
     CategoryDirection,
     InvoiceDirection,
     InvoiceStatus,
+    ReimbursementStatus,
     RestrictionMode,
     SidebarMode,
     TagVisibility,
@@ -22,6 +23,7 @@ import {
     type FinanceHolder,
     type Counterparty,
     type FinanceInvoice,
+    type FinanceReimbursement,
     type InvoiceView,
     type MemberGroup,
     type MemberIdentity,
@@ -303,6 +305,17 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
     const created = createFinanceInvoice(invoice)
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
-        bookingYear: null, bookingNumber: null, reading: null, ...overrides,
+        bookingYear: null, bookingNumber: null, reading: null, ownReceipt: false, ...overrides,
+    }
+}
+
+/** A member's reimbursement of fifty euros, submitted to the inbox with a receipt and no account yet. */
+export function createFinanceReimbursement(overrides: Partial<FinanceReimbursement> = {}): FinanceReimbursement {
+    const id = nextId++
+    return {
+        id, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', description: 'Getränke', amountCents: 5000,
+        status: ReimbursementStatus.SUBMITTED, rejectReason: '', invoiceId: 100 + id, accountId: null, suggestedAccountId: null, categoryId: null,
+        paidOn: null, bookingYear: null, bookingNumber: null, fileName: 'beleg.pdf', mimeType: 'application/pdf',
+        createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z', ...overrides,
     }
 }

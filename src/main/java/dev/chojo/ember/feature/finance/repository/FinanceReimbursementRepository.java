@@ -1,0 +1,216 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.repository;
+
+import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
+import dev.chojo.ember.feature.finance.entity.ReimbursementOutcome;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
+import static dev.chojo.ember.util.sql.SqlSupport.exists;
+
+/** Stores the reimbursements members ask for, each read together with its receipt invoice. */
+@Singleton
+public class FinanceReimbursementRepository {
+    private static final String SELECT = """
+            SELECT
+                r.id, r.station_id, r.member_id, r.invoice_id, r.suggested_account_id, r.description, r.amount_cents, r.outcome,
+                r.reject_reason, r.created_at, r.updated_at,
+                i.status AS invoice_status, i.amount_cents AS invoice_amount_cents, i.account_id, i.category_id,
+                i.paid_on, i.counterparty_name,
+                d.file_name, d.mime_type,
+                b.year AS booking_year, b.number AS booking_number
+            FROM
+                finance_reimbursement r
+                LEFT JOIN finance_invoice i ON i.id = r.invoice_id
+                LEFT JOIN member_document d ON d.id = i.document_id
+                LEFT JOIN finance_booking b ON b.id = i.booking_id""";
+
+    /**
+     * Every reimbursement of a station, the newest first.
+     *
+     * @param stationId the station
+     * @return the reimbursements
+     */
+    public List<FinanceReimbursement> findByStation(int stationId) {
+        return query(SELECT + """
+
+                WHERE r.station_id = :station_id
+                ORDER BY r.created_at DESC, r.id DESC;""")
+                .single(call().bind("station_id", stationId))
+                .map(FinanceReimbursement.map())
+                .all();
+    }
+
+    /**
+     * The reimbursements a member asked for at a station, the newest first.
+     *
+     * @param stationId the station
+     * @param memberId  the member
+     * @return the reimbursements
+     */
+    public List<FinanceReimbursement> findByMember(int stationId, int memberId) {
+        return query(SELECT + """
+
+                WHERE r.station_id = :station_id
+                  AND r.member_id = :member_id
+                ORDER BY r.created_at DESC, r.id DESC;""")
+                .single(call().bind("station_id", stationId).bind("member_id", memberId))
+                .map(FinanceReimbursement.map())
+                .all();
+    }
+
+    /**
+     * One reimbursement of a station.
+     *
+     * @param stationId the station
+     * @param id        the reimbursement
+     * @return the reimbursement, empty when the station has none of that id
+     */
+    public Optional<FinanceReimbursement> findById(int stationId, int id) {
+        return query(SELECT + """
+
+                WHERE r.station_id = :station_id
+                  AND r.id = :id;""")
+                .single(call().bind("station_id", stationId).bind("id", id))
+                .map(FinanceReimbursement.map())
+                .first();
+    }
+
+    /**
+     * The reimbursement an invoice is the receipt of.
+     *
+     * @param invoiceId the invoice
+     * @return the reimbursement, empty when the invoice is the receipt of none
+     */
+    public Optional<FinanceReimbursement> findByInvoice(int invoiceId) {
+        return query(SELECT + """
+
+                WHERE r.invoice_id = :invoice_id;""")
+                .single(call().bind("invoice_id", invoiceId))
+                .map(FinanceReimbursement.map())
+                .first();
+    }
+
+    /**
+     * The members whose reimbursements the invoices of a station are receipts of.
+     *
+     * @param stationId the station
+     * @return the member by receipt invoice; a member who is gone maps to null
+     */
+    public Map<Integer, @Nullable Integer> receiptOwners(int stationId) {
+        var owners = new HashMap<Integer, @Nullable Integer>();
+        query("""
+                SELECT invoice_id, member_id
+                FROM finance_reimbursement
+                WHERE station_id = :station_id
+                  AND invoice_id IS NOT NULL;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> {
+                    owners.put(row.getInt("invoice_id"), row.getObject("member_id", Integer.class));
+                    return 1;
+                })
+                .all();
+        return owners;
+    }
+
+    /**
+     * Whether an invoice is the receipt of a member's reimbursement.
+     *
+     * @param invoiceId the invoice
+     * @param memberId  the member
+     * @return true when the member asked for the reimbursement the invoice is the receipt of
+     */
+    public boolean isReceiptOf(int invoiceId, int memberId) {
+        return exists(
+                "SELECT 1 FROM finance_reimbursement WHERE invoice_id = :invoice_id AND member_id = :member_id;",
+                call().bind("invoice_id", invoiceId).bind("member_id", memberId));
+    }
+
+    /**
+     * Records a reimbursement a member asks for, with the invoice holding its receipt.
+     *
+     * @param stationId   the station
+     * @param memberId    the member paid back
+     * @param invoiceId   the receipt invoice
+     * @param suggestedAccountId the account the member suggested, or null
+     * @param description what the money was laid out for
+     * @param amountCents the amount asked back
+     * @return the new reimbursement's id
+     */
+    public int create(
+            int stationId,
+            int memberId,
+            int invoiceId,
+            @Nullable Integer suggestedAccountId,
+            String description,
+            long amountCents) {
+        return query("""
+                INSERT
+                INTO
+                    finance_reimbursement(station_id, member_id, invoice_id, suggested_account_id, description, amount_cents)
+                VALUES
+                    (:station_id, :member_id, :invoice_id, :suggested_account_id, :description, :amount_cents)
+                RETURNING id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("member_id", memberId)
+                        .bind("invoice_id", invoiceId)
+                        .bind("suggested_account_id", suggestedAccountId)
+                        .bind("description", description)
+                        .bind("amount_cents", amountCents))
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+    }
+
+    /**
+     * Changes what a running reimbursement asks for.
+     *
+     * @param id          the reimbursement
+     * @param suggestedAccountId the account the member suggests now, or null
+     * @param description what the money was laid out for
+     * @param amountCents the amount asked back
+     * @return whether a reimbursement was changed; false once it ended
+     */
+    public boolean update(int id, @Nullable Integer suggestedAccountId, String description, long amountCents) {
+        return query("""
+                UPDATE finance_reimbursement
+                SET suggested_account_id = :suggested_account_id, description = :description,
+                    amount_cents = :amount_cents, updated_at = now()
+                WHERE id = :id AND outcome IS NULL;""")
+                .single(call().bind("id", id)
+                        .bind("suggested_account_id", suggestedAccountId)
+                        .bind("description", description)
+                        .bind("amount_cents", amountCents))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Ends a running reimbursement without paying it.
+     *
+     * @param id      the reimbursement
+     * @param outcome how it ended
+     * @param reason  why it was rejected, empty for one withdrawn
+     * @return whether a reimbursement was changed; false once it ended already
+     */
+    public boolean close(int id, ReimbursementOutcome outcome, String reason) {
+        return query("""
+                UPDATE finance_reimbursement
+                SET outcome = :outcome, reject_reason = :reason, updated_at = now()
+                WHERE id = :id AND outcome IS NULL;""")
+                .single(call().bind("id", id).bind("outcome", outcome).bind("reason", reason))
+                .update()
+                .changed();
+    }
+}

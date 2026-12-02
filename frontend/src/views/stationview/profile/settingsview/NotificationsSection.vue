@@ -48,6 +48,7 @@ const allRows: NotifyRow[] = [
   {type: 'PIECE_DAMAGED', label: 'notifyPieceDamaged', hint: 'notifyPieceDamagedHint'},
   {type: 'PIECE_LOST', label: 'notifyPieceLost', hint: 'notifyPieceLostHint'},
   {type: 'EXPIRY_REMINDER', label: 'notifyExpiry', hint: 'notifyExpiryHint'},
+  {type: 'FINANCE_REIMBURSEMENT_SUBMITTED', label: 'notifyReimbursementSubmitted', hint: 'notifyReimbursementSubmittedHint'},
 ]
 
 /**

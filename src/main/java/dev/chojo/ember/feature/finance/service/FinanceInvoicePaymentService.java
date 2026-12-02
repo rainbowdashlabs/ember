@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.FinanceInvoicePaid;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
@@ -18,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.i18n.Localizer;
@@ -45,7 +48,8 @@ import java.util.Optional;
  * original, which stays downloadable. Undoing removes the booking and the stamped copy and opens the invoice
  * again, as long as the booking's financial year is open.
  *
- * <p>The booking of a paid invoice is changed and removed through the invoice only.
+ * <p>The booking of a paid invoice is changed and removed through the invoice only. A payment is announced, so a
+ * member whose reimbursement it pays learns of it.
  */
 @Singleton
 public class FinanceInvoicePaymentService {
@@ -61,6 +65,8 @@ public class FinanceInvoicePaymentService {
     private final PaidStamp stamp;
     private final FinanceCategoryRepository categories;
     private final StationRepository stations;
+    private final FinanceReimbursementRepository reimbursements;
+    private final DomainEventBus eventBus;
 
     @Inject
     public FinanceInvoicePaymentService(
@@ -71,7 +77,9 @@ public class FinanceInvoicePaymentService {
             DocumentService documentService,
             PaidStamp stamp,
             FinanceCategoryRepository categories,
-            StationRepository stations) {
+            StationRepository stations,
+            FinanceReimbursementRepository reimbursements,
+            DomainEventBus eventBus) {
         this.invoices = invoices;
         this.bookingService = bookingService;
         this.access = access;
@@ -80,6 +88,8 @@ public class FinanceInvoicePaymentService {
         this.stamp = stamp;
         this.categories = categories;
         this.stations = stations;
+        this.reimbursements = reimbursements;
+        this.eventBus = eventBus;
     }
 
     /**
@@ -98,6 +108,7 @@ public class FinanceInvoicePaymentService {
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "an open invoice has an account");
         long amount = Objects.requireNonNull(invoice.amountCents(), "an open invoice has an amount");
         var account = access.requireReadable(session, accountId);
+        FinanceInvoiceService.requireNotOwnReceipt(reimbursements, session, invoice);
         String text = purpose == null || purpose.isBlank() ? invoice.invoiceNumber() : purpose;
         var draft = new BookingDraft(
                 paidOn,
@@ -119,6 +130,7 @@ public class FinanceInvoicePaymentService {
         } catch (RuntimeException e) {
             log.warn("Invoice {} is paid, but its stamped copy could not be kept", invoice.id(), e);
         }
+        eventBus.publish(new FinanceInvoicePaid(invoice.stationId(), invoice.id()));
         log.info("Paid invoice {} with booking {}", invoice.id(), booking.id());
         return booking;
     }
@@ -134,6 +146,7 @@ public class FinanceInvoicePaymentService {
         if (invoice.status() != InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "a paid invoice has an account");
         access.requireBookkeeper(session, accountId);
+        FinanceInvoiceService.requireNotOwnReceipt(reimbursements, session, invoice);
         Transactions.run(() -> {
             Integer bookingId = invoice.bookingId();
             if (bookingId != null) bookingService.removePayment(bookingId);

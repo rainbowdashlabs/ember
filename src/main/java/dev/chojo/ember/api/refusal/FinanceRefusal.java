@@ -255,7 +255,34 @@ public enum FinanceRefusal implements Refusal {
 
     /** An invoice paid that is not open, or a payment undone on one that is not paid. */
     INVOICE_NOT_PAYABLE(
-            74, HttpStatus.CONFLICT, "Only an open invoice is paid, and only a paid one has its payment undone");
+            74, HttpStatus.CONFLICT, "Only an open invoice is paid, and only a paid one has its payment undone"),
+
+    /** A reimbursement that is not at this station, or one the reader may not see. */
+    REIMBURSEMENT_NOT_HERE(75, HttpStatus.NOT_FOUND, "That reimbursement is not here"),
+
+    /** A reimbursement filed without saying what the money was laid out for. */
+    REIMBURSEMENT_DESCRIPTION_MISSING(
+            76, HttpStatus.BAD_REQUEST, "A reimbursement needs to say what the money was laid out for"),
+
+    /** A reimbursement changed, withdrawn, approved, rejected or paid in a state that does not allow it. */
+    REIMBURSEMENT_STATE_LOCKED(
+            77, HttpStatus.CONFLICT, "The reimbursement has moved on, so that is no longer possible"),
+
+    /** A reimbursement rejected without a reason for the member. */
+    REJECT_REASON_MISSING(78, HttpStatus.BAD_REQUEST, "A rejection needs a reason the member can read"),
+
+    /** The receipt of a reimbursement cancelled or removed as an invoice; that happens through the reimbursement. */
+    INVOICE_IS_RECEIPT(
+            79,
+            HttpStatus.CONFLICT,
+            "This invoice is the receipt of a reimbursement; reject or withdraw the reimbursement instead"),
+
+    /** A reimbursement changed by somebody other than the member who filed it. */
+    REIMBURSEMENT_NOT_YOURS(80, HttpStatus.FORBIDDEN, "Only the member who filed a reimbursement changes it"),
+
+    /** A member approving, paying or rejecting their own reimbursement, which takes a second person. */
+    REIMBURSEMENT_OWN(
+            81, HttpStatus.FORBIDDEN, "Another person approves, pays or rejects a reimbursement, not its member");
 
     private final Definition definition;
 

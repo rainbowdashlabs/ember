@@ -25,6 +25,10 @@ import type {
     FinanceHolder,
     FinanceInvoiceRequest,
     FinanceOverview,
+    FinanceReimbursement,
+    FinanceReimbursementApproval,
+    FinanceReimbursementPayment,
+    FinanceReimbursementRequest,
     FinanceSettingsRequest,
     FinanceSettingsResponse,
     HolderRequest,
@@ -332,5 +336,69 @@ export async function undoInvoicePayment(id: number): Promise<void> {
 /** The reader's overview of the station's finances: their accounts, waiting invoices, category sums and running budgets. */
 export async function getFinanceOverview(): Promise<FinanceOverview> {
     const res = await client.get<FinanceOverview>('/finance/overview')
+    return res.data
+}
+
+/** The reimbursements the reader asked for, the newest first. */
+export async function listOwnReimbursements(): Promise<FinanceReimbursement[]> {
+    const res = await client.get<FinanceReimbursement[]>('/finance/reimbursements/mine')
+    return res.data
+}
+
+/** The reimbursements whose receipts the reader reads, for approving and paying them out. */
+export async function listReimbursements(): Promise<FinanceReimbursement[]> {
+    const res = await client.get<FinanceReimbursement[]>('/finance/reimbursements')
+    return res.data
+}
+
+/** What a member files: what the money was laid out for, the amount, the receipt, and the account they think it is paid from. */
+export interface ReimbursementUpload {
+    file: File
+    description: string
+    amountCents: number
+    accountId: number | null
+}
+
+/** Asks for money laid out back, with the receipt. */
+export async function submitReimbursement(upload: ReimbursementUpload): Promise<FinanceReimbursement> {
+    return uploadFile<FinanceReimbursement>('/finance/reimbursements', {
+        file: upload.file,
+        description: upload.description,
+        amountCents: String(upload.amountCents),
+        accountId: upload.accountId === null ? null : String(upload.accountId),
+    })
+}
+
+/** Changes a submitted reimbursement the reader asked for. */
+export async function updateReimbursement(id: number, request: FinanceReimbursementRequest): Promise<FinanceReimbursement> {
+    const res = await client.put<FinanceReimbursement>(`/finance/reimbursements/${id}`, request)
+    return res.data
+}
+
+/** Takes back a submitted reimbursement the reader asked for; its receipt goes with it. */
+export async function withdrawReimbursement(id: number): Promise<void> {
+    await client.post(`/finance/reimbursements/${id}/withdraw`)
+}
+
+/** Approves a submitted reimbursement on an account and under a category. */
+export async function approveReimbursement(id: number, request: FinanceReimbursementApproval): Promise<FinanceReimbursement> {
+    const res = await client.post<FinanceReimbursement>(`/finance/reimbursements/${id}/approve`, request)
+    return res.data
+}
+
+/** Turns down a reimbursement with a reason the member sees. */
+export async function rejectReimbursement(id: number, reason: string): Promise<void> {
+    await client.post(`/finance/reimbursements/${id}/reject`, {reason})
+}
+
+/** Pays an approved reimbursement by paying its receipt. */
+export async function payReimbursement(id: number, request: FinanceReimbursementPayment): Promise<FinanceBooking> {
+    const res = await client.post<FinanceBooking>(`/finance/reimbursements/${id}/payment`, request)
+    return res.data
+}
+
+/** The receipt of a reimbursement the reader reads. */
+export async function getReimbursementReceipt(id: number): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/reimbursements/${id}/file`, {responseType: 'blob'}))
     return res.data
 }

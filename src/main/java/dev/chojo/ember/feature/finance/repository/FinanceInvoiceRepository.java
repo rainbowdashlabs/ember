@@ -112,7 +112,8 @@ public class FinanceInvoiceRepository {
                 row.getLong("size_bytes"),
                 row.getObject("booking_year", Integer.class),
                 row.getObject("booking_number", Integer.class),
-                readingOf(row.getString("reading")));
+                readingOf(row.getString("reading")),
+                false);
     }
 
     private static @Nullable InvoiceReading readingOf(@Nullable String json) {
@@ -177,6 +178,19 @@ public class FinanceInvoiceRepository {
      */
     public Optional<FinanceInvoice> findById(int id) {
         return SqlSupport.findById("finance_invoice", COLUMNS, id, FinanceInvoice.map());
+    }
+
+    /**
+     * One invoice, locked until the transaction ends, so nothing changes it while the caller decides on it.
+     *
+     * @param id the invoice
+     * @return the invoice, empty when there is none of that id
+     */
+    public Optional<FinanceInvoice> lock(int id) {
+        return query("SELECT %s FROM finance_invoice WHERE id = :id FOR UPDATE;", COLUMNS)
+                .single(call().bind("id", id))
+                .map(FinanceInvoice.map())
+                .first();
     }
 
     /**

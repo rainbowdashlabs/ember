@@ -18,6 +18,7 @@ import java.util.List;
  * @param yearEnd      the first day after it
  * @param accounts     the accounts the member reads
  * @param openInvoices the invoices still waiting for somebody, as far as the member reads them
+ * @param openReimbursements the reimbursements waiting to be approved or paid that the member handles
  * @param categories   income and spending per category in the year, over the accounts the member reads
  * @param budgets      the budgets running today that are no part of another, as far as the member sees them, and
  *                     the top-most ones the member owns below a budget they do not see
@@ -29,6 +30,7 @@ public record FinanceOverview(
         LocalDate yearEnd,
         List<FinanceOverviewAccount> accounts,
         FinanceOverviewInvoices openInvoices,
+        FinanceOverviewReimbursements openReimbursements,
         List<FinanceOverviewCategory> categories,
         List<FinanceOverviewBudget> budgets,
         boolean ownBank) {
@@ -61,6 +63,15 @@ public record FinanceOverview(
      */
     public record FinanceOverviewInvoices(
             int count, long payableCents, long receivableCents, List<FinanceOverviewInvoice> next) {}
+
+    /**
+     * The reimbursements waiting to be approved or paid.
+     *
+     * @param count      how many there are
+     * @param totalCents what they ask back together
+     * @param first      the ones filed first, up to five
+     */
+    public record FinanceOverviewReimbursements(int count, long totalCents, List<FinanceReimbursement> first) {}
 
     /**
      * An invoice waiting for somebody.

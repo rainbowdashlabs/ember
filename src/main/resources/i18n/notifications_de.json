@@ -237,7 +237,11 @@
     "ACCOUNT_LINK_ACCEPTED": "Konto verknüpft: {memberName}",
     "ASSOCIATION_LINK_ACCEPTED": "Rolle angenommen: {personName}",
     "SIGNATURE_WITHDRAWN": "Unterschrift widerrufen: {documentTitle} - {memberName}",
-    "PARTNER_SIGNATURE_WITHDRAWN": "Unterschrift widerrufen: {documentTitle} - {stationName}"
+    "PARTNER_SIGNATURE_WITHDRAWN": "Unterschrift widerrufen: {documentTitle} - {stationName}",
+    "FINANCE_REIMBURSEMENT_SUBMITTED": "Erstattung beantragt: {description}",
+    "FINANCE_REIMBURSEMENT_APPROVED": "Erstattung freigegeben: {description}",
+    "FINANCE_REIMBURSEMENT_PAID": "Erstattung ausgezahlt: {description}",
+    "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt: {description}"
   },
   "digest": {
     "subject.one": "{stationName}: 1 neue Benachrichtigung",
@@ -321,7 +325,11 @@
     "ACCOUNT_LINK_ACCEPTED": "Konto",
     "ASSOCIATION_LINK_ACCEPTED": "Konto",
     "SIGNATURE_WITHDRAWN": "Unterschrift",
-    "PARTNER_SIGNATURE_WITHDRAWN": "Unterschrift"
+    "PARTNER_SIGNATURE_WITHDRAWN": "Unterschrift",
+    "FINANCE_REIMBURSEMENT_SUBMITTED": "Neue Erstattung",
+    "FINANCE_REIMBURSEMENT_APPROVED": "Erstattung freigegeben",
+    "FINANCE_REIMBURSEMENT_PAID": "Erstattung ausgezahlt",
+    "FINANCE_REIMBURSEMENT_REJECTED": "Erstattung abgelehnt"
   },
   "message": {
     "notification.newNews": "{title} - von {author}",
@@ -424,7 +432,11 @@
     "notification.associationLinkAccepted": "{personName} hat die Rolle im Verband angenommen",
     "notification.signatureWithdrawn": "{withdrawnByName} hat die Unterschrift unter {documentTitle} für {memberName} widerrufen",
     "notification.partnerSignatureWithdrawn": "Bei {stationName} wurde eine Unterschrift unter {documentTitle} widerrufen",
-    "notification.partnerSignatureWithdrawn.NAMED": "Bei {stationName} wurde die Unterschrift unter {documentTitle} für {memberName} widerrufen"
+    "notification.partnerSignatureWithdrawn.NAMED": "Bei {stationName} wurde die Unterschrift unter {documentTitle} für {memberName} widerrufen",
+    "notification.financeReimbursementSubmitted": "{memberName} möchte Geld zurück: {description}",
+    "notification.financeReimbursementApproved": "Deine Erstattung ist freigegeben: {description}",
+    "notification.financeReimbursementPaid": "Deine Erstattung ist ausgezahlt: {description}",
+    "notification.financeReimbursementRejected": "Deine Erstattung wurde abgelehnt: {description}. Grund: {reason}"
   },
   "push": {
     "testTitle": "Push-Benachrichtigungen sind eingerichtet",

@@ -2606,9 +2606,15 @@ volumes:
             overviewText: 'Führst du bei einem Konto die Bücher oder darfst es einsehen, steht oben der Überblick: '
                 + 'jedes deiner Konten mit dem Stand von heute und den Einnahmen und Ausgaben im Geschäftsjahr, die '
                 + 'offenen Rechnungen mit den nächsten fälligen, die laufenden Budgets mit Verbrauch und Rest und die '
-                + 'Einnahmen und Ausgaben je Kategorie.',
+                + 'Einnahmen und Ausgaben je Kategorie. Bearbeitest du Erstattungen, stehen dort auch die offenen: wie '
+                + 'viele auf Freigabe oder Auszahlung warten, was sie zusammen ausmachen und die fünf ältesten.',
             overviewEmptyText: 'Ein Teil erscheint nur, wenn etwas darin steht. Darfst du kein Konto einsehen, siehst '
                 + 'du hier nur deine eigenen Angaben.',
+            reimbursementText: 'Hast du Geld für die Wache ausgelegt, reichst du unter Erstattungen den Beleg ein. Gib an, '
+                + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird.',
+            reimbursementStepsText: 'Solange die Erstattung eingereicht ist, kannst du sie ändern oder zurückziehen. Wer die '
+                + 'Bücher führt, gibt sie frei und zahlt sie aus. Du bekommst jedes Mal eine Benachrichtigung. Wird sie '
+                + 'abgelehnt, steht der Grund dabei.',
             bankText: 'Hast du für die Wache Geld ausgelegt, bekommst du es auf das Konto zurück, das du hier einträgst. '
                 + 'Nur wer bei einem Konto dieser Wache die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
             bankChangeText: 'Mit „Bearbeiten“ änderst du die Bankverbindung, mit „Entfernen“ löschst du sie. Vorher '
@@ -2619,8 +2625,9 @@ volumes:
             managerText: 'Wer die Finanzen einrichtet, legt Kontoinhaber und Konten an. Ein Konto sieht diese Person '
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
-            pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets und deine Bankverbindung für '
-                + 'Erstattungen, später auch deine Beiträge und Erstattungen.',
+            pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets, deine Erstattungen und deine '
+                + 'Bankverbindung, später auch deine Beiträge.',
+            pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für alle, die Bücher führen.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
             pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
             pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
@@ -2847,6 +2854,36 @@ volumes:
                 + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',
             tip: 'Die Rechnungsnummer und der Fälligkeitstag helfen später beim Bezahlen und beim Abgleich mit dem '
                 + 'Kontoauszug.',
+        },
+        financeReimbursements: {
+            title: 'Erstattungen',
+            subtitle: 'Ausgelegtes Geld an Mitglieder zurückzahlen',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Hier stehen die Erstattungen, die Mitglieder eingereicht haben: was sie für die Wache ausgelegt '
+                + 'haben und zurückbekommen. Jede steht eingereicht, freigegeben oder ausgezahlt da.',
+            whoText: 'Die Seite ist für alle, die bei einem Konto die Bücher führen. Du siehst die Erstattungen auf deinen '
+                + 'Konten und die ohne Konto, wenn du den Eingang der Rechnungen sortierst. Führt bei einem Konto niemand '
+                + 'die Bücher, landen seine Erstattungen ebenfalls beim Eingang. Wer ein Konto nur einsieht, sieht die '
+                + 'Erstattungen nicht, sondern erst die Buchung nach der Auszahlung.',
+            ownText: 'Eine eigene Erstattung gibt immer eine andere Person frei, zahlt sie aus oder lehnt sie ab. In der '
+                + 'Liste steht bei ihr deshalb ein Hinweis statt der Knöpfe. Das gilt auch für ihren Beleg im Bereich '
+                + 'Rechnungen.',
+            howTo: 'So bearbeitest du sie',
+            approveText: 'Mit dem Haken gibst du eine eingereichte Erstattung frei. Wähle das Konto, von dem sie bezahlt '
+                + 'wird, und die Kategorie. Darunter steht die Bankverbindung des Mitglieds mit einem Zahlcode für die '
+                + 'Banking-App, oder ein Hinweis, dass noch keine eingetragen ist. Bankverbindungen sehen nur '
+                + 'Kassenführende, alle anderen sehen einen Hinweis darauf. Hat das Mitglied den Betrag inzwischen '
+                + 'geändert, wird die Freigabe abgelehnt. Lade die Seite dann neu und prüfe den neuen Betrag.',
+            payText: 'Ist das Geld überwiesen, zahlst du die Erstattung mit dem Geldschein aus. Wähle den Tag; die Zahlung '
+                + 'wird auf dem Konto gebucht.',
+            rejectText: 'Mit dem Verbotszeichen lehnst du eine Erstattung ab. Gib einen Grund an, das Mitglied sieht ihn. '
+                + 'Der Beleg wird dabei gelöscht.',
+            receiptTitle: 'Der Beleg',
+            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung im Bereich Rechnungen. Mit „Beleg“ öffnest du sie. '
+                + 'Nimmst du dort die Zahlung zurück, ist die Erstattung wieder freigegeben.',
+            noticeText: 'Wer die Bücher des gewählten Kontos führt, wird über eine neue Erstattung benachrichtigt. Ohne '
+                + 'Konto, oder wenn bei dem Konto niemand die Bücher führt, sind es alle, die den Eingang sortieren. Das Mitglied erfährt, wenn sie freigegeben, ausgezahlt oder abgelehnt ist.',
+            tip: 'Prüfe vor dem Freigeben den Beleg. Betrag und Zweck sollten zur Quittung passen.',
         },
         financeBudgets: {
             title: 'Haushaltsplan',

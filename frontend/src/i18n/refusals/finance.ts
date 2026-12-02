@@ -79,4 +79,11 @@ export default {
     'FI-072': 'Eine Rechnung braucht einen Betrag über null',
     'FI-073': 'Mit dieser Buchung wurde eine Rechnung bezahlt, nimm stattdessen die Zahlung an der Rechnung zurück',
     'FI-074': 'Nur eine offene Rechnung wird bezahlt, und nur bei einer bezahlten lässt sich die Zahlung zurücknehmen',
+    'FI-075': 'Diese Erstattung gibt es hier nicht',
+    'FI-076': 'Eine Erstattung braucht eine Angabe, wofür das Geld ausgelegt wurde',
+    'FI-077': 'Die Erstattung ist schon weiter, das geht jetzt nicht mehr',
+    'FI-078': 'Eine Ablehnung braucht einen Grund, den das Mitglied lesen kann',
+    'FI-079': 'Diese Rechnung ist der Beleg einer Erstattung, lehne stattdessen die Erstattung ab',
+    'FI-080': 'Nur wer die Erstattung eingereicht hat, kann sie ändern',
+    'FI-081': 'Die eigene Erstattung gibt eine andere Person frei, zahlt sie aus oder lehnt sie ab',
 }

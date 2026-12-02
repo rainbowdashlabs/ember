@@ -17,7 +17,7 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {getPaymentCode} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {parseEuro} from './money'
+import {centsAsInput, parseEuro} from './money'
 
 /**
  * Draws a payment code, the picture a banking app scans to fill in a transfer, for whoever is to be
@@ -26,7 +26,8 @@ import {parseEuro} from './money'
  *
  * <p>The picture is fetched with the reader's session and shown from a local address, which is given
  * back as soon as another picture replaces it, the dialog closes or the dialog goes away. The address
- * the code is drawn at is a prop, so the address book, reimbursements and dues can all open it.
+ * the code is drawn at is a prop, so the address book, reimbursements and dues can all open it, filled
+ * with what is owed where the caller knows it.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -35,6 +36,10 @@ const props = defineProps<{
   path: string
   /** Who is to be paid, as shown in the heading. */
   payee: string
+  /** The amount in cents the dialog opens with, where the caller knows what is owed. */
+  initialAmountCents?: number | null
+  /** The purpose the dialog opens with. */
+  initialPurpose?: string | null
 }>()
 
 const {t} = useI18n()
@@ -69,8 +74,8 @@ watch(open, isOpen => {
   letGo()
   clearError()
   if (isOpen) {
-    amount.value = ''
-    purpose.value = ''
+    amount.value = props.initialAmountCents ? centsAsInput(props.initialAmountCents) : ''
+    purpose.value = (props.initialPurpose ?? '').slice(0, PURPOSE_LIMIT)
   }
 })
 

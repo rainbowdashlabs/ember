@@ -186,7 +186,23 @@ public enum NotificationType {
     SIGNATURE_WITHDRAWN(NotificationParams.SignatureWithdrawn.class, "notification.signatureWithdrawn"),
     PARTNER_SIGNATURE_WITHDRAWN(
             NotificationParams.PartnerSignatureWithdrawn.class, "notification.partnerSignatureWithdrawn"),
-    MESSAGE_REPORTED(NotificationParams.MessageReported.class, "notification.messageReported");
+    MESSAGE_REPORTED(NotificationParams.MessageReported.class, "notification.messageReported"),
+    FINANCE_REIMBURSEMENT_SUBMITTED(
+            NotificationParams.ReimbursementSubmitted.class,
+            "notification.financeReimbursementSubmitted",
+            StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_APPROVED(
+            NotificationParams.ReimbursementProgress.class,
+            "notification.financeReimbursementApproved",
+            StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_PAID(
+            NotificationParams.ReimbursementProgress.class,
+            "notification.financeReimbursementPaid",
+            StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_REJECTED(
+            NotificationParams.ReimbursementRejected.class,
+            "notification.financeReimbursementRejected",
+            StationModule.FINANCE);
 
     private final Class<? extends NotificationParams> paramsType;
     private final String localeKey;

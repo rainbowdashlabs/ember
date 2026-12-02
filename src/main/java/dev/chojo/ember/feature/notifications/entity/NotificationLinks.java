@@ -169,6 +169,24 @@ public final class NotificationLinks {
     }
 
     /**
+     * The reimbursements waiting for whoever keeps the books.
+     *
+     * @return the link a newly filed reimbursement carries
+     */
+    public static NotificationLink financeReimbursements() {
+        return new NotificationLink("finance-reimbursements", Map.of());
+    }
+
+    /**
+     * The member's own finances, where their reimbursements are listed.
+     *
+     * @return the link the news about a member's own reimbursement carries
+     */
+    public static NotificationLink ownFinances() {
+        return new NotificationLink("finance-overview", Map.of());
+    }
+
+    /**
      * The station's document store, where mail that arrived without a member waits to be filed.
      *
      * @return the link the mail import's notices carry

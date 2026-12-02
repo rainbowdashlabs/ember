@@ -49,7 +49,8 @@ import {offersAddressBookEntry, readingEntry} from '@/components/finance/invoice
  * out of the inbox once it names an account, an amount and a category, cancels or reopens it, and
  * deletes it; whoever keeps the books of its account pays it once it is open, and takes a payment back.
  * Everybody else reads it as it stands, and a paid invoice is read as it stands by everybody, with how
- * it was paid above it.
+ * it was paid above it. The receipt of the reader's own reimbursement is read as it stands too, with a hint
+ * that a second person changes, approves, pays it and takes its payment back.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -67,14 +68,15 @@ const counterparties = ref<Counterparty[]>([])
 
 const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 const bookkeeperOf = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account.id))
-const handles = computed(() => view.value !== null && mayHandle(view.value.invoice, bookkeeperOf.value, managesFinances.value))
+const handles = computed(() => view.value !== null && !view.value.ownReceipt && mayHandle(view.value.invoice, bookkeeperOf.value, managesFinances.value))
 const accountChoices = computed(() => accounts.value
   .filter(readable => readable.account.id === view.value?.invoice.accountId
     || (bookkeeperOf.value.includes(readable.account.id) && !readable.account.archived))
   .map(readable => readable.account))
 const approvable = computed(() => draft.value !== null && readyForApproval(draft.value) && bookkeeperOf.value.includes(draft.value.accountId ?? -1))
 const savable = computed(() => draft.value !== null && invoiceProblem(draft.value) === null)
-const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null && bookkeeperOf.value.includes(view.value.invoice.accountId))
+const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null && !view.value.ownReceipt
+  && bookkeeperOf.value.includes(view.value.invoice.accountId))
 const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN && keepsAccountBooks.value)
 const accountName = computed(() => accounts.value.find(readable => readable.account.id === view.value?.invoice.accountId)?.account.name ?? '')
 const today = computed(() => stationToday(stationTimezone.value))
@@ -187,6 +189,9 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
                               @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)" @pay="payOpen = true"/>
             </template>
             <template v-else>
+              <Alert v-if="view.ownReceipt" variant="info" data-testid="finance-invoice-own-receipt">
+                {{ t('finance.reimbursements.ownHandled') }}
+              </Alert>
               <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
                               :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts"/>

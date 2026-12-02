@@ -36,6 +36,10 @@ const {t} = useI18n()
         {{ t('helpCenter.financeInvoice.title') }}
       </SidebarLink>
     </SidebarExpandableLink>
+    <SidebarLink :icon="['fas', 'hand-holding-dollar']" name="help-finance-reimbursements"
+                 to="/helpcenter/station/finance/reimbursements" @navigate="close">
+      {{ t('sidebar.financeReimbursements') }}
+    </SidebarLink>
     <SidebarLink :icon="['fas', 'piggy-bank']" name="help-finance-budgets"
                  to="/helpcenter/station/finance/budgets" @navigate="close">
       {{ t('sidebar.financeBudgets') }}

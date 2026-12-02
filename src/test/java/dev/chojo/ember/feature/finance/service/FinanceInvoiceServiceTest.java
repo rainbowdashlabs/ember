@@ -10,6 +10,7 @@ import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.DocumentFilter;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
@@ -35,6 +36,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -52,6 +54,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -110,7 +113,10 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         categoryRepo,
                         documents,
                         new InvoiceFileReader(),
-                        new FinanceAddressBookRepository()));
+                        new FinanceAddressBookRepository()),
+                new FinanceReimbursementRepository(),
+                new ReimbursementHandlers(access, accounts, restrictionService),
+                new DomainEventBus(Set.of()));
         var bookingService = new FinanceBookingService(
                 bookings,
                 accounts,
@@ -127,7 +133,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 documents,
                 new PaidStamp(),
                 categoryRepo,
-                stationRepo);
+                stationRepo,
+                new FinanceReimbursementRepository(),
+                new DomainEventBus(Set.of()));
         bookingGuards = new FinanceBookingGuards(access, bookingService);
         bookingRepo = bookings;
         FinanceInvoiceServiceTest.bookingService = bookingService;

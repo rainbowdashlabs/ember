@@ -17,6 +17,8 @@ import org.jspecify.annotations.Nullable;
  * @param bookingYear   the financial year of the booking that paid it, null while unpaid
  * @param bookingNumber that booking's number within its account and year, null while unpaid
  * @param reading       what was read from the file as it arrived, or null where nothing could be
+ * @param ownReceipt    whether the invoice is the receipt of a reimbursement the reader asked for, which a second
+ *                      person approves and pays
  */
 public record InvoiceView(
         FinanceInvoice invoice,
@@ -26,4 +28,16 @@ public record InvoiceView(
         long sizeBytes,
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
-        @Nullable InvoiceReading reading) {}
+        @Nullable InvoiceReading reading,
+        boolean ownReceipt) {
+
+    /**
+     * The same invoice, marked as the reader's own receipt or not.
+     *
+     * @param own whether the invoice is the receipt of a reimbursement the reader asked for
+     * @return the marked invoice
+     */
+    public InvoiceView withOwnReceipt(boolean own) {
+        return new InvoiceView(invoice, title, fileName, mimeType, sizeBytes, bookingYear, bookingNumber, reading, own);
+    }
+}

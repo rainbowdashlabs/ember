@@ -386,11 +386,22 @@ public class DocumentService {
      */
     public void delete(Document document) {
         requireUnsealed(document);
+        deleteFiles(document);
+        repository.delete(document.id());
+        log.info("Deleted document {} of station {}", document.id(), document.stationId());
+    }
+
+    /**
+     * Removes the stored file and picture of an unsealed document whose row a caller already deleted in its own
+     * transaction.
+     *
+     * @param document the document that was deleted
+     */
+    public void deleteFiles(Document document) {
+        requireUnsealed(document);
         storage.deletePrefix(scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()));
         storage.deletePrefix(
                 scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, thumbnailKey(document.id()));
-        repository.delete(document.id());
-        log.info("Deleted document {} of station {}", document.id(), document.stationId());
     }
 
     /**

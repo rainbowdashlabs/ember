@@ -18047,6 +18047,143 @@
       },
       "description": "The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member's station."
     },
+    "finance_reimbursement": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:f9edc993e043f8bce6f9fa6bb9c289342041d68862ee549dd140992595db945a",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the money is asked from."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who laid the money out and is paid back, NULL once the member is gone; a paid reimbursement is a booked record and stays."
+        },
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the invoice holding the receipt, NULL once a rejected or withdrawn reimbursement let its receipt go."
+        },
+        {
+          "name": "suggested_account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the account the member suggested the money be paid from, or NULL for none. An edit of the member moves the receipt only while it is still on this account or on none."
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the money was laid out for, as the member wrote it."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The amount asked back in euro cents."
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "REJECTED or WITHDRAWN once the reimbursement ended without being paid, NULL while it runs or once it is paid."
+        },
+        {
+          "name": "reject_reason",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Why a rejected reimbursement was rejected, for the member; empty otherwise."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the member filed it."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When it was last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "suggested_account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "RETAIN",
+            "reason": "FK ON DELETE SET NULL; a paid reimbursement is a booked record whose receipt invoice keeps the member's name as entered, and the reimbursement keeps only what was asked back",
+            "legalBasis": "Bookkeeping records are kept for ten years under the German tax code (Abgabenordnung section 147)"
+          }
+        ]
+      },
+      "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, open it is approved, paid it is paid."
+    },
     "finance_settings": {
       "feature": "finance",
       "scope": "STATION",

@@ -467,6 +467,40 @@ ALTER TABLE ember_schema.finance_invoice
 COMMENT ON COLUMN ember_schema.finance_invoice.reading IS
     'What was read from the invoice''s file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, and for an incoming invoice the IBAN and BIC. NULL when nothing could be read. Prefills empty fields only and is never changed afterwards.';
 
+-- A member asks for money they laid out back: the receipt is an incoming invoice, and paying the reimbursement is paying that invoice.
+
+CREATE TABLE ember_schema.finance_reimbursement
+(
+    id            SERIAL PRIMARY KEY,
+    station_id    INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    member_id     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    invoice_id    INTEGER UNIQUE REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    suggested_account_id INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE SET NULL,
+    description   TEXT        NOT NULL,
+    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    outcome       TEXT CHECK (outcome IN ('REJECTED', 'WITHDRAWN')),
+    reject_reason TEXT        NOT NULL DEFAULT '',
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_reimbursement_station ON ember_schema.finance_reimbursement (station_id);
+CREATE INDEX idx_finance_reimbursement_member ON ember_schema.finance_reimbursement (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_reimbursement IS
+    'A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice''s status shows where it stands: in the inbox it is submitted, open it is approved, paid it is paid.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.station_id IS 'References the station the money is asked from.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.member_id IS 'References the member who laid the money out and is paid back, NULL once the member is gone; a paid reimbursement is a booked record and stays.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.invoice_id IS 'References the invoice holding the receipt, NULL once a rejected or withdrawn reimbursement let its receipt go.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.suggested_account_id IS 'References the account the member suggested the money be paid from, or NULL for none. An edit of the member moves the receipt only while it is still on this account or on none.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.description IS 'What the money was laid out for, as the member wrote it.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.amount_cents IS 'The amount asked back in euro cents.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.outcome IS 'REJECTED or WITHDRAWN once the reimbursement ended without being paid, NULL while it runs or once it is paid.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.reject_reason IS 'Why a rejected reimbursement was rejected, for the member; empty otherwise.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.created_at IS 'When the member filed it.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.updated_at IS 'When it was last changed.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;
