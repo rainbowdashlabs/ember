@@ -9,7 +9,7 @@
  * duplication. The scripts that remain check what is not code in a file ESLint reads: the help
  * centre against the routes, the search index against the pages, the generated API types against the
  * backend's API description, the storage catalogue, the two
- * changelogs, the registered icons, and the em dash and comment rules, which reach the Java sources
+ * changelogs, the registered icons, the fixed days the end-to-end stories may not name, and the em dash and comment rules, which reach the Java sources
  * as well.
  */
 export const LINTERS = [
@@ -23,4 +23,5 @@ export const LINTERS = [
     {name: 'em-dash', command: ['node', 'scripts/lint-em-dash.mjs']},
     {name: 'comments', command: ['node', 'scripts/lint-comments.mjs']},
     {name: 'changelog-languages', command: ['node', 'scripts/lint-changelog-languages.mjs']},
+    {name: 'e2e-dates', command: ['node', 'scripts/lint-e2e-dates.mjs']},
 ]
