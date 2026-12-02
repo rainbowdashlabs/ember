@@ -1,0 +1,40 @@
+# Ember developer wiki
+
+Guides for working on Ember: how the code is organised, how the recurring kinds of change are built, and which existing pieces to reuse.
+
+## Start here
+
+| Section | Covers |
+|---|---|
+| [Getting started](getting-started/README.md) | Setup, running the app locally, end to end tests locally |
+| [Architecture](architecture/README.md) | Backend and frontend structure, one request followed end to end |
+| [Testing](testing/README.md) | Backend and frontend tests, end to end stories, continuous integration |
+| [Reusable helpers](helpers/README.md) | Utilities and components to use instead of writing them again |
+
+## Guides
+
+Each guide lists every place a change touches, with one real example from the code.
+
+| Guide | Covers |
+|---|---|
+| [Adding an endpoint](guides/endpoint.md) | Route, service, repository, refusals, API description, route test |
+| [Adding a page](guides/page.md) | API function, page, view, sidebar, texts, help article |
+| [Database migrations](guides/migrations.md) | Patches, one patch per release, comments, migration tests, data tracking |
+| [Notifications](guides/notifications.md) | Event, handler, audience, texts, settings |
+| [Permissions](guides/permissions.md) | Station and association permissions: hierarchy, seed row, gating, labels |
+| [Modules](guides/modules.md) | Station modules and their parts: switches, gating, what turns off with it |
+
+## Ground rules
+
+- Every build, test and lint runs through `./toolchain.sh <subcommand>`. `./toolchain.sh help` lists them.
+- Source files are English. Only text shown to users is German, and it lives in the translation files.
+- Code documents itself. The only comments are doc comments on classes and methods.
+
+## Writing a page
+
+- One topic per page, short enough to read in a few minutes. A topic that grows gets its own folder with an overview page.
+- Start with a short "what it is", then an ordered checklist, then the traps.
+- Name files and symbols with their path (`feature/inventory/handler/PieceMarkedHandler.java`), not with line numbers, which go stale.
+- Point at one real, complete example in the code for every step.
+- Keep a page current when the mechanism it describes changes.
+- Write each paragraph and list item on one line and leave wrapping to the editor.

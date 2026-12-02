@@ -50,6 +50,8 @@ You need JDK 25, Node.js 24 and Docker. All build and test commands are in `tool
 ./toolchain.sh fe-build     # test and build the frontend
 ```
 
+The [developer wiki](docs/README.md) shows how the code is organised and how common changes are built.
+
 ## License
 
 AGPL-3.0-only, see [LICENSE](LICENSE).
