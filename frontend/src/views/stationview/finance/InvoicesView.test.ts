@@ -60,5 +60,6 @@ describe('InvoicesView', () => {
         const bookkeeper = await mountSuspended(InvoicesView)
         await flushPromises()
         expect(bookkeeper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
+        expect(bookkeeper.get('[data-testid="finance-invoice-upload"] input[type="file"]').attributes('accept')).toContain('application/xml')
     })
 })

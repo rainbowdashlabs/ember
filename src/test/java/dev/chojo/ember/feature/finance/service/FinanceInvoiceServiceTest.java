@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -26,6 +27,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReadingSource;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
@@ -54,10 +56,14 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Invoices: the inbox, checking, cancelling, removing, who reads which, and staying out of the documents. */
 class FinanceInvoiceServiceTest extends RepositoryTestBase {
+    private static final String OTHER_STATION_IBAN = "DE02120300000000202051";
+    private static final String TWICE_IBAN = "DE02500105170137075030";
+    private static final String ARCHIVED_IBAN = "DE75512108001245126199";
     private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
     private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
     private static FinanceInvoiceService invoices;
@@ -98,7 +104,13 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 documents,
                 newDocumentIntake(),
                 stationRepo,
-                new InvoiceInbox(invoiceRepo, accounts, categoryRepo, documents));
+                new InvoiceInbox(
+                        invoiceRepo,
+                        accounts,
+                        categoryRepo,
+                        documents,
+                        new InvoiceFileReader(),
+                        new FinanceAddressBookRepository()));
         var bookingService = new FinanceBookingService(
                 bookings,
                 accounts,
@@ -593,6 +605,88 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
             document.save(out);
             return out.toByteArray();
         }
+    }
+
+    /**
+     * A Factur-X invoice arrives prefilled from its embedded data and shows what was read. An IBAN the address book
+     * knows picks that entry. What a person enters afterwards stays, whatever is read again.
+     */
+    @Test
+    void anEInvoiceArrivesPrefilledAndKeepsWhatAPersonEnters() {
+        var supplier = new FinanceAddressBookRepository()
+                .create(
+                        station.id(),
+                        new CounterpartyDraft("Müller Lieferant", InvoiceSamples.IBAN, null, null, null, null));
+        var keeperSession = stationSession(keeper);
+        var arrived = invoices.upload(
+                keeperSession,
+                TestUploads.of(
+                        "rechnung.pdf",
+                        "application/pdf",
+                        InvoiceSamples.facturX(InvoiceSamples.crossIndustry("EUR", "19"))),
+                null,
+                InvoiceDirection.INCOMING);
+
+        var invoice = arrived.invoice();
+        assertEquals("RE-2026-0815", invoice.invoiceNumber());
+        assertEquals(LocalDate.of(2026, 11, 15), invoice.invoiceDate());
+        assertEquals(LocalDate.of(2026, 12, 15), invoice.dueDate());
+        assertEquals(11_900L, invoice.amountCents());
+        assertEquals(1_900L, invoice.vatCents());
+        assertEquals(190, invoice.vatRatePermille());
+        assertEquals(supplier.id(), invoice.counterpartyId());
+        assertEquals("Müller Lieferant", invoice.counterpartyName());
+        assertEquals(ReadingSource.E_INVOICE, arrived.reading().source());
+        assertEquals(InvoiceSamples.IBAN, arrived.reading().iban());
+
+        var typed = invoices.update(keeperSession, arrived, draft(null, null, 5_000L));
+        invoiceRepo.prefill(invoice.id(), arrived.reading(), null, "Jemand anderes");
+        var kept = invoices.requireReadable(keeperSession, invoice.id()).invoice();
+        assertEquals(5_000L, kept.amountCents());
+        assertEquals("4711", kept.invoiceNumber());
+        assertEquals(typed.invoice().counterpartyName(), kept.counterpartyName());
+
+        var plain = upload(keeperSession);
+        assertNull(plain.reading());
+        assertEquals("", plain.invoice().invoiceNumber());
+    }
+
+    /**
+     * An IBAN picks an address book entry only where exactly one entry in use at the station carries it: an entry
+     * of another station, two entries, or an archived one pick nothing, and the name read is put in instead.
+     */
+    @Test
+    void anIbanPicksOnlyTheOneEntryOfTheStationInUse() {
+        var book = new FinanceAddressBookRepository();
+        var keeperSession = stationSession(keeper);
+        var elsewhere = stationRepo.create("Finance Invoice Elsewhere");
+        try {
+            book.create(
+                    elsewhere.id(),
+                    new CounterpartyDraft("Fremder Eintrag", OTHER_STATION_IBAN, null, null, null, null));
+            book.create(station.id(), new CounterpartyDraft("Erster", TWICE_IBAN, null, null, null, null));
+            book.create(station.id(), new CounterpartyDraft("Zweiter", TWICE_IBAN, null, null, null, null));
+            var archived =
+                    book.create(station.id(), new CounterpartyDraft("Alt", ARCHIVED_IBAN, null, null, null, null));
+            book.setArchived(archived.id(), true);
+
+            for (String iban : List.of(OTHER_STATION_IBAN, TWICE_IBAN, ARCHIVED_IBAN)) {
+                var invoice = eInvoiceWith(keeperSession, iban).invoice();
+                assertNull(invoice.counterpartyId(), iban);
+                assertEquals("Feuerwehrbedarf Müller GmbH", invoice.counterpartyName(), iban);
+            }
+        } finally {
+            stationRepo.delete(elsewhere.id());
+        }
+    }
+
+    private static InvoiceView eInvoiceWith(StationSession session, String iban) {
+        String xml = InvoiceSamples.crossIndustry("EUR", "19").replace(InvoiceSamples.IBAN, iban);
+        return invoices.upload(
+                session,
+                TestUploads.of("rechnung.pdf", "application/pdf", InvoiceSamples.facturX(xml)),
+                null,
+                InvoiceDirection.INCOMING);
     }
 
     private static InvoiceView upload(StationSession session) {

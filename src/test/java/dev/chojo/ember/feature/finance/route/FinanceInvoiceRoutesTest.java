@@ -156,6 +156,6 @@ class FinanceInvoiceRoutesTest {
                 null,
                 Instant.EPOCH,
                 Instant.EPOCH);
-        return new InvoiceView(invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null);
+        return new InvoiceView(invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null, null);
     }
 }

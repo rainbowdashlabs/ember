@@ -12,6 +12,7 @@ import dev.chojo.ember.conf.file.elements.MailImport;
 import dev.chojo.ember.feature.documents.service.ContentSniffer;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailImportEntry;
 import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
@@ -350,7 +351,8 @@ public class MailboxService {
      * <p>The sender patterns are the boundary, so a pattern that is not one of the two forms is refused as
      * it is typed rather than stored to match nothing. A rule with no pattern is refused outright: it would
      * be legal, would fail closed, and would silently file nothing, which is the complaint this feature is
-     * most likely to produce.
+     * most likely to produce. XML is a kind of file only a rule filing into the finance inbox may take, for
+     * e-invoices; a document rule offered it is refused.
      */
     private void validate(RuleRequest request) {
         requireText(
@@ -368,8 +370,10 @@ public class MailboxService {
         if (request.acceptedTypes() == null || request.acceptedTypes().isEmpty()) {
             throw MailImportRefusal.MAILBOX_RULE_FILE_KINDS_MISSING.raise();
         }
+        boolean toFinance = request.target() == MailRuleTarget.FINANCE_INBOX;
         for (String type : request.acceptedTypes()) {
-            if (!ContentSniffer.SUPPORTED_TYPES.contains(type)) {
+            boolean eInvoice = toFinance && InvoiceFileReader.E_INVOICE_TYPE.equals(type);
+            if (!eInvoice && !ContentSniffer.SUPPORTED_TYPES.contains(type)) {
                 throw MailImportRefusal.MAILBOX_RULE_FILE_KIND_UNKNOWN.raise(type);
             }
         }

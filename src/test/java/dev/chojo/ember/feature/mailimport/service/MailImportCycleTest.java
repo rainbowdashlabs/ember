@@ -17,9 +17,12 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
+import dev.chojo.ember.feature.finance.service.InvoiceSamples;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
 import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailMailbox;
@@ -67,6 +70,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -151,7 +155,9 @@ class MailImportCycleTest extends RepositoryTestBase {
                         invoiceRepository,
                         new FinanceAccountRepository(),
                         new FinanceCategoryRepository(),
-                        filingParts.documentService()),
+                        filingParts.documentService(),
+                        new InvoiceFileReader(),
+                        new FinanceAddressBookRepository()),
                 logRepository,
                 filingParts.originRepository(),
                 new DocumentIntake(filingParts.quotaService()),
@@ -373,10 +379,10 @@ class MailImportCycleTest extends RepositoryTestBase {
 
     /** A rule taking the supplier's invoices into the finance inbox, behind the document rule. */
     private void financeRule() {
-        financeRule(List.of("rechnung@lieferant.de"), 1);
+        financeRule(List.of("rechnung@lieferant.de"), 1, List.of("application/pdf"));
     }
 
-    private void financeRule(List<String> senders, int position) {
+    private void financeRule(List<String> senders, int position, List<String> types) {
         int id = ruleRepository
                 .create(
                         mailbox.id(),
@@ -384,7 +390,7 @@ class MailImportCycleTest extends RepositoryTestBase {
                         position,
                         null,
                         null,
-                        List.of("application/pdf"),
+                        types,
                         0L,
                         false,
                         MailTitleSource.SUBJECT,
@@ -435,6 +441,93 @@ class MailImportCycleTest extends RepositoryTestBase {
         } finally {
             stationRepo.setModuleDisabled(station.id(), module, false);
         }
+    }
+
+    /** Delivers a mail with one XML attachment, declared as the sender declares it. */
+    private void deliverXml(String from, String fileName, String xml, String declaredType) throws Exception {
+        var message = mail(from, "E-Rechnung", null, null, false);
+        var multipart = (MimeMultipart) message.getContent();
+        var part = new MimeBodyPart();
+        part.setDataHandler(new jakarta.activation.DataHandler(
+                new ByteArrayDataSource(xml.getBytes(StandardCharsets.UTF_8), declaredType)));
+        part.setFileName(fileName);
+        part.setDisposition(MimeBodyPart.ATTACHMENT);
+        multipart.addBodyPart(part);
+        message.setContent(multipart);
+        message.saveChanges();
+        store(message);
+    }
+
+    /** An XRechnung sent as XML lands in the finance inbox, prefilled from its data and kept as the XML itself. */
+    @Test
+    void anXRechnungByMailArrivesPrefilled() throws Exception {
+        financeRule(List.of("rechnung@lieferant.de"), 1, List.of("application/pdf", InvoiceFileReader.E_INVOICE_TYPE));
+        deliverXml("rechnung@lieferant.de", "xrechnung.xml", InvoiceSamples.ubl(), "text/xml");
+
+        var cycle = importService.run(mailbox, Instant.now());
+
+        assertEquals(1, cycle.imported());
+        var entry = logRepository.findByStation(station.id(), 200, 0).stream()
+                .filter(found -> found.mailboxId() == mailbox.id())
+                .findFirst()
+                .orElseThrow();
+        var view = invoiceRepository
+                .findView(station.id(), Objects.requireNonNull(entry.invoiceId()))
+                .orElseThrow();
+        assertEquals(InvoiceFileReader.E_INVOICE_TYPE, view.mimeType());
+        assertEquals("4711", view.invoice().invoiceNumber());
+        assertEquals(5_350L, view.invoice().amountCents());
+        assertEquals("Schlauchwerk Nord GmbH", view.invoice().counterpartyName());
+    }
+
+    /**
+     * XML that is no e-invoice, or an e-invoice named or declared as a PDF or a picture, is refused even by a rule
+     * taking e-invoices.
+     */
+    @Test
+    void xmlThatIsNoEInvoiceIsRefusedByAFinanceRule() throws Exception {
+        financeRule(List.of("rechnung@lieferant.de"), 1, List.of("image/png", InvoiceFileReader.E_INVOICE_TYPE));
+        deliverXml("rechnung@lieferant.de", "notiz.xml", "<note>Bitte zahlen</note>", "application/xml");
+        deliverXml("rechnung@lieferant.de", "rechnung.pdf", InvoiceSamples.ubl(), "application/xml");
+        deliverXml("rechnung@lieferant.de", "rechnung.xml", InvoiceSamples.ubl(), "image/png");
+
+        var cycle = importService.run(mailbox, Instant.now());
+
+        assertEquals(0, cycle.imported());
+        assertEquals(
+                List.of(
+                        MailImportOutcome.TYPE_NOT_ALLOWED,
+                        MailImportOutcome.TYPE_NOT_ALLOWED,
+                        MailImportOutcome.TYPE_NOT_ALLOWED),
+                outcomesOf(mailbox));
+    }
+
+    /** A document rule never takes XML, an e-invoice included, so XML never reaches the document store. */
+    @Test
+    void aDocumentRuleRefusesXml() throws Exception {
+        ruleRepository.create(
+                mailbox.id(),
+                "Dokumente",
+                0,
+                null,
+                null,
+                List.of("application/pdf", InvoiceFileReader.E_INVOICE_TYPE),
+                0L,
+                false,
+                MailTitleSource.SUBJECT,
+                false,
+                false,
+                false,
+                MailRuleAction.NOTHING,
+                null,
+                List.of("*@musterstadt.de"),
+                List.of());
+        deliverXml("post@musterstadt.de", "xrechnung.xml", InvoiceSamples.ubl(), "application/xml");
+
+        var cycle = importService.run(mailbox, Instant.now());
+
+        assertEquals(0, cycle.imported());
+        assertEquals(List.of(MailImportOutcome.TYPE_NOT_ALLOWED), outcomesOf(mailbox));
     }
 
     /**
@@ -509,7 +602,7 @@ class MailImportCycleTest extends RepositoryTestBase {
     /** A rule of a switched-off module takes no part in choosing, so the document rule after it takes the mail. */
     @Test
     void aRuleOfASwitchedOffModuleShadowsNothing() throws Exception {
-        financeRule(List.of("*@musterstadt.de"), 0);
+        financeRule(List.of("*@musterstadt.de"), 0, List.of("application/pdf"));
         rule(List.of("*@musterstadt.de"), List.of("application/pdf"), 0L, false, MailRuleAction.NOTHING);
         ruleRepository.findByMailbox(mailbox.id()).stream()
                 .filter(found -> found.finance() == null)

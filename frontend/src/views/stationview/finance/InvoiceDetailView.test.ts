@@ -6,9 +6,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, InvoiceStatus, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceCategory, createInvoiceView} from '@/test/mocks/factories'
+import {AccountAccess, CategoryDirection, InvoiceStatus, ReadingSource, type Counterparty, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
+import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView} from '@/test/mocks/factories'
 import InvoiceDetailView from './InvoiceDetailView.vue'
+import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 
 const api = vi.hoisted(() => ({
     getInvoice: vi.fn(),
@@ -21,6 +22,8 @@ const api = vi.hoisted(() => ({
     removeInvoice: vi.fn(async () => {}),
     getInvoiceFile: vi.fn(),
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1})),
+    createCounterparty: vi.fn(),
+    updateCounterparty: vi.fn(),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -61,6 +64,55 @@ beforeEach(() => {
 })
 
 describe('the invoice page', () => {
+    it('shows what was read from the e-invoice, and which values somebody changed since', async () => {
+        const reading = {
+            source: ReadingSource.E_INVOICE, invoiceNumber: 'RE-2026-0815', invoiceDate: '2026-11-15', dueDate: null,
+            amountCents: 11900, vatCents: 1900, vatRatePermille: 190, partyName: 'Müller GmbH',
+            iban: 'DE89370400440532013000', bic: null,
+        }
+        const wrapper = await page(
+            createInvoiceView({id: 7, invoiceNumber: 'RE-2026-0815', amountCents: 9900, counterpartyName: 'Müller GmbH'}, {reading}),
+            AccountAccess.VIEWER)
+
+        const panel = wrapper.get('[data-testid="finance-invoice-reading"]')
+        expect(panel.text()).toContain('Aus der E-Rechnung gelesen')
+        expect(wrapper.get('[data-testid="finance-invoice-read-iban"]').text()).toContain('DE89 3704 0044 0532 0130 00')
+        expect(wrapper.get('[data-testid="finance-invoice-read-invoiceNumber"]').text()).not.toContain('seitdem geändert')
+        expect(wrapper.get('[data-testid="finance-invoice-read-amountCents"]').text()).toContain('seitdem geändert')
+    })
+
+    it('offers a bookkeeper to take an unknown IBAN into the address book, and makes the new entry the payee', async () => {
+        const reading = {
+            source: ReadingSource.PAYMENT_CODE, invoiceNumber: null, invoiceDate: null, dueDate: null, amountCents: 11900,
+            vatCents: null, vatRatePermille: null, partyName: 'Müller GmbH', iban: 'DE89370400440532013000', bic: 'COBADEFFXXX',
+        }
+        const wrapper = await page(createInvoiceView({id: 7, counterpartyName: 'Müller GmbH'}, {reading}), AccountAccess.BOOKKEEPER)
+
+        await wrapper.get('[data-testid="finance-invoice-add-entry"]').trigger('click')
+        const dialog = wrapper.findComponent(CounterpartyDialog)
+        expect(dialog.props('modelValue')).toBe(true)
+        expect(dialog.props('prefill')).toEqual({name: 'Müller GmbH', iban: 'DE89 3704 0044 0532 0130 00', bic: 'COBADEFFXXX'})
+
+        await (dialog.props('onSaved') as (entry: Counterparty) => Promise<void>)(createCounterparty({id: 31, iban: reading.iban}))
+        await flushPromises()
+
+        expect(api.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({counterpartyId: 31, counterpartyName: null}))
+        expect(wrapper.find('[data-testid="finance-invoice-add-entry"]').exists()).toBe(false)
+    })
+
+    it('shows that an e-invoice sent as XML is saved rather than shown', async () => {
+        const wrapper = await page(createInvoiceView({id: 7}, {mimeType: 'application/xml', fileName: 'xrechnung.xml'}), AccountAccess.VIEWER)
+
+        expect(wrapper.get('[data-testid="finance-invoice-no-preview"]').text()).toContain('E-Rechnung als XML')
+        expect(wrapper.find('[data-testid="finance-invoice-download"]').exists()).toBe(true)
+    })
+
+    it('shows no reading for a file nothing could be read from', async () => {
+        const wrapper = await page(createInvoiceView({id: 7}), AccountAccess.VIEWER)
+
+        expect(wrapper.find('[data-testid="finance-invoice-reading"]').exists()).toBe(false)
+    })
+
     it('lets an invoice out of the inbox only once it names an account, an amount and a category', async () => {
         const wrapper = await page(createInvoiceView({id: 7}), AccountAccess.BOOKKEEPER)
         const approve = () => wrapper.get('[data-testid="finance-invoice-approve"]')

@@ -20,6 +20,7 @@ import {
     type FinanceCategory,
     type FinanceAccount,
     type FinanceHolder,
+    type Counterparty,
     type FinanceInvoice,
     type InvoiceView,
     type MemberGroup,
@@ -288,11 +289,20 @@ export function createFinanceInvoice(overrides: Partial<FinanceInvoice> = {}): F
     }
 }
 
+/** An address book entry in use, without bank details unless told otherwise. */
+export function createCounterparty(overrides: Partial<Counterparty> = {}): Counterparty {
+    const id = nextId++
+    return {
+        id, stationId: 'test-station', name: `Entry ${id}`, iban: null, bic: null, address: '', email: null, note: '',
+        archived: false, createdAt: '2026-01-01T00:00:00Z', ...overrides,
+    }
+}
+
 /** An invoice as the list shows it, a PDF named after its id. */
 export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrides: Partial<Omit<InvoiceView, 'invoice'>> = {}): InvoiceView {
     const created = createFinanceInvoice(invoice)
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
-        bookingYear: null, bookingNumber: null, ...overrides,
+        bookingYear: null, bookingNumber: null, reading: null, ...overrides,
     }
 }

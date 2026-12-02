@@ -48,7 +48,7 @@ const {running, failure, run: upload} = useAsyncAction(async (files: File[]) => 
         <option v-for="option in DIRECTIONS" :key="option" :value="option">{{ t(`finance.invoices.directionName.${option}`) }}</option>
       </SelectInput>
     </LabelledField>
-    <FileUploadField :max-size="INVOICE_MAX_BYTES" accept="application/pdf,image/*" :label="t('finance.invoices.uploadPick')"
+    <FileUploadField :max-size="INVOICE_MAX_BYTES" accept="application/pdf,image/*,.xml,application/xml,text/xml" :label="t('finance.invoices.uploadPick')"
                      :hint="t('finance.invoices.uploadHint')" :disabled="running" multiple droppable
                      @select="file => upload([file])" @select-many="files => upload(files)"/>
     <FailureAlert :failure="failure"/>

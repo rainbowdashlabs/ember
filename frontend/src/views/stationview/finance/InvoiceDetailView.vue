@@ -40,6 +40,9 @@ import InvoiceForm from './invoicedetailview/InvoiceForm.vue'
 import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
 import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
 import PayInvoiceDialog from './invoicedetailview/PayInvoiceDialog.vue'
+import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
+import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
+import {offersAddressBookEntry, readingEntry} from '@/components/finance/invoiceReading'
 
 /**
  * One invoice: its file beside what is known about it. Whoever handles it fills in the form, lets it
@@ -82,6 +85,9 @@ const startMonth = ref(1)
 async function reloadInvoice() {
   show(await getInvoice(invoiceId.value))
 }
+const addingEntry = ref(false)
+const offersEntry = computed(() => handles.value && bookkeeperOf.value.length > 0
+  && offersAddressBookEntry(view.value?.reading ?? null, counterparties.value))
 
 function show(loaded: InvoiceView) {
   view.value = loaded
@@ -131,6 +137,22 @@ function approve() {
   })
 }
 
+/**
+ * Takes a new address book entry in, and makes it the invoice's payee where the invoice is still in the inbox
+ * or open and names nobody yet. The payee is set on the stored invoice, so changes still being typed are
+ * neither saved nor lost: the form keeps them and shows the new payee.
+ */
+async function entryAdded(entry: Counterparty) {
+  counterparties.value = [...counterparties.value, entry]
+  const current = view.value
+  if (!current || current.invoice.counterpartyId !== null || current.invoice.memberId !== null) return
+  if (current.invoice.status !== InvoiceStatus.INBOX && current.invoice.status !== InvoiceStatus.OPEN) return
+  const payee = {payeeKind: 'COUNTERPARTY' as const, counterpartyId: entry.id, memberId: null, payeeName: ''}
+  const typed = draft.value
+  await act(() => updateInvoice(current.invoice.id, invoiceRequest({...invoiceDraft(current.invoice), ...payee})))
+  if (typed && !acting.failure.value) draft.value = {...typed, ...payee}
+}
+
 function cancel(cancelled: boolean) {
   void act(() => setInvoiceCancelled(invoiceId.value, cancelled))
 }
@@ -152,6 +174,8 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
         <div class="grid gap-4 lg:grid-cols-2">
           <InvoicePreview :view="view"/>
           <div class="space-y-4">
+            <InvoiceReadingPanel v-if="view.reading" :reading="view.reading" :invoice="view.invoice" :offers-entry="offersEntry"
+                                 @add-entry="addingEntry = true"/>
             <template v-if="handles">
               <InvoiceForm v-model="draft" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
                            :current-category="view.invoice.categoryId"/>
@@ -172,6 +196,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
       </div>
     </AsyncSection>
     <PayInvoiceDialog v-if="view" v-model="payOpen" :invoice="view.invoice" :today="today" :on-paid="reloadInvoice"/>
+    <CounterpartyDialog v-if="view?.reading" v-model="addingEntry" :entry="null" :prefill="readingEntry(view.reading)" :on-saved="entryAdded"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.invoices.removeConfirm')" confirm-test-id="finance-invoice-remove-confirm"
                         @confirm="confirmRemove"/>
   </ViewContent>

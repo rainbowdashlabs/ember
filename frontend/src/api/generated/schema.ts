@@ -82194,6 +82194,21 @@ export interface components {
             paidOn?: components["schemas"]["LocalDate"];
             purpose?: string | null;
         };
+        InvoiceReading: {
+            /** Format: int64 */
+            amountCents: number | null;
+            bic: string | null;
+            dueDate: components["schemas"]["LocalDate"] | null;
+            iban: string | null;
+            invoiceDate: components["schemas"]["LocalDate"] | null;
+            invoiceNumber: string | null;
+            partyName: string | null;
+            source: components["schemas"]["ReadingSource"];
+            /** Format: int64 */
+            vatCents: number | null;
+            /** Format: int32 */
+            vatRatePermille: number | null;
+        };
         /** @enum {string} */
         InvoiceStatus: "INBOX" | "OPEN" | "PAID" | "CANCELLED";
         InvoiceView: {
@@ -82204,6 +82219,7 @@ export interface components {
             fileName: string;
             invoice: components["schemas"]["FinanceInvoice"];
             mimeType: string;
+            reading: components["schemas"]["InvoiceReading"] | null;
             /** Format: int64 */
             sizeBytes: number;
             title: string;
@@ -86501,6 +86517,8 @@ export interface components {
             access: components["schemas"]["AccountAccess"];
             account: components["schemas"]["FinanceAccount"];
         };
+        /** @enum {string} */
+        ReadingSource: "E_INVOICE" | "PAYMENT_CODE";
         RecentApplication: {
             created_at: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -91489,6 +91507,7 @@ export type InviteRequest = components['schemas']['InviteRequest'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
+export type InvoiceReading = components['schemas']['InvoiceReading'];
 export type InvoiceStatus = components['schemas']['InvoiceStatus'];
 export type InvoiceView = components['schemas']['InvoiceView'];
 export type Issued = components['schemas']['Issued'];
@@ -92086,6 +92105,7 @@ export type ReachablePersonResponse = components['schemas']['ReachablePersonResp
 export type ReactionGroupResponse = components['schemas']['ReactionGroupResponse'];
 export type ReactionRequest = components['schemas']['ReactionRequest'];
 export type ReadableAccount = components['schemas']['ReadableAccount'];
+export type ReadingSource = components['schemas']['ReadingSource'];
 export type RecentApplication = components['schemas']['RecentApplication'];
 export type RecentProblemReport = components['schemas']['RecentProblemReport'];
 export type RechainPlan = components['schemas']['RechainPlan'];
@@ -93902,6 +93922,11 @@ export const RatingIcon = {
     NUMBER: "NUMBER",
     STAR: "STAR",
     THUMB_UP: "THUMB_UP",
+} as const;
+
+export const ReadingSource = {
+    E_INVOICE: "E_INVOICE",
+    PAYMENT_CODE: "PAYMENT_CODE",
 } as const;
 
 export const RegistrationStatus = {

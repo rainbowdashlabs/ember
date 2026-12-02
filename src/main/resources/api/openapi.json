@@ -77810,6 +77810,53 @@
           }
         }
       },
+      "InvoiceReading" : {
+        "type" : "object",
+        "properties" : {
+          "source" : {
+            "$ref" : "#/components/schemas/ReadingSource"
+          },
+          "invoiceNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "invoiceDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "vatCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "vatRatePermille" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partyName" : {
+            "type" : [ "string", "null" ]
+          },
+          "iban" : {
+            "type" : [ "string", "null" ]
+          },
+          "bic" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "source", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatCents", "vatRatePermille", "partyName", "iban", "bic" ]
+      },
       "InvoiceStatus" : {
         "type" : "string",
         "enum" : [ "INBOX", "OPEN", "PAID", "CANCELLED" ]
@@ -77840,9 +77887,16 @@
           "bookingNumber" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "reading" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceReading"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber" ]
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "reading" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",
@@ -90334,6 +90388,10 @@
           }
         },
         "required" : [ "account", "access" ]
+      },
+      "ReadingSource" : {
+        "type" : "string",
+        "enum" : [ "E_INVOICE", "PAYMENT_CODE" ]
       },
       "RecentApplication" : {
         "type" : "object",

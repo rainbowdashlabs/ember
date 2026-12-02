@@ -49,6 +49,12 @@ const table = useDataTable<InvoiceView>({
       </div>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.financeInvoices.readingTitle')">
+      <p>{{ t('helpCenter.financeInvoices.readingText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.readingRulesText') }}</p>
+      <p>{{ t('helpCenter.financeInvoices.addressBookText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.financeInvoices.listTitle')">
       <p>{{ t('helpCenter.financeInvoices.tabsText') }}</p>
       <p>{{ t('helpCenter.financeInvoices.columnsText') }}</p>

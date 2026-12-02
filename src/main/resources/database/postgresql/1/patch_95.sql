@@ -459,6 +459,14 @@ CREATE UNIQUE INDEX idx_mail_import_entry_hash
     ON ember_schema.mail_import_entry (station_id, target, content_hash)
     WHERE content_hash IS NOT NULL AND outcome = 'IMPORTED';
 
+-- An invoice keeps what was read from its file as it arrived, the values of an e-invoice or of its payment code, which prefill it in the inbox and show where its values came from.
+
+ALTER TABLE ember_schema.finance_invoice
+    ADD COLUMN reading JSONB;
+
+COMMENT ON COLUMN ember_schema.finance_invoice.reading IS
+    'What was read from the invoice''s file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, and for an incoming invoice the IBAN and BIC. NULL when nothing could be read. Prefills empty fields only and is never changed afterwards.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;

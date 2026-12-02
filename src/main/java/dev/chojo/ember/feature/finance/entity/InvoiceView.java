@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
  * @param sizeBytes     how large the file is
  * @param bookingYear   the financial year of the booking that paid it, null while unpaid
  * @param bookingNumber that booking's number within its account and year, null while unpaid
+ * @param reading       what was read from the file as it arrived, or null where nothing could be
  */
 public record InvoiceView(
         FinanceInvoice invoice,
@@ -24,4 +25,5 @@ public record InvoiceView(
         String mimeType,
         long sizeBytes,
         @Nullable Integer bookingYear,
-        @Nullable Integer bookingNumber) {}
+        @Nullable Integer bookingNumber,
+        @Nullable InvoiceReading reading) {}

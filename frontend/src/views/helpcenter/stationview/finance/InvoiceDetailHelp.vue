@@ -15,12 +15,14 @@ import {bookingReference} from '@/components/finance/financialYear'
 import InvoiceActions from '@/views/stationview/finance/invoicedetailview/InvoiceActions.vue'
 import InvoiceForm from '@/views/stationview/finance/invoicedetailview/InvoiceForm.vue'
 import PaidNote from '@/views/stationview/finance/invoicedetailview/PaidNote.vue'
-import {SAMPLE_CATEGORIES, SAMPLE_COUNTERPARTIES, SAMPLE_INVOICES, SAMPLE_SETUPS} from './sampleFinance'
+import InvoiceReadingPanel from '@/views/stationview/finance/invoicedetailview/InvoiceReadingPanel.vue'
+import {SAMPLE_CATEGORIES, SAMPLE_COUNTERPARTIES, SAMPLE_INVOICES, SAMPLE_READING, SAMPLE_SETUPS} from './sampleFinance'
 
 /**
- * One invoice: the file beside the form, how the VAT is suggested, letting an invoice out of the inbox,
- * paying it with its stamped copy, taking a payment back, cancelling and deleting, how long a paid
- * invoice is kept, and what a reader who only reads sees. The samples sit in an inert block.
+ * One invoice: the file beside the form, what was read from an e-invoice or payment code, how the VAT is
+ * suggested, letting an invoice out of the inbox, paying it with its stamped copy, taking a payment back,
+ * cancelling and deleting, how long a paid invoice is kept, and what a reader who only reads sees. The samples
+ * sit in an inert block.
  */
 const {t} = useI18n()
 const sample = SAMPLE_INVOICES[1]
@@ -45,6 +47,10 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeInvoice.formTitle')">
+      <p>{{ t('helpCenter.financeInvoice.readingText') }}</p>
+      <div v-if="sample" inert>
+        <InvoiceReadingPanel :reading="SAMPLE_READING" :invoice="sample.invoice"/>
+      </div>
       <p>{{ t('helpCenter.financeInvoice.formText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.vatText') }}</p>
       <div v-if="draft" inert>

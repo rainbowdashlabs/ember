@@ -10,6 +10,7 @@ import {
     CategoryDirection,
     InvoiceDirection,
     InvoiceStatus,
+    ReadingSource,
     RestrictionMode,
     TagVisibility,
     type AccountSetup,
@@ -24,6 +25,7 @@ import {
     type FinanceHolder,
     type FinanceInvoice,
     type FinanceOverview,
+    type InvoiceReading,
     type InvoiceView,
     type MemberBankDetails,
     type MemberGroup,
@@ -219,8 +221,15 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
             ...parts,
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
-        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null,
+        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, reading: null,
     }
+}
+
+/** What the outfitter's e-invoice carried as it arrived; the amount was corrected by hand since. */
+export const SAMPLE_READING: InvoiceReading = {
+    source: ReadingSource.E_INVOICE, invoiceNumber: '2026-117', invoiceDate: '2026-05-20', dueDate: '2026-06-03',
+    amountCents: 61990, vatCents: 9578, vatRatePermille: 190, partyName: 'Feuerwehrbedarf Müller GmbH',
+    iban: 'DE89370400440532013000', bic: 'COBADEFFXXX',
 }
 
 /** A fresh scan in the inbox, the outfitter's invoice for boots waiting and overdue, and the town hall's paid. */

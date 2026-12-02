@@ -24,14 +24,18 @@ import {counterpartyDraft, counterpartyRequest, type CounterpartyDraft} from './
 /**
  * Adds an entry to the address book, or changes one: who it is, the bank details money goes to, the
  * address, an e-mail address and a note. Only the name is needed; without an IBAN no payment code can
- * be drawn for the entry.
+ * be drawn for the entry. A new entry can start from values already known, such as those read from an
+ * invoice.
  */
 const open = defineModel<boolean>({required: true})
 
 const props = defineProps<{
   /** The entry to change, or nothing for a new one. */
   entry: Counterparty | null
-  onSaved: () => Promise<void> | void
+  /** What a new entry starts with, where something is known already. */
+  prefill?: Partial<CounterpartyDraft> | null
+  /** Called with the entry as it was saved. */
+  onSaved: (saved: Counterparty) => Promise<void> | void
 }>()
 
 const {t} = useI18n()
@@ -39,16 +43,15 @@ const draft = ref<CounterpartyDraft>(counterpartyDraft(null))
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   const request = counterpartyRequest(draft.value)
-  if (props.entry) await updateCounterparty(props.entry.id, request)
-  else await createCounterparty(request)
+  const saved = props.entry ? await updateCounterparty(props.entry.id, request) : await createCounterparty(request)
   open.value = false
-  await props.onSaved()
+  await props.onSaved(saved)
 })
 
 watch(open, isOpen => {
   if (!isOpen) return
   clearError()
-  draft.value = counterpartyDraft(props.entry)
+  draft.value = props.entry ? counterpartyDraft(props.entry) : {...counterpartyDraft(null), ...props.prefill}
 }, {immediate: true})
 </script>
 

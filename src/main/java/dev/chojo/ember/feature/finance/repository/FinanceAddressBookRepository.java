@@ -47,6 +47,28 @@ public class FinanceAddressBookRepository {
     }
 
     /**
+     * The counterparties of a station in use that carry an IBAN.
+     *
+     * @param stationId the station
+     * @param iban      the IBAN in its electronic form
+     * @return the counterparties, by id
+     */
+    public List<Counterparty> findByIban(int stationId, String iban) {
+        return query("""
+                SELECT
+                    %s
+                FROM
+                    finance_counterparty
+                WHERE station_id = :station_id
+                  AND iban = :iban
+                  AND NOT archived
+                ORDER BY id;""", COLUMNS)
+                .single(call().bind("station_id", stationId).bind("iban", iban))
+                .map(Counterparty.map())
+                .all();
+    }
+
+    /**
      * One counterparty.
      *
      * @param id the counterparty

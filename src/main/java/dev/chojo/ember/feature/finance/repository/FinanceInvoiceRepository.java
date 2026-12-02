@@ -9,11 +9,14 @@ import de.chojo.sadu.mapper.wrapper.Row;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceReading;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -32,7 +35,7 @@ public class FinanceInvoiceRepository {
     private static final String COLUMNS = """
             id, station_id, document_id, direction, status, account_id, category_id, counterparty_id, member_id,
             counterparty_name, invoice_number, invoice_date, due_date, amount_cents, vat_rate_permille, vat_cents,
-            note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at""";
+            note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at, reading""";
     private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
 
     /**
@@ -108,7 +111,62 @@ public class FinanceInvoiceRepository {
                 row.getString("mime_type"),
                 row.getLong("size_bytes"),
                 row.getObject("booking_year", Integer.class),
-                row.getObject("booking_number", Integer.class));
+                row.getObject("booking_number", Integer.class),
+                readingOf(row.getString("reading")));
+    }
+
+    private static @Nullable InvoiceReading readingOf(@Nullable String json) {
+        if (json == null) return null;
+        try {
+            return Json.MAPPER.readValue(json, InvoiceReading.class);
+        } catch (JacksonException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Prefills an invoice in the inbox from what was read from its file, and keeps the reading beside it. Only
+     * fields still empty are filled, so nothing a person entered is replaced.
+     *
+     * @param id             the invoice
+     * @param reading        what was read
+     * @param counterpartyId the address book entry the read IBAN belongs to, or null
+     * @param partyName      the name to put in where no name is set yet, or null
+     * @return whether the invoice was still in the inbox to prefill
+     */
+    public boolean prefill(
+            int id, InvoiceReading reading, @Nullable Integer counterpartyId, @Nullable String partyName) {
+        return query("""
+                UPDATE finance_invoice
+                SET reading = CAST(:reading AS jsonb),
+                    invoice_number = CASE WHEN invoice_number = '' THEN COALESCE(:invoice_number, '') ELSE invoice_number END,
+                    invoice_date = COALESCE(invoice_date, :invoice_date),
+                    due_date = COALESCE(due_date, :due_date),
+                    vat_cents = CASE WHEN amount_cents IS NULL THEN COALESCE(vat_cents, :vat_cents) ELSE vat_cents END,
+                    amount_cents = COALESCE(amount_cents, :amount_cents),
+                    vat_rate_permille = COALESCE(vat_rate_permille, :vat_rate_permille),
+                    counterparty_id = CASE
+                        WHEN counterparty_id IS NULL AND member_id IS NULL AND counterparty_name = '' THEN :counterparty_id
+                        ELSE counterparty_id END,
+                    counterparty_name = CASE
+                        WHEN counterparty_id IS NULL AND member_id IS NULL AND counterparty_name = ''
+                            THEN COALESCE(:counterparty_name, '')
+                        ELSE counterparty_name END,
+                    updated_at = now()
+                WHERE id = :id
+                  AND status = 'INBOX';""")
+                .single(call().bind("id", id)
+                        .bind("reading", Json.MAPPER.writeValueAsString(reading))
+                        .bind("invoice_number", reading.invoiceNumber())
+                        .bind("invoice_date", reading.invoiceDate())
+                        .bind("due_date", reading.dueDate())
+                        .bind("amount_cents", reading.amountCents())
+                        .bind("vat_cents", reading.vatCents())
+                        .bind("vat_rate_permille", reading.vatRatePermille())
+                        .bind("counterparty_id", counterpartyId)
+                        .bind("counterparty_name", partyName))
+                .update()
+                .changed();
     }
 
     /**

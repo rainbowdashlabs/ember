@@ -2792,6 +2792,19 @@ volumes:
                 + 'oder wähle sie aus. Jede Datei wird eine Rechnung im Eingang.',
             mailText: 'Rechnungen können auch per Mail ankommen: Unter Verwalten im Post-Import legt eine Regel für den '
                 + 'Rechnungseingang jeden passenden Anhang als Rechnung in den Eingang.',
+            readingTitle: 'Was aus der Datei gelesen wird',
+            readingText: 'Ist eine Rechnung eine E-Rechnung (ZUGFeRD oder Factur-X als PDF, XRechnung als XML), '
+                + 'werden Rechnungsnummer, Rechnungsdatum, Fälligkeit, Bruttobetrag, Umsatzsteuer und der Name des '
+                + 'Rechnungsstellers aus ihr übernommen, bei einer erhaltenen Rechnung auch IBAN und BIC. Trägt die erste '
+                + 'Seite einer erhaltenen Rechnung einen Zahlungscode (GiroCode), werden Empfänger, IBAN und Betrag aus ihm '
+                + 'gelesen.',
+            addressBookText: 'Gehört die gelesene IBAN zu keinem Eintrag im Adressbuch, bietet die Rechnung „Ins Adressbuch '
+                + 'übernehmen“ an. Der Eintrag wird mit Name, IBAN und BIC vorbelegt; nach dem Speichern wird er der '
+                + 'Zahlungspartner der Rechnung, solange sie noch keinen hat.',
+            readingRulesText: 'Gelesen wird nur, was die Datei genau enthält; aus dem Text wird nichts erraten. Die Werte '
+                + 'füllen nur leere Felder, und was jemand einträgt, bleibt. Gehört die IBAN zu genau einem Eintrag im '
+                + 'Adressbuch, wird dieser als Zahlungspartner gewählt. Betrag und Umsatzsteuer werden nur in Euro übernommen, '
+                + 'ein Steuersatz nur, wenn die Rechnung einen einzigen hat.',
             listTitle: 'Die Liste',
             tabsText: 'Die Reiter teilen die Rechnungen nach ihrem Stand: Eingang, Offen, Bezahlt, Storniert und Alle. '
                 + 'Im Eingang und bei den offenen liegt die Arbeit.',
@@ -2829,6 +2842,9 @@ volumes:
                 + 'erscheint eine Rückfrage. In einem abgeschlossenen Geschäftsjahr geht das nicht mehr.',
             keepText: 'Eine bezahlte Rechnung gehört zu den Büchern. Sie lässt sich erst zehn Jahre nach dem Ende ihres '
                 + 'Geschäftsjahres löschen.',
+            readingText: 'Wurde beim Eingang etwas aus der Datei gelesen, steht es oben im Kasten „Aus der E-Rechnung gelesen“ '
+                + 'oder „Aus dem Zahlungscode gelesen“. Hat jemand einen Wert seitdem geändert, steht „seitdem geändert“ '
+                + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',
             tip: 'Die Rechnungsnummer und der Fälligkeitstag helfen später beim Bezahlen und beim Abgleich mit dem '
                 + 'Kontoauszug.',
         },
@@ -7733,7 +7749,7 @@ volumes:
             ruleOrderText: 'Regeln sind geordnet und die erste passende nimmt die Nachricht, die anderen kommen nicht mehr dran. Ob eine Regel passt, entscheiden Absender, Betreff und Dateiname. Wer die PDFs und die Fotos desselben Absenders unterschiedlich ablegen will, trennt sie am Dateinamen.',
             ruleTargetText: 'Jede Regel legt entweder in die Dokumente oder in den Rechnungseingang der Finanzen ab. Zur Wahl steht, was die Wache eingeschaltet hat. Eine Regel für den Rechnungseingang macht aus jedem Anhang eine Rechnung im Eingang und gibt vor, ob es eine Eingangs- oder eine Ausgangsrechnung ist.',
             ruleFinanceText: 'Wer möchte, gibt der Regel auch ein Konto und eine Kategorie vor. Als Konto stehen nur Konten zur Wahl, deren Bücher du führst, als Kategorie nur die, die zur Art der Rechnung passen. Ist das Konto oder die Kategorie später archiviert oder entfernt, kommt die Rechnung ohne sie an. Tags, Verbergen und die Zuordnung über den Betreff gibt es nur für Dokumente.',
-            ruleTypeText: 'Welche Dateiart ein Anhang ist, wird an seinem Inhalt erkannt und nicht am Namen. Eine Datei, die anders heißt als sie ist, wird abgelehnt.',
+            ruleTypeText: 'Welche Dateiart ein Anhang ist, wird an seinem Inhalt erkannt und nicht am Namen. Eine Datei, die anders heißt als sie ist, wird abgelehnt. Eine Regel für den Rechnungseingang kann zusätzlich E-Rechnungen als XML annehmen (XRechnung): angenommen wird eine XML-Datei nur, wenn sie wirklich eine E-Rechnung ist. In die Dokumente gelangt XML nie.',
             ruleSizeText: 'Die Mindestgröße hält kleine Bilder heraus, sonst füllt sich die Ablage mit dem Wappen aus jeder Signatur. Nach oben gilt die Dateigrenze der Wache; ist der Speicher voll, steht das im Protokoll und es wird nichts halb abgelegt.',
             ruleActionText: 'Nach dem Ablegen kannst du die Nachricht liegen lassen, als gelesen markieren, markieren oder in einen Ordner verschieben. Löschen wird nicht angeboten: Verschieben tut dasselbe und lässt sich zurücknehmen.',
             memberTitle: 'Wem ein Dokument gehört',

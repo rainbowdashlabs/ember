@@ -15,8 +15,10 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
 import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
@@ -102,7 +104,9 @@ class MailFilingServiceTest extends RepositoryTestBase {
                         invoiceRepository,
                         new FinanceAccountRepository(),
                         new FinanceCategoryRepository(),
-                        documentService),
+                        documentService,
+                        new InvoiceFileReader(),
+                        new FinanceAddressBookRepository()),
                 logRepository,
                 originRepository,
                 new DocumentIntake(quotaService),

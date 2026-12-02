@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.mailimport.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.conf.file.elements.MailImport;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
 import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailMailbox;
@@ -58,6 +59,7 @@ public class MailImportService {
     private static final Logger log = LoggerFactory.getLogger(MailImportService.class);
     private static final String AUTH_FAILURE = "dmarc=fail";
     private static final String SPF_FAILURE = "spf=fail";
+    private static final String XML_AS_TEXT = "text/xml";
 
     private final MailMailboxRepository mailboxRepository;
     private final MailRuleRepository ruleRepository;
@@ -424,7 +426,8 @@ public class MailImportService {
      * The types any rule of this mailbox might want, used for the first cut before anything is fetched.
      *
      * <p>Wider than one rule on purpose: which rule takes the message is not known until its attachment
-     * names are, and the sniff after the download is the authority anyway.
+     * names are, and the sniff after the download is the authority anyway. A rule taking e-invoices as XML also
+     * gets the parts declared as {@code text/xml}, which is how plenty of senders declare the same file.
      */
     private static List<String> everyAcceptedType(List<MailRule> rules) {
         var types = new ArrayList<String>();
@@ -433,6 +436,7 @@ public class MailImportService {
                 if (!types.contains(type)) types.add(type);
             }
         }
+        if (types.contains(InvoiceFileReader.E_INVOICE_TYPE) && !types.contains(XML_AS_TEXT)) types.add(XML_AS_TEXT);
         return types;
     }
 

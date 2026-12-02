@@ -16,9 +16,11 @@ import dev.chojo.ember.conf.file.elements.MailImport;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
@@ -89,7 +91,9 @@ class MailboxServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 new FinanceAccountRepository(),
                 new FinanceCategoryRepository(),
-                newDocumentService());
+                newDocumentService(),
+                new InvoiceFileReader(),
+                new FinanceAddressBookRepository());
         var financeAccess = new FinanceAccessService(new FinanceAccountRepository(), restrictionService);
         service = new MailboxService(
                 mailboxRepository,
@@ -655,6 +659,46 @@ class MailboxServiceTest extends RepositoryTestBase {
         } finally {
             stationRepo.delete(other.stationId());
         }
+    }
+
+    /** XML is a kind of file a finance rule takes for e-invoices, and one a document rule is never given. */
+    @Test
+    void onlyAFinanceRuleTakesXml() {
+        var mailbox = service.require(mailboxId());
+        var xml = List.of("application/pdf", InvoiceFileReader.E_INVOICE_TYPE);
+        var finance = financeRequest(InvoiceDirection.INCOMING, null, null);
+        var documents = ruleRequest(List.of("*@musterstadt.de"), xml, MailRuleAction.NOTHING, null);
+
+        var taken = service.createRule(keeper(), mailbox, withTypes(finance, xml));
+
+        assertEquals(xml, taken.acceptedTypes());
+        assertRefused(
+                MailImportRefusal.MAILBOX_RULE_FILE_KIND_UNKNOWN,
+                () -> service.createRule(keeper(), mailbox, documents));
+    }
+
+    private static RuleRequest withTypes(RuleRequest request, List<String> types) {
+        return new RuleRequest(
+                request.name(),
+                request.position(),
+                request.enabled(),
+                request.subjectFilter(),
+                request.attachmentNameFilter(),
+                types,
+                request.minSizeBytes(),
+                request.includeInline(),
+                request.titleSource(),
+                request.hidden(),
+                request.keepOnArchive(),
+                request.readSubjectForMember(),
+                request.action(),
+                request.moveToFolder(),
+                request.senderPatterns(),
+                request.tags(),
+                request.target(),
+                request.financeDirection(),
+                request.financeAccountId(),
+                request.financeCategoryId());
     }
 
     /**

@@ -15,9 +15,10 @@ import {
     MailTitleSource,
     type RuleResponse,
 } from '@/api/generated/schema'
-import type {MailRuleDraft} from '@/api/mailImport'
+import {E_INVOICE_TYPE, type MailRuleDraft} from '@/api/mailImport'
 import {createFinanceAccount, createFinanceCategory} from '@/test/mocks/factories'
 import MailRuleEditor from './MailRuleEditor.vue'
+import RuleFilterFields from './RuleFilterFields.vue'
 
 const api = vi.hoisted(() => ({
     listReadableAccounts: vi.fn(),
@@ -91,6 +92,21 @@ describe('MailRuleEditor', () => {
         expect(view.findAll('[data-testid="rule-finance-category"] option').map(option => option.text())).toContain('Bisherige Kategorie')
         await view.get('[data-testid="rule-save"]').trigger('click')
         expect((view.emitted('save')![0] as [MailRuleDraft])[0]).toMatchObject({financeAccountId: 40, financeCategoryId: 41})
+    })
+
+    it('offers e-invoices as XML to a finance rule only, and drops them when the rule files into the documents', async () => {
+        const fresh = await editor(null)
+        await flushPromises()
+        expect(fresh.findComponent(RuleFilterFields).props('supportedTypes')).not.toContain(E_INVOICE_TYPE)
+
+        const view = await editor(FINANCE_RULE)
+        await flushPromises()
+        expect(view.findComponent(RuleFilterFields).props('supportedTypes')).toContain(E_INVOICE_TYPE)
+        view.findComponent(RuleFilterFields).vm.$emit('update:acceptedTypes', ['application/pdf', E_INVOICE_TYPE])
+        await view.get('[data-testid="rule-target"]').setValue(MailRuleTarget.DOCUMENTS)
+        await view.get('[data-testid="rule-save"]').trigger('click')
+
+        expect((view.emitted('save')![0] as [MailRuleDraft])[0].acceptedTypes).toEqual(['application/pdf'])
     })
 
     it('offers only the targets it is given', async () => {

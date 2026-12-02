@@ -113,7 +113,13 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 overviewDocuments,
                 newDocumentIntake(),
                 stationRepo,
-                new InvoiceInbox(invoiceRepo, accounts, categoryRepo, overviewDocuments));
+                new InvoiceInbox(
+                        invoiceRepo,
+                        accounts,
+                        categoryRepo,
+                        overviewDocuments,
+                        new InvoiceFileReader(),
+                        new FinanceAddressBookRepository()));
         addressBook = new FinanceAddressBookService(addressRepo, access, stationMemberRepo, new PaymentCodeService());
         categories = new FinanceCategoryService(
                 categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, stationRepo);

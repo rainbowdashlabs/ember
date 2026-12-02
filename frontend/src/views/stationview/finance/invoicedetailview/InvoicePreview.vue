@@ -34,6 +34,11 @@ const stamped = computed(() => props.view.invoice.paidCopy && !original.value)
 const inline = computed(() => stamped.value || props.view.mimeType === 'application/pdf' || props.view.mimeType.startsWith('image/'))
 const pdf = computed(() => stamped.value || props.view.mimeType === 'application/pdf')
 const {src, loading, failed} = useAuthImage(() => inline.value ? invoiceFilePath(props.view.invoice.id, original.value) : null)
+/** Why nothing is shown: the picture failed, the file is an e-invoice's XML, or a kind no browser shows. */
+const noPreviewText = computed(() => {
+  if (failed.value) return t('finance.invoices.previewFailed')
+  return props.view.mimeType.endsWith('xml') ? t('finance.invoices.xmlPreview') : t('finance.invoices.noPreview')
+})
 
 const {running: saving, failure, run: save} = useAsyncAction(async () => {
   await saveBlob(await getInvoiceFile(props.view.invoice.id, original.value), props.view.fileName)
@@ -46,7 +51,7 @@ const {running: saving, failure, run: save} = useAsyncAction(async () => {
     <iframe v-else-if="src && pdf" :src="src" :title="view.title" class="h-[70vh] w-full rounded border-0"
             data-testid="finance-invoice-pdf"/>
     <img v-else-if="src" :src="src" :alt="view.title" class="max-h-[70vh] w-full object-contain" data-testid="finance-invoice-image"/>
-    <MutedText v-else tag="p">{{ failed ? t('finance.invoices.previewFailed') : t('finance.invoices.noPreview') }}</MutedText>
+    <MutedText v-else tag="p" data-testid="finance-invoice-no-preview">{{ noPreviewText }}</MutedText>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <MutedText tag="span" size="sm">{{ stamped ? t('finance.payment.stampedCopy') : view.fileName }}</MutedText>
       <ToggleSetting v-if="view.invoice.paidCopy" v-model="original" :label="t('finance.payment.showOriginal')" data-testid="finance-invoice-original"/>

@@ -6,9 +6,11 @@
 package dev.chojo.ember.feature.mailimport.service;
 
 import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.documents.service.ContentSniffer;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
 import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
@@ -114,6 +116,9 @@ public class MailFilingService {
                 String kept = refused.reason() == DocumentIntake.Reason.NO_ROOM ? hash : null;
                 return record(recorded, attachment, kept, outcomeOf(refused.reason()), refused.detail(), null);
             }
+            case DocumentIntake.Verdict.Taken taken
+            when !taken.recognised() && takesAsEInvoice(rule, attachment, data) ->
+                sniffed = InvoiceFileReader.E_INVOICE_TYPE;
             case DocumentIntake.Verdict.Taken taken
             when !taken.recognised() -> {
                 return record(
@@ -270,6 +275,19 @@ public class MailFilingService {
                 null);
     }
 
+    /**
+     * Whether an attachment the content check does not recognise is taken as an e-invoice: only by a rule filing
+     * into the finance inbox that accepts XML, only when the bytes are an e-invoice, and never when its name or
+     * declared type claims a kind of file the check would have recognised. Plain XML so never reaches the
+     * document store.
+     */
+    private boolean takesAsEInvoice(MailRule rule, Attachment attachment, byte[] data) {
+        return rule.finance() != null
+                && rule.acceptedTypes().contains(InvoiceFileReader.E_INVOICE_TYPE)
+                && !ContentSniffer.claimsAKnownKind(attachment.fileName(), attachment.declaredType())
+                && invoiceInbox.isEInvoiceXml(data);
+    }
+
     /** What the import log calls a file the intake would not take. */
     private static MailImportOutcome outcomeOf(DocumentIntake.Reason reason) {
         return switch (reason) {
@@ -327,6 +345,7 @@ public class MailFilingService {
             case "application/pdf" -> ".pdf";
             case "image/png" -> ".png";
             case "image/jpeg" -> ".jpg";
+            case InvoiceFileReader.E_INVOICE_TYPE -> ".xml";
             default -> "";
         };
     }

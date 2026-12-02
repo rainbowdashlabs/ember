@@ -18,7 +18,7 @@ import RuleFilterFields from './RuleFilterFields.vue'
 import RuleToggles from './RuleToggles.vue'
 import RuleTagList from './RuleTagList.vue'
 import RuleTargetFields from './RuleTargetFields.vue'
-import type {MailRuleDraft} from '@/api/mailImport'
+import {E_INVOICE_TYPE, type MailRuleDraft} from '@/api/mailImport'
 import {InvoiceDirection, MailRuleAction, MailRuleTarget, MailTitleSource, type RuleResponse} from '@/api/generated/schema'
 
 /**
@@ -69,6 +69,12 @@ const financeAccountId = ref<number | null>(null)
 const financeCategoryId = ref<number | null>(null)
 
 const toFinance = computed(() => target.value === MailRuleTarget.FINANCE_INBOX)
+/** The kinds of file offered: e-invoices as XML only for a rule filing into the finance inbox. */
+const offeredTypes = computed(() => toFinance.value ? [...props.supportedTypes, E_INVOICE_TYPE] : props.supportedTypes)
+
+watch(toFinance, finance => {
+  if (!finance) acceptedTypes.value = acceptedTypes.value.filter(type => type !== E_INVOICE_TYPE)
+})
 
 const canSave = computed(() =>
     name.value.trim() !== ''
@@ -106,7 +112,7 @@ function save() {
     enabled: enabled.value,
     subjectFilter: subjectFilter.value.trim() || null,
     attachmentNameFilter: attachmentNameFilter.value.trim() || null,
-    acceptedTypes: acceptedTypes.value,
+    acceptedTypes: documents ? acceptedTypes.value.filter(type => type !== E_INVOICE_TYPE) : acceptedTypes.value,
     minSizeBytes: Math.max(minSizeKilobytes.value, 0) * 1024,
     includeInline: includeInline.value,
     titleSource: titleSource.value,
@@ -159,7 +165,7 @@ function save() {
           v-model:move-to-folder="moveToFolder"
           v-model:subject-filter="subjectFilter"
           v-model:title-source="titleSource"
-          :supported-types="supportedTypes"
+          :supported-types="offeredTypes"
       />
 
       <RuleTagList v-if="!toFinance" v-model="tags"/>
