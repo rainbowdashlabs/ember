@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -142,8 +143,11 @@ class ChecklistServiceTest extends RepositoryTestBase {
 
         var resolvedEmpty =
                 service.resolveMembership(service.findById(checklist.id()).orElseThrow());
-        assertFalse(resolvedEmpty.following());
-        assertTrue(resolvedEmpty.memberIds().isEmpty());
+        assertTrue(resolvedEmpty.following());
+        assertEquals(
+                Set.of(managerMember.id(), other.id()),
+                resolvedEmpty.memberIds(),
+                "a filter that selects nothing takes in every member");
 
         assertTrue(service.delete(checklist.id()));
         assertFalse(service.delete(checklist.id()));
@@ -219,6 +223,8 @@ class ChecklistServiceTest extends RepositoryTestBase {
         assertEquals(rowsBefore, service.findEntries(checklist.id(), true).size(), "the rows outlive the appointment");
         var stopped = service.resolveMembership(orphaned);
         assertFalse(stopped.following());
+        assertTrue(stopped.memberIds().isEmpty(), "a deleted appointment does not open the list to everyone");
+        assertEquals(0, service.refresh(checklist.id()).added());
 
         assertTrue(service.delete(checklist.id()));
     }
