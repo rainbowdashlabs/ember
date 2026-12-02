@@ -289,7 +289,13 @@ public enum QuizRefusal implements Refusal {
     QUIZ_IMPORT_QUESTION_COLUMN_MISSING(
             82,
             HttpStatus.BAD_REQUEST,
-            "The sheet has no column with the name chosen for the questions, so nothing was imported");
+            "The sheet has no column with the name chosen for the questions, so nothing was imported"),
+
+    /** A picture whose row exists but whose file is missing. */
+    QUIZ_PICTURE_NOT_HERE(83, HttpStatus.NOT_FOUND, "That picture is not here"),
+
+    /** A further picture for a question that could not be taken as it was sent. */
+    QUIZ_EXTRA_PICTURE_NOT_SAVED(84, HttpStatus.BAD_REQUEST, "That picture could not be saved");
 
     private final Definition definition;
 

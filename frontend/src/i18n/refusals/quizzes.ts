@@ -105,4 +105,6 @@ export default {
     'Q-080': 'Die Tabelle ließ sich nicht lesen, es wurde nichts importiert',
     'Q-081': 'Eine Zeile nennt eine Fragenart, die Ember nicht kennt, es wurde nichts importiert',
     'Q-082': 'Die Tabelle hat keine Spalte mit dem Namen, der für die Fragen gewählt wurde, es wurde nichts importiert',
+    'Q-083': 'Dieses Bild gibt es hier nicht',
+    'Q-084': 'Das Bild ließ sich nicht speichern',
 }

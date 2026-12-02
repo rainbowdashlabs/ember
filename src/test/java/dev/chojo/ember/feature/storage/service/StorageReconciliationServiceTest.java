@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.storage.service;
 
 import dev.chojo.ember.conf.file.elements.Storage;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.transfer.ActiveImports;
 import dev.chojo.ember.feature.station.transfer.ImportProgress;
@@ -32,6 +34,7 @@ import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -131,6 +134,46 @@ class StorageReconciliationServiceTest extends RepositoryTestBase {
 
             assertTrue(storageService.exists(scope, StorageCategory.IMAGE_INVENTORY, "live-piece/orig.png"));
             assertFalse(storageService.exists(scope, StorageCategory.IMAGE_INVENTORY, "dead-piece/orig.png"));
+        } finally {
+            stationRepo.delete(station.id());
+        }
+    }
+
+    /**
+     * A further picture of a quiz question is kept while its row exists; a folder no row names goes.
+     */
+    @Test
+    void aQuizQuestionsFurtherPictureSurvivesTheReconciliation() {
+        var station = stationRepo.create("Orphan Cleanup IMAGE_QUIZ_QUESTION_PICTURE");
+        try {
+            var scope = new StorageScope.Station(station.id(), station.uid());
+            int catalogId = quizCatalogRepo
+                    .create(station.id(), "Bilder", "", true, CatalogMetadata.none())
+                    .id();
+            int questionId = quizCatalogRepo
+                    .createQuestion(
+                            catalogId,
+                            null,
+                            QuizQuestionType.TRUE_FALSE,
+                            "Ist das ein Hydrant?",
+                            "",
+                            null,
+                            1.0,
+                            false,
+                            "{\"correctAnswer\":true}",
+                            0)
+                    .id();
+            String live = quizQuestionPictureRepo.create(questionId).key() + "/orig.png";
+            String dead = UUID.randomUUID() + "/orig.png";
+            storageService.store(
+                    scope, StorageCategory.IMAGE_QUIZ_QUESTION_PICTURE, live, "alive".getBytes(), "image/png");
+            storageService.store(
+                    scope, StorageCategory.IMAGE_QUIZ_QUESTION_PICTURE, dead, "dead".getBytes(), "image/png");
+
+            reconciliation.reconcileStation(station.id());
+
+            assertTrue(storageService.exists(scope, StorageCategory.IMAGE_QUIZ_QUESTION_PICTURE, live));
+            assertFalse(storageService.exists(scope, StorageCategory.IMAGE_QUIZ_QUESTION_PICTURE, dead));
         } finally {
             stationRepo.delete(station.id());
         }

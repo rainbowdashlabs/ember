@@ -417,6 +417,7 @@ public class StorageQuotaService {
             case IMAGE_LOST_AND_FOUND,
                     IMAGE_INVENTORY,
                     IMAGE_QUIZ_QUESTION,
+                    IMAGE_QUIZ_QUESTION_PICTURE,
                     IMAGE_KB_ICON,
                     IMAGE_KB_IMAGE,
                     IMAGE_LOGO_FRAGMENT -> quota.images().bytes();

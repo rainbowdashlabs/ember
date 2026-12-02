@@ -45,6 +45,7 @@ public class StorageReconciliationService implements TaskSource {
             StorageCategory.IMAGE_LOST_AND_FOUND,
             StorageCategory.IMAGE_INVENTORY,
             StorageCategory.IMAGE_QUIZ_QUESTION,
+            StorageCategory.IMAGE_QUIZ_QUESTION_PICTURE,
             StorageCategory.IMAGE_KB_ICON,
             StorageCategory.IMAGE_KB_IMAGE,
             StorageCategory.IMAGE_KB_FILE_PICTURE);
@@ -224,6 +225,12 @@ public class StorageReconciliationService implements TaskSource {
             case IMAGE_QUIZ_QUESTION -> Optional.of(queryIdentitySet("""
                     SELECT q.id::text AS identity
                       FROM quiz_question q
+                      JOIN quiz_catalog c ON c.id = q.catalog_id
+                     WHERE c.station_id = :station_id;""", stationId, "identity"));
+            case IMAGE_QUIZ_QUESTION_PICTURE -> Optional.of(queryIdentitySet("""
+                    SELECT p.picture_key::text AS identity
+                      FROM quiz_question_picture p
+                      JOIN quiz_question q ON q.id = p.question_id
                       JOIN quiz_catalog c ON c.id = q.catalog_id
                      WHERE c.station_id = :station_id;""", stationId, "identity"));
             case IMAGE_KB_ICON -> Optional.of(queryIdentitySet("""

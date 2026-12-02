@@ -32,6 +32,7 @@ import type {
     QuizCategoryRequest,
     QuizGradeRequest,
     QuizQuestion,
+    QuizQuestionPicture,
     QuizQuestionRead,
     QuizQuestionReport,
     QuizQuestionRequest,
@@ -326,6 +327,29 @@ export async function uploadQuestionImage(questionId: number, file: File): Promi
 
 export async function deleteQuestionImage(questionId: number): Promise<void> {
     await client.delete(`/quiz/questions/${questionId}/image`)
+}
+
+export async function listQuestionPictures(questionId: number): Promise<QuizQuestionPicture[]> {
+    const res = await client.get<QuizQuestionPicture[]>(`/quiz/questions/${questionId}/pictures`)
+    return res.data
+}
+
+/**
+ * Adds a picture to a question besides its main one, redrawn the same way as the main picture.
+ */
+export async function uploadQuestionPicture(questionId: number, file: File): Promise<QuizQuestionPicture> {
+    return uploadFile<QuizQuestionPicture>(`/quiz/questions/${questionId}/pictures`, {
+        image: await prepareImageUpload(file),
+    })
+}
+
+export async function deleteQuestionPicture(pictureKey: string): Promise<void> {
+    await client.delete(`/quiz/pictures/${pictureKey}`)
+}
+
+export function questionPictureUrl(pictureKey: string, size?: number): string {
+    const base = `/quiz/pictures/${pictureKey}`
+    return size ? `${base}?size=${size}` : base
 }
 
 export async function downloadQuestionPdf(testId: number): Promise<void> {

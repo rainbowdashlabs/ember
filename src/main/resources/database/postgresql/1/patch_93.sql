@@ -407,6 +407,26 @@ COMMENT ON COLUMN ember_schema.inventory_item_loss.replaced_at IS 'When the piec
 COMMENT ON COLUMN ember_schema.inventory_item_loss.replaced_by IS 'References the member who booked it, or who recorded the delivery of its replacement.';
 COMMENT ON COLUMN ember_schema.inventory_item_loss.procurement_id IS 'References the procurement that brought the replacement, NULL for a replacement booked by hand.';
 
+-- A quiz question can carry pictures besides its main one, such as one picture for each item a learner
+-- matches a term to.
+
+CREATE TABLE ember_schema.quiz_question_picture
+(
+    id          SERIAL PRIMARY KEY,
+    question_id INTEGER   NOT NULL REFERENCES ember_schema.quiz_question (id) ON DELETE CASCADE,
+    picture_key UUID      NOT NULL DEFAULT gen_random_uuid(),
+    created_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_quiz_question_picture_question ON ember_schema.quiz_question_picture (question_id);
+CREATE INDEX idx_quiz_question_picture_key ON ember_schema.quiz_question_picture (picture_key);
+
+COMMENT ON TABLE ember_schema.quiz_question_picture IS 'A picture of a quiz question besides its main one. The question''s config names the pictures it uses by their key, which a station transfer keeps as it is.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.picture_key IS 'Random key the question''s config names the picture by, and the storage key of its file. A copy of a picture into a catalog gets a new key; lookups always go through the station.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.question_id IS 'The question the picture belongs to. The picture goes when the question goes.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.created_at IS 'When the picture was uploaded.';
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

@@ -58,6 +58,7 @@ public enum ImageProfile {
                     IMAGE_LOST_AND_FOUND,
                     IMAGE_INVENTORY,
                     IMAGE_QUIZ_QUESTION,
+                    IMAGE_QUIZ_QUESTION_PICTURE,
                     IMAGE_KB_IMAGE,
                     IMAGE_KB_FILE_PICTURE,
                     IMAGE_DOCUMENT_TEMPLATE_PICTURE,

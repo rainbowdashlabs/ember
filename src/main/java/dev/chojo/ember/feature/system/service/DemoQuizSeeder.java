@@ -651,7 +651,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 5);
         try (var logoStream = getClass().getResourceAsStream("/logo/NoBG_NoGlow.png")) {
             if (logoStream != null) {
-                imageService.store(stationId, imageTextQuestion.id(), logoStream.readAllBytes(), "image/png", 0);
+                imageService.store(stationId, imageTextQuestion.id(), logoStream.readAllBytes(), 0);
             }
         } catch (IOException e) {
             log.warn("Failed to store demo quiz question image", e);

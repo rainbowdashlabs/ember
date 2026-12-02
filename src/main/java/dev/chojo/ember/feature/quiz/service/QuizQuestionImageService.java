@@ -45,15 +45,9 @@ public class QuizQuestionImageService {
     /**
      * Persists the image for a (stationId, questionId) pair at all standard size variants.
      */
-    public void store(int stationId, int questionId, byte[] data, String declaredMime, int maxBytes)
-            throws IOException {
+    public void store(int stationId, int questionId, byte[] data, int maxBytes) throws IOException {
         images.store(PROFILE, scope(stationId), CATEGORY, key(questionId), data, maxBytes);
-        log.info(
-                "Stored quiz question image: station {}, question {} ({} bytes, mime={})",
-                stationId,
-                questionId,
-                data.length,
-                declaredMime);
+        log.info("Stored quiz question image: station {}, question {} ({} bytes)", stationId, questionId, data.length);
     }
 
     /**

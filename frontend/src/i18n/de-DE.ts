@@ -8015,6 +8015,7 @@ export default {
             avatars: 'Profilbilder',
             lostAndFound: 'Fundsachen-Bilder',
             quizQuestion: 'Quiz-Bilder',
+            quizQuestionPicture: 'Weitere Quiz-Bilder',
             kbIcon: 'Wiki-Ordnersymbole',
             kbImage: 'Wiki-Bilder',
             logoFragment: 'Logo-Bausteine',

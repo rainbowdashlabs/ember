@@ -28733,6 +28733,62 @@
       },
       "description": "Individual quiz questions within a catalog."
     },
+    "quiz_question_picture": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:8fa7e8c0244ef5dcc331d4c153e2f2605a43216866fec12ae01b4390756b03a9",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "question_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The question the picture belongs to. The picture goes when the question goes."
+        },
+        {
+          "name": "picture_key",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "Random key the question's config names the picture by, and the storage key of its file. A copy of a picture into a catalog gets a new key; lookups always go through the station."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the picture was uploaded."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "question_id",
+          "refTable": "quiz_question",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Moves with its question; the key stays as it is, so the question's config and the file's storage key still match on the destination"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Quiz content: a picture of a question, names nobody"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Quiz content: a picture of a question, names nobody"
+      },
+      "description": "A picture of a quiz question besides its main one. The question's config names the pictures it uses by their key, which a station transfer keeps as it is."
+    },
     "quiz_question_report": {
       "feature": "quiz",
       "scope": "STATION",

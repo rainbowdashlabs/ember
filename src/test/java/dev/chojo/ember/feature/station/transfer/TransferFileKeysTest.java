@@ -119,6 +119,7 @@ class TransferFileKeysTest {
         assertTrue(TransferFileKeys.renumbers(StorageCategory.IMAGE_KB_ICON));
         assertFalse(TransferFileKeys.renumbers(StorageCategory.MEDIA_FILES));
         assertFalse(TransferFileKeys.renumbers(StorageCategory.IMAGE_KB_IMAGE));
+        assertFalse(TransferFileKeys.renumbers(StorageCategory.IMAGE_QUIZ_QUESTION_PICTURE));
     }
 
     private static Stream<Arguments> filesNamedByRows() {
