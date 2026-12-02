@@ -37,12 +37,13 @@ import AccountHeader from './accountview/AccountHeader.vue'
 import BookingDialog from './accountview/BookingDialog.vue'
 import BookingTable from './accountview/BookingTable.vue'
 import OpeningDialog from './accountview/OpeningDialog.vue'
+import OpenInvoices from './accountview/OpenInvoices.vue'
 import SummaryCards from './accountview/SummaryCards.vue'
 import TransferDialog from './accountview/TransferDialog.vue'
 
 /**
  * One account for whoever reads it: what it is, what it held and took in a financial year, and every
- * booking of that year. Whoever keeps its books also books money in and out, moves money to another
+ * booking of that year, with the invoices waiting to be paid on it. Whoever keeps its books also books money in and out, moves money to another
  * account they keep the books of, changes and deletes bookings, and sets the day the books start. A
  * closed year takes no changes, so its actions stay away; an archived account takes no new or changed
  * bookings, but one can still be deleted. The years go back no further than the one the books start in.
@@ -149,6 +150,7 @@ const table = useDataTable<BookingLine>({
         <Alert v-if="keepsBooks && archived" variant="info" data-testid="finance-account-archived-hint">{{ t('finance.bookings.archivedHint') }}</Alert>
         <FailureAlert :failure="yearLoad.failure.value ?? removeFailure"/>
         <SummaryCards :summary="summary"/>
+        <OpenInvoices :account-id="readable.account.id" :today="today"/>
         <BookingTable :table="table" :can-edit="canBook" :can-remove="canRemove" @edit="edit" @remove="requestDelete"/>
       </div>
     </AsyncSection>

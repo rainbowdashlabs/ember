@@ -1,0 +1,73 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.entity;
+
+import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.time.LocalDate;
+
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
+
+/**
+ * An invoice kept with a station's finances.
+ *
+ * @param documentId       the document holding its file
+ * @param accountId        the account it is paid from or into, null while it is in the inbox without one
+ * @param categoryId       what the money is for, null while it is in the inbox without one
+ * @param counterpartyName the name of whoever it is from or to as it was when entered
+ * @param amountCents      the gross amount, null while it is in the inbox without one
+ * @param vatRatePermille  the VAT rate in tenths of a percent for reference, or null
+ * @param vatCents         the VAT contained in the gross amount for reference, or null
+ */
+public record FinanceInvoice(
+        int id,
+        int stationId,
+        int documentId,
+        InvoiceDirection direction,
+        InvoiceStatus status,
+        @Nullable Integer accountId,
+        @Nullable Integer categoryId,
+        @Nullable Integer counterpartyId,
+        @Nullable Integer memberId,
+        String counterpartyName,
+        String invoiceNumber,
+        @Nullable LocalDate invoiceDate,
+        @Nullable LocalDate dueDate,
+        @Nullable Long amountCents,
+        @Nullable Integer vatRatePermille,
+        @Nullable Long vatCents,
+        String note,
+        @Nullable Integer createdBy,
+        Instant createdAt,
+        Instant updatedAt) {
+
+    /** Reads an invoice row. */
+    public static RowMapping<FinanceInvoice> map() {
+        return row -> new FinanceInvoice(
+                row.getInt("id"),
+                row.getInt("station_id"),
+                row.getInt("document_id"),
+                row.getEnum("direction", InvoiceDirection.class),
+                row.getEnum("status", InvoiceStatus.class),
+                row.getObject("account_id", Integer.class),
+                row.getObject("category_id", Integer.class),
+                row.getObject("counterparty_id", Integer.class),
+                row.getObject("member_id", Integer.class),
+                row.getString("counterparty_name"),
+                row.getString("invoice_number"),
+                row.getObject("invoice_date", LocalDate.class),
+                row.getObject("due_date", LocalDate.class),
+                row.getObject("amount_cents", Long.class),
+                row.getObject("vat_rate_permille", Integer.class),
+                row.getObject("vat_cents", Long.class),
+                row.getString("note"),
+                row.getObject("created_by", Integer.class),
+                row.get("created_at", INSTANT_TIMESTAMP),
+                row.get("updated_at", INSTANT_TIMESTAMP));
+    }
+}

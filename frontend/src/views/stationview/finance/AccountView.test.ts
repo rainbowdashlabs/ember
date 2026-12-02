@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
     createTransfer: vi.fn(async () => []),
     updateTransfer: vi.fn(async () => []),
     setOpening: vi.fn(async () => ({})),
+    listInvoices: vi.fn(async () => []),
 }))
 
 vi.mock('@/api/finance', () => api)

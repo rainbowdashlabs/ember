@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends PayeeDraft">
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
@@ -12,13 +12,14 @@ import MemberSelectInput from '@/components/input/select/MemberSelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import {fromCompletion} from '@/components/input/select/memberOption'
 import type {Counterparty, MemberCompletion} from '@/api/generated/schema'
-import type {BookingDraft, PayeeKind} from './bookings'
+import type {PayeeDraft, PayeeKind} from './payee'
 
 /**
- * Who a booking names: a member of the station, an entry of the address book, or a name typed in.
+ * Who a booking or an invoice names: a member of the station, an entry of the address book, or a name
+ * typed in.
  * Only the kind chosen is sent, so switching the kind never leaves a second payee behind.
  */
-const draft = defineModel<BookingDraft>({required: true})
+const draft = defineModel<T>({required: true})
 
 const props = defineProps<{
   members: readonly MemberCompletion[]
@@ -30,7 +31,7 @@ const KINDS: readonly PayeeKind[] = ['TEXT', 'COUNTERPARTY', 'MEMBER']
 const memberOptions = computed(() => props.members.map(fromCompletion))
 const entries = computed(() => props.counterparties.filter(entry => !entry.archived || entry.id === draft.value.counterpartyId))
 
-function patch(part: Partial<BookingDraft>) {
+function patch(part: Partial<PayeeDraft>) {
   draft.value = {...draft.value, ...part}
 }
 

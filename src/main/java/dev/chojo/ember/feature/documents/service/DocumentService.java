@@ -143,9 +143,36 @@ public class DocumentService {
             boolean keepOnArchive,
             Uploader uploader,
             List<String> tags) {
+        return store(
+                stationId, memberIds, title, fileName, mimeType, data, hidden, keepOnArchive, uploader, tags, false);
+    }
+
+    /**
+     * Takes an invoice in: a document of its own kind from its first moment, which no document list shows,
+     * bound to nobody and kept when members leave.
+     *
+     * @param mimeType the type the intake settled on, or {@code null} where there is none
+     */
+    public Document storeInvoice(
+            int stationId, String title, String fileName, @Nullable String mimeType, byte[] data, Uploader uploader) {
+        return store(stationId, List.of(), title, fileName, mimeType, data, false, true, uploader, List.of(), true);
+    }
+
+    private Document store(
+            int stationId,
+            List<Integer> memberIds,
+            String title,
+            String fileName,
+            @Nullable String mimeType,
+            byte[] data,
+            boolean hidden,
+            boolean keepOnArchive,
+            Uploader uploader,
+            List<String> tags,
+            boolean invoice) {
         String type = Objects.requireNonNullElse(mimeType, MediaTypes.UNTYPED);
         var document = repository.create(
-                stationId, title, fileName, type, data.length, hidden, keepOnArchive, uploader, memberIds);
+                stationId, title, fileName, type, data.length, hidden, keepOnArchive, uploader, memberIds, invoice);
         storage.store(
                 scope(stationId), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()), CONTENT, data, type);
         repository.setTags(document.id(), stationId, tags);
@@ -308,6 +335,7 @@ public class DocumentService {
     public void remove(int stationId, List<Document> documents, DocumentDoor door) {
         requireKept(stationId, door);
         documents.forEach(DocumentService::requireUnsealed);
+        if (documents.stream().anyMatch(Document::invoice)) throw DocumentRefusal.DOCUMENT_NOT_YOURS_TO_CHANGE.raise();
         documents.forEach(this::delete);
     }
 

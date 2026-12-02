@@ -1,0 +1,154 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {computed, ref} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {useRoute, useRouter} from 'vue-router'
+import ViewContent from '@/components/layout/ViewContent.vue'
+import AsyncSection from '@/components/feedback/AsyncSection.vue'
+import Alert from '@/components/feedback/Alert.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
+import {
+  AccountAccess,
+  InvoiceStatus,
+  StationModule,
+  StationPermission,
+  type Counterparty,
+  type FinanceCategory,
+  type InvoiceView,
+  type MemberCompletion,
+  type ReadableAccount,
+} from '@/api/generated/schema'
+import {approveInvoice, getInvoice, listCategories, listCounterparties, listReadableAccounts, removeInvoice, setInvoiceCancelled, updateInvoice} from '@/api/finance'
+import {listCompletions} from '@/api/stationMembers'
+import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceDraft} from '@/components/finance/invoices'
+import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {useConfirmDelete} from '@/composables/useConfirmDelete'
+import {usePermissions} from '@/composables/usePermissions'
+import InvoiceActions from './invoicedetailview/InvoiceActions.vue'
+import InvoiceFacts from './invoicedetailview/InvoiceFacts.vue'
+import InvoiceForm from './invoicedetailview/InvoiceForm.vue'
+import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
+
+/**
+ * One invoice: its file beside what is known about it. Whoever handles it fills in the form, lets it
+ * out of the inbox once it names an account, an amount and a category, cancels or reopens it, and
+ * deletes it; everybody else reads it as it stands. A paid invoice stays as it is.
+ */
+const {t} = useI18n()
+const route = useRoute()
+const router = useRouter()
+const {hasPermission, isModuleEnabled} = usePermissions()
+const invoiceId = computed(() => Number(route.params.id))
+
+const view = ref<InvoiceView | null>(null)
+const draft = ref<InvoiceDraft | null>(null)
+const accounts = ref<ReadableAccount[]>([])
+const categories = ref<FinanceCategory[]>([])
+const members = ref<MemberCompletion[]>([])
+const counterparties = ref<Counterparty[]>([])
+
+const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
+const bookkeeperOf = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account.id))
+const handles = computed(() => view.value !== null && mayHandle(view.value.invoice, bookkeeperOf.value, managesFinances.value))
+const accountChoices = computed(() => accounts.value
+  .filter(readable => readable.account.id === view.value?.invoice.accountId
+    || (bookkeeperOf.value.includes(readable.account.id) && !readable.account.archived))
+  .map(readable => readable.account))
+const approvable = computed(() => draft.value !== null && readyForApproval(draft.value) && bookkeeperOf.value.includes(draft.value.accountId ?? -1))
+const savable = computed(() => draft.value !== null && invoiceProblem(draft.value) === null)
+
+function show(loaded: InvoiceView) {
+  view.value = loaded
+  draft.value = invoiceDraft(loaded.invoice)
+}
+
+const {loading, failure} = useAsyncLoader(async () => {
+  const [loaded, readables, loadedCategories] = await Promise.all([
+    getInvoice(invoiceId.value), listReadableAccounts().catch(() => []), listCategories().catch(() => []),
+  ])
+  accounts.value = readables
+  categories.value = loadedCategories
+  show(loaded)
+  if (handles.value) {
+    const [loadedMembers, loadedEntries] = await Promise.all([listCompletions().catch(() => []), listCounterparties().catch(() => [])])
+    members.value = loadedMembers
+    counterparties.value = loadedEntries
+  }
+})
+
+const STATE_MOVED = 'FI-067'
+
+const acting = useAsyncAction(async (step: () => Promise<InvoiceView>) => {
+  show(await step())
+})
+
+/**
+ * Runs a step on the invoice. Where it was refused because the invoice moved on in the meantime, the
+ * invoice is read again, so the page shows where it stands now; the refusal stays shown.
+ */
+async function act(step: () => Promise<InvoiceView>) {
+  await acting.run(step)
+  if (acting.failure.value?.code === STATE_MOVED) await getInvoice(invoiceId.value).then(show).catch(() => undefined)
+}
+
+function save() {
+  const current = draft.value
+  if (current) void act(() => updateInvoice(invoiceId.value, invoiceRequest(current)))
+}
+
+function approve() {
+  const current = draft.value
+  if (current) void act(async () => {
+    await updateInvoice(invoiceId.value, invoiceRequest(current))
+    return approveInvoice(invoiceId.value)
+  })
+}
+
+function cancel(cancelled: boolean) {
+  void act(() => setInvoiceCancelled(invoiceId.value, cancelled))
+}
+
+const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeFailure} = useConfirmDelete<InvoiceView>({
+  onDelete: invoice => removeInvoice(invoice.invoice.id),
+  onSuccess: async () => { await router.push({name: 'finance-invoices'}) },
+})
+</script>
+
+<template>
+  <ViewContent :title="view?.invoice.counterpartyName || view?.title || t('pages.finance-invoice.title')" :subtitle="t('pages.finance-invoice.subtitle')">
+    <AsyncSection :loading="loading" :failure="failure">
+      <div v-if="view && draft" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <InvoiceStatusBadge :status="view.invoice.status"/>
+          <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-invoices'}">{{ t('finance.invoices.back') }}</SecondaryButton>
+        </div>
+        <div class="grid gap-4 lg:grid-cols-2">
+          <InvoicePreview :view="view"/>
+          <div class="space-y-4">
+            <template v-if="handles">
+              <InvoiceForm v-model="draft" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
+                           :current-category="view.invoice.categoryId"/>
+              <Alert v-if="view.invoice.status === InvoiceStatus.INBOX && !approvable" variant="info" data-testid="finance-invoice-incomplete">
+                {{ t('finance.invoices.incomplete') }}
+              </Alert>
+              <FailureAlert :failure="acting.failure.value ?? removeFailure"/>
+              <InvoiceActions :status="view.invoice.status" :busy="acting.running.value" :savable="savable" :approvable="approvable"
+                              @save="save" @approve="approve" @cancel="cancel" @remove="requestDelete(view)"/>
+            </template>
+            <InvoiceFacts v-else :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
+          </div>
+        </div>
+      </div>
+    </AsyncSection>
+    <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.invoices.removeConfirm')" confirm-test-id="finance-invoice-remove-confirm"
+                        @confirm="confirmRemove"/>
+  </ViewContent>
+</template>

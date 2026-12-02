@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -41,6 +42,7 @@ public class FinanceCategoryService {
     private final FinanceCategoryRepository categories;
     private final FinanceBudgetRepository budgets;
     private final FinanceBookingRepository bookings;
+    private final FinanceInvoiceRepository invoices;
     private final StationRepository stations;
 
     @Inject
@@ -48,10 +50,12 @@ public class FinanceCategoryService {
             FinanceCategoryRepository categories,
             FinanceBudgetRepository budgets,
             FinanceBookingRepository bookings,
+            FinanceInvoiceRepository invoices,
             StationRepository stations) {
         this.categories = categories;
         this.budgets = budgets;
         this.bookings = bookings;
+        this.invoices = invoices;
         this.stations = stations;
     }
 
@@ -170,7 +174,7 @@ public class FinanceCategoryService {
     }
 
     /**
-     * Removes a category with its budgets. One with categories below it or with bookings stays.
+     * Removes a category with its budgets. One with categories below it, bookings or invoices stays.
      *
      * @param category the category, already known to be at the caller's station
      */
@@ -179,6 +183,7 @@ public class FinanceCategoryService {
             categories.lockStation(category.stationId());
             if (categories.hasChildren(category.id())) throw FinanceRefusal.CATEGORY_HAS_CHILDREN.raise();
             if (bookings.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_IN_USE.raise();
+            if (invoices.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_USED_BY_INVOICES.raise();
             categories.delete(category.id());
         });
     }

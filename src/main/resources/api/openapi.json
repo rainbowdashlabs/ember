@@ -29726,6 +29726,221 @@
         } ]
       }
     },
+    "/api/v1/finance/invoices" : {
+      "post" : {
+        "summary" : "Put a file into the invoice inbox",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the invoices the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InvoiceView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/invoices/{id}" : {
+      "get" : {
+        "summary" : "One invoice the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Change what is known about an invoice",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceInvoiceRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove an invoice that is not paid, with its file",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/approve" : {
+      "post" : {
+        "summary" : "Take a checked invoice out of the inbox, so it waits for payment",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/cancelled" : {
+      "put" : {
+        "summary" : "Cancel an open invoice or take a cancelled one back",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceCancelRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/invoices/{id}/file" : {
+      "get" : {
+        "summary" : "The file of an invoice the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/me/bank" : {
       "get" : {
         "summary" : "The caller's own bank details for money paid to them",
@@ -73284,6 +73499,154 @@
         },
         "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionNoticeDate", "exemptPurposes", "signatory", "vatNote", "createdAt" ]
       },
+      "FinanceInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "direction" : {
+            "$ref" : "#/components/schemas/InvoiceDirection"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/InvoiceStatus"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyName" : {
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "vatRatePermille" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "vatCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "updatedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "createdBy", "createdAt", "updatedAt" ]
+      },
+      "FinanceInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "direction" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceDirection"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyName" : {
+            "type" : [ "string", "null" ]
+          },
+          "invoiceNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "invoiceDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "vatRatePermille" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "vatCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "FinanceSettingsRequest" : {
         "type" : "object",
         "properties" : {
@@ -77043,6 +77406,44 @@
             "format" : "uuid"
           }
         }
+      },
+      "InvoiceCancelRequest" : {
+        "type" : "object",
+        "properties" : {
+          "cancelled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "InvoiceDirection" : {
+        "type" : "string",
+        "enum" : [ "INCOMING", "OUTGOING" ]
+      },
+      "InvoiceStatus" : {
+        "type" : "string",
+        "enum" : [ "INBOX", "OPEN", "PAID", "CANCELLED" ]
+      },
+      "InvoiceView" : {
+        "type" : "object",
+        "properties" : {
+          "invoice" : {
+            "$ref" : "#/components/schemas/FinanceInvoice"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "mimeType" : {
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",

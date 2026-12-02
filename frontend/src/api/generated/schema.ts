@@ -36234,6 +36234,268 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the invoices the caller reads */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Put a file into the invoice inbox */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One invoice the caller reads */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceView"];
+                    };
+                };
+            };
+        };
+        /** Change what is known about an invoice */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove an invoice that is not paid, with its file */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a checked invoice out of the inbox, so it waits for payment */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/cancelled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cancel an open invoice or take a cancelled one back */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InvoiceCancelRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The file of an invoice the caller reads */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/me/bank": {
         parameters: {
             query?: never;
@@ -80332,6 +80594,61 @@ export interface components {
             taxOffice: string | null;
             vatNote: string | null;
         };
+        FinanceInvoice: {
+            /** Format: int32 */
+            accountId: number | null;
+            /** Format: int64 */
+            amountCents: number | null;
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            counterpartyId: number | null;
+            counterpartyName: string;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            createdBy: number | null;
+            direction: components["schemas"]["InvoiceDirection"];
+            /** Format: int32 */
+            documentId: number;
+            dueDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            id: number;
+            invoiceDate: components["schemas"]["LocalDate"] | null;
+            invoiceNumber: string;
+            /** Format: int32 */
+            memberId: number | null;
+            note: string;
+            /** Format: uuid */
+            stationId: string;
+            status: components["schemas"]["InvoiceStatus"];
+            updatedAt: components["schemas"]["Instant"];
+            /** Format: int64 */
+            vatCents: number | null;
+            /** Format: int32 */
+            vatRatePermille: number | null;
+        };
+        FinanceInvoiceRequest: {
+            /** Format: int32 */
+            accountId?: number | null;
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            counterpartyId?: number | null;
+            counterpartyName?: string | null;
+            direction?: components["schemas"]["InvoiceDirection"] | null;
+            dueDate?: components["schemas"]["LocalDate"] | null;
+            invoiceDate?: components["schemas"]["LocalDate"] | null;
+            invoiceNumber?: string | null;
+            /** Format: int32 */
+            memberId?: number | null;
+            note?: string | null;
+            /** Format: int64 */
+            vatCents?: number | null;
+            /** Format: int32 */
+            vatRatePermille?: number | null;
+        };
         FinanceSettingsRequest: {
             budgetVisibility?: components["schemas"]["BudgetVisibility"] | null;
             /** Format: int32 */
@@ -81627,6 +81944,21 @@ export interface components {
             firstName?: string;
             lastName?: string;
             sendSetupMail?: boolean;
+        };
+        InvoiceCancelRequest: {
+            cancelled?: boolean;
+        };
+        /** @enum {string} */
+        InvoiceDirection: "INCOMING" | "OUTGOING";
+        /** @enum {string} */
+        InvoiceStatus: "INBOX" | "OPEN" | "PAID" | "CANCELLED";
+        InvoiceView: {
+            fileName: string;
+            invoice: components["schemas"]["FinanceInvoice"];
+            mimeType: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            title: string;
         };
         Issued: {
             consentedAt: components["schemas"]["Instant"];
@@ -90702,6 +91034,8 @@ export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
 export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
+export type FinanceInvoice = components['schemas']['FinanceInvoice'];
+export type FinanceInvoiceRequest = components['schemas']['FinanceInvoiceRequest'];
 export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
 export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
 export type Findable = components['schemas']['Findable'];
@@ -90877,6 +91211,10 @@ export type InvitationRecipients = components['schemas']['InvitationRecipients']
 export type InviteCodeResponse = components['schemas']['InviteCodeResponse'];
 export type InviteEntry = components['schemas']['InviteEntry'];
 export type InviteRequest = components['schemas']['InviteRequest'];
+export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
+export type InvoiceDirection = components['schemas']['InvoiceDirection'];
+export type InvoiceStatus = components['schemas']['InvoiceStatus'];
+export type InvoiceView = components['schemas']['InvoiceView'];
 export type Issued = components['schemas']['Issued'];
 export type IssuedOneTimePassword = components['schemas']['IssuedOneTimePassword'];
 export type IssueFromStockRequest = components['schemas']['IssueFromStockRequest'];
@@ -92672,6 +93010,18 @@ export const InventoryType = {
     EXTERNAL: "EXTERNAL",
     INTERNAL: "INTERNAL",
     MIXED: "MIXED",
+} as const;
+
+export const InvoiceDirection = {
+    INCOMING: "INCOMING",
+    OUTGOING: "OUTGOING",
+} as const;
+
+export const InvoiceStatus = {
+    CANCELLED: "CANCELLED",
+    INBOX: "INBOX",
+    OPEN: "OPEN",
+    PAID: "PAID",
 } as const;
 
 export const ItemCustody = {

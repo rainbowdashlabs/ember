@@ -18,11 +18,8 @@ import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
-import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
-import dev.chojo.ember.feature.members.repository.StationMemberRepository;
-import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -55,15 +52,12 @@ public class FinanceBookingService {
     private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int FIRST_YEAR = 1900;
     private static final int LAST_YEAR = 2200;
-    private static final int NAME_LIMIT = 200;
 
     private final FinanceBookingRepository bookings;
     private final FinanceAccountRepository accounts;
     private final FinanceCategoryRepository categories;
-    private final FinanceAddressBookRepository book;
     private final FinanceAccessService access;
-    private final StationMemberRepository members;
-    private final MemberNameResolver names;
+    private final PayeeNames payees;
     private final StationRepository stations;
 
     @Inject
@@ -71,18 +65,14 @@ public class FinanceBookingService {
             FinanceBookingRepository bookings,
             FinanceAccountRepository accounts,
             FinanceCategoryRepository categories,
-            FinanceAddressBookRepository book,
             FinanceAccessService access,
-            StationMemberRepository members,
-            MemberNameResolver names,
+            PayeeNames payees,
             StationRepository stations) {
         this.bookings = bookings;
         this.accounts = accounts;
         this.categories = categories;
-        this.book = book;
         this.access = access;
-        this.members = members;
-        this.names = names;
+        this.payees = payees;
         this.stations = stations;
     }
 
@@ -428,8 +418,7 @@ public class FinanceBookingService {
         }
         Integer counterpartyId = draft.counterpartyId();
         Integer memberId = draft.memberId();
-        if (counterpartyId != null && memberId != null) throw FinanceRefusal.BOOKING_TWO_PAYEES.raise();
-        String name = payeeName(account.stationId(), counterpartyId, memberId, draft.counterpartyName());
+        String name = payees.nameOf(account.stationId(), counterpartyId, memberId, draft.counterpartyName());
         return new FinanceBooking(
                 0,
                 account.stationId(),
@@ -447,25 +436,6 @@ public class FinanceBookingService {
                 null,
                 Instant.EPOCH,
                 Instant.EPOCH);
-    }
-
-    private String payeeName(
-            int stationId, @Nullable Integer counterpartyId, @Nullable Integer memberId, @Nullable String typed) {
-        if (counterpartyId != null) {
-            return book.findById(counterpartyId)
-                    .filter(found -> found.stationId() == stationId)
-                    .orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise)
-                    .name();
-        }
-        if (memberId != null) {
-            members.findById(memberId)
-                    .filter(found -> found.stationId() == stationId)
-                    .orElseThrow(FinanceRefusal.MEMBER_NOT_HERE::raise);
-            return names.official(memberId);
-        }
-        String name = Objects.requireNonNullElse(typed, "").strip();
-        if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
-        return name;
     }
 
     private static String checkedPurpose(@Nullable String typed) {

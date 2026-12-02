@@ -128,6 +128,7 @@ class AppointmentDocumentRoutesTest {
                 11,
                 null,
                 Instant.EPOCH,
+                false,
                 false);
     }
 

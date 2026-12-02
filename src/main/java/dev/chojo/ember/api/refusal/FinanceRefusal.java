@@ -215,7 +215,39 @@ public enum FinanceRefusal implements Refusal {
     BOOKING_DATE_OUT_OF_RANGE(61, HttpStatus.BAD_REQUEST, "That day lies outside the years the books are kept for"),
 
     /** A transfer changed through a booking that is not part of one. */
-    BOOKING_NOT_A_TRANSFER(62, HttpStatus.BAD_REQUEST, "That booking is not part of a transfer");
+    BOOKING_NOT_A_TRANSFER(62, HttpStatus.BAD_REQUEST, "That booking is not part of a transfer"),
+
+    /** An invoice that is not one the reader reads, or not at all. */
+    INVOICE_NOT_HERE(63, HttpStatus.NOT_FOUND, "That invoice is not here"),
+
+    /** An invoice put in or sorted by somebody who neither sets up the finances nor keeps any books. */
+    INVOICE_NOT_YOURS(
+            64, HttpStatus.FORBIDDEN, "Invoices are for the people who keep the books or set up the finances"),
+
+    /** An invoice checked while its account, amount or category is still missing. */
+    INVOICE_INCOMPLETE(65, HttpStatus.BAD_REQUEST, "The invoice needs an account, an amount and a category first"),
+
+    /** An invoice whose category takes money in the other direction. */
+    INVOICE_CATEGORY_DIRECTION(66, HttpStatus.BAD_REQUEST, "That category takes money in the other direction"),
+
+    /** An invoice changed in a way its state does not allow, such as a paid one. */
+    INVOICE_STATE_LOCKED(67, HttpStatus.CONFLICT, "The invoice is paid, so it stays as it is"),
+
+    /** VAT entered that is larger than the invoice, or a rate beyond 100 percent. */
+    INVOICE_VAT_INVALID(68, HttpStatus.BAD_REQUEST, "The VAT does not fit the invoice"),
+
+    /** An invoice removed while the law asks it to be kept. */
+    INVOICE_RETAINED(69, HttpStatus.CONFLICT, "The invoice is part of the books and has to be kept"),
+
+    /** A category removed while invoices use it. */
+    CATEGORY_USED_BY_INVOICES(
+            70, HttpStatus.CONFLICT, "Invoices use this category, so it was not removed; archive it instead"),
+
+    /** An invoice put in with a direction that is neither incoming nor outgoing. */
+    INVOICE_DIRECTION_INVALID(71, HttpStatus.BAD_REQUEST, "An invoice is either incoming or outgoing"),
+
+    /** An invoice entered with an amount of zero or less. */
+    INVOICE_AMOUNT_NOT_POSITIVE(72, HttpStatus.BAD_REQUEST, "An invoice needs an amount above zero");
 
     private final Definition definition;
 

@@ -6,25 +6,19 @@
 import {CategoryDirection, type BookingLine, type BookingRequest, type FinanceCategory, type TransferRequest} from '@/api/generated/schema'
 import {categoryTree} from '@/components/finance/categories'
 import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
+import {payeeKindOf, payeeRequest, type PayeeDraft} from '@/components/finance/payee'
 import {ColumnTypes, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
 
 /** Whether money comes into the account or goes out of it. */
 export type BookingDirection = 'IN' | 'OUT'
 
-/** Who a booking names: a member, an entry of the address book, or a name typed in. */
-export type PayeeKind = 'MEMBER' | 'COUNTERPARTY' | 'TEXT'
-
 /** A booking as its dialog edits it. The amount is typed without a sign, which the direction gives. */
-export interface BookingDraft {
+export interface BookingDraft extends PayeeDraft {
     bookedOn: string
     direction: BookingDirection
     amount: string
     categoryId: number | null
-    payeeKind: PayeeKind
-    memberId: number | null
-    counterpartyId: number | null
-    payeeName: string
     purpose: string
 }
 
@@ -40,7 +34,7 @@ export function bookingDraft(line: BookingLine | null, today: string): BookingDr
     if (!booking) {
         return {bookedOn: today, direction: 'OUT', amount: '', categoryId: null, payeeKind: 'TEXT', memberId: null, counterpartyId: null, payeeName: '', purpose: ''}
     }
-    const payeeKind: PayeeKind = booking.memberId !== null ? 'MEMBER' : booking.counterpartyId !== null ? 'COUNTERPARTY' : 'TEXT'
+    const payeeKind = payeeKindOf(booking)
     return {
         bookedOn: booking.bookedOn,
         direction: booking.amountCents < 0 ? 'OUT' : 'IN',
@@ -82,9 +76,7 @@ export function bookingRequest(draft: BookingDraft): BookingRequest {
         bookedOn: draft.bookedOn,
         amountCents: draft.direction === 'OUT' ? -cents : cents,
         categoryId: draft.categoryId,
-        memberId: draft.payeeKind === 'MEMBER' ? draft.memberId : null,
-        counterpartyId: draft.payeeKind === 'COUNTERPARTY' ? draft.counterpartyId : null,
-        counterpartyName: draft.payeeKind === 'TEXT' ? draft.payeeName.trim() || null : null,
+        ...payeeRequest(draft),
         purpose: draft.purpose.trim() || null,
     }
 }

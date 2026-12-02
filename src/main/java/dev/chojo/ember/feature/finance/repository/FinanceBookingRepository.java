@@ -259,7 +259,7 @@ public class FinanceBookingRepository {
     }
 
     /**
-     * Whether an account has a booking or a closed year.
+     * Whether an account has a booking, a closed year or an invoice.
      *
      * @param accountId the account
      * @return true when anything is recorded on it
@@ -268,7 +268,9 @@ public class FinanceBookingRepository {
         return exists("""
                 SELECT 1 FROM finance_booking WHERE account_id = :account_id
                 UNION ALL
-                SELECT 1 FROM finance_closed_year WHERE account_id = :account_id;""", call().bind("account_id", accountId));
+                SELECT 1 FROM finance_closed_year WHERE account_id = :account_id
+                UNION ALL
+                SELECT 1 FROM finance_invoice WHERE account_id = :account_id;""", call().bind("account_id", accountId));
     }
 
     /**

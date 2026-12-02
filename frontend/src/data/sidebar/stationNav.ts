@@ -212,6 +212,7 @@ export const STATION_NAV: Entry[] = [
         children: [
             {kind: 'page', key: 'finance-overview', label: 'sidebar.financeOwn', icon: 'wallet', to: '/station/finance'},
             {kind: 'page', key: 'finance-accounts', label: 'sidebar.financeAccounts', icon: 'building-columns', to: '/station/finance/accounts'},
+            {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices'},
             {kind: 'page', key: 'finance-budgets', label: 'sidebar.financeBudgets', icon: 'piggy-bank', to: '/station/finance/budgets'},
             {kind: 'page', key: 'finance-address-book', label: 'sidebar.financeAddressBook', icon: 'address-book', to: '/station/finance/address-book'},
             {kind: 'page', key: 'finance-setup', label: 'sidebar.financeSetup', icon: 'sliders', to: '/station/finance/setup', visible: can(StationPermission.FINANCE_MANAGER)},

@@ -21,7 +21,7 @@ import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {bookingCategories, bookingDraft, bookingProblem, bookingRequest, type BookingDraft} from './bookings'
-import PayeeFields from './PayeeFields.vue'
+import PayeeFields from '@/components/finance/PayeeFields.vue'
 
 /**
  * Books money in or out of an account, or changes a booking. The amount is typed without a sign; the

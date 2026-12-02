@@ -6,6 +6,8 @@
 import {
     AccountKind,
     CategoryDirection,
+    InvoiceDirection,
+    InvoiceStatus,
     RestrictionMode,
     SidebarMode,
     TagVisibility,
@@ -18,6 +20,8 @@ import {
     type FinanceCategory,
     type FinanceAccount,
     type FinanceHolder,
+    type FinanceInvoice,
+    type InvoiceView,
     type MemberGroup,
     type MemberIdentity,
     type MemberWithName,
@@ -268,4 +272,22 @@ export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): F
 /** A booking as an account lists it, with no other account unless it is part of a transfer. */
 export function createBookingLine(booking: Partial<FinanceBooking> = {}, overrides: Partial<Omit<BookingLine, 'booking'>> = {}): BookingLine {
     return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, ...overrides}
+}
+
+/** A received invoice fresh in the inbox, with nothing known about it yet. */
+export function createFinanceInvoice(overrides: Partial<FinanceInvoice> = {}): FinanceInvoice {
+    const id = nextId++
+    return {
+        id, stationId: 'test-station', documentId: id, direction: InvoiceDirection.INCOMING, status: InvoiceStatus.INBOX,
+        accountId: null, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: '', invoiceNumber: '',
+        invoiceDate: null, dueDate: null, amountCents: null, vatRatePermille: null, vatCents: null, note: '',
+        createdBy: null, createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z',
+        ...overrides,
+    }
+}
+
+/** An invoice as the list shows it, a PDF named after its id. */
+export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrides: Partial<Omit<InvoiceView, 'invoice'>> = {}): InvoiceView {
+    const created = createFinanceInvoice(invoice)
+    return {invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480, ...overrides}
 }

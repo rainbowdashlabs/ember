@@ -6,6 +6,7 @@
 import {isAxiosError} from 'axios'
 import client from './client'
 import {createCrudResource, queryParams} from './crud'
+import {uploadFile} from './upload'
 import type {
     AccountOpening,
     AccountRequest,
@@ -22,9 +23,12 @@ import type {
     FinanceCategoryRequest,
     FinanceCounterpartyRequest,
     FinanceHolder,
+    FinanceInvoiceRequest,
     FinanceSettingsRequest,
     FinanceSettingsResponse,
     HolderRequest,
+    InvoiceDirection,
+    InvoiceView,
     MemberBankDetails,
     MemberBankRequest,
     OpeningRequest,
@@ -256,4 +260,50 @@ export async function updateTransfer(bookingId: number, request: TransferRequest
 export async function setOpening(accountId: number, request: OpeningRequest): Promise<AccountOpening> {
     const res = await client.put<AccountOpening>(`/finance/accounts/${accountId}/opening`, request)
     return res.data
+}
+
+/** The invoices the reader sees, the newest first. */
+export async function listInvoices(): Promise<InvoiceView[]> {
+    const res = await client.get<InvoiceView[]>('/finance/invoices')
+    return res.data
+}
+
+/** One invoice the reader sees. */
+export async function getInvoice(id: number): Promise<InvoiceView> {
+    const res = await client.get<InvoiceView>(`/finance/invoices/${id}`)
+    return res.data
+}
+
+/** The file of an invoice, for showing it or saving it. */
+export async function getInvoiceFile(id: number): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/invoices/${id}/file`, {responseType: 'blob'}))
+    return res.data
+}
+
+/** Puts a file into the invoice inbox, as an invoice received or one sent. */
+export async function uploadInvoice(file: File, direction: InvoiceDirection, title?: string | null): Promise<InvoiceView> {
+    return uploadFile<InvoiceView>('/finance/invoices', {file, direction, title: title || null})
+}
+
+/** Changes what is known about an invoice. */
+export async function updateInvoice(id: number, request: FinanceInvoiceRequest): Promise<InvoiceView> {
+    const res = await client.put<InvoiceView>(`/finance/invoices/${id}`, request)
+    return res.data
+}
+
+/** Takes a checked invoice out of the inbox, so it waits for payment. */
+export async function approveInvoice(id: number): Promise<InvoiceView> {
+    const res = await client.post<InvoiceView>(`/finance/invoices/${id}/approve`)
+    return res.data
+}
+
+/** Cancels an open invoice, or takes a cancelled one back. */
+export async function setInvoiceCancelled(id: number, cancelled: boolean): Promise<InvoiceView> {
+    const res = await client.put<InvoiceView>(`/finance/invoices/${id}/cancelled`, {cancelled})
+    return res.data
+}
+
+/** Removes an invoice that is not paid, with its file. */
+export async function removeInvoice(id: number): Promise<void> {
+    await client.delete(`/finance/invoices/${id}`)
 }

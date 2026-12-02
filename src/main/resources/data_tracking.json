@@ -17717,6 +17717,229 @@
       },
       "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name."
     },
+    "finance_invoice": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:caeabd82cb25c1e398107bde7f0dda7f049978cbf8a35091ea160e75b7615276",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the invoice belongs to."
+        },
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the document holding the invoice's file, of the kind INVOICE."
+        },
+        {
+          "name": "direction",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "INCOMING for an invoice the station pays, OUTGOING for one it is paid on."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "INBOX while it waits to be checked, OPEN while it waits for payment, PAID once a booking settled it, CANCELLED when it is not paid on purpose."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the account it is paid from or into, NULL while it is in the inbox without one. Its readers read the invoice."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References what the money is for, NULL while it is in the inbox without one."
+        },
+        {
+          "name": "counterparty_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the address book entry it is from or to, or NULL."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member it is from or to, or NULL."
+        },
+        {
+          "name": "counterparty_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of whoever it is from or to as it was when entered, empty when not known yet."
+        },
+        {
+          "name": "invoice_number",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The number printed on the invoice, empty when not entered."
+        },
+        {
+          "name": "invoice_date",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The day printed on the invoice, or NULL."
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The day it has to be paid by, or NULL."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": true,
+          "verified": true,
+          "description": "The gross amount in euro cents, NULL while it is in the inbox without one."
+        },
+        {
+          "name": "vat_rate_permille",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The VAT rate in tenths of a percent for reference, such as 190 for 19 percent, or NULL."
+        },
+        {
+          "name": "vat_cents",
+          "type": "int8",
+          "nullable": true,
+          "verified": true,
+          "description": "The VAT contained in the gross amount in euro cents for reference, or NULL."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Free text for the bookkeepers, empty when none."
+        },
+        {
+          "name": "created_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who put it in, NULL when it arrived by mail or the member is gone."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the invoice was put in."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the invoice was last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "category_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
+        },
+        {
+          "column": "counterparty_id",
+          "refTable": "finance_counterparty",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "created_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "document_id",
+          "refTable": "member_document",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "RETAIN",
+            "reason": "FK ON DELETE SET NULL; the invoice keeps the name of whoever it is from or to as entered",
+            "legalBasis": "Invoices are kept for ten years under the German tax code (Abgabenordnung section 147)"
+          },
+          {
+            "column": "created_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the invoice, who put it in unlinked"
+          }
+        ]
+      },
+      "description": "An invoice kept with a station's finances: the document it is, what was owed, to or from whom, on which account and whether it is paid. It arrives in the inbox and is checked into an open invoice once its account, amount and category are known."
+    },
     "finance_member_bank": {
       "feature": "finance",
       "scope": "STATION",
@@ -24059,7 +24282,7 @@
     "member_document": {
       "feature": "members",
       "scope": "STATION",
-      "tableHash": "sha256:1541f452feacdda9365e92efca79278599f9445552578478a5514d0d3c4cee27",
+      "tableHash": "sha256:abed172e43921551d23aaa60dd4d92574d499d844238b16272ca9df956b5ec82",
       "columns": [
         {
           "name": "id",
@@ -24145,6 +24368,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the document is sealed and therefore locked: it cannot be deleted, the members it is about cannot be changed, it is always kept when they leave, under their name where they are deleted, and its file is never replaced. It serves its current sealed version; a document sealed after it was filed keeps the file it was filed with beside its versions, since its signatures bind to that file and every version is built from it. Only the deletion of its station takes it away, or the retention sweep once the signatures on it no longer need keeping."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the document is: GENERAL for the station's paperwork, INVOICE for an invoice kept with the finances. Invoices are left out of every document list and opened through the finances only."
         }
       ],
       "foreignKeys": [

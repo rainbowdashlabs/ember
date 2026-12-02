@@ -2616,6 +2616,7 @@ volumes:
             pageOwn: 'Deine Bankverbindung für Erstattungen, später auch deine Beiträge und Erstattungen.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
             pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
+            pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
             pageBudgets: 'Wofür die Wache Geld zurückgelegt hat, soweit die Wache es dir zeigt.',
             pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, und die '
                 + 'Budgets planen.',
@@ -2769,6 +2770,46 @@ volumes:
                 + 'du buchst und was an diesem Tag auf dem Konto war.',
             tip: 'Im Adressbuch angelegte Zahlungspartner sparen Tipparbeit, weil Name und Bankverbindung schon '
                 + 'hinterlegt sind.',
+        },
+        financeInvoices: {
+            title: 'Rechnungen',
+            subtitle: 'Vom Eingang bis zur Zahlung',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Hier liegen die Rechnungen der Wache: die sie erhalten hat und die sie selbst gestellt hat. '
+                + 'Jede Rechnung ist eine Datei, zu der nach und nach Konto, Betrag und Kategorie kommen.',
+            whoText: 'Eine Rechnung auf einem Konto sieht, wer das Konto einsehen darf. Rechnungen im Eingang ohne '
+                + 'Konto sehen alle, die Bücher führen oder die Finanzen einrichten.',
+            uploadTitle: 'Rechnungen in den Eingang legen',
+            uploadText: 'Wähle oben, ob die Rechnungen erhalten oder gestellt sind, und ziehe die Dateien in das Feld '
+                + 'oder wähle sie aus. Jede Datei wird eine Rechnung im Eingang.',
+            listTitle: 'Die Liste',
+            tabsText: 'Die Reiter teilen die Rechnungen nach ihrem Stand: Eingang, Offen, Bezahlt, Storniert und Alle. '
+                + 'Im Eingang und bei den offenen liegt die Arbeit.',
+            columnsText: 'Ein Pfeil nach unten steht für eine erhaltene Rechnung, nach oben für eine gestellte. Ist eine '
+                + 'offene Rechnung überfällig, steht ihr Fälligkeitstag rot da. Klicke auf den Namen, um sie zu öffnen.',
+            tip: 'Lege eine Rechnung gleich nach dem Erhalt in den Eingang. So geht keine verloren, auch wenn sie erst '
+                + 'später geprüft wird.',
+        },
+        financeInvoice: {
+            title: 'Rechnung',
+            subtitle: 'Eine Rechnung prüfen und freigeben',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Links siehst du die Datei der Rechnung, rechts, was über sie bekannt ist. Ein PDF oder ein Bild '
+                + 'erscheint gleich hier, jede Datei kannst du auch speichern.',
+            statusText: 'Oben steht, wo die Rechnung steht: im Eingang, offen, bezahlt oder storniert.',
+            formTitle: 'Die Angaben',
+            formText: 'Trage Richtung, Konto, Kategorie, Zahlungspartner, Rechnungsnummer und die Tage ein. Als Konto '
+                + 'stehen die Konten zur Wahl, deren Bücher du führst.',
+            vatText: 'Gibst du Bruttobetrag und Steuersatz ein, wird die Umsatzsteuer vorgeschlagen. Steht auf der '
+                + 'Rechnung ein anderer Betrag, trage ihn ein.',
+            actionsTitle: 'Freigeben, stornieren, löschen',
+            approveText: 'Mit „Prüfen und freigeben“ holst du die Rechnung aus dem Eingang. Dafür braucht sie ein Konto, '
+                + 'dessen Bücher du führst, einen Betrag und eine Kategorie. Danach wartet sie auf die Zahlung.',
+            cancelText: 'Eine offene Rechnung stornierst du, eine stornierte öffnest du wieder. Löschen entfernt die '
+                + 'Rechnung mit ihrer Datei, vorher erscheint eine Rückfrage. Eine bezahlte Rechnung bleibt, wie sie ist.',
+            readOnlyText: 'Darfst du das Konto nur einsehen, siehst du die Angaben ohne Formular und ohne Knöpfe.',
+            tip: 'Die Rechnungsnummer und der Fälligkeitstag helfen später beim Bezahlen und beim Abgleich mit dem '
+                + 'Kontoauszug.',
         },
         financeBudgets: {
             title: 'Haushaltsplan',

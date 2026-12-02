@@ -1,0 +1,216 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.repository;
+
+import de.chojo.sadu.mapper.wrapper.Row;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.util.sql.SqlSupport;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
+import static dev.chojo.ember.util.sql.SqlSupport.exists;
+import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
+
+/** Stores the invoices kept with a station's finances. */
+@Singleton
+public class FinanceInvoiceRepository {
+    private static final String COLUMNS = """
+            id, station_id, document_id, direction, status, account_id, category_id, counterparty_id, member_id,
+            counterparty_name, invoice_number, invoice_date, due_date, amount_cents, vat_rate_permille, vat_cents,
+            note, created_by, created_at, updated_at""";
+    private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
+
+    /**
+     * Every invoice of a station with its file, the newest first.
+     *
+     * @param stationId the station
+     * @return the invoices
+     */
+    public List<InvoiceView> findByStation(int stationId) {
+        return query("""
+                SELECT
+                    %s,
+                    d.title, d.file_name, d.mime_type, d.size_bytes
+                FROM
+                    finance_invoice i
+                    JOIN member_document d ON d.id = i.document_id
+                WHERE i.station_id = :station_id
+                ORDER BY i.created_at DESC, i.id DESC;""", QUALIFIED)
+                .single(call().bind("station_id", stationId))
+                .map(FinanceInvoiceRepository::view)
+                .all();
+    }
+
+    /**
+     * One invoice of a station with its file.
+     *
+     * @param stationId the station
+     * @param id        the invoice
+     * @return the invoice, empty when the station has none of that id
+     */
+    public Optional<InvoiceView> findView(int stationId, int id) {
+        return query("""
+                SELECT
+                    %s,
+                    d.title, d.file_name, d.mime_type, d.size_bytes
+                FROM
+                    finance_invoice i
+                    JOIN member_document d ON d.id = i.document_id
+                WHERE i.station_id = :station_id
+                  AND i.id = :id;""", QUALIFIED)
+                .single(call().bind("station_id", stationId).bind("id", id))
+                .map(FinanceInvoiceRepository::view)
+                .first();
+    }
+
+    private static InvoiceView view(Row row) throws SQLException {
+        return new InvoiceView(
+                FinanceInvoice.map().map(row),
+                row.getString("title"),
+                row.getString("file_name"),
+                row.getString("mime_type"),
+                row.getLong("size_bytes"));
+    }
+
+    /**
+     * One invoice.
+     *
+     * @param id the invoice
+     * @return the invoice, empty when there is none of that id
+     */
+    public Optional<FinanceInvoice> findById(int id) {
+        return SqlSupport.findById("finance_invoice", COLUMNS, id, FinanceInvoice.map());
+    }
+
+    /**
+     * Records a document as an invoice in the inbox.
+     *
+     * @param stationId  the station
+     * @param documentId the document holding its file
+     * @param direction  which way its money goes
+     * @param createdBy  the member putting it in, or null
+     * @return the stored invoice
+     */
+    public FinanceInvoice create(
+            int stationId, int documentId, InvoiceDirection direction, @Nullable Integer createdBy) {
+        return insertReturning(
+                """
+                INSERT
+                INTO
+                    finance_invoice(station_id, document_id, direction, status, created_by)
+                VALUES
+                    (:station_id, :document_id, :direction, 'INBOX', :created_by)
+                RETURNING %s;""",
+                call().bind("station_id", stationId)
+                        .bind("document_id", documentId)
+                        .bind("direction", direction)
+                        .bind("created_by", createdBy),
+                FinanceInvoice.map(),
+                COLUMNS);
+    }
+
+    /**
+     * Replaces what is known about an invoice. Its status stays.
+     *
+     * @param id       the invoice
+     * @param expected the status it was read in; a change made in between leaves it untouched
+     * @param draft    its checked values
+     * @param name     the name of whoever it is from or to
+     * @return the stored invoice, empty when there is none of that id or its status moved
+     */
+    public Optional<FinanceInvoice> update(int id, InvoiceStatus expected, InvoiceDraft draft, String name) {
+        return query("""
+                UPDATE finance_invoice
+                SET direction = :direction,
+                    account_id = :account_id,
+                    category_id = :category_id,
+                    counterparty_id = :counterparty_id,
+                    member_id = :member_id,
+                    counterparty_name = :counterparty_name,
+                    invoice_number = :invoice_number,
+                    invoice_date = :invoice_date,
+                    due_date = :due_date,
+                    amount_cents = :amount_cents,
+                    vat_rate_permille = :vat_rate_permille,
+                    vat_cents = :vat_cents,
+                    note = :note,
+                    updated_at = now()
+                WHERE id = :id
+                  AND status = :expected
+                RETURNING %s;""", COLUMNS)
+                .single(call().bind("id", id)
+                        .bind("expected", expected)
+                        .bind("direction", draft.direction())
+                        .bind("account_id", draft.accountId())
+                        .bind("category_id", draft.categoryId())
+                        .bind("counterparty_id", draft.counterpartyId())
+                        .bind("member_id", draft.memberId())
+                        .bind("counterparty_name", name)
+                        .bind("invoice_number", Objects.requireNonNullElse(draft.invoiceNumber(), ""))
+                        .bind("invoice_date", draft.invoiceDate())
+                        .bind("due_date", draft.dueDate())
+                        .bind("amount_cents", draft.amountCents())
+                        .bind("vat_rate_permille", draft.vatRatePermille())
+                        .bind("vat_cents", draft.vatCents())
+                        .bind("note", Objects.requireNonNullElse(draft.note(), "")))
+                .map(FinanceInvoice.map())
+                .first();
+    }
+
+    /**
+     * Moves an invoice to another status, if it still stands where it was read.
+     *
+     * @param id       the invoice
+     * @param expected the status it was read in
+     * @param status   the new status
+     * @return whether an invoice was changed
+     */
+    public boolean setStatus(int id, InvoiceStatus expected, InvoiceStatus status) {
+        return query("""
+                UPDATE finance_invoice SET status = :status, updated_at = now()
+                WHERE id = :id AND status = :expected;""")
+                .single(call().bind("id", id).bind("expected", expected).bind("status", status))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Takes an invoice out of the inbox, if it is still there and its account, amount and category are set.
+     *
+     * @param id the invoice
+     * @return whether an invoice was changed
+     */
+    public boolean approve(int id) {
+        return query("""
+                UPDATE finance_invoice SET status = 'OPEN', updated_at = now()
+                WHERE id = :id
+                  AND status = 'INBOX'
+                  AND account_id IS NOT NULL
+                  AND amount_cents IS NOT NULL
+                  AND category_id IS NOT NULL;""").single(call().bind("id", id)).update().changed();
+    }
+
+    /**
+     * Whether a category is used by an invoice.
+     *
+     * @param categoryId the category
+     * @return true when at least one invoice names it
+     */
+    public boolean categoryUsed(int categoryId) {
+        return exists("SELECT 1 FROM finance_invoice WHERE category_id = :id;", call().bind("id", categoryId));
+    }
+}

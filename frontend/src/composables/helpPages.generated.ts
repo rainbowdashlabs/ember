@@ -173,6 +173,8 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-finance-account', path: '/helpcenter/station/finance/accounts/0', i18nPrefix: 'helpCenter.financeAccount'},
     {route: 'help-finance-address-book', path: '/helpcenter/station/finance/address-book', i18nPrefix: 'helpCenter.financeAddressBook'},
     {route: 'help-finance-budgets', path: '/helpcenter/station/finance/budgets', i18nPrefix: 'helpCenter.financeBudgets'},
+    {route: 'help-finance-invoices', path: '/helpcenter/station/finance/invoices', i18nPrefix: 'helpCenter.financeInvoices'},
+    {route: 'help-finance-invoice', path: '/helpcenter/station/finance/invoices/0', i18nPrefix: 'helpCenter.financeInvoice'},
     {route: 'help-finance-setup', path: '/helpcenter/station/finance/setup', i18nPrefix: 'helpCenter.financeSetup'},
     {route: 'help-forms-module-overview', path: '/helpcenter/station/forms', i18nPrefix: 'helpCenter.formsOverview'},
     {route: 'help-forms-analytics', path: '/helpcenter/station/forms/0/analytics', i18nPrefix: 'helpCenter.formsAnalytics'},

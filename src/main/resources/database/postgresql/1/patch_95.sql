@@ -356,6 +356,66 @@ COMMENT ON COLUMN ember_schema.finance_closed_year.year IS 'The financial year, 
 COMMENT ON COLUMN ember_schema.finance_closed_year.closed_at IS 'When the year was closed.';
 COMMENT ON COLUMN ember_schema.finance_closed_year.closed_by IS 'References the member who closed it, NULL when unknown.';
 
+-- Invoices are documents of their own kind: kept in the document store, but shown only to the people who read the account they belong to, with what was owed, to whom and whether it is paid.
+
+ALTER TABLE ember_schema.member_document
+    ADD COLUMN kind TEXT NOT NULL DEFAULT 'GENERAL' CHECK (kind IN ('GENERAL', 'INVOICE'));
+
+COMMENT ON COLUMN ember_schema.member_document.kind IS
+    'What the document is: GENERAL for the station''s paperwork, INVOICE for an invoice kept with the finances. Invoices are left out of every document list and opened through the finances only.';
+
+CREATE TABLE ember_schema.finance_invoice
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    direction         TEXT        NOT NULL CHECK (direction IN ('INCOMING', 'OUTGOING')),
+    status            TEXT        NOT NULL CHECK (status IN ('INBOX', 'OPEN', 'PAID', 'CANCELLED')),
+    account_id        INTEGER REFERENCES ember_schema.finance_account (id),
+    category_id       INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    counterparty_id   INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
+    member_id         INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    counterparty_name TEXT        NOT NULL DEFAULT '',
+    invoice_number    TEXT        NOT NULL DEFAULT '',
+    invoice_date      DATE,
+    due_date          DATE,
+    amount_cents      BIGINT CHECK (amount_cents IS NULL OR amount_cents BETWEEN 1 AND 99999999999),
+    vat_rate_permille INTEGER CHECK (vat_rate_permille IS NULL OR vat_rate_permille BETWEEN 0 AND 1000),
+    vat_cents         BIGINT CHECK (vat_cents IS NULL OR vat_cents BETWEEN 0 AND 99999999999),
+    note              TEXT        NOT NULL DEFAULT '',
+    created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (counterparty_id IS NULL OR member_id IS NULL),
+    CHECK (status = 'INBOX' OR (account_id IS NOT NULL AND amount_cents IS NOT NULL AND category_id IS NOT NULL))
+);
+
+CREATE INDEX idx_finance_invoice_station_status ON ember_schema.finance_invoice (station_id, status);
+CREATE INDEX idx_finance_invoice_account ON ember_schema.finance_invoice (account_id) WHERE account_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_invoice IS
+    'An invoice kept with a station''s finances: the document it is, what was owed, to or from whom, on which account and whether it is paid. It arrives in the inbox and is checked into an open invoice once its account, amount and category are known.';
+COMMENT ON COLUMN ember_schema.finance_invoice.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_invoice.station_id IS 'References the station the invoice belongs to.';
+COMMENT ON COLUMN ember_schema.finance_invoice.document_id IS 'References the document holding the invoice''s file, of the kind INVOICE.';
+COMMENT ON COLUMN ember_schema.finance_invoice.direction IS 'INCOMING for an invoice the station pays, OUTGOING for one it is paid on.';
+COMMENT ON COLUMN ember_schema.finance_invoice.status IS 'INBOX while it waits to be checked, OPEN while it waits for payment, PAID once a booking settled it, CANCELLED when it is not paid on purpose.';
+COMMENT ON COLUMN ember_schema.finance_invoice.account_id IS 'References the account it is paid from or into, NULL while it is in the inbox without one. Its readers read the invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice.category_id IS 'References what the money is for, NULL while it is in the inbox without one.';
+COMMENT ON COLUMN ember_schema.finance_invoice.counterparty_id IS 'References the address book entry it is from or to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.member_id IS 'References the member it is from or to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.counterparty_name IS 'The name of whoever it is from or to as it was when entered, empty when not known yet.';
+COMMENT ON COLUMN ember_schema.finance_invoice.invoice_number IS 'The number printed on the invoice, empty when not entered.';
+COMMENT ON COLUMN ember_schema.finance_invoice.invoice_date IS 'The day printed on the invoice, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.due_date IS 'The day it has to be paid by, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.amount_cents IS 'The gross amount in euro cents, NULL while it is in the inbox without one.';
+COMMENT ON COLUMN ember_schema.finance_invoice.vat_rate_permille IS 'The VAT rate in tenths of a percent for reference, such as 190 for 19 percent, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.vat_cents IS 'The VAT contained in the gross amount in euro cents for reference, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.note IS 'Free text for the bookkeepers, empty when none.';
+COMMENT ON COLUMN ember_schema.finance_invoice.created_by IS 'References the member who put it in, NULL when it arrived by mail or the member is gone.';
+COMMENT ON COLUMN ember_schema.finance_invoice.created_at IS 'When the invoice was put in.';
+COMMENT ON COLUMN ember_schema.finance_invoice.updated_at IS 'When the invoice was last changed.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;

@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -60,7 +61,11 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), new FinanceBookingRepository(), stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                new FinanceBookingRepository(),
+                new FinanceInvoiceRepository(),
+                stationRepo);
         var access = new FinanceAccessService(financeAccounts, restrictionService);
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(), categoryRepo, financeAccounts, access, restrictionService, stationRepo);

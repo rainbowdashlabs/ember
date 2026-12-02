@@ -8,6 +8,8 @@ import {
     AccountKind,
     BudgetInterval,
     CategoryDirection,
+    InvoiceDirection,
+    InvoiceStatus,
     RestrictionMode,
     TagVisibility,
     type AccountSetup,
@@ -20,6 +22,8 @@ import {
     type FinanceBudget,
     type FinanceCategory,
     type FinanceHolder,
+    type FinanceInvoice,
+    type InvoiceView,
     type MemberBankDetails,
     type MemberGroup,
     type ReadableAccount,
@@ -197,4 +201,28 @@ export const SAMPLE_BOOKINGS: readonly BookingLine[] = [
     line(1, 1, '2026-02-03', 420000, 1, 'Mitgliedsbeiträge 2026', 'Beiträge laut Liste'),
     line(2, 2, '2026-03-12', -59990, 3, 'Feuerwehrbedarf Müller GmbH', 'Rechnung 2026-117, Stiefel'),
     line(3, 3, '2026-04-01', -30000, null, '', 'Wechselgeld Sommerfest', {id: 2, name: 'Kasse Getränke'}),
+]
+
+function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoice>, title: string): InvoiceView {
+    return {
+        invoice: {
+            id, stationId: STATION, documentId: id, direction: InvoiceDirection.INCOMING, status, accountId: null, categoryId: null,
+            counterpartyId: null, memberId: null, counterpartyName: '', invoiceNumber: '', invoiceDate: null, dueDate: null,
+            amountCents: null, vatRatePermille: null, vatCents: null, note: '', createdBy: null, createdAt: CREATED, updatedAt: CREATED,
+            ...parts,
+        },
+        title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
+    }
+}
+
+/** A fresh scan in the inbox, the outfitter's invoice for boots waiting and overdue, and the town hall's paid. */
+export const SAMPLE_INVOICES: readonly InvoiceView[] = [
+    invoice(1, InvoiceStatus.INBOX, {}, 'Scan 2026-06-12'),
+    invoice(2, InvoiceStatus.OPEN, {
+        accountId: 1, categoryId: 3, counterpartyId: 1, counterpartyName: 'Feuerwehrbedarf Müller GmbH', invoiceNumber: '2026-117',
+        invoiceDate: '2026-05-20', dueDate: '2026-06-03', amountCents: 59990, vatRatePermille: 190, vatCents: 9578,
+    }, 'Rechnung Müller'),
+    invoice(3, InvoiceStatus.PAID, {
+        accountId: 1, categoryId: 2, counterpartyName: 'Gemeinde Musterstadt', invoiceNumber: 'G-4411', dueDate: '2026-04-30', amountCents: 12000,
+    }, 'Gebührenbescheid'),
 ]

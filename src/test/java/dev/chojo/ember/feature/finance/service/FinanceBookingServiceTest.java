@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -78,15 +79,14 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 bookingRepo,
                 financeAccounts,
                 categoryRepo,
-                addressBook,
                 access,
-                stationMemberRepo,
-                memberNameResolver,
+                new PayeeNames(addressBook, stationMemberRepo, memberNameResolver),
                 stationRepo);
         guards = new FinanceBookingGuards(access, bookings);
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(), financeAccounts, bookingRepo, restrictionService);
-        categories = new FinanceCategoryService(categoryRepo, new FinanceBudgetRepository(), bookingRepo, stationRepo);
+        categories = new FinanceCategoryService(
+                categoryRepo, new FinanceBudgetRepository(), bookingRepo, new FinanceInvoiceRepository(), stationRepo);
         station = stationRepo.create("Finance Booking Station");
         otherStation = stationRepo.create("Finance Booking Other");
         keeperAccount = accountRepo.create("booking-keeper@test.com", "Kurt", "Keeper");

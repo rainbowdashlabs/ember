@@ -1,0 +1,64 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {flushPromises} from '@vue/test-utils'
+import {mountSuspended} from '@nuxt/test-utils/runtime'
+import {AccountAccess, InvoiceStatus, type ReadableAccount} from '@/api/generated/schema'
+import {createFinanceAccount, createInvoiceView} from '@/test/mocks/factories'
+import InvoicesView from './InvoicesView.vue'
+
+const api = vi.hoisted(() => ({
+    listInvoices: vi.fn(),
+    listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
+    uploadInvoice: vi.fn(async () => ({})),
+}))
+
+vi.mock('@/api/finance', () => api)
+
+const INBOX = createInvoiceView({id: 1, status: InvoiceStatus.INBOX}, {title: 'Scan Juni'})
+const OVERDUE = createInvoiceView({id: 2, status: InvoiceStatus.OPEN, counterpartyName: 'Müller GmbH', dueDate: '2020-01-31', accountId: 5})
+const PAID = createInvoiceView({id: 3, status: InvoiceStatus.PAID, counterpartyName: 'Gemeinde', dueDate: '2020-01-31'})
+
+/** The invoice list: the tabs by status, overdue ones marked, and who may put files into the inbox. */
+describe('InvoicesView', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        api.listInvoices.mockResolvedValue([INBOX, OVERDUE, PAID])
+    })
+
+    it('opens on the inbox and shows each tab the invoices of its status', async () => {
+        const view = await mountSuspended(InvoicesView)
+        await flushPromises()
+
+        expect(view.findAll('[data-testid="finance-invoice-row"]').map(row => row.text()).join()).toContain('Scan Juni')
+        expect(view.findAll('[data-testid="finance-invoice-row"]')).toHaveLength(1)
+        await view.findAll('[role="tab"]')[1]!.trigger('click')
+        expect(view.findAll('[data-testid="finance-invoice-row"]')).toHaveLength(1)
+        expect(view.text()).toContain('Müller GmbH')
+        await view.findAll('[role="tab"]')[4]!.trigger('click')
+        expect(view.findAll('[data-testid="finance-invoice-row"]')).toHaveLength(3)
+    })
+
+    it('marks an open invoice past its due date, and not a paid one', async () => {
+        const view = await mountSuspended(InvoicesView)
+        await flushPromises()
+        await view.findAll('[role="tab"]')[4]!.trigger('click')
+
+        expect(view.get('[data-testid="finance-invoice-due-2"]').classes()).toContain('text-error')
+        expect(view.get('[data-testid="finance-invoice-due-3"]').classes()).not.toContain('text-error')
+    })
+
+    it('lets whoever keeps books put files into the inbox, and nobody else', async () => {
+        const reader = await mountSuspended(InvoicesView)
+        await flushPromises()
+        expect(reader.find('[data-testid="finance-invoice-upload"]').exists()).toBe(false)
+
+        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 5, name: 'Girokonto'}), access: AccountAccess.BOOKKEEPER}])
+        const bookkeeper = await mountSuspended(InvoicesView)
+        await flushPromises()
+        expect(bookkeeper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
+    })
+})
