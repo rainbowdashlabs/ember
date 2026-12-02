@@ -73018,6 +73018,55 @@
           }
         }
       },
+      "ImageLabel" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LabelMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "places" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/LabelPlace"
+            }
+          },
+          "terms" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/LabelTerm"
+            }
+          },
+          "pointsPerCorrect" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "mode", "places", "terms", "pointsPerCorrect" ]
+      },
+      "ImageLabelView" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "$ref" : "#/components/schemas/LabelMode"
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MarkerView"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TermView"
+            }
+          }
+        },
+        "required" : [ "mode", "places", "terms" ]
+      },
       "ImageText" : {
         "type" : "object",
         "properties" : {
@@ -75348,6 +75397,35 @@
           }
         }
       },
+      "LabelMode" : {
+        "type" : "string",
+        "enum" : [ "MARKERS", "ZONES" ]
+      },
+      "LabelPlace" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "zone" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LabelZone"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "termId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "x", "y", "zone", "termId" ]
+      },
       "LabelRequest" : {
         "type" : "object",
         "properties" : {
@@ -75358,6 +75436,36 @@
             "type" : "string"
           }
         }
+      },
+      "LabelTerm" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "text" ]
+      },
+      "LabelZone" : {
+        "type" : "object",
+        "properties" : {
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "rx" : {
+            "type" : "number"
+          },
+          "ry" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "x", "y", "rx", "ry" ]
       },
       "LandingPageRequest" : {
         "type" : "object",
@@ -77609,6 +77717,21 @@
           }
         },
         "required" : [ "item", "movementId" ]
+      },
+      "MarkerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "id", "x", "y" ]
       },
       "Match" : {
         "type" : "string",
@@ -85028,6 +85151,8 @@
         }, {
           "$ref" : "#/components/schemas/FreeAnswer"
         }, {
+          "$ref" : "#/components/schemas/ImageLabel"
+        }, {
           "$ref" : "#/components/schemas/ImageText"
         }, {
           "$ref" : "#/components/schemas/MultipleChoice"
@@ -85065,9 +85190,12 @@
           },
           "ENUMERATION" : {
             "$ref" : "#/components/schemas/Enumeration"
+          },
+          "IMAGE_LABEL" : {
+            "$ref" : "#/components/schemas/ImageLabel"
           }
         },
-        "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION" ]
+        "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL" ]
       },
       "QuestionLimits" : {
         "type" : "object",
@@ -85457,6 +85585,8 @@
         }, {
           "$ref" : "#/components/schemas/FreeAnswerView"
         }, {
+          "$ref" : "#/components/schemas/ImageLabelView"
+        }, {
           "$ref" : "#/components/schemas/MultipleChoiceView"
         }, {
           "$ref" : "#/components/schemas/OrderingView"
@@ -85547,7 +85677,7 @@
       },
       "QuizQuestionType" : {
         "type" : "string",
-        "enum" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION" ]
+        "enum" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL" ]
       },
       "QuizQuestionView" : {
         "type" : "object",
@@ -94591,6 +94721,18 @@
           }
         },
         "required" : [ "templateId", "name", "kind", "legal", "offered", "cooldownDays", "selfService", "audience", "issuerId", "issuerFunction" ]
+      },
+      "TermView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "text" ]
       },
       "TestProtocol" : {
         "type" : "object",

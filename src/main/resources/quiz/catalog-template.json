@@ -146,5 +146,41 @@
       "imageUrl" : "https://example.invalid/verteiler.png",
       "answer" : "Verteiler"
     }
+  }, {
+    "categoryKey" : null,
+    "quizQuestionType" : "IMAGE_LABEL",
+    "title" : "Beschrifte die Teile des Verteilers.",
+    "description" : "Das Bild der Frage zeigt einen Verteiler; jeder Begriff gehört an eine nummerierte Stelle, einer bleibt übrig.",
+    "imageUrl" : null,
+    "points" : 2,
+    "autoPoints" : true,
+    "position" : 8,
+    "config" : {
+      "mode" : "MARKERS",
+      "places" : [ {
+        "id" : "p7k2",
+        "x" : 0.15,
+        "y" : 0.5,
+        "zone" : null,
+        "termId" : "t4x1"
+      }, {
+        "id" : "p3m9",
+        "x" : 0.8,
+        "y" : 0.3,
+        "zone" : null,
+        "termId" : "t8q5"
+      } ],
+      "terms" : [ {
+        "id" : "t4x1",
+        "text" : "B-Eingang"
+      }, {
+        "id" : "t8q5",
+        "text" : "C-Abgang"
+      }, {
+        "id" : "t2w6",
+        "text" : "Blindkupplung"
+      } ],
+      "pointsPerCorrect" : 1
+    }
   } ]
 }

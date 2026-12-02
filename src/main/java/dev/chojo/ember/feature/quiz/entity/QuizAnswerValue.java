@@ -80,6 +80,28 @@ public sealed interface QuizAnswerValue {
     record Connect(Map<String, String> pairs) implements QuizAnswerValue {}
 
     /**
+     * Answer to a {@link QuizQuestionType#IMAGE_LABEL} question.
+     *
+     * @param placements where the learner put each term, by the term's id
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record ImageLabel(Map<String, Placement> placements) implements QuizAnswerValue {
+
+        /**
+         * Where one term was put: on a marker, or at a point when the places are zones.
+         *
+         * @param placeId the marker it was put on
+         * @param x       the point's horizontal position, a fraction of the width
+         * @param y       the point's vertical position, a fraction of the height
+         */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        public record Placement(
+                @Nullable String placeId,
+                @Nullable Double x,
+                @Nullable Double y) {}
+    }
+
+    /**
      * Answer to a {@link QuizQuestionType#ORDERING} question.
      *
      * @param order the configured item indices in the order the candidate put them

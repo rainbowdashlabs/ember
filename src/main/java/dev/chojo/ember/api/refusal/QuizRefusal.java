@@ -316,7 +316,23 @@ public enum QuizRefusal implements Refusal {
 
     /** A catalog archive that unpacks to far more than any catalog needs. */
     QUIZ_ARCHIVE_TOO_LARGE(
-            89, HttpStatus.BAD_REQUEST, "The archive unpacks to more than a catalog may hold, nothing was imported");
+            89, HttpStatus.BAD_REQUEST, "The archive unpacks to more than a catalog may hold, nothing was imported"),
+
+    /** A row of a sheet naming a kind of question that needs pictures, which a sheet cannot carry. */
+    QUIZ_IMPORT_TYPE_NEEDS_PICTURES(
+            90,
+            HttpStatus.BAD_REQUEST,
+            "A row holds a kind of question with pictures, which a sheet cannot carry, so nothing was imported"),
+
+    /** A picture to label whose places and terms do not fit together. */
+    QUIZ_IMAGE_LABEL_DOES_NOT_FIT(
+            91, HttpStatus.BAD_REQUEST, "The places and terms of a picture do not fit together, so nothing was saved"),
+
+    /** Questions asked of an AI provider of a kind it cannot write, such as one built around a picture. */
+    AI_GENERATION_TYPE_NOT_WRITTEN(
+            92,
+            HttpStatus.BAD_REQUEST,
+            "Questions with pictures cannot be written by an AI provider, nothing was started");
 
     private final Definition definition;
 

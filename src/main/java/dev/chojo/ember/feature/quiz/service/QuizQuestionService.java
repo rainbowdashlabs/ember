@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -57,6 +58,7 @@ public class QuizQuestionService {
      * the command carries.
      */
     public QuizQuestion createQuestion(CreateQuestionCommand command) {
+        requireFittingConfig(command.config());
         String configStr = serializeConfig(command.config());
         double effectivePoints = command.autoPoints()
                 ? calculateAutoPoints(command.questionType(), configStr, command.points())
@@ -91,8 +93,10 @@ public class QuizQuestionService {
             String config,
             int position) {
         double effectivePoints = points;
+        var stored = catalogRepository.findQuestionById(id);
+        if (config != null) stored.ifPresent(question -> requireFittingConfig(question.quizQuestionType(), config));
         if (autoPoints && config != null) {
-            var existing = catalogRepository.findQuestionById(id);
+            var existing = stored;
             if (existing.isPresent()) {
                 effectivePoints = calculateAutoPoints(existing.get().quizQuestionType(), config, points);
             }
@@ -115,6 +119,25 @@ public class QuizQuestionService {
             log.warn("Delete for quiz question {} affected zero rows", id);
         }
         return deleted;
+    }
+
+    /**
+     * Refuses a config of a type with rules of its own when it breaks them.
+     */
+    private static void requireFittingConfig(@Nullable QuestionConfig config) {
+        if (config instanceof QuestionConfig.ImageLabel label) QuizImageLabelRules.requireValid(label);
+    }
+
+    /**
+     * Refuses a stored config of a type with rules of its own when it breaks them or cannot be read as
+     * that type at all.
+     */
+    private static void requireFittingConfig(QuizQuestionType type, String config) {
+        var read = type.readConfig(config);
+        if (type == QuizQuestionType.IMAGE_LABEL && read.isEmpty()) {
+            throw QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT.raise();
+        }
+        read.ifPresent(QuizQuestionService::requireFittingConfig);
     }
 
     private String serializeConfig(QuestionConfig config) {

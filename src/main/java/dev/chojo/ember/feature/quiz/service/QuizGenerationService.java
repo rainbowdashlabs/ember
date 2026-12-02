@@ -72,6 +72,10 @@ public class QuizGenerationService {
         if (request.entries() == null || request.entries().isEmpty()) {
             throw QuizRefusal.AI_GENERATION_NEEDS_ENTRIES.raise();
         }
+        boolean unwritable = request.entries().stream()
+                .anyMatch(entry ->
+                        entry.asksForQuestions() && !entry.quizQuestionType().writtenByAi());
+        if (unwritable) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
         List<String> existingTitles = new ArrayList<>(existingTitles(stationId, request.catalogId()));
         Map<Integer, QuizCategory> categories = catalogService.findCategories(stationId).stream()
                 .collect(Collectors.toMap(QuizCategory::id, Function.identity()));

@@ -67,4 +67,33 @@ public sealed interface QuizQuestionConfigView {
      * @param requiredCount how many entries the member has to name
      */
     record EnumerationView(int requiredCount) implements QuizQuestionConfigView {}
+
+    /**
+     * A picture to label: in marker mode the numbered markers without their terms, in zone mode no
+     * places at all, and the terms in an order that hints at nothing.
+     *
+     * @param mode   how a place is named
+     * @param places the markers in their numbered order, empty in zone mode
+     * @param terms  the terms offered, shuffled
+     */
+    record ImageLabelView(QuestionConfig.ImageLabel.LabelMode mode, List<MarkerView> places, List<TermView> terms)
+            implements QuizQuestionConfigView {
+
+        /**
+         * A numbered marker.
+         *
+         * @param id the place's id, which the answer names
+         * @param x  the horizontal position, a fraction of the width
+         * @param y  the vertical position, a fraction of the height
+         */
+        public record MarkerView(String id, double x, double y) {}
+    }
+
+    /**
+     * A term offered to place or match.
+     *
+     * @param id   the term's id, which the answer names
+     * @param text what the learner reads
+     */
+    record TermView(String id, String text) {}
 }

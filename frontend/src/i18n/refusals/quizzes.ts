@@ -112,4 +112,7 @@ export default {
     'Q-087': 'Das Archiv ließ sich nicht als Katalog lesen, es wurde nichts importiert',
     'Q-088': 'Ein Bild im Archiv ist zu groß oder hat ein Format, das hier nicht angenommen wird, es wurde nichts importiert',
     'Q-089': 'Das Archiv ist entpackt größer, als ein Katalog sein darf, es wurde nichts importiert',
+    'Q-090': 'In einer Zeile steht eine Fragenart mit Bildern, die eine Tabelle nicht tragen kann, es wurde nichts importiert',
+    'Q-091': 'Die Stellen und Begriffe eines Bildes passen nicht zusammen, es wurde nichts gespeichert',
+    'Q-092': 'Fragen mit Bildern kann eine KI nicht schreiben, es wurde nichts gestartet',
 }

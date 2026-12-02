@@ -5,13 +5,18 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
+import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue.ImageLabel.Placement;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.util.Json;
 import jakarta.inject.Singleton;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Map;
 
 /**
  * Scores a submitted answer against the solution stored in its question's config. Question
@@ -40,6 +45,7 @@ public class QuizAnswerGrader {
                 case ORDERING -> gradeOrdering(config, answer, question.points());
                 case FILL_IN_THE_BLANK -> gradeFillBlank(config, answer, question.points());
                 case ENUMERATION -> gradeEnumeration(config, answer, question.points());
+                case IMAGE_LABEL -> gradeImageLabel(question, answerJson);
                 case FREE_ANSWER, IMAGE_TEXT -> -1;
             };
         } catch (Exception e) {
@@ -99,6 +105,33 @@ public class QuizAnswerGrader {
         if (ppc > 0) return Math.min(correct * ppc, maxPoints);
         int totalPairs = pairs.size();
         return totalPairs == 0 ? 0 : (double) correct / totalPairs * maxPoints;
+    }
+
+    /**
+     * The question's points per correct term for each term put where it belongs, on its own marker or
+     * inside its own zone, up to the question's points. A distractor put anywhere earns nothing and costs
+     * nothing, as a wrong pair does when connecting.
+     */
+    private double gradeImageLabel(QuizQuestion question, String answerJson) {
+        if (!(question.config() instanceof QuestionConfig.ImageLabel label) || label.places() == null) return 0;
+        if (!(QuizAnswerValue.parse(QuizQuestionType.IMAGE_LABEL, answerJson)
+                instanceof QuizAnswerValue.ImageLabel given)) return 0;
+        var placements = given.placements() != null ? given.placements() : Map.<String, Placement>of();
+        boolean zones = label.modeOrDefault() == QuestionConfig.ImageLabel.LabelMode.ZONES;
+        int correct = 0;
+        for (var place : label.places()) {
+            var placement = placements.get(place.termId());
+            if (placement != null && placedOn(place, placement, zones)) correct++;
+        }
+        return Math.min(correct * label.pointsPerCorrect(), question.points());
+    }
+
+    private static boolean placedOn(QuestionConfig.ImageLabel.LabelPlace place, Placement placement, boolean zones) {
+        if (!zones) return place.id().equals(placement.placeId());
+        return place.zone() != null
+                && placement.x() != null
+                && placement.y() != null
+                && place.zone().contains(placement.x(), placement.y());
     }
 
     private double gradeOrdering(JsonNode config, JsonNode answer, double maxPoints) {

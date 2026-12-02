@@ -6,6 +6,8 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
@@ -825,6 +827,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                     "{\"text\":\"Die Feuerwehr hat vier Hauptaufgaben: Retten, Löschen, Bergen und Schützen. "
                             + "Retten bedeutet, Menschen und Tiere aus Gefahrensituationen zu befreien. "
                             + "Löschen ist die Bekämpfung von Bränden mit geeigneten Löschmitteln.\"}";
+                case IMAGE_LABEL -> imageLabelAnswer(q, true);
                 case IMAGE_TEXT ->
                     "{\"text\":\"Auf dem Bild ist ein Feuerwehrfahrzeug zu sehen, vermutlich ein HLF 20. "
                             + "Es hat eine rote Lackierung und Blaulicht auf dem Dach. "
@@ -844,6 +847,26 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Puts every term of a label question where it belongs, or puts none at all for a wrong answer.
+     */
+    private static @Nullable String imageLabelAnswer(QuizQuestion q, boolean correct) {
+        if (!(q.config() instanceof QuestionConfig.ImageLabel label) || label.places() == null) return null;
+        var placements = new HashMap<String, QuizAnswerValue.ImageLabel.Placement>();
+        if (correct) {
+            boolean zones = label.modeOrDefault() == QuestionConfig.ImageLabel.LabelMode.ZONES;
+            for (var place : label.places()) {
+                placements.put(
+                        place.termId(),
+                        zones && place.zone() != null
+                                ? new QuizAnswerValue.ImageLabel.Placement(
+                                        null, place.zone().x(), place.zone().y())
+                                : new QuizAnswerValue.ImageLabel.Placement(place.id(), null, null));
+            }
+        }
+        return new QuizAnswerValue.ImageLabel(placements).toJson();
     }
 
     private @Nullable String generateDemoAnswer(QuizQuestion q, boolean correct) {
@@ -915,6 +938,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 case FREE_ANSWER ->
                     "{\"text\":\"" + (correct ? "Löschen, Retten, Bergen, Schützen" : "Ich weiß es nicht") + "\"}";
                 case IMAGE_TEXT -> "{\"text\":\"" + (correct ? "Ein Feuerwehrlogo" : "Ich sehe etwas") + "\"}";
+                case IMAGE_LABEL -> imageLabelAnswer(q, correct);
                 case ENUMERATION -> {
                     var answers = cfg.get("answers");
                     if (answers == null || !answers.isArray()) yield "{\"items\":[]}";

@@ -25,6 +25,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -138,6 +140,10 @@ class QuizCatalogTemplateTest {
         assertEquals(List.of(), outcome.problems(), "the shipped sheet must survive drafting and importing");
     }
 
+    /** The kinds of question a sheet cannot carry, because they need pictures. */
+    private static final Set<QuizQuestionType> SHEET_LESS_TYPES = Set.of(QuizQuestionType.IMAGE_LABEL);
+
+    /** The sheet is meant to show every type a sheet can carry. */
     @Test
     void theSheetTemplateShowsEveryQuestionType() {
         var draft = importService.draft(QuizCatalogTemplate.CSV.read(), templateMappings());
@@ -148,7 +154,11 @@ class QuizCatalogTemplateTest {
                 .sorted()
                 .toList();
 
-        assertEquals(List.of(QuizQuestionType.values()).stream().sorted().toList(), shown);
+        var sheetTypes = Stream.of(QuizQuestionType.values())
+                .filter(type -> !SHEET_LESS_TYPES.contains(type))
+                .sorted()
+                .toList();
+        assertEquals(sheetTypes, shown);
     }
 
     /** The mapping the format panel asks people to use for the example sheet. */

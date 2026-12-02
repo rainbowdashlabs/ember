@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionView;
 import jakarta.inject.Singleton;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -56,6 +57,7 @@ public class QuizQuestionSanitizer {
             case CONNECT -> connect(config);
             case ORDERING -> ordering(config);
             case ENUMERATION -> enumeration(config);
+            case IMAGE_LABEL -> imageLabel(config);
             case TRUE_FALSE, IMAGE_TEXT -> new QuizQuestionConfigView.EmptyView();
         };
     }
@@ -100,6 +102,30 @@ public class QuizQuestionSanitizer {
         var leftItems = pairs.stream().map(QuestionConfig.Connect.Pair::left).toList();
         var rightItems = pairs.stream().map(QuestionConfig.Connect.Pair::right).toList();
         return new QuizQuestionConfigView.ConnectView(leftItems, rightItems);
+    }
+
+    /**
+     * The picture to label without the answer: markers carry no term, zones are left out entirely, and
+     * the terms come shuffled, so their order hints at no place.
+     */
+    private QuizQuestionConfigView imageLabel(QuestionConfig config) {
+        if (!(config instanceof QuestionConfig.ImageLabel label)) {
+            return new QuizQuestionConfigView.ImageLabelView(
+                    QuestionConfig.ImageLabel.LabelMode.MARKERS, List.of(), List.of());
+        }
+        var mode = label.modeOrDefault();
+        var places = mode == QuestionConfig.ImageLabel.LabelMode.ZONES
+                ? List.<QuizQuestionConfigView.ImageLabelView.MarkerView>of()
+                : Objects.requireNonNullElse(label.places(), List.<QuestionConfig.ImageLabel.LabelPlace>of()).stream()
+                        .map(place ->
+                                new QuizQuestionConfigView.ImageLabelView.MarkerView(place.id(), place.x(), place.y()))
+                        .toList();
+        var terms = new ArrayList<>(
+                Objects.requireNonNullElse(label.terms(), List.<QuestionConfig.ImageLabel.LabelTerm>of()).stream()
+                        .map(term -> new QuizQuestionConfigView.TermView(term.id(), term.text()))
+                        .toList());
+        Collections.shuffle(terms);
+        return new QuizQuestionConfigView.ImageLabelView(mode, places, List.copyOf(terms));
     }
 
     private QuizQuestionConfigView ordering(QuestionConfig config) {

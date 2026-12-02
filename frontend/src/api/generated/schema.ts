@@ -78540,6 +78540,17 @@ export interface components {
             /** Format: int32 */
             maxItemHeightPx?: number;
         };
+        ImageLabel: {
+            mode: components["schemas"]["LabelMode"] | null;
+            places: components["schemas"]["LabelPlace"][] | null;
+            pointsPerCorrect: number;
+            terms: components["schemas"]["LabelTerm"][] | null;
+        };
+        ImageLabelView: {
+            mode: components["schemas"]["LabelMode"];
+            places: components["schemas"]["MarkerView"][];
+            terms: components["schemas"]["TermView"][];
+        };
         ImageText: {
             answer: string | null;
             imageUrl: string | null;
@@ -79406,9 +79417,28 @@ export interface components {
             /** Format: int32 */
             sortOrder?: number;
         };
+        /** @enum {string} */
+        LabelMode: "MARKERS" | "ZONES";
+        LabelPlace: {
+            id: string;
+            termId: string;
+            x: number;
+            y: number;
+            zone: components["schemas"]["LabelZone"] | null;
+        };
         LabelRequest: {
             color?: string;
             name?: string;
+        };
+        LabelTerm: {
+            id: string;
+            text: string;
+        };
+        LabelZone: {
+            rx: number;
+            ry: number;
+            x: number;
+            y: number;
         };
         LandingPageRequest: {
             /** Format: int32 */
@@ -80211,6 +80241,11 @@ export interface components {
             item: components["schemas"]["InventoryItem"];
             /** Format: int32 */
             movementId: number | null;
+        };
+        MarkerView: {
+            id: string;
+            x: number;
+            y: number;
         };
         MarkFavouriteRequest: {
             /** Format: int32 */
@@ -82724,12 +82759,13 @@ export interface components {
             label: string;
             type: components["schemas"]["MemberTableCellType"];
         };
-        QuestionConfig: components["schemas"]["Connect"] | components["schemas"]["Enumeration"] | components["schemas"]["FillInTheBlank"] | components["schemas"]["FreeAnswer"] | components["schemas"]["ImageText"] | components["schemas"]["MultipleChoice"] | components["schemas"]["Ordering"] | components["schemas"]["TrueFalse"] | components["schemas"]["Unknown"];
+        QuestionConfig: components["schemas"]["Connect"] | components["schemas"]["Enumeration"] | components["schemas"]["FillInTheBlank"] | components["schemas"]["FreeAnswer"] | components["schemas"]["ImageLabel"] | components["schemas"]["ImageText"] | components["schemas"]["MultipleChoice"] | components["schemas"]["Ordering"] | components["schemas"]["TrueFalse"] | components["schemas"]["Unknown"];
         QuestionConfigByType: {
             CONNECT: components["schemas"]["Connect"];
             ENUMERATION: components["schemas"]["Enumeration"];
             FILL_IN_THE_BLANK: components["schemas"]["FillInTheBlank"];
             FREE_ANSWER: components["schemas"]["FreeAnswer"];
+            IMAGE_LABEL: components["schemas"]["ImageLabel"];
             IMAGE_TEXT: components["schemas"]["ImageText"];
             MULTIPLE_CHOICE: components["schemas"]["MultipleChoice"];
             ORDERING: components["schemas"]["Ordering"];
@@ -82856,7 +82892,7 @@ export interface components {
             title: string;
             updatedAt: components["schemas"]["Instant"];
         };
-        QuizQuestionConfigView: components["schemas"]["ConnectView"] | components["schemas"]["EmptyView"] | components["schemas"]["EnumerationView"] | components["schemas"]["FillInTheBlankView"] | components["schemas"]["FreeAnswerView"] | components["schemas"]["MultipleChoiceView"] | components["schemas"]["OrderingView"];
+        QuizQuestionConfigView: components["schemas"]["ConnectView"] | components["schemas"]["EmptyView"] | components["schemas"]["EnumerationView"] | components["schemas"]["FillInTheBlankView"] | components["schemas"]["FreeAnswerView"] | components["schemas"]["ImageLabelView"] | components["schemas"]["MultipleChoiceView"] | components["schemas"]["OrderingView"];
         QuizQuestionPicture: {
             createdAt: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -82890,7 +82926,7 @@ export interface components {
             title?: string;
         };
         /** @enum {string} */
-        QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION";
+        QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION" | "IMAGE_LABEL";
         QuizQuestionView: {
             /** Format: int32 */
             catalogId: number;
@@ -85964,6 +86000,10 @@ export interface components {
             /** Format: int32 */
             templateId: number;
         };
+        TermView: {
+            id: string;
+            text: string;
+        };
         TestProtocol: {
             createdAt: components["schemas"]["Instant"];
             description: string;
@@ -87796,6 +87836,8 @@ export type ImageAlign = components['schemas']['ImageAlign'];
 export type ImageConfig = components['schemas']['ImageConfig'];
 export type ImageFit = components['schemas']['ImageFit'];
 export type ImageGalleryConfig = components['schemas']['ImageGalleryConfig'];
+export type ImageLabel = components['schemas']['ImageLabel'];
+export type ImageLabelView = components['schemas']['ImageLabelView'];
 export type ImageText = components['schemas']['ImageText'];
 export type ImageUploadResponse = components['schemas']['ImageUploadResponse'];
 export type ImportProgressResponse = components['schemas']['ImportProgressResponse'];
@@ -87897,7 +87939,11 @@ export type KbVersionResponse = components['schemas']['KbVersionResponse'];
 export type KindOffer = components['schemas']['KindOffer'];
 export type KindOffers = components['schemas']['KindOffers'];
 export type KindRequest = components['schemas']['KindRequest'];
+export type LabelMode = components['schemas']['LabelMode'];
+export type LabelPlace = components['schemas']['LabelPlace'];
 export type LabelRequest = components['schemas']['LabelRequest'];
+export type LabelTerm = components['schemas']['LabelTerm'];
+export type LabelZone = components['schemas']['LabelZone'];
 export type LandingPageRequest = components['schemas']['LandingPageRequest'];
 export type LaneAssignee = components['schemas']['LaneAssignee'];
 export type LaneAssigneeValue = components['schemas']['LaneAssigneeValue'];
@@ -88013,6 +88059,7 @@ export type MarkdownConfig = components['schemas']['MarkdownConfig'];
 export type MarkdownFileRequest = components['schemas']['MarkdownFileRequest'];
 export type MarkdownHtmlResponse = components['schemas']['MarkdownHtmlResponse'];
 export type Marked = components['schemas']['Marked'];
+export type MarkerView = components['schemas']['MarkerView'];
 export type MarkFavouriteRequest = components['schemas']['MarkFavouriteRequest'];
 export type MarkRequest = components['schemas']['MarkRequest'];
 export type Match = components['schemas']['Match'];
@@ -88811,6 +88858,7 @@ export type TemplateSigning = components['schemas']['TemplateSigning'];
 export type TemplateSort = components['schemas']['TemplateSort'];
 export type TemplateUseRequest = components['schemas']['TemplateUseRequest'];
 export type TemplateUseResponse = components['schemas']['TemplateUseResponse'];
+export type TermView = components['schemas']['TermView'];
 export type TestProtocol = components['schemas']['TestProtocol'];
 export type TestProtocolItem = components['schemas']['TestProtocolItem'];
 export type TestProtocolRun = components['schemas']['TestProtocolRun'];
@@ -89623,6 +89671,11 @@ export const KbRefusalReason = {
     TARGET_INSIDE: "TARGET_INSIDE",
 } as const;
 
+export const LabelMode = {
+    MARKERS: "MARKERS",
+    ZONES: "ZONES",
+} as const;
+
 export const LanePreset = {
     FEEDBACK: "FEEDBACK",
     SIMPLE: "SIMPLE",
@@ -90123,6 +90176,7 @@ export const QuizQuestionType = {
     ENUMERATION: "ENUMERATION",
     FILL_IN_THE_BLANK: "FILL_IN_THE_BLANK",
     FREE_ANSWER: "FREE_ANSWER",
+    IMAGE_LABEL: "IMAGE_LABEL",
     IMAGE_TEXT: "IMAGE_TEXT",
     MULTIPLE_CHOICE: "MULTIPLE_CHOICE",
     ORDERING: "ORDERING",

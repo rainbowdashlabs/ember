@@ -143,6 +143,7 @@ public class QuizImportService {
             case "ORDERING", "REIHENFOLGE" -> QuizQuestionType.ORDERING;
             case "IMAGE_TEXT" -> QuizQuestionType.IMAGE_TEXT;
             case "ENUMERATION", "AUFZÄHLUNG", "AUFZAEHLUNG" -> QuizQuestionType.ENUMERATION;
+            case "IMAGE_LABEL", "BILD_BESCHRIFTEN" -> throw QuizRefusal.QUIZ_IMPORT_TYPE_NEEDS_PICTURES.raise(type);
             default -> throw QuizRefusal.QUIZ_IMPORT_QUESTION_TYPE_UNKNOWN.raise(type);
         };
     }
@@ -180,6 +181,7 @@ public class QuizImportService {
                                 Math.min(ENUMERATION_REQUIRED_COUNT, parts.size())),
                         isAffirmative(columns.cell(columns.orderedRequired(), cells)),
                         pointsPerCorrect);
+            case IMAGE_LABEL -> throw QuizRefusal.QUIZ_IMPORT_TYPE_NEEDS_PICTURES.raise(type.name());
         };
     }
 

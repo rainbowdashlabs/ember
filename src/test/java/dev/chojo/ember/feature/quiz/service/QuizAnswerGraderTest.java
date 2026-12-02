@@ -138,4 +138,47 @@ class QuizAnswerGraderTest {
     void enumerationWithoutAnswersNeedsManualGrading() {
         assertTrue(grader.autoGrade(question(QuizQuestionType.ENUMERATION, "[]", 3), "{\"items\":[\"red\"]}") < 0);
     }
+
+    private static final String LABEL_PLACES = "\"places\":["
+            + "{\"id\":\"p1\",\"x\":0.2,\"y\":0.2,\"zone\":{\"x\":0.2,\"y\":0.2,\"rx\":0.1,\"ry\":0.1},\"termId\":\"t1\"},"
+            + "{\"id\":\"p2\",\"x\":0.8,\"y\":0.8,\"zone\":{\"x\":0.8,\"y\":0.8,\"rx\":0.1,\"ry\":0.1},\"termId\":\"t2\"}],"
+            + "\"terms\":[{\"id\":\"t1\",\"text\":\"A\"},{\"id\":\"t2\",\"text\":\"B\"},{\"id\":\"t3\",\"text\":\"C\"}]";
+
+    /** A term on its own marker counts, a term on another marker does not, and a distractor costs nothing. */
+    @Test
+    void labelMarkersCountEachTermOnItsOwnMarker() {
+        var q = question(
+                QuizQuestionType.IMAGE_LABEL, "{\"mode\":\"MARKERS\"," + LABEL_PLACES + ",\"pointsPerCorrect\":1}", 2);
+
+        assertEquals(
+                2, grader.autoGrade(q, "{\"placements\":{\"t1\":{\"placeId\":\"p1\"},\"t2\":{\"placeId\":\"p2\"}}}"));
+        assertEquals(
+                0, grader.autoGrade(q, "{\"placements\":{\"t1\":{\"placeId\":\"p2\"},\"t2\":{\"placeId\":\"p1\"}}}"));
+        assertEquals(
+                1, grader.autoGrade(q, "{\"placements\":{\"t1\":{\"placeId\":\"p1\"},\"t3\":{\"placeId\":\"p2\"}}}"));
+    }
+
+    /** In zone mode a term counts when its point lies inside its own zone, wherever exactly. */
+    @Test
+    void labelZonesCountAPointInsideTheTermsZone() {
+        var q = question(
+                QuizQuestionType.IMAGE_LABEL, "{\"mode\":\"ZONES\"," + LABEL_PLACES + ",\"pointsPerCorrect\":1}", 2);
+
+        assertEquals(
+                2,
+                grader.autoGrade(q, "{\"placements\":{\"t1\":{\"x\":0.25,\"y\":0.15},\"t2\":{\"x\":0.8,\"y\":0.85}}}"));
+        assertEquals(
+                1, grader.autoGrade(q, "{\"placements\":{\"t1\":{\"x\":0.2,\"y\":0.2},\"t2\":{\"x\":0.5,\"y\":0.5}}}"));
+        assertEquals(0, grader.autoGrade(q, "{\"placements\":{\"t1\":{\"placeId\":\"p1\"}}}"));
+    }
+
+    /** Points per correct term never add up past the question's points. */
+    @Test
+    void labelPointsStopAtTheQuestionsPoints() {
+        var q = question(
+                QuizQuestionType.IMAGE_LABEL, "{\"mode\":\"MARKERS\"," + LABEL_PLACES + ",\"pointsPerCorrect\":3}", 4);
+
+        assertEquals(
+                4, grader.autoGrade(q, "{\"placements\":{\"t1\":{\"placeId\":\"p1\"},\"t2\":{\"placeId\":\"p2\"}}}"));
+    }
 }

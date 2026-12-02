@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
@@ -159,5 +161,35 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
     void deleteQuestion() {
         assertTrue(service.deleteQuestion(questionId));
         assertFalse(service.deleteQuestion(questionId));
+    }
+
+    /** A picture to label whose places name a term it does not have is neither created nor changed into. */
+    @Test
+    @Order(50)
+    void aPictureToLabelThatDoesNotFitIsRefused() {
+        String broken = "{\"mode\":\"MARKERS\",\"places\":[{\"id\":\"p1\",\"x\":0.5,\"y\":0.5,\"termId\":\"t9\"}],"
+                + "\"terms\":[{\"id\":\"t1\",\"text\":\"Strahlrohr\"}]}";
+        var create = assertThrows(
+                RefusalResponse.class,
+                () -> service.createQuestion(
+                        CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_LABEL, "Beschrifte")
+                                .configJson(broken)
+                                .build()));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT, create.refusal());
+
+        var question = service.createQuestion(
+                CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_LABEL, "Beschrifte")
+                        .configJson("{\"mode\":\"MARKERS\"}")
+                        .build());
+        var update = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(question.id(), null, "Beschrifte", "", null, 1, false, broken, 0));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT, update.refusal());
+
+        var unreadable = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(
+                        question.id(), null, "Beschrifte", "", null, 1, false, "{\"places\":\"abc\"}", 0));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT, unreadable.refusal());
     }
 }

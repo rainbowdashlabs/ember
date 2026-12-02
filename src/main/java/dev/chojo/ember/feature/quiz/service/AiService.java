@@ -431,6 +431,7 @@ public class AiService {
                     yield items != null && items.size() >= 2 && items.stream().allMatch(AiService::filled);
                 }
                 case IMAGE_TEXT -> true;
+                case IMAGE_LABEL -> false;
                 case ENUMERATION -> {
                     var cfg = Json.MAPPER.readTree(configJson);
                     yield cfg.has("answers")

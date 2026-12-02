@@ -232,6 +232,40 @@ class QuizQuestionSanitizerTest {
         assertEquals("{\"requiredCount\":3}", json(QuizQuestionType.ENUMERATION, new QuestionConfig.Unknown()));
     }
 
+    /** Markers keep their place and number but lose their term; the terms carry no hint of the answer. */
+    @Test
+    void imageLabelMarkersHideWhichTermBelongsWhere() {
+        var config = new QuestionConfig.ImageLabel(
+                QuestionConfig.ImageLabel.LabelMode.MARKERS,
+                List.of(new QuestionConfig.ImageLabel.LabelPlace("p1", 0.2, 0.3, null, "t1")),
+                List.of(
+                        new QuestionConfig.ImageLabel.LabelTerm("t1", "Strahlrohr"),
+                        new QuestionConfig.ImageLabel.LabelTerm("t2", "Verteiler")),
+                1);
+
+        var view =
+                (QuizQuestionConfigView.ImageLabelView) sanitizer.sanitizeConfig(QuizQuestionType.IMAGE_LABEL, config);
+
+        assertEquals(List.of(new QuizQuestionConfigView.ImageLabelView.MarkerView("p1", 0.2, 0.3)), view.places());
+        assertEquals(2, view.terms().size());
+        assertFalse(json(QuizQuestionType.IMAGE_LABEL, config).contains("termId"));
+    }
+
+    /** In zone mode nothing shows where the places are. */
+    @Test
+    void imageLabelZonesShowNoPlaces() {
+        var config = new QuestionConfig.ImageLabel(
+                QuestionConfig.ImageLabel.LabelMode.ZONES,
+                List.of(new QuestionConfig.ImageLabel.LabelPlace(
+                        "p1", 0.2, 0.3, new QuestionConfig.ImageLabel.LabelZone(0.2, 0.3, 0.1, 0.1), "t1")),
+                List.of(new QuestionConfig.ImageLabel.LabelTerm("t1", "Strahlrohr")),
+                1);
+
+        String json = json(QuizQuestionType.IMAGE_LABEL, config);
+
+        assertEquals("{\"mode\":\"ZONES\",\"places\":[],\"terms\":[{\"id\":\"t1\",\"text\":\"Strahlrohr\"}]}", json);
+    }
+
     @Test
     void everyQuestionTypeIsProjected() {
         for (var type : QuizQuestionType.values()) {

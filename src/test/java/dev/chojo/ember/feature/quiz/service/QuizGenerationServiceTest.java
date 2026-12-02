@@ -143,6 +143,18 @@ class QuizGenerationServiceTest {
         verifyNoInteractions(scheduler);
     }
 
+    /** Questions built around a picture are refused before any provider is asked. */
+    @Test
+    void questionsWithPicturesAreNotWritten() {
+        for (var type : List.of(QuizQuestionType.IMAGE_TEXT, QuizQuestionType.IMAGE_LABEL)) {
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN,
+                    refusalOf(() -> service.startQuestions(STATION, ACCOUNT, order(new GenerateEntry(type, 2, null)))),
+                    type.name());
+        }
+        verifyNoInteractions(scheduler);
+    }
+
     @Test
     void wrongAnswersFillMultipleChoiceQuestionsUpToTheTarget() {
         catalog(STATION);
