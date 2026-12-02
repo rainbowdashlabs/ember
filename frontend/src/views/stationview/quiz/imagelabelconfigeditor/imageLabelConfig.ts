@@ -4,7 +4,8 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {LabelMode, type LabelPlace, type LabelTerm, type LabelZone} from '@/api/generated/schema'
-import {defaultZoneAt, type LabelPoint} from './labelGeometry'
+import type {LabelPoint} from '@/components/quiz/labelGeometry'
+import {defaultZoneAt} from './labelGeometry'
 
 /**
  * The settings of a question to label a picture, with every list present and a mode chosen, which is

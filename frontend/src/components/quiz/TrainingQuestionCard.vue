@@ -4,11 +4,12 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SuccessContainer from '@/components/container/SuccessContainer.vue'
 import QuestionInputCard from './questioncard/QuestionInputCard.vue'
 import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import {emptyLabelAnswer, type LabelAnswer} from './questioncard/questioninputcard/imagelabelinput/imageLabel'
 
 const userTfAnswer = defineModel<boolean | null>('userTfAnswer', {required: true})
 const userAnswer = defineModel<string>('userAnswer', {required: true})
@@ -37,6 +38,10 @@ const { t } = useI18n()
 
 const config = computed<Record<string, unknown>>(() => props.question.config ?? {})
 
+/** Where the terms of a labelling question were put; held here, since training sends nothing, and cleared with each new question. */
+const imageLabelAnswer = ref<LabelAnswer>(emptyLabelAnswer())
+watch(() => props.question, () => { imageLabelAnswer.value = emptyLabelAnswer() })
+
 const mcOptions = computed<{ text: string; correct?: boolean }[]>(() => {
   const opts = config.value.options
   return Array.isArray(opts) ? (opts as { text: string; correct?: boolean }[]) : []
@@ -55,6 +60,7 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
   <QuestionInputCard
     v-model:tf-answer="userTfAnswer"
     v-model:free-answer="userAnswer"
+    v-model:image-label-answer="imageLabelAnswer"
     :question="question"
     :config="config"
     :disabled="showAnswer"

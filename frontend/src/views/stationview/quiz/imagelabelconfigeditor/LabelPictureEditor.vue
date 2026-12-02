@@ -12,7 +12,7 @@ import {LabelMode, type LabelPlace, type LabelZone} from '@/api/generated/schema
 import LabelPictureFrame from './LabelPictureFrame.vue'
 import LabelZoneLayer from './LabelZoneLayer.vue'
 import LabelMarkerBadge from './LabelMarkerBadge.vue'
-import {arrowKeyStep, type LabelPoint, positionStyle} from './labelGeometry'
+import {arrowKeyStep, type LabelPoint, positionStyle} from '@/components/quiz/labelGeometry'
 import {usePictureGestures} from './usePictureGestures'
 
 /**

@@ -14,9 +14,13 @@ import MultipleChoiceInput from './questioninputcard/MultipleChoiceInput.vue'
 import FillInBlankInput from './questioninputcard/FillInBlankInput.vue'
 import OrderingInput from './questioninputcard/OrderingInput.vue'
 import ConnectInput from './questioninputcard/ConnectInput.vue'
+import ImageLabelInput from './questioninputcard/ImageLabelInput.vue'
+import {emptyLabelAnswer, type LabelAnswer} from './questioninputcard/imagelabelinput/imageLabel'
 
 const tfAnswer = defineModel<boolean | null>('tfAnswer', {required: true})
 const freeAnswer = defineModel<string>('freeAnswer', {required: true})
+/** Where the terms of a labelling question were put; only that type reads it. */
+const imageLabelAnswer = defineModel<LabelAnswer>('imageLabelAnswer', {default: emptyLabelAnswer})
 
 defineProps<{
   question: QuizQuestionRead
@@ -116,6 +120,16 @@ const { t } = useI18n()
         :connect-pairs="connectPairs"
         :connect-right-order="connectRightOrder"
         @set-connect-pair="(leftIdx, rightVal) => emit('setConnectPair', leftIdx, rightVal)"
+      />
+    </template>
+
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_LABEL">
+      <ImageLabelInput
+        v-model:answer="imageLabelAnswer"
+        :question="question"
+        :config="config"
+        :disabled="disabled"
+        :direct-image-src="directImageSrc"
       />
     </template>
 

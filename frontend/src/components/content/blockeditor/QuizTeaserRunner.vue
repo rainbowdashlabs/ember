@@ -20,7 +20,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 /**
  * Public {@code QUIZ_TEASER} renderer. Mirrors the in-app training experience: the visitor
  * answers the question with the full type-specific input (multiple choice, true/false, free
- * text, fill-in-the-blank, ordering, connect, image-text, enumeration) and reveals the
+ * text, fill-in-the-blank, ordering, connect, image-text, enumeration, image labelling) and reveals the
  * correct answer on demand. Each "Next" pull fetches another random question from the
  * configured public catalogs.
  */
@@ -35,6 +35,9 @@ const {t} = useI18n()
 
 /** The width variant of the main picture, wide enough for the card on a public page. */
 const QUESTION_IMAGE_SIZE = 512
+
+/** The width variant for a labelling question, whose picture is the input itself and is drawn large. */
+const LABEL_IMAGE_SIZE = 1024
 
 const question = ref<PublicQuizQuestion | null>(null)
 const showAnswer = ref(false)
@@ -130,7 +133,8 @@ const adaptedQuestion = computed<QuizQuestion | null>(() => (question.value ? as
 /** The main picture of the shown question from the public picture address, or none when it has no picture. */
 const questionImageSrc = computed<string | null>(() => {
     if (!question.value?.imageUrl || !props.stationUid) return null
-    return publicQuiz.publicQuestionImageUrl(props.stationUid, question.value.id, QUESTION_IMAGE_SIZE)
+    const size = question.value.questionType === QuizQuestionType.IMAGE_LABEL ? LABEL_IMAGE_SIZE : QUESTION_IMAGE_SIZE
+    return publicQuiz.publicQuestionImageUrl(props.stationUid, question.value.id, size)
 })
 
 function toggleMcOption(idx: number) {

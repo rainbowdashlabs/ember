@@ -17,7 +17,8 @@ import LabelPictureEditor from './imagelabelconfigeditor/LabelPictureEditor.vue'
 import LabelPlaceControls from './imagelabelconfigeditor/LabelPlaceControls.vue'
 import LabelPlaceList from './imagelabelconfigeditor/LabelPlaceList.vue'
 import LabelDistractorList from './imagelabelconfigeditor/LabelDistractorList.vue'
-import {type LabelPoint, nudge, resizeZone} from './imagelabelconfigeditor/labelGeometry'
+import {type LabelPoint, nudge} from '@/components/quiz/labelGeometry'
+import {resizeZone} from './imagelabelconfigeditor/labelGeometry'
 import {
   addDistractor,
   addPlace,

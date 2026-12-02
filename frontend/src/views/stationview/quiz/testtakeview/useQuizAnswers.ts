@@ -9,6 +9,7 @@ import type { QuizAttemptDetail, QuizQuestionRead } from '@/api/generated/schema
 import { quiz } from '@/api'
 import { defaultAnswerFor } from './quizAnswerDefaults'
 import { moveWithin } from '@/util/reorder'
+import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
 import { describeFailure, type Failure } from '@/util/failure'
 
 /**
@@ -148,6 +149,10 @@ export function useQuizAnswers(
     currentAnswer.value = JSON.stringify({ text })
   }
 
+  function setImageLabelAnswer(answer: LabelAnswer) {
+    currentAnswer.value = JSON.stringify(answer)
+  }
+
   function setTrueFalse(value: boolean) {
     currentAnswer.value = JSON.stringify({ value })
   }
@@ -179,6 +184,7 @@ export function useQuizAnswers(
     setFreeAnswer,
     setConnectPair,
     setImageTextAnswer,
+    setImageLabelAnswer,
     setTrueFalse,
     reorderItems,
   }

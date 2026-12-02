@@ -5,7 +5,8 @@
  */
 import {computed, ref, type Ref} from 'vue'
 import type {LabelZone} from '@/api/generated/schema'
-import {fractionOf, type LabelPoint, travelledBeyondThreshold, zoneFromCorners} from './labelGeometry'
+import {fractionOf, type LabelPoint, travelledBeyondThreshold} from '@/components/quiz/labelGeometry'
+import {zoneFromCorners} from './labelGeometry'
 
 /** What the picture editor does with the gestures it recognises. */
 export type PictureGestureHandlers = {

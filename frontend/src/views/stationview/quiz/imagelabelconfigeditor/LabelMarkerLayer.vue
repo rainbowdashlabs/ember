@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import type {LabelPlace} from '@/api/generated/schema'
 import LabelMarkerBadge from './LabelMarkerBadge.vue'
-import {positionStyle} from './labelGeometry'
+import {positionStyle} from '@/components/quiz/labelGeometry'
 
 /**
  * The numbered markers of the places over a picture, for looking at only. Each place is numbered by

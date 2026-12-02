@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {useI18n} from 'vue-i18n'
 import MutedIconButton from '@/components/button/MutedIconButton.vue'
-import {type LabelPoint, NUDGE_STEP} from './labelGeometry'
+import {type LabelPoint, NUDGE_STEP} from '@/components/quiz/labelGeometry'
 
 /**
  * Four arrows that move the selected place a small step at a time, for a finger, which cannot drag a

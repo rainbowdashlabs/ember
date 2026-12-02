@@ -28,5 +28,8 @@ export function defaultAnswerFor(question: QuizQuestionRead): string {
   if (question.quizQuestionType === QuizQuestionType.FILL_IN_THE_BLANK) {
     return JSON.stringify({ gaps: {} })
   }
+  if (question.quizQuestionType === QuizQuestionType.IMAGE_LABEL) {
+    return JSON.stringify({ placements: {} })
+  }
   return JSON.stringify({ text: '' })
 }

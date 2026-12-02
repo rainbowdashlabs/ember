@@ -11183,6 +11183,22 @@ export default {
         },
     },
     quiz: {
+        labelInput: {
+            markerEmpty: 'Stelle {number}, frei',
+            markerFilled: 'Stelle {number}: {term}',
+            takeBackFromMarker: '{term} an Stelle {number}, zurück in die Liste nehmen',
+            pin: '{term}, gesetzt. Mit den Pfeiltasten verschieben, mit Enter zurücknehmen',
+            zoneTarget: '{term} an diese Stelle im Bild setzen',
+            terms: 'Begriffe',
+            allPlaced: 'Alle Begriffe sind gesetzt.',
+            noPicture: 'Zu dieser Frage gibt es kein Bild.',
+            hintMarkers: 'Einen Begriff antippen und dann die passende Nummer im Bild wählen. Mit der Maus lassen sich Begriffe auch hinziehen.',
+            hintZones: 'Einen Begriff antippen und dann die passende Stelle im Bild antippen. Mit der Maus lassen sich Begriffe auch hinziehen.',
+            announcePicked: '{term} gewählt',
+            announcePlaced: '{term} gesetzt',
+            announceOnMarker: '{term} an Stelle {number} gesetzt',
+            announceReturned: '{term} zurück in der Liste',
+        },
         questionTypes: {
             MULTIPLE_CHOICE: 'Multiple Choice',
             FILL_IN_THE_BLANK: 'Lückentext',

@@ -10,7 +10,7 @@ import DeleteButton from '@/components/button/DeleteButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import LabelMovePad from './LabelMovePad.vue'
 import LabelZoneSizePad from './LabelZoneSizePad.vue'
-import type {LabelPoint} from './labelGeometry'
+import type {LabelPoint} from '@/components/quiz/labelGeometry'
 
 /**
  * What can be done with the selected place without dragging: move it, size its zone when it has one,

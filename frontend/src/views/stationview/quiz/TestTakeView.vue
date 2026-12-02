@@ -80,6 +80,7 @@ const {
   setFreeAnswer,
   setConnectPair,
   setImageTextAnswer,
+  setImageLabelAnswer,
   setTrueFalse,
   reorderItems,
 } = useQuizAnswers(attemptId, currentQuestionId)
@@ -207,6 +208,7 @@ watch(loaded, (isLoaded) => {
         @set-free-answer="setFreeAnswer"
         @set-connect-pair="setConnectPair"
         @set-image-text-answer="setImageTextAnswer"
+        @set-image-label-answer="setImageLabelAnswer"
         @set-true-false="setTrueFalse"
         @reorder-items="reorderItems"
       />
