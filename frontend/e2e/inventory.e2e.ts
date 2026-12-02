@@ -12,6 +12,7 @@ import type {Locator, Page} from '@playwright/test'
 import {must} from './fixtures/must'
 import {cast} from './fixtures/cast'
 import {ownMember} from './fixtures/ownMember'
+import {stationDayAhead} from './fixtures/stationDay'
 
 /**
  * A piece of the station's own gear that belongs to this story alone, and answers with its id and code.
@@ -413,7 +414,7 @@ test.describe('Inventory', () => {
         await offer.click()
         await page.waitForURL(/\/station\/inventory\/lending\/request\/new/)
 
-        await page.locator('input[type="date"]').first().fill('2026-12-01')
+        await page.locator('input[type="date"]').first().fill(stationDayAhead(7))
         await page.getByRole('button', {name: 'Anfrage senden'}).click()
 
         await page.waitForURL(/\/station\/inventory\/lending\/request\/\d+/)

@@ -26,6 +26,16 @@ export function stationDay(moment: Date = new Date()): string {
 }
 
 /**
+ * The calendar date a number of days from today at the seeded stations, as `yyyy-MM-dd`. A story that
+ * writes a fixed date stops working once that date has passed.
+ *
+ * @param daysAhead how many days from today on the station's calendar
+ */
+export function stationDayAhead(daysAhead: number): string {
+    return stationDay(new Date(Date.now() + daysAhead * 86_400_000))
+}
+
+/**
  * The moment the station's clock shows a time of day, a number of days from today.
  *
  * <p>A story that sets the hour on its own clock gets a moment the browser, running on the station's
@@ -36,7 +46,7 @@ export function stationDay(moment: Date = new Date()): string {
  * @param minutes   the minute
  */
 export function stationMoment(daysAhead: number, hours: number, minutes = 0): Date {
-    const day = stationDay(new Date(Date.now() + daysAhead * 86_400_000))
+    const day = stationDayAhead(daysAhead)
     const wanted = Date.parse(`${day}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00Z`)
     return new Date(wanted - offsetAt(wanted - offsetAt(wanted)))
 }
