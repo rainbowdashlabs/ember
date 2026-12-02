@@ -45,7 +45,7 @@ const showFormat = ref(false)
     <MutedText>{{ t('quiz.import.sourceHint') }}</MutedText>
 
     <div class="flex items-center gap-4 flex-wrap">
-      <FileUploadButton accept=".json,.csv,.tsv,.txt" @select="emit('select', $event)">
+      <FileUploadButton accept=".json,.zip,.csv,.tsv,.txt" @select="emit('select', $event)">
         {{ t('csvImport.chooseFile') }}
       </FileUploadButton>
       <span v-if="fileName" class="text-sm">

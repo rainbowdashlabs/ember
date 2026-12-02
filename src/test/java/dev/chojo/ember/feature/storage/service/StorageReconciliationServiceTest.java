@@ -163,7 +163,9 @@ class StorageReconciliationServiceTest extends RepositoryTestBase {
                             "{\"correctAnswer\":true}",
                             0)
                     .id();
-            String live = quizQuestionPictureRepo.create(questionId).key() + "/orig.png";
+            String live = quizQuestionPictureRepo
+                            .create(questionId, UUID.randomUUID())
+                            .key() + "/orig.png";
             String dead = UUID.randomUUID() + "/orig.png";
             storageService.store(
                     scope, StorageCategory.IMAGE_QUIZ_QUESTION_PICTURE, live, "alive".getBytes(), "image/png");

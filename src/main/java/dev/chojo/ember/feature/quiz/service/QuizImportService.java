@@ -83,7 +83,9 @@ public class QuizImportService {
                             resolvePoints(columns.cell(columns.points(), cells)),
                             true,
                             Json.EMPTY_TOLERANT_CONFIG_MAPPER.valueToTree(config),
-                            questions.size()),
+                            questions.size(),
+                            null,
+                            null),
                     answer,
                     separator));
         }

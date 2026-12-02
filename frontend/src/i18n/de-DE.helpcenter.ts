@@ -5226,7 +5226,8 @@ volumes:
             whatIs: 'Wofür ist diese Seite?',
             whatIsText: 'Hier entsteht ein neuer Katalog aus einer Datei: entweder aus einer Katalogdatei, die jemand anders exportiert hat, oder aus einer Tabelle mit deinen eigenen Fragen.',
             formatTitle: 'Welche Dateien gehen?',
-            formatJson: 'Eine Katalogdatei (.json) bringt Name, Beschreibung, Kategorien und Fragen schon mit. Name und Beschreibung kannst du vor dem Anlegen noch ändern.',
+            formatJson: 'Eine Katalogdatei bringt Name, Beschreibung, Kategorien und Fragen schon mit. Name und Beschreibung kannst du vor dem Anlegen noch ändern. '
+                + 'Der Export eines Katalogs ist ein ZIP-Archiv, das auch die Bilder der Fragen enthält. Der Import nimmt dieses Archiv ebenso wie eine einfache JSON-Datei, aus dem Archiv kommen die Bilder mit.',
             formatCsv: 'Eine Tabelle (.csv) enthält nur Fragen. Du gibst dem Katalog dann selbst einen Namen und ordnest im nächsten Schritt die Spalten zu.',
             referenceTitle: 'Aufbau der Dateien',
             referenceText: 'Jedes Feld beider Formate, mit dem was es bedeutet und ob es Pflicht ist. Im Import selbst steht dieselbe Übersicht, dort mit einer Beispieldatei zum Herunterladen.',
@@ -5243,7 +5244,7 @@ volumes:
             whatIsText: 'Mit dem Import kannst du viele Fragen auf einmal aus einer Tabellendatei oder einer Katalogdatei in diesen Katalog laden. Die Tabelle kannst du z.B. in Excel oder Google Sheets erstellen.',
             stepsTitle: 'So läuft der Import ab',
             step1Title: 'Datei auswählen',
-            step1Text: 'Eine Tabelle (.csv) oder eine Katalogdatei (.json). Bei einer Tabelle stellst du hier auch das Spaltentrennzeichen ein, falls sie Semikolons statt Kommas verwendet.',
+            step1Text: 'Eine Tabelle (.csv) oder eine Katalogdatei, also eine JSON-Datei oder ein ZIP-Archiv mit Bildern. Bei einer Tabelle stellst du hier auch das Spaltentrennzeichen ein, falls sie Semikolons statt Kommas verwendet.',
             step2Title: 'Spalten zuordnen',
             step2Text: 'Nur bei einer Tabelle: du legst fest, welche Spalte was bedeutet. Zugeordnet sein muss allein die Spalte mit den Fragen, alles andere ist freiwillig.',
             step3Title: 'Vorschau und Import',

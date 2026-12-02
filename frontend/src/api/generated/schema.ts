@@ -59114,6 +59114,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/quiz/{stationUid}/pictures/{pictureKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image. Cache-Control: public, max-age=3600 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz/{stationUid}/questions/{questionId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image. Cache-Control: public, max-age=3600 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/quiz/{stationUid}/random": {
         parameters: {
             query?: never;
@@ -61842,6 +61908,76 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/catalogs/import/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StagedCatalog"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/catalogs/import/stage/{stagingId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    file: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -74631,6 +74767,10 @@ export interface components {
             name: string;
             trainingEnabled: boolean;
         };
+        CatalogTransferPicture: {
+            file: string;
+            key: string;
+        };
         CatalogTransferProblem: {
             location: string;
             message: string;
@@ -74640,7 +74780,9 @@ export interface components {
             categoryKey: string | null;
             config: unknown;
             description: string;
+            image: string | null;
             imageUrl: string | null;
+            pictures: components["schemas"]["CatalogTransferPicture"][] | null;
             points: number | null;
             /** Format: int32 */
             position: number | null;
@@ -83275,6 +83417,7 @@ export interface components {
         RemoteCatalogDetail: {
             catalog: components["schemas"]["QuizCatalog"];
             categories: components["schemas"]["QuizCategory"][];
+            pictures: components["schemas"]["QuizQuestionPicture"][] | null;
             questions: components["schemas"]["QuizQuestion"][];
         };
         RemoteDatePlaces: {
@@ -84965,6 +85108,12 @@ export interface components {
         SpacerConfig: {
             /** Format: int32 */
             heightPx?: number;
+        };
+        StagedCatalog: {
+            catalog: components["schemas"]["CatalogTransfer"];
+            pictures: string[];
+            /** Format: uuid */
+            stagingId: string | null;
         };
         StartConversationRequest: {
             kind?: components["schemas"]["ConversationKind"];
@@ -87118,6 +87267,7 @@ export type CatalogSharingRequest = components['schemas']['CatalogSharingRequest
 export type CatalogTransfer = components['schemas']['CatalogTransfer'];
 export type CatalogTransferCategory = components['schemas']['CatalogTransferCategory'];
 export type CatalogTransferInfo = components['schemas']['CatalogTransferInfo'];
+export type CatalogTransferPicture = components['schemas']['CatalogTransferPicture'];
 export type CatalogTransferProblem = components['schemas']['CatalogTransferProblem'];
 export type CatalogTransferQuestion = components['schemas']['CatalogTransferQuestion'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
@@ -88541,6 +88691,7 @@ export type SmtpEncryption = components['schemas']['SmtpEncryption'];
 export type SourceOccurrenceRequest = components['schemas']['SourceOccurrenceRequest'];
 export type SourceOccurrenceResponse = components['schemas']['SourceOccurrenceResponse'];
 export type SpacerConfig = components['schemas']['SpacerConfig'];
+export type StagedCatalog = components['schemas']['StagedCatalog'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type StationAiProvider = components['schemas']['StationAiProvider'];
 export type StationApplication = components['schemas']['StationApplication'];

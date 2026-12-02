@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes.RemoteCatalogDetail;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes.RemoteCatalogSummary;
+import dev.chojo.ember.feature.quiz.service.QuizArchivePictures.Attached;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -35,10 +36,14 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -62,6 +67,10 @@ public class QuizFederationService implements FederationServer {
     private final FederationFanout fanout;
     private final FederationEntityResolver entityResolver;
     private final FederationTransport transport;
+    private final QuizCatalogShareChecks shares;
+    private final QuizQuestionPictureService pictureService;
+    private final QuizPictureFederationService pictureFederation;
+    private final QuizArchivePictures archivePictures;
 
     @Inject
     public QuizFederationService(
@@ -72,7 +81,11 @@ public class QuizFederationService implements FederationServer {
             StationRepository stationRepository,
             FederationFanout fanout,
             FederationEntityResolver entityResolver,
-            FederationTransport transport) {
+            FederationTransport transport,
+            QuizCatalogShareChecks shares,
+            QuizQuestionPictureService pictureService,
+            QuizPictureFederationService pictureFederation,
+            QuizArchivePictures archivePictures) {
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.federationService = federationService;
@@ -81,6 +94,10 @@ public class QuizFederationService implements FederationServer {
         this.fanout = fanout;
         this.entityResolver = entityResolver;
         this.transport = transport;
+        this.shares = shares;
+        this.pictureService = pictureService;
+        this.pictureFederation = pictureFederation;
+        this.archivePictures = archivePictures;
     }
 
     @Override
@@ -122,19 +139,14 @@ public class QuizFederationService implements FederationServer {
      * @return the catalog
      */
     public RemoteCatalogDetail serveCatalog(ServingPartner partner, int catalogId) {
-        var catalog = catalogService
-                .findCatalog(catalogId)
-                .filter(found -> found.stationId() == partner.servingStationId())
-                .filter(found -> isShared(partner, catalogId))
-                .orElseThrow(QuizRefusal.REMOTE_QUIZ_CATALOG_NOT_SHARED::raise);
+        if (!shares.isSharedWith(partner, catalogId)) throw QuizRefusal.REMOTE_QUIZ_CATALOG_NOT_SHARED.raise();
+        var catalog = catalogService.findCatalog(catalogId).orElseThrow();
         var categories = catalogService.findCategories(catalog.stationId());
         var questions = questionService.findQuestions(catalog.id());
-        return new RemoteCatalogDetail(catalog, categories, questions);
-    }
-
-    private boolean isShared(ServingPartner partner, int catalogId) {
-        return federationRepository.findQuizShares(partner.servingStationId()).stream()
-                .anyMatch(share -> Objects.equals(share.catalogId(), catalogId));
+        var pictures = pictureService.listByCatalog(catalog.id()).values().stream()
+                .flatMap(List::stream)
+                .toList();
+        return new RemoteCatalogDetail(catalog, categories, questions, pictures);
     }
 
     public List<SharedQuizItem> browseSharedQuiz(int stationId) {
@@ -216,8 +228,43 @@ public class QuizFederationService implements FederationServer {
      * @return the new catalog of this station
      */
     public QuizCatalog copyFederatedCatalog(int localStationId, UUID partnerStationUid, int catalogId) {
-        var source = getFederatedQuizCatalog(localStationId, partnerStationUid, catalogId);
-        return Transactions.call(() -> copyInto(source, localStationId));
+        var partner = entityResolver.requireActivePartner(localStationId, partnerStationUid);
+        var source = transport.get(partner, RemoteQuizRoutes.GET_CATALOG.at(catalogId), RemoteCatalogDetail.class);
+        var pictures = fetchPictures(partner, catalogId, source);
+        return Transactions.call(() -> copyInto(source, pictures, localStationId));
+    }
+
+    /**
+     * Every picture of a partner's catalog, fetched before anything is written so a slow partner never
+     * holds a transaction open. A picture the partner does not hand out is left behind and the copied
+     * question goes without it.
+     */
+    private CopiedPictures fetchPictures(FederationPartner partner, int catalogId, RemoteCatalogDetail source) {
+        var mainPictures = new HashMap<Integer, byte[]>();
+        for (var question : source.questions()) {
+            if (question.imageUrl() == null) continue;
+            fetchQuietly(() -> pictureFederation.fetchQuestionImage(partner, catalogId, question.id()))
+                    .ifPresent(data -> mainPictures.put(question.id(), data));
+        }
+        var furtherPictures = new HashMap<UUID, byte[]>();
+        var ofQuestion = new HashMap<Integer, List<UUID>>();
+        for (var picture : source.picturesOrNone()) {
+            fetchQuietly(() -> pictureFederation.fetchPicture(partner, catalogId, picture.key()))
+                    .ifPresent(data -> furtherPictures.put(picture.key(), data));
+            ofQuestion
+                    .computeIfAbsent(picture.questionId(), id -> new ArrayList<>())
+                    .add(picture.key());
+        }
+        return new CopiedPictures(mainPictures, furtherPictures, ofQuestion);
+    }
+
+    private static Optional<byte[]> fetchQuietly(Supplier<byte[]> fetch) {
+        try {
+            return Optional.of(fetch.get());
+        } catch (RuntimeException e) {
+            log.warn("A picture of a partner's quiz catalog could not be fetched and is left behind", e);
+            return Optional.empty();
+        }
     }
 
     /**
@@ -225,9 +272,10 @@ public class QuizFederationService implements FederationServer {
      *
      * <p>Categories belong to a station, not to a catalog, so they come from the source station and
      * are recreated in the target one. Only the categories the copied questions actually reference are
-     * brought across, to avoid importing the source station's whole vocabulary.
+     * brought across, to avoid importing the source station's whole vocabulary. Every copied picture
+     * gets a new key, and the copied question's config names the new keys.
      */
-    private QuizCatalog copyInto(RemoteCatalogDetail detail, int targetStationId) {
+    private QuizCatalog copyInto(RemoteCatalogDetail detail, CopiedPictures pictures, int targetStationId) {
         var source = detail.catalog();
         var newCatalog = catalogService.createCatalog(
                 targetStationId, source.name(), source.description(), source.trainingEnabled(), source.metadata());
@@ -247,17 +295,7 @@ public class QuizFederationService implements FederationServer {
         }
 
         for (var question : questions) {
-            Integer newCategoryId = question.categoryId() != null ? categoryMap.get(question.categoryId()) : null;
-            questionService.createQuestion(
-                    CreateQuestionCommand.builder(newCatalog.id(), question.quizQuestionType(), question.title())
-                            .category(newCategoryId)
-                            .description(question.description())
-                            .imageUrl(question.imageUrl())
-                            .points(question.points())
-                            .autoPoints(question.autoPoints())
-                            .config(question.config())
-                            .position(question.position())
-                            .build());
+            copyQuestion(question, newCatalog.id(), categoryMap, pictures, targetStationId);
         }
         log.info(
                 "Copied partner quiz catalog {} to new catalog {} for station {} ({} questions)",
@@ -267,6 +305,44 @@ public class QuizFederationService implements FederationServer {
                 questions.size());
         return newCatalog;
     }
+
+    private void copyQuestion(
+            QuizQuestion question,
+            int catalogId,
+            Map<Integer, Integer> categoryMap,
+            CopiedPictures pictures,
+            int targetStationId) {
+        Integer newCategoryId = question.categoryId() != null ? categoryMap.get(question.categoryId()) : null;
+        var renamed = new HashMap<UUID, UUID>();
+        for (UUID key : pictures.ofQuestion().getOrDefault(question.id(), List.of())) {
+            if (pictures.further().containsKey(key)) renamed.put(key, UUID.randomUUID());
+        }
+        byte[] mainPicture = pictures.main().get(question.id());
+        var copy = questionService.createQuestion(
+                CreateQuestionCommand.builder(catalogId, question.quizQuestionType(), question.title())
+                        .category(newCategoryId)
+                        .description(question.description())
+                        .imageUrl(mainPicture != null ? question.imageUrl() : null)
+                        .points(question.points())
+                        .autoPoints(question.autoPoints())
+                        .config(QuizPictureKeys.rename(question.quizQuestionType(), question.config(), renamed))
+                        .position(question.position())
+                        .build());
+        var further = new HashMap<UUID, byte[]>();
+        renamed.forEach(
+                (oldKey, newKey) -> further.put(newKey, pictures.further().get(oldKey)));
+        archivePictures.store(targetStationId, copy.id(), new Attached(copy.config(), mainPicture, further));
+    }
+
+    /**
+     * The pictures of a partner's catalog as they arrived.
+     *
+     * @param main       the main picture of each question, by the question's number at the partner
+     * @param further    the further pictures that arrived, by their key at the partner
+     * @param ofQuestion the keys of the further pictures of each question, by its number at the partner
+     */
+    private record CopiedPictures(
+            Map<Integer, byte[]> main, Map<UUID, byte[]> further, Map<Integer, List<UUID>> ofQuestion) {}
 
     private List<SharedQuizItem> browsePartner(FederationPartner partner) {
         int sourceStationId = resolvePartnerStationId(partner);

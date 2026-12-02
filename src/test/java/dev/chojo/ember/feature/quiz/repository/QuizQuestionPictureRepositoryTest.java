@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -60,8 +61,8 @@ class QuizQuestionPictureRepositoryTest extends RepositoryTestBase {
     @Test
     void picturesAreListedInTheOrderTheyWereAddedAndRemovedOneByOne() {
         int questionId = question();
-        var first = quizQuestionPictureRepo.create(questionId);
-        var second = quizQuestionPictureRepo.create(questionId);
+        var first = quizQuestionPictureRepo.create(questionId, UUID.randomUUID());
+        var second = quizQuestionPictureRepo.create(questionId, UUID.randomUUID());
 
         assertEquals(
                 List.of(first.id(), second.id()),
@@ -84,7 +85,7 @@ class QuizQuestionPictureRepositoryTest extends RepositoryTestBase {
 
     @Test
     void aKeyIsNotFoundThroughAnotherStation() {
-        var picture = quizQuestionPictureRepo.create(question());
+        var picture = quizQuestionPictureRepo.create(question(), UUID.randomUUID());
         var other = stationRepo.create("QuizPictureRepoOtherStation");
         try {
             assertTrue(quizQuestionPictureRepo
@@ -98,7 +99,7 @@ class QuizQuestionPictureRepositoryTest extends RepositoryTestBase {
     @Test
     void picturesGoWithTheirQuestion() {
         int questionId = question();
-        var picture = quizQuestionPictureRepo.create(questionId);
+        var picture = quizQuestionPictureRepo.create(questionId, UUID.randomUUID());
 
         quizCatalogRepo.deleteQuestion(questionId);
 

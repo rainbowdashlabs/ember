@@ -16,3 +16,23 @@ export async function getRandomPublicQuestion(stationUid: string, catalogIds: nu
     const res = await client.get<PublicQuizQuestion>(`/public/quiz/${stationUid}/random`, {params})
     return res.data
 }
+
+/**
+ * The address of the main picture of a question in a public catalog, for an `<img>` on a public page.
+ *
+ * @param size the width variant to ask for, the original when left out
+ */
+export function publicQuestionImageUrl(stationUid: string, questionId: number, size?: number): string {
+    const base = `${client.defaults.baseURL}/public/quiz/${encodeURIComponent(stationUid)}/questions/${questionId}/image`
+    return size ? `${base}?size=${size}` : base
+}
+
+/**
+ * The address of a further picture of a question in a public catalog, named by its picture key.
+ *
+ * @param size the width variant to ask for, the original when left out
+ */
+export function publicQuestionPictureUrl(stationUid: string, pictureKey: string, size?: number): string {
+    const base = `${client.defaults.baseURL}/public/quiz/${encodeURIComponent(stationUid)}/pictures/${encodeURIComponent(pictureKey)}`
+    return size ? `${base}?size=${size}` : base
+}

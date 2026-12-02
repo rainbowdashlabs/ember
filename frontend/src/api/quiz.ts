@@ -49,6 +49,7 @@ import type {
     QuizTestSummary,
     RemoteCatalogDetail,
     ReplaceQuestionRequest,
+    StagedCatalog,
 } from './generated/schema'
 
 /** Whether a value names a kind of question, as a picker or a file may hand over any text. */
@@ -360,20 +361,44 @@ export async function downloadSolutionPdf(testId: number): Promise<void> {
     await downloadAuthed(`/quiz/tests/${testId}/export/solutions`)
 }
 
-export async function exportCatalog(catalogId: number): Promise<CatalogTransfer> {
-    const res = await client.get<CatalogTransfer>(`/quiz/catalogs/${catalogId}/export`)
-    return res.data
+/** Saves a catalog as the archive the server packs, its pictures beside the questions, under the server's file name. */
+export async function exportCatalog(catalogId: number): Promise<void> {
+    await downloadAuthed(`/quiz/catalogs/${catalogId}/export`)
 }
 
-export async function importCatalog(data: CatalogTransfer): Promise<QuizCatalog> {
-    const res = await client.post<QuizCatalog>('/quiz/catalogs/import', data)
+/**
+ * Hands a picked catalog file, plain JSON or an archive with pictures, to the server to read. The
+ * pictures an archive brings wait under the returned staging id until the import picks them up.
+ */
+export async function stageCatalogFile(file: File): Promise<StagedCatalog> {
+    return uploadFile<StagedCatalog>('/quiz/catalogs/import/stage', {file})
+}
+
+/** Where a picture waiting in a staged archive is served, for showing it before the import. */
+export function stagedPictureUrl(stagingId: string, file: string): string {
+    return `/quiz/catalogs/import/stage/${stagingId}/picture?file=${encodeURIComponent(file)}`
+}
+
+/** Creates a catalog from a file; a staging id attaches the pictures its archive brought. */
+export async function importCatalog(data: CatalogTransfer, stagingId?: string | null): Promise<QuizCatalog> {
+    const res = await client.post<QuizCatalog>('/quiz/catalogs/import', data, {params: stagingParams(stagingId)})
     return res.data
 }
 
 /** Adds the questions a file carries to a catalog that already exists, behind the ones in it. */
-export async function appendToCatalog(catalogId: number, data: CatalogTransfer): Promise<QuizCatalog> {
-    const res = await client.post<QuizCatalog>(`/quiz/catalogs/${catalogId}/import`, data)
+export async function appendToCatalog(
+    catalogId: number,
+    data: CatalogTransfer,
+    stagingId?: string | null,
+): Promise<QuizCatalog> {
+    const res = await client.post<QuizCatalog>(`/quiz/catalogs/${catalogId}/import`, data, {
+        params: stagingParams(stagingId),
+    })
     return res.data
+}
+
+function stagingParams(stagingId?: string | null): {staging: string} | undefined {
+    return stagingId ? {staging: stagingId} : undefined
 }
 
 /** Reads a sheet into a draft without writing anything, so the wizard can show what would arrive. */

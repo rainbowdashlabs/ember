@@ -381,6 +381,8 @@ import dev.chojo.ember.feature.quiz.route.QuizQuestionRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizTestRoutes;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes;
 import dev.chojo.ember.feature.quiz.service.QuizFederationService;
+import dev.chojo.ember.feature.quiz.service.QuizImportStaging;
+import dev.chojo.ember.feature.quiz.service.QuizPictureFederationService;
 import dev.chojo.ember.feature.signing.handler.RegistrationSignaturesHandler;
 import dev.chojo.ember.feature.signing.handler.RequirementChangeSignaturesHandler;
 import dev.chojo.ember.feature.signing.route.AgreementRoutes;
@@ -949,6 +951,7 @@ public class EmberModule extends AbstractModule {
         federationServers.addBinding().to(FederatedItemTagService.class);
         federationServers.addBinding().to(FederatedEventChangeService.class);
         federationServers.addBinding().to(QuizFederationService.class);
+        federationServers.addBinding().to(QuizPictureFederationService.class);
         federationServers.addBinding().to(TestProtocolService.class);
         federationServers.addBinding().to(NewsFederationService.class);
         federationServers.addBinding().to(LendingService.class);
@@ -988,6 +991,7 @@ public class EmberModule extends AbstractModule {
         Multibinder<TaskSource> taskSources = Multibinder.newSetBinder(binder(), TaskSource.class);
         taskSources.addBinding().to(PageHitRecorder.class);
         taskSources.addBinding().to(LendingPictureService.class);
+        taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
         taskSources.addBinding().to(StationTrafficRecorder.class);
         taskSources.addBinding().to(UsageSnapshotTask.class);
@@ -1052,6 +1056,7 @@ public class EmberModule extends AbstractModule {
         flushes.addBinding().to(FeedMetricsService.class);
         flushes.addBinding().to(ApplicationLogWriter.class);
         flushes.addBinding().to(ProblemLogFlusher.class);
+        flushes.addBinding().to(QuizImportStaging.class);
     }
 
     @Provides

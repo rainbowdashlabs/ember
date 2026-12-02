@@ -13,9 +13,11 @@ import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -32,7 +34,15 @@ public class RemoteQuizRoutes implements Routes {
     public static final FederationEndpoint GET_CATALOG = FederationEndpoint.get(
             FederationSurface.QUIZ_SHARE, "/remote/quiz/catalogs/{id}", RemoteCatalogDetail.class);
 
-    public static final List<FederationEndpoint> CONTRACT = List.of(BROWSE_CATALOGS, GET_CATALOG);
+    public static final FederationEndpoint GET_QUESTION_IMAGE = FederationEndpoint.get(
+            FederationSurface.QUIZ_SHARE,
+            "/remote/quiz/catalogs/{id}/questions/{questionId}/image",
+            RemoteQuizPicture.class);
+    public static final FederationEndpoint GET_PICTURE = FederationEndpoint.get(
+            FederationSurface.QUIZ_SHARE, "/remote/quiz/catalogs/{id}/pictures/{pictureKey}", RemoteQuizPicture.class);
+
+    public static final List<FederationEndpoint> CONTRACT =
+            List.of(BROWSE_CATALOGS, GET_CATALOG, GET_QUESTION_IMAGE, GET_PICTURE);
 
     private final FederationEndpoints endpoints;
 
@@ -44,11 +54,35 @@ public class RemoteQuizRoutes implements Routes {
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         FederationContractBinder.register(routes, prefix, CONTRACT, endpoints, binder -> binder.serve(BROWSE_CATALOGS)
-                .serve(GET_CATALOG));
+                .serve(GET_CATALOG)
+                .serve(GET_QUESTION_IMAGE)
+                .serve(GET_PICTURE));
     }
 
     public record RemoteCatalogSummary(int id, String name, String description, String updatedAt) {}
 
+    /**
+     * A shared catalog with its categories, its questions and the further pictures of those questions.
+     *
+     * @param pictures the further pictures, each naming its question; null from a partner that does not
+     *                 send them yet, which is read as none
+     */
     public record RemoteCatalogDetail(
-            QuizCatalog catalog, List<QuizCategory> categories, List<QuizQuestion> questions) {}
+            QuizCatalog catalog,
+            List<QuizCategory> categories,
+            List<QuizQuestion> questions,
+            @Nullable List<QuizQuestionPicture> pictures) {
+
+        public List<QuizQuestionPicture> picturesOrNone() {
+            return pictures != null ? pictures : List.of();
+        }
+    }
+
+    /**
+     * A question's picture on its way to a partner, drawn at the size a partner keeps.
+     *
+     * @param mimeType the picture's type
+     * @param base64   the picture
+     */
+    public record RemoteQuizPicture(String mimeType, String base64) {}
 }

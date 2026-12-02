@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
@@ -15,12 +16,15 @@ import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.storage.service.StorageQuotaService;
 import dev.chojo.ember.util.Json;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.JsonNode;
 
+import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -54,7 +58,16 @@ class QuizCatalogTransferServiceTest {
     void setUp() {
         catalogService = mock(QuizCatalogService.class);
         questionService = mock(QuizQuestionService.class);
-        service = new QuizCatalogTransferService(catalogService, questionService);
+        service = new QuizCatalogTransferService(
+                catalogService,
+                questionService,
+                new QuizArchivePictures(
+                        new QuizImportStaging(Path.of("build", "quiz-import-staging-test"), Clock.systemUTC()),
+                        null,
+                        null,
+                        mock(StorageQuotaService.class),
+                        new Api()));
+        when(questionService.createQuestion(any())).thenReturn(mock(QuizQuestion.class));
         nextCategoryId = 100;
 
         when(catalogService.findCategories(anyInt())).thenReturn(List.of());

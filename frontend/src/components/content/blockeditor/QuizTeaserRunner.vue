@@ -33,6 +33,9 @@ const props = defineProps<{
 
 const {t} = useI18n()
 
+/** The width variant of the main picture, wide enough for the card on a public page. */
+const QUESTION_IMAGE_SIZE = 512
+
 const question = ref<PublicQuizQuestion | null>(null)
 const showAnswer = ref(false)
 
@@ -124,6 +127,12 @@ watch(() => [props.stationUid, JSON.stringify(props.catalogIds ?? [])], loadQues
 
 const adaptedQuestion = computed<QuizQuestion | null>(() => (question.value ? asQuizQuestion(question.value) : null))
 
+/** The main picture of the shown question from the public picture address, or none when it has no picture. */
+const questionImageSrc = computed<string | null>(() => {
+    if (!question.value?.imageUrl || !props.stationUid) return null
+    return publicQuiz.publicQuestionImageUrl(props.stationUid, question.value.id, QUESTION_IMAGE_SIZE)
+})
+
 function toggleMcOption(idx: number) {
     if (showAnswer.value) return
     const next = new Set(userMcSelections.value)
@@ -169,7 +178,7 @@ function setFillGap(gapIndex: number, value: string) {
                 :user-fill-gaps="userFillGaps"
                 :mc-display-order="mcDisplayOrder"
                 :connect-right-order="connectRightOrder"
-                :direct-image-src="adaptedQuestion.imageUrl"
+                :direct-image-src="questionImageSrc"
                 @toggle-mc-option="toggleMcOption"
                 @update:user-tf-answer="(v: boolean | null) => userTfAnswer = v"
                 @update:user-answer="(v: string) => userAnswer = v"

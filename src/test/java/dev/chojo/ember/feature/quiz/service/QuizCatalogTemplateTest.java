@@ -5,19 +5,24 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer.CatalogTransferInfo;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalogTemplate;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvDraftQuestion;
 import dev.chojo.ember.feature.quiz.service.QuizImportService.CsvMappings;
+import dev.chojo.ember.feature.storage.service.StorageQuotaService;
 import dev.chojo.ember.util.Json;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -50,7 +55,16 @@ class QuizCatalogTemplateTest {
     void setUp() {
         catalogService = mock(QuizCatalogService.class);
         questionService = mock(QuizQuestionService.class);
-        transferService = new QuizCatalogTransferService(catalogService, questionService);
+        transferService = new QuizCatalogTransferService(
+                catalogService,
+                questionService,
+                new QuizArchivePictures(
+                        new QuizImportStaging(Path.of("build", "quiz-import-staging-test"), Clock.systemUTC()),
+                        null,
+                        null,
+                        mock(StorageQuotaService.class),
+                        new Api()));
+        when(questionService.createQuestion(any())).thenReturn(mock(QuizQuestion.class));
         importService = new QuizImportService();
 
         when(catalogService.findCategories(anyInt())).thenReturn(List.of());

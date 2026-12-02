@@ -27,6 +27,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,7 +54,7 @@ class QuizQuestionPictureServiceTest {
         var stations = Mockito.mock(StationRepository.class);
         when(stations.requireUid(STATION_ID)).thenReturn(MediaLayoutFixtures.STATION_UID);
         repository = Mockito.mock(QuizQuestionPictureRepository.class);
-        when(repository.create(QUESTION_ID))
+        when(repository.create(eq(QUESTION_ID), any(UUID.class)))
                 .thenReturn(new QuizQuestionPicture(PICTURE_ID, QUESTION_ID, PICTURE_KEY, Instant.EPOCH));
         pictures = new QuizQuestionPictureService(
                 repository,

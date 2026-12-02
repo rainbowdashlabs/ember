@@ -18,7 +18,6 @@ import { useShareToggle } from '@/composables/useShareToggle'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { useConfirmDelete } from '@/composables/useConfirmDelete'
-import {presentDocument} from '@/util/documentView'
 import {describeFailure} from '@/util/failure'
 import CatalogToolbar from './cataloglistview/CatalogToolbar.vue'
 import CatalogList from './cataloglistview/CatalogList.vue'
@@ -131,9 +130,7 @@ async function createCatalog() {
 async function exportCatalog(catalog: QuizCatalog) {
   failure.value = null
   try {
-    const data = await quiz.exportCatalog(catalog.id)
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    await presentDocument(blob, `${catalog.name.replace(/\s+/g, '_')}.json`)
+    await quiz.exportCatalog(catalog.id)
   } catch (e) {
     failure.value = describeFailure(e, t)
   }

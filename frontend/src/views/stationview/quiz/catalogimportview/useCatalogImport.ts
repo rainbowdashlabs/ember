@@ -15,7 +15,7 @@ import {
     type CatalogTransferProblem,
 } from '@/api/generated/schema'
 import {createQuizCsvMapping, type ImportDraft} from '../csvimportview/quizCsvImport'
-import {NO_METADATA, readCatalogFile, toTransfer, usedCategories} from './catalogImport'
+import {NO_METADATA, isCatalogFile, toTransfer, usedCategories} from './catalogImport'
 import {describeFailure, type Failure} from '@/util/failure'
 
 export type ImportStep = 'source' | 'mapping' | 'preview' | 'done'
@@ -52,6 +52,13 @@ export function useCatalogImport(catalogId: () => number | null) {
     const mapping = ref(createQuizCsvMapping([]))
 
     const drafts = ref<ImportDraft[]>([])
+
+    /**
+     * Where the server keeps the pictures of an uploaded archive until the import picks them up.
+     * Null for a sheet, a plain JSON file and an archive without pictures.
+     */
+    const stagingId = ref<string | null>(null)
+    const stagedPictures = ref<string[]>([])
     const categories = ref<CatalogTransferCategory[]>([])
 
     const catalogName = ref('')
@@ -66,7 +73,7 @@ export function useCatalogImport(catalogId: () => number | null) {
 
     const hasAiKey = ref(false)
     loadAiCredentials().then(credentials => hasAiKey.value = credentials.available).catch(() => {})
-    const isSheet = computed(() => !!file.value && !file.value.name.toLowerCase().endsWith('.json'))
+    const isSheet = computed(() => !!file.value && !isCatalogFile(file.value.name))
     const includedCount = computed(() => drafts.value.filter(draft => draft.included).length)
 
     async function loadCatalogName() {
@@ -82,10 +89,6 @@ export function useCatalogImport(catalogId: () => number | null) {
             error.value = t('quiz.catalogs.importRejected')
             return
         }
-        if (cause instanceof SyntaxError) {
-            error.value = t('quiz.catalogs.importNotReadable')
-            return
-        }
         failure.value = describeFailure(cause, t)
     }
 
@@ -96,6 +99,7 @@ export function useCatalogImport(catalogId: () => number | null) {
 
     function selectFile(picked: File) {
         file.value = picked
+        forgetStaging()
         clear()
         problems.value = []
     }
@@ -121,7 +125,10 @@ export function useCatalogImport(catalogId: () => number | null) {
         clear()
         try {
             if (!isSheet.value) {
-                loadFromFile(await readCatalogFile(file.value))
+                const staged = await quiz.stageCatalogFile(file.value)
+                stagingId.value = staged.stagingId
+                stagedPictures.value = staged.pictures
+                loadFromFile(staged.catalog)
                 step.value = 'preview'
                 return
             }
@@ -222,8 +229,9 @@ export function useCatalogImport(catalogId: () => number | null) {
                 included,
             )
             const id = catalogId()
-            if (id !== null) await quiz.appendToCatalog(id, transfer)
-            else await quiz.importCatalog(transfer)
+            const staging = isSheet.value ? null : stagingId.value
+            if (id !== null) await quiz.appendToCatalog(id, transfer, staging)
+            else await quiz.importCatalog(transfer, staging)
             step.value = 'done'
         } catch (cause) {
             fail(cause)
@@ -237,8 +245,14 @@ export function useCatalogImport(catalogId: () => number | null) {
         else if (step.value === 'mapping') step.value = 'source'
     }
 
+    function forgetStaging() {
+        stagingId.value = null
+        stagedPictures.value = []
+    }
+
     function startOver() {
         file.value = null
+        forgetStaging()
         drafts.value = []
         categories.value = []
         problems.value = []
@@ -259,6 +273,8 @@ export function useCatalogImport(catalogId: () => number | null) {
         mapping,
         drafts,
         categories,
+        stagingId,
+        stagedPictures,
         catalogName,
         catalogDescription,
         trainingEnabled,

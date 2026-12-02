@@ -46959,6 +46959,24 @@
         }
       }
     },
+    "/api/v1/public/quiz/{stationUid}/pictures/{pictureKey}" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "Image. Cache-Control: public, max-age=3600"
+          }
+        }
+      }
+    },
+    "/api/v1/public/quiz/{stationUid}/questions/{questionId}/image" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "Image. Cache-Control: public, max-age=3600"
+          }
+        }
+      }
+    },
     "/api/v1/public/quiz/{stationUid}/random" : {
       "get" : {
         "responses" : {
@@ -48697,6 +48715,39 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/quiz/catalogs/import/stage" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StagedCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/catalogs/import/stage/{stagingId}/picture" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "parameters" : [ {
+          "name" : "file",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
       }
     },
     "/api/v1/quiz/catalogs/sharing" : {
@@ -61715,6 +61766,18 @@
         },
         "required" : [ "name", "description", "trainingEnabled", "metadata" ]
       },
+      "CatalogTransferPicture" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "file" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "file" ]
+      },
       "CatalogTransferProblem" : {
         "type" : "object",
         "properties" : {
@@ -61755,9 +61818,18 @@
           "position" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "image" : {
+            "type" : [ "string", "null" ]
+          },
+          "pictures" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogTransferPicture"
+            }
           }
         },
-        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position" ]
+        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures" ]
       },
       "CategoryRequest" : {
         "type" : "object",
@@ -86954,9 +87026,15 @@
             "items" : {
               "$ref" : "#/components/schemas/QuizQuestion"
             }
+          },
+          "pictures" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/QuizQuestionPicture"
+            }
           }
         },
-        "required" : [ "catalog", "categories", "questions" ]
+        "required" : [ "catalog", "categories", "questions", "pictures" ]
       },
       "RemoteDatePlaces" : {
         "type" : "object",
@@ -92082,6 +92160,25 @@
             "format" : "int32"
           }
         }
+      },
+      "StagedCatalog" : {
+        "type" : "object",
+        "properties" : {
+          "stagingId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "catalog" : {
+            "$ref" : "#/components/schemas/CatalogTransfer"
+          },
+          "pictures" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "stagingId", "catalog", "pictures" ]
       },
       "StartConversationRequest" : {
         "type" : "object",

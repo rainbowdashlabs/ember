@@ -25,11 +25,15 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 public class QuizQuestionPictureRepository {
     private static final String COLUMNS = "id, question_id, picture_key, created_at";
 
-    public QuizQuestionPicture create(int questionId) {
-        return insertReturning("""
-                INSERT INTO quiz_question_picture(question_id)
-                VALUES (:question_id)
-                RETURNING %s;""", call().bind("question_id", questionId), QuizQuestionPicture.map(), COLUMNS);
+    public QuizQuestionPicture create(int questionId, UUID key) {
+        return insertReturning(
+                """
+                INSERT INTO quiz_question_picture(question_id, picture_key)
+                VALUES (:question_id, :key::UUID)
+                RETURNING %s;""",
+                call().bind("question_id", questionId).bind("key", key, UUID_STRING),
+                QuizQuestionPicture.map(),
+                COLUMNS);
     }
 
     /**
@@ -52,6 +56,21 @@ public class QuizQuestionPictureRepository {
     public List<QuizQuestionPicture> findByQuestion(int questionId) {
         return query("SELECT %s FROM quiz_question_picture WHERE question_id = :question_id ORDER BY id;", COLUMNS)
                 .single(call().bind("question_id", questionId))
+                .map(QuizQuestionPicture.map())
+                .all();
+    }
+
+    /**
+     * The further pictures of every question of a catalog, in the order they were added.
+     */
+    public List<QuizQuestionPicture> findByCatalog(int catalogId) {
+        return query("""
+                        SELECT p.id, p.question_id, p.picture_key, p.created_at
+                          FROM quiz_question_picture p
+                          JOIN quiz_question q ON q.id = p.question_id
+                         WHERE q.catalog_id = :catalog_id
+                         ORDER BY p.id;""")
+                .single(call().bind("catalog_id", catalogId))
                 .map(QuizQuestionPicture.map())
                 .all();
     }

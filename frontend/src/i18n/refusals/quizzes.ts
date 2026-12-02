@@ -107,4 +107,9 @@ export default {
     'Q-082': 'Die Tabelle hat keine Spalte mit dem Namen, der für die Fragen gewählt wurde, es wurde nichts importiert',
     'Q-083': 'Dieses Bild gibt es hier nicht',
     'Q-084': 'Das Bild ließ sich nicht speichern',
+    'Q-085': 'Unter diesem Namen ist hier kein Bild für euch freigegeben',
+    'Q-086': 'Die Bilder dieses Imports werden nicht mehr bereitgehalten, lade das Archiv erneut hoch',
+    'Q-087': 'Das Archiv ließ sich nicht als Katalog lesen, es wurde nichts importiert',
+    'Q-088': 'Ein Bild im Archiv ist zu groß oder hat ein Format, das hier nicht angenommen wird, es wurde nichts importiert',
+    'Q-089': 'Das Archiv ist entpackt größer, als ein Katalog sein darf, es wurde nichts importiert',
 }

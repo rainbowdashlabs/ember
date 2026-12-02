@@ -20,8 +20,10 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The pictures a quiz question carries besides its main one, row and file together. A picture is stored
@@ -62,7 +64,24 @@ public class QuizQuestionPictureService {
      * @throws IOException when the picture cannot be read as an image
      */
     public QuizQuestionPicture add(int stationId, int questionId, byte[] data, int maxBytes) throws IOException {
-        var picture = repository.create(questionId);
+        return add(stationId, questionId, UUID.randomUUID(), data, maxBytes);
+    }
+
+    /**
+     * Adds a picture to a question under a key chosen beforehand, which is how a copied question names
+     * its pictures in its config before they exist.
+     *
+     * @param stationId  the station owning the question
+     * @param questionId the question
+     * @param key        the key the question's config names the picture by
+     * @param data       the picture
+     * @param maxBytes   the largest picture taken
+     * @return the new picture
+     * @throws IOException when the picture cannot be read as an image
+     */
+    public QuizQuestionPicture add(int stationId, int questionId, UUID key, byte[] data, int maxBytes)
+            throws IOException {
+        var picture = repository.create(questionId, key);
         try {
             images.store(PROFILE, scope(stationId), CATEGORY, picture.key().toString(), data, maxBytes);
         } catch (IOException | RuntimeException e) {
@@ -84,6 +103,14 @@ public class QuizQuestionPictureService {
 
     public List<QuizQuestionPicture> list(int questionId) {
         return repository.findByQuestion(questionId);
+    }
+
+    /**
+     * The further pictures of every question of a catalog, by question.
+     */
+    public Map<Integer, List<QuizQuestionPicture>> listByCatalog(int catalogId) {
+        return repository.findByCatalog(catalogId).stream()
+                .collect(Collectors.groupingBy(QuizQuestionPicture::questionId));
     }
 
     /**

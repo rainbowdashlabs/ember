@@ -11220,7 +11220,6 @@ export default {
             search: 'Fragenkataloge durchsuchen...',
             allStations: 'Alle Partnerwachen',
             importRejected: 'Die Datei wurde nicht übernommen. Es wurde nichts angelegt.',
-            importNotReadable: 'Die Datei konnte nicht gelesen werden.',
             nameRequired: 'Bitte einen Namen für den Katalog angeben.',
         },
         categories: {
@@ -11539,8 +11538,11 @@ export default {
             createTitle: 'Katalog aus Datei anlegen',
             appendTitle: 'Fragen aus Datei ergänzen',
             sourceTitle: 'Datei auswählen',
-            sourceHint: 'Eine Katalogdatei (.json) oder eine Tabelle (.csv). Bei einer Tabelle wählst du im nächsten Schritt, welche Spalte was enthält.',
+            sourceHint: 'Eine Katalogdatei (JSON-Datei oder ZIP-Archiv mit Bildern) oder eine Tabelle (.csv). Bei einer Tabelle wählst du im nächsten Schritt, welche Spalte was enthält.',
             newCatalogTitle: 'Neuer Katalog',
+            picturesTitle: 'Bilder aus dem Archiv',
+            picturesCount: 'Bilder im Archiv: {count}. Sie werden mit den Fragen übernommen.',
+            picturesQuestions: 'Fragen mit Bild',
         },
         batch: {
             selected: 'ausgewählt',

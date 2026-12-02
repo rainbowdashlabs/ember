@@ -6,39 +6,24 @@
 import type {CatalogMetadata, CatalogTransfer, CatalogTransferCategory} from '@/api/generated/schema'
 import type {ImportDraft} from '../csvimportview/quizCsvImport'
 
-const FORMAT_VERSION = 1
+const FORMAT_VERSION = 2
 
 export const NO_METADATA: CatalogMetadata = {language: null, source: null, author: null, license: null}
 
+const CATALOG_FILE_EXTENSIONS = ['.json', '.zip']
+
 /**
- * Reads a picked catalog file. Only the shape is checked here: whether the questions inside it
- * hold together is the import's answer to give, because it is the one that can name every place
- * something is wrong at once.
- *
- * @throws SyntaxError when the file is not JSON at all
+ * Whether a picked file is a catalog file, plain JSON or an archive with pictures, rather than a
+ * sheet. A catalog file is read by the server as it stands; a sheet first has its columns mapped.
  */
-export async function readCatalogFile(file: File): Promise<CatalogTransfer> {
-    const parsed = JSON.parse(await file.text())
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new SyntaxError('The file is not a catalog export')
-    }
-    return normalize(parsed as Record<string, unknown>)
+export function isCatalogFile(name: string): boolean {
+    const lower = name.toLowerCase()
+    return CATALOG_FILE_EXTENSIONS.some(extension => lower.endsWith(extension))
 }
 
-/** Accepts the shape earlier versions exported, which kept the catalog's fields at the top level. */
-function normalize(parsed: Record<string, unknown>): CatalogTransfer {
-    if (parsed.catalog) return parsed as unknown as CatalogTransfer
-    return {
-        formatVersion: FORMAT_VERSION,
-        catalog: {
-            name: String(parsed.name ?? ''),
-            description: String(parsed.description ?? ''),
-            trainingEnabled: parsed.trainingEnabled === true,
-            metadata: NO_METADATA,
-        },
-        categories: (parsed.categories ?? []) as CatalogTransfer['categories'],
-        questions: (parsed.questions ?? []) as CatalogTransfer['questions'],
-    }
+/** The questions going in that bring a main picture of their own from the archive. */
+export function draftsWithImage(drafts: ImportDraft[]): ImportDraft[] {
+    return drafts.filter(draft => draft.included && !!draft.question.image)
 }
 
 /** The categories at least one of the questions going in actually refers to. */

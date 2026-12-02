@@ -295,7 +295,28 @@ public enum QuizRefusal implements Refusal {
     QUIZ_PICTURE_NOT_HERE(83, HttpStatus.NOT_FOUND, "That picture is not here"),
 
     /** A further picture for a question that could not be taken as it was sent. */
-    QUIZ_EXTRA_PICTURE_NOT_SAVED(84, HttpStatus.BAD_REQUEST, "That picture could not be saved");
+    QUIZ_EXTRA_PICTURE_NOT_SAVED(84, HttpStatus.BAD_REQUEST, "That picture could not be saved"),
+
+    /** A picture asked for by a partner that is not one of a question in a catalog shared with it. */
+    REMOTE_QUIZ_PICTURE_NOT_SHARED(85, HttpStatus.NOT_FOUND, "No picture here is shared with you under that name"),
+
+    /** An import naming pictures that wait for another station, or waited too long and are gone. */
+    QUIZ_IMPORT_STAGING_GONE(
+            86, HttpStatus.NOT_FOUND, "The pictures of this import are no longer kept, upload the archive again"),
+
+    /** A catalog archive that could not be unpacked, or holds no catalog file. */
+    QUIZ_ARCHIVE_NOT_READ(
+            87, HttpStatus.BAD_REQUEST, "The archive could not be read as a catalog, nothing was imported"),
+
+    /** A catalog archive with a picture that is no picture taken here, or is too large. */
+    QUIZ_ARCHIVE_PICTURE_NOT_TAKEN(
+            88,
+            HttpStatus.BAD_REQUEST,
+            "A picture in the archive is too large or of a kind not taken, nothing was imported"),
+
+    /** A catalog archive that unpacks to far more than any catalog needs. */
+    QUIZ_ARCHIVE_TOO_LARGE(
+            89, HttpStatus.BAD_REQUEST, "The archive unpacks to more than a catalog may hold, nothing was imported");
 
     private final Definition definition;
 
