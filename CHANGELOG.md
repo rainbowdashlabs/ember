@@ -17,6 +17,10 @@ Stations keep their finances in Ember: accounts, bookings, invoices and budgets 
 - **Year close and auditor export.** A bookkeeper closes a financial year per account after counting the balance; a closed year takes no more changes, and it can be reopened with a reason by those who set up the finances. The year report comes as a PDF and as an archive with a booking list and the invoice files for cash auditors.
 - **Accounts shared with partner stations.** An account can be shared with a partner station to read or to keep the books. The partner picks its own people and works on the account as on its own: bookings, invoices, dues and statements. A budget can be given to a partner station, which then divides it. Every change by a partner is listed on the account. Sharing is off until switched on for a partner, also within a cluster.
 
+### Improvements
+
+- **Prices and invoices for procurements.** A procurement can carry a price. Where the station keeps its finances, an incoming invoice that is open or paid can be linked to it, or uploaded from the procurement into the invoice inbox. One invoice can cover several procurements, and its amount is split evenly as their prices. A price set by hand is kept, and the other procurements share the rest. People who cannot see the invoice in the finances see only whether it is submitted, open, paid or cancelled. The procurement page sums the costs per inventory of what is ordered and of what was delivered in the current financial year, and the page of an invoice shows its procurements.
+
 ### Fixes
 
 - **Large numbers moved with a station.** In some cases a station moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.

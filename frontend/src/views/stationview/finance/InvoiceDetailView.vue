@@ -40,6 +40,7 @@ import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
 import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
 import PayInvoiceDialog from './invoicedetailview/PayInvoiceDialog.vue'
 import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
+import InvoiceProcurements from './invoicedetailview/InvoiceProcurements.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 import {offersAddressBookEntry, readingEntry} from '@/components/finance/invoiceReading'
 
@@ -84,6 +85,8 @@ const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN
 const accountName = computed(() => accounts.value.find(readable => readable.account.id === view.value?.invoice.accountId)?.account.name ?? '')
 const today = computed(() => stationToday(stationTimezone.value))
 const payOpen = ref(false)
+const listsProcurements = computed(() => source.value.partner === null && isModuleEnabled(StationModule.INVENTORY_PROCUREMENT)
+  && (hasPermission(StationPermission.INVENTORY_READ) || hasPermission(StationPermission.INVENTORY_PROCUREMENT)))
 const startMonth = ref(1)
 
 /** Reads the invoice again, after it was paid or its payment taken back. */
@@ -201,6 +204,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
                               :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
             </template>
+            <InvoiceProcurements v-if="listsProcurements" :invoice-id="view.invoice.id"/>
           </div>
         </div>
       </div>

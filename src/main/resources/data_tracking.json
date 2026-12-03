@@ -9797,7 +9797,7 @@
     "equipment_procurement": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:a2cd688d1c29ed07d0f03af4b254f01c64fe3ffe09506ec469663ef2f2a7aa6b",
+      "tableHash": "sha256:59239698d7baae545d831b2bbfbcf2c0d68618d8fa362d8dd020b87f7eb7a8fb",
       "columns": [
         {
           "name": "id",
@@ -9889,6 +9889,27 @@
           "nullable": true,
           "verified": true,
           "description": "References the lost or damaged piece the procurement replaces. NULL for a procurement of its own, and once the piece is booked as replaced."
+        },
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the incoming invoice the procurement was bought on, NULL while none is named. Several procurements may name the same invoice; removing the invoice clears it."
+        },
+        {
+          "name": "price_cents",
+          "type": "int8",
+          "nullable": true,
+          "verified": true,
+          "description": "What the procurement cost in euro cents, NULL while no price is known. Prefilled with an even share of its invoice's gross amount and changeable by hand."
+        },
+        {
+          "name": "price_set",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the price was set by hand. A price set by hand is kept when the invoice's amount is shared out again; the other procurements of the invoice share what is left."
         }
       ],
       "foreignKeys": [
@@ -9897,6 +9918,12 @@
           "refTable": "inventory",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
         },
         {
           "column": "member_id",

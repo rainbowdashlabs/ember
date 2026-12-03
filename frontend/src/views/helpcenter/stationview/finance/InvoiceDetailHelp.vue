@@ -81,6 +81,10 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
       <p>{{ t('helpCenter.financeInvoice.readOnlyText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.financeInvoice.procurementsTitle')">
+      <p>{{ t('helpCenter.financeInvoice.procurementsText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.financeInvoice.tip') }}</HelpTip>
   </HelpArticle>
 </template>

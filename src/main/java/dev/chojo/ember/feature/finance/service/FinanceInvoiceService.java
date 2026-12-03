@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.FinanceInvoiceAmountChanged;
 import dev.chojo.ember.event.events.FinanceInvoiceApproved;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.entity.Uploader;
@@ -42,6 +43,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -58,7 +60,8 @@ import java.util.Set;
  *
  * <p>The receipt of a reimbursement is an invoice too, handled like any other, except that it is cancelled or
  * removed through its reimbursement only. Letting an invoice out of the inbox is announced, so a member whose
- * receipt it is learns their reimbursement was approved.
+ * receipt it is learns their reimbursement was approved, and so is a changed amount of an invoice out of the inbox,
+ * so the procurements bought on it are priced again.
  */
 @Singleton
 public class FinanceInvoiceService {
@@ -223,6 +226,87 @@ public class FinanceInvoiceService {
     }
 
     /**
+     * Puts the file of a procurement's invoice into the inbox as an incoming invoice. Whoever manages procurements
+     * hands in what they ordered on, whether or not they sort the inbox; it waits there without an account for those
+     * who do.
+     *
+     * @param session the caller, who manages procurements
+     * @param file    the uploaded file, or null where the request carried none
+     * @param title   what to call it, or null to call it after its file
+     * @return the invoice
+     */
+    public FinanceInvoice receiveForProcurement(
+            StationSession session, @Nullable UploadedFile file, @Nullable String title) {
+        int stationId = session.stationId();
+        var upload = intake.admit(stationId, StorageCategory.MEMBER_DOCUMENTS, file, DocumentDoor.STATION.intake());
+        return inbox.receive(
+                stationId,
+                new InvoiceArrival(
+                        DocumentIntake.titleOf(title, upload),
+                        upload.fileName(),
+                        upload.declaredType(),
+                        upload.data(),
+                        Uploader.member(session.member().id()),
+                        InvoiceDirection.INCOMING,
+                        null,
+                        null));
+    }
+
+    /**
+     * An invoice of the caller's station a procurement may name: an incoming one they read that waits for payment or
+     * is paid. The receipt of a reimbursement is the member's outlay, not a purchase, and is never named.
+     *
+     * @param session   the caller
+     * @param invoiceId the invoice
+     * @return the invoice
+     */
+    public FinanceInvoice requireLinkable(StationSession session, int invoiceId) {
+        var invoice = requireReadable(session, invoiceId).invoice();
+        boolean openOrPaid = invoice.status() == InvoiceStatus.OPEN || invoice.status() == InvoiceStatus.PAID;
+        boolean receipt = reimbursements.findByInvoice(invoice.id()).isPresent();
+        if (invoice.direction() != InvoiceDirection.INCOMING || !openOrPaid || receipt) {
+            throw FinanceRefusal.INVOICE_NOT_LINKABLE.raise();
+        }
+        return invoice;
+    }
+
+    /**
+     * The invoices procurements of the caller's station name, each with whether the caller reads it. Whoever does not
+     * read an invoice learns its state from it and nothing else.
+     *
+     * @param session the caller
+     * @return the invoices by id
+     */
+    public Map<Integer, NamedInvoice> namedByProcurements(StationSession session) {
+        var reader = reader(session);
+        var named = new HashMap<Integer, NamedInvoice>();
+        invoices.findNamedByProcurements(session.stationId())
+                .forEach(invoice -> named.put(invoice.id(), new NamedInvoice(invoice, reader.reads(invoice))));
+        return named;
+    }
+
+    /**
+     * The gross amount of an invoice of a station, where it is known.
+     *
+     * @param stationId the station
+     * @param invoiceId the invoice
+     * @return the amount in euro cents, empty for an invoice of another station or one without an amount yet
+     */
+    public Optional<Long> amountOf(int stationId, int invoiceId) {
+        return invoices.findById(invoiceId)
+                .filter(invoice -> invoice.stationId() == stationId)
+                .map(FinanceInvoice::amountCents);
+    }
+
+    /**
+     * An invoice a procurement names, as one caller is allowed to see it.
+     *
+     * @param invoice  the invoice
+     * @param readable whether the caller reads it; otherwise only its state is theirs to see
+     */
+    public record NamedInvoice(FinanceInvoice invoice, boolean readable) {}
+
+    /**
      * Puts a file in as an invoice on an account whose books the keeper keeps, for the people of a partner station
      * the account is shared with as manager. It waits in the inbox of its account until it is checked. The file is
      * held to the same rules as one uploaded at the station.
@@ -331,6 +415,9 @@ public class FinanceInvoiceService {
         }
         invoices.update(invoice.id(), invoice.status(), draft, name)
                 .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
+        if (invoice.status() != InvoiceStatus.INBOX && !Objects.equals(invoice.amountCents(), draft.amountCents())) {
+            eventBus.publish(new FinanceInvoiceAmountChanged(keeper.stationId(), invoice.id()));
+        }
         return requireView(keeper.stationId(), invoice.id());
     }
 

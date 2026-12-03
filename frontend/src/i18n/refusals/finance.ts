@@ -156,4 +156,5 @@ export default {
     'FI-176': 'Diese Partnerwache gibt es hier nicht',
     'FI-177': 'Schalte zuerst das Teilen der Finanzen mit dieser Partnerwache ein',
     'FI-178': 'Dieses Budget einer Partnerwache gibt es hier nicht',
+    'FI-179': 'Eine Beschaffung kann nur eine eingehende Rechnung nennen, die offen oder bezahlt und kein Beleg einer Erstattung ist',
 }

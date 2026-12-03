@@ -264,6 +264,8 @@ import dev.chojo.ember.feature.inventory.handler.MovementStartedHandler;
 import dev.chojo.ember.feature.inventory.handler.PieceMarkedHandler;
 import dev.chojo.ember.feature.inventory.handler.ProcurementCreatedHandler;
 import dev.chojo.ember.feature.inventory.handler.ProcurementFulfilledHandler;
+import dev.chojo.ember.feature.inventory.handler.ProcurementInvoiceAmountChangedHandler;
+import dev.chojo.ember.feature.inventory.handler.ProcurementInvoiceApprovedHandler;
 import dev.chojo.ember.feature.inventory.route.FederatedInventoryTagRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryArtRoutes;
 import dev.chojo.ember.feature.inventory.route.InventoryBatchRoutes;
@@ -975,6 +977,8 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(DuesOwedHandler.class);
         eventBinder.addBinding().to(DuesPaidHandler.class);
         eventBinder.addBinding().to(ReceiptInvoiceApprovedHandler.class);
+        eventBinder.addBinding().to(ProcurementInvoiceApprovedHandler.class);
+        eventBinder.addBinding().to(ProcurementInvoiceAmountChangedHandler.class);
         eventBinder.addBinding().to(ReceiptInvoicePaidHandler.class);
         eventBinder.addBinding().to(FederationRequestReceivedHandler.class);
         eventBinder.addBinding().to(FederationRequestAnsweredHandler.class);

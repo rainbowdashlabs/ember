@@ -3004,6 +3004,11 @@ volumes:
             readingText: 'Wurde beim Eingang etwas aus der Datei gelesen, steht es oben im Kasten „Aus der E-Rechnung gelesen“ '
                 + 'oder „Aus dem Zahlungscode gelesen“. Hat jemand einen Wert seitdem geändert, steht „seitdem geändert“ '
                 + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',
+            procurementsTitle: 'Beschaffungen auf der Rechnung',
+            procurementsText: 'Wurde auf der Rechnung Ausrüstung beschafft, sind die Beschaffungen darunter aufgelistet, '
+                + 'jede mit ihrem Preis. Die Liste sehen alle, die auch die Beschaffungen sehen. '
+                + 'Ein Klick führt zur Beschaffung. Verknüpft wird eine Rechnung auf der Seite '
+                + '„Beschaffung“ im Inventar.',
             tip: 'Die Rechnungsnummer und der Fälligkeitstag helfen später beim Bezahlen und beim Abgleich mit dem '
                 + 'Kontoauszug.',
         },
@@ -3641,6 +3646,25 @@ volumes:
             swapText: 'Eine Beschaffung kann aus einem Tausch entstehen, wenn im Lager kein passender Ersatz liegt. Sie führt dann zu diesem Tausch. '
                 + 'Markierst du sie als erledigt oder gibst ein Stück aus dem Lager aus, wird das Teil zum Ersatz dieses Tauschs, '
                 + 'statt eine eigene Ausgabe zu starten. Brichst du den Tausch ab, bleibt die Bestellung als eigene Beschaffung.',
+            priceTitle: 'Preis und Rechnung',
+            priceText: 'Unter „Preis und Rechnung“ bekommt eine Beschaffung ihren Preis. Er gehört zur Beschaffung und '
+                + 'ist für alle sichtbar, die die Beschaffungen sehen.',
+            invoiceText: 'Führt die Wache ihre Finanzen in Ember, lässt sich eine eingehende Rechnung verknüpfen, die '
+                + 'offen oder bezahlt ist und die du in den Finanzen einsehen kannst. Belege von Erstattungen lassen sich '
+                + 'nicht verknüpfen. Eine Rechnung kann mehrere '
+                + 'Beschaffungen abdecken. Ihr Betrag wird dann gleichmäßig auf alle verteilt. Ein von Hand gesetzter '
+                + 'Preis bleibt dabei erhalten, die übrigen Beschaffungen teilen sich den Rest. Wird der Preis geleert, '
+                + 'bekommt die Beschaffung wieder ihren Anteil.',
+            handInText: 'Liegt die Rechnung noch nicht in den Finanzen, wird sie hier hochgeladen. Sie kommt in den '
+                + 'Posteingang der Finanzen und wird dort geprüft. Sobald sie geprüft ist, bekommen ihre Beschaffungen '
+                + 'ohne Preis ihren Anteil am Betrag.',
+            visibilityText: 'Wer die Rechnung in den Finanzen einsehen kann, sieht sie mit Absender, Nummer und Betrag '
+                + 'und gelangt mit einem Klick zu ihr. Alle anderen sehen nur, ob sie offen, bezahlt oder storniert ist, '
+                + 'und solange sie im Posteingang liegt nur „Rechnung eingereicht“.',
+            costsTitle: 'Kosten',
+            costsText: 'Unter der Übersicht stehen die Kosten je Inventar: was bestellt und noch nicht geliefert ist, '
+                + 'und was im laufenden Geschäftsjahr geliefert wurde. Beschaffungen ohne Preis werden als „ohne Preis“ '
+                + 'gezählt. Ist die verknüpfte Rechnung storniert, zählt ihr Preis nicht mit.',
             tip: 'Beschaffungen können auch direkt aus Tausch-Anfragen oder der Inventarprüfung erstellt werden.',
         },
         inventoryLending: {

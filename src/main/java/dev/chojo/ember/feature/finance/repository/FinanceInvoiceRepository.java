@@ -63,6 +63,24 @@ public class FinanceInvoiceRepository {
     }
 
     /**
+     * The invoices of a station that procurements name.
+     *
+     * @param stationId the station
+     * @return the invoices
+     */
+    public List<FinanceInvoice> findNamedByProcurements(int stationId) {
+        return query("""
+                SELECT %s
+                FROM finance_invoice
+                WHERE station_id = :station_id
+                  AND id IN (SELECT invoice_id FROM equipment_procurement
+                             WHERE station_id = :station_id AND invoice_id IS NOT NULL);""", COLUMNS)
+                .single(call().bind("station_id", stationId))
+                .map(FinanceInvoice.map())
+                .all();
+    }
+
+    /**
      * The invoices of one account with their files, for the people of a partner station it is shared with.
      *
      * @param stationId the station keeping the account

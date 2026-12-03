@@ -897,6 +897,10 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertArrayEquals(
                 seeded.paidCopy(), documents.readPaidCopy(invoiceDocument).orElseThrow());
 
+        var bootsOrder = procurementRepo.findByStation(destination).getFirst();
+        assertEquals(invoice.id(), bootsOrder.invoiceId(), "the procurement names the invoice as it arrived");
+        assertEquals(4590L, bootsOrder.priceCents());
+
         var reimbursement =
                 new FinanceReimbursementRepository().findByStation(destination).getFirst();
         assertEquals(invoice.id(), reimbursement.invoiceId());

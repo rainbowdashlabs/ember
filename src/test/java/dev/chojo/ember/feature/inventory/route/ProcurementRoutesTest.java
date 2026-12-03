@@ -9,7 +9,14 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
+import dev.chojo.ember.feature.finance.service.FinanceInvoiceService.NamedInvoice;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -20,18 +27,27 @@ import dev.chojo.ember.feature.inventory.entity.MovementState;
 import dev.chojo.ember.feature.inventory.entity.Procurement;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.MovementGuards;
+import dev.chojo.ember.feature.inventory.service.ProcurementInvoiceService;
+import dev.chojo.ember.feature.inventory.service.ProcurementInvoiceService.LinkedInvoice;
 import dev.chojo.ember.feature.inventory.service.ProcurementService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.members.service.StationMemberService;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import io.javalin.testtools.HttpClient;
+import io.javalin.testtools.Request;
+import io.javalin.testtools.Response;
 import org.junit.jupiter.api.Test;
 
+import java.net.http.HttpRequest;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
@@ -39,6 +55,8 @@ import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static dev.chojo.ember.api.TestSessions.MEMBER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -60,9 +78,39 @@ class ProcurementRoutesTest {
         var names = mock(MemberNameResolver.class);
         var inventories = mock(InventoryService.class);
         var forMara = new Procurement(
-                1, STATION, INVENTORY, MEMBER_ID, 2, "L", Instant.EPOCH, null, null, null, null, null, null);
+                1,
+                STATION,
+                INVENTORY,
+                MEMBER_ID,
+                2,
+                "L",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false);
         var forTheStore = new Procurement(
-                2, STATION, INVENTORY, null, null, "", Instant.EPOCH, null, null, null, null, null, null);
+                2,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false);
         when(procurements.findByStation(STATION)).thenReturn(List.of(forMara, forTheStore));
         when(procurements.create(anyInt(), anyInt(), any(), any(), any(), any(), any()))
                 .thenReturn(forMara);
@@ -105,7 +153,9 @@ class ProcurementRoutesTest {
                 names,
                 inventories,
                 mock(MemberIdentityFactory.class),
-                mock(MovementGuards.class)));
+                mock(MovementGuards.class),
+                mock(ProcurementInvoiceService.class),
+                mock(FinanceInvoiceGuards.class)));
         var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
 
         harness.run((server, client) -> {
@@ -134,7 +184,22 @@ class ProcurementRoutesTest {
         var procurements = mock(ProcurementService.class);
         var inventories = mock(InventoryService.class);
         var forTheSwap = new Procurement(
-                4, STATION, INVENTORY, null, null, "Zu klein", Instant.EPOCH, null, 31, null, null, null, null);
+                4,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "Zu klein",
+                Instant.EPOCH,
+                null,
+                31,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false);
         when(procurements.createForSwap(STATION, 31)).thenReturn(forTheSwap);
         when(procurements.createForSwap(STATION, 32)).thenThrow(InventoryRefusal.MOVEMENT_REPLACEMENT_IN_STOCK.raise());
         when(procurements.waitingSwapOf(forTheSwap))
@@ -164,7 +229,9 @@ class ProcurementRoutesTest {
                 mock(MemberNameResolver.class),
                 inventories,
                 mock(MemberIdentityFactory.class),
-                mock(MovementGuards.class)));
+                mock(MovementGuards.class),
+                mock(ProcurementInvoiceService.class),
+                mock(FinanceInvoiceGuards.class)));
         var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
         var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
 
@@ -186,9 +253,39 @@ class ProcurementRoutesTest {
     void anOrderIsMarkedOrderedAndPlannedOverHttpOnlyByWhoeverMayOrderAndOnlyAtItsStation() {
         var procurements = mock(ProcurementService.class);
         var ours = new Procurement(
-                4, STATION, INVENTORY, null, null, "", Instant.EPOCH, null, null, null, null, null, null);
-        var theirs =
-                new Procurement(6, 999, INVENTORY, null, null, "", Instant.EPOCH, null, null, null, null, null, null);
+                4,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false);
+        var theirs = new Procurement(
+                6,
+                999,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false);
         when(procurements.findById(4)).thenReturn(Optional.of(ours));
         when(procurements.findById(6)).thenReturn(Optional.of(theirs));
         var harness = RouteHarness.serving(new ProcurementRoutes(
@@ -197,7 +294,9 @@ class ProcurementRoutesTest {
                 mock(MemberNameResolver.class),
                 mock(InventoryService.class),
                 mock(MemberIdentityFactory.class),
-                mock(MovementGuards.class)));
+                mock(MovementGuards.class),
+                mock(ProcurementInvoiceService.class),
+                mock(FinanceInvoiceGuards.class)));
         var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
         var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
 
@@ -229,5 +328,254 @@ class ProcurementRoutesTest {
                     client.delete(PREFIX + "/procurement/4/ordered", null, reader)
                             .code());
         });
+    }
+
+    /**
+     * An order shows its price to every reader, and its invoice in full only to a reader of that invoice; anybody else
+     * sees its state alone. Only whoever may order sets a price or names an invoice.
+     */
+    @Test
+    void anOrderShowsItsInvoiceInFullOnlyToItsReaders() {
+        var procurements = mock(ProcurementService.class);
+        var procurementInvoices = mock(ProcurementInvoiceService.class);
+        var bought = new Procurement(
+                4,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                21,
+                3_333L,
+                false);
+        var keptElsewhere = new Procurement(
+                5,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                22,
+                null,
+                false);
+        var invoice = invoiceOf(21, 10_000L);
+        var hidden = invoiceOf(22, 500L);
+        when(procurements.findByStation(STATION)).thenReturn(List.of(bought, keptElsewhere));
+        when(procurements.findById(4)).thenReturn(Optional.of(bought));
+        when(procurements.ownerOf(any())).thenReturn(ItemOwner.STATION);
+        when(procurementInvoices.linkedInvoices(any()))
+                .thenReturn(Map.of(
+                        21, new LinkedInvoice(new NamedInvoice(invoice, true), 3),
+                        22, new LinkedInvoice(new NamedInvoice(hidden, false), 1)));
+        var harness = RouteHarness.serving(new ProcurementRoutes(
+                procurements,
+                mock(StationMemberService.class),
+                mock(MemberNameResolver.class),
+                mock(InventoryService.class),
+                mock(MemberIdentityFactory.class),
+                mock(MovementGuards.class),
+                procurementInvoices,
+                mock(FinanceInvoiceGuards.class)));
+        var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+        var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
+
+        harness.run((server, client) -> {
+            var listed = json(client.get(PREFIX + "/procurement", reader));
+            assertEquals(3333, listed.path(0).path("priceCents").asInt());
+            assertEquals("OPEN", listed.path(0).path("invoice").path("status").asString());
+            assertEquals(
+                    "RE-21",
+                    listed.path(0).path("invoice").path("invoiceNumber").asString());
+            assertEquals(
+                    10_000, listed.path(0).path("invoice").path("amountCents").asInt());
+            assertEquals(3, listed.path(0).path("invoice").path("procurements").asInt());
+            var withheld = listed.path(1).path("invoice");
+            assertEquals("OPEN", withheld.path("status").asString());
+            assertFalse(withheld.path("readable").asBoolean());
+            assertTrue(withheld.path("id").isNull());
+            assertTrue(withheld.path("invoiceNumber").isNull());
+            assertTrue(withheld.path("counterpartyName").isNull());
+            assertTrue(withheld.path("amountCents").isNull());
+
+            assertEquals(
+                    204,
+                    client.put(PREFIX + "/procurement/4/price", body("{\"priceCents\": 1200}"), buyer)
+                            .code());
+            verify(procurementInvoices).setPrice(bought, 1_200L);
+            assertEquals(
+                    403,
+                    client.put(PREFIX + "/procurement/4/price", body("{\"priceCents\": 1200}"), reader)
+                            .code());
+            assertEquals(
+                    403,
+                    client.put(PREFIX + "/procurement/4/invoice", body("{\"invoiceId\": 21}"), reader)
+                            .code());
+            assertEquals(
+                    200,
+                    client.put(PREFIX + "/procurement/4/invoice", body("{\"invoiceId\": 21}"), buyer)
+                            .code());
+            verify(procurementInvoices).link(any(), eq(bought), eq(21));
+            assertEquals(
+                    204,
+                    client.delete(PREFIX + "/procurement/4/invoice", null, buyer)
+                            .code());
+            verify(procurementInvoices).unlink(bought);
+        });
+    }
+
+    /**
+     * The invoice of an order is handed in as a file, and the orders of an invoice are listed to those who see orders.
+     * Both need the finances and the procurements switched on; with the finances off, naming and handing in an invoice
+     * answer as not being there.
+     */
+    @Test
+    void anInvoiceIsHandedInAndListsItsOrdersOnlyWhereBothModulesRun() {
+        var procurements = mock(ProcurementService.class);
+        var procurementInvoices = mock(ProcurementInvoiceService.class);
+        var invoiceGuards = mock(FinanceInvoiceGuards.class);
+        var bought = new Procurement(
+                4,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                21,
+                3_333L,
+                false);
+        when(procurements.findById(4)).thenReturn(Optional.of(bought));
+        when(procurements.ownerOf(any())).thenReturn(ItemOwner.STATION);
+        when(procurementInvoices.linkedInvoices(any())).thenReturn(Map.of());
+        when(procurementInvoices.onInvoice(STATION, 21)).thenReturn(List.of(bought));
+        when(invoiceGuards.requireInvoice(any(), eq(21)))
+                .thenReturn(new InvoiceView(invoiceOf(21, 10_000L), "", "", "", 0, null, null, null, false, false));
+        var inventories = mock(InventoryService.class);
+        when(inventories.findById(INVENTORY))
+                .thenReturn(Optional.of(new Inventory(
+                        INVENTORY,
+                        STATION,
+                        "Jacken",
+                        InventoryType.INTERNAL,
+                        true,
+                        false,
+                        false,
+                        null,
+                        null,
+                        null,
+                        "")));
+        var routes = new ProcurementRoutes(
+                procurements,
+                mock(StationMemberService.class),
+                mock(MemberNameResolver.class),
+                inventories,
+                mock(MemberIdentityFactory.class),
+                mock(MovementGuards.class),
+                procurementInvoices,
+                invoiceGuards);
+        var harness = RouteHarness.serving(routes);
+        var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+        var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
+        var member = harness.as(TestSessions.member(STATION));
+
+        harness.run((server, client) -> {
+            assertEquals(201, handIn(client, buyer).code());
+            verify(procurementInvoices).handIn(any(), eq(bought), any(), any());
+            assertEquals(403, handIn(client, reader).code());
+
+            var listed = json(client.get(PREFIX + "/finance/invoices/21/procurements", reader));
+            assertEquals(4, listed.path(0).path("id").asInt());
+            assertEquals("Jacken", listed.path(0).path("inventoryName").asString());
+            assertEquals(3333, listed.path(0).path("priceCents").asInt());
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/finance/invoices/21/procurements", buyer)
+                            .code());
+            assertEquals(
+                    403,
+                    client.get(PREFIX + "/finance/invoices/21/procurements", member)
+                            .code());
+        });
+
+        var withoutFinances = RouteHarness.serving(routes).withModulesOff(StationModule.FINANCE);
+        var offBuyer = withoutFinances.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+        withoutFinances.run((server, client) -> {
+            assertEquals(
+                    GeneralRefusal.MODULE_SWITCHED_OFF,
+                    refusalOf(client.put(PREFIX + "/procurement/4/invoice", body("{\"invoiceId\": 21}"), offBuyer)));
+            assertEquals(GeneralRefusal.MODULE_SWITCHED_OFF, refusalOf(handIn(client, offBuyer)));
+            assertEquals(
+                    GeneralRefusal.MODULE_SWITCHED_OFF,
+                    refusalOf(client.get(PREFIX + "/finance/invoices/21/procurements", offBuyer)));
+            assertEquals(
+                    204,
+                    client.put(PREFIX + "/procurement/4/price", body("{\"priceCents\": 100}"), offBuyer)
+                            .code());
+        });
+        var withoutProcurements = RouteHarness.serving(routes).withModulesOff(StationModule.INVENTORY_PROCUREMENT);
+        var offReader = withoutProcurements.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
+        withoutProcurements.run((server, client) -> assertEquals(
+                GeneralRefusal.MODULE_SWITCHED_OFF,
+                refusalOf(client.get(PREFIX + "/finance/invoices/21/procurements", offReader))));
+    }
+
+    /** Hands in an invoice file for order 4 as a multipart form. */
+    private static Response handIn(HttpClient client, Consumer<Request.Builder> as) {
+        String boundary = "ember-procurement-invoice";
+        String form = ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"rechnung.pdf\"\r\n"
+                        + "Content-Type: application/pdf\r\n\r\n%%PDF-1.4\n%%%%EOF\n\r\n--%s--\r\n")
+                .formatted(boundary, boundary);
+        return client.request(PREFIX + "/procurement/4/invoice", request -> {
+            as.accept(request);
+            request.header("Content-Type", "multipart/form-data; boundary=" + boundary);
+            request.post(HttpRequest.BodyPublishers.ofString(form));
+        });
+    }
+
+    private static FinanceInvoice invoiceOf(int id, long amountCents) {
+        return new FinanceInvoice(
+                id,
+                STATION,
+                id,
+                InvoiceDirection.INCOMING,
+                InvoiceStatus.OPEN,
+                1,
+                1,
+                null,
+                null,
+                "Lieferant",
+                "RE-" + id,
+                null,
+                null,
+                amountCents,
+                null,
+                null,
+                "",
+                null,
+                null,
+                false,
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH);
     }
 }

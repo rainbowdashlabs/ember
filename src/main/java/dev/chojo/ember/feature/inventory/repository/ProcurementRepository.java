@@ -12,7 +12,9 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -26,7 +28,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
 public class ProcurementRepository {
     private static final String EQUIPMENT_PROCUREMENT_COLUMNS =
             "id, station_id, inventory_id, member_id, size_id, notes, requested_at, fulfilled_at, movement_id, owner_kind, ordered_at, "
-                    + "ordered_by, replaces_item_id";
+                    + "ordered_by, replaces_item_id, invoice_id, price_cents, price_set";
 
     /**
      * Creates a new procurement request, linked to the swap whose replacement it brings where there is one.
@@ -169,6 +171,99 @@ public class ProcurementRepository {
                 .single(call().bind("id", id).bind("fulfilled_at", Instant.now(), INSTANT_TIMESTAMP))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Names the invoice a procurement was bought on, or clears it.
+     *
+     * @param id        the procurement
+     * @param invoiceId the invoice, or {@code null} to name none
+     * @return {@code true} when the procurement changed
+     */
+    public boolean setInvoice(int id, @Nullable Integer invoiceId) {
+        return query("UPDATE equipment_procurement SET invoice_id = :invoice_id WHERE id = :id;")
+                .single(call().bind("id", id).bind("invoice_id", invoiceId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Locks an invoice for sharing its amount out and reads that amount, so two procurements linked to it at the same
+     * time share it one after the other. Only an incoming invoice with a known amount is shared out.
+     *
+     * @param invoiceId the invoice
+     * @return its gross amount in euro cents, empty for an invoice that is gone, outgoing or without an amount
+     */
+    public Optional<Long> lockAmountToShare(int invoiceId) {
+        return query("""
+                SELECT amount_cents FROM finance_invoice
+                WHERE id = :id AND direction = 'INCOMING' AND amount_cents IS NOT NULL
+                FOR UPDATE;""")
+                .single(call().bind("id", invoiceId))
+                .map(row -> row.getLong("amount_cents"))
+                .first();
+    }
+
+    /**
+     * Sets a procurement's share of its invoice, leaving it a price not set by hand.
+     *
+     * @param id         the procurement
+     * @param priceCents the share in euro cents
+     * @return {@code true} when the procurement changed
+     */
+    public boolean setShare(int id, long priceCents) {
+        return query("UPDATE equipment_procurement SET price_cents = :price_cents, price_set = FALSE WHERE id = :id;")
+                .single(call().bind("id", id).bind("price_cents", priceCents))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Sets what a procurement cost by hand. A price set by hand is kept when its invoice's amount is shared out again;
+     * clearing it hands the procurement back to the sharing.
+     *
+     * @param id         the procurement
+     * @param priceCents the price in euro cents, or {@code null} when it is not known
+     * @return {@code true} when the procurement changed
+     */
+    public boolean setPrice(int id, @Nullable Long priceCents) {
+        return query("""
+                UPDATE equipment_procurement SET price_cents = :price_cents, price_set = :price_set WHERE id = :id;""")
+                .single(call().bind("id", id).bind("price_cents", priceCents).bind("price_set", priceCents != null))
+                .update()
+                .changed();
+    }
+
+    /**
+     * The procurements that name an invoice.
+     *
+     * @param invoiceId the invoice
+     * @return the procurements, the oldest first
+     */
+    public List<Procurement> findByInvoice(int invoiceId) {
+        return query("""
+                SELECT %s FROM equipment_procurement WHERE invoice_id = :invoice_id ORDER BY id;""", EQUIPMENT_PROCUREMENT_COLUMNS)
+                .single(call().bind("invoice_id", invoiceId))
+                .map(Procurement.map())
+                .all();
+    }
+
+    /**
+     * How many procurements of a station name each invoice they name.
+     *
+     * @param stationId the station
+     * @return the number of procurements per invoice
+     */
+    public Map<Integer, Integer> sharesOfInvoices(int stationId) {
+        Map<Integer, Integer> shares = new HashMap<>();
+        query("""
+                SELECT invoice_id, count(*) AS procurements FROM equipment_procurement
+                WHERE station_id = :station_id AND invoice_id IS NOT NULL GROUP BY invoice_id;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> Map.entry(row.getInt("invoice_id"), row.getInt("procurements")))
+                .all()
+                .forEach(entry -> shares.put(entry.getKey(), entry.getValue()));
+        return shares;
     }
 
     /**

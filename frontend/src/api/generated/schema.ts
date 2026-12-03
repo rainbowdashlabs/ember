@@ -39876,6 +39876,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoices/{id}/procurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The procurements naming an invoice the caller reads, for those who see procurements */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceProcurement"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/me/bank": {
         parameters: {
             query?: never;
@@ -60739,6 +60786,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/{id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Name the incoming invoice a procurement was bought on, sharing its amount out as prices */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProcurementInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcurementResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        /** Hand in the invoice of a procurement: it goes into the finance inbox and the procurement names it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcurementResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        /** Let a procurement name no invoice any more; its price stays */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/{id}/issue-from-stock": {
         parameters: {
             query?: never;
@@ -60868,6 +61039,64 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set what a procurement cost */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProcurementPriceRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -86554,6 +86783,16 @@ export interface components {
             paidOn?: components["schemas"]["LocalDate"];
             purpose?: string | null;
         };
+        InvoiceProcurement: {
+            fulfilled: boolean;
+            /** Format: int32 */
+            id: number;
+            inventoryName: string;
+            memberName: string;
+            /** Format: int64 */
+            priceCents: number | null;
+            sizeLabel: string | null;
+        };
         InvoiceReading: {
             /** Format: int64 */
             amountCents: number | null;
@@ -89894,6 +90133,26 @@ export interface components {
             name?: string;
             party?: components["schemas"]["RestrictionAudience"] | null;
         };
+        ProcurementInvoice: {
+            /** Format: int64 */
+            amountCents: number | null;
+            counterpartyName: string | null;
+            /** Format: int32 */
+            id: number | null;
+            invoiceNumber: string | null;
+            /** Format: int32 */
+            procurements: number;
+            readable: boolean;
+            status: components["schemas"]["InvoiceStatus"];
+        };
+        ProcurementInvoiceRequest: {
+            /** Format: int32 */
+            invoiceId?: number;
+        };
+        ProcurementPriceRequest: {
+            /** Format: int64 */
+            priceCents?: number | null;
+        };
         ProcurementResponse: {
             fulfilledAt: components["schemas"]["Instant"] | null;
             /** Format: int32 */
@@ -89901,6 +90160,7 @@ export interface components {
             /** Format: int32 */
             inventoryId: number;
             inventoryName: string;
+            invoice: components["schemas"]["ProcurementInvoice"] | null;
             /** Format: int32 */
             memberId: number | null;
             memberIdentity: components["schemas"]["MemberIdentity"] | null;
@@ -89911,6 +90171,8 @@ export interface components {
             orderedAt: components["schemas"]["Instant"] | null;
             orderedByName: string | null;
             owner: components["schemas"]["ItemOwner"];
+            /** Format: int64 */
+            priceCents: number | null;
             replaces: components["schemas"]["ReplacedPiece"] | null;
             requestedAt: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -95944,6 +96206,7 @@ export type InviteRequest = components['schemas']['InviteRequest'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
+export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
 export type InvoiceReading = components['schemas']['InvoiceReading'];
 export type InvoiceStatus = components['schemas']['InvoiceStatus'];
 export type InvoiceView = components['schemas']['InvoiceView'];
@@ -96416,6 +96679,9 @@ export type ProcedureTemplate = components['schemas']['ProcedureTemplate'];
 export type ProcedureTemplateDetail = components['schemas']['ProcedureTemplateDetail'];
 export type ProcedureTemplateItem = components['schemas']['ProcedureTemplateItem'];
 export type ProcedureTemplateRequest = components['schemas']['ProcedureTemplateRequest'];
+export type ProcurementInvoice = components['schemas']['ProcurementInvoice'];
+export type ProcurementInvoiceRequest = components['schemas']['ProcurementInvoiceRequest'];
+export type ProcurementPriceRequest = components['schemas']['ProcurementPriceRequest'];
 export type ProcurementResponse = components['schemas']['ProcurementResponse'];
 export type ProcurementStage = components['schemas']['ProcurementStage'];
 export type ProductDetail = components['schemas']['ProductDetail'];

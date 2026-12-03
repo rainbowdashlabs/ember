@@ -535,7 +535,16 @@ public enum FinanceRefusal implements Refusal {
     SHARE_CAPABILITY_OFF(177, HttpStatus.CONFLICT, "Switch on sharing the finances with this partner station first"),
 
     /** A budget given to the station by a partner that is not known here. */
-    PARTNER_BUDGET_NOT_HERE(178, HttpStatus.NOT_FOUND, "This budget of a partner station is not here");
+    PARTNER_BUDGET_NOT_HERE(178, HttpStatus.NOT_FOUND, "This budget of a partner station is not here"),
+
+    /**
+     * An invoice a procurement is to name that is not an incoming invoice waiting for payment or paid, or that is the
+     * receipt of a reimbursement.
+     */
+    INVOICE_NOT_LINKABLE(
+            179,
+            HttpStatus.CONFLICT,
+            "A procurement can name only an incoming invoice that is open or paid and is no reimbursement receipt");
 
     private final Definition definition;
 

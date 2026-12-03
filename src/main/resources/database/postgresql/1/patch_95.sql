@@ -1049,6 +1049,22 @@ COMMENT ON COLUMN ember_schema.finance_partner_activity.action IS 'What was done
 COMMENT ON COLUMN ember_schema.finance_partner_activity.subject IS 'What it was done to, such as the booking number or the invoice, as it read then.';
 COMMENT ON COLUMN ember_schema.finance_partner_activity.happened_at IS 'When the change was made.';
 
+-- A procurement keeps its own price and can name the incoming invoice it was bought on. One invoice may cover several procurements, which then share its amount.
+
+ALTER TABLE ember_schema.equipment_procurement
+    ADD COLUMN invoice_id  INTEGER REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    ADD COLUMN price_cents BIGINT CHECK (price_cents IS NULL OR price_cents BETWEEN 0 AND 99999999999),
+    ADD COLUMN price_set   BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX idx_equipment_procurement_invoice ON ember_schema.equipment_procurement (invoice_id) WHERE invoice_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.equipment_procurement.invoice_id IS
+    'References the incoming invoice the procurement was bought on, NULL while none is named. Several procurements may name the same invoice; removing the invoice clears it.';
+COMMENT ON COLUMN ember_schema.equipment_procurement.price_cents IS
+    'What the procurement cost in euro cents, NULL while no price is known. Prefilled with an even share of its invoice''s gross amount and changeable by hand.';
+COMMENT ON COLUMN ember_schema.equipment_procurement.price_set IS
+    'Whether the price was set by hand. A price set by hand is kept when the invoice''s amount is shared out again; the other procurements of the invoice share what is left.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;

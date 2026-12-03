@@ -50,6 +50,9 @@ import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
 import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
+import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.repository.ProcurementRepository;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleFinance;
 import dev.chojo.ember.feature.mailimport.entity.MailSecurity;
@@ -85,7 +88,8 @@ import java.util.UUID;
  * int, and the station's financial year starts in July with its budgets visible to all members. The mail rule
  * stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
  * budget is given to it, an account and a budget that partner shares with the station have the member and the
- * group named for them, and a change the partner's people made is recorded on the bank account.
+ * group named for them, and a change the partner's people made is recorded on the bank account. The member's boots
+ * were ordered as a procurement that names the paid invoice and carries its price.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
  * @param paidCopy        the bytes of its stamped copy
@@ -127,6 +131,7 @@ record FinanceTransferData(
     static final int PARTNER_BUDGET = 77;
     static final String PARTNER_BUDGET_NAME = "Zeltlager";
     static final String PARTNER_ACTOR = "Paula Partner";
+    static final String BOOTS_INVENTORY = "Stiefel";
 
     /**
      * Builds the finances of a station.
@@ -313,6 +318,11 @@ record FinanceTransferData(
         documents.storePaidCopy(invoiceDocument, paidCopy);
         invoices.markPaidCopy(invoice.id(), paidOut.id());
         new FinanceReimbursementRepository().create(stationId, memberId, invoice.id(), giro.id(), "Stiefel", 4590);
+        var procurements = new ProcurementRepository();
+        var boots = new InventoryRepository().create(stationId, BOOTS_INVENTORY, InventoryType.INTERNAL, false);
+        var bootsOrder = procurements.create(stationId, boots.id(), memberId, null, null, null, null, null);
+        procurements.setInvoice(bootsOrder.id(), invoice.id());
+        procurements.setPrice(bootsOrder.id(), 4590L);
 
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", YEAR, 6000, DAY, memberId);
         int entry = dues.createEntry(plan, memberId, "Dora Donor", 6000).orElseThrow();

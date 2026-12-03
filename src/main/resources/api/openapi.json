@@ -33201,6 +33201,46 @@
         } ]
       }
     },
+    "/api/v1/finance/invoices/{id}/procurements" : {
+      "get" : {
+        "summary" : "The procurements naming an invoice the caller reads, for those who see procurements",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InvoiceProcurement"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/me/bank" : {
       "get" : {
         "summary" : "The caller's own bank details for money paid to them",
@@ -49433,6 +49473,134 @@
         } ]
       }
     },
+    "/api/v1/procurement/{id}/invoice" : {
+      "post" : {
+        "summary" : "Hand in the invoice of a procurement: it goes into the finance inbox and the procurement names it",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProcurementResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Name the incoming invoice a procurement was bought on, sharing its amount out as prices",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProcurementResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProcurementInvoiceRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Let a procurement name no invoice any more; its price stays",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/procurement/{id}/issue-from-stock" : {
       "post" : {
         "summary" : "Settle a procurement request with a piece from storage by handing it out through a movement",
@@ -49545,6 +49713,55 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/procurement/{id}/price" : {
+      "put" : {
+        "summary" : "Set what a procurement cost",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProcurementPriceRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/profile-changes/all" : {
@@ -82868,6 +83085,32 @@
           }
         }
       },
+      "InvoiceProcurement" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "sizeLabel" : {
+            "type" : [ "string", "null" ]
+          },
+          "memberName" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "fulfilled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "inventoryName", "sizeLabel", "memberName", "priceCents", "fulfilled" ]
+      },
       "InvoiceReading" : {
         "type" : "object",
         "properties" : {
@@ -92526,6 +92769,54 @@
           }
         }
       },
+      "ProcurementInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "$ref" : "#/components/schemas/InvoiceStatus"
+          },
+          "procurements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "readable" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "invoiceNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "counterpartyName" : {
+            "type" : [ "string", "null" ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        },
+        "required" : [ "status", "procurements", "readable", "id", "invoiceNumber", "counterpartyName", "amountCents" ]
+      },
+      "ProcurementInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "invoiceId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ProcurementPriceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }
+      },
       "ProcurementResponse" : {
         "type" : "object",
         "properties" : {
@@ -92603,9 +92894,20 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "invoice" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProcurementInvoice"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "inventoryId", "inventoryName", "memberId", "memberName", "memberIdentity", "sizeId", "sizeLabel", "notes", "requestedAt", "fulfilledAt", "stock", "movementId", "owner", "orderedAt", "orderedByName", "replaces" ]
+        "required" : [ "id", "inventoryId", "inventoryName", "memberId", "memberName", "memberIdentity", "sizeId", "sizeLabel", "notes", "requestedAt", "fulfilledAt", "stock", "movementId", "owner", "orderedAt", "orderedByName", "replaces", "priceCents", "invoice" ]
       },
       "ProcurementStage" : {
         "type" : "string",

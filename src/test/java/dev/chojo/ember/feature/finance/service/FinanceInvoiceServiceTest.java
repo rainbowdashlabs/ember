@@ -10,9 +10,11 @@ import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.DocumentFilter;
+import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
@@ -38,10 +40,18 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.entity.Procurement;
+import dev.chojo.ember.feature.inventory.handler.ProcurementInvoiceAmountChangedHandler;
+import dev.chojo.ember.feature.inventory.handler.ProcurementInvoiceApprovedHandler;
+import dev.chojo.ember.feature.inventory.repository.ProcurementRepository;
+import dev.chojo.ember.feature.inventory.service.ProcurementInvoiceService;
+import dev.chojo.ember.feature.inventory.service.ProcurementPrices;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -71,6 +81,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
     private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
     private static FinanceInvoiceService invoices;
+    private static final ProcurementPrices PRICES = new ProcurementPrices(new ProcurementRepository());
+    private static ProcurementInvoiceService procurementInvoices;
     private static FinanceInvoicePaymentService payments;
     private static FinanceBookingService bookingService;
     private static FinanceBookingGuards bookingGuards;
@@ -117,7 +129,11 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new FinanceAddressBookRepository()),
                 new FinanceReimbursementRepository(),
                 new ReimbursementHandlers(access, accounts, restrictionService),
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of(
+                        new ProcurementInvoiceApprovedHandler(invoiceRepo, PRICES),
+                        new ProcurementInvoiceAmountChangedHandler(invoiceRepo, PRICES))));
+        procurementInvoices = new ProcurementInvoiceService(
+                procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo));
         var bookingService = new FinanceBookingService(
                 bookings,
                 accounts,
@@ -702,6 +718,243 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 TestUploads.of("rechnung.pdf", "application/pdf", InvoiceSamples.facturX(xml)),
                 null,
                 InvoiceDirection.INCOMING);
+    }
+
+    /**
+     * Procurements naming one invoice share its amount out evenly as their prices, the cents left over going to the
+     * oldest. Readers of the invoice see it in full; a procurement manager without finance access sees its state only.
+     */
+    @Test
+    void procurementsShareTheAmountOfTheInvoiceTheyName() {
+        var jackets = inventoryRepo.create(station.id(), "Jacken A10", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
+        var third = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
+        var open = invoices.approve(
+                stationSession(keeper),
+                invoices.update(
+                        stationSession(keeper),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), 10_000L)));
+        var buyer = stationSession(member, StationPermission.INVENTORY_PROCUREMENT);
+
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> procurementInvoices.link(buyer, first, open.invoice().id()));
+        procurementInvoices.link(stationSession(viewer), first, open.invoice().id());
+        procurementInvoices.link(stationSession(viewer), second, open.invoice().id());
+        procurementInvoices.link(stationSession(viewer), third, open.invoice().id());
+
+        assertEquals(3334L, procurementRepo.findById(first.id()).orElseThrow().priceCents());
+        assertEquals(3333L, procurementRepo.findById(second.id()).orElseThrow().priceCents());
+        assertEquals(3333L, procurementRepo.findById(third.id()).orElseThrow().priceCents());
+        var seenByViewer = procurementInvoices
+                .linkedInvoices(stationSession(viewer))
+                .get(open.invoice().id());
+        assertTrue(seenByViewer.named().readable());
+        assertEquals(3, seenByViewer.procurements());
+        var seenByBuyer =
+                procurementInvoices.linkedInvoices(buyer).get(open.invoice().id());
+        assertFalse(seenByBuyer.named().readable());
+        assertEquals(InvoiceStatus.OPEN, seenByBuyer.named().invoice().status());
+
+        assertRefused(
+                InventoryRefusal.PROCUREMENT_PRICE_INVALID, () -> procurementInvoices.setPrice(reloaded(second), -1L));
+        assertRefused(
+                InventoryRefusal.PROCUREMENT_PRICE_INVALID,
+                () -> procurementInvoices.setPrice(reloaded(second), 100_000_000_000L));
+        procurementInvoices.unlink(reloaded(third));
+        var unlinked = reloaded(third);
+        assertNull(unlinked.invoiceId());
+        assertEquals(3333L, unlinked.priceCents(), "the price stays with the procurement");
+        assertEquals(5000L, reloaded(first).priceCents(), "the procurements left share the invoice again");
+        assertEquals(
+                List.of(first.id(), second.id()),
+                procurementInvoices.onInvoice(station.id(), open.invoice().id()).stream()
+                        .map(Procurement::id)
+                        .toList());
+    }
+
+    /**
+     * A price set by hand stays as it is when the invoice is shared out again: the other procurements share what is
+     * left of its amount, never less than nothing, and clearing the price by hand gives the procurement its share back.
+     */
+    @Test
+    void aPriceSetByHandStaysWhenTheInvoiceIsSharedAgain() {
+        var helmets = inventoryRepo.create(station.id(), "Helme A10", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        var third = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        var open = invoices.approve(
+                stationSession(keeper),
+                invoices.update(
+                        stationSession(keeper),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), 10_000L)));
+        int invoiceId = open.invoice().id();
+        procurementInvoices.link(stationSession(keeper), first, invoiceId);
+        procurementInvoices.link(stationSession(keeper), second, invoiceId);
+
+        procurementInvoices.setPrice(reloaded(second), 4_200L);
+        assertTrue(reloaded(second).priceSet());
+        assertEquals(5800L, reloaded(first).priceCents(), "the other procurement takes what is left");
+
+        procurementInvoices.link(stationSession(keeper), third, invoiceId);
+        assertEquals(4200L, reloaded(second).priceCents(), "linking another procurement keeps the price set by hand");
+        assertEquals(2900L, reloaded(first).priceCents());
+        assertEquals(2900L, reloaded(third).priceCents());
+        assertFalse(reloaded(third).priceSet());
+
+        procurementInvoices.setPrice(reloaded(second), 12_000L);
+        assertEquals(0L, reloaded(first).priceCents(), "a price above the invoice leaves the others nothing");
+        assertEquals(0L, reloaded(third).priceCents());
+
+        procurementInvoices.setPrice(reloaded(second), null);
+        assertFalse(reloaded(second).priceSet());
+        assertEquals(3334L, reloaded(first).priceCents(), "a cleared price takes its share again");
+        assertEquals(3333L, reloaded(second).priceCents());
+        assertEquals(3333L, reloaded(third).priceCents());
+    }
+
+    /**
+     * Only an incoming invoice that is open or paid is named. An invoice handed in from a procurement waits in the
+     * inbox without an amount; once it leaves the inbox its procurements get their share, and removing it lets them
+     * name none while keeping their prices.
+     */
+    @Test
+    void anInvoiceHandedInFromAProcurementPricesItOnceChecked() {
+        var boots = inventoryRepo.create(station.id(), "Stiefel A10", InventoryType.INTERNAL, false);
+        var order = procurementRepo.create(station.id(), boots.id(), null, null, null, null, null, null);
+        var inbox = upload(stationSession(keeper));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, inbox.invoice().id()));
+        var issuedToUs = invoices.update(
+                stationSession(keeper),
+                invoices.upload(
+                        stationSession(keeper),
+                        TestUploads.of("ausgang.pdf", "application/pdf", PDF),
+                        null,
+                        InvoiceDirection.OUTGOING),
+                new InvoiceDraft(
+                        InvoiceDirection.OUTGOING,
+                        account.id(),
+                        dues.id(),
+                        null,
+                        null,
+                        "Mitglied",
+                        "A-1",
+                        null,
+                        null,
+                        2_000L,
+                        null,
+                        null,
+                        null));
+        var outgoing = invoices.approve(stationSession(keeper), issuedToUs);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, outgoing.invoice().id()));
+
+        var buyer = stationSession(member, StationPermission.INVENTORY_PROCUREMENT);
+        procurementInvoices.handIn(buyer, order, TestUploads.of("stiefel.pdf", "application/pdf", PDF), null);
+        var handedIn = procurementRepo.findById(order.id()).orElseThrow();
+        assertNull(handedIn.priceCents());
+        var seen = procurementInvoices.linkedInvoices(buyer).get(handedIn.invoiceId());
+        assertEquals(InvoiceStatus.INBOX, seen.named().invoice().status());
+        assertFalse(seen.named().readable());
+
+        var checked = invoices.update(
+                stationSession(keeper),
+                invoices.requireReadable(stationSession(keeper), handedIn.invoiceId()),
+                draft(account.id(), gear.id(), 8_990L));
+        invoices.approve(stationSession(keeper), checked);
+        assertEquals(8990L, procurementRepo.findById(order.id()).orElseThrow().priceCents());
+
+        invoices.delete(stationSession(keeper), invoices.requireReadable(stationSession(keeper), handedIn.invoiceId()));
+        var afterRemoval = procurementRepo.findById(order.id()).orElseThrow();
+        assertNull(afterRemoval.invoiceId());
+        assertEquals(8990L, afterRemoval.priceCents());
+    }
+
+    /**
+     * A cancelled invoice, the receipt of a reimbursement and an invoice of another station are never named; an
+     * outgoing or inbox invoice is refused as well (see the hand-in test).
+     */
+    @Test
+    void onlyAnOpenOrPaidPurchaseOfTheStationIsNamed() {
+        var gloves = inventoryRepo.create(station.id(), "Handschuhe A10", InventoryType.INTERNAL, false);
+        var order = procurementRepo.create(station.id(), gloves.id(), null, null, null, null, null, null);
+        var cancelled = invoices.setCancelled(stationSession(keeper), openInvoice(5_000L), true);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, cancelled.invoice().id()));
+
+        var receipt = openInvoice(4_000L);
+        new FinanceReimbursementRepository()
+                .create(station.id(), member.id(), receipt.invoice().id(), account.id(), "Auslage", 4_000L);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, receipt.invoice().id()));
+
+        var elsewhere = stationRepo.create("Other Station A10");
+        try {
+            var document = documents.storeInvoice(
+                    elsewhere.id(), "Fremd", "fremd.pdf", "application/pdf", PDF, Uploader.nobody());
+            var foreign =
+                    invoiceRepo.create(elsewhere.id(), document.id(), InvoiceDirection.INCOMING, null, null, null);
+            assertRefused(
+                    FinanceRefusal.INVOICE_NOT_HERE,
+                    () -> procurementInvoices.link(stationSession(keeper), order, foreign.id()));
+        } finally {
+            stationRepo.delete(elsewhere.id());
+        }
+        assertNull(reloaded(order).invoiceId());
+    }
+
+    /**
+     * A procurement moved to another invoice leaves its old invoice shared out again among the procurements left there,
+     * and a bookkeeper changing the amount of an invoice out of the inbox prices its procurements again.
+     */
+    @Test
+    void aMovedProcurementAndAChangedAmountShareTheInvoicesAgain() {
+        var hoods = inventoryRepo.create(station.id(), "Hauben A10", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), hoods.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), hoods.id(), null, null, null, null, null, null);
+        var before = openInvoice(6_000L);
+        var after = openInvoice(1_000L);
+        procurementInvoices.link(stationSession(keeper), first, before.invoice().id());
+        procurementInvoices.link(
+                stationSession(keeper), second, before.invoice().id());
+        assertEquals(3000L, reloaded(first).priceCents());
+
+        procurementInvoices.link(
+                stationSession(keeper), reloaded(second), after.invoice().id());
+        assertEquals(6000L, reloaded(first).priceCents(), "the procurement left on the old invoice takes all of it");
+        assertEquals(1000L, reloaded(second).priceCents());
+
+        invoices.update(
+                stationSession(keeper),
+                invoices.requireReadable(
+                        stationSession(keeper), before.invoice().id()),
+                draft(account.id(), gear.id(), 7_500L));
+        assertEquals(7500L, reloaded(first).priceCents(), "a changed amount prices the procurement again");
+    }
+
+    private static InvoiceView openInvoice(long amountCents) {
+        return invoices.approve(
+                stationSession(keeper),
+                invoices.update(
+                        stationSession(keeper),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), amountCents)));
+    }
+
+    private static Procurement reloaded(Procurement procurement) {
+        return procurementRepo.findById(procurement.id()).orElseThrow();
     }
 
     private static InvoiceView upload(StationSession session) {

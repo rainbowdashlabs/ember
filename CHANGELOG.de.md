@@ -17,6 +17,10 @@ Wachen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und Budgets
 - **Jahresabschluss und Prüfung.** Kassenführende schließen ein Geschäftsjahr je Konto ab, nachdem sie den Bestand gezählt haben; ein abgeschlossenes Jahr nimmt keine Änderungen mehr an, und wer die Finanzen einrichtet, kann es mit Begründung wieder öffnen. Der Jahresbericht kommt als PDF und als Archiv mit Buchungsliste und Rechnungsdateien für die Kassenprüfung.
 - **Konten mit Partnerwachen teilen.** Ein Konto lässt sich mit einer Partnerwache zum Lesen oder zum Führen teilen. Die Partnerwache wählt ihre eigenen Leute und arbeitet auf dem Konto wie auf einem eigenen: Buchungen, Rechnungen, Beiträge und Kontoauszüge. Ein Budget lässt sich an eine Partnerwache geben, die es dann aufteilt. Jede Änderung einer Partnerwache steht beim Konto. Das Teilen ist aus, bis es für einen Partner eingeschaltet wird, auch innerhalb eines Verbands.
 
+### Verbesserungen
+
+- **Preise und Rechnungen für Beschaffungen.** Eine Beschaffung kann einen Preis tragen. Führt die Wache ihre Finanzen in Ember, lässt sich eine offene oder bezahlte eingehende Rechnung mit ihr verknüpfen oder direkt aus der Beschaffung in den Rechnungseingang hochladen. Eine Rechnung kann mehrere Beschaffungen abdecken. Ihr Betrag wird dann gleichmäßig als Preis aufgeteilt. Ein von Hand gesetzter Preis bleibt erhalten, die übrigen Beschaffungen teilen sich den Rest. Wer die Rechnung in den Finanzen nicht einsehen kann, sieht nur, ob sie eingereicht, offen, bezahlt oder storniert ist. Die Seite der Beschaffungen zeigt die Kosten je Inventar für Bestelltes und für im laufenden Geschäftsjahr Geliefertes, und die Seite einer Rechnung zeigt ihre Beschaffungen.
+
 ### Fehlerbehebungen
 
 - **Große Zahlen beim Umzug einer Wache.** In manchen Fällen gingen beim Umzug einer Wache auf einen anderen Server große Zahlen verloren, etwa Dateigrößen über 2 GB. Sie kommen jetzt unverändert an.
