@@ -377,10 +377,14 @@ import dev.chojo.ember.feature.quiz.route.FederatedQuizRoutes;
 import dev.chojo.ember.feature.quiz.route.PublicQuizRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizAttemptRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizCatalogRoutes;
+import dev.chojo.ember.feature.quiz.route.QuizPaperSheetRoutes;
+import dev.chojo.ember.feature.quiz.route.QuizPracticalRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizQuestionRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizTestRoutes;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes;
 import dev.chojo.ember.feature.quiz.service.QuizFederationService;
+import dev.chojo.ember.feature.quiz.service.QuizImportStaging;
+import dev.chojo.ember.feature.quiz.service.QuizPictureFederationService;
 import dev.chojo.ember.feature.signing.handler.RegistrationSignaturesHandler;
 import dev.chojo.ember.feature.signing.handler.RequirementChangeSignaturesHandler;
 import dev.chojo.ember.feature.signing.route.AgreementRoutes;
@@ -719,6 +723,8 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(QuizCatalogRoutes.class);
         routesBinder.addBinding().to(QuizQuestionRoutes.class);
         routesBinder.addBinding().to(QuizTestRoutes.class);
+        routesBinder.addBinding().to(QuizPaperSheetRoutes.class);
+        routesBinder.addBinding().to(QuizPracticalRoutes.class);
         routesBinder.addBinding().to(QuizAttemptRoutes.class);
         routesBinder.addBinding().to(FederatedQuizRoutes.class);
         routesBinder.addBinding().to(RemoteQuizRoutes.class);
@@ -949,6 +955,7 @@ public class EmberModule extends AbstractModule {
         federationServers.addBinding().to(FederatedItemTagService.class);
         federationServers.addBinding().to(FederatedEventChangeService.class);
         federationServers.addBinding().to(QuizFederationService.class);
+        federationServers.addBinding().to(QuizPictureFederationService.class);
         federationServers.addBinding().to(TestProtocolService.class);
         federationServers.addBinding().to(NewsFederationService.class);
         federationServers.addBinding().to(LendingService.class);
@@ -988,6 +995,7 @@ public class EmberModule extends AbstractModule {
         Multibinder<TaskSource> taskSources = Multibinder.newSetBinder(binder(), TaskSource.class);
         taskSources.addBinding().to(PageHitRecorder.class);
         taskSources.addBinding().to(LendingPictureService.class);
+        taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
         taskSources.addBinding().to(StationTrafficRecorder.class);
         taskSources.addBinding().to(UsageSnapshotTask.class);
@@ -1052,6 +1060,7 @@ public class EmberModule extends AbstractModule {
         flushes.addBinding().to(FeedMetricsService.class);
         flushes.addBinding().to(ApplicationLogWriter.class);
         flushes.addBinding().to(ProblemLogFlusher.class);
+        flushes.addBinding().to(QuizImportStaging.class);
     }
 
     @Provides

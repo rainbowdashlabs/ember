@@ -121,5 +121,119 @@ public sealed interface QuestionConfig {
 
     record ImageText(@Nullable String imageUrl, @Nullable String answer) implements QuestionConfig {}
 
+    /**
+     * Terms placed on the question's main picture.
+     *
+     * <p>Every place takes exactly one term; terms no place names are distractors. Positions and zones
+     * are fractions of the picture's width and height, so every rendered size and the printed sheet
+     * agree.
+     *
+     * @param mode             how the learner names a place: by a numbered marker or anywhere on the
+     *                         picture, graded against the place's zone
+     * @param places           the places, in the order their markers are numbered
+     * @param terms            the terms offered, correct ones and distractors alike
+     * @param pointsPerCorrect points per correctly placed term, 1 when not set
+     */
+    record ImageLabel(
+            @Nullable LabelMode mode,
+            @Nullable List<LabelPlace> places,
+            @Nullable List<LabelTerm> terms,
+            double pointsPerCorrect)
+            implements QuestionConfig {
+        @Override
+        public double pointsPerCorrect() {
+            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+        }
+
+        @Override
+        public int gradableItemCount() {
+            return places == null ? 0 : places.size();
+        }
+
+        /** The mode, markers when the config names none. */
+        public LabelMode modeOrDefault() {
+            return mode != null ? mode : LabelMode.MARKERS;
+        }
+
+        /** How a learner names a place on the picture. */
+        public enum LabelMode {
+            /** A numbered marker shows each place; the learner puts a term on a marker. */
+            MARKERS,
+            /** Nothing shows the places; the learner puts a term anywhere and it counts inside its zone. */
+            ZONES
+        }
+
+        /**
+         * One place on the picture.
+         *
+         * @param id     the place's own id, random so it hints at no term
+         * @param x      the marker's horizontal position, a fraction of the width
+         * @param y      the marker's vertical position, a fraction of the height
+         * @param zone   the area a term counts in when the mode is zones
+         * @param termId the term that belongs here
+         */
+        public record LabelPlace(
+                String id, double x, double y, @Nullable LabelZone zone, String termId) {}
+
+        /**
+         * An ellipse on the picture, in fractions of its width and height.
+         *
+         * @param x  the centre's horizontal position
+         * @param y  the centre's vertical position
+         * @param rx the horizontal radius
+         * @param ry the vertical radius
+         */
+        public record LabelZone(double x, double y, double rx, double ry) {
+            /** Whether a point lies inside the ellipse. */
+            public boolean contains(double px, double py) {
+                if (rx <= 0 || ry <= 0) return false;
+                double dx = (px - x) / rx;
+                double dy = (py - y) / ry;
+                return dx * dx + dy * dy <= 1;
+            }
+        }
+
+        /**
+         * A term offered to place.
+         *
+         * @param id   the term's own id, random so it hints at no place
+         * @param text what the learner reads
+         */
+        public record LabelTerm(String id, String text) {}
+    }
+
+    /**
+     * Terms matched to pictures.
+     *
+     * <p>Every picture takes exactly one term; terms no picture names are distractors. Each picture is a
+     * further picture of the question, named by its key; a picture not uploaded yet has no key.
+     *
+     * @param items            the pictures with the term that belongs to each
+     * @param terms            the terms offered, correct ones and distractors alike
+     * @param pointsPerCorrect points per correctly matched picture, 1 when not set
+     */
+    record ImageMatch(
+            @Nullable List<MatchItem> items, @Nullable List<ImageLabel.LabelTerm> terms, double pointsPerCorrect)
+            implements QuestionConfig {
+        @Override
+        public double pointsPerCorrect() {
+            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+        }
+
+        @Override
+        public int gradableItemCount() {
+            return items == null ? 0 : items.size();
+        }
+
+        /**
+         * One picture to match.
+         *
+         * @param id         the item's own id, random so it hints at no term
+         * @param pictureKey the key of the question's further picture it shows, null until one is uploaded
+         * @param termId     the term that belongs to it
+         */
+        public record MatchItem(String id, @Nullable String pictureKey, String termId) {}
+    }
+
     record Unknown() implements QuestionConfig {}
 }

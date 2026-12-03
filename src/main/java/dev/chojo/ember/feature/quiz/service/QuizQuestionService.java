@@ -5,11 +5,14 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
+import dev.chojo.ember.feature.quiz.repository.QuizQuestionPictureRepository;
 import dev.chojo.ember.util.Json;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -19,6 +22,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The questions inside a catalog, including the point value a question derives from its
@@ -29,10 +34,13 @@ public class QuizQuestionService {
     private static final Logger log = LoggerFactory.getLogger(QuizQuestionService.class);
 
     private final QuizCatalogRepository catalogRepository;
+    private final QuizQuestionPictureRepository pictureRepository;
 
     @Inject
-    public QuizQuestionService(QuizCatalogRepository catalogRepository) {
+    public QuizQuestionService(
+            QuizCatalogRepository catalogRepository, QuizQuestionPictureRepository pictureRepository) {
         this.catalogRepository = catalogRepository;
+        this.pictureRepository = pictureRepository;
     }
 
     public List<QuizQuestion> findQuestions(int catalogId) {
@@ -52,11 +60,25 @@ public class QuizQuestionService {
     }
 
     /**
+     * Creates a question someone set up from scratch. Such a question has no further pictures yet, so a
+     * config naming one names a picture of another question and is refused.
+     */
+    public QuizQuestion createNewQuestion(CreateQuestionCommand command) {
+        if (command.config() instanceof QuestionConfig.ImageMatch match) {
+            QuizImageMatchRules.requireValid(match);
+            QuizImageMatchRules.requireOwnPictures(match, Set.of());
+        }
+        return createQuestion(command);
+    }
+
+    /**
      * Creates a question from a {@link CreateQuestionCommand}. When the command asks for
      * automatic points, the point value is derived from the config instead of the value
      * the command carries.
      */
-    public QuizQuestion createQuestion(CreateQuestionCommand command) {
+    public QuizQuestion createQuestion(CreateQuestionCommand given) {
+        var command = withGapText(given);
+        requireFittingConfig(command.config());
         String configStr = serializeConfig(command.config());
         double effectivePoints = command.autoPoints()
                 ? calculateAutoPoints(command.questionType(), configStr, command.points())
@@ -83,19 +105,26 @@ public class QuizQuestionService {
     public boolean updateQuestion(
             int id,
             @Nullable Integer categoryId,
-            String title,
+            String givenTitle,
             String description,
             @Nullable String imageUrl,
             double points,
             boolean autoPoints,
-            String config,
+            String givenConfig,
             int position) {
         double effectivePoints = points;
-        if (autoPoints && config != null) {
-            var existing = catalogRepository.findQuestionById(id);
-            if (existing.isPresent()) {
-                effectivePoints = calculateAutoPoints(existing.get().quizQuestionType(), config, points);
-            }
+        var stored = catalogRepository.findQuestionById(id);
+        boolean gapText = givenConfig != null
+                && stored.isPresent()
+                && stored.get().quizQuestionType() == QuizQuestionType.FILL_IN_THE_BLANK;
+        String config = gapText ? keptGapConfig(givenConfig, givenTitle) : givenConfig;
+        String title = gapText
+                ? QuizGapText.titleIn(
+                        catalogRepository.findLanguage(stored.get().catalogId()))
+                : givenTitle;
+        if (config != null) stored.ifPresent(question -> requireFittingConfig(id, question.quizQuestionType(), config));
+        if (autoPoints && config != null && stored.isPresent()) {
+            effectivePoints = calculateAutoPoints(stored.get().quizQuestionType(), config, points);
         }
         boolean updated = catalogRepository.updateQuestion(
                 id, categoryId, title, description, imageUrl, effectivePoints, autoPoints, config, position);
@@ -115,6 +144,65 @@ public class QuizQuestionService {
             log.warn("Delete for quiz question {} affected zero rows", id);
         }
         return deleted;
+    }
+
+    /**
+     * The stored config of a gap question: its text in brackets and its answers taken from that text.
+     */
+    private String keptGapConfig(String config, String title) {
+        var fill = QuizQuestionType.FILL_IN_THE_BLANK.readConfig(config).orElse(null)
+                        instanceof QuestionConfig.FillInTheBlank given
+                ? given
+                : new QuestionConfig.FillInTheBlank(null, null, null, false, 0);
+        return serializeConfig(QuizGapText.normalized(fill, title));
+    }
+
+    /**
+     * A command for a gap question with its text in brackets, its answers taken from that text, and the
+     * fixed title in the station's language. Any other command is handed back as it is.
+     */
+    private CreateQuestionCommand withGapText(CreateQuestionCommand command) {
+        if (!(command.config() instanceof QuestionConfig.FillInTheBlank fill)) return command;
+        return new CreateQuestionCommand(
+                command.catalogId(),
+                command.categoryId(),
+                command.questionType(),
+                QuizGapText.titleIn(catalogRepository.findLanguage(command.catalogId())),
+                command.description(),
+                command.imageUrl(),
+                command.points(),
+                command.autoPoints(),
+                QuizGapText.normalized(fill, command.title()),
+                command.position());
+    }
+
+    /**
+     * Refuses a config of a type with rules of its own when it breaks them.
+     */
+    private static void requireFittingConfig(@Nullable QuestionConfig config) {
+        if (config instanceof QuestionConfig.ImageLabel label) QuizImageLabelRules.requireValid(label);
+        if (config instanceof QuestionConfig.ImageMatch match) QuizImageMatchRules.requireValid(match);
+    }
+
+    /**
+     * Refuses a stored config of a type with rules of its own when it breaks them or cannot be read as
+     * that type at all, and a matching question naming a picture that is not one of its own.
+     */
+    private void requireFittingConfig(int questionId, QuizQuestionType type, String config) {
+        var read = type.readConfig(config);
+        if (type == QuizQuestionType.IMAGE_LABEL && read.isEmpty()) {
+            throw QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT.raise();
+        }
+        if (type == QuizQuestionType.IMAGE_MATCH && read.isEmpty()) {
+            throw QuizRefusal.QUIZ_IMAGE_MATCH_DOES_NOT_FIT.raise();
+        }
+        read.ifPresent(QuizQuestionService::requireFittingConfig);
+        if (read.orElse(null) instanceof QuestionConfig.ImageMatch match) {
+            var keys = pictureRepository.findByQuestion(questionId).stream()
+                    .map(QuizQuestionPicture::key)
+                    .collect(Collectors.toSet());
+            QuizImageMatchRules.requireOwnPictures(match, keys);
+        }
     }
 
     private String serializeConfig(QuestionConfig config) {

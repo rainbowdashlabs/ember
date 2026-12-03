@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -11,13 +12,16 @@ import TabBar from '@/components/navigation/TabBar.vue'
 import TestRestrictions from './TestRestrictions.vue'
 import TestAccessGrant from './TestAccessGrant.vue'
 import TestAttemptList from './TestAttemptList.vue'
+import PaperCodeEntry from './PaperCodeEntry.vue'
+import PaperSheetList from './PaperSheetList.vue'
+import PracticalSettingsCard from './PracticalSettingsCard.vue'
 import TestDetailHeader from './TestDetailHeader.vue'
 import TestInfoCard from './TestInfoCard.vue'
 import TestSectionsList from './TestSectionsList.vue'
 import FrozenQuestionsList from './FrozenQuestionsList.vue'
 import PickQuestionModal from './PickQuestionModal.vue'
 import type {
-    FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, UserTag,
+    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, UserTag,
 } from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 
@@ -26,6 +30,7 @@ defineProps<{
   detail: QuizTestDetail | null
   sections: QuizTestDetail['sections']
   attempts: QuizTestAttempt[]
+  practicalResults: AttemptResult[]
   members: MemberLike[]
   frozenQuestions: FrozenQuestionDetail[]
   frozenLoading: boolean
@@ -66,6 +71,9 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const router = useRouter()
 
+/** Counts the prints made on this page, so the sheet list reads the new sheets after each. */
+const printCount = ref(0)
+
 function onUserTypesUpdate(types: string[]) {
   selectedUserTypes.value = types
 }
@@ -85,8 +93,10 @@ function onTagIdsUpdate(ids: number[]) {
       :detail="detail"
       :can-configure="canConfigure"
       :can-read-results="canReadResults"
+      :members="members"
       @activate="emit('activate')"
       @close="emit('close')"
+      @printed="printCount++"
   />
 
   <TabBar v-if="detailTabs.length > 1" v-model="activeTab" :tabs="detailTabs" linked />
@@ -101,6 +111,8 @@ function onTagIdsUpdate(ids: number[]) {
         :save-times="saveTimes"
         @mark-dirty="emit('mark-times-dirty')"
     />
+
+    <PracticalSettingsCard :test-id="test.id" />
 
     <TestSectionsList :sections="sections" :catalog-name="catalogName" />
 
@@ -141,7 +153,9 @@ function onTagIdsUpdate(ids: number[]) {
   </template>
 
   <template v-if="activeTab === 'results'">
-    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" />
+    <PaperCodeEntry/>
+    <PaperSheetList :test-id="test.id" :members="members" :reload-key="printCount"/>
+    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults" />
   </template>
 
   <div class="flex justify-start">

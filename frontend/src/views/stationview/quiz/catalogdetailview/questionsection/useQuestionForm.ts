@@ -3,13 +3,15 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { defaultConfigFor } from './questionDefaultConfig'
 import { useQuestionImage } from './useQuestionImage'
+import { provideMatchPictures, useMatchPictures } from './useMatchPictures'
 import type { Failure } from '@/util/failure'
+import {takesTitle} from '@/components/quiz/questionTitle'
 
 /**
  * Owns the inline question editor: which card is expanded, the draft values it
@@ -17,6 +19,14 @@ import type { Failure } from '@/util/failure'
  *
  * <p>A save the server refused is handed on described rather than as a bare signal that something
  * went wrong, so the section above can show which field it was refused over.
+ *
+ * <p>The pictures of a matching question are chosen in the editor but stored only once the question
+ * exists, so they are uploaded right after it was created or updated, and the settings are written once
+ * more with the keys they got. The waiting pictures are handed to the editor further down.
+ *
+ * <p>Once a new question has been created, the form edits that question: when a picture upload after
+ * the create fails, saving again updates it rather than creating a second one, and its type is fixed
+ * from then on, as for any question that exists.
  */
 export function useQuestionForm(
     catalogId: Ref<number>,
@@ -24,6 +34,8 @@ export function useQuestionForm(
     onSaveFailed: (failure: Failure) => void,
 ) {
   const image = useQuestionImage()
+  const matchPictures = useMatchPictures()
+  provideMatchPictures(matchPictures)
 
   const expandedQuestion = ref<number | 'new' | null>(null)
   const editingQuestion = ref<QuizQuestion | null>(null)
@@ -34,6 +46,7 @@ export function useQuestionForm(
   const questionPoints = ref(1)
   const questionAutoPoints = ref(true)
   const questionConfig = ref<Record<string, unknown>>({})
+  const questionExists = computed(() => editingQuestion.value !== null)
 
   function expandNewQuestion() {
     if (expandedQuestion.value === 'new') {
@@ -48,6 +61,7 @@ export function useQuestionForm(
     questionPoints.value = 1
     questionAutoPoints.value = true
     image.reset()
+    matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
     expandedQuestion.value = 'new'
   }
@@ -65,6 +79,7 @@ export function useQuestionForm(
     questionPoints.value = q.points
     questionAutoPoints.value = q.autoPoints
     image.hydrate(q)
+    matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
     expandedQuestion.value = q.id
   }
@@ -72,6 +87,7 @@ export function useQuestionForm(
   function onQuestionTypeChange(val: QuizQuestionType) {
     questionType.value = val
     questionConfig.value = defaultConfigFor(val)
+    matchPictures.reset()
   }
 
   function collapseQuestion() {
@@ -82,9 +98,17 @@ export function useQuestionForm(
     return image.remove(editingQuestion.value?.id ?? null)
   }
 
+  async function storeMatchPictures(questionId: number, data: Record<string, unknown>) {
+    if (questionType.value !== QuizQuestionType.IMAGE_MATCH) return
+    if (await matchPictures.uploadPending(questionId, questionConfig)) {
+      await quiz.updateQuestion(questionId, {...data, config: questionConfig.value})
+    }
+    await matchPictures.deleteUnused(questionId, questionConfig.value)
+  }
+
   const {running: savingQuestion, failure: saveFailure, run: runSaveQuestion} = useAsyncAction(async () => {
     const data: Record<string, unknown> = {
-      title: questionTitle.value.trim(),
+      title: takesTitle(questionType.value) ? questionTitle.value.trim() : '',
       description: questionDescription.value.trim(),
       quizQuestionType: questionType.value,
       categoryId: questionCategoryId.value,
@@ -99,16 +123,18 @@ export function useQuestionForm(
       questionId = updated.id
     } else {
       const created = await quiz.createQuestion(catalogId.value, data)
+      editingQuestion.value = created
       questionId = created.id
     }
     await image.upload(questionId)
+    await storeMatchPictures(questionId, data)
     expandedQuestion.value = null
     onUpdated()
     return true
   })
 
   async function saveQuestion() {
-    if (!questionTitle.value.trim() || savingQuestion.value) return
+    if ((takesTitle(questionType.value) && !questionTitle.value.trim()) || savingQuestion.value) return
     const saved = await runSaveQuestion()
     if (!saved && saveFailure.value) onSaveFailed(saveFailure.value)
   }
@@ -125,11 +151,13 @@ export function useQuestionForm(
     questionAuthImageSrc: image.authSrc,
     questionHasImage: image.hasImage,
     questionConfig,
+    questionExists,
     expandNewQuestion,
     expandEditQuestion,
     onQuestionTypeChange,
     collapseQuestion,
     onImageSelected: image.select,
+    matchPictures,
     removeImage,
     saveQuestion,
   }

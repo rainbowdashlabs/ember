@@ -166,6 +166,14 @@ public enum StorageCategory {
             MimeLists.IMAGES,
             false,
             Optional.empty()),
+    IMAGE_QUIZ_QUESTION_PICTURE(
+            "images/quiz-question-pictures",
+            StorageScope.Kind.STATION,
+            true,
+            QuotaMode.ENFORCED,
+            MimeLists.IMAGES,
+            false,
+            Optional.empty()),
     IMAGE_KB_ICON(
             "images/kb-icons",
             StorageScope.Kind.STATION,

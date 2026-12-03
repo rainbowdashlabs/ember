@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.feature.media.MediaLayoutFixtures;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
@@ -35,6 +36,9 @@ class QuizPdfServiceTest extends RepositoryTestBase {
     private static QuizPdfService pdfService;
     private static QuizTestService testService;
 
+    private static QuizQuestionImageService imageService;
+    private static QuizQuestionPictureService pictureService;
+
     @BeforeAll
     static void setup() {
         try {
@@ -48,11 +52,10 @@ class QuizPdfServiceTest extends RepositoryTestBase {
                 quizTestRepo, new QuizQuestionSelector(quizCatalogRepo, quizTestRepo), mock(RestrictionService.class));
         var backend = localStorage();
         var storage = new StorageService(new StorageBackendResolver(backend), backend);
-        pdfService = new QuizPdfService(
-                quizTestRepo,
-                quizCatalogRepo,
-                new QuizQuestionImageService(new ImageVariants(storage), stationRepo),
-                stationRepo);
+        imageService = new QuizQuestionImageService(new ImageVariants(storage), stationRepo);
+        pictureService =
+                new QuizQuestionPictureService(quizQuestionPictureRepo, new ImageVariants(storage), stationRepo);
+        pdfService = new QuizPdfService(quizTestRepo, quizCatalogRepo, imageService, pictureService, stationRepo);
     }
 
     private static String json(Object value) {
@@ -176,5 +179,76 @@ class QuizPdfServiceTest extends RepositoryTestBase {
         assertFalse(solutions.contains("Lösungen"));
         assertTrue(solutions.contains("1.5"), "points follow the station's locale");
         assertMarkupSurvives(solutions, "Fill");
+    }
+
+    /**
+     * Pictures to label and to match print with their markers, zones and lettered pictures; the question
+     * sheet keeps which term belongs where to itself, and the solution sheet prints it.
+     */
+    @Test
+    void picturesToLabelAndToMatchArePrinted() throws Exception {
+        var station = stationRepo.create("Quiz PDF pictures");
+        var catalog = quizCatalogRepo.create(station.id(), "Bilder", "", false, CatalogMetadata.none());
+        var category = quizCatalogRepo.createCategory(station.id(), "Bilder", "", 0);
+        byte[] picture = MediaLayoutFixtures.picture("picture.webp");
+        String terms = "\"terms\":[{\"id\":\"t1\",\"text\":\"Strahlrohr\"},{\"id\":\"t2\",\"text\":\"Kupplung\"}]";
+        String markers = "{\"mode\":\"MARKERS\",\"places\":[{\"id\":\"p1\",\"x\":0.3,\"y\":0.4,\"termId\":\"t1\"}],"
+                + terms + "}";
+        String zones = "{\"mode\":\"ZONES\",\"places\":[{\"id\":\"p1\",\"x\":0.5,\"y\":0.5,"
+                + "\"zone\":{\"x\":0.5,\"y\":0.5,\"rx\":0.2,\"ry\":0.1},\"termId\":\"t1\"}]," + terms + "}";
+        int position = 0;
+        for (String config : List.of(markers, zones)) {
+            var question = quizCatalogRepo.createQuestion(
+                    catalog.id(),
+                    category.id(),
+                    QuizQuestionType.IMAGE_LABEL,
+                    "Beschrifte",
+                    "",
+                    "uploaded",
+                    1,
+                    false,
+                    config,
+                    position++);
+            imageService.store(station.id(), question.id(), picture, 0);
+        }
+        var match = quizCatalogRepo.createQuestion(
+                catalog.id(),
+                category.id(),
+                QuizQuestionType.IMAGE_MATCH,
+                "Ordne zu",
+                "",
+                null,
+                1,
+                false,
+                "{}",
+                position++);
+        var shown = pictureService.add(station.id(), match.id(), picture, 0);
+        quizCatalogRepo.updateQuestion(
+                match.id(),
+                category.id(),
+                "Ordne zu",
+                "",
+                null,
+                1,
+                false,
+                "{\"items\":[{\"id\":\"i1\",\"pictureKey\":\"" + shown.key() + "\",\"termId\":\"t1\"}]," + terms + "}",
+                position - 1);
+        var test = quizTestRepo.create(station.id(), "Bildertest", "", 20, false, false, 0);
+        var section = quizTestRepo.createSection(test.id(), "Bilder", "", 0);
+        quizTestRepo.createSource(section.id(), catalog.id(), category.id(), position);
+        testService.activateTest(test.id());
+
+        String questions =
+                PdfText.extract(pdfService.exportQuestionPdf(test.id()).bytes());
+        String solutions =
+                PdfText.extract(pdfService.exportSolutionPdf(test.id()).bytes());
+
+        assertNotNull(questions);
+        assertTrue(questions.contains("Strahlrohr"));
+        assertTrue(questions.contains("Kreise die Stelle ein"));
+        assertTrue(questions.contains("Bild A"));
+        assertFalse(questions.contains("Stelle 1: Strahlrohr"), "the question sheet keeps the answer to itself");
+        assertNotNull(solutions);
+        assertTrue(solutions.contains("Stelle 1: Strahlrohr"));
     }
 }

@@ -228,6 +228,17 @@ class QuizImportServiceTest {
         assertEquals(QuizRefusal.QUIZ_IMPORT_QUESTION_TYPE_UNKNOWN, refused.refusal());
     }
 
+    /** A kind of question built around pictures is refused by name, in either spelling. */
+    @Test
+    void rejectsATypeThatNeedsPictures() {
+        for (String spelling : List.of("IMAGE_LABEL", "Bild beschriften", "IMAGE_MATCH", "Bilder zuordnen")) {
+            var refused = assertThrows(
+                    RefusalResponse.class,
+                    () -> service.draft("Frage,Antwort,Typ\nA,x," + spelling + "\n", mappings("Typ", null)));
+            assertEquals(QuizRefusal.QUIZ_IMPORT_TYPE_NEEDS_PICTURES, refused.refusal(), spelling);
+        }
+    }
+
     @Test
     void rejectsAnUnparsableSheet() {
         var refused = assertThrows(

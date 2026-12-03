@@ -42,7 +42,7 @@ class QuizServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         var catalogService = new QuizCatalogService(quizCatalogRepo);
-        var questionService = new QuizQuestionService(quizCatalogRepo);
+        var questionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         testService = new QuizTestService(
                 quizTestRepo, new QuizQuestionSelector(quizCatalogRepo, quizTestRepo), restrictionService);
         service = new QuizService(

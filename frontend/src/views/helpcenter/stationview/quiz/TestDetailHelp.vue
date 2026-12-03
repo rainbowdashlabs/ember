@@ -66,6 +66,9 @@ function questionTypeName(question: QuizQuestion): string {
 
     <HelpSection :title="t('helpCenter.quiz.gradingTitle')">
       <p>{{ t('helpCenter.quiz.gradingText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.paperCodeText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.paperSheetsText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.practicalResultsText') }}</p>
       <TestAttemptList class="mt-3" :test-id="sampleDraftTest.id" :attempts="sampleAttempts" :members="sampleMembers"/>
       <QuestionEvaluationCard
         class="mt-3"
@@ -76,6 +79,12 @@ function questionTypeName(question: QuizQuestion): string {
         :can-review="false"
         :is-gap-correct="() => false"
       />
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.quiz.practicalTitle')">
+      <p>{{ t('helpCenter.quiz.practicalText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.practicalThresholdText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.practicalChangeText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quiz.accessTitle')">

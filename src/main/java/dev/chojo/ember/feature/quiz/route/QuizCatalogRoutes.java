@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.route;
 
+import dev.chojo.ember.api.FileResponse;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationFree;
@@ -16,6 +17,8 @@ import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalogTemplate;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.service.QuizCatalogArchiveService;
+import dev.chojo.ember.feature.quiz.service.QuizCatalogArchiveService.StagedCatalog;
 import dev.chojo.ember.feature.quiz.service.QuizCatalogService;
 import dev.chojo.ember.feature.quiz.service.QuizCatalogTransferService;
 import dev.chojo.ember.feature.quiz.service.QuizCatalogTransferService.CatalogTransferProblem;
@@ -42,13 +45,16 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.pathUuid;
 
 /**
  * Local catalog-scoped quiz endpoints: catalogs and their station-wide categories, the training
@@ -63,6 +69,7 @@ public class QuizCatalogRoutes implements Routes {
     private final QuizFederationService federationService;
     private final QuizImportService importService;
     private final QuizCatalogTransferService transferService;
+    private final QuizCatalogArchiveService archiveService;
     private final QuizRouteGuards guards;
 
     @Inject
@@ -72,12 +79,14 @@ public class QuizCatalogRoutes implements Routes {
             QuizFederationService federationService,
             QuizImportService importService,
             QuizCatalogTransferService transferService,
+            QuizCatalogArchiveService archiveService,
             QuizRouteGuards guards) {
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.federationService = federationService;
         this.importService = importService;
         this.transferService = transferService;
+        this.archiveService = archiveService;
         this.guards = guards;
     }
 
@@ -156,6 +165,16 @@ public class QuizCatalogRoutes implements Routes {
         routes.get(
                 prefix + "/quiz/catalogs/{id}/export",
                 this::exportCatalog,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/catalogs/import/stage",
+                this::stageImport,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/catalogs/import/stage/{stagingId}/picture",
+                this::stagedPicture,
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
         routes.post(
@@ -402,7 +421,43 @@ public class QuizCatalogRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CatalogTransfer.class)))
     private void exportCatalog(Context ctx) {
         var catalog = guards.requireOwnedCatalog(ctx, pathInt(ctx, "id"));
-        ctx.json(transferService.export(catalog));
+        FileResponse.send(ctx, "application/zip", catalog.name() + ".zip", archiveService.export(catalog));
+    }
+
+    /**
+     * Reads an uploaded catalog file or archive without writing anything. The catalog comes back to be
+     * looked over and changed, and the pictures of an archive wait under the staging id the import
+     * names when it is confirmed.
+     */
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/import/stage",
+            methods = HttpMethod.POST,
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = StagedCatalog.class)))
+    private void stageImport(Context ctx) {
+        var session = StationSession.from(ctx);
+        var file = ctx.uploadedFile("file");
+        if (file == null) throw QuizRefusal.QUIZ_CATALOG_FILE_NOT_READ.raise();
+        try (var content = file.content()) {
+            ctx.json(archiveService.stage(session.stationId(), content.readAllBytes()));
+        } catch (IOException e) {
+            throw QuizRefusal.QUIZ_CATALOG_FILE_NOT_READ.raise();
+        }
+    }
+
+    /** One staged picture of an archive, for the preview before the import is confirmed. */
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/import/stage/{stagingId}/picture",
+            methods = HttpMethod.GET,
+            queryParams = @OpenApiParam(name = "file", required = true),
+            responses = @OpenApiResponse(status = "200"))
+    private void stagedPicture(Context ctx) {
+        var session = StationSession.from(ctx);
+        String file = ctx.queryParam("file");
+        if (file == null) throw QuizRefusal.QUIZ_IMPORT_STAGING_GONE.raise();
+        var picture = archiveService.stagedPicture(pathUuid(ctx, "stagingId"), session.stationId(), file);
+        ctx.contentType(picture.contentType());
+        ctx.header("Cache-Control", "private, max-age=3600");
+        ctx.result(picture.data());
     }
 
     /**
@@ -420,7 +475,7 @@ public class QuizCatalogRoutes implements Routes {
     private void importCatalog(Context ctx) {
         var session = StationSession.from(ctx);
         var transfer = transferService.read(ctx.bodyAsClass(JsonNode.class));
-        var outcome = transferService.importInto(session.stationId(), transfer);
+        var outcome = archiveService.importInto(session.stationId(), transfer, stagingOf(ctx));
         var imported = outcome.catalog();
         if (imported == null) {
             ctx.status(HttpStatus.BAD_REQUEST).json(new CatalogImportRejected(outcome.problems()));
@@ -443,13 +498,27 @@ public class QuizCatalogRoutes implements Routes {
     private void appendToCatalog(Context ctx) {
         var catalog = guards.requireOwnedCatalog(ctx, pathInt(ctx, "id"));
         var transfer = transferService.read(ctx.bodyAsClass(JsonNode.class));
-        var outcome = transferService.appendTo(catalog, transfer);
+        var outcome = archiveService.appendTo(catalog, transfer, stagingOf(ctx));
         var appended = outcome.catalog();
         if (appended == null) {
             ctx.status(HttpStatus.BAD_REQUEST).json(new CatalogImportRejected(outcome.problems()));
             return;
         }
         ctx.json(appended);
+    }
+
+    /**
+     * The staging the pictures of an import wait in, from the {@code staging} query parameter; null for
+     * an import of a plain catalog file.
+     */
+    private static @Nullable UUID stagingOf(Context ctx) {
+        String staging = ctx.queryParam("staging");
+        if (staging == null || staging.isBlank()) return null;
+        try {
+            return UUID.fromString(staging);
+        } catch (IllegalArgumentException e) {
+            throw QuizRefusal.QUIZ_IMPORT_STAGING_GONE.raise();
+        }
     }
 
     /**

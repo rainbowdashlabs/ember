@@ -27,6 +27,8 @@ const questionTypes = [
   'ORDERING',
   'CONNECT',
   'IMAGE_TEXT',
+  'IMAGE_LABEL',
+  'IMAGE_MATCH',
 ]
 </script>
 
@@ -88,6 +90,16 @@ const questionTypes = [
 
     <HelpSection :title="t('quiz.questionTypes.IMAGE_TEXT')">
       <p>{{ t('helpCenter.quiz.typeImageTextText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('quiz.questionTypes.IMAGE_LABEL')">
+      <p>{{ t('helpCenter.quiz.typeImageLabelText') }}</p>
+      <p>{{ t('helpCenter.quiz.typeImageLabelPaperText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('quiz.questionTypes.IMAGE_MATCH')">
+      <p>{{ t('helpCenter.quiz.typeImageMatchText') }}</p>
+      <p>{{ t('helpCenter.quiz.typeImageMatchPaperText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quiz.categoriesTitle')">

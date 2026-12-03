@@ -106,15 +106,14 @@
   }, {
     "categoryKey" : null,
     "quizQuestionType" : "FILL_IN_THE_BLANK",
-    "title" : "Ein C-Schlauch ist ___ lang.",
+    "title" : "Ergänze den Lückentext.",
     "description" : "",
     "imageUrl" : null,
     "points" : 1,
     "autoPoints" : true,
     "position" : 5,
     "config" : {
-      "text" : "Ein C-Schlauch ist ___ lang.",
-      "answers" : [ "15 Meter" ],
+      "text" : "Ein C-Schlauch ist [15 Meter] lang.",
       "distractors" : [ "20 Meter", "30 Meter" ],
       "useDropdown" : true,
       "pointsPerCorrect" : 1
@@ -145,6 +144,73 @@
     "config" : {
       "imageUrl" : "https://example.invalid/verteiler.png",
       "answer" : "Verteiler"
+    }
+  }, {
+    "categoryKey" : null,
+    "quizQuestionType" : "IMAGE_LABEL",
+    "title" : "Beschrifte die Teile des Verteilers.",
+    "description" : "Das Bild der Frage zeigt einen Verteiler; jeder Begriff gehört an eine nummerierte Stelle, einer bleibt übrig.",
+    "imageUrl" : null,
+    "points" : 2,
+    "autoPoints" : true,
+    "position" : 8,
+    "config" : {
+      "mode" : "MARKERS",
+      "places" : [ {
+        "id" : "p7k2",
+        "x" : 0.15,
+        "y" : 0.5,
+        "zone" : null,
+        "termId" : "t4x1"
+      }, {
+        "id" : "p3m9",
+        "x" : 0.8,
+        "y" : 0.3,
+        "zone" : null,
+        "termId" : "t8q5"
+      } ],
+      "terms" : [ {
+        "id" : "t4x1",
+        "text" : "B-Eingang"
+      }, {
+        "id" : "t8q5",
+        "text" : "C-Abgang"
+      }, {
+        "id" : "t2w6",
+        "text" : "Blindkupplung"
+      } ],
+      "pointsPerCorrect" : 1
+    }
+  }, {
+    "categoryKey" : null,
+    "quizQuestionType" : "IMAGE_MATCH",
+    "title" : "Ordne jedem Bild das Gerät zu, das es zeigt.",
+    "description" : "Die Bilder lädt man nach dem Import an der Frage hoch; ein Begriff bleibt übrig.",
+    "imageUrl" : null,
+    "points" : 2,
+    "autoPoints" : true,
+    "position" : 9,
+    "config" : {
+      "items" : [ {
+        "id" : "i5r8",
+        "pictureKey" : null,
+        "termId" : "t6h3"
+      }, {
+        "id" : "i1n4",
+        "pictureKey" : null,
+        "termId" : "t9d7"
+      } ],
+      "terms" : [ {
+        "id" : "t6h3",
+        "text" : "Überflurhydrant"
+      }, {
+        "id" : "t9d7",
+        "text" : "Standrohr"
+      }, {
+        "id" : "t3s2",
+        "text" : "Saugkorb"
+      } ],
+      "pointsPerCorrect" : 1
     }
   } ]
 }

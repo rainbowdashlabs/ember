@@ -56,6 +56,12 @@ const {t} = useI18n()
       <SidebarLink :icon="['fas', 'star']" name="help-quiz-test-evaluate" to="/helpcenter/station/quiz/tests/0/evaluate/0" @navigate="close">
         {{ t('sidebar.quizTestEvaluate') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'print']" name="help-quiz-paper-sheets-overview" to="/helpcenter/station/quiz/paper-sheets" @navigate="close">
+        {{ t('sidebar.quizPaperSheets') }}
+      </SidebarLink>
+      <SidebarLink :icon="['fas', 'print']" name="help-quiz-paper-entry" to="/helpcenter/station/quiz/paper/0" @navigate="close">
+        {{ t('sidebar.quizPaperEntry') }}
+      </SidebarLink>
     </SidebarExpandableLink>
     <SidebarLink :icon="['fas', 'brain']" name="help-quiz-training" to="/helpcenter/station/quiz/training" @navigate="close">
       {{ t('sidebar.quizTraining') }}

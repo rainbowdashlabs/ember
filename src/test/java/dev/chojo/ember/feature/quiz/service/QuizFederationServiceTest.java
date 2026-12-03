@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.federation.FederationTestContracts;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
@@ -15,11 +16,17 @@ import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.media.MediaLayoutFixtures;
+import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.storage.backend.StorageBackendResolver;
+import dev.chojo.ember.feature.storage.backend.local.LocalStorageBackend;
+import dev.chojo.ember.feature.storage.service.StorageQuotaService;
+import dev.chojo.ember.feature.storage.service.StorageService;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
@@ -30,6 +37,11 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 
 import static dev.chojo.ember.feature.federation.FederationTestContracts.pathIs;
@@ -45,6 +57,10 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     private static FederationService federationService;
     private static FederationHttpClient httpClient;
     private static FederationTestTransport transport;
+    private static QuizQuestionImageService imageService;
+    private static QuizQuestionPictureService pictureService;
+    private static QuizPictureFederationService pictureFederation;
+    private static FederationEntityResolver resolver;
     private static Station station;
     private static Station localPartner;
     private static Station remotePartner;
@@ -56,8 +72,21 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         httpClient = mock(FederationHttpClient.class);
         when(httpClient.canSign(anyInt())).thenReturn(true);
         transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
-        questionService = new QuizQuestionService(quizCatalogRepo);
+        questionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         catalogService = new QuizCatalogService(quizCatalogRepo);
+        LocalStorageBackend backend;
+        try {
+            backend = new LocalStorageBackend(Files.createTempDirectory("quiz-federation-pictures"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        var images = new ImageVariants(new StorageService(new StorageBackendResolver(backend), backend));
+        imageService = new QuizQuestionImageService(images, stationRepo);
+        pictureService = new QuizQuestionPictureService(quizQuestionPictureRepo, images, stationRepo);
+        var shares = new QuizCatalogShareChecks(catalogService, federationRepo);
+        resolver = new FederationEntityResolver(federationRepo);
+        pictureFederation = new QuizPictureFederationService(
+                shares, questionService, imageService, pictureService, transport.transport());
         service = new QuizFederationService(
                 catalogService,
                 questionService,
@@ -65,9 +94,18 @@ class QuizFederationServiceTest extends RepositoryTestBase {
                 federationRepo,
                 stationRepo,
                 new FederationFanout(new TaskScheduler()),
-                new FederationEntityResolver(federationRepo),
-                transport.transport());
-        transport.serve(service);
+                resolver,
+                transport.transport(),
+                shares,
+                pictureService,
+                pictureFederation,
+                new QuizArchivePictures(
+                        new QuizImportStaging(Path.of("build", "quiz-import-staging-test"), Clock.systemUTC()),
+                        imageService,
+                        pictureService,
+                        mock(StorageQuotaService.class),
+                        new Api()));
+        transport.serve(service, pictureFederation);
 
         station = stationRepo.create("QuizFedStation");
         localPartner = stationRepo.create("QuizFedStationLocal");
@@ -203,6 +241,46 @@ class QuizFederationServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * A partner gets a picture only of a question in a catalog shared with it: one of an unshared
+     * catalog and one named through a shared catalog it does not belong to are refused alike.
+     */
+    @Test
+    @Order(12)
+    void aPictureIsHandedOutOnlyThroughTheSharedCatalogItBelongsTo() throws IOException {
+        var hidden = quizCatalogRepo.create(localPartner.id(), "HiddenPictures", "", false, CatalogMetadata.none());
+        var shown = quizCatalogRepo.create(localPartner.id(), "ShownPictures", "", false, CatalogMetadata.none());
+        var question = quizCatalogRepo.createQuestion(
+                hidden.id(),
+                null,
+                QuizQuestionType.TRUE_FALSE,
+                "Hidden",
+                "",
+                null,
+                1.0,
+                false,
+                "{\"correctAnswer\":true}",
+                0);
+        var picture =
+                pictureService.add(localPartner.id(), question.id(), MediaLayoutFixtures.picture("picture.webp"), 0);
+        var share = federationRepo.createQuizShare(localPartner.id(), shown.id(), ShareScope.ALL_PARTNERS);
+        var partner = resolver.requireActivePartner(station.id(), localPartner.uid());
+
+        var unshared = assertThrows(
+                RefusalResponse.class, () -> pictureFederation.fetchPicture(partner, hidden.id(), picture.key()));
+        var otherCatalog = assertThrows(
+                RefusalResponse.class, () -> pictureFederation.fetchPicture(partner, shown.id(), picture.key()));
+        var mainOfOtherCatalog = assertThrows(
+                RefusalResponse.class, () -> pictureFederation.fetchQuestionImage(partner, shown.id(), question.id()));
+
+        assertEquals(QuizRefusal.REMOTE_QUIZ_PICTURE_NOT_SHARED, unshared.refusal());
+        assertEquals(QuizRefusal.REMOTE_QUIZ_PICTURE_NOT_SHARED, otherCatalog.refusal());
+        assertEquals(QuizRefusal.REMOTE_QUIZ_PICTURE_NOT_SHARED, mainOfOtherCatalog.refusal());
+        federationRepo.deleteQuizShare(share.id(), localPartner.id());
+        quizCatalogRepo.delete(hidden.id());
+        quizCatalogRepo.delete(shown.id());
+    }
+
+    /**
      * A share that names another station's catalog shows nothing, which only the partner on
      * another instance used to be protected by.
      */
@@ -267,6 +345,46 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         quizCatalogRepo.delete(copied.id());
         quizCatalogRepo.deleteQuestion(question.id());
         quizCatalogRepo.deleteCategory(category.id());
+        quizCatalogRepo.delete(source.id());
+    }
+
+    /**
+     * A copied question brings its main picture and its further pictures, each further picture under a
+     * key of its own, so the copy never shares a key with its source.
+     */
+    @Test
+    @Order(19)
+    void copyQuizCatalogBringsThePicturesUnderNewKeys() throws IOException {
+        var source = quizCatalogRepo.create(localPartner.id(), "CopyPictures", "", true, CatalogMetadata.none());
+        var question = quizCatalogRepo.createQuestion(
+                source.id(),
+                null,
+                QuizQuestionType.IMAGE_TEXT,
+                "Was ist das?",
+                "",
+                "uploaded",
+                1.0,
+                false,
+                "{\"answer\":\"Hydrant\"}",
+                0);
+        byte[] png = MediaLayoutFixtures.picture("picture.webp");
+        imageService.store(localPartner.id(), question.id(), png, 0);
+        var further = pictureService.add(localPartner.id(), question.id(), png, 0);
+        var share = federationRepo.createQuizShare(localPartner.id(), source.id(), ShareScope.ALL_PARTNERS);
+
+        var copied = service.copyFederatedCatalog(station.id(), localPartner.uid(), source.id());
+        federationRepo.deleteQuizShare(share.id(), localPartner.id());
+
+        var copiedQuestion = questionService.findQuestions(copied.id()).getFirst();
+        assertTrue(imageService.exists(station.id(), copiedQuestion.id()), "the main picture came along");
+        var copiedPictures = pictureService.list(copiedQuestion.id());
+        assertEquals(1, copiedPictures.size(), "the further picture came along");
+        assertNotEquals(further.key(), copiedPictures.getFirst().key());
+        assertTrue(pictureService
+                .read(station.id(), copiedPictures.getFirst().key(), 0)
+                .isPresent());
+
+        quizCatalogRepo.delete(copied.id());
         quizCatalogRepo.delete(source.id());
     }
 
@@ -355,7 +473,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         var remoteResult = new RemoteQuizRoutes.RemoteCatalogDetail(
                 new QuizCatalog(88, 0, "RemoteCatalog", "desc", false, false, CatalogMetadata.none(), null, null),
                 List.of(),
-                List.of());
+                List.of(),
+                null);
         when(httpClient.get(
                         eq("https://remote-quiz.example.com"),
                         pathIs("/remote/quiz/catalogs/88"),

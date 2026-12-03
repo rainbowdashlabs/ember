@@ -4,11 +4,12 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SectionLabel from '@/components/typography/SectionLabel.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import AuthImage from '@/components/display/AuthImage.vue'
-import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
+import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
 import {quiz} from '@/api'
 
 const props = defineProps<{
@@ -19,6 +20,11 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+
+/** A picture question draws its picture in the review below, so the header leaves it out. */
+const showsPicture = computed(() => Boolean(props.question.imageUrl)
+  && props.question.quizQuestionType !== QuizQuestionType.IMAGE_LABEL
+  && props.question.quizQuestionType !== QuizQuestionType.IMAGE_MATCH)
 </script>
 
 <template>
@@ -37,7 +43,7 @@ const {t} = useI18n()
     </div>
     <p class="font-medium">{{ props.question.title }}</p>
     <AuthImage
-      v-if="props.question.imageUrl"
+      v-if="showsPicture"
       :src="quiz.questionImageUrl(props.question.id, 300)"
       class="max-h-48 rounded-lg object-contain mt-2"
       alt=""

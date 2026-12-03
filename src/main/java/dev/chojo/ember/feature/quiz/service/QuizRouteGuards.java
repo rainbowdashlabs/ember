@@ -6,16 +6,21 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.UserSession;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.TestStatus;
 import io.javalin.http.Context;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+
+import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
@@ -32,17 +37,20 @@ public class QuizRouteGuards {
     private final QuizQuestionService questionService;
     private final QuizTestService testService;
     private final QuizAttemptService attemptService;
+    private final QuizQuestionPictureService pictureService;
 
     @Inject
     public QuizRouteGuards(
             QuizCatalogService catalogService,
             QuizQuestionService questionService,
             QuizTestService testService,
-            QuizAttemptService attemptService) {
+            QuizAttemptService attemptService,
+            QuizQuestionPictureService pictureService) {
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.testService = testService;
         this.attemptService = attemptService;
+        this.pictureService = pictureService;
     }
 
     /**
@@ -68,6 +76,16 @@ public class QuizRouteGuards {
         var question = questionService.findQuestion(questionId).orElseThrow(QuizRefusal.QUIZ_QUESTION_NOT_HERE::raise);
         requireOwnedCatalog(ctx, question.catalogId());
         return question;
+    }
+
+    /**
+     * Loads the question picture with a key among the caller's station's catalogs. A missing picture
+     * and one of another station answer the same 404.
+     */
+    public QuizQuestionPicture requireOwnedPicture(Context ctx, UUID key) {
+        Integer stationId = UserSession.from(ctx).stationId();
+        if (stationId == null) throw GeneralRefusal.NOT_HERE_OR_NOT_YOURS.raise();
+        return pictureService.findInStation(key, stationId).orElseThrow(GeneralRefusal.NOT_HERE_OR_NOT_YOURS::raise);
     }
 
     /**

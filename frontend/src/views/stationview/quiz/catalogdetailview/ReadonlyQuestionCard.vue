@@ -16,6 +16,8 @@ import type { QuizCategory, QuizQuestion } from '@/api/generated/schema'
 const props = defineProps<{
   question: QuizQuestion
   categories: QuizCategory[]
+  /** Whether the question's picture can be fetched, which only works for the reader's own station's catalog. */
+  showPictures: boolean
 }>()
 
 const { t } = useI18n()
@@ -39,6 +41,6 @@ const categoryName = computed(() => {
       </div>
       <MutedText size="sm" class="shrink-0">{{ question.points }} {{ t('quiz.questions.points') }}</MutedText>
     </div>
-    <ReadonlyQuestionAnswers :question="question" />
+    <ReadonlyQuestionAnswers :question="question" :show-pictures="showPictures" />
   </NeutralContainer>
 </template>

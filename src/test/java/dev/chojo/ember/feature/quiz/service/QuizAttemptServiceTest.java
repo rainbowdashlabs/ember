@@ -39,8 +39,10 @@ class QuizAttemptServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service =
-                new QuizAttemptService(quizTestRepo, new QuizQuestionService(quizCatalogRepo), new QuizAnswerGrader());
+        service = new QuizAttemptService(
+                quizTestRepo,
+                new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo),
+                new QuizAnswerGrader());
         testService = new QuizTestService(
                 quizTestRepo, new QuizQuestionSelector(quizCatalogRepo, quizTestRepo), restrictionService);
         station = stationRepo.create("QuizAttemptSvcStation");

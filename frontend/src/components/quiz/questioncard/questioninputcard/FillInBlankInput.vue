@@ -7,7 +7,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TextInput from '@/components/input/text/TextInput.vue'
+import SelectInput from '@/components/input/select/SelectInput.vue'
+import { wordListOf } from './fillWords'
 
+/**
+ * Answers a gap question: a text field per gap, or where the question offers a word list, a choice of
+ * those words per gap. Either way a gap holds the word itself.
+ */
 const props = defineProps<{
   config: Record<string, unknown>
   disabled: boolean
@@ -22,6 +28,7 @@ const { t } = useI18n()
 
 const fillAnswers = computed<string[]>(() => (props.config.answers as string[]) ?? [])
 const fillGapCount = computed(() => (props.config.gapCount as number) ?? fillAnswers.value.length)
+const words = computed(() => wordListOf(props.config))
 </script>
 
 <template>
@@ -34,7 +41,20 @@ const fillGapCount = computed(() => (props.config.gapCount as number) ?? fillAns
     >
       <span class="text-sm text-(--text-muted) w-6">{{ gapIdx }}.</span>
       <div class="flex-1">
+        <SelectInput
+          v-if="words.length > 0"
+          :model-value="fillGaps[String(gapIdx - 1)] ?? ''"
+          :disabled="disabled"
+          :aria-label="t('quiz.attempt.fillGapPlaceholder', { n: gapIdx })"
+          class="w-full text-sm"
+          data-testid="fill-gap-select"
+          @update:model-value="value => emit('setFillGap', gapIdx - 1, String(value ?? ''))"
+        >
+          <option value="">{{ t('quiz.attempt.fillGapChoose') }}</option>
+          <option v-for="(word, wordIndex) in words" :key="wordIndex" :value="word">{{ word }}</option>
+        </SelectInput>
         <TextInput
+          v-else
           :model-value="fillGaps[String(gapIdx - 1)] ?? ''"
           :disabled="disabled"
           class="text-sm"

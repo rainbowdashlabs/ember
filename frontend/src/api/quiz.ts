@@ -7,6 +7,7 @@ import client from './client'
 import {createCrudResource, createScopedCrudResource} from './crud'
 import {uploadFile} from './upload'
 import {downloadAuthed} from '@/util/downloadAuthed'
+import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
@@ -18,8 +19,19 @@ import type {
     CsvDraft,
     CsvDraftRequest,
     CsvMappings,
+    EnteredSheet,
     FrozenQuestionDetail,
     MyQuizAttempt,
+    PaperEntry,
+    PaperSheetSummary,
+    PracticalNote,
+    PracticalRequest,
+    PracticalRun,
+    PracticalSettings,
+    AttemptResult,
+    CombinedResult,
+    RunAttempt,
+    PrintSheetsRequest,
     QuestionConfigByType,
     QuizAccessRequest,
     QuizAnswerRequest,
@@ -32,6 +44,7 @@ import type {
     QuizCategoryRequest,
     QuizGradeRequest,
     QuizQuestion,
+    QuizQuestionPicture,
     QuizQuestionRead,
     QuizQuestionReport,
     QuizQuestionRequest,
@@ -46,8 +59,10 @@ import type {
     QuizTestRestrictionsRequest,
     QuizTestSection,
     QuizTestSummary,
+    Request as PaperEntryRequest,
     RemoteCatalogDetail,
     ReplaceQuestionRequest,
+    StagedCatalog,
 } from './generated/schema'
 
 /** Whether a value names a kind of question, as a picker or a file may hand over any text. */
@@ -328,6 +343,29 @@ export async function deleteQuestionImage(questionId: number): Promise<void> {
     await client.delete(`/quiz/questions/${questionId}/image`)
 }
 
+export async function listQuestionPictures(questionId: number): Promise<QuizQuestionPicture[]> {
+    const res = await client.get<QuizQuestionPicture[]>(`/quiz/questions/${questionId}/pictures`)
+    return res.data
+}
+
+/**
+ * Adds a picture to a question besides its main one, redrawn the same way as the main picture.
+ */
+export async function uploadQuestionPicture(questionId: number, file: File): Promise<QuizQuestionPicture> {
+    return uploadFile<QuizQuestionPicture>(`/quiz/questions/${questionId}/pictures`, {
+        image: await prepareImageUpload(file),
+    })
+}
+
+export async function deleteQuestionPicture(pictureKey: string): Promise<void> {
+    await client.delete(`/quiz/pictures/${pictureKey}`)
+}
+
+export function questionPictureUrl(pictureKey: string, size?: number): string {
+    const base = `/quiz/pictures/${pictureKey}`
+    return size ? `${base}?size=${size}` : base
+}
+
 export async function downloadQuestionPdf(testId: number): Promise<void> {
     await downloadAuthed(`/quiz/tests/${testId}/export/questions`)
 }
@@ -336,20 +374,129 @@ export async function downloadSolutionPdf(testId: number): Promise<void> {
     await downloadAuthed(`/quiz/tests/${testId}/export/solutions`)
 }
 
-export async function exportCatalog(catalogId: number): Promise<CatalogTransfer> {
-    const res = await client.get<CatalogTransfer>(`/quiz/catalogs/${catalogId}/export`)
+/**
+ * Prints paper sheets of a test as one PDF: a number of blank sheets, or one sheet for each person
+ * named. Every sheet carries a code of its own that leads to the page its answers are entered on.
+ */
+export async function printPaperSheets(testId: number, request: PrintSheetsRequest): Promise<DocumentFile> {
+    const res = await client.post(`/quiz/tests/${testId}/paper-sheets`, request, {responseType: 'blob'})
+    return documentFrom(res, 'Bögen.pdf')
+}
+
+/** A printed sheet as it was printed, with the answer key of every question, found by the code on it. */
+export async function getPaperSheet(code: string): Promise<PaperEntry> {
+    const res = await client.get<PaperEntry>(`/quiz/paper/${encodeURIComponent(code)}`)
     return res.data
 }
 
-export async function importCatalog(data: CatalogTransfer): Promise<QuizCatalog> {
-    const res = await client.post<QuizCatalog>('/quiz/catalogs/import', data)
+/**
+ * Keeps what was written on a returned sheet as a graded attempt of the person who wrote it and answers
+ * with that attempt. A blank sheet names the person in the request.
+ */
+export async function enterPaperSheet(code: string, request: PaperEntryRequest): Promise<EnteredSheet> {
+    const res = await client.post<EnteredSheet>(`/quiz/paper/${encodeURIComponent(code)}/entry`, request)
+    return res.data
+}
+
+/** The sheets printed of a test, oldest first, each with whether it was entered or voided. */
+export async function listPaperSheets(testId: number): Promise<PaperSheetSummary[]> {
+    const res = await client.get<PaperSheetSummary[]>(`/quiz/tests/${testId}/paper-sheets`)
+    return res.data
+}
+
+/** Voids a sheet that was not entered, so its code no longer takes answers. */
+export async function voidPaperSheet(code: string): Promise<void> {
+    await client.post(`/quiz/paper/${encodeURIComponent(code)}/void`)
+}
+
+/** The protocol run a test names as its practical part, its pass threshold, and how many attempts count an entry of it. */
+export async function getPractical(testId: number): Promise<PracticalSettings> {
+    const res = await client.get<PracticalSettings>(`/quiz/tests/${testId}/practical`)
+    return res.data
+}
+
+/**
+ * Names the run that is a test's practical part, or none, with the threshold over both parts. The
+ * answer's `linkedAttempts` holds how many attempts let go of the run entry they counted.
+ */
+export async function setPractical(testId: number, request: PracticalRequest): Promise<PracticalSettings> {
+    const res = await client.put<PracticalSettings>(`/quiz/tests/${testId}/practical`, request)
+    return res.data
+}
+
+/** The station's open protocol runs a test can name as its practical part, newest first. */
+export async function listPracticalRuns(): Promise<PracticalRun[]> {
+    const res = await client.get<PracticalRun[]>('/quiz/practical/runs')
+    return res.data
+}
+
+/** Where the reader goes for a test's practical part, or null when the test has none. */
+export async function getPracticalNote(testId: number): Promise<PracticalNote | null> {
+    const res = await client.get<PracticalNote | ''>(`/quiz/tests/${testId}/practical-note`)
+    return res.status === 204 || !res.data ? null : res.data
+}
+
+/** An attempt's result over theory and practice, with a run entry it could count where it counts none yet. */
+export async function getAttemptPractical(attemptId: number): Promise<CombinedResult> {
+    const res = await client.get<CombinedResult>(`/quiz/attempts/${attemptId}/practical`)
+    return res.data
+}
+
+/** Counts a run entry of the person into their attempt. */
+export async function takeOverPractical(attemptId: number, runMemberId: number): Promise<void> {
+    await client.post(`/quiz/attempts/${attemptId}/practical`, {runMemberId})
+}
+
+/** The result over theory and practice of every attempt at a test, in one request. */
+export async function listPracticalResults(testId: number): Promise<AttemptResult[]> {
+    const res = await client.get<AttemptResult[]>(`/quiz/tests/${testId}/practical-results`)
+    return res.data
+}
+
+/** The attempts that count entries of a protocol run, for the run's member list. */
+export async function listRunAttempts(runId: number): Promise<RunAttempt[]> {
+    const res = await client.get<RunAttempt[]>(`/quiz/runs/${runId}/attempts`)
+    return res.data
+}
+
+/** Saves a catalog as the archive the server packs, its pictures beside the questions, under the server's file name. */
+export async function exportCatalog(catalogId: number): Promise<void> {
+    await downloadAuthed(`/quiz/catalogs/${catalogId}/export`)
+}
+
+/**
+ * Hands a picked catalog file, plain JSON or an archive with pictures, to the server to read. The
+ * pictures an archive brings wait under the returned staging id until the import picks them up.
+ */
+export async function stageCatalogFile(file: File): Promise<StagedCatalog> {
+    return uploadFile<StagedCatalog>('/quiz/catalogs/import/stage', {file})
+}
+
+/** Where a picture waiting in a staged archive is served, for showing it before the import. */
+export function stagedPictureUrl(stagingId: string, file: string): string {
+    return `/quiz/catalogs/import/stage/${stagingId}/picture?file=${encodeURIComponent(file)}`
+}
+
+/** Creates a catalog from a file; a staging id attaches the pictures its archive brought. */
+export async function importCatalog(data: CatalogTransfer, stagingId?: string | null): Promise<QuizCatalog> {
+    const res = await client.post<QuizCatalog>('/quiz/catalogs/import', data, {params: stagingParams(stagingId)})
     return res.data
 }
 
 /** Adds the questions a file carries to a catalog that already exists, behind the ones in it. */
-export async function appendToCatalog(catalogId: number, data: CatalogTransfer): Promise<QuizCatalog> {
-    const res = await client.post<QuizCatalog>(`/quiz/catalogs/${catalogId}/import`, data)
+export async function appendToCatalog(
+    catalogId: number,
+    data: CatalogTransfer,
+    stagingId?: string | null,
+): Promise<QuizCatalog> {
+    const res = await client.post<QuizCatalog>(`/quiz/catalogs/${catalogId}/import`, data, {
+        params: stagingParams(stagingId),
+    })
     return res.data
+}
+
+function stagingParams(stagingId?: string | null): {staging: string} | undefined {
+    return stagingId ? {staging: stagingId} : undefined
 }
 
 /** Reads a sheet into a draft without writing anything, so the wizard can show what would arrive. */

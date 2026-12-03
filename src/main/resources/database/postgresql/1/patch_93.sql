@@ -407,6 +407,129 @@ COMMENT ON COLUMN ember_schema.inventory_item_loss.replaced_at IS 'When the piec
 COMMENT ON COLUMN ember_schema.inventory_item_loss.replaced_by IS 'References the member who booked it, or who recorded the delivery of its replacement.';
 COMMENT ON COLUMN ember_schema.inventory_item_loss.procurement_id IS 'References the procurement that brought the replacement, NULL for a replacement booked by hand.';
 
+-- A quiz question can carry pictures besides its main one, such as one picture for each item a learner
+-- matches a term to.
+
+CREATE TABLE ember_schema.quiz_question_picture
+(
+    id          SERIAL PRIMARY KEY,
+    question_id INTEGER   NOT NULL REFERENCES ember_schema.quiz_question (id) ON DELETE CASCADE,
+    picture_key UUID      NOT NULL DEFAULT gen_random_uuid(),
+    created_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_quiz_question_picture_question ON ember_schema.quiz_question_picture (question_id);
+CREATE INDEX idx_quiz_question_picture_key ON ember_schema.quiz_question_picture (picture_key);
+
+COMMENT ON TABLE ember_schema.quiz_question_picture IS 'A picture of a quiz question besides its main one. The question''s config names the pictures it uses by their key, which a station transfer keeps as it is.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.picture_key IS 'Random key the question''s config names the picture by, and the storage key of its file. A copy of a picture into a catalog gets a new key; lookups always go through the station.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.question_id IS 'The question the picture belongs to. The picture goes when the question goes.';
+COMMENT ON COLUMN ember_schema.quiz_question_picture.created_at IS 'When the picture was uploaded.';
+
+-- A quiz test can be printed as paper sheets, each with a code of its own that leads back to it, so the
+-- answers written on a returned sheet can be entered and graded later.
+
+CREATE TABLE ember_schema.quiz_paper_sheet
+(
+    id         SERIAL PRIMARY KEY,
+    test_id    INTEGER   NOT NULL REFERENCES ember_schema.quiz_test (id) ON DELETE CASCADE,
+    code       TEXT      NOT NULL UNIQUE,
+    member_id  INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    printed_by INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    printed_at TIMESTAMP NOT NULL DEFAULT now(),
+    snapshot   JSONB     NOT NULL,
+    attempt_id INTEGER   NULL REFERENCES ember_schema.quiz_test_attempt (id) ON DELETE SET NULL,
+    voided_at  TIMESTAMP NULL
+);
+
+CREATE INDEX idx_quiz_paper_sheet_test ON ember_schema.quiz_paper_sheet (test_id);
+CREATE INDEX idx_quiz_paper_sheet_attempt ON ember_schema.quiz_paper_sheet (attempt_id) WHERE attempt_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.quiz_paper_sheet IS 'One printed sheet of a quiz test. Its code is printed on it as text and as a QR code, and leads to the page where its answers are entered.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.test_id IS 'The test the sheet was printed from. The sheet goes when the test goes.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.code IS 'Short random code printed on the sheet, which the entry page is reached by.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.member_id IS 'The person the sheet was printed for, whose name is on it; null for a blank sheet, whose person is chosen when its answers are entered.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.printed_by IS 'Who printed the sheet; null once that member is gone.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.printed_at IS 'When the sheet was printed.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.snapshot IS 'The questions as printed: their configs, points and the seed their options were shuffled with, so entering and grading follow the sheet even after the questions change.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.attempt_id IS 'The attempt the sheet''s answers were entered as; null until they are entered.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.voided_at IS 'When the sheet was voided, so its code no longer leads to entering answers; null while it is valid.';
+
+-- A quiz test can have a practical part: one protocol run whose examiners the person sees after the theory,
+-- and whose points are added to the test's. The test can set a pass threshold over both together.
+
+ALTER TABLE ember_schema.quiz_test
+    ADD COLUMN run_id         INTEGER NULL REFERENCES ember_schema.test_protocol_run (id) ON DELETE SET NULL,
+    ADD COLUMN pass_threshold INTEGER NULL CHECK (pass_threshold BETWEEN 0 AND 100);
+
+ALTER TABLE ember_schema.quiz_test_attempt
+    ADD COLUMN run_member_id INTEGER NULL REFERENCES ember_schema.test_protocol_run_member (id) ON DELETE SET NULL;
+
+CREATE UNIQUE INDEX idx_quiz_test_attempt_run_member ON ember_schema.quiz_test_attempt (run_member_id)
+    WHERE run_member_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.quiz_test.run_id IS 'The protocol run that is the practical part of the test; null for a test without one. Its points count into the test''s result.';
+COMMENT ON COLUMN ember_schema.quiz_test.pass_threshold IS 'Percent of the theory and practical points together a person needs to pass; null when the test sets none.';
+COMMENT ON COLUMN ember_schema.quiz_test_attempt.run_member_id IS 'The person''s entry in the test''s protocol run whose points count into this attempt; null until there is one. Each run entry counts for one attempt at most.';
+
+-- An attempt shuffles the answers of its questions from a seed of its own, so the screen, the solution and
+-- a printed sheet show one attempt alike.
+ALTER TABLE ember_schema.quiz_test_attempt
+    ADD COLUMN seed BIGINT NOT NULL DEFAULT floor(random() * 9007199254740991)::BIGINT;
+
+COMMENT ON COLUMN ember_schema.quiz_test_attempt.seed IS 'What the options, items, steps, terms and pictures of the attempt''s questions are shuffled with; an attempt entered from a paper sheet takes the sheet''s seed, so it is shown as it was printed.';
+
+-- A gap question writes every answer in square brackets where it belongs and carries a fixed title. In the
+-- older form a run of underscores, however long, was one gap and took the answer at its position; answers
+-- without a run are added to the end, a run without an answer becomes [?].
+DO $$
+DECLARE
+    question  RECORD;
+    gap_text  TEXT;
+    answers   JSONB;
+    pieces    TEXT[];
+    written   TEXT;
+    slot      INTEGER;
+BEGIN
+    FOR question IN
+        SELECT q.id, q.title, q.config, s.locale
+          FROM ember_schema.quiz_question q
+          JOIN ember_schema.quiz_catalog c ON c.id = q.catalog_id
+          JOIN ember_schema.station s ON s.id = c.station_id
+         WHERE q.question_type = 'FILL_IN_THE_BLANK'
+    LOOP
+        gap_text := coalesce(question.config ->> 'text', '');
+        answers := CASE WHEN jsonb_typeof(question.config -> 'answers') = 'array'
+                        THEN question.config -> 'answers' ELSE '[]'::jsonb END;
+        IF btrim(gap_text) = '' THEN
+            gap_text := coalesce(question.title, '');
+        END IF;
+        IF gap_text !~ '\[[^]]*\]' THEN
+            pieces := regexp_split_to_array(gap_text, '_+');
+            written := pieces[1];
+            FOR slot IN 2 .. coalesce(array_length(pieces, 1), 1) LOOP
+                written := written || '[' || coalesce(nullif(btrim(answers ->> (slot - 2)), ''), '?') || ']'
+                    || pieces[slot];
+            END LOOP;
+            FOR slot IN coalesce(array_length(pieces, 1), 1) - 1 .. jsonb_array_length(answers) - 1 LOOP
+                written := written || ' [' || btrim(answers ->> slot) || ']';
+            END LOOP;
+            gap_text := btrim(written);
+        END IF;
+        UPDATE ember_schema.quiz_question
+           SET config = jsonb_set(
+                   jsonb_set(config, '{text}', to_jsonb(gap_text)),
+                   '{answers}',
+                   coalesce((SELECT jsonb_agg(btrim(found.parts[1]))
+                               FROM regexp_matches(gap_text, '\[([^]]*)\]', 'g') AS found(parts)), '[]'::jsonb)),
+               title  = CASE WHEN question.locale LIKE 'en%' THEN 'Fill in the gaps.' ELSE 'Ergänze den Lückentext.' END
+         WHERE id = question.id;
+    END LOOP;
+END
+$$;
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

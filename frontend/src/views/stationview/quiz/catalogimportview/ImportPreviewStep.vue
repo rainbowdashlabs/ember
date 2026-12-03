@@ -9,6 +9,7 @@ import {useI18n} from 'vue-i18n'
 import CsvQuestionPreview from '../csvimportview/CsvQuestionPreview.vue'
 import NewCatalogFields from './NewCatalogFields.vue'
 import ImportStepNav from './ImportStepNav.vue'
+import ImportPicturesPreview from './ImportPicturesPreview.vue'
 import type {ImportDraft} from '../csvimportview/quizCsvImport'
 import type {CatalogTransferCategory} from '@/api/generated/schema'
 
@@ -20,6 +21,8 @@ const props = defineProps<{
   drafts: ImportDraft[]
   categories: CatalogTransferCategory[]
   appending: boolean
+  stagingId: string | null
+  pictures: string[]
   status: string
   loading: boolean
 }>()
@@ -40,6 +43,12 @@ const includedCount = computed(() => props.drafts.filter(draft => draft.included
       v-model:name="name"
       v-model:description="description"
       v-model:training-enabled="trainingEnabled"
+  />
+  <ImportPicturesPreview
+      v-if="stagingId && pictures.length > 0"
+      :staging-id="stagingId"
+      :pictures="pictures"
+      :drafts="drafts"
   />
   <CsvQuestionPreview :drafts="drafts" :categories="categories" :status="status" />
   <ImportStepNav

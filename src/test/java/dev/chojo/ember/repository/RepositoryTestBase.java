@@ -233,6 +233,8 @@ import dev.chojo.ember.feature.protocol.repository.TestProtocolRepository;
 import dev.chojo.ember.feature.question.MemberEligibility;
 import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
+import dev.chojo.ember.feature.quiz.repository.QuizPaperSheetRepository;
+import dev.chojo.ember.feature.quiz.repository.QuizQuestionPictureRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizQuestionReportRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
 import dev.chojo.ember.feature.restriction.repository.RestrictionRepository;
@@ -436,6 +438,8 @@ public abstract class RepositoryTestBase {
     protected static QuizCatalogRepository quizCatalogRepo;
     protected static QuizTestRepository quizTestRepo;
     protected static QuizQuestionReportRepository quizQuestionReportRepo;
+    protected static QuizQuestionPictureRepository quizQuestionPictureRepo;
+    protected static QuizPaperSheetRepository quizPaperSheetRepo;
     protected static AiProviderRepository aiProviderRepo;
     protected static TestProtocolRepository testProtocolRepo;
     protected static KnowledgeBaseRepository knowledgeBaseRepo;
@@ -817,6 +821,8 @@ public abstract class RepositoryTestBase {
         quizCatalogRepo = new QuizCatalogRepository();
         quizTestRepo = new QuizTestRepository();
         quizQuestionReportRepo = new QuizQuestionReportRepository();
+        quizQuestionPictureRepo = new QuizQuestionPictureRepository();
+        quizPaperSheetRepo = new QuizPaperSheetRepository();
         aiProviderRepo = new AiProviderRepository();
         testProtocolRepo = new TestProtocolRepository();
         knowledgeBaseRepo = new KnowledgeBaseRepository();

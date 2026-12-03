@@ -95,10 +95,10 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
         {{ t('common.back') }}
       </SecondaryButton>
 
-      <Spinner v-if="loading" size="lg" />
+      <Spinner v-if="loading && !catalog" size="lg" />
       <FailureAlert :failure="failure"/>
 
-      <template v-if="!loading && catalog">
+      <template v-if="catalog">
         <CatalogHeader
           ref="catalogHeaderRef"
           :catalog="catalog"

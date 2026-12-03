@@ -4,23 +4,33 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import PointsPerCorrectField from './PointsPerCorrectField.vue'
+import GapTextField from './fillblankconfigeditor/GapTextField.vue'
 import { useQuestionConfigList } from './useQuestionConfigList'
+import { gapTextProblem } from '@/components/quiz/gapText'
 
+/**
+ * Writes a gap question: the whole sentence with every answer in square brackets, the wrong words of
+ * its word list, and whether the learner chooses from that list. The server reads the answers out of
+ * the brackets, so `valid` is false while the text has no bracketed answer or an empty one.
+ */
 const { t } = useI18n()
 
 const config = defineModel<Record<string, unknown>>('config', {required: true})
+const valid = defineModel<boolean>('valid', {default: true})
 
-const answers = useQuestionConfigList(config, 'answers')
 const distractors = useQuestionConfigList(config, 'distractors')
+const text = computed(() => (config.value.text as string | undefined) ?? '')
+
+watch(text, value => { valid.value = gapTextProblem(value) === null }, {immediate: true})
 
 function updateConfig(patch: Record<string, unknown>) {
   config.value = { ...config.value, ...patch }
@@ -30,18 +40,7 @@ function updateConfig(patch: Record<string, unknown>) {
 <template>
   <PointsPerCorrectField :model-value="(config.pointsPerCorrect as number) || 1"
                          @update:model-value="v => updateConfig({ pointsPerCorrect: v })"/>
-  <SubHeader>{{ t('quiz.questions.config.fillText') }}</SubHeader>
-  <TextAreaInput :model-value="(config.text as string)" :placeholder="t('quiz.questions.config.fillTextPlaceholder')" @update:model-value="(v: string | undefined) => updateConfig({ text: v ?? '' })" />
-  <SubHeader>{{ t('quiz.questions.config.correctAnswers') }}</SubHeader>
-  <p class="text-xs text-(--text-muted)">{{ t('quiz.questions.config.fillAnswersHint') }}</p>
-  <div class="space-y-2">
-    <div v-for="(ans, idx) in answers.items.value" :key="'a'+idx" class="flex items-center gap-2">
-      <span class="text-xs text-(--text-muted) shrink-0 w-5 text-right">{{ idx + 1 }}.</span>
-      <TextInput :model-value="ans" class="flex-1" @update:model-value="(v: string | undefined) => answers.update(idx, v ?? '')" />
-      <DeleteButton @click="answers.remove(idx)" />
-    </div>
-    <SecondaryButton @click="answers.add"><font-awesome-icon :icon="['fas', 'plus']" class="mr-1" />{{ t('quiz.questions.config.addAnswer') }}</SecondaryButton>
-  </div>
+  <GapTextField :model-value="text" @update:model-value="value => updateConfig({ text: value })"/>
   <SubHeader>{{ t('quiz.questions.config.distractors') }}</SubHeader>
   <p class="text-xs text-(--text-muted)">{{ t('quiz.questions.config.distractorsHint') }}</p>
   <div class="space-y-2">

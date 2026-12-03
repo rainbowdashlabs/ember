@@ -5,7 +5,7 @@
  */
 <script setup lang="ts">
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import type {QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
+import type {QuestionOrder, QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import QuestionHeader from './QuestionHeader.vue'
 import AnswerReviewSwitch from './AnswerReviewSwitch.vue'
 import PointsField from './PointsField.vue'
@@ -17,6 +17,8 @@ const props = defineProps<{
   points: number
   canReview: boolean
   isGapCorrect: (answerId: number, gapIndex: number) => boolean
+  /** The order the attempt showed the options in, null where it gives none. */
+  order?: QuestionOrder | null
 }>()
 
 const emit = defineEmits<{
@@ -39,6 +41,7 @@ const emit = defineEmits<{
       <AnswerReviewSwitch
         :question="props.question"
         :answer="props.answer"
+        :order="props.order ?? null"
         :is-gap-correct="props.isGapCorrect"
         @toggle-gap="(answerId, gapIndex, questionId) => emit('toggle-gap', answerId, gapIndex, questionId)"
         @mark-correct="(answerId, maxPoints) => emit('mark-correct', answerId, maxPoints)"

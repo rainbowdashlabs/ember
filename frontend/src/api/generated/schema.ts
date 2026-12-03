@@ -59114,6 +59114,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/quiz/{stationUid}/pictures/{pictureKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image. Cache-Control: public, max-age=3600 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/quiz/{stationUid}/questions/{questionId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image. Cache-Control: public, max-age=3600 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/quiz/{stationUid}/random": {
         parameters: {
             query?: never;
@@ -61385,6 +61451,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/attempts/{id}/practical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CombinedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TakeOverRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/attempts/{id}/submit": {
         parameters: {
             query?: never;
@@ -61848,6 +61970,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/catalogs/import/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StagedCatalog"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/catalogs/import/stage/{stagingId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    file: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/catalogs/sharing": {
         parameters: {
             query?: never;
@@ -62031,6 +62223,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/paper/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaperEntry"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/paper/{code}/entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnteredSheet"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/paper/{code}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/pictures/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/practical/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalRun"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/questions/{id}": {
         parameters: {
             query?: never;
@@ -62175,6 +62559,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/questions/{id}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizQuestionPicture"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizQuestionPicture"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/questions/{id}/reports": {
         parameters: {
             query?: never;
@@ -62242,6 +62680,41 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/runs/{id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunAttempt"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -62792,6 +63265,197 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["MyQuizAttempt"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/paper-sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaperSheetSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PrintSheetsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/practical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalSettings"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PracticalRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalSettings"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/practical-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalNote"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/practical-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttemptResult"][];
                     };
                 };
             };
@@ -73585,6 +74249,11 @@ export interface components {
             internal?: boolean | null;
             label?: string | null;
         };
+        AttemptResult: {
+            /** Format: int32 */
+            attemptId: number;
+            result: components["schemas"]["CombinedResult"];
+        };
         /** @enum {string} */
         AttemptStatus: "IN_PROGRESS" | "SUBMITTED" | "GRADED";
         AttendanceEntry: {
@@ -74527,6 +75196,10 @@ export interface components {
             name: string;
             trainingEnabled: boolean;
         };
+        CatalogTransferPicture: {
+            file: string;
+            key: string;
+        };
         CatalogTransferProblem: {
             location: string;
             message: string;
@@ -74536,7 +75209,9 @@ export interface components {
             categoryKey: string | null;
             config: unknown;
             description: string;
+            image: string | null;
             imageUrl: string | null;
+            pictures: components["schemas"]["CatalogTransferPicture"][] | null;
             points: number | null;
             /** Format: int32 */
             position: number | null;
@@ -75088,6 +75763,19 @@ export interface components {
             label?: string;
             /** Format: int32 */
             position?: number;
+        };
+        CombinedResult: {
+            max: number | null;
+            /** Format: int32 */
+            offeredEntry: number | null;
+            passed: boolean | null;
+            practical: number | null;
+            practicalMax: number | null;
+            practicalOpen: boolean;
+            theory: number;
+            theoryGraded: boolean;
+            theoryMax: number;
+            total: number | null;
         };
         CommentRequest: {
             content?: string;
@@ -76369,6 +77057,10 @@ export interface components {
             change: components["schemas"]["ProfileFieldChange"];
             memberIdentity: components["schemas"]["MemberIdentity"];
         };
+        EnteredSheet: {
+            /** Format: int32 */
+            attemptId: number;
+        };
         EntryAudience: {
             /** Format: int32 */
             fileId: number | null;
@@ -76378,6 +77070,18 @@ export interface components {
             id: number;
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"];
+        };
+        EntryQuestion: {
+            hasImage: boolean;
+            key: components["schemas"]["QuizSheetBody"];
+            /** Format: int32 */
+            number: number;
+            points: number;
+            printed: components["schemas"]["QuizSheetBody"];
+            /** Format: int32 */
+            questionId: number;
+            title: string;
+            type: components["schemas"]["QuizQuestionType"];
         };
         EntryResponse: {
             addedAt: components["schemas"]["Instant"];
@@ -78294,6 +78998,26 @@ export interface components {
             /** Format: int32 */
             maxItemHeightPx?: number;
         };
+        ImageLabel: {
+            mode: components["schemas"]["LabelMode"] | null;
+            places: components["schemas"]["LabelPlace"][] | null;
+            pointsPerCorrect: number;
+            terms: components["schemas"]["LabelTerm"][] | null;
+        };
+        ImageLabelView: {
+            mode: components["schemas"]["LabelMode"];
+            places: components["schemas"]["MarkerView"][];
+            terms: components["schemas"]["TermView"][];
+        };
+        ImageMatch: {
+            items: components["schemas"]["MatchItem"][] | null;
+            pointsPerCorrect: number;
+            terms: components["schemas"]["LabelTerm"][] | null;
+        };
+        ImageMatchView: {
+            items: components["schemas"]["MatchItemView"][];
+            terms: components["schemas"]["TermView"][];
+        };
         ImageText: {
             answer: string | null;
             imageUrl: string | null;
@@ -79160,9 +79884,28 @@ export interface components {
             /** Format: int32 */
             sortOrder?: number;
         };
+        /** @enum {string} */
+        LabelMode: "MARKERS" | "ZONES";
+        LabelPlace: {
+            id: string;
+            termId: string;
+            x: number;
+            y: number;
+            zone: components["schemas"]["LabelZone"] | null;
+        };
         LabelRequest: {
             color?: string;
             name?: string;
+        };
+        LabelTerm: {
+            id: string;
+            text: string;
+        };
+        LabelZone: {
+            rx: number;
+            ry: number;
+            x: number;
+            y: number;
         };
         LandingPageRequest: {
             /** Format: int32 */
@@ -79966,6 +80709,11 @@ export interface components {
             /** Format: int32 */
             movementId: number | null;
         };
+        MarkerView: {
+            id: string;
+            x: number;
+            y: number;
+        };
         MarkFavouriteRequest: {
             /** Format: int32 */
             entryId?: number;
@@ -79978,6 +80726,15 @@ export interface components {
         };
         /** @enum {string} */
         Match: "ANY" | "ALL";
+        MatchItem: {
+            id: string;
+            pictureKey: string | null;
+            termId: string;
+        };
+        MatchItemView: {
+            id: string;
+            pictureKey: string | null;
+        };
         MediaFileMetaRequest: {
             altText?: string | null;
             description?: string | null;
@@ -81293,11 +82050,34 @@ export interface components {
             /** Format: uuid */
             targetStationUid?: string;
         };
+        PaperEntry: {
+            /** Format: int32 */
+            attemptId: number | null;
+            attempts: components["schemas"]["WriterAttempt"][];
+            code: string;
+            /** Format: int32 */
+            memberId: number | null;
+            memberName: string | null;
+            questions: components["schemas"]["EntryQuestion"][];
+            /** Format: int32 */
+            testId: number;
+            testTitle: string;
+            voided: boolean;
+        };
         PaperRequest: {
             /** Format: int32 */
             registrationId?: number;
             /** Format: int32 */
             templateId?: number;
+        };
+        PaperSheetSummary: {
+            /** Format: int32 */
+            attemptId: number | null;
+            code: string;
+            /** Format: int32 */
+            memberId: number | null;
+            printedAt: components["schemas"]["Instant"];
+            voided: boolean;
         };
         /** @enum {string} */
         PaperState: "SUBMITTED" | "CONFIRMED" | "REJECTED" | "WITHDRAWN";
@@ -81682,6 +82462,10 @@ export interface components {
             picksItem: boolean;
             subject: components["schemas"]["StepSubject"];
         };
+        Point: {
+            x?: number;
+            y?: number;
+        };
         PoliciesResponse: {
             policies: components["schemas"]["TwoFactorPolicyEntry"][];
         };
@@ -81719,6 +82503,35 @@ export interface components {
             sentToday: number;
             stations: components["schemas"]["StationPoolUse"][];
         };
+        PracticalNote: {
+            complete: boolean;
+            date: string;
+            run: string;
+            stops: components["schemas"]["Stop"][];
+        };
+        PracticalRequest: {
+            /** Format: int32 */
+            passThreshold?: number | null;
+            /** Format: int32 */
+            runId?: number | null;
+        };
+        PracticalRun: {
+            date: string;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            open: boolean;
+            protocol: string;
+        };
+        PracticalSettings: {
+            /** Format: int32 */
+            linkedAttempts: number;
+            /** Format: int32 */
+            passThreshold: number | null;
+            run: components["schemas"]["PracticalRun"] | null;
+            /** Format: int32 */
+            runId: number | null;
+        };
         PresetRequest: {
             /** Format: int64 */
             board?: number;
@@ -81752,6 +82565,11 @@ export interface components {
         PreviewResult: {
             members: components["schemas"]["MemberPreview"][];
             warnings: string[];
+        };
+        PrintSheetsRequest: {
+            /** Format: int32 */
+            count?: number | null;
+            memberIds?: number[] | null;
         };
         ProbeRequest: {
             baseUrl?: string;
@@ -82478,12 +83296,14 @@ export interface components {
             label: string;
             type: components["schemas"]["MemberTableCellType"];
         };
-        QuestionConfig: components["schemas"]["Connect"] | components["schemas"]["Enumeration"] | components["schemas"]["FillInTheBlank"] | components["schemas"]["FreeAnswer"] | components["schemas"]["ImageText"] | components["schemas"]["MultipleChoice"] | components["schemas"]["Ordering"] | components["schemas"]["TrueFalse"] | components["schemas"]["Unknown"];
+        QuestionConfig: components["schemas"]["Connect"] | components["schemas"]["Enumeration"] | components["schemas"]["FillInTheBlank"] | components["schemas"]["FreeAnswer"] | components["schemas"]["ImageLabel"] | components["schemas"]["ImageMatch"] | components["schemas"]["ImageText"] | components["schemas"]["MultipleChoice"] | components["schemas"]["Ordering"] | components["schemas"]["TrueFalse"] | components["schemas"]["Unknown"];
         QuestionConfigByType: {
             CONNECT: components["schemas"]["Connect"];
             ENUMERATION: components["schemas"]["Enumeration"];
             FILL_IN_THE_BLANK: components["schemas"]["FillInTheBlank"];
             FREE_ANSWER: components["schemas"]["FreeAnswer"];
+            IMAGE_LABEL: components["schemas"]["ImageLabel"];
+            IMAGE_MATCH: components["schemas"]["ImageMatch"];
             IMAGE_TEXT: components["schemas"]["ImageText"];
             MULTIPLE_CHOICE: components["schemas"]["MultipleChoice"];
             ORDERING: components["schemas"]["Ordering"];
@@ -82499,6 +83319,14 @@ export interface components {
             maxLength: number | null;
             min: number | null;
             whole: boolean;
+        };
+        QuestionOrder: {
+            indices: number[];
+            items: string[];
+            /** Format: int32 */
+            questionId: number;
+            terms: string[];
+            words: string[];
         };
         /** @enum {string} */
         QueueOrder: "TIME" | "FAIRNESS";
@@ -82526,11 +83354,13 @@ export interface components {
             answers: components["schemas"]["QuizTestAnswer"][];
             attempt: components["schemas"]["QuizTestAttempt"];
             memberIdentity: components["schemas"]["MemberIdentity"] | null;
+            orders: components["schemas"]["QuestionOrder"][];
             questionDetails: components["schemas"]["QuizQuestion"][] | null;
             questions: components["schemas"]["QuizTestAttemptQuestion"][];
         };
         QuizAvailableTest: {
             attemptStatus: components["schemas"]["AttemptStatus"] | null;
+            onPaper: boolean;
             startedAt: components["schemas"]["Instant"] | null;
             submittedAt: components["schemas"]["Instant"] | null;
             test: components["schemas"]["QuizTest"];
@@ -82610,7 +83440,16 @@ export interface components {
             title: string;
             updatedAt: components["schemas"]["Instant"];
         };
-        QuizQuestionConfigView: components["schemas"]["ConnectView"] | components["schemas"]["EmptyView"] | components["schemas"]["EnumerationView"] | components["schemas"]["FillInTheBlankView"] | components["schemas"]["FreeAnswerView"] | components["schemas"]["MultipleChoiceView"] | components["schemas"]["OrderingView"];
+        QuizQuestionConfigView: components["schemas"]["ConnectView"] | components["schemas"]["EmptyView"] | components["schemas"]["EnumerationView"] | components["schemas"]["FillInTheBlankView"] | components["schemas"]["FreeAnswerView"] | components["schemas"]["ImageLabelView"] | components["schemas"]["ImageMatchView"] | components["schemas"]["MultipleChoiceView"] | components["schemas"]["OrderingView"];
+        QuizQuestionPicture: {
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            id: number;
+            /** Format: uuid */
+            key: string;
+            /** Format: int32 */
+            questionId: number;
+        };
         QuizQuestionRead: components["schemas"]["QuizQuestion"] | components["schemas"]["QuizQuestionView"];
         QuizQuestionReport: {
             createdAt: components["schemas"]["Instant"];
@@ -82635,7 +83474,7 @@ export interface components {
             title?: string;
         };
         /** @enum {string} */
-        QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION";
+        QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION" | "IMAGE_LABEL" | "IMAGE_MATCH";
         QuizQuestionView: {
             /** Format: int32 */
             catalogId: number;
@@ -82671,6 +83510,7 @@ export interface components {
             sources?: components["schemas"]["QuizSourceRequest"][] | null;
             title?: string | null;
         };
+        QuizSheetBody: components["schemas"]["SheetChoice"] | components["schemas"]["SheetConnect"] | components["schemas"]["SheetEnumeration"] | components["schemas"]["SheetFreeAnswer"] | components["schemas"]["SheetGaps"] | components["schemas"]["SheetImageText"] | components["schemas"]["SheetLabelling"] | components["schemas"]["SheetMatching"] | components["schemas"]["SheetNone"] | components["schemas"]["SheetOrdering"] | components["schemas"]["SheetTrueFalse"];
         QuizSourceRequest: {
             /** Format: int32 */
             catalogId?: number;
@@ -82732,6 +83572,7 @@ export interface components {
             maxPoints: number;
             /** Format: int32 */
             memberId: number;
+            onPaper: boolean;
             startedAt: components["schemas"]["Instant"];
             status: components["schemas"]["AttemptStatus"];
             submittedAt: components["schemas"]["Instant"] | null;
@@ -83162,6 +84003,7 @@ export interface components {
         RemoteCatalogDetail: {
             catalog: components["schemas"]["QuizCatalog"];
             categories: components["schemas"]["QuizCategory"][];
+            pictures: components["schemas"]["QuizQuestionPicture"][] | null;
             questions: components["schemas"]["QuizQuestion"][];
         };
         RemoteDatePlaces: {
@@ -83413,6 +84255,13 @@ export interface components {
             screenshot?: string | null;
             screenSize?: string;
             userRoles?: string;
+        };
+        Request: {
+            answers?: {
+                [key: string]: components["schemas"]["Written"];
+            } | null;
+            /** Format: int32 */
+            memberId?: number | null;
         };
         /** @enum {string} */
         RequestState: "OPEN" | "COMPLETE" | "WITHDRAWN" | "SUPERSEDED" | "REVOKED";
@@ -83823,6 +84672,14 @@ export interface components {
             text: string | null;
             unit: components["schemas"]["RuleUnit"] | null;
             userTypes: components["schemas"]["StationUserType"][] | null;
+        };
+        RunAttempt: {
+            /** Format: int32 */
+            attemptId: number;
+            /** Format: int32 */
+            memberId: number;
+            /** Format: int32 */
+            testId: number;
         };
         RunDetailResponse: {
             members: components["schemas"]["RunMemberWithProgress"][];
@@ -84583,6 +85440,162 @@ export interface components {
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
         };
+        SheetArea: {
+            /** Format: int32 */
+            number: number;
+            rx: number;
+            ry: number;
+            text: string;
+            x: number;
+            y: number;
+        };
+        SheetChoice: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "choice";
+            options: components["schemas"]["SheetOption"][];
+        };
+        SheetConnect: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "connect";
+            pairs: components["schemas"]["SheetPair"][];
+        };
+        SheetEnumeration: {
+            answers: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "enumeration";
+            ordered: boolean;
+            /** Format: int32 */
+            requiredCount: number;
+        };
+        SheetFreeAnswer: {
+            answers: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "freeAnswer";
+            /** Format: int32 */
+            lines: number;
+        };
+        SheetGapPart: {
+            gap: boolean;
+            /** Format: int32 */
+            number: number | null;
+            text: string | null;
+            width: number;
+        };
+        SheetGaps: {
+            answers: string[];
+            /** Format: int32 */
+            gapCount: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gaps";
+            parts: components["schemas"]["SheetGapPart"][];
+            words: string[];
+        };
+        SheetImageText: {
+            answer: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imageText";
+        };
+        SheetLabelling: {
+            areas: components["schemas"]["SheetArea"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imageLabel";
+            marks: components["schemas"]["SheetMark"][];
+            terms: components["schemas"]["SheetLabelTerm"][];
+            zones: boolean;
+        };
+        SheetLabelTerm: {
+            id: string;
+            /** Format: int32 */
+            marker: number | null;
+            /** Format: int32 */
+            number: number;
+            text: string;
+        };
+        SheetMark: {
+            /** Format: int32 */
+            number: number;
+            placeId: string;
+            x: number;
+            y: number;
+        };
+        SheetMatching: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imageMatch";
+            pictures: components["schemas"]["SheetPicture"][];
+            terms: components["schemas"]["SheetMatchTerm"][];
+        };
+        SheetMatchTerm: {
+            id: string;
+            /** Format: int32 */
+            number: number;
+            text: string;
+        };
+        SheetNone: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "none";
+        };
+        SheetOption: {
+            correct: boolean;
+            /** Format: int32 */
+            index: number;
+            text: string;
+        };
+        SheetOrdering: {
+            items: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ordering";
+            order: number[];
+        };
+        SheetPair: {
+            left: string;
+            right: string;
+            /** Format: int32 */
+            rightIndex: number;
+        };
+        SheetPicture: {
+            file: string | null;
+            itemId: string;
+            letter: string;
+            term: string | null;
+        };
+        SheetTrueFalse: {
+            correct: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "trueFalse";
+        };
         SidebarCounts: {
             /** Format: int32 */
             federationRequests: number;
@@ -84852,6 +85865,12 @@ export interface components {
         SpacerConfig: {
             /** Format: int32 */
             heightPx?: number;
+        };
+        StagedCatalog: {
+            catalog: components["schemas"]["CatalogTransfer"];
+            pictures: string[];
+            /** Format: uuid */
+            stagingId: string | null;
         };
         StartConversationRequest: {
             kind?: components["schemas"]["ConversationKind"];
@@ -85343,6 +86362,10 @@ export interface components {
             internalId: string | null;
             name: string;
         };
+        Stop: {
+            examiners: string[];
+            section: string;
+        };
         /** @enum {string} */
         StorageAuditAction: "CREATED" | "UPDATED" | "DELETED" | "PROBE_OK" | "PROBE_FAILED" | "MIGRATION_STARTED" | "MIGRATION_COMPLETED" | "MIGRATION_FAILED" | "REJECTED" | "INSTANCE_DEFAULT_UPDATED" | "INSTANCE_MIGRATION_STARTED" | "INSTANCE_MIGRATION_COMPLETED" | "INSTANCE_MIGRATION_FAILED" | "POLICY_CHANGED";
         /** @enum {string} */
@@ -85350,7 +86373,7 @@ export interface components {
         /** @enum {string} */
         StorageBackendType: "LOCAL" | "SMB" | "SFTP" | "S3";
         /** @enum {string} */
-        StorageCategory: "MEDIA_FILES" | "INSTANCE_MEDIA_FILES" | "MEDIA_IMAGES" | "KB_FILES" | "MEMBER_DOCUMENTS" | "DOCUMENT_TEMPLATES" | "ASSOCIATION_DOCUMENT_TEMPLATES" | "FONTS" | "ASSOCIATION_FONTS" | "INSTANCE_FONTS" | "MOVEMENT_DOCUMENTS" | "BOARD_ATTACHMENTS" | "IMAGE_AVATAR" | "IMAGE_SIGNATURE" | "IMAGE_LOST_AND_FOUND" | "IMAGE_INVENTORY" | "IMAGE_LOGO_FRAGMENT" | "IMAGE_STATION_LOGO" | "IMAGE_QUIZ_QUESTION" | "IMAGE_KB_ICON" | "IMAGE_KB_IMAGE" | "IMAGE_KB_FILE_PICTURE" | "IMAGE_DOCUMENT_TEMPLATE_PICTURE" | "IMAGE_ASSOCIATION_DOCUMENT_TEMPLATE_PICTURE" | "DOCUMENT" | "DISCOVERY_KEY" | "MAP_TILE_CACHE" | "DEMO_AVATAR" | "IMAGE_DISCOVERY_LOGO" | "IMAGE_PARTNER_LENDING";
+        StorageCategory: "MEDIA_FILES" | "INSTANCE_MEDIA_FILES" | "MEDIA_IMAGES" | "KB_FILES" | "MEMBER_DOCUMENTS" | "DOCUMENT_TEMPLATES" | "ASSOCIATION_DOCUMENT_TEMPLATES" | "FONTS" | "ASSOCIATION_FONTS" | "INSTANCE_FONTS" | "MOVEMENT_DOCUMENTS" | "BOARD_ATTACHMENTS" | "IMAGE_AVATAR" | "IMAGE_SIGNATURE" | "IMAGE_LOST_AND_FOUND" | "IMAGE_INVENTORY" | "IMAGE_LOGO_FRAGMENT" | "IMAGE_STATION_LOGO" | "IMAGE_QUIZ_QUESTION" | "IMAGE_QUIZ_QUESTION_PICTURE" | "IMAGE_KB_ICON" | "IMAGE_KB_IMAGE" | "IMAGE_KB_FILE_PICTURE" | "IMAGE_DOCUMENT_TEMPLATE_PICTURE" | "IMAGE_ASSOCIATION_DOCUMENT_TEMPLATE_PICTURE" | "DOCUMENT" | "DISCOVERY_KEY" | "MAP_TILE_CACHE" | "DEMO_AVATAR" | "IMAGE_DISCOVERY_LOGO" | "IMAGE_PARTNER_LENDING";
         StorageQuotaPreset: {
             /** Format: int64 */
             board: number;
@@ -85583,6 +86606,10 @@ export interface components {
         };
         /** @enum {string} */
         TagVisibility: "BADGE" | "PLAIN" | "PRIVATE";
+        TakeOverRequest: {
+            /** Format: int32 */
+            runMemberId?: number;
+        };
         /** @enum {string} */
         TargetKind: "NEXT" | "PAGE" | "SUBMIT";
         /** @enum {string} */
@@ -85701,6 +86728,10 @@ export interface components {
             selfService: boolean;
             /** Format: int32 */
             templateId: number;
+        };
+        TermView: {
+            id: string;
+            text: string;
         };
         TestProtocol: {
             createdAt: components["schemas"]["Instant"];
@@ -86783,6 +87814,36 @@ export interface components {
             replyToId?: number | null;
             text?: string | null;
         };
+        WriterAttempt: {
+            /** Format: int32 */
+            attemptId: number;
+            /** Format: int32 */
+            memberId: number;
+        };
+        Written: {
+            connections?: {
+                [key: string]: number;
+            } | null;
+            gaps?: {
+                [key: string]: string;
+            } | null;
+            items?: string[] | null;
+            letters?: {
+                [key: string]: number;
+            } | null;
+            markers?: {
+                [key: string]: number;
+            } | null;
+            order?: {
+                [key: string]: number;
+            } | null;
+            points?: {
+                [key: string]: components["schemas"]["Point"];
+            } | null;
+            text?: string | null;
+            ticked?: number[] | null;
+            value?: boolean | null;
+        };
         YoutubeFileRequest: {
             description?: string;
             /** Format: int32 */
@@ -86878,6 +87939,7 @@ export type AssociationLinkState = components['schemas']['AssociationLinkState']
 export type AssociationRole = components['schemas']['AssociationRole'];
 export type AttachmentOrderRequest = components['schemas']['AttachmentOrderRequest'];
 export type AttachmentRequest = components['schemas']['AttachmentRequest'];
+export type AttemptResult = components['schemas']['AttemptResult'];
 export type AttemptStatus = components['schemas']['AttemptStatus'];
 export type AttendanceEntry = components['schemas']['AttendanceEntry'];
 export type AttendanceFieldConfig = components['schemas']['AttendanceFieldConfig'];
@@ -87005,6 +88067,7 @@ export type CatalogSharingRequest = components['schemas']['CatalogSharingRequest
 export type CatalogTransfer = components['schemas']['CatalogTransfer'];
 export type CatalogTransferCategory = components['schemas']['CatalogTransferCategory'];
 export type CatalogTransferInfo = components['schemas']['CatalogTransferInfo'];
+export type CatalogTransferPicture = components['schemas']['CatalogTransferPicture'];
 export type CatalogTransferProblem = components['schemas']['CatalogTransferProblem'];
 export type CatalogTransferQuestion = components['schemas']['CatalogTransferQuestion'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
@@ -87082,6 +88145,7 @@ export type ColumnMapping = components['schemas']['ColumnMapping'];
 export type ColumnResponse = components['schemas']['ColumnResponse'];
 export type ColumnSpecRequest = components['schemas']['ColumnSpecRequest'];
 export type ColumnUpdateRequest = components['schemas']['ColumnUpdateRequest'];
+export type CombinedResult = components['schemas']['CombinedResult'];
 export type CommentRequest = components['schemas']['CommentRequest'];
 export type CommentResponse = components['schemas']['CommentResponse'];
 export type CompleteCheckRequest = components['schemas']['CompleteCheckRequest'];
@@ -87272,7 +88336,9 @@ export type EnrichedItem = components['schemas']['EnrichedItem'];
 export type EnrichedMemberChangeSummary = components['schemas']['EnrichedMemberChangeSummary'];
 export type EnrichedMessage = components['schemas']['EnrichedMessage'];
 export type EnrichedProfileFieldChange = components['schemas']['EnrichedProfileFieldChange'];
+export type EnteredSheet = components['schemas']['EnteredSheet'];
 export type EntryAudience = components['schemas']['EntryAudience'];
+export type EntryQuestion = components['schemas']['EntryQuestion'];
 export type EntryResponse = components['schemas']['EntryResponse'];
 export type EntrySource = components['schemas']['EntrySource'];
 export type Enum = components['schemas']['Enum'];
@@ -87533,6 +88599,10 @@ export type ImageAlign = components['schemas']['ImageAlign'];
 export type ImageConfig = components['schemas']['ImageConfig'];
 export type ImageFit = components['schemas']['ImageFit'];
 export type ImageGalleryConfig = components['schemas']['ImageGalleryConfig'];
+export type ImageLabel = components['schemas']['ImageLabel'];
+export type ImageLabelView = components['schemas']['ImageLabelView'];
+export type ImageMatch = components['schemas']['ImageMatch'];
+export type ImageMatchView = components['schemas']['ImageMatchView'];
 export type ImageText = components['schemas']['ImageText'];
 export type ImageUploadResponse = components['schemas']['ImageUploadResponse'];
 export type ImportProgressResponse = components['schemas']['ImportProgressResponse'];
@@ -87634,7 +88704,11 @@ export type KbVersionResponse = components['schemas']['KbVersionResponse'];
 export type KindOffer = components['schemas']['KindOffer'];
 export type KindOffers = components['schemas']['KindOffers'];
 export type KindRequest = components['schemas']['KindRequest'];
+export type LabelMode = components['schemas']['LabelMode'];
+export type LabelPlace = components['schemas']['LabelPlace'];
 export type LabelRequest = components['schemas']['LabelRequest'];
+export type LabelTerm = components['schemas']['LabelTerm'];
+export type LabelZone = components['schemas']['LabelZone'];
 export type LandingPageRequest = components['schemas']['LandingPageRequest'];
 export type LaneAssignee = components['schemas']['LaneAssignee'];
 export type LaneAssigneeValue = components['schemas']['LaneAssigneeValue'];
@@ -87750,9 +88824,12 @@ export type MarkdownConfig = components['schemas']['MarkdownConfig'];
 export type MarkdownFileRequest = components['schemas']['MarkdownFileRequest'];
 export type MarkdownHtmlResponse = components['schemas']['MarkdownHtmlResponse'];
 export type Marked = components['schemas']['Marked'];
+export type MarkerView = components['schemas']['MarkerView'];
 export type MarkFavouriteRequest = components['schemas']['MarkFavouriteRequest'];
 export type MarkRequest = components['schemas']['MarkRequest'];
 export type Match = components['schemas']['Match'];
+export type MatchItem = components['schemas']['MatchItem'];
+export type MatchItemView = components['schemas']['MatchItemView'];
 export type MediaFileMetaRequest = components['schemas']['MediaFileMetaRequest'];
 export type MediaFolderRequest = components['schemas']['MediaFolderRequest'];
 export type MediaPruneResult = components['schemas']['MediaPruneResult'];
@@ -87938,7 +89015,9 @@ export type PairRequestRefusal = components['schemas']['PairRequestRefusal'];
 export type PairRequestResponse = components['schemas']['PairRequestResponse'];
 export type PairRequestStatus = components['schemas']['PairRequestStatus'];
 export type PairRequestStatusQuery = components['schemas']['PairRequestStatusQuery'];
+export type PaperEntry = components['schemas']['PaperEntry'];
 export type PaperRequest = components['schemas']['PaperRequest'];
+export type PaperSheetSummary = components['schemas']['PaperSheetSummary'];
 export type PaperState = components['schemas']['PaperState'];
 export type PaperSubmission = components['schemas']['PaperSubmission'];
 export type ParseResult = components['schemas']['ParseResult'];
@@ -87997,6 +89076,7 @@ export type Places = components['schemas']['Places'];
 export type PlaceSearch = components['schemas']['PlaceSearch'];
 export type PlannedLanding = components['schemas']['PlannedLanding'];
 export type PlannedStep = components['schemas']['PlannedStep'];
+export type Point = components['schemas']['Point'];
 export type PoliciesResponse = components['schemas']['PoliciesResponse'];
 export type PolicyRequest = components['schemas']['PolicyRequest'];
 export type PolicyResponse = components['schemas']['PolicyResponse'];
@@ -88006,10 +89086,15 @@ export type PollStatus = components['schemas']['PollStatus'];
 export type PoolOverview = components['schemas']['PoolOverview'];
 export type PoolRequest = components['schemas']['PoolRequest'];
 export type PoolStanding = components['schemas']['PoolStanding'];
+export type PracticalNote = components['schemas']['PracticalNote'];
+export type PracticalRequest = components['schemas']['PracticalRequest'];
+export type PracticalRun = components['schemas']['PracticalRun'];
+export type PracticalSettings = components['schemas']['PracticalSettings'];
 export type PresetRequest = components['schemas']['PresetRequest'];
 export type PreviewIssuer = components['schemas']['PreviewIssuer'];
 export type PreviewResponse = components['schemas']['PreviewResponse'];
 export type PreviewResult = components['schemas']['PreviewResult'];
+export type PrintSheetsRequest = components['schemas']['PrintSheetsRequest'];
 export type ProbeRequest = components['schemas']['ProbeRequest'];
 export type ProbeResult = components['schemas']['ProbeResult'];
 export type ProblemContext = components['schemas']['ProblemContext'];
@@ -88102,6 +89187,7 @@ export type QuestionColumn = components['schemas']['QuestionColumn'];
 export type QuestionConfig = components['schemas']['QuestionConfig'];
 export type QuestionConfigByType = components['schemas']['QuestionConfigByType'];
 export type QuestionLimits = components['schemas']['QuestionLimits'];
+export type QuestionOrder = components['schemas']['QuestionOrder'];
 export type QueueOrder = components['schemas']['QueueOrder'];
 export type QueueOrderRequest = components['schemas']['QueueOrderRequest'];
 export type QueuePositionRequest = components['schemas']['QueuePositionRequest'];
@@ -88118,6 +89204,7 @@ export type QuizCategoryRequest = components['schemas']['QuizCategoryRequest'];
 export type QuizGradeRequest = components['schemas']['QuizGradeRequest'];
 export type QuizQuestion = components['schemas']['QuizQuestion'];
 export type QuizQuestionConfigView = components['schemas']['QuizQuestionConfigView'];
+export type QuizQuestionPicture = components['schemas']['QuizQuestionPicture'];
 export type QuizQuestionRead = components['schemas']['QuizQuestionRead'];
 export type QuizQuestionReport = components['schemas']['QuizQuestionReport'];
 export type QuizQuestionRequest = components['schemas']['QuizQuestionRequest'];
@@ -88126,6 +89213,7 @@ export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
+export type QuizSheetBody = components['schemas']['QuizSheetBody'];
 export type QuizSourceRequest = components['schemas']['QuizSourceRequest'];
 export type QuizSuccessResponse = components['schemas']['QuizSuccessResponse'];
 export type QuizTeaserConfig = components['schemas']['QuizTeaserConfig'];
@@ -88224,6 +89312,7 @@ export type ReportedMessageResponse = components['schemas']['ReportedMessageResp
 export type ReportMessageRequest = components['schemas']['ReportMessageRequest'];
 export type ReportPayload = components['schemas']['ReportPayload'];
 export type ReportRequest = components['schemas']['ReportRequest'];
+export type Request = components['schemas']['Request'];
 export type RequestState = components['schemas']['RequestState'];
 export type RequeuedMails = components['schemas']['RequeuedMails'];
 export type RequiredDocumentStatus = components['schemas']['RequiredDocumentStatus'];
@@ -88280,6 +89369,7 @@ export type RuleResponse = components['schemas']['RuleResponse'];
 export type RuleSubject = components['schemas']['RuleSubject'];
 export type RuleUnit = components['schemas']['RuleUnit'];
 export type RuleValue = components['schemas']['RuleValue'];
+export type RunAttempt = components['schemas']['RunAttempt'];
 export type RunDetailResponse = components['schemas']['RunDetailResponse'];
 export type RunExaminers = components['schemas']['RunExaminers'];
 export type RunMemberWithProgress = components['schemas']['RunMemberWithProgress'];
@@ -88390,6 +89480,25 @@ export type ShareLevel = components['schemas']['ShareLevel'];
 export type SharePartner = components['schemas']['SharePartner'];
 export type ShareScope = components['schemas']['ShareScope'];
 export type ShareSetting = components['schemas']['ShareSetting'];
+export type SheetArea = components['schemas']['SheetArea'];
+export type SheetChoice = components['schemas']['SheetChoice'];
+export type SheetConnect = components['schemas']['SheetConnect'];
+export type SheetEnumeration = components['schemas']['SheetEnumeration'];
+export type SheetFreeAnswer = components['schemas']['SheetFreeAnswer'];
+export type SheetGapPart = components['schemas']['SheetGapPart'];
+export type SheetGaps = components['schemas']['SheetGaps'];
+export type SheetImageText = components['schemas']['SheetImageText'];
+export type SheetLabelling = components['schemas']['SheetLabelling'];
+export type SheetLabelTerm = components['schemas']['SheetLabelTerm'];
+export type SheetMark = components['schemas']['SheetMark'];
+export type SheetMatching = components['schemas']['SheetMatching'];
+export type SheetMatchTerm = components['schemas']['SheetMatchTerm'];
+export type SheetNone = components['schemas']['SheetNone'];
+export type SheetOption = components['schemas']['SheetOption'];
+export type SheetOrdering = components['schemas']['SheetOrdering'];
+export type SheetPair = components['schemas']['SheetPair'];
+export type SheetPicture = components['schemas']['SheetPicture'];
+export type SheetTrueFalse = components['schemas']['SheetTrueFalse'];
 export type SidebarCounts = components['schemas']['SidebarCounts'];
 export type SidebarMode = components['schemas']['SidebarMode'];
 export type SidebarPreference = components['schemas']['SidebarPreference'];
@@ -88427,6 +89536,7 @@ export type SmtpEncryption = components['schemas']['SmtpEncryption'];
 export type SourceOccurrenceRequest = components['schemas']['SourceOccurrenceRequest'];
 export type SourceOccurrenceResponse = components['schemas']['SourceOccurrenceResponse'];
 export type SpacerConfig = components['schemas']['SpacerConfig'];
+export type StagedCatalog = components['schemas']['StagedCatalog'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type StationAiProvider = components['schemas']['StationAiProvider'];
 export type StationApplication = components['schemas']['StationApplication'];
@@ -88493,6 +89603,7 @@ export type StepUpRequest = components['schemas']['StepUpRequest'];
 export type StepUpResponse = components['schemas']['StepUpResponse'];
 export type StepUpVerifiedResponse = components['schemas']['StepUpVerifiedResponse'];
 export type StockPiece = components['schemas']['StockPiece'];
+export type Stop = components['schemas']['Stop'];
 export type StorageAuditAction = components['schemas']['StorageAuditAction'];
 export type StorageAuditOutcome = components['schemas']['StorageAuditOutcome'];
 export type StorageBackendType = components['schemas']['StorageBackendType'];
@@ -88528,6 +89639,7 @@ export type TagScopeResponse = components['schemas']['TagScopeResponse'];
 export type TagSetMembersRequest = components['schemas']['TagSetMembersRequest'];
 export type TagsRequest = components['schemas']['TagsRequest'];
 export type TagVisibility = components['schemas']['TagVisibility'];
+export type TakeOverRequest = components['schemas']['TakeOverRequest'];
 export type TargetKind = components['schemas']['TargetKind'];
 export type TaskOutcome = components['schemas']['TaskOutcome'];
 export type TaskStatus = components['schemas']['TaskStatus'];
@@ -88546,6 +89658,7 @@ export type TemplateSigning = components['schemas']['TemplateSigning'];
 export type TemplateSort = components['schemas']['TemplateSort'];
 export type TemplateUseRequest = components['schemas']['TemplateUseRequest'];
 export type TemplateUseResponse = components['schemas']['TemplateUseResponse'];
+export type TermView = components['schemas']['TermView'];
 export type TestProtocol = components['schemas']['TestProtocol'];
 export type TestProtocolItem = components['schemas']['TestProtocolItem'];
 export type TestProtocolRun = components['schemas']['TestProtocolRun'];
@@ -88698,6 +89811,8 @@ export type WitnessStartRequest = components['schemas']['WitnessStartRequest'];
 export type WitnessTemplateResponse = components['schemas']['WitnessTemplateResponse'];
 export type WordFormImport = components['schemas']['WordFormImport'];
 export type WriteMessageRequest = components['schemas']['WriteMessageRequest'];
+export type WriterAttempt = components['schemas']['WriterAttempt'];
+export type Written = components['schemas']['Written'];
 export type YoutubeFileRequest = components['schemas']['YoutubeFileRequest'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;
@@ -89358,6 +90473,11 @@ export const KbRefusalReason = {
     TARGET_INSIDE: "TARGET_INSIDE",
 } as const;
 
+export const LabelMode = {
+    MARKERS: "MARKERS",
+    ZONES: "ZONES",
+} as const;
+
 export const LanePreset = {
     FEEDBACK: "FEEDBACK",
     SIMPLE: "SIMPLE",
@@ -89858,6 +90978,8 @@ export const QuizQuestionType = {
     ENUMERATION: "ENUMERATION",
     FILL_IN_THE_BLANK: "FILL_IN_THE_BLANK",
     FREE_ANSWER: "FREE_ANSWER",
+    IMAGE_LABEL: "IMAGE_LABEL",
+    IMAGE_MATCH: "IMAGE_MATCH",
     IMAGE_TEXT: "IMAGE_TEXT",
     MULTIPLE_CHOICE: "MULTIPLE_CHOICE",
     ORDERING: "ORDERING",
@@ -90422,6 +91544,7 @@ export const StorageCategory = {
     IMAGE_LOST_AND_FOUND: "IMAGE_LOST_AND_FOUND",
     IMAGE_PARTNER_LENDING: "IMAGE_PARTNER_LENDING",
     IMAGE_QUIZ_QUESTION: "IMAGE_QUIZ_QUESTION",
+    IMAGE_QUIZ_QUESTION_PICTURE: "IMAGE_QUIZ_QUESTION_PICTURE",
     IMAGE_SIGNATURE: "IMAGE_SIGNATURE",
     IMAGE_STATION_LOGO: "IMAGE_STATION_LOGO",
     INSTANCE_FONTS: "INSTANCE_FONTS",

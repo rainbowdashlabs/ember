@@ -16,6 +16,7 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.TestStatus;
@@ -25,12 +26,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -42,6 +46,7 @@ class QuizRouteGuardsTest {
     private QuizQuestionService questions;
     private QuizTestService tests;
     private QuizAttemptService attempts;
+    private QuizQuestionPictureService pictures;
     private QuizRouteGuards guards;
     private Context ctx;
     private UserSession session;
@@ -63,7 +68,8 @@ class QuizRouteGuardsTest {
         questions = mock(QuizQuestionService.class);
         tests = mock(QuizTestService.class);
         attempts = mock(QuizAttemptService.class);
-        guards = new QuizRouteGuards(catalogs, questions, tests, attempts);
+        pictures = mock(QuizQuestionPictureService.class);
+        guards = new QuizRouteGuards(catalogs, questions, tests, attempts, pictures);
         ctx = mock(Context.class);
         session = TestSessions.member(STATION);
         when(ctx.<UserSession>attribute(ApiServer.ATTR_SESSION)).thenReturn(session);
@@ -114,6 +120,18 @@ class QuizRouteGuardsTest {
         assertSame(own, guards.requireOwnedQuestion(ctx, 10));
         assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(() -> guards.requireOwnedQuestion(ctx, 11)));
         assertEquals(QuizRefusal.QUIZ_QUESTION_NOT_HERE, refusalOf(() -> guards.requireOwnedQuestion(ctx, 12)));
+    }
+
+    /** A picture of another station's question answers exactly like a picture that does not exist. */
+    @Test
+    void aPictureIsTheStationsWhenItsQuestionsCatalogIs() {
+        var own = new QuizQuestionPicture(40, 10, UUID.randomUUID(), Instant.EPOCH);
+        var elsewhere = UUID.randomUUID();
+        when(pictures.findInStation(any(UUID.class), anyInt())).thenReturn(Optional.empty());
+        when(pictures.findInStation(own.key(), STATION)).thenReturn(Optional.of(own));
+
+        assertSame(own, guards.requireOwnedPicture(ctx, own.key()));
+        assertEquals(GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(() -> guards.requireOwnedPicture(ctx, elsewhere)));
     }
 
     @Test

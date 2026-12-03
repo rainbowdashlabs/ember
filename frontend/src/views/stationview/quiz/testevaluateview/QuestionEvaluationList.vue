@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import type {QuizAttemptDetail, QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
 import QuestionEvaluationCard from './QuestionEvaluationCard.vue'
+import {orderOf} from '@/components/quiz/attemptOrder'
 
 const props = defineProps<{
   attempt: QuizAttemptDetail
@@ -34,6 +35,7 @@ const emit = defineEmits<{
         v-if="props.questionsMap.get(aq.questionId)"
         :question="props.questionsMap.get(aq.questionId)!"
         :answer="props.getAnswer(aq.questionId)"
+        :order="orderOf(props.attempt.orders, aq.questionId)"
         :index="index"
         :points="props.getPoints(aq)"
         :can-review="props.canReview"

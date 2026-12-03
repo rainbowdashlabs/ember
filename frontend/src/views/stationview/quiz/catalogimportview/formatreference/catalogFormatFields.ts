@@ -61,6 +61,8 @@ export const JSON_QUESTION_FIELDS: FormatField[] = [
     {key: 'categoryKey', i18n: 'questionCategoryKey', required: false},
     {key: 'description', i18n: 'description', required: false},
     {key: 'imageUrl', i18n: 'image', required: false},
+    {key: 'image', i18n: 'archiveImage', required: false},
+    {key: 'pictures', i18n: 'pictures', required: false},
     {key: 'points', i18n: 'points', required: false},
     {key: 'autoPoints', i18n: 'autoPoints', required: false},
     {key: 'position', i18n: 'position', required: false},
@@ -68,13 +70,14 @@ export const JSON_QUESTION_FIELDS: FormatField[] = [
 
 /**
  * What each question type expects, as the answers look in a sheet and as the config looks in a
- * catalog file. Every type Ember has appears here, and a test on the shipped examples keeps them
- * from drifting apart.
+ * catalog file. Every type Ember has appears here, and a test keeps the list complete.
+ *
+ * @property csvAnswer the answer cell in a sheet, null for a type only a catalog file can carry
  */
 export interface QuestionTypeFormat {
     type: QuizQuestionType
     spellings: string
-    csvAnswer: string
+    csvAnswer: string | null
     config: string
 }
 
@@ -101,7 +104,7 @@ export const QUESTION_TYPE_FORMATS: QuestionTypeFormat[] = [
         type: QuizQuestionType.FILL_IN_THE_BLANK,
         spellings: 'Lückentext, fill_blank',
         csvAnswer: '15 Meter',
-        config: '{"text": "…", "answers": ["15 Meter"], "distractors": ["20 Meter"], "useDropdown": true}',
+        config: '{"text": "Ein C-Schlauch ist [15 Meter] lang.", "distractors": ["20 Meter"], "useDropdown": true}',
     },
     {
         type: QuizQuestionType.CONNECT,
@@ -126,5 +129,17 @@ export const QUESTION_TYPE_FORMATS: QuestionTypeFormat[] = [
         spellings: 'IMAGE_TEXT',
         csvAnswer: 'Verteiler',
         config: '{"imageUrl": "https://…/verteiler.png", "answer": "Verteiler"}',
+    },
+    {
+        type: QuizQuestionType.IMAGE_LABEL,
+        spellings: 'IMAGE_LABEL',
+        csvAnswer: null,
+        config: '{"mode": "MARKERS", "places": [{"id": "p1", "x": 0.15, "y": 0.5, "termId": "t1"}], "terms": [{"id": "t1", "text": "Eingang"}, {"id": "t2", "text": "Saugkorb"}]}',
+    },
+    {
+        type: QuizQuestionType.IMAGE_MATCH,
+        spellings: 'IMAGE_MATCH',
+        csvAnswer: null,
+        config: '{"items": [{"id": "i1", "pictureKey": "…", "termId": "t1"}], "terms": [{"id": "t1", "text": "Hydrant"}, {"id": "t2", "text": "Verbotszeichen"}]}',
     },
 ]

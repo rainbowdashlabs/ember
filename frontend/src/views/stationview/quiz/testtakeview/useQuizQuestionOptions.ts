@@ -3,37 +3,34 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import { computed, ref, type Ref } from 'vue'
-import {QuizQuestionType, type QuizQuestionRead, type QuizTestAttemptQuestion} from '@/api/generated/schema'
-import { shuffle } from '@/util/shuffle'
+import { computed, type Ref } from 'vue'
+import {QuizQuestionType, type QuestionOrder, type QuizQuestionRead, type QuizTestAttemptQuestion} from '@/api/generated/schema'
+import { inAttemptOrder, indexOrder, orderOf } from '@/components/quiz/attemptOrder'
 
 /**
- * Derives how the options of the current question are presented, keeping one
- * stable random order per question for the lifetime of the attempt.
+ * Derives how the options of the current question are presented, in the order the server shuffled
+ * them for this attempt: the choices, the right-hand side of a pairing, and the terms and pictures of
+ * a picture question. Where the attempt gives no fitting order, the configured order is shown.
  */
 export function useQuizQuestionOptions(
     currentQuestion: Ref<QuizTestAttemptQuestion | null>,
     currentQuestionDetail: Ref<QuizQuestionRead | null>,
+    orders: Ref<readonly QuestionOrder[]>,
 ) {
-  const displayOrders = ref<Map<string, number[]>>(new Map())
-
-  function getDisplayOrder(key: string, length: number): number[] {
-    if (displayOrders.value.has(key)) return displayOrders.value.get(key)!
-    const order = shuffle(Array.from({ length }, (_, i) => i))
-    displayOrders.value.set(key, order)
-    return order
-  }
+  const currentOrder = computed(() =>
+    currentQuestion.value ? orderOf(orders.value, currentQuestion.value.questionId) : null)
 
   const currentConfig = computed<Record<string, unknown>>(() => {
-    if (!currentQuestionDetail.value) return {}
-    return currentQuestionDetail.value.config
+    const detail = currentQuestionDetail.value
+    if (!detail) return {}
+    return inAttemptOrder(detail.quizQuestionType, detail.config, currentOrder.value)
   })
 
   const mcDisplayOrder = computed<number[]>(() => {
     if (!currentQuestion.value || !currentQuestionDetail.value) return []
     if (currentQuestionDetail.value.quizQuestionType !== QuizQuestionType.MULTIPLE_CHOICE) return []
     const opts = currentConfig.value.options
-    return getDisplayOrder(`mc-${currentQuestion.value.questionId}`, Array.isArray(opts) ? opts.length : 0)
+    return indexOrder(currentOrder.value?.indices, Array.isArray(opts) ? opts.length : 0)
   })
 
   const connectLeftItems = computed<string[]>(() => {
@@ -52,9 +49,7 @@ export function useQuizQuestionOptions(
 
   const connectRightItems = computed<string[]>(() => {
     const raw = connectRightItemsRaw.value
-    if (!currentQuestion.value || raw.length === 0) return raw
-    const order = getDisplayOrder(`connect-${currentQuestion.value.questionId}`, raw.length)
-    return order.map(i => raw[i] as string)
+    return indexOrder(currentOrder.value?.indices, raw.length).map(i => raw[i] as string)
   })
 
   return {

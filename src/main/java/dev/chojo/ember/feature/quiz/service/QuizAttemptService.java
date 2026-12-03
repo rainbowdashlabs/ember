@@ -44,6 +44,13 @@ public class QuizAttemptService {
         return testRepository.findAttempts(testId);
     }
 
+    /**
+     * The seed an attempt shuffles the answers of its questions with.
+     */
+    public long seedOf(int attemptId) {
+        return testRepository.findSeed(attemptId);
+    }
+
     public Optional<QuizTestAttempt> findAttempt(int testId, int memberId) {
         return testRepository.findAttempt(testId, memberId);
     }

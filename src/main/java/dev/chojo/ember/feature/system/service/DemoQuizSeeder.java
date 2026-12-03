@@ -6,11 +6,15 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
+import dev.chojo.ember.feature.quiz.service.QuizGapText;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizService;
 import dev.chojo.ember.util.Json;
 import jakarta.inject.Inject;
@@ -19,7 +23,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -38,17 +41,20 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
     private final QuizTestRepository quizTestRepository;
     private final QuizService quizService;
     private final QuizQuestionImageService imageService;
+    private final QuizQuestionPictureService pictureService;
 
     @Inject
     public DemoQuizSeeder(
             QuizCatalogRepository quizCatalogRepository,
             QuizTestRepository quizTestRepository,
             QuizService quizService,
-            QuizQuestionImageService imageService) {
+            QuizQuestionImageService imageService,
+            QuizQuestionPictureService pictureService) {
         this.quizCatalogRepository = quizCatalogRepository;
         this.quizTestRepository = quizTestRepository;
         this.quizService = quizService;
         this.imageService = imageService;
+        this.pictureService = pictureService;
     }
 
     @Override
@@ -638,24 +644,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 4,
                 List.of("Helm", "Handschuhe"),
                 List.of("Stiefel", "Jacke"));
-        var imageTextQuestion = quizCatalogRepository.createQuestion(
-                showcaseCatalog.id(),
-                catShowcase.id(),
-                QuizQuestionType.IMAGE_TEXT,
-                "Was siehst du auf dem Bild?",
-                "Beschreibe das abgebildete Logo.",
-                "uploaded",
-                2,
-                false,
-                "{\"answer\":\"Das Ember-Logo der Jugendfeuerwehr-Plattform.\"}",
-                5);
-        try (var logoStream = getClass().getResourceAsStream("/logo/NoBG_NoGlow.png")) {
-            if (logoStream != null) {
-                imageService.store(stationId, imageTextQuestion.id(), logoStream.readAllBytes(), "image/png", 0);
-            }
-        } catch (IOException e) {
-            log.warn("Failed to store demo quiz question image", e);
-        }
+        createImageTextQuestion(stationId, showcaseCatalog.id(), catShowcase.id(), 5);
         createConnectQuestion(
                 showcaseCatalog.id(),
                 catShowcase.id(),
@@ -669,6 +658,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Bringe die Schritte in die richtige Reihenfolge.",
                 7,
                 List.of("Notruf wählen", "Lage schildern", "Rückfragen abwarten", "Auflegen"));
+        createPictureQuestions(stationId, showcaseCatalog.id(), catShowcase.id(), 8);
 
         var showcaseTest = quizTestRepository.create(
                 stationId,
@@ -759,6 +749,108 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
         }
     }
 
+    /**
+     * A picture-and-text question about the distributor drawn for the demo. The question only claims a
+     * picture once one is stored, so a picture that cannot be drawn leaves a plain text question.
+     */
+    private void createImageTextQuestion(int stationId, int catalogId, int categoryId, int position) {
+        String config = "{\"answer\":\"Verteiler\"}";
+        var question = quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.IMAGE_TEXT,
+                "Was siehst du auf dem Bild?",
+                "Benenne das abgebildete Gerät.",
+                null,
+                2,
+                false,
+                config,
+                position);
+        try {
+            imageService.store(stationId, question.id(), DemoQuizPictures.distributor(), 0);
+            quizCatalogRepository.updateQuestion(
+                    question.id(),
+                    categoryId,
+                    question.title(),
+                    question.description(),
+                    "uploaded",
+                    question.points(),
+                    question.autoPoints(),
+                    config,
+                    position);
+        } catch (Exception e) {
+            log.warn("Failed to store the demo picture-and-text question's picture", e);
+        }
+    }
+
+    /**
+     * The two picture questions of the showcase: a distributor to label and three signs to match, with
+     * pictures drawn for the demo.
+     */
+    private void createPictureQuestions(int stationId, int catalogId, int categoryId, int position) {
+        DemoPictures pictures;
+        try {
+            pictures = new DemoPictures(
+                    DemoQuizPictures.distributor(),
+                    DemoQuizPictures.hydrantSign(),
+                    DemoQuizPictures.rescueSign(),
+                    DemoQuizPictures.fireSafetySign());
+        } catch (Exception e) {
+            log.warn("Failed to draw the demo quiz pictures, the picture questions are left out", e);
+            return;
+        }
+        var label = quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.IMAGE_LABEL,
+                "Beschrifte den Verteiler.",
+                "Ein Begriff bleibt übrig.",
+                "uploaded",
+                3,
+                true,
+                """
+                {"mode":"MARKERS","places":[
+                  {"id":"dq7p1","x":0.12,"y":0.5,"termId":"dq7t1"},
+                  {"id":"dq7p2","x":0.86,"y":0.5,"termId":"dq7t2"},
+                  {"id":"dq7p3","x":0.86,"y":0.2,"termId":"dq7t3"}],
+                 "terms":[{"id":"dq7t1","text":"B-Eingang"},{"id":"dq7t2","text":"B-Abgang"},
+                  {"id":"dq7t3","text":"C-Abgang"},{"id":"dq7t4","text":"Saugkorb"}],
+                 "pointsPerCorrect":1}""",
+                position);
+        var match = quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.IMAGE_MATCH,
+                "Ordne jedem Schild seine Bedeutung zu.",
+                "Ein Begriff bleibt übrig.",
+                null,
+                3,
+                true,
+                "{}",
+                position + 1);
+        try {
+            imageService.store(stationId, label.id(), pictures.distributor(), 0);
+            var hydrant = pictureService.add(stationId, match.id(), pictures.hydrant(), 0);
+            var rescue = pictureService.add(stationId, match.id(), pictures.rescue(), 0);
+            var fire = pictureService.add(stationId, match.id(), pictures.fireSafety(), 0);
+            String config = """
+                    {"items":[
+                      {"id":"dq8i1","pictureKey":"%s","termId":"dq8t1"},
+                      {"id":"dq8i2","pictureKey":"%s","termId":"dq8t2"},
+                      {"id":"dq8i3","pictureKey":"%s","termId":"dq8t3"}],
+                     "terms":[{"id":"dq8t1","text":"Hydrantenschild"},{"id":"dq8t2","text":"Rettungszeichen"},
+                      {"id":"dq8t3","text":"Brandschutzzeichen"},{"id":"dq8t4","text":"Verbotszeichen"}],
+                     "pointsPerCorrect":1}""".formatted(hydrant.key(), rescue.key(), fire.key());
+            quizCatalogRepository.updateQuestion(
+                    match.id(), categoryId, match.title(), match.description(), null, 3, true, config, position + 1);
+        } catch (Exception e) {
+            log.warn("Failed to store the demo quiz pictures", e);
+        }
+    }
+
+    /** The drawn pictures of the demo picture questions. */
+    private record DemoPictures(byte[] distributor, byte[] hydrant, byte[] rescue, byte[] fireSafety) {}
+
     private @Nullable String generateShowcaseAnswer(QuizQuestion q) {
         try {
             var cfg = q.configNode();
@@ -825,10 +917,12 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                     "{\"text\":\"Die Feuerwehr hat vier Hauptaufgaben: Retten, Löschen, Bergen und Schützen. "
                             + "Retten bedeutet, Menschen und Tiere aus Gefahrensituationen zu befreien. "
                             + "Löschen ist die Bekämpfung von Bränden mit geeigneten Löschmitteln.\"}";
+                case IMAGE_LABEL -> imageLabelAnswer(q, true);
+                case IMAGE_MATCH -> imageMatchAnswer(q, true);
                 case IMAGE_TEXT ->
-                    "{\"text\":\"Auf dem Bild ist ein Feuerwehrfahrzeug zu sehen, vermutlich ein HLF 20. "
-                            + "Es hat eine rote Lackierung und Blaulicht auf dem Dach. "
-                            + "An der Seite sind Gerätefächer mit verschiedenen Werkzeugen sichtbar.\"}";
+                    "{\"text\":\"Auf dem Bild ist ein Verteiler zu sehen. "
+                            + "Links kommt das Wasser über einen B-Eingang an, "
+                            + "rechts gehen drei Abgänge ab.\"}";
                 case ENUMERATION -> {
                     var answers = cfg.get("answers");
                     if (answers == null || !answers.isArray()) yield null;
@@ -844,6 +938,40 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Puts every term of a label question where it belongs, or puts none at all for a wrong answer.
+     */
+    private static @Nullable String imageLabelAnswer(QuizQuestion q, boolean correct) {
+        if (!(q.config() instanceof QuestionConfig.ImageLabel label)) return null;
+        var places = label.places();
+        if (places == null) return null;
+        var placements = new HashMap<String, QuizAnswerValue.ImageLabel.Placement>();
+        if (correct) {
+            boolean zones = label.modeOrDefault() == QuestionConfig.ImageLabel.LabelMode.ZONES;
+            for (var place : places) {
+                var zone = place.zone();
+                placements.put(
+                        place.termId(),
+                        zones && zone != null
+                                ? new QuizAnswerValue.ImageLabel.Placement(null, zone.x(), zone.y())
+                                : new QuizAnswerValue.ImageLabel.Placement(place.id(), null, null));
+            }
+        }
+        return new QuizAnswerValue.ImageLabel(placements).toJson();
+    }
+
+    /**
+     * Gives every picture of a matching question its own term, or gives none at all for a wrong answer.
+     */
+    private static @Nullable String imageMatchAnswer(QuizQuestion q, boolean correct) {
+        if (!(q.config() instanceof QuestionConfig.ImageMatch match)) return null;
+        var items = match.items();
+        if (items == null) return null;
+        var matches = new HashMap<String, String>();
+        if (correct) items.forEach(item -> matches.put(item.id(), item.termId()));
+        return new QuizAnswerValue.ImageMatch(matches).toJson();
     }
 
     private @Nullable String generateDemoAnswer(QuizQuestion q, boolean correct) {
@@ -914,7 +1042,9 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 }
                 case FREE_ANSWER ->
                     "{\"text\":\"" + (correct ? "Löschen, Retten, Bergen, Schützen" : "Ich weiß es nicht") + "\"}";
-                case IMAGE_TEXT -> "{\"text\":\"" + (correct ? "Ein Feuerwehrlogo" : "Ich sehe etwas") + "\"}";
+                case IMAGE_TEXT -> "{\"text\":\"" + (correct ? "Verteiler" : "Standrohr") + "\"}";
+                case IMAGE_LABEL -> imageLabelAnswer(q, correct);
+                case IMAGE_MATCH -> imageMatchAnswer(q, correct);
                 case ENUMERATION -> {
                     var answers = cfg.get("answers");
                     if (answers == null || !answers.isArray()) yield "{\"items\":[]}";
@@ -1047,27 +1177,13 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
 
     private void createFillBlankQuestion(
             int catalogId, int categoryId, String title, String text, int position, List<String> answers) {
-        var config = new StringBuilder("{\"text\":\"")
-                .append(text.replace("\"", "\\\""))
-                .append("\",\"answers\":[");
-        for (int i = 0; i < answers.size(); i++) {
-            if (i > 0) config.append(",");
-            config.append("\"").append(answers.get(i)).append("\"");
-        }
-        config.append("]}");
-        quizCatalogRepository.createQuestion(
-                catalogId,
-                categoryId,
-                QuizQuestionType.FILL_IN_THE_BLANK,
-                title,
-                "",
-                null,
-                answers.size(),
-                true,
-                config.toString(),
-                position);
+        createFillBlankQuestionWithDistractors(catalogId, categoryId, title, text, position, answers, List.of());
     }
 
+    /**
+     * A gap question written the way the editor keeps it: every answer in brackets in the text, the answers
+     * taken from there, and the fixed title. The demo writes its sentences with underscores for readability.
+     */
     private void createFillBlankQuestionWithDistractors(
             int catalogId,
             int categoryId,
@@ -1076,29 +1192,18 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             int position,
             List<String> answers,
             List<String> distractors) {
-        var config = new StringBuilder("{\"text\":\"")
-                .append(text.replace("\"", "\\\""))
-                .append("\",\"answers\":[");
-        for (int i = 0; i < answers.size(); i++) {
-            if (i > 0) config.append(",");
-            config.append("\"").append(answers.get(i)).append("\"");
-        }
-        config.append("],\"distractors\":[");
-        for (int i = 0; i < distractors.size(); i++) {
-            if (i > 0) config.append(",");
-            config.append("\"").append(distractors.get(i)).append("\"");
-        }
-        config.append("]}");
+        var config =
+                QuizGapText.normalized(new QuestionConfig.FillInTheBlank(text, answers, distractors, false, 0), title);
         quizCatalogRepository.createQuestion(
                 catalogId,
                 categoryId,
                 QuizQuestionType.FILL_IN_THE_BLANK,
-                title,
+                QuizGapText.TITLE_DE,
                 "",
                 null,
-                answers.size(),
+                QuizGapText.gapCount(config.text()),
                 true,
-                config.toString(),
+                Json.MAPPER.writeValueAsString(config),
                 position);
     }
 }

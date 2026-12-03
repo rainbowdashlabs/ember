@@ -82,6 +82,7 @@ const { t } = useI18n()
     <HelpSection :title="t('helpCenter.quizTestTake.typesTitle')">
       <p>{{ t('helpCenter.quizTestTake.typesText') }}</p>
       <p>{{ t('helpCenter.quizTestTake.typesList') }}</p>
+      <p>{{ t('helpCenter.quizTestTake.picturesText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quizTestTake.navigationTitle')">
@@ -110,6 +111,11 @@ const { t } = useI18n()
           <SuccessButton disabled>{{ t('quiz.attempt.submit') }}</SuccessButton>
         </ButtonRow>
       </NeutralContainer>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.quizTestTake.practicalTitle')">
+      <p>{{ t('helpCenter.quizTestTake.practicalText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quizTestTake.practicalListText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.quizTestTake.tip') }}</HelpTip>

@@ -38,7 +38,7 @@ class QuizQuestionImageServiceTest {
                 new ImageVariants(new StorageService(new StorageBackendResolver(backend), backend)), stations);
         byte[] gif = MediaLayoutFixtures.picture("animated.gif");
 
-        pictures.store(STATION_ID, 12, gif, "image/gif", 0);
+        pictures.store(STATION_ID, 12, gif, 0);
 
         assertTrue(pictures.exists(STATION_ID, 12));
         assertTrue(Files.exists(

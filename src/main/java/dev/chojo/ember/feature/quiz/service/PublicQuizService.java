@@ -6,7 +6,9 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -22,19 +24,33 @@ import java.util.UUID;
 
 /**
  * What the open web may see of a station's quiz: the catalogs it made public and one random
- * question from them, for the quiz teaser on a public page.
+ * question from them, for the quiz teaser on a public page, together with the pictures of the
+ * questions in those catalogs.
+ *
+ * <p>A picture is only handed out for a question in a public catalog of the station named in the
+ * address. Every miss, whether the station, the question, the picture or the publicness is what is
+ * missing, ends in the same refusal, so the open web learns nothing about what exists behind it.
  */
 @Singleton
 public class PublicQuizService {
     private final QuizCatalogRepository catalogs;
     private final StationRepository stations;
     private final ModuleAvailability modules;
+    private final QuizQuestionImageService questionImages;
+    private final QuizQuestionPictureService questionPictures;
 
     @Inject
-    public PublicQuizService(QuizCatalogRepository catalogs, StationRepository stations, ModuleAvailability modules) {
+    public PublicQuizService(
+            QuizCatalogRepository catalogs,
+            StationRepository stations,
+            ModuleAvailability modules,
+            QuizQuestionImageService questionImages,
+            QuizQuestionPictureService questionPictures) {
         this.catalogs = catalogs;
         this.stations = stations;
         this.modules = modules;
+        this.questionImages = questionImages;
+        this.questionPictures = questionPictures;
     }
 
     /**
@@ -47,6 +63,55 @@ public class PublicQuizService {
             throw QuizRefusal.PUBLIC_QUIZ_STATION_NOT_HERE.raise();
         }
         return station;
+    }
+
+    /**
+     * The station behind a public picture address, refused like a missing picture when it is not
+     * here, so a picture address does not distinguish a missing station from a missing picture.
+     */
+    public int resolvePictureStation(UUID stationUid) {
+        return stations.findByUid(stationUid)
+                .filter(station -> !StationModule.QUIZ.isOffIn(modules.disabledAt(station.id())))
+                .orElseThrow(QuizRefusal.QUIZ_PICTURE_NOT_HERE::raise)
+                .id();
+    }
+
+    /**
+     * Whether a question sits in a catalog of the station that the station made public.
+     */
+    private boolean isPublicQuestionOf(int stationId, int questionId) {
+        return catalogs.findQuestionById(questionId)
+                .map(QuizQuestion::catalogId)
+                .flatMap(catalogs::findById)
+                .filter(catalog -> catalog.stationId() == stationId && catalog.publicRender())
+                .isPresent();
+    }
+
+    /**
+     * The main picture of a question in one of the station's public catalogs.
+     *
+     * @param stationId the station, as {@link #resolvePictureStation} found it
+     * @param size      the requested width variant, the original when that variant is missing
+     */
+    public MediaContent questionImage(int stationId, int questionId, int size) {
+        if (!isPublicQuestionOf(stationId, questionId)) throw QuizRefusal.QUIZ_PICTURE_NOT_HERE.raise();
+        return questionImages.read(stationId, questionId, size).orElseThrow(QuizRefusal.QUIZ_PICTURE_NOT_HERE::raise);
+    }
+
+    /**
+     * A further picture of a question in one of the station's public catalogs.
+     *
+     * @param stationId the station, as {@link #resolvePictureStation} found it
+     * @param size      the requested width variant, the original when that variant is missing
+     */
+    public MediaContent questionPicture(int stationId, UUID pictureKey, int size) {
+        var picture = questionPictures
+                .findInStation(pictureKey, stationId)
+                .filter(found -> isPublicQuestionOf(stationId, found.questionId()))
+                .orElseThrow(QuizRefusal.QUIZ_PICTURE_NOT_HERE::raise);
+        return questionPictures
+                .read(stationId, picture.key(), size)
+                .orElseThrow(QuizRefusal.QUIZ_PICTURE_NOT_HERE::raise);
     }
 
     /**

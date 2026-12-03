@@ -289,7 +289,105 @@ public enum QuizRefusal implements Refusal {
     QUIZ_IMPORT_QUESTION_COLUMN_MISSING(
             82,
             HttpStatus.BAD_REQUEST,
-            "The sheet has no column with the name chosen for the questions, so nothing was imported");
+            "The sheet has no column with the name chosen for the questions, so nothing was imported"),
+
+    /** A picture whose row exists but whose file is missing. */
+    QUIZ_PICTURE_NOT_HERE(83, HttpStatus.NOT_FOUND, "That picture is not here"),
+
+    /** A further picture for a question that could not be taken as it was sent. */
+    QUIZ_EXTRA_PICTURE_NOT_SAVED(84, HttpStatus.BAD_REQUEST, "That picture could not be saved"),
+
+    /** A picture asked for by a partner that is not one of a question in a catalog shared with it. */
+    REMOTE_QUIZ_PICTURE_NOT_SHARED(85, HttpStatus.NOT_FOUND, "No picture here is shared with you under that name"),
+
+    /** An import naming pictures that wait for another station, or waited too long and are gone. */
+    QUIZ_IMPORT_STAGING_GONE(
+            86, HttpStatus.NOT_FOUND, "The pictures of this import are no longer kept, upload the archive again"),
+
+    /** A catalog archive that could not be unpacked, or holds no catalog file. */
+    QUIZ_ARCHIVE_NOT_READ(
+            87, HttpStatus.BAD_REQUEST, "The archive could not be read as a catalog, nothing was imported"),
+
+    /** A catalog archive with a picture that is no picture taken here, or is too large. */
+    QUIZ_ARCHIVE_PICTURE_NOT_TAKEN(
+            88,
+            HttpStatus.BAD_REQUEST,
+            "A picture in the archive is too large or of a kind not taken, nothing was imported"),
+
+    /** A catalog archive that unpacks to far more than any catalog needs. */
+    QUIZ_ARCHIVE_TOO_LARGE(
+            89, HttpStatus.BAD_REQUEST, "The archive unpacks to more than a catalog may hold, nothing was imported"),
+
+    /** A row of a sheet naming a kind of question that needs pictures, which a sheet cannot carry. */
+    QUIZ_IMPORT_TYPE_NEEDS_PICTURES(
+            90,
+            HttpStatus.BAD_REQUEST,
+            "A row holds a kind of question with pictures, which a sheet cannot carry, so nothing was imported"),
+
+    /** A picture to label whose places and terms do not fit together. */
+    QUIZ_IMAGE_LABEL_DOES_NOT_FIT(
+            91, HttpStatus.BAD_REQUEST, "The places and terms of a picture do not fit together, so nothing was saved"),
+
+    /** Questions asked of an AI provider of a kind it cannot write, such as one built around a picture. */
+    AI_GENERATION_TYPE_NOT_WRITTEN(
+            92,
+            HttpStatus.BAD_REQUEST,
+            "Questions with pictures cannot be written by an AI provider, nothing was started"),
+
+    /** Pictures to match whose terms do not fit together, or that name a picture of another question. */
+    QUIZ_IMAGE_MATCH_DOES_NOT_FIT(
+            93, HttpStatus.BAD_REQUEST, "The pictures and terms to match do not fit together, so nothing was saved"),
+
+    /** A print of a test that has no questions drawn yet. */
+    QUIZ_PAPER_NOTHING_TO_PRINT(
+            94, HttpStatus.BAD_REQUEST, "The test has no questions to print yet, activate it first"),
+
+    /** A print asking for no sheets or for more than one print may hold. */
+    QUIZ_PAPER_COUNT_OUT_OF_RANGE(95, HttpStatus.BAD_REQUEST, "Between 1 and 100 sheets can be printed at once"),
+
+    /** A print for a person who is not a member of the test's station. */
+    QUIZ_PAPER_PERSON_NOT_HERE(96, HttpStatus.NOT_FOUND, "A person chosen is not a member here, nothing was printed"),
+
+    /** A sheet code that leads to no sheet of this station. */
+    QUIZ_PAPER_SHEET_NOT_HERE(97, HttpStatus.NOT_FOUND, "No sheet of this station has that code"),
+
+    /** Answers entered for a sheet that was voided. */
+    QUIZ_PAPER_SHEET_VOIDED(98, HttpStatus.CONFLICT, "That sheet was voided, so nothing was entered"),
+
+    /** Answers entered a second time for the same sheet, or a sheet voided after its answers were entered. */
+    QUIZ_PAPER_SHEET_ENTERED(99, HttpStatus.CONFLICT, "The answers of that sheet were entered already"),
+
+    /** Answers of a sheet for a person who already has an attempt at the test. */
+    QUIZ_PAPER_PERSON_HAS_AN_ATTEMPT(
+            100, HttpStatus.CONFLICT, "That person already has an attempt at this test, so nothing was entered"),
+
+    /** Answers of a blank sheet without the person who wrote them. */
+    QUIZ_PAPER_PERSON_MISSING(101, HttpStatus.BAD_REQUEST, "Choose who wrote the sheet, so nothing was entered"),
+
+    /** A pass threshold for a test's two parts outside 0 to 100 percent. */
+    QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE(
+            102, HttpStatus.BAD_REQUEST, "A pass threshold lies between 0 and 100 percent, nothing was saved"),
+
+    /** A protocol run named as a test's practical part that is not one of the station's. */
+    QUIZ_PRACTICAL_RUN_NOT_HERE(103, HttpStatus.NOT_FOUND, "That protocol run is not here, nothing was saved"),
+
+    /** A closed protocol run named as a test's practical part. */
+    QUIZ_PRACTICAL_RUN_CLOSED(
+            104, HttpStatus.CONFLICT, "That protocol run is closed and takes nobody new, nothing was saved"),
+
+    /** A run entry counted into an attempt that is not the person's own entry in the test's run. */
+    QUIZ_PRACTICAL_ENTRY_NOT_HERE(
+            105, HttpStatus.NOT_FOUND, "That entry of the protocol run is not this person's, nothing was taken over"),
+
+    /** A run entry another attempt already counts. */
+    QUIZ_PRACTICAL_ENTRY_TAKEN(
+            106, HttpStatus.CONFLICT, "That entry of the protocol run already counts for another attempt"),
+
+    /** A gap text without a gap in square brackets, or with a gap whose brackets hold nothing or only [?]. */
+    QUIZ_GAP_TEXT_DOES_NOT_FIT(
+            107,
+            HttpStatus.BAD_REQUEST,
+            "Write every answer of the gap text in square brackets where it belongs and replace every [?] with its word, nothing was saved");
 
     private final Definition definition;
 

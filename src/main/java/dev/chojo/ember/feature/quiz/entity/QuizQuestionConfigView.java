@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.entity;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -53,7 +54,7 @@ public sealed interface QuizQuestionConfigView {
 
     /**
      * @param leftItems  the items to connect from
-     * @param rightItems the items to connect to, in config order - the renderer shuffles
+     * @param rightItems the items to connect to, in config order; an attempt puts them in its own order
      *                   them for display
      */
     record ConnectView(List<String> leftItems, List<String> rightItems) implements QuizQuestionConfigView {}
@@ -67,4 +68,51 @@ public sealed interface QuizQuestionConfigView {
      * @param requiredCount how many entries the member has to name
      */
     record EnumerationView(int requiredCount) implements QuizQuestionConfigView {}
+
+    /**
+     * A picture to label: in marker mode the numbered markers without their terms, in zone mode no
+     * places at all, and the terms; the order the attempt shows them in comes with the attempt.
+     *
+     * @param mode   how a place is named
+     * @param places the markers in their numbered order, empty in zone mode
+     * @param terms  the terms offered, in config order; an attempt puts them in its own order
+     */
+    record ImageLabelView(QuestionConfig.ImageLabel.LabelMode mode, List<MarkerView> places, List<TermView> terms)
+            implements QuizQuestionConfigView {
+
+        /**
+         * A numbered marker.
+         *
+         * @param id the place's id, which the answer names
+         * @param x  the horizontal position, a fraction of the width
+         * @param y  the vertical position, a fraction of the height
+         */
+        public record MarkerView(String id, double x, double y) {}
+    }
+
+    /**
+     * Pictures to match: each with its key but without its term. The attempt's own order of pictures and
+     * terms comes with the attempt, so the config order hints at nothing on screen.
+     *
+     * @param items the pictures, in config order; an attempt puts them in its own order
+     * @param terms the terms offered, in config order; an attempt puts them in its own order
+     */
+    record ImageMatchView(List<MatchItemView> items, List<TermView> terms) implements QuizQuestionConfigView {
+
+        /**
+         * A picture to match.
+         *
+         * @param id         the item's id, which the answer names
+         * @param pictureKey the key of the picture to show, null when none is uploaded
+         */
+        public record MatchItemView(String id, @Nullable String pictureKey) {}
+    }
+
+    /**
+     * A term offered to place or match.
+     *
+     * @param id   the term's id, which the answer names
+     * @param text what the learner reads
+     */
+    record TermView(String id, String text) {}
 }

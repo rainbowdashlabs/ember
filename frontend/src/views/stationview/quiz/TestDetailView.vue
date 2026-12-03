@@ -17,7 +17,7 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {StationPermission} from '@/api/generated/schema'
 import type {
-    FrozenQuestionDetail, MemberGroup, MemberWithName, QuizCatalog, QuizQuestion, QuizTestAttempt, QuizTestDetail,
+    AttemptResult, FrozenQuestionDetail, MemberGroup, MemberWithName, QuizCatalog, QuizQuestion, QuizTestAttempt, QuizTestDetail,
     UserTag,
 } from '@/api/generated/schema'
 import { quiz, stationMembers, memberGroups, userTags } from '@/api'
@@ -47,6 +47,7 @@ const testId = computed(() => Number(route.params.id))
 
 const detail = ref<QuizTestDetail | null>(null)
 const attempts = ref<QuizTestAttempt[]>([])
+const practicalResults = ref<AttemptResult[]>([])
 const catalogs = ref<QuizCatalog[]>([])
 const members = ref<MemberWithName[]>([])
 
@@ -127,14 +128,16 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
 
   if (canReadResults()) {
     loadFrozenQuestions()
-    const [attemptList, memberList, groupList, tagList, restrictions] = await Promise.all([
+    const [attemptList, results, memberList, groupList, tagList, restrictions] = await Promise.all([
       quiz.listAttempts(testId.value),
+      quiz.listPracticalResults(testId.value),
       stationMembers.listMembers(),
       memberGroups.listGroups(),
       userTags.listChoosableTags(),
       quiz.getRestrictions(testId.value),
     ])
     attempts.value = attemptList
+    practicalResults.value = results
     members.value = memberList
     allGroups.value = groupList
     allTags.value = tagList
@@ -274,7 +277,7 @@ watch(loaded, (isLoaded) => { if (isLoaded) reload() })
           v-model:active-tab="activeTab" v-model:edit-start-at="editStartAt" v-model:edit-end-at="editEndAt"
           v-model:show-pick-modal="showPickModal" v-model:pick-search="pickSearch"
           :test="test" :detail="detail" :sections="sections"
-          :attempts="attempts" :members="members" :frozen-questions="frozenQuestions"
+          :attempts="attempts" :practical-results="practicalResults" :members="members" :frozen-questions="frozenQuestions"
           :frozen-loading="frozenLoading" :filtered-available-questions="filteredAvailableQuestions"
           :all-groups="allGroups" :all-tags="allTags" :restrictions-dirty="restrictionsDirty"
           :detail-tabs="detailTabs" :times-dirty="timesDirty"

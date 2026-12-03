@@ -14,9 +14,17 @@ import MultipleChoiceInput from './questioninputcard/MultipleChoiceInput.vue'
 import FillInBlankInput from './questioninputcard/FillInBlankInput.vue'
 import OrderingInput from './questioninputcard/OrderingInput.vue'
 import ConnectInput from './questioninputcard/ConnectInput.vue'
+import ImageLabelInput from './questioninputcard/ImageLabelInput.vue'
+import {emptyLabelAnswer, type LabelAnswer} from './questioninputcard/imagelabelinput/imageLabel'
+import ImageMatchInput from './questioninputcard/ImageMatchInput.vue'
+import {emptyMatchAnswer, type MatchAnswer} from './questioninputcard/imagematchinput/imageMatch'
 
 const tfAnswer = defineModel<boolean | null>('tfAnswer', {required: true})
 const freeAnswer = defineModel<string>('freeAnswer', {required: true})
+/** Where the terms of a labelling question were put; only that type reads it. */
+const imageLabelAnswer = defineModel<LabelAnswer>('imageLabelAnswer', {default: emptyLabelAnswer})
+/** Which term was put on which picture of a matching question; only that type reads it. */
+const imageMatchAnswer = defineModel<MatchAnswer>('imageMatchAnswer', {default: emptyMatchAnswer})
 
 defineProps<{
   question: QuizQuestionRead
@@ -35,6 +43,16 @@ defineProps<{
    * URL from the server.
    */
   directImageSrc?: string | null
+  /**
+   * When provided, the further pictures of a question (the pictures to match) are drawn with a plain
+   * {@code <img>} from the address this returns for a picture key, for the same public surfaces.
+   */
+  pictureSrcOf?: ((pictureKey: string) => string) | null
+  /**
+   * When set, the input of a picture question steps aside, so the review its caller puts in the slot
+   * draws the picture once rather than a second time below the disabled input.
+   */
+  solutionShown?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -116,6 +134,25 @@ const { t } = useI18n()
         :connect-pairs="connectPairs"
         :connect-right-order="connectRightOrder"
         @set-connect-pair="(leftIdx, rightVal) => emit('setConnectPair', leftIdx, rightVal)"
+      />
+    </template>
+
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_LABEL && !solutionShown">
+      <ImageLabelInput
+        v-model:answer="imageLabelAnswer"
+        :question="question"
+        :config="config"
+        :disabled="disabled"
+        :direct-image-src="directImageSrc"
+      />
+    </template>
+
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_MATCH && !solutionShown">
+      <ImageMatchInput
+        v-model:answer="imageMatchAnswer"
+        :config="config"
+        :disabled="disabled"
+        :picture-src-of="pictureSrcOf"
       />
     </template>
 

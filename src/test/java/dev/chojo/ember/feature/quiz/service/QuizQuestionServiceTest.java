@@ -5,9 +5,12 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -19,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,7 +36,7 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service = new QuizQuestionService(quizCatalogRepo);
+        service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         station = stationRepo.create("QuizQuestionSvcStation");
         catalogId = quizCatalogRepo
                 .create(station.id(), "Question Catalog", "Questions", false, CatalogMetadata.none())
@@ -159,5 +163,151 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
     void deleteQuestion() {
         assertTrue(service.deleteQuestion(questionId));
         assertFalse(service.deleteQuestion(questionId));
+    }
+
+    /** A picture to label whose places name a term it does not have is neither created nor changed into. */
+    @Test
+    @Order(50)
+    void aPictureToLabelThatDoesNotFitIsRefused() {
+        String broken = "{\"mode\":\"MARKERS\",\"places\":[{\"id\":\"p1\",\"x\":0.5,\"y\":0.5,\"termId\":\"t9\"}],"
+                + "\"terms\":[{\"id\":\"t1\",\"text\":\"Strahlrohr\"}]}";
+        var create = assertThrows(
+                RefusalResponse.class,
+                () -> service.createQuestion(
+                        CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_LABEL, "Beschrifte")
+                                .configJson(broken)
+                                .build()));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT, create.refusal());
+
+        var question = service.createQuestion(
+                CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_LABEL, "Beschrifte")
+                        .configJson("{\"mode\":\"MARKERS\"}")
+                        .build());
+        var update = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(question.id(), null, "Beschrifte", "", null, 1, false, broken, 0));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT, update.refusal());
+
+        var unreadable = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(
+                        question.id(), null, "Beschrifte", "", null, 1, false, "{\"places\":\"abc\"}", 0));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT, unreadable.refusal());
+    }
+
+    /** A matching question may show only its own further pictures. */
+    @Test
+    @Order(51)
+    void aMatchingQuestionNamingAPictureOfAnotherQuestionIsRefused() {
+        var question = service.createQuestion(
+                CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_MATCH, "Ordne zu")
+                        .configJson("{}")
+                        .build());
+        var own = quizQuestionPictureRepo.create(question.id(), UUID.randomUUID());
+        String config = "{\"items\":[{\"id\":\"i1\",\"pictureKey\":\"%s\",\"termId\":\"t1\"}],"
+                + "\"terms\":[{\"id\":\"t1\",\"text\":\"Hydrant\"}]}";
+
+        assertTrue(service.updateQuestion(
+                question.id(), null, "Ordne zu", "", null, 1, false, config.formatted(own.key()), 0));
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(
+                        question.id(), null, "Ordne zu", "", null, 1, false, config.formatted(UUID.randomUUID()), 0));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_MATCH_DOES_NOT_FIT, refused.refusal());
+    }
+
+    /** A question set up from scratch has no pictures yet, so naming one is refused. */
+    @Test
+    @Order(52)
+    void aNewMatchingQuestionNamingAPictureIsRefused() {
+        String config = "{\"items\":[{\"id\":\"i1\",\"pictureKey\":\"%s\",\"termId\":\"t1\"}],"
+                + "\"terms\":[{\"id\":\"t1\",\"text\":\"Hydrant\"}]}";
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> service.createNewQuestion(
+                        CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_MATCH, "Ordne zu")
+                                .configJson(config.formatted(UUID.randomUUID()))
+                                .build()));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_MATCH_DOES_NOT_FIT, refused.refusal());
+    }
+
+    private QuestionConfig.FillInTheBlank gapConfig(QuizQuestion question) {
+        return (QuestionConfig.FillInTheBlank) question.config();
+    }
+
+    private QuizQuestion gap(int catalog, String title, String configJson) {
+        return service.createQuestion(CreateQuestionCommand.builder(catalog, QuizQuestionType.FILL_IN_THE_BLANK, title)
+                .configJson(configJson)
+                .build());
+    }
+
+    /** A gap question keeps its answers in brackets and carries the fixed title, whatever title it was given. */
+    @Test
+    void aGapQuestionKeepsItsAnswersInBracketsUnderTheFixedTitle() {
+        var question = gap(catalogId, "Eigener Titel", "{\"text\":\"Ein C-Schlauch ist [15 Meter] lang.\"}");
+
+        assertEquals("Ergänze den Lückentext.", question.title());
+        assertEquals(List.of("15 Meter"), gapConfig(question).answers());
+    }
+
+    /** A sheet row holds the sentence in the title, in brackets or with underscores and an answer column. */
+    @Test
+    void aSheetRowIsReadFromItsTitle() {
+        var bracketed = gap(catalogId, "Ein C-Schlauch ist [15 Meter] lang.", "{\"text\":\"\",\"answers\":[]}");
+        var underscored = gap(catalogId, "Ein B-Schlauch ist ____ lang.", "{\"text\":\"\",\"answers\":[\"20 Meter\"]}");
+        var withoutGap = gap(catalogId, "Wasser löscht", "{\"text\":\"\",\"answers\":[\"Feuer\"]}");
+
+        assertEquals("Ein C-Schlauch ist [15 Meter] lang.", gapConfig(bracketed).text());
+        assertEquals(
+                "Ein B-Schlauch ist [20 Meter] lang.", gapConfig(underscored).text());
+        assertEquals("Wasser löscht [Feuer]", gapConfig(withoutGap).text());
+    }
+
+    @Test
+    void aGapQuestionInAnEnglishStationIsTitledInEnglish() {
+        var english = stationRepo.create("QuizQuestionSvcStationEn");
+        stationRepo.updateLocale(english.id(), "en-GB");
+        int catalog = quizCatalogRepo
+                .create(english.id(), "Gaps", "", false, CatalogMetadata.none())
+                .id();
+
+        var question = gap(catalog, "Own title", "{\"text\":\"A C hose is [15 metres] long.\"}");
+
+        assertEquals("Fill in the gaps.", question.title());
+        stationRepo.delete(english.id());
+    }
+
+    /** Saving a gap question again keeps the fixed title and takes the answers from its new text. */
+    @Test
+    void updatingAGapQuestionKeepsTheRules() {
+        var question = gap(catalogId, "", "{\"text\":\"Ein C-Schlauch ist [15 Meter] lang.\"}");
+
+        service.updateQuestion(
+                question.id(),
+                null,
+                "Ein anderer Titel",
+                "",
+                null,
+                1,
+                false,
+                "{\"text\":\"Ein C-Schlauch ist [15 m] und ein B-Schlauch [20 m] lang.\"}",
+                0);
+
+        var stored = quizCatalogRepo.findQuestionById(question.id()).orElseThrow();
+        assertEquals("Ergänze den Lückentext.", stored.title());
+        assertEquals(List.of("15 m", "20 m"), gapConfig(stored).answers());
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(
+                        question.id(), null, "", "", null, 1, false, "{\"text\":\"Ohne Lücke.\"}", 0));
+        assertEquals(QuizRefusal.QUIZ_GAP_TEXT_DOES_NOT_FIT, refused.refusal());
+    }
+
+    @Test
+    void aGapQuestionWithoutAGapIsRefused() {
+        var refused =
+                assertThrows(RefusalResponse.class, () -> gap(catalogId, "Ergänze den Lückentext.", "{\"text\":\"\"}"));
+
+        assertEquals(QuizRefusal.QUIZ_GAP_TEXT_DOES_NOT_FIT, refused.refusal());
     }
 }

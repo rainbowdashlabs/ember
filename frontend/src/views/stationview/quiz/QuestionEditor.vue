@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
@@ -25,7 +25,13 @@ import FreeAnswerConfigEditor from './FreeAnswerConfigEditor.vue'
 import ConnectConfigEditor from './ConnectConfigEditor.vue'
 import OrderingConfigEditor from './OrderingConfigEditor.vue'
 import ImageTextConfigEditor from './ImageTextConfigEditor.vue'
+import ImageLabelConfigEditor from './ImageLabelConfigEditor.vue'
+import ImageMatchConfigEditor from './ImageMatchConfigEditor.vue'
+import {imageMatchPoints} from './imagematchconfigeditor/imageMatchConfig'
+import {imageLabelPoints} from './imagelabelconfigeditor/imageLabelConfig'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
+import {gapAnswersOf} from '@/components/quiz/gapText'
+import {takesTitle} from '@/components/quiz/questionTitle'
 
 const { t } = useI18n()
 
@@ -58,6 +64,8 @@ const allQuestionTypes: QuizQuestionType[] = [
   QuizQuestionType.FREE_ANSWER,
   QuizQuestionType.CONNECT,
   QuizQuestionType.IMAGE_TEXT,
+  QuizQuestionType.IMAGE_LABEL,
+  QuizQuestionType.IMAGE_MATCH,
   QuizQuestionType.TRUE_FALSE,
   QuizQuestionType.ORDERING,
 ]
@@ -78,7 +86,7 @@ const calculatedPoints = computed(() => {
       return correctCount * ppc
     }
     case QuizQuestionType.FILL_IN_THE_BLANK: {
-      const answers = (cfg.answers as string[]) || []
+      const answers = gapAnswersOf(cfg.text as string | undefined)
       const ppcFill = (cfg.pointsPerCorrect as number) || 1
       return (answers.length || 1) * ppcFill
     }
@@ -101,6 +109,10 @@ const calculatedPoints = computed(() => {
       return 1
     case QuizQuestionType.IMAGE_TEXT:
       return 1
+    case QuizQuestionType.IMAGE_MATCH:
+      return imageMatchPoints(cfg)
+    case QuizQuestionType.IMAGE_LABEL:
+      return imageLabelPoints(cfg)
     default:
       return 1
   }
@@ -112,6 +124,15 @@ watch(calculatedPoints, (val) => {
   }
 })
 
+const configValid = ref(true)
+const checksConfig = computed(() => questionType.value === QuizQuestionType.IMAGE_LABEL
+  || questionType.value === QuizQuestionType.IMAGE_MATCH
+  || questionType.value === QuizQuestionType.FILL_IN_THE_BLANK)
+const titled = computed(() => takesTitle(questionType.value))
+const canSave = computed(() => (!titled.value || !!title.value.trim()) && (!checksConfig.value || configValid.value))
+
+const takesPicture = computed(() => questionType.value === QuizQuestionType.IMAGE_TEXT || questionType.value === QuizQuestionType.IMAGE_LABEL)
+
 function onTypeChange(val: string | number | null | undefined) {
   if (isQuizQuestionType(val)) questionType.value = val
 }
@@ -119,7 +140,7 @@ function onTypeChange(val: string | number | null | undefined) {
 
 <template>
   <div class="space-y-3">
-    <TextInput :model-value="title" :placeholder="t('quiz.questions.questionTitle')" @update:model-value="(v: string | undefined) => title = v ?? ''" />
+    <TextInput v-if="titled" :model-value="title" :placeholder="t('quiz.questions.questionTitle')" @update:model-value="(v: string | undefined) => title = v ?? ''" />
     <TextAreaInput :model-value="description" :placeholder="t('quiz.questions.description')" @update:model-value="(v: string | undefined) => description = v ?? ''" />
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
@@ -148,19 +169,21 @@ function onTypeChange(val: string | number | null | undefined) {
       </div>
     </div>
 
-    <ImageUploadField v-if="questionType === QuizQuestionType.IMAGE_TEXT" :image-preview="imagePreview" :auth-src="authImageSrc" @select-image="(e: Event) => emit('selectImage', e)" @remove-image="emit('removeImage')" />
+    <ImageUploadField v-if="takesPicture" :image-preview="imagePreview" :auth-src="authImageSrc" @select-image="(e: Event) => emit('selectImage', e)" @remove-image="emit('removeImage')" />
 
     <McConfigEditor v-if="questionType === QuizQuestionType.MULTIPLE_CHOICE" v-model:config="config" :question-title="title" />
-    <FillBlankConfigEditor v-if="questionType === QuizQuestionType.FILL_IN_THE_BLANK" v-model:config="config" />
+    <FillBlankConfigEditor v-if="questionType === QuizQuestionType.FILL_IN_THE_BLANK" v-model:config="config" v-model:valid="configValid" />
     <FreeAnswerConfigEditor v-if="questionType === QuizQuestionType.FREE_ANSWER || questionType === QuizQuestionType.ENUMERATION" v-model:config="config" />
     <ConnectConfigEditor v-if="questionType === QuizQuestionType.CONNECT" v-model:config="config" />
     <ImageTextConfigEditor v-if="questionType === QuizQuestionType.IMAGE_TEXT" v-model:config="config" />
+    <ImageMatchConfigEditor v-if="questionType === QuizQuestionType.IMAGE_MATCH" v-model:config="config" v-model:valid="configValid" />
+    <ImageLabelConfigEditor v-if="questionType === QuizQuestionType.IMAGE_LABEL" v-model:config="config" v-model:valid="configValid" :local-src="imagePreview" :auth-src="authImageSrc" />
     <TfConfigEditor v-if="questionType === QuizQuestionType.TRUE_FALSE" v-model:config="config" />
     <OrderingConfigEditor v-if="questionType === QuizQuestionType.ORDERING" v-model:config="config" />
 
     <ButtonRow pair align="end" class="pt-3 border-t border-bg-light-accent dark:border-bg-dark-accent">
       <SecondaryButton @click="emit('cancel')">{{ t('common.cancel') }}</SecondaryButton>
-      <PrimaryButton :disabled="!title.trim()" @click="emit('save')">{{ t('common.save') }}</PrimaryButton>
+      <PrimaryButton :disabled="!canSave" @click="emit('save')">{{ t('common.save') }}</PrimaryButton>
     </ButtonRow>
   </div>
 </template>

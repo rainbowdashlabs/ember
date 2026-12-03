@@ -8,7 +8,10 @@ import { useI18n } from 'vue-i18n'
 import type { QuizAttemptDetail, QuizQuestionRead } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { defaultAnswerFor } from './quizAnswerDefaults'
+import { orderOf } from '@/components/quiz/attemptOrder'
 import { moveWithin } from '@/util/reorder'
+import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
+import type { MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
 import { describeFailure, type Failure } from '@/util/failure'
 
 /**
@@ -69,7 +72,7 @@ export function useQuizAnswers(
       if (answers.value.has(aq.questionId)) continue
       const question = questionDetails.get(aq.questionId)
       if (!question) continue
-      answers.value.set(aq.questionId, defaultAnswerFor(question))
+      answers.value.set(aq.questionId, defaultAnswerFor(question, orderOf(detail.orders, aq.questionId)))
     }
   }
 
@@ -148,6 +151,14 @@ export function useQuizAnswers(
     currentAnswer.value = JSON.stringify({ text })
   }
 
+  function setImageLabelAnswer(answer: LabelAnswer) {
+    currentAnswer.value = JSON.stringify(answer)
+  }
+
+  function setImageMatchAnswer(answer: MatchAnswer) {
+    currentAnswer.value = JSON.stringify(answer)
+  }
+
   function setTrueFalse(value: boolean) {
     currentAnswer.value = JSON.stringify({ value })
   }
@@ -179,6 +190,8 @@ export function useQuizAnswers(
     setFreeAnswer,
     setConnectPair,
     setImageTextAnswer,
+    setImageLabelAnswer,
+    setImageMatchAnswer,
     setTrueFalse,
     reorderItems,
   }

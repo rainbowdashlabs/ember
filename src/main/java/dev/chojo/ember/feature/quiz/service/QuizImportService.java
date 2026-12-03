@@ -83,7 +83,9 @@ public class QuizImportService {
                             resolvePoints(columns.cell(columns.points(), cells)),
                             true,
                             Json.EMPTY_TOLERANT_CONFIG_MAPPER.valueToTree(config),
-                            questions.size()),
+                            questions.size(),
+                            null,
+                            null),
                     answer,
                     separator));
         }
@@ -141,6 +143,8 @@ public class QuizImportService {
             case "ORDERING", "REIHENFOLGE" -> QuizQuestionType.ORDERING;
             case "IMAGE_TEXT" -> QuizQuestionType.IMAGE_TEXT;
             case "ENUMERATION", "AUFZÄHLUNG", "AUFZAEHLUNG" -> QuizQuestionType.ENUMERATION;
+            case "IMAGE_LABEL", "BILD_BESCHRIFTEN", "IMAGE_MATCH", "BILDER_ZUORDNEN" ->
+                throw QuizRefusal.QUIZ_IMPORT_TYPE_NEEDS_PICTURES.raise(type);
             default -> throw QuizRefusal.QUIZ_IMPORT_QUESTION_TYPE_UNKNOWN.raise(type);
         };
     }
@@ -178,6 +182,7 @@ public class QuizImportService {
                                 Math.min(ENUMERATION_REQUIRED_COUNT, parts.size())),
                         isAffirmative(columns.cell(columns.orderedRequired(), cells)),
                         pointsPerCorrect);
+            case IMAGE_LABEL, IMAGE_MATCH -> throw QuizRefusal.QUIZ_IMPORT_TYPE_NEEDS_PICTURES.raise(type.name());
         };
     }
 

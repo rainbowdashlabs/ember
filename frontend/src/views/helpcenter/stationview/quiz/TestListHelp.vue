@@ -37,6 +37,7 @@ function noDate(): null {
 
     <HelpSection :title="t('helpCenter.quiz.testListHow')">
       <p>{{ t('helpCenter.quiz.testListHowText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.testListPaperText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quiz.testListExampleTitle')">
@@ -53,6 +54,7 @@ function noDate(): null {
           :can-configure="false"
           :can-read-results="false"
           :submitted-for="sampleSubmitted"
+          :on-paper-for="sampleSubmitted"
           :attempt-count-for="() => 0"
           :attempt-started-at-for="noDate"
           :attempt-submitted-at-for="noDate"

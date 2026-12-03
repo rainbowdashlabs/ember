@@ -11,6 +11,8 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import SuccessButton from '@/components/button/SuccessButton.vue'
 import TestQuestionCard from './TestQuestionCard.vue'
 import type { QuizQuestionRead, QuizTestAttemptQuestion } from '@/api/generated/schema'
+import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
+import type { MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
 
 const props = defineProps<{
   sortedQuestions: QuizTestAttemptQuestion[]
@@ -39,6 +41,8 @@ const emit = defineEmits<{
   setFreeAnswer: [text: string]
   setConnectPair: [leftIndex: number, rightValue: string]
   setImageTextAnswer: [text: string]
+  setImageLabelAnswer: [answer: LabelAnswer]
+  setImageMatchAnswer: [answer: MatchAnswer]
   setTrueFalse: [value: boolean]
   reorderItems: [fromIndex: number, toIndex: number]
 }>()
@@ -87,6 +91,8 @@ const { t } = useI18n()
     @set-free-answer="(v) => emit('setFreeAnswer', v)"
     @set-connect-pair="(i, v) => emit('setConnectPair', i, v)"
     @set-image-text-answer="(v) => emit('setImageTextAnswer', v)"
+    @set-image-label-answer="(v) => emit('setImageLabelAnswer', v)"
+    @set-image-match-answer="(v) => emit('setImageMatchAnswer', v)"
     @set-true-false="(v) => emit('setTrueFalse', v)"
     @reorder-items="(f, t2) => emit('reorderItems', f, t2)"
   />

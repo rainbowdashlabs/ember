@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:935fd2dd3905ff493773b5d1f9b8f7d71a5c8fa083c37cd418b6242703bcfd43",
-  "generatedAt": "2026-11-29T21:12:11Z",
+  "schemaHash": "sha256:7a68116a98ad32e8c451ce075924c33b0b6ff562e0215840c00f4a95b32e4022",
+  "generatedAt": "2026-12-03T17:05:06Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28608,6 +28608,135 @@
       },
       "description": "Station-scoped categories for organizing quiz questions."
     },
+    "quiz_paper_sheet": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:df0bb33b6a0c2a6621c19a36121498a707acb2b5b2e598091752fc713cde4d4c",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "test_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The test the sheet was printed from. The sheet goes when the test goes."
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Short random code printed on the sheet, which the entry page is reached by."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The person the sheet was printed for, whose name is on it; null for a blank sheet, whose person is chosen when its answers are entered."
+        },
+        {
+          "name": "printed_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Who printed the sheet; null once that member is gone."
+        },
+        {
+          "name": "printed_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the sheet was printed."
+        },
+        {
+          "name": "snapshot",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The questions as printed: their configs, points and the seed their options were shuffled with, so entering and grading follow the sheet even after the questions change."
+        },
+        {
+          "name": "attempt_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The attempt the sheet's answers were entered as; null until they are entered."
+        },
+        {
+          "name": "voided_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the sheet was voided, so its code no longer leads to entering answers; null while it is valid."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "attempt_id",
+          "refTable": "quiz_test_attempt",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "printed_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "test_id",
+          "refTable": "quiz_test",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "A printed sheet carries the address of this installation in its QR code and names questions by their ids here; a station moved elsewhere prints new sheets, and the attempts entered from sheets move with their test"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          },
+          {
+            "type": "MEMBER_ID",
+            "column": "printed_by"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "NULL",
+            "reason": "The sheet stays with its test as a blank sheet; the person goes"
+          },
+          {
+            "column": "printed_by",
+            "strategy": "NULL",
+            "reason": "Who printed it is cleared, the sheet stays"
+          }
+        ]
+      },
+      "description": "One printed sheet of a quiz test. Its code is printed on it as text and as a QR code, and leads to the page where its answers are entered."
+    },
     "quiz_question": {
       "feature": "quiz",
       "scope": "STATION",
@@ -28733,6 +28862,62 @@
       },
       "description": "Individual quiz questions within a catalog."
     },
+    "quiz_question_picture": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:8fa7e8c0244ef5dcc331d4c153e2f2605a43216866fec12ae01b4390756b03a9",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "question_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The question the picture belongs to. The picture goes when the question goes."
+        },
+        {
+          "name": "picture_key",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "Random key the question's config names the picture by, and the storage key of its file. A copy of a picture into a catalog gets a new key; lookups always go through the station."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the picture was uploaded."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "question_id",
+          "refTable": "quiz_question",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Moves with its question; the key stays as it is, so the question's config and the file's storage key still match on the destination"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Quiz content: a picture of a question, names nobody"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Quiz content: a picture of a question, names nobody"
+      },
+      "description": "A picture of a quiz question besides its main one. The question's config names the pictures it uses by their key, which a station transfer keeps as it is."
+    },
     "quiz_question_report": {
       "feature": "quiz",
       "scope": "STATION",
@@ -28816,7 +29001,7 @@
     "quiz_test": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:f1b854882213232b65672ffeaf548db8ccae59c738462d4aed63cd59c57dc14a",
+      "tableHash": "sha256:8cc1af74c256f730217e1c32d0b3429e8a6fae32721360ea0303ce8bae3df2dd",
       "columns": [
         {
           "name": "id",
@@ -28915,9 +29100,29 @@
           "nullable": false,
           "verified": true,
           "description": "Whether members are required to take this test."
+        },
+        {
+          "name": "run_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The protocol run that is the practical part of the test; null for a test without one. Its points count into the test's result."
+        },
+        {
+          "name": "pass_threshold",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Percent of the theory and practical points together a person needs to pass; null when the test sets none."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "run_id",
+          "refTable": "test_protocol_run",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "station_id",
           "refTable": "station",
@@ -29038,7 +29243,7 @@
     "quiz_test_attempt": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:2c29530387aba669f6a524cf1a77ef386d1b44ef232a6f1375be6f3db8572ad0",
+      "tableHash": "sha256:dbbba3239a3c6afaece6fe702be64c8704da153e0dcf61bb85428435f60c4ca9",
       "columns": [
         {
           "name": "id",
@@ -29109,6 +29314,20 @@
           "nullable": false,
           "verified": true,
           "description": "Maximum achievable points."
+        },
+        {
+          "name": "run_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The person's entry in the test's protocol run whose points count into this attempt; null until there is one. Each run entry counts for one attempt at most."
+        },
+        {
+          "name": "seed",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "What the options, items, steps, terms and pictures of the attempt's questions are shuffled with; an attempt entered from a paper sheet takes the sheet's seed, so it is shown as it was printed."
         }
       ],
       "foreignKeys": [
@@ -29123,6 +29342,12 @@
           "refTable": "station_member",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "run_member_id",
+          "refTable": "test_protocol_run_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
         },
         {
           "column": "test_id",

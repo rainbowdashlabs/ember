@@ -23,6 +23,7 @@ const { t } = useI18n()
 
     <HelpSection :title="t('helpCenter.quizTestEvaluate.autoTitle')">
       <p>{{ t('helpCenter.quizTestEvaluate.autoText') }}</p>
+      <p>{{ t('helpCenter.quizTestEvaluate.picturesText') }}</p>
     </HelpSection>
 
     <NeutralContainer>
@@ -50,6 +51,11 @@ const { t } = useI18n()
 
     <HelpSection :title="t('helpCenter.quizTestEvaluate.manualTitle')">
       <p>{{ t('helpCenter.quizTestEvaluate.manualText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.quizTestEvaluate.practicalTitle')">
+      <p>{{ t('helpCenter.quizTestEvaluate.practicalText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quizTestEvaluate.practicalOfferText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quizTestEvaluate.howTo')">

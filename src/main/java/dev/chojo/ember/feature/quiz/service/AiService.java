@@ -414,7 +414,8 @@ public class AiService {
                 case FILL_IN_THE_BLANK -> {
                     var cfg = Json.MAPPER.readValue(configJson, QuestionConfig.FillInTheBlank.class);
                     var answers = cfg.answers();
-                    yield filled(cfg.text()) && answers != null && !answers.isEmpty();
+                    yield filled(cfg.text())
+                            && (!QuizGapText.answersOf(cfg.text()).isEmpty() || answers != null && !answers.isEmpty());
                 }
                 case CONNECT -> {
                     var pairs = Json.MAPPER
@@ -431,6 +432,7 @@ public class AiService {
                     yield items != null && items.size() >= 2 && items.stream().allMatch(AiService::filled);
                 }
                 case IMAGE_TEXT -> true;
+                case IMAGE_LABEL, IMAGE_MATCH -> false;
                 case ENUMERATION -> {
                     var cfg = Json.MAPPER.readTree(configJson);
                     yield cfg.has("answers")

@@ -33,7 +33,7 @@ public record CatalogTransfer(
         List<CatalogTransferQuestion> questions) {
 
     /** The shape written by this version. */
-    public static final int FORMAT_VERSION = 1;
+    public static final int FORMAT_VERSION = 2;
 
     public CatalogTransfer {
         categories = categories != null ? List.copyOf(categories) : List.of();
@@ -79,6 +79,10 @@ public record CatalogTransfer(
      * @param autoPoints       whether points are derived from the config, on when absent
      * @param config           the config of the question's type
      * @param position         where it sorts inside the catalog, its index in the file when absent
+     * @param image            the file of the question's main picture inside a catalog archive, absent in
+     *                         a plain catalog file and for a question without a picture
+     * @param pictures         the further pictures the question's config names, each with its file inside
+     *                         a catalog archive; absent in a plain catalog file
      */
     public record CatalogTransferQuestion(
             @Nullable String categoryKey,
@@ -89,5 +93,20 @@ public record CatalogTransfer(
             @Nullable Double points,
             @Nullable Boolean autoPoints,
             JsonNode config,
-            @Nullable Integer position) {}
+            @Nullable Integer position,
+            @Nullable String image,
+            @Nullable List<CatalogTransferPicture> pictures) {
+
+        public List<CatalogTransferPicture> picturesOrNone() {
+            return pictures != null ? pictures : List.of();
+        }
+    }
+
+    /**
+     * A further picture of a question inside a catalog archive.
+     *
+     * @param key  the key the question's config names the picture by in the file
+     * @param file the picture's file inside the archive
+     */
+    public record CatalogTransferPicture(String key, String file) {}
 }

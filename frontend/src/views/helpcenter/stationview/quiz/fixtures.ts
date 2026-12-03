@@ -123,12 +123,12 @@ export const sampleAttempts: QuizTestAttempt[] = [
     {
         id: 1, testId: 1, memberId: 2, status: 'SUBMITTED',
         startedAt: '2026-03-05T18:00:00Z', submittedAt: '2026-03-05T18:24:00Z',
-        gradedAt: null, gradedBy: null, totalPoints: 0, maxPoints: 10,
+        gradedAt: null, gradedBy: null, totalPoints: 0, maxPoints: 10, onPaper: false,
     },
     {
         id: 2, testId: 1, memberId: 1, status: 'GRADED',
         startedAt: '2026-03-05T18:02:00Z', submittedAt: '2026-03-05T18:21:00Z',
-        gradedAt: '2026-03-06T09:00:00Z', gradedBy: 1, totalPoints: 8, maxPoints: 10,
+        gradedAt: '2026-03-06T09:00:00Z', gradedBy: 1, totalPoints: 8, maxPoints: 10, onPaper: true,
     },
 ]
 

@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import type {PracticalState} from '../usePracticalNotes'
 import {useI18n} from 'vue-i18n'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import TestStatusBadges from './TestStatusBadges.vue'
@@ -17,6 +18,8 @@ defineProps<{
   canConfigure: boolean
   canReadResults: boolean
   submitted: boolean
+  onPaper: boolean
+  practical: PracticalState | null
   attemptCount: number
   attemptStartedAt: string | null
   attemptSubmittedAt: string | null
@@ -36,7 +39,7 @@ const {t} = useI18n()
     <div class="flex-1 space-y-1">
       <div class="flex items-center gap-2 flex-wrap">
         <span class="font-medium">{{ test.title }}</span>
-        <TestStatusBadges :test="test" :submitted="submitted"/>
+        <TestStatusBadges :test="test" :submitted="submitted" :on-paper="onPaper" :practical="practical"/>
       </div>
       <p v-if="test.description" class="text-xs text-(--text-muted) line-clamp-1">{{ test.description }}</p>
     </div>

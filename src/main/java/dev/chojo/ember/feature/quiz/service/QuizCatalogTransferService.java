@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -49,14 +50,21 @@ import java.util.stream.Collectors;
 public class QuizCatalogTransferService {
     private static final Logger log = LoggerFactory.getLogger(QuizCatalogTransferService.class);
     private static final String FALLBACK_CATEGORY_KEY = "category";
+    /** What a question's picture flag holds once its main picture is stored. */
+    static final String UPLOADED_PICTURE = "uploaded";
 
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
+    private final QuizArchivePictures archivePictures;
 
     @Inject
-    public QuizCatalogTransferService(QuizCatalogService catalogService, QuizQuestionService questionService) {
+    public QuizCatalogTransferService(
+            QuizCatalogService catalogService,
+            QuizQuestionService questionService,
+            QuizArchivePictures archivePictures) {
         this.catalogService = catalogService;
         this.questionService = questionService;
+        this.archivePictures = archivePictures;
     }
 
     /**
@@ -65,7 +73,17 @@ public class QuizCatalogTransferService {
      * station's business.
      */
     public CatalogTransfer export(QuizCatalog catalog) {
-        var questions = questionService.findQuestions(catalog.id());
+        return export(catalog, questionService.findQuestions(catalog.id()));
+    }
+
+    /**
+     * Writes a catalog out with the questions given, in their order, one entry per question.
+     *
+     * @param catalog   the catalog
+     * @param questions its questions, as the caller read them
+     * @return the file, its questions in the order given
+     */
+    public CatalogTransfer export(QuizCatalog catalog, List<QuizQuestion> questions) {
         var used = questions.stream()
                 .map(QuizQuestion::categoryId)
                 .filter(Objects::nonNull)
@@ -92,7 +110,9 @@ public class QuizCatalogTransferService {
                         question.points(),
                         question.autoPoints(),
                         configNode(question.config()),
-                        question.position()))
+                        question.position(),
+                        null,
+                        null))
                 .toList();
 
         var info = new CatalogTransferInfo(
@@ -121,14 +141,24 @@ public class QuizCatalogTransferService {
      * @return the created catalog, or the problems that stopped anything from being created
      */
     public ImportOutcome importInto(int stationId, CatalogTransfer transfer) {
+        return importInto(stationId, transfer, null);
+    }
+
+    /**
+     * Creates the catalog the file describes, taking the pictures its questions name from a staged
+     * archive.
+     *
+     * @param stagingId the staged archive the pictures come from, null for a plain catalog file
+     * @return the created catalog, or the problems that stopped anything from being created
+     */
+    public ImportOutcome importInto(int stationId, CatalogTransfer transfer, @Nullable UUID stagingId) {
         var plan = plan(transfer, true);
         if (plan.rejected()) return plan.refusal();
 
         var info = transfer.catalog();
         var catalog = catalogService.createCatalog(
                 stationId, info.name().trim(), info.description(), info.trainingEnabled(), info.metadata());
-        int written = write(catalog, plan, 0);
-
+        int written = write(catalog, plan, 0, stagingId);
         log.info("Imported quiz catalog {} into station {} with {} questions", catalog.id(), stationId, written);
         return new ImportOutcome(catalog, List.of());
     }
@@ -141,6 +171,17 @@ public class QuizCatalogTransferService {
      * @return the catalog, or the problems that stopped anything from being added
      */
     public ImportOutcome appendTo(QuizCatalog catalog, CatalogTransfer transfer) {
+        return appendTo(catalog, transfer, null);
+    }
+
+    /**
+     * Adds the questions a file carries to a catalog that already exists, taking the pictures they
+     * name from a staged archive.
+     *
+     * @param stagingId the staged archive the pictures come from, null for a plain catalog file
+     * @return the catalog, or the problems that stopped anything from being added
+     */
+    public ImportOutcome appendTo(QuizCatalog catalog, CatalogTransfer transfer, @Nullable UUID stagingId) {
         var plan = plan(transfer, false);
         if (plan.rejected()) return plan.refusal();
 
@@ -149,7 +190,7 @@ public class QuizCatalogTransferService {
                         .max()
                         .orElse(-1)
                 + 1;
-        int written = write(catalog, plan, nextPosition);
+        int written = write(catalog, plan, nextPosition, stagingId);
 
         log.info("Appended {} questions to quiz catalog {}", written, catalog.id());
         return new ImportOutcome(catalog, List.of());
@@ -173,7 +214,7 @@ public class QuizCatalogTransferService {
         return new ImportPlan(List.copyOf(problems), categoriesByKey, planned);
     }
 
-    private int write(QuizCatalog catalog, ImportPlan plan, int positionOffset) {
+    private int write(QuizCatalog catalog, ImportPlan plan, int positionOffset, @Nullable UUID stagingId) {
         var resolver = new QuizCategoryResolver(catalogService, catalog.stationId());
         var categoryIds = new HashMap<String, Integer>();
         for (var question : plan.questions()) {
@@ -187,16 +228,19 @@ public class QuizCatalogTransferService {
 
         for (var question : plan.questions()) {
             var entry = question.entry();
-            questionService.createQuestion(CreateQuestionCommand.builder(
+            var attached =
+                    archivePictures.prepare(stagingId, catalog.stationId(), question.type(), question.config(), entry);
+            var created = questionService.createQuestion(CreateQuestionCommand.builder(
                             catalog.id(), question.type(), entry.title().trim())
                     .category(categoryIds.get(question.categoryKey()))
                     .description(entry.description())
-                    .imageUrl(entry.imageUrl())
+                    .imageUrl(attached.main() != null ? UPLOADED_PICTURE : null)
                     .points(entry.points())
                     .autoPoints(entry.autoPoints())
-                    .config(question.config())
+                    .config(attached.config())
                     .position(positionOffset + question.position())
                     .build());
+            archivePictures.store(catalog.stationId(), created.id(), attached);
         }
         return plan.questions().size();
     }
@@ -242,7 +286,9 @@ public class QuizCatalogTransferService {
                     node.has("points") ? node.path("points").asDouble() : null,
                     node.has("autoPoints") ? node.path("autoPoints").asBoolean() : null,
                     node.get("config"),
-                    node.has("position") ? node.path("position").asInt() : null));
+                    node.has("position") ? node.path("position").asInt() : null,
+                    null,
+                    null));
         }
         return new CatalogTransfer(CatalogTransfer.FORMAT_VERSION, info, categories, questions);
     }

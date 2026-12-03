@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import type {PracticalState} from './usePracticalNotes'
 import { computed } from 'vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import RowLink from '@/components/navigation/RowLink.vue'
@@ -18,6 +19,8 @@ const props = defineProps<{
   canConfigure: boolean
   canReadResults: boolean
   submitted: boolean
+  onPaper: boolean
+  practical: PracticalState | null
   attemptCount: number
   attemptStartedAt: string | null
   attemptSubmittedAt: string | null
@@ -56,6 +59,8 @@ function sitTest(event: MouseEvent) {
         :can-configure="canConfigure"
         :can-read-results="canReadResults"
         :submitted="submitted"
+        :on-paper="onPaper"
+        :practical="practical"
         :attempt-count="attemptCount"
         :attempt-started-at="attemptStartedAt"
         :attempt-submitted-at="attemptSubmittedAt"

@@ -46,7 +46,9 @@ public class QuizTestRepository {
     private static final String QUIZ_TEST_SECTION_SOURCE_COLUMNS =
             "id, section_id, catalog_id, category_id, question_count";
     private static final String QUIZ_TEST_ATTEMPT_COLUMNS =
-            "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points";
+            "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points,"
+                    + " EXISTS(SELECT 1 FROM quiz_paper_sheet sheet WHERE sheet.attempt_id = quiz_test_attempt.id)"
+                    + " AS on_paper";
     private static final String QUIZ_TEST_ATTEMPT_QUESTION_COLUMNS =
             "id, attempt_id, question_id, section_id, position";
     private static final String QUIZ_TEST_ANSWER_COLUMNS =
@@ -277,6 +279,10 @@ public class QuizTestRepository {
                 .first();
     }
 
+    public boolean questionExists(int questionId) {
+        return exists("SELECT 1 FROM quiz_question WHERE id = :id;", call().bind("id", questionId));
+    }
+
     public Optional<QuizTestAttempt> findAttemptById(int id) {
         return SqlSupport.findById("quiz_test_attempt", QUIZ_TEST_ATTEMPT_COLUMNS, id, QuizTestAttempt.map());
     }
@@ -291,6 +297,35 @@ public class QuizTestRepository {
                 call().bind("test_id", testId).bind("member_id", memberId).bind("max_points", maxPoints),
                 QuizTestAttempt.map(),
                 QUIZ_TEST_ATTEMPT_COLUMNS);
+    }
+
+    /**
+     * Creates an attempt shuffled with a given seed, for answers entered from a sheet printed with it.
+     */
+    public QuizTestAttempt createAttempt(int testId, int memberId, double maxPoints, long seed) {
+        return insertReturning(
+                """
+                INSERT INTO quiz_test_attempt(test_id, member_id, max_points, seed)
+                VALUES (:test_id, :member_id, :max_points, :seed)
+                ON CONFLICT (test_id, member_id) DO NOTHING
+                RETURNING %s;""",
+                call().bind("test_id", testId)
+                        .bind("member_id", memberId)
+                        .bind("max_points", maxPoints)
+                        .bind("seed", seed),
+                QuizTestAttempt.map(),
+                QUIZ_TEST_ATTEMPT_COLUMNS);
+    }
+
+    /**
+     * The seed an attempt shuffles the answers of its questions with.
+     */
+    public long findSeed(int attemptId) {
+        return query("SELECT seed FROM quiz_test_attempt WHERE id = :id;")
+                .single(call().bind("id", attemptId))
+                .map(row -> row.getLong("seed"))
+                .first()
+                .orElse(0L);
     }
 
     public boolean submitAttempt(int id) {
@@ -327,7 +362,7 @@ public class QuizTestRepository {
                 .all();
     }
 
-    public void createAttemptQuestion(int attemptId, int questionId, Integer sectionId, int position) {
+    public void createAttemptQuestion(int attemptId, int questionId, @Nullable Integer sectionId, int position) {
         query("""
                 INSERT INTO quiz_test_attempt_question(attempt_id, question_id, section_id, position)
                 VALUES (:attempt_id, :question_id, :section_id, :position);""")
@@ -349,6 +384,22 @@ public class QuizTestRepository {
 
     public Optional<QuizTestAnswer> findAnswerById(int id) {
         return SqlSupport.findById("quiz_test_answer", QUIZ_TEST_ANSWER_COLUMNS, id, QuizTestAnswer.map());
+    }
+
+    /**
+     * Keeps an answer as raw JSON; {@code {}} stands for a question left blank, which every grading reads
+     * as earning nothing.
+     */
+    public void upsertAnswerJson(int attemptId, int questionId, String answer, int position) {
+        query("""
+                INSERT INTO quiz_test_answer(attempt_id, question_id, answer, position)
+                VALUES (:attempt_id, :question_id, :answer::JSONB, :position)
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, position = excluded.position;""")
+                .single(call().bind("attempt_id", attemptId)
+                        .bind("question_id", questionId)
+                        .bind("answer", answer)
+                        .bind("position", position))
+                .insert();
     }
 
     public void upsertAnswer(int attemptId, int questionId, Integer sectionId, QuizAnswerValue answer, int position) {

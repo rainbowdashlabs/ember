@@ -4,11 +4,16 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SuccessContainer from '@/components/container/SuccessContainer.vue'
 import QuestionInputCard from './questioncard/QuestionInputCard.vue'
 import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import {emptyLabelAnswer, type LabelAnswer} from './questioncard/questioninputcard/imagelabelinput/imageLabel'
+import {emptyMatchAnswer, type MatchAnswer} from './questioncard/questioninputcard/imagematchinput/imageMatch'
+import ImageLabelReview from './picturereview/ImageLabelReview.vue'
+import ImageMatchReview from './picturereview/ImageMatchReview.vue'
+import {quiz} from '@/api'
 
 const userTfAnswer = defineModel<boolean | null>('userTfAnswer', {required: true})
 const userAnswer = defineModel<string>('userAnswer', {required: true})
@@ -24,6 +29,8 @@ const props = defineProps<{
   connectRightOrder?: number[]
   /** See {@code QuestionInputCard.directImageSrc}. */
   directImageSrc?: string | null
+  /** See {@code QuestionInputCard.pictureSrcOf}. */
+  pictureSrcOf?: ((pictureKey: string) => string) | null
 }>()
 
 const emit = defineEmits<{
@@ -36,6 +43,20 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const config = computed<Record<string, unknown>>(() => props.question.config ?? {})
+
+/** Where the terms of a labelling question were put; held here, since training sends nothing, and cleared with each new question. */
+const imageLabelAnswer = ref<LabelAnswer>(emptyLabelAnswer())
+/** Which term went on which picture of a matching question; held and cleared the same way. */
+const imageMatchAnswer = ref<MatchAnswer>(emptyMatchAnswer())
+watch(() => props.question, () => {
+  imageLabelAnswer.value = emptyLabelAnswer()
+  imageMatchAnswer.value = emptyMatchAnswer()
+})
+
+/** The width variant of the picture to label, which the review draws large. */
+const LABEL_PICTURE_SIZE = 1024
+
+const labelAuthSrc = computed(() => props.question.imageUrl ? quiz.questionImageUrl(props.question.id, LABEL_PICTURE_SIZE) : null)
 
 const mcOptions = computed<{ text: string; correct?: boolean }[]>(() => {
   const opts = config.value.options
@@ -55,6 +76,8 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
   <QuestionInputCard
     v-model:tf-answer="userTfAnswer"
     v-model:free-answer="userAnswer"
+    v-model:image-label-answer="imageLabelAnswer"
+    v-model:image-match-answer="imageMatchAnswer"
     :question="question"
     :config="config"
     :disabled="showAnswer"
@@ -65,6 +88,8 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
     :mc-display-order="mcDisplayOrder"
     :connect-right-order="connectRightOrder"
     :direct-image-src="directImageSrc"
+    :picture-src-of="pictureSrcOf"
+    :solution-shown="showAnswer"
     @toggle-mc-option="(i: number) => emit('toggleMcOption', i)"
     @set-fill-gap="(gi: number, v: string) => emit('setFillGap', gi, v)"
     @reorder-items="(from: number, to: number) => emit('reorderItems', from, to)"
@@ -138,5 +163,18 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
         <span>{{ ans }}</span>
       </div>
     </div>
+    <ImageLabelReview
+      v-if="showAnswer && question.quizQuestionType === QuizQuestionType.IMAGE_LABEL"
+      :config="config"
+      :answer="imageLabelAnswer"
+      :auth-src="labelAuthSrc"
+      :direct-src="directImageSrc"
+    />
+    <ImageMatchReview
+      v-if="showAnswer && question.quizQuestionType === QuizQuestionType.IMAGE_MATCH"
+      :config="config"
+      :answer="imageMatchAnswer"
+      :picture-src-of="pictureSrcOf"
+    />
   </QuestionInputCard>
 </template>

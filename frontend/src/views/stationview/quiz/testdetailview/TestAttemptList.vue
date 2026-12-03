@@ -9,7 +9,7 @@ import {useI18n} from 'vue-i18n'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {QuizAttemptStatus} from '@/api/quiz'
-import type {QuizTestAttempt} from '@/api/generated/schema'
+import type {AttemptResult, CombinedResult, QuizTestAttempt} from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
 import {useBreakpoint} from '@/composables/useBreakpoint'
 import AttemptListGroup from './testattemptlist/AttemptListGroup.vue'
@@ -18,6 +18,8 @@ const props = defineProps<{
   testId: number
   attempts: QuizTestAttempt[]
   members: MemberLike[]
+  /** Every attempt's result over theory and practice, where they were read. */
+  results?: AttemptResult[]
 }>()
 
 const {t} = useI18n()
@@ -26,6 +28,14 @@ const {isMobile} = useBreakpoint()
 const ungradedAttempts = computed(() =>
   props.attempts.filter(a => a.status !== QuizAttemptStatus.GRADED),
 )
+const resultsById = computed<ReadonlyMap<number, CombinedResult>>(
+  () => new Map((props.results ?? []).map(entry => [entry.attemptId, entry.result])),
+)
+
+function resultOf(attemptId: number): CombinedResult | null {
+  return resultsById.value.get(attemptId) ?? null
+}
+
 const gradedAttempts = computed(() =>
   props.attempts.filter(a => a.status === QuizAttemptStatus.GRADED),
 )
@@ -45,6 +55,7 @@ const gradedAttempts = computed(() =>
       :members="members"
       :graded="false"
       :is-mobile="isMobile"
+      :result-of="resultOf"
     />
 
     <AttemptListGroup
@@ -55,6 +66,7 @@ const gradedAttempts = computed(() =>
       :members="members"
       :graded="true"
       :is-mobile="isMobile"
+      :result-of="resultOf"
     />
   </div>
 </template>

@@ -90,6 +90,7 @@ import dev.chojo.ember.feature.quiz.repository.AccountAiCredentialRepository;
 import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
 import dev.chojo.ember.feature.quiz.service.AiCredentialService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.signing.entity.SealLevel;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationOverviewRepository;
@@ -203,6 +204,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
     private static DocumentFontService fonts;
     private static BoardAttachmentService boardAttachments;
     private static QuizQuestionImageService quizPictures;
+    private static QuizQuestionPictureService quizExtraPictures;
     private static DocumentTemplateService templates;
     private static PdfTemplateService pdfTemplates;
 
@@ -301,6 +303,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         folderIcons = new KbIconService(images, stationRepo);
         boardAttachments = new BoardAttachmentService(storageService, stationRepo, backend);
         quizPictures = new QuizQuestionImageService(images, stationRepo);
+        quizExtraPictures = new QuizQuestionPictureService(quizQuestionPictureRepo, images, stationRepo);
 
         fontRepo = new DocumentFontRepository();
         fontLibrary = newFontLibrary(storageService);
@@ -487,7 +490,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 false,
                 "{\"correctAnswer\":true}",
                 0);
-        quizPictures.store(source.id(), question.id(), png, "image/png", 5 * 1024 * 1024);
+        quizPictures.store(source.id(), question.id(), png, 5 * 1024 * 1024);
         byte[] quizPicture =
                 quizPictures.read(source.id(), question.id(), 0).orElseThrow().data();
 
@@ -858,7 +861,12 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 false,
                 "{\"correctAnswer\":true}",
                 0);
-        quizPictures.store(source.id(), question.id(), png, "image/png", 5 * 1024 * 1024);
+        quizPictures.store(source.id(), question.id(), png, 5 * 1024 * 1024);
+        var extraPicture = quizExtraPictures.add(source.id(), question.id(), png, 5 * 1024 * 1024);
+        byte[] extraPictureBytes = quizExtraPictures
+                .read(source.id(), extraPicture.key(), 0)
+                .orElseThrow()
+                .data();
 
         byte[] icon =
                 folderIcons.read(source.id(), folder.id(), 0).orElseThrow().data();
@@ -929,6 +937,16 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                         .read(destinationId, arrivedQuestion.id(), 0)
                         .orElseThrow()
                         .data());
+        var arrivedExtraPicture =
+                quizQuestionPictureRepo.findByQuestion(arrivedQuestion.id()).getFirst();
+        assertEquals(extraPicture.key(), arrivedExtraPicture.key(), "the picture keeps the key its question names");
+        assertArrayEquals(
+                extraPictureBytes,
+                quizExtraPictures
+                        .read(destinationId, arrivedExtraPicture.key(), 0)
+                        .orElseThrow()
+                        .data(),
+                "the picture's file arrived under its key");
     }
 
     /**

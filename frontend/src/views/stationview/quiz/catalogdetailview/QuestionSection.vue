@@ -56,6 +56,7 @@ const {
   questionAuthImageSrc,
   questionHasImage,
   questionConfig,
+  questionExists,
   expandNewQuestion,
   expandEditQuestion,
   onQuestionTypeChange,
@@ -131,7 +132,7 @@ function onBatchDone() {
         v-model:points="questionPoints"
         v-model:auto-points="questionAutoPoints"
         v-model:config="questionConfig"
-        :is-editing="false"
+        :is-editing="questionExists"
         :question-type="questionType"
         :image-preview="questionImagePreview"
         :auth-image-src="questionAuthImageSrc"
@@ -200,7 +201,7 @@ function onBatchDone() {
     </div>
   </div>
 
-  <ReadonlyQuestionList v-if="readonly" :questions="questions" :categories="categories" />
+  <ReadonlyQuestionList v-if="readonly" :questions="questions" :categories="categories" :show-pictures="!isFederated" />
 
   <ConfirmDeleteModal
       v-model="showDeleteQuestionModal"

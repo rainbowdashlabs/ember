@@ -46959,6 +46959,24 @@
         }
       }
     },
+    "/api/v1/public/quiz/{stationUid}/pictures/{pictureKey}" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "Image. Cache-Control: public, max-age=3600"
+          }
+        }
+      }
+    },
+    "/api/v1/public/quiz/{stationUid}/questions/{questionId}/image" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "Image. Cache-Control: public, max-age=3600"
+          }
+        }
+      }
+    },
     "/api/v1/public/quiz/{stationUid}/random" : {
       "get" : {
         "responses" : {
@@ -48593,6 +48611,38 @@
         }
       }
     },
+    "/api/v1/quiz/attempts/{id}/practical" : {
+      "post" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TakeOverRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CombinedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/attempts/{id}/submit" : {
       "post" : {
         "responses" : {
@@ -48697,6 +48747,39 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/quiz/catalogs/import/stage" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StagedCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/catalogs/import/stage/{stagingId}/picture" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "parameters" : [ {
+          "name" : "file",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
       }
     },
     "/api/v1/quiz/catalogs/sharing" : {
@@ -48976,6 +49059,91 @@
         }
       }
     },
+    "/api/v1/quiz/paper/{code}" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaperEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/paper/{code}/entry" : {
+      "post" : {
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EnteredSheet"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Request"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/paper/{code}/void" : {
+      "post" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/pictures/{key}" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "delete" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/practical/runs" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PracticalRun"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/questions/{id}" : {
       "get" : {
         "responses" : {
@@ -49052,6 +49220,39 @@
         }
       }
     },
+    "/api/v1/quiz/questions/{id}/pictures" : {
+      "post" : {
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizQuestionPicture"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuizQuestionPicture"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/questions/{id}/reports" : {
       "post" : {
         "responses" : {
@@ -49082,6 +49283,25 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/runs/{id}/attempts" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RunAttempt"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -49400,6 +49620,118 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MyQuizAttempt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/paper-sheets" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrintSheetsRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaperSheetSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/practical" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PracticalSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PracticalSettings"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PracticalRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/practical-note" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PracticalNote"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/practical-results" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AttemptResult"
+                  }
                 }
               }
             }
@@ -58878,6 +59210,19 @@
           }
         }
       },
+      "AttemptResult" : {
+        "type" : "object",
+        "properties" : {
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/CombinedResult"
+          }
+        },
+        "required" : [ "attemptId", "result" ]
+      },
       "AttemptStatus" : {
         "type" : "string",
         "enum" : [ "IN_PROGRESS", "SUBMITTED", "GRADED" ]
@@ -61666,6 +62011,18 @@
         },
         "required" : [ "name", "description", "trainingEnabled", "metadata" ]
       },
+      "CatalogTransferPicture" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "file" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "file" ]
+      },
       "CatalogTransferProblem" : {
         "type" : "object",
         "properties" : {
@@ -61706,9 +62063,18 @@
           "position" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "image" : {
+            "type" : [ "string", "null" ]
+          },
+          "pictures" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogTransferPicture"
+            }
           }
         },
-        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position" ]
+        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures" ]
       },
       "CategoryRequest" : {
         "type" : "object",
@@ -63288,6 +63654,43 @@
             "format" : "int32"
           }
         }
+      },
+      "CombinedResult" : {
+        "type" : "object",
+        "properties" : {
+          "theory" : {
+            "type" : "number"
+          },
+          "theoryMax" : {
+            "type" : "number"
+          },
+          "theoryGraded" : {
+            "type" : "boolean"
+          },
+          "practical" : {
+            "type" : [ "number", "null" ]
+          },
+          "practicalMax" : {
+            "type" : [ "number", "null" ]
+          },
+          "total" : {
+            "type" : [ "number", "null" ]
+          },
+          "max" : {
+            "type" : [ "number", "null" ]
+          },
+          "practicalOpen" : {
+            "type" : "boolean"
+          },
+          "passed" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "offeredEntry" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "theory", "theoryMax", "theoryGraded", "practical", "practicalMax", "total", "max", "practicalOpen", "passed", "offeredEntry" ]
       },
       "CommentRequest" : {
         "type" : "object",
@@ -67138,6 +67541,16 @@
         },
         "required" : [ "change", "memberIdentity" ]
       },
+      "EnteredSheet" : {
+        "type" : "object",
+        "properties" : {
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "attemptId" ]
+      },
       "EntryAudience" : {
         "type" : "object",
         "properties" : {
@@ -67165,6 +67578,38 @@
           }
         },
         "required" : [ "id", "fileId", "folderId", "scope", "partnerIds" ]
+      },
+      "EntryQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/QuizQuestionType"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "points" : {
+            "type" : "number"
+          },
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "printed" : {
+            "$ref" : "#/components/schemas/QuizSheetBody"
+          },
+          "key" : {
+            "$ref" : "#/components/schemas/QuizSheetBody"
+          }
+        },
+        "required" : [ "number", "questionId", "type", "title", "points", "hasImage", "printed", "key" ]
       },
       "EntryResponse" : {
         "type" : "object",
@@ -72897,6 +73342,94 @@
           }
         }
       },
+      "ImageLabel" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LabelMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "places" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/LabelPlace"
+            }
+          },
+          "terms" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/LabelTerm"
+            }
+          },
+          "pointsPerCorrect" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "mode", "places", "terms", "pointsPerCorrect" ]
+      },
+      "ImageLabelView" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "$ref" : "#/components/schemas/LabelMode"
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MarkerView"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TermView"
+            }
+          }
+        },
+        "required" : [ "mode", "places", "terms" ]
+      },
+      "ImageMatch" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/MatchItem"
+            }
+          },
+          "terms" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/LabelTerm"
+            }
+          },
+          "pointsPerCorrect" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "items", "terms", "pointsPerCorrect" ]
+      },
+      "ImageMatchView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MatchItemView"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TermView"
+            }
+          }
+        },
+        "required" : [ "items", "terms" ]
+      },
       "ImageText" : {
         "type" : "object",
         "properties" : {
@@ -75227,6 +75760,35 @@
           }
         }
       },
+      "LabelMode" : {
+        "type" : "string",
+        "enum" : [ "MARKERS", "ZONES" ]
+      },
+      "LabelPlace" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "zone" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LabelZone"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "termId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "x", "y", "zone", "termId" ]
+      },
       "LabelRequest" : {
         "type" : "object",
         "properties" : {
@@ -75237,6 +75799,36 @@
             "type" : "string"
           }
         }
+      },
+      "LabelTerm" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "text" ]
+      },
+      "LabelZone" : {
+        "type" : "object",
+        "properties" : {
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "rx" : {
+            "type" : "number"
+          },
+          "ry" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "x", "y", "rx", "ry" ]
       },
       "LandingPageRequest" : {
         "type" : "object",
@@ -77489,9 +78081,51 @@
         },
         "required" : [ "item", "movementId" ]
       },
+      "MarkerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "id", "x", "y" ]
+      },
       "Match" : {
         "type" : "string",
         "enum" : [ "ANY", "ALL" ]
+      },
+      "MatchItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "termId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "pictureKey", "termId" ]
+      },
+      "MatchItemView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "pictureKey" ]
       },
       "MediaFileMetaRequest" : {
         "type" : "object",
@@ -81389,6 +82023,48 @@
           }
         }
       },
+      "PaperEntry" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "testId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "testTitle" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberName" : {
+            "type" : [ "string", "null" ]
+          },
+          "attemptId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "voided" : {
+            "type" : "boolean"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntryQuestion"
+            }
+          },
+          "attempts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WriterAttempt"
+            }
+          }
+        },
+        "required" : [ "code", "testId", "testTitle", "memberId", "memberName", "attemptId", "voided", "questions", "attempts" ]
+      },
       "PaperRequest" : {
         "type" : "object",
         "properties" : {
@@ -81401,6 +82077,29 @@
             "format" : "int32"
           }
         }
+      },
+      "PaperSheetSummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "printedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "attemptId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "voided" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "memberId", "printedAt", "attemptId", "voided" ]
       },
       "PaperState" : {
         "type" : "string",
@@ -82539,6 +83238,17 @@
         },
         "required" : [ "index", "label", "actor", "subject", "custodyAfter", "picksItem" ]
       },
+      "Point" : {
+        "type" : "object",
+        "properties" : {
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          }
+        }
+      },
       "PoliciesResponse" : {
         "type" : "object",
         "properties" : {
@@ -82647,6 +83357,87 @@
         },
         "required" : [ "limit", "sentToday", "stations" ]
       },
+      "PracticalNote" : {
+        "type" : "object",
+        "properties" : {
+          "run" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "stops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Stop"
+            }
+          },
+          "complete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "run", "date", "stops", "complete" ]
+      },
+      "PracticalRequest" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "passThreshold" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "PracticalRun" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "protocol" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "protocol", "date", "open" ]
+      },
+      "PracticalSettings" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "run" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PracticalRun"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "passThreshold" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "linkedAttempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "runId", "run", "passThreshold", "linkedAttempts" ]
+      },
       "PresetRequest" : {
         "type" : "object",
         "properties" : {
@@ -82747,6 +83538,22 @@
           }
         },
         "required" : [ "members", "warnings" ]
+      },
+      "PrintSheetsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
       },
       "ProbeRequest" : {
         "type" : "object",
@@ -84907,6 +85714,10 @@
         }, {
           "$ref" : "#/components/schemas/FreeAnswer"
         }, {
+          "$ref" : "#/components/schemas/ImageLabel"
+        }, {
+          "$ref" : "#/components/schemas/ImageMatch"
+        }, {
           "$ref" : "#/components/schemas/ImageText"
         }, {
           "$ref" : "#/components/schemas/MultipleChoice"
@@ -84944,9 +85755,15 @@
           },
           "ENUMERATION" : {
             "$ref" : "#/components/schemas/Enumeration"
+          },
+          "IMAGE_LABEL" : {
+            "$ref" : "#/components/schemas/ImageLabel"
+          },
+          "IMAGE_MATCH" : {
+            "$ref" : "#/components/schemas/ImageMatch"
           }
         },
-        "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION" ]
+        "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL", "IMAGE_MATCH" ]
       },
       "QuestionLimits" : {
         "type" : "object",
@@ -84993,6 +85810,41 @@
           }
         },
         "required" : [ "earliest", "latest", "maxLength", "format", "min", "max", "whole", "choices" ]
+      },
+      "QuestionOrder" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "indices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "words" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "questionId", "indices", "terms", "items", "words" ]
       },
       "QueueOrder" : {
         "type" : "string",
@@ -85089,9 +85941,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionOrder"
+            }
           }
         },
-        "required" : [ "attempt", "questions", "answers", "questionDetails", "memberIdentity" ]
+        "required" : [ "attempt", "questions", "answers", "questionDetails", "memberIdentity", "orders" ]
       },
       "QuizAvailableTest" : {
         "type" : "object",
@@ -85119,9 +85977,12 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "onPaper" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "test", "attemptStatus", "startedAt", "submittedAt" ]
+        "required" : [ "test", "attemptStatus", "startedAt", "submittedAt", "onPaper" ]
       },
       "QuizCatalog" : {
         "type" : "object",
@@ -85336,10 +86197,35 @@
         }, {
           "$ref" : "#/components/schemas/FreeAnswerView"
         }, {
+          "$ref" : "#/components/schemas/ImageLabelView"
+        }, {
+          "$ref" : "#/components/schemas/ImageMatchView"
+        }, {
           "$ref" : "#/components/schemas/MultipleChoiceView"
         }, {
           "$ref" : "#/components/schemas/OrderingView"
         } ]
+      },
+      "QuizQuestionPicture" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "key" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "questionId", "key", "createdAt" ]
       },
       "QuizQuestionRead" : {
         "oneOf" : [ {
@@ -85405,7 +86291,7 @@
       },
       "QuizQuestionType" : {
         "type" : "string",
-        "enum" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION" ]
+        "enum" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL", "IMAGE_MATCH" ]
       },
       "QuizQuestionView" : {
         "type" : "object",
@@ -85499,6 +86385,47 @@
             "items" : {
               "$ref" : "#/components/schemas/QuizSourceRequest"
             }
+          }
+        }
+      },
+      "QuizSheetBody" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/SheetChoice"
+        }, {
+          "$ref" : "#/components/schemas/SheetConnect"
+        }, {
+          "$ref" : "#/components/schemas/SheetEnumeration"
+        }, {
+          "$ref" : "#/components/schemas/SheetFreeAnswer"
+        }, {
+          "$ref" : "#/components/schemas/SheetGaps"
+        }, {
+          "$ref" : "#/components/schemas/SheetImageText"
+        }, {
+          "$ref" : "#/components/schemas/SheetLabelling"
+        }, {
+          "$ref" : "#/components/schemas/SheetMatching"
+        }, {
+          "$ref" : "#/components/schemas/SheetNone"
+        }, {
+          "$ref" : "#/components/schemas/SheetOrdering"
+        }, {
+          "$ref" : "#/components/schemas/SheetTrueFalse"
+        } ],
+        "discriminator" : {
+          "propertyName" : "kind",
+          "mapping" : {
+            "choice" : "#/components/schemas/SheetChoice",
+            "connect" : "#/components/schemas/SheetConnect",
+            "enumeration" : "#/components/schemas/SheetEnumeration",
+            "freeAnswer" : "#/components/schemas/SheetFreeAnswer",
+            "gaps" : "#/components/schemas/SheetGaps",
+            "imageText" : "#/components/schemas/SheetImageText",
+            "imageLabel" : "#/components/schemas/SheetLabelling",
+            "imageMatch" : "#/components/schemas/SheetMatching",
+            "none" : "#/components/schemas/SheetNone",
+            "ordering" : "#/components/schemas/SheetOrdering",
+            "trueFalse" : "#/components/schemas/SheetTrueFalse"
           }
         }
       },
@@ -85688,9 +86615,12 @@
           },
           "maxPoints" : {
             "type" : "number"
+          },
+          "onPaper" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints" ]
+        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints", "onPaper" ]
       },
       "QuizTestAttemptQuestion" : {
         "type" : "object",
@@ -86884,9 +87814,15 @@
             "items" : {
               "$ref" : "#/components/schemas/QuizQuestion"
             }
+          },
+          "pictures" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/QuizQuestionPicture"
+            }
           }
         },
-        "required" : [ "catalog", "categories", "questions" ]
+        "required" : [ "catalog", "categories", "questions", "pictures" ]
       },
       "RemoteDatePlaces" : {
         "type" : "object",
@@ -87624,6 +88560,21 @@
           }
         },
         "required" : [ "id", "conversationUid", "chatName", "reporter", "reason", "reportedText", "reportedAt", "messageId", "context" ]
+      },
+      "Request" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "answers" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Written"
+            }
+          }
+        }
       },
       "RequestState" : {
         "type" : "string",
@@ -88938,6 +89889,24 @@
           }
         },
         "required" : [ "answers", "userTypes", "states", "number", "numberTo", "text", "date", "amount", "amountTo", "unit" ]
+      },
+      "RunAttempt" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "testId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "memberId", "testId", "attemptId" ]
       },
       "RunDetailResponse" : {
         "type" : "object",
@@ -91275,6 +92244,374 @@
         },
         "required" : [ "id", "name", "description", "stationName", "stationUid" ]
       },
+      "SheetArea" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "rx" : {
+            "type" : "number"
+          },
+          "ry" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "number", "text", "x", "y", "rx", "ry" ]
+      },
+      "SheetChoice" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "choice" ]
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetOption"
+            }
+          }
+        },
+        "required" : [ "kind", "options" ]
+      },
+      "SheetConnect" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "connect" ]
+          },
+          "pairs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetPair"
+            }
+          }
+        },
+        "required" : [ "kind", "pairs" ]
+      },
+      "SheetEnumeration" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "enumeration" ]
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "requiredCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ordered" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "answers", "requiredCount", "ordered" ]
+      },
+      "SheetFreeAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "freeAnswer" ]
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lines" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind", "answers", "lines" ]
+      },
+      "SheetGapPart" : {
+        "type" : "object",
+        "properties" : {
+          "gap" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "number" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "width" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "gap", "text", "number", "width" ]
+      },
+      "SheetGaps" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "gaps" ]
+          },
+          "words" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetGapPart"
+            }
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "gapCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind", "words", "parts", "answers", "gapCount" ]
+      },
+      "SheetImageText" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "imageText" ]
+          },
+          "answer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "answer" ]
+      },
+      "SheetLabelTerm" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "marker" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "text", "marker", "id" ]
+      },
+      "SheetLabelling" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "imageLabel" ]
+          },
+          "zones" : {
+            "type" : "boolean"
+          },
+          "marks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetMark"
+            }
+          },
+          "areas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetArea"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetLabelTerm"
+            }
+          }
+        },
+        "required" : [ "kind", "zones", "marks", "areas", "terms" ]
+      },
+      "SheetMark" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "placeId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "x", "y", "placeId" ]
+      },
+      "SheetMatchTerm" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "text", "id" ]
+      },
+      "SheetMatching" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "imageMatch" ]
+          },
+          "pictures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetPicture"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetMatchTerm"
+            }
+          }
+        },
+        "required" : [ "kind", "pictures", "terms" ]
+      },
+      "SheetNone" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "none" ]
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "SheetOption" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "correct" : {
+            "type" : "boolean"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text", "correct", "index" ]
+      },
+      "SheetOrdering" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "ordering" ]
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "order" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "kind", "items", "order" ]
+      },
+      "SheetPair" : {
+        "type" : "object",
+        "properties" : {
+          "left" : {
+            "type" : "string"
+          },
+          "right" : {
+            "type" : "string"
+          },
+          "rightIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "left", "right", "rightIndex" ]
+      },
+      "SheetPicture" : {
+        "type" : "object",
+        "properties" : {
+          "letter" : {
+            "type" : "string"
+          },
+          "file" : {
+            "type" : [ "string", "null" ]
+          },
+          "term" : {
+            "type" : [ "string", "null" ]
+          },
+          "itemId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "letter", "file", "term", "itemId" ]
+      },
+      "SheetTrueFalse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "trueFalse" ]
+          },
+          "correct" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "correct" ]
+      },
       "SidebarCounts" : {
         "type" : "object",
         "properties" : {
@@ -92012,6 +93349,25 @@
             "format" : "int32"
           }
         }
+      },
+      "StagedCatalog" : {
+        "type" : "object",
+        "properties" : {
+          "stagingId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "catalog" : {
+            "$ref" : "#/components/schemas/CatalogTransfer"
+          },
+          "pictures" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "stagingId", "catalog", "pictures" ]
       },
       "StartConversationRequest" : {
         "type" : "object",
@@ -93368,6 +94724,21 @@
         },
         "required" : [ "id", "name", "internalId" ]
       },
+      "Stop" : {
+        "type" : "object",
+        "properties" : {
+          "section" : {
+            "type" : "string"
+          },
+          "examiners" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "section", "examiners" ]
+      },
       "StorageAuditAction" : {
         "type" : "string",
         "enum" : [ "CREATED", "UPDATED", "DELETED", "PROBE_OK", "PROBE_FAILED", "MIGRATION_STARTED", "MIGRATION_COMPLETED", "MIGRATION_FAILED", "REJECTED", "INSTANCE_DEFAULT_UPDATED", "INSTANCE_MIGRATION_STARTED", "INSTANCE_MIGRATION_COMPLETED", "INSTANCE_MIGRATION_FAILED", "POLICY_CHANGED" ]
@@ -93382,7 +94753,7 @@
       },
       "StorageCategory" : {
         "type" : "string",
-        "enum" : [ "MEDIA_FILES", "INSTANCE_MEDIA_FILES", "MEDIA_IMAGES", "KB_FILES", "MEMBER_DOCUMENTS", "DOCUMENT_TEMPLATES", "ASSOCIATION_DOCUMENT_TEMPLATES", "FONTS", "ASSOCIATION_FONTS", "INSTANCE_FONTS", "MOVEMENT_DOCUMENTS", "BOARD_ATTACHMENTS", "IMAGE_AVATAR", "IMAGE_SIGNATURE", "IMAGE_LOST_AND_FOUND", "IMAGE_INVENTORY", "IMAGE_LOGO_FRAGMENT", "IMAGE_STATION_LOGO", "IMAGE_QUIZ_QUESTION", "IMAGE_KB_ICON", "IMAGE_KB_IMAGE", "IMAGE_KB_FILE_PICTURE", "IMAGE_DOCUMENT_TEMPLATE_PICTURE", "IMAGE_ASSOCIATION_DOCUMENT_TEMPLATE_PICTURE", "DOCUMENT", "DISCOVERY_KEY", "MAP_TILE_CACHE", "DEMO_AVATAR", "IMAGE_DISCOVERY_LOGO", "IMAGE_PARTNER_LENDING" ]
+        "enum" : [ "MEDIA_FILES", "INSTANCE_MEDIA_FILES", "MEDIA_IMAGES", "KB_FILES", "MEMBER_DOCUMENTS", "DOCUMENT_TEMPLATES", "ASSOCIATION_DOCUMENT_TEMPLATES", "FONTS", "ASSOCIATION_FONTS", "INSTANCE_FONTS", "MOVEMENT_DOCUMENTS", "BOARD_ATTACHMENTS", "IMAGE_AVATAR", "IMAGE_SIGNATURE", "IMAGE_LOST_AND_FOUND", "IMAGE_INVENTORY", "IMAGE_LOGO_FRAGMENT", "IMAGE_STATION_LOGO", "IMAGE_QUIZ_QUESTION", "IMAGE_QUIZ_QUESTION_PICTURE", "IMAGE_KB_ICON", "IMAGE_KB_IMAGE", "IMAGE_KB_FILE_PICTURE", "IMAGE_DOCUMENT_TEMPLATE_PICTURE", "IMAGE_ASSOCIATION_DOCUMENT_TEMPLATE_PICTURE", "DOCUMENT", "DISCOVERY_KEY", "MAP_TILE_CACHE", "DEMO_AVATAR", "IMAGE_DISCOVERY_LOGO", "IMAGE_PARTNER_LENDING" ]
       },
       "StorageQuotaPreset" : {
         "type" : "object",
@@ -94082,6 +95453,15 @@
           }
         }
       },
+      "TakeOverRequest" : {
+        "type" : "object",
+        "properties" : {
+          "runMemberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "TargetKind" : {
         "type" : "string",
         "enum" : [ "NEXT", "PAGE", "SUBMIT" ]
@@ -94424,6 +95804,18 @@
           }
         },
         "required" : [ "templateId", "name", "kind", "legal", "offered", "cooldownDays", "selfService", "audience", "issuerId", "issuerFunction" ]
+      },
+      "TermView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "text" ]
       },
       "TestProtocol" : {
         "type" : "object",
@@ -97441,6 +98833,84 @@
           "replyToId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          }
+        }
+      },
+      "WriterAttempt" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "memberId", "attemptId" ]
+      },
+      "Written" : {
+        "type" : "object",
+        "properties" : {
+          "ticked" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "value" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "gaps" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "connections" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "order" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "markers" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "points" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Point"
+            }
+          },
+          "letters" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "items" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
           }
         }
       },

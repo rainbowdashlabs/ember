@@ -5,7 +5,9 @@
  */
 import {below} from './fixtures/address'
 import type {Page} from '@playwright/test'
-import {test, expect} from './fixtures/auth'
+import {apiHeaders, test, expect} from './fixtures/auth'
+import {pickFirstMember} from './fixtures/memberMenu'
+import {stationDayAhead} from './fixtures/stationDay'
 import {unique} from './fixtures/unique'
 
 /**
@@ -230,5 +232,195 @@ test.describe('Quiz', () => {
         await page.goto('/station/quiz/training')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
+    })
+})
+
+/** What a paper story needs of its test: the test, and the text of the one right answer. */
+interface PaperTest {
+    id: number
+    title: string
+    rightAnswer: string
+}
+
+/** Asks the backend as the page's person and answers with what it sent back, failing on a refusal. */
+async function api<T>(page: Page, method: 'get' | 'post' | 'put', path: string, data?: unknown): Promise<T> {
+    const headers = await apiHeaders(page)
+    const response = await page.request[method](`/api/v1${path}`, {headers, data})
+    expect(response.ok(), `${method.toUpperCase()} ${path} answered ${response.status()}`).toBe(true)
+    const text = await response.text()
+    return (text ? JSON.parse(text) : undefined) as T
+}
+
+/**
+ * An active test of one multiple choice question, built through the backend. Printing and entering
+ * a sheet are the stories here, not assembling a test, which has a story of its own above. A test of
+ * its own also means nobody has an attempt at it yet, so any member can be the writer of its sheet.
+ */
+async function activeTestOfOne(page: Page): Promise<PaperTest> {
+    const rightAnswer = unique('Richtig')
+    const catalog = await api<{id: number}>(page, 'post', '/quiz/catalogs', {name: unique('Papierkatalog')})
+    const category = await api<{id: number}>(page, 'post', '/quiz/categories', {name: unique('Papierkategorie')})
+    await api(page, 'post', `/quiz/catalogs/${catalog.id}/questions`, {
+        title: unique('Papierfrage'),
+        quizQuestionType: 'MULTIPLE_CHOICE',
+        categoryId: category.id,
+        points: 1,
+        config: {options: [{text: rightAnswer, correct: true}, {text: unique('Falsch'), correct: false}], pointsPerCorrect: 1},
+    })
+    const title = unique('Papiertest')
+    const test = await api<{id: number}>(page, 'post', '/quiz/tests', {title})
+    await api(page, 'put', `/quiz/tests/${test.id}/sections`, [
+        {title: unique('Teil'), sources: [{catalogId: catalog.id, categoryId: category.id, questionCount: 1}]},
+    ])
+    await api(page, 'post', `/quiz/tests/${test.id}/activate`)
+    return {id: test.id, title, rightAnswer}
+}
+
+/** Prints one blank sheet of a test as the PDF the dialog hands out, and answers with the sheet's code. */
+async function printBlankSheet(page: Page, testId: number): Promise<string> {
+    const headers = await apiHeaders(page)
+    const response = await page.request.post(`/api/v1/quiz/tests/${testId}/paper-sheets`, {headers, data: {count: 1}})
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toContain('application/pdf')
+
+    const sheets = await api<{code: string}[]>(page, 'get', `/quiz/tests/${testId}/paper-sheets`)
+    expect(sheets).toHaveLength(1)
+    return sheets[0]!.code
+}
+
+/**
+ * Names a fresh protocol run as the test's practical part, so entering a sheet also puts the writer on
+ * the run. The protocol is made for the story, since a run needs one and a seeded one is shared.
+ */
+async function withPracticalRun(page: Page, testId: number): Promise<void> {
+    const protocol = await api<{id: number}>(page, 'post', '/protocols', {name: unique('Praxisprotokoll')})
+    const run = await api<{id: number}>(page, 'post', `/protocols/${protocol.id}/runs`, {
+        name: unique('Praxisdurchlauf'),
+        testDate: stationDayAhead(7),
+    })
+    await api(page, 'put', `/quiz/tests/${testId}/practical`, {runId: run.id, passThreshold: null})
+}
+
+/**
+ * Enters a blank sheet the way its QR code leads there: the entry page opens by the code, a writer is
+ * chosen, the right answer is ticked and the sheet is sent. The grading page of the new attempt opens.
+ */
+async function enterSheet(page: Page, code: string, rightAnswer: string): Promise<void> {
+    await page.goto(`/station/quiz/paper/${code}`)
+    await expect(page.getByTestId('paper-entry-form')).toBeVisible()
+
+    await pickFirstMember(page.getByTestId('paper-writer'))
+    await page.getByLabel(rightAnswer).check()
+    await page.getByRole('button', {name: 'Bogen eintragen'}).click()
+
+    await page.waitForURL(/\/station\/quiz\/tests\/\d+\/evaluate\/\d+/)
+}
+
+/**
+ * Tests also go out on paper: sheets are printed with a code each, and what comes back is entered by
+ * its code and kept as an attempt like one written on screen.
+ */
+test.describe('Quiz on paper', () => {
+    /**
+     * The whole round of one sheet. It is printed, waits in the test's sheet list as open, is entered
+     * by its code with a writer chosen for the blank sheet, and then shows as entered. The attempt it
+     * became carries the paper mark on its grading page and in the attempt list.
+     */
+    test('a printed sheet is entered by its code and becomes a marked attempt', async ({managerPage: page}) => {
+        const paperTest = await activeTestOfOne(page)
+        const code = await printBlankSheet(page, paperTest.id)
+
+        await page.goto(`/station/quiz/tests/${paperTest.id}`)
+        await page.getByRole('tab', {name: 'Ergebnisse'}).click()
+        const list = page.getByTestId('paper-sheet-list')
+        await expect(list.getByTestId('paper-sheet').filter({hasText: code})).toContainText('Offen')
+
+        await enterSheet(page, code, paperTest.rightAnswer)
+        await expect(page.getByTestId('paper-attempt-badge')).toBeVisible()
+
+        await page.goto(`/station/quiz/tests/${paperTest.id}`)
+        await page.getByRole('tab', {name: 'Ergebnisse'}).click()
+        await expect(list.getByTestId('paper-sheet').filter({hasText: code})).toContainText('Eingetragen')
+        await expect(page.getByTestId('paper-attempt-badge').first()).toBeVisible()
+    })
+
+    /**
+     * A test with a practical part puts the writer of an entered sheet on its run, and the grading page
+     * then shows the practice as open next to the theory until the run has a result.
+     */
+    test('an entered sheet of a test with a practical part waits for the practice', async ({managerPage: page}) => {
+        const paperTest = await activeTestOfOne(page)
+        await withPracticalRun(page, paperTest.id)
+        const code = await printBlankSheet(page, paperTest.id)
+
+        await enterSheet(page, code, paperTest.rightAnswer)
+
+        await expect(page.getByTestId('practical-result')).toContainText('Offen')
+    })
+})
+
+/** The id at the end of a catalogue's address. */
+function catalogueIdOf(page: Page): number {
+    const match = /\/station\/quiz\/catalogs\/(\d+)/.exec(page.url())
+    if (!match) throw new Error(`Not on a catalogue page: ${page.url()}`)
+    return Number(match[1])
+}
+
+/**
+ * An active test drawing the one question of a catalogue, built through the backend. The source names
+ * no category, so it draws from the whole catalogue, which holds only the question the story wrote.
+ */
+async function activeTestOver(page: Page, catalogueId: number): Promise<number> {
+    const test = await api<{id: number}>(page, 'post', '/quiz/tests', {title: unique('Lückentest')})
+    await api(page, 'put', `/quiz/tests/${test.id}/sections`, [
+        {title: unique('Teil'), sources: [{catalogId: catalogueId, categoryId: null, questionCount: 1}]},
+    ])
+    await api(page, 'post', `/quiz/tests/${test.id}/activate`)
+    return test.id
+}
+
+/** A gap question is written as one sentence with its answers in brackets. */
+test.describe('Quiz gap questions', () => {
+    /**
+     * The editor reads the answer out of the brackets: the preview shows a numbered blank and the answer
+     * below it, and once saved the catalogue lists the question by its sentence rather than by the title
+     * every gap question shares. The question is then sat in a test and its gap answered, and the answer
+     * is graded right without anybody marking it.
+     */
+    test('a gap question is written in brackets, listed by its sentence and graded right', async ({managerPage: page}) => {
+        const marker = unique('Satz')
+        const sentence = `${marker}: Ein C-Schlauch ist [15 Meter] lang.`
+
+        await openCatalogue(page, await createCatalogue(page))
+        const catalogueId = catalogueIdOf(page)
+
+        await page.getByRole('button', {name: 'Neue Frage'}).click()
+        await page.locator('select:has(option:text-is("Lückentext"))').first().selectOption({label: 'Lückentext'})
+        await page.getByRole('textbox', {name: 'Lückentext'}).fill(sentence)
+
+        const preview = page.getByTestId('gap-text-preview')
+        await expect(preview.getByTestId('gap-blank')).toHaveText('1')
+        await expect(preview.getByTestId('gap-answers')).toHaveText('15 Meter')
+
+        await page.getByRole('button', {name: 'Speichern'}).last().click()
+
+        const row = page.getByTestId('gap-text').filter({hasText: marker})
+        await expect(row).toHaveText(`${marker}: Ein C-Schlauch ist 15 Meter lang.`)
+        await expect(row.getByTestId('gap-answer')).toHaveText('15 Meter')
+
+        const testId = await activeTestOver(page, catalogueId)
+        const attempt = await api<{attempt: {id: number}; questions: {questionId: number}[]}>(page, 'post', `/quiz/tests/${testId}/start`)
+        const questionId = attempt.questions[0]!.questionId
+        await api(page, 'post', `/quiz/attempts/${attempt.attempt.id}/answer`, {
+            questionId,
+            answer: JSON.stringify({gaps: {'0': '15 Meter'}}),
+        })
+        await api(page, 'post', `/quiz/attempts/${attempt.attempt.id}/submit`)
+
+        const graded = await api<{answers: {questionId: number; points: number | null; graded: boolean}[]}>(
+            page, 'get', `/quiz/attempts/${attempt.attempt.id}`)
+        const answer = graded.answers.find(entry => entry.questionId === questionId)
+        expect(answer?.graded).toBe(true)
+        expect(answer?.points).toBe(1)
     })
 })

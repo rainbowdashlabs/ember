@@ -13,7 +13,9 @@ import dev.chojo.ember.util.Json;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -162,13 +164,9 @@ class QuizQuestionSanitizerTest {
                 QuizQuestionConfigView.FillInTheBlankView.class,
                 sanitizer.sanitizeConfig(QuizQuestionType.FILL_IN_THE_BLANK, config));
 
-        assertEquals(List.of("Paris", "Berlin", "Rome"), view.wordBank());
+        assertEquals(Set.of("Paris", "Berlin", "Rome"), Set.copyOf(view.wordBank()));
         assertEquals(2, view.gapCount());
         assertTrue(view.useDropdown());
-        assertEquals(
-                "{\"text\":\"The capital is _ and _\",\"wordBank\":[\"Paris\",\"Berlin\",\"Rome\"],"
-                        + "\"gapCount\":2,\"useDropdown\":true}",
-                json(QuizQuestionType.FILL_IN_THE_BLANK, config));
     }
 
     @Test
@@ -232,10 +230,87 @@ class QuizQuestionSanitizerTest {
         assertEquals("{\"requiredCount\":3}", json(QuizQuestionType.ENUMERATION, new QuestionConfig.Unknown()));
     }
 
+    /** Markers keep their place and number but lose their term; the terms carry no hint of the answer. */
+    @Test
+    void imageLabelMarkersHideWhichTermBelongsWhere() {
+        var config = new QuestionConfig.ImageLabel(
+                QuestionConfig.ImageLabel.LabelMode.MARKERS,
+                List.of(new QuestionConfig.ImageLabel.LabelPlace("p1", 0.2, 0.3, null, "t1")),
+                List.of(
+                        new QuestionConfig.ImageLabel.LabelTerm("t1", "Strahlrohr"),
+                        new QuestionConfig.ImageLabel.LabelTerm("t2", "Verteiler")),
+                1);
+
+        var view =
+                (QuizQuestionConfigView.ImageLabelView) sanitizer.sanitizeConfig(QuizQuestionType.IMAGE_LABEL, config);
+
+        assertEquals(List.of(new QuizQuestionConfigView.ImageLabelView.MarkerView("p1", 0.2, 0.3)), view.places());
+        assertEquals(2, view.terms().size());
+        assertFalse(json(QuizQuestionType.IMAGE_LABEL, config).contains("termId"));
+    }
+
+    /** In zone mode nothing shows where the places are. */
+    @Test
+    void imageLabelZonesShowNoPlaces() {
+        var config = new QuestionConfig.ImageLabel(
+                QuestionConfig.ImageLabel.LabelMode.ZONES,
+                List.of(new QuestionConfig.ImageLabel.LabelPlace(
+                        "p1", 0.2, 0.3, new QuestionConfig.ImageLabel.LabelZone(0.2, 0.3, 0.1, 0.1), "t1")),
+                List.of(new QuestionConfig.ImageLabel.LabelTerm("t1", "Strahlrohr")),
+                1);
+
+        String json = json(QuizQuestionType.IMAGE_LABEL, config);
+
+        assertEquals("{\"mode\":\"ZONES\",\"places\":[],\"terms\":[{\"id\":\"t1\",\"text\":\"Strahlrohr\"}]}", json);
+    }
+
+    /** Pictures keep their key but lose their term. */
+    @Test
+    void imageMatchHidesWhichTermBelongsToWhichPicture() {
+        var config = new QuestionConfig.ImageMatch(
+                List.of(new QuestionConfig.ImageMatch.MatchItem("i1", "00000000-0000-0000-0000-000000000001", "t1")),
+                List.of(new QuestionConfig.ImageLabel.LabelTerm("t1", "Hydrant")),
+                1);
+
+        String json = json(QuizQuestionType.IMAGE_MATCH, config);
+
+        assertEquals(
+                "{\"items\":[{\"id\":\"i1\",\"pictureKey\":\"00000000-0000-0000-0000-000000000001\"}],"
+                        + "\"terms\":[{\"id\":\"t1\",\"text\":\"Hydrant\"}]}",
+                json);
+    }
+
     @Test
     void everyQuestionTypeIsProjected() {
         for (var type : QuizQuestionType.values()) {
             assertFalse(json(type, new QuestionConfig.Unknown()).isEmpty(), "no projection for " + type);
         }
+    }
+
+    /**
+     * Terms, pictures and the word bank come in a random order, since config order pairs every term with
+     * its place or picture and puts the answers before the distractors.
+     */
+    @Test
+    void picturesTermsAndWordsComeInARandomOrder() {
+        var terms = List.of(
+                new QuestionConfig.ImageLabel.LabelTerm("t1", "A"),
+                new QuestionConfig.ImageLabel.LabelTerm("t2", "B"),
+                new QuestionConfig.ImageLabel.LabelTerm("t3", "C"),
+                new QuestionConfig.ImageLabel.LabelTerm("t4", "D"));
+        var label = new QuestionConfig.ImageLabel(QuestionConfig.ImageLabel.LabelMode.MARKERS, List.of(), terms, 1);
+        var configOrder = List.of("t1", "t2", "t3", "t4");
+        var seen = new HashSet<List<String>>();
+
+        for (int i = 0; i < 30; i++) {
+            var view = (QuizQuestionConfigView.ImageLabelView)
+                    sanitizer.sanitizeConfig(QuizQuestionType.IMAGE_LABEL, label);
+            seen.add(view.terms().stream()
+                    .map(QuizQuestionConfigView.TermView::id)
+                    .toList());
+        }
+
+        assertTrue(seen.size() > 1, "the order changes between calls");
+        assertTrue(seen.stream().anyMatch(order -> !order.equals(configOrder)));
     }
 }

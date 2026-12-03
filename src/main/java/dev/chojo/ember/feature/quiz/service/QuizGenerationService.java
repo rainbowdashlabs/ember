@@ -72,6 +72,10 @@ public class QuizGenerationService {
         if (request.entries() == null || request.entries().isEmpty()) {
             throw QuizRefusal.AI_GENERATION_NEEDS_ENTRIES.raise();
         }
+        boolean unwritable = request.entries().stream()
+                .anyMatch(entry ->
+                        entry.asksForQuestions() && !entry.quizQuestionType().writtenByAi());
+        if (unwritable) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
         List<String> existingTitles = new ArrayList<>(existingTitles(stationId, request.catalogId()));
         Map<Integer, QuizCategory> categories = catalogService.findCategories(stationId).stream()
                 .collect(Collectors.toMap(QuizCategory::id, Function.identity()));
@@ -119,7 +123,7 @@ public class QuizGenerationService {
             try {
                 if (fillDistractors(stationId, accountId, question, targetTotal, request)) generated++;
             } catch (Exception e) {
-                errors.add(question.title() + ": " + e.getMessage());
+                errors.add(nameOf(question) + ": " + e.getMessage());
             }
         }
         return new BatchResult(generated, errors);
@@ -181,7 +185,7 @@ public class QuizGenerationService {
                 for (var question : aiService.generateNextQuestion(chat, entry.quizQuestionType())) {
                     job.addResult(new GeneratedQuestionWithMeta(
                             question.title(), question.config(), entry.quizQuestionType(), entry.categoryId()));
-                    existingTitles.add(question.title());
+                    existingTitles.add(QuizGapText.nameOf(question.title(), question.config()));
                 }
             } catch (Exception e) {
                 log.warn("AI generation failed for question {}/{}: {}", i + 1, entry.count(), e.getMessage());
@@ -193,8 +197,19 @@ public class QuizGenerationService {
         if (catalogId == null) return List.of();
         ownedCatalog(stationId, catalogId);
         return questionService.findQuestions(catalogId).stream()
-                .map(QuizQuestion::title)
+                .map(QuizGenerationService::nameOf)
                 .toList();
+    }
+
+    /**
+     * What names a stored question to the AI and in error lines: a gap question by its sentence, since all
+     * of them share one title.
+     */
+    private static String nameOf(QuizQuestion question) {
+        return question.config() instanceof QuestionConfig.FillInTheBlank fill
+                        && QuizGapText.isFixedTitle(question.title())
+                ? QuizGapText.plain(fill.text())
+                : question.title();
     }
 
     private QuizCatalog ownedCatalog(int stationId, int catalogId) {

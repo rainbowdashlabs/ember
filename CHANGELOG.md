@@ -2,7 +2,7 @@
 
 ## v26.27.0
 
-People who already have an account on this instance can be invited into a station by their name. Gear of partner stations is found in a catalog with photos, descriptions and a calendar per product. A request list collects it and sends one request per station. A new lending overview shows what a station lends and borrows.
+People who already have an account on this instance can be invited into a station by their name. Gear of partner stations is found in a catalog with photos, descriptions and a calendar per product. A request list collects it and sends one request per station. Quiz tests can be printed on paper, and the answers on a returned sheet are entered and graded afterwards.
 
 ### New Features
 
@@ -17,6 +17,9 @@ People who already have an account on this instance can be invited into a statio
 - **Return check and reminders.** Gear that comes back is checked piece by piece as in order, damaged or missing. Missing pieces are marked lost, and the result goes to the borrowing station as a message. The borrowing station of overdue gear can be reminded with one click. A reminder also goes out on its own once, the day after the last day.
 - **Damaged gear.** A piece can be marked damaged on its own page, during a member or container check, or when it comes back from a loan. Its page, the member check and the return take a note on the damage. A damaged piece is not handed out, not lent and not counted as free until it is marked repaired. A piece a member holds from an inventory of copies gets a swap in the same size, where the station uses movements. Inventory → Organisation → Damaged lists every damaged piece with its note, and a piece beyond repair is given up the way a lost one is.
 - **Notifications and replacements for lost and damaged gear.** Members who look after the inventory get a notification when a piece is marked damaged or lost, with a link to the list where they can act on it. On the lists of lost and damaged gear, "Reorder" opens a procurement for a replacement, already filled in with the inventory, size, member and a note. The row then shows whether the replacement is planned or ordered and links to it, or to the movement already bringing one. Once the replacement arrives, the old piece is booked as replaced: it leaves the inventory and every count and stays in a loss book. A member's page lists what they lost and got replaced.
+- **Picture questions in quizzes.** Two new question types work with pictures. "Label a picture" places terms on a question's picture, either on numbered markers or in zones that are not shown. "Match pictures" pairs each of several pictures with its term. Both can offer wrong terms as distractors. Terms are placed by tapping, by dragging or with the keyboard, and both types are graded automatically. Printed sheets show numbered markers or lettered pictures, and grading and training show for each term where it belongs.
+- **Quiz tests on paper.** A running test can be printed as paper sheets, either a number of blank ones or one with a name for each person chosen. Every sheet has a code and a QR code and shuffles its answers in its own order. Scanning the code opens a page where the answers on the sheet are entered in the order they were printed, and the result is graded like a test taken on screen. The test page lists every printed sheet with its status, and a sheet nobody returned can be voided. Attempts entered from paper carry a "Paper" mark.
+- **Practical part for quiz tests.** A test can name a run of a test protocol as its practical part, with an optional pass mark over theory and practice together. Handing in the test, on screen or on paper, puts the person on that run. Afterwards the person sees which stations to go to and who examines them, and printed sheets show the same under their title. The attempt list and the grading page show theory, practice and the total with passed or failed. A protocol section below its own threshold fails the test however high the total is. A result recorded in the run before the test can be counted in with one click.
 
 ### Improvements
 
@@ -31,6 +34,8 @@ People who already have an account on this instance can be invited into a statio
 - **Personal calendar subscription by category.** The personal calendar subscription can leave out chosen categories under Profile → Settings. Appointments the member or someone in their care is signed up for stay in it.
 - **Permission picker shows what includes what.** An opened area of the permission picker shows its permissions as a tree, each one indented below the permission that includes it. A permission included by several others appears once, with a line naming the others.
 - **Stations side by side in several tabs.** Each browser tab keeps the station and the association it shows, so two stations can be open next to each other. The address of a station page includes its station, so a copied link or a link opened in a new tab opens the same station.
+- **Quiz catalogs keep their pictures.** A catalog is exported as a ZIP file with all its pictures, and importing it brings them along. Copying a catalog to another station and the public view of a catalog include the pictures as well.
+- **One answer order per quiz attempt.** The answers of a test are shuffled once for each attempt and keep that order after reloading the page. The grading page shows them in the order the person saw. An attempt entered from paper keeps the order of its printed sheet.
 
 ### Security
 
@@ -49,6 +54,7 @@ People who already have an account on this instance can be invited into a statio
 - **Inventory checks and movements no longer create items freely.** Running inventory checks or managing movements no longer allows creating the association's items outside those flows. The pieces a check or a movement records itself are still created.
 - **No notice about decisions on sign-ups.** Confirming or turning down a sign-up for an appointment or event group no longer notifies the people who run appointments. The member still gets their notice, and the sign-up list shows the decision.
 - **The waiting list counter shows new entries.** The number beside "Waiting lists" counts the waiting entries a reader has not looked at yet, until they open the list. After the update, every waiting entry counts as new once.
+- **Gap questions are written as one sentence.** Each gap word stands in square brackets where it belongs, for example "A C hose is [15 metres] long.", and the editor shows a preview with the gaps numbered. The answers follow from the sentence, so the number of gaps and answers always match. Gap questions carry the fixed title "Fill in the gaps.", and the catalog lists them by their sentence. Existing gap questions are converted during the update, and a run of underscores of any length counts as one gap. A gap without an answer is shown as [?] and has to be filled in before the question can be saved again.
 
 ### Fixes
 
@@ -66,6 +72,9 @@ People who already have an account on this instance can be invited into a statio
 - **Some mails showed the wrong lifetime for their link.** The mails for a password reset, for setting up a new account and for an accepted station application showed a fixed number of hours instead of the lifetime the instance sets. They now show the lifetime the link actually has.
 - **Sidebar counters stayed behind.** The numbers beside the sidebar entries were only read again on some pages and often showed an old state until a reload. They now follow their lists after every change, on every page change, when the tab is shown again and once a minute.
 - **Checklists without a selection stayed empty.** A checklist created without choosing roles, groups, tags or people got no members. Such a checklist now takes in every member of the station, and existing ones fill up on the next refresh.
+- **The demo's picture question had no picture.** In the demo, the picture-and-text question of the showcase catalog asked to describe a picture that was never there. It now shows a distributor to name.
+- **Gap questions lost their word list in tests.** A gap question set to offer its words as a list showed plain text fields when taking a test. Each gap offers the list again, in the same order as on the printed sheet.
+- **A quiz catalog jumped back to the top after a change.** Deleting or saving a question emptied the whole catalog page while it refreshed, so the place in a long list was lost. The page now stays where it was while it refreshes.
 
 ## v26.26.5
 

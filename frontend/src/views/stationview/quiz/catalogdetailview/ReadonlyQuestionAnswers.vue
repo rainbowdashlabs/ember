@@ -8,9 +8,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isQuizQuestionOf } from '@/api/quiz'
 import { QuizQuestionType, type QuizQuestion } from '@/api/generated/schema'
+import ReadonlyImageLabel from './ReadonlyImageLabel.vue'
+import GapTextView from '@/components/quiz/GapTextView.vue'
+import ReadonlyImageMatch from './ReadonlyImageMatch.vue'
 
 const props = defineProps<{
   question: QuizQuestion
+  /** Whether the question's picture can be fetched, which only works for the reader's own station's catalog. */
+  showPictures: boolean
 }>()
 
 const { t } = useI18n()
@@ -22,6 +27,8 @@ const freeAnswer = computed(() => isQuizQuestionOf(props.question, QuizQuestionT
 const connect = computed(() => isQuizQuestionOf(props.question, QuizQuestionType.CONNECT) ? props.question.config : null)
 const ordering = computed(() => isQuizQuestionOf(props.question, QuizQuestionType.ORDERING) ? props.question.config : null)
 const enumeration = computed(() => isQuizQuestionOf(props.question, QuizQuestionType.ENUMERATION) ? props.question.config : null)
+const imageMatch = computed(() => isQuizQuestionOf(props.question, QuizQuestionType.IMAGE_MATCH) ? props.question.config : null)
+const imageLabel = computed(() => isQuizQuestionOf(props.question, QuizQuestionType.IMAGE_LABEL) ? props.question.config : null)
 const imageText = computed(() => isQuizQuestionOf(props.question, QuizQuestionType.IMAGE_TEXT) ? props.question.config : null)
 </script>
 
@@ -37,9 +44,9 @@ const imageText = computed(() => isQuizQuestionOf(props.question, QuizQuestionTy
       <span class="text-(--text-muted)">{{ trueFalse.correctAnswer ? t('common.yes') : t('common.no') }}</span>
     </template>
     <template v-else-if="fillBlank">
-      <p v-if="fillBlank.text" class="text-sm whitespace-pre-wrap text-(--text-muted)">{{ fillBlank.text }}</p>
-      <div v-if="fillBlank.answers" class="flex flex-wrap gap-1">
-        <span v-for="(a, i) in fillBlank.answers" :key="i" class="inline-block bg-success/10 text-success rounded px-2 py-0.5 text-xs">{{ a }}</span>
+      <p v-if="fillBlank.text" class="text-sm text-(--text-muted)"><GapTextView :text="fillBlank.text" show-answers/></p>
+      <div v-if="fillBlank.distractors?.length" class="flex flex-wrap gap-1">
+        <span v-for="(a, i) in fillBlank.distractors" :key="i" class="inline-block bg-error/10 text-error rounded px-2 py-0.5 text-xs">{{ a }}</span>
       </div>
     </template>
     <template v-else-if="freeAnswer?.answers">
@@ -61,6 +68,8 @@ const imageText = computed(() => isQuizQuestionOf(props.question, QuizQuestionTy
     <template v-else-if="enumeration?.answers">
       <span v-for="(a, i) in enumeration.answers" :key="i" class="inline-block bg-primary/10 text-primary rounded px-2 py-0.5 mr-1 text-xs">{{ a }}</span>
     </template>
+    <ReadonlyImageMatch v-else-if="imageMatch" :config="imageMatch" :show-pictures="showPictures" />
+    <ReadonlyImageLabel v-else-if="imageLabel" :question-id="question.id" :has-picture="showPictures && !!question.imageUrl" :config="imageLabel" />
     <template v-else-if="imageText?.answer">
       <span class="text-(--text-muted)">{{ imageText.answer }}</span>
     </template>

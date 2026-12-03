@@ -65,8 +65,9 @@ const currentQuestionId = computed(() => currentQuestion.value?.questionId ?? nu
 const timeLimit = computed(() => test.value?.timeLimit ?? null)
 const attemptStartedAt = computed(() => attempt.value?.startedAt ?? null)
 
+const attemptOrders = computed(() => attemptDetail.value?.orders ?? [])
 const { currentConfig, mcDisplayOrder, connectLeftItems, connectRightItems } =
-  useQuizQuestionOptions(currentQuestion, currentQuestionDetail)
+  useQuizQuestionOptions(currentQuestion, currentQuestionDetail, attemptOrders)
 
 const {
   answers,
@@ -80,6 +81,8 @@ const {
   setFreeAnswer,
   setConnectPair,
   setImageTextAnswer,
+  setImageLabelAnswer,
+  setImageMatchAnswer,
   setTrueFalse,
   reorderItems,
 } = useQuizAnswers(attemptId, currentQuestionId)
@@ -180,7 +183,7 @@ watch(loaded, (isLoaded) => {
       <Spinner v-if="loading" size="lg" />
       <FailureAlert :failure="failure ?? saveFailure"/>
 
-      <TestResultSummary v-if="!loading && submitted" />
+      <TestResultSummary v-if="!loading && submitted" :test-id="testId" :on-paper="attemptDetail?.attempt.onPaper ?? false" />
 
       <TestActivePhase
         v-if="!loading && !submitted && currentQuestionDetail"
@@ -207,6 +210,8 @@ watch(loaded, (isLoaded) => {
         @set-free-answer="setFreeAnswer"
         @set-connect-pair="setConnectPair"
         @set-image-text-answer="setImageTextAnswer"
+        @set-image-label-answer="setImageLabelAnswer"
+        @set-image-match-answer="setImageMatchAnswer"
         @set-true-false="setTrueFalse"
         @reorder-items="reorderItems"
       />

@@ -11,7 +11,8 @@ import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import RunMemberSections from './RunMemberSections.vue'
-import type {RunMemberWithProgress, TestProtocolSection} from '@/api/generated/schema'
+import RunMemberTestLink from './RunMemberTestLink.vue'
+import type {RunAttempt, RunMemberWithProgress, TestProtocolSection} from '@/api/generated/schema'
 
 /**
  * One member of a run: who they are, where they stand and which sections are left.
@@ -27,6 +28,8 @@ defineProps<{
   sections: TestProtocolSection[]
   examinerNames: (sectionId: number) => string[]
   canGrade: boolean
+  /** The quiz attempt that counts this entry, where the reader may see it. */
+  attempt?: RunAttempt | null
 }>()
 
 const emit = defineEmits<{
@@ -49,6 +52,7 @@ const {t} = useI18n()
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-2">
+        <RunMemberTestLink v-if="attempt" :attempt="attempt"/>
         <span class="font-mono text-sm">{{ entry.member.totalScore }}P</span>
         <SuccessBadge v-if="entry.member.completed">{{ t('protocol.completed') }}</SuccessBadge>
         <ErrorBadge v-else-if="entry.member.lockedBy">{{ t('protocol.locked') }}</ErrorBadge>

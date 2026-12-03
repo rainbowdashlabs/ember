@@ -20,7 +20,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 /**
  * Public {@code QUIZ_TEASER} renderer. Mirrors the in-app training experience: the visitor
  * answers the question with the full type-specific input (multiple choice, true/false, free
- * text, fill-in-the-blank, ordering, connect, image-text, enumeration) and reveals the
+ * text, fill-in-the-blank, ordering, connect, image-text, enumeration, image labelling, image matching) and reveals the
  * correct answer on demand. Each "Next" pull fetches another random question from the
  * configured public catalogs.
  */
@@ -32,6 +32,15 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+
+/** The width variant of the main picture, wide enough for the card on a public page. */
+const QUESTION_IMAGE_SIZE = 512
+
+/** The width variant for a labelling question, whose picture is the input itself and is drawn large. */
+const LABEL_IMAGE_SIZE = 1024
+
+/** The width variant of each picture of a matching question, which are shown as tiles. */
+const MATCH_PICTURE_SIZE = 512
 
 const question = ref<PublicQuizQuestion | null>(null)
 const showAnswer = ref(false)
@@ -124,6 +133,20 @@ watch(() => [props.stationUid, JSON.stringify(props.catalogIds ?? [])], loadQues
 
 const adaptedQuestion = computed<QuizQuestion | null>(() => (question.value ? asQuizQuestion(question.value) : null))
 
+/** The main picture of the shown question from the public picture address, or none when it has no picture. */
+const questionImageSrc = computed<string | null>(() => {
+    if (!question.value?.imageUrl || !props.stationUid) return null
+    const size = question.value.questionType === QuizQuestionType.IMAGE_LABEL ? LABEL_IMAGE_SIZE : QUESTION_IMAGE_SIZE
+    return publicQuiz.publicQuestionImageUrl(props.stationUid, question.value.id, size)
+})
+
+/** Draws the further pictures of the shown question (the pictures to match) from the public picture address. */
+const pictureSrcOf = computed<((pictureKey: string) => string) | null>(() => {
+    const stationUid = props.stationUid
+    if (!stationUid) return null
+    return (pictureKey: string) => publicQuiz.publicQuestionPictureUrl(stationUid, pictureKey, MATCH_PICTURE_SIZE)
+})
+
 function toggleMcOption(idx: number) {
     if (showAnswer.value) return
     const next = new Set(userMcSelections.value)
@@ -169,7 +192,8 @@ function setFillGap(gapIndex: number, value: string) {
                 :user-fill-gaps="userFillGaps"
                 :mc-display-order="mcDisplayOrder"
                 :connect-right-order="connectRightOrder"
-                :direct-image-src="adaptedQuestion.imageUrl"
+                :direct-image-src="questionImageSrc"
+                :picture-src-of="pictureSrcOf"
                 @toggle-mc-option="toggleMcOption"
                 @update:user-tf-answer="(v: boolean | null) => userTfAnswer = v"
                 @update:user-answer="(v: string) => userAnswer = v"

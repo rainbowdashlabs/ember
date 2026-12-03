@@ -13,10 +13,12 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionRead;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
@@ -42,6 +44,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.pathUuid;
 
 /**
  * Question endpoints: the catalog-scoped question CRUD and the per-question image.
@@ -55,6 +58,7 @@ public class QuizQuestionRoutes implements Routes {
     private final QuizQuestionService questionService;
     private final QuizQuestionSanitizer sanitizer;
     private final QuizQuestionImageService imageService;
+    private final QuizQuestionPictureService pictureService;
     private final QuizQuestionReportService reportService;
     private final QuizRouteGuards guards;
     private final Api apiConfig;
@@ -64,12 +68,14 @@ public class QuizQuestionRoutes implements Routes {
             QuizQuestionService questionService,
             QuizQuestionSanitizer sanitizer,
             QuizQuestionImageService imageService,
+            QuizQuestionPictureService pictureService,
             QuizQuestionReportService reportService,
             QuizRouteGuards guards,
             Api apiConfig) {
         this.questionService = questionService;
         this.sanitizer = sanitizer;
         this.imageService = imageService;
+        this.pictureService = pictureService;
         this.reportService = reportService;
         this.guards = guards;
         this.apiConfig = apiConfig;
@@ -112,6 +118,24 @@ public class QuizQuestionRoutes implements Routes {
         routes.delete(
                 prefix + "/quiz/questions/{id}/image",
                 this::deleteQuestionImage,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+
+        routes.get(
+                prefix + "/quiz/questions/{id}/pictures",
+                this::listQuestionPictures,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/questions/{id}/pictures",
+                this::uploadQuestionPicture,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/pictures/{key}", this::getQuestionPicture, StationPermission.USER, StationModule.QUIZ);
+        routes.delete(
+                prefix + "/quiz/pictures/{key}",
+                this::deleteQuestionPicture,
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
 
@@ -201,6 +225,11 @@ public class QuizQuestionRoutes implements Routes {
         }
     }
 
+    /** Whether a question of this kind is written with a title; a gap question gets its fixed one. */
+    private static boolean needsTitle(QuizQuestionType type) {
+        return type != QuizQuestionType.FILL_IN_THE_BLANK;
+    }
+
     @OpenApi(
             path = "/api/v1/quiz/catalogs/{id}/questions",
             methods = HttpMethod.POST,
@@ -210,18 +239,21 @@ public class QuizQuestionRoutes implements Routes {
         int catalogId = pathInt(ctx, "id");
         guards.requireOwnedCatalog(ctx, catalogId);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
-        if (req.title() == null || req.title().isBlank()) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
         if (req.quizQuestionType() == null) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_KIND.raise();
-        var question = questionService.createQuestion(
-                CreateQuestionCommand.builder(catalogId, req.quizQuestionType(), req.title())
-                        .category(req.categoryId())
-                        .description(req.description())
-                        .imageUrl(req.imageUrl())
-                        .points(req.points())
-                        .autoPoints(req.autoPoints())
-                        .configJson(req.configString())
-                        .position(req.position())
-                        .build());
+        if (needsTitle(req.quizQuestionType())
+                && (req.title() == null || req.title().isBlank())) {
+            throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
+        }
+        var question = questionService.createNewQuestion(CreateQuestionCommand.builder(
+                        catalogId, req.quizQuestionType(), Objects.requireNonNullElse(req.title(), ""))
+                .category(req.categoryId())
+                .description(req.description())
+                .imageUrl(req.imageUrl())
+                .points(req.points())
+                .autoPoints(req.autoPoints())
+                .configJson(req.configString())
+                .position(req.position())
+                .build());
         ctx.status(HttpStatus.CREATED).json(question);
     }
 
@@ -272,6 +304,7 @@ public class QuizQuestionRoutes implements Routes {
     private void getQuestionImage(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
+        guards.requireOwnedQuestion(ctx, id);
         int size = ctx.queryParamAsClass("size", Integer.class).getOrDefault(0);
         imageService
                 .read(session.stationId(), id, size)
@@ -294,17 +327,9 @@ public class QuizQuestionRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
-        var file = ctx.uploadedFile("image");
-        if (file == null) {
-            throw QuizRefusal.QUIZ_PICTURE_UPLOAD_WITHOUT_FILE.raise();
-        }
-        String contentType = file.contentType();
-        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType)) {
-            throw QuizRefusal.QUIZ_PICTURE_KIND_NOT_TAKEN.raise();
-        }
-        try (var content = file.content()) {
-            byte[] data = content.readAllBytes();
-            imageService.store(session.stationId(), id, data, contentType, apiConfig.maxImageSizeBytes());
+        byte[] data = readUploadedPicture(ctx);
+        try {
+            imageService.store(session.stationId(), id, data, apiConfig.maxImageSizeBytes());
             ctx.json(new QuizSuccessResponse(true));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid argument storing question image for question {}", id, e);
@@ -322,8 +347,90 @@ public class QuizQuestionRoutes implements Routes {
     private void deleteQuestionImage(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
+        guards.requireOwnedQuestion(ctx, id);
         imageService.delete(session.stationId(), id);
         ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/questions/{id}/pictures",
+            methods = HttpMethod.GET,
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizQuestionPicture[].class)))
+    private void listQuestionPictures(Context ctx) {
+        var question = guards.requireOwnedQuestion(ctx, pathInt(ctx, "id"));
+        ctx.json(pictureService.list(question.id()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/questions/{id}/pictures",
+            methods = HttpMethod.POST,
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = QuizQuestionPicture.class)))
+    private void uploadQuestionPicture(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        var question = guards.requireOwnedQuestion(ctx, pathInt(ctx, "id"));
+        byte[] data = readUploadedPicture(ctx);
+        try {
+            var picture = pictureService.add(session.stationId(), question.id(), data, apiConfig.maxImageSizeBytes());
+            ctx.status(HttpStatus.CREATED).json(picture);
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid argument storing a picture for question {}", question.id(), e);
+            throw QuizRefusal.QUIZ_EXTRA_PICTURE_NOT_SAVED.raise();
+        } catch (IOException e) {
+            log.error("Failed to process a picture for question {}", question.id(), e);
+            throw QuizRefusal.QUIZ_PICTURE_NOT_PROCESSED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/pictures/{key}",
+            methods = HttpMethod.GET,
+            responses = @OpenApiResponse(status = "200"))
+    private void getQuestionPicture(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        var picture = guards.requireOwnedPicture(ctx, pathUuid(ctx, "key"));
+        int size = ctx.queryParamAsClass("size", Integer.class).getOrDefault(0);
+        pictureService
+                .read(session.stationId(), picture.key(), size)
+                .ifPresentOrElse(
+                        img -> {
+                            ctx.contentType(img.contentType());
+                            ctx.header("Cache-Control", "public, max-age=3600");
+                            ctx.result(img.data());
+                        },
+                        () -> {
+                            throw QuizRefusal.QUIZ_PICTURE_NOT_HERE.raise();
+                        });
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/pictures/{key}",
+            methods = HttpMethod.DELETE,
+            responses = @OpenApiResponse(status = "204"))
+    private void deleteQuestionPicture(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        var picture = guards.requireOwnedPicture(ctx, pathUuid(ctx, "key"));
+        pictureService.delete(session.stationId(), picture);
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    /**
+     * Reads the picture of a multipart upload, refusing a request without one or in a format not taken.
+     */
+    private static byte[] readUploadedPicture(Context ctx) {
+        var file = ctx.uploadedFile("image");
+        if (file == null) {
+            throw QuizRefusal.QUIZ_PICTURE_UPLOAD_WITHOUT_FILE.raise();
+        }
+        String contentType = file.contentType();
+        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType)) {
+            throw QuizRefusal.QUIZ_PICTURE_KIND_NOT_TAKEN.raise();
+        }
+        try (var content = file.content()) {
+            return content.readAllBytes();
+        } catch (IOException e) {
+            log.error("Failed to read an uploaded quiz picture", e);
+            throw QuizRefusal.QUIZ_PICTURE_NOT_PROCESSED.raise();
+        }
     }
 
     public record QuizQuestionRequest(

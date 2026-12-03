@@ -124,10 +124,12 @@ import dev.chojo.ember.feature.procedure.service.ProcedureService;
 import dev.chojo.ember.feature.procedure.service.SuitableDocuments;
 import dev.chojo.ember.feature.protocol.service.TestProtocolService;
 import dev.chojo.ember.feature.question.QuestionValues;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizAnswerGrader;
 import dev.chojo.ember.feature.quiz.service.QuizAttemptService;
 import dev.chojo.ember.feature.quiz.service.QuizCatalogService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSelector;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizService;
@@ -160,6 +162,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -188,6 +191,7 @@ class DemoServiceTest extends RepositoryTestBase {
             LocalDate.now(STATION_ZONE).atTime(0, 30).atZone(STATION_ZONE).toInstant();
 
     private static DemoService demoService;
+    private static QuizQuestionImageService quizImageService;
 
     /**
      * Wires the demo service by hand. The two-factor seeder's TOTP service is set to run on a demo
@@ -291,7 +295,7 @@ class DemoServiceTest extends RepositoryTestBase {
                 federationEntityResolver,
                 mock(KbPdfExportService.class),
                 new KbAccessService(knowledgeBaseRepo, memberGroupRepo, userTagRepo, privateTags));
-        var quizQuestionService = new QuizQuestionService(quizCatalogRepo);
+        var quizQuestionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         var quizService = new QuizService(
                 new QuizCatalogService(quizCatalogRepo),
                 quizQuestionService,
@@ -309,7 +313,7 @@ class DemoServiceTest extends RepositoryTestBase {
         var imageVariantStorage = new StorageService(new StorageBackendResolver(kbBackend), kbBackend);
         var imageVariantWriter = new ImageVariants(imageVariantStorage);
         var avatarService = new AvatarService(imageVariantWriter);
-        var quizImageService = new QuizQuestionImageService(imageVariantWriter, stationRepo);
+        quizImageService = new QuizQuestionImageService(imageVariantWriter, stationRepo);
         var authService = mock(AuthService.class);
         var stationService = new StationService(
                 stationRepo,
@@ -558,7 +562,12 @@ class DemoServiceTest extends RepositoryTestBase {
                 demoClock);
         var waitingListSeeder =
                 new DemoWaitingListSeeder(waitingListRepo, memberGroupRepo, stationMemberRepo, accountRepo);
-        var quizSeeder = new DemoQuizSeeder(quizCatalogRepo, quizTestRepo, quizService, quizImageService);
+        var quizSeeder = new DemoQuizSeeder(
+                quizCatalogRepo,
+                quizTestRepo,
+                quizService,
+                quizImageService,
+                new QuizQuestionPictureService(quizQuestionPictureRepo, imageVariantWriter, stationRepo));
         var kbSeeder = new DemoKnowledgeBaseSeeder(kbService, kbContentService, knowledgeBaseRepo);
         var protocolSeeder = new DemoProtocolSeeder(testProtocolRepo, demoClock);
         var avatarSeeder = new DemoAvatarSeeder(avatarService, accountRepo, storageRoot.resolve("demo-avatars"));
@@ -772,6 +781,49 @@ class DemoServiceTest extends RepositoryTestBase {
         assertEquals("Bildschirm Fahrzeughalle", feeds.getFirst().name());
         assertEquals(StationFeedLevel.MEMBERS, feeds.getFirst().level());
         assertNotNull(feeds.getFirst().createdBy());
+    }
+
+    /** The showcase catalog carries its picture questions, each with the pictures it names. */
+    @Test
+    @Order(3)
+    void verifyTheShowcaseCatalogHasPictureQuestions() {
+        var station = stationRepo.findAll().stream()
+                .filter(s -> "Jugendfeuerwehr Musterstadt".equals(s.name()))
+                .findFirst()
+                .orElseThrow();
+        var showcase = quizCatalogRepo.findByStation(station.id()).stream()
+                .filter(catalog -> "Showcase-Katalog".equals(catalog.name()))
+                .findFirst()
+                .orElseThrow();
+        var questions = quizCatalogRepo.findQuestions(showcase.id());
+        var label = questions.stream()
+                .filter(question -> question.quizQuestionType() == QuizQuestionType.IMAGE_LABEL)
+                .findFirst()
+                .orElseThrow();
+        var match = questions.stream()
+                .filter(question -> question.quizQuestionType() == QuizQuestionType.IMAGE_MATCH)
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals("uploaded", label.imageUrl());
+        assertTrue(quizImageService.exists(station.id(), label.id()));
+        var imageText = questions.stream()
+                .filter(question -> question.quizQuestionType() == QuizQuestionType.IMAGE_TEXT)
+                .findFirst()
+                .orElseThrow();
+        assertEquals("uploaded", imageText.imageUrl());
+        assertTrue(
+                quizImageService.exists(station.id(), imageText.id()), "the picture-and-text question has its picture");
+        var ownKeys = new HashSet<String>();
+        quizQuestionPictureRepo
+                .findByQuestion(match.id())
+                .forEach(picture -> ownKeys.add(picture.key().toString()));
+        var configuredKeys = new HashSet<String>();
+        match.configNode()
+                .get("items")
+                .forEach(item -> configuredKeys.add(item.get("pictureKey").asString()));
+        assertEquals(3, configuredKeys.size());
+        assertEquals(ownKeys, configuredKeys);
     }
 
     /** The demo looks addresses up on the public Photon server, so places can be found on the map right away. */
