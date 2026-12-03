@@ -414,7 +414,8 @@ public class AiService {
                 case FILL_IN_THE_BLANK -> {
                     var cfg = Json.MAPPER.readValue(configJson, QuestionConfig.FillInTheBlank.class);
                     var answers = cfg.answers();
-                    yield filled(cfg.text()) && answers != null && !answers.isEmpty();
+                    yield filled(cfg.text())
+                            && (!QuizGapText.answersOf(cfg.text()).isEmpty() || answers != null && !answers.isEmpty());
                 }
                 case CONNECT -> {
                     var pairs = Json.MAPPER

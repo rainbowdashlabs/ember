@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
+import dev.chojo.ember.feature.quiz.service.QuizGapText;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizService;
@@ -1176,27 +1177,13 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
 
     private void createFillBlankQuestion(
             int catalogId, int categoryId, String title, String text, int position, List<String> answers) {
-        var config = new StringBuilder("{\"text\":\"")
-                .append(text.replace("\"", "\\\""))
-                .append("\",\"answers\":[");
-        for (int i = 0; i < answers.size(); i++) {
-            if (i > 0) config.append(",");
-            config.append("\"").append(answers.get(i)).append("\"");
-        }
-        config.append("]}");
-        quizCatalogRepository.createQuestion(
-                catalogId,
-                categoryId,
-                QuizQuestionType.FILL_IN_THE_BLANK,
-                title,
-                "",
-                null,
-                answers.size(),
-                true,
-                config.toString(),
-                position);
+        createFillBlankQuestionWithDistractors(catalogId, categoryId, title, text, position, answers, List.of());
     }
 
+    /**
+     * A gap question written the way the editor keeps it: every answer in brackets in the text, the answers
+     * taken from there, and the fixed title. The demo writes its sentences with underscores for readability.
+     */
     private void createFillBlankQuestionWithDistractors(
             int catalogId,
             int categoryId,
@@ -1205,29 +1192,18 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             int position,
             List<String> answers,
             List<String> distractors) {
-        var config = new StringBuilder("{\"text\":\"")
-                .append(text.replace("\"", "\\\""))
-                .append("\",\"answers\":[");
-        for (int i = 0; i < answers.size(); i++) {
-            if (i > 0) config.append(",");
-            config.append("\"").append(answers.get(i)).append("\"");
-        }
-        config.append("],\"distractors\":[");
-        for (int i = 0; i < distractors.size(); i++) {
-            if (i > 0) config.append(",");
-            config.append("\"").append(distractors.get(i)).append("\"");
-        }
-        config.append("]}");
+        var config =
+                QuizGapText.normalized(new QuestionConfig.FillInTheBlank(text, answers, distractors, false, 0), title);
         quizCatalogRepository.createQuestion(
                 catalogId,
                 categoryId,
                 QuizQuestionType.FILL_IN_THE_BLANK,
-                title,
+                QuizGapText.TITLE_DE,
                 "",
                 null,
-                answers.size(),
+                QuizGapText.gapCount(config.text()),
                 true,
-                config.toString(),
+                Json.MAPPER.writeValueAsString(config),
                 position);
     }
 }

@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -228,5 +229,85 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
                                 .configJson(config.formatted(UUID.randomUUID()))
                                 .build()));
         assertEquals(QuizRefusal.QUIZ_IMAGE_MATCH_DOES_NOT_FIT, refused.refusal());
+    }
+
+    private QuestionConfig.FillInTheBlank gapConfig(QuizQuestion question) {
+        return (QuestionConfig.FillInTheBlank) question.config();
+    }
+
+    private QuizQuestion gap(int catalog, String title, String configJson) {
+        return service.createQuestion(CreateQuestionCommand.builder(catalog, QuizQuestionType.FILL_IN_THE_BLANK, title)
+                .configJson(configJson)
+                .build());
+    }
+
+    /** A gap question keeps its answers in brackets and carries the fixed title, whatever title it was given. */
+    @Test
+    void aGapQuestionKeepsItsAnswersInBracketsUnderTheFixedTitle() {
+        var question = gap(catalogId, "Eigener Titel", "{\"text\":\"Ein C-Schlauch ist [15 Meter] lang.\"}");
+
+        assertEquals("Ergänze den Lückentext.", question.title());
+        assertEquals(List.of("15 Meter"), gapConfig(question).answers());
+    }
+
+    /** A sheet row holds the sentence in the title, in brackets or with underscores and an answer column. */
+    @Test
+    void aSheetRowIsReadFromItsTitle() {
+        var bracketed = gap(catalogId, "Ein C-Schlauch ist [15 Meter] lang.", "{\"text\":\"\",\"answers\":[]}");
+        var underscored = gap(catalogId, "Ein B-Schlauch ist ____ lang.", "{\"text\":\"\",\"answers\":[\"20 Meter\"]}");
+        var withoutGap = gap(catalogId, "Wasser löscht", "{\"text\":\"\",\"answers\":[\"Feuer\"]}");
+
+        assertEquals("Ein C-Schlauch ist [15 Meter] lang.", gapConfig(bracketed).text());
+        assertEquals(
+                "Ein B-Schlauch ist [20 Meter] lang.", gapConfig(underscored).text());
+        assertEquals("Wasser löscht [Feuer]", gapConfig(withoutGap).text());
+    }
+
+    @Test
+    void aGapQuestionInAnEnglishStationIsTitledInEnglish() {
+        var english = stationRepo.create("QuizQuestionSvcStationEn");
+        stationRepo.updateLocale(english.id(), "en-GB");
+        int catalog = quizCatalogRepo
+                .create(english.id(), "Gaps", "", false, CatalogMetadata.none())
+                .id();
+
+        var question = gap(catalog, "Own title", "{\"text\":\"A C hose is [15 metres] long.\"}");
+
+        assertEquals("Fill in the gaps.", question.title());
+        stationRepo.delete(english.id());
+    }
+
+    /** Saving a gap question again keeps the fixed title and takes the answers from its new text. */
+    @Test
+    void updatingAGapQuestionKeepsTheRules() {
+        var question = gap(catalogId, "", "{\"text\":\"Ein C-Schlauch ist [15 Meter] lang.\"}");
+
+        service.updateQuestion(
+                question.id(),
+                null,
+                "Ein anderer Titel",
+                "",
+                null,
+                1,
+                false,
+                "{\"text\":\"Ein C-Schlauch ist [15 m] und ein B-Schlauch [20 m] lang.\"}",
+                0);
+
+        var stored = quizCatalogRepo.findQuestionById(question.id()).orElseThrow();
+        assertEquals("Ergänze den Lückentext.", stored.title());
+        assertEquals(List.of("15 m", "20 m"), gapConfig(stored).answers());
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(
+                        question.id(), null, "", "", null, 1, false, "{\"text\":\"Ohne Lücke.\"}", 0));
+        assertEquals(QuizRefusal.QUIZ_GAP_TEXT_DOES_NOT_FIT, refused.refusal());
+    }
+
+    @Test
+    void aGapQuestionWithoutAGapIsRefused() {
+        var refused =
+                assertThrows(RefusalResponse.class, () -> gap(catalogId, "Ergänze den Lückentext.", "{\"text\":\"\"}"));
+
+        assertEquals(QuizRefusal.QUIZ_GAP_TEXT_DOES_NOT_FIT, refused.refusal());
     }
 }

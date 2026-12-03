@@ -76,7 +76,8 @@ public class QuizQuestionService {
      * automatic points, the point value is derived from the config instead of the value
      * the command carries.
      */
-    public QuizQuestion createQuestion(CreateQuestionCommand command) {
+    public QuizQuestion createQuestion(CreateQuestionCommand given) {
+        var command = withGapText(given);
         requireFittingConfig(command.config());
         String configStr = serializeConfig(command.config());
         double effectivePoints = command.autoPoints()
@@ -104,21 +105,26 @@ public class QuizQuestionService {
     public boolean updateQuestion(
             int id,
             @Nullable Integer categoryId,
-            String title,
+            String givenTitle,
             String description,
             @Nullable String imageUrl,
             double points,
             boolean autoPoints,
-            String config,
+            String givenConfig,
             int position) {
         double effectivePoints = points;
         var stored = catalogRepository.findQuestionById(id);
+        boolean gapText = givenConfig != null
+                && stored.isPresent()
+                && stored.get().quizQuestionType() == QuizQuestionType.FILL_IN_THE_BLANK;
+        String config = gapText ? keptGapConfig(givenConfig, givenTitle) : givenConfig;
+        String title = gapText
+                ? QuizGapText.titleIn(
+                        catalogRepository.findLanguage(stored.get().catalogId()))
+                : givenTitle;
         if (config != null) stored.ifPresent(question -> requireFittingConfig(id, question.quizQuestionType(), config));
-        if (autoPoints && config != null) {
-            var existing = stored;
-            if (existing.isPresent()) {
-                effectivePoints = calculateAutoPoints(existing.get().quizQuestionType(), config, points);
-            }
+        if (autoPoints && config != null && stored.isPresent()) {
+            effectivePoints = calculateAutoPoints(stored.get().quizQuestionType(), config, points);
         }
         boolean updated = catalogRepository.updateQuestion(
                 id, categoryId, title, description, imageUrl, effectivePoints, autoPoints, config, position);
@@ -138,6 +144,36 @@ public class QuizQuestionService {
             log.warn("Delete for quiz question {} affected zero rows", id);
         }
         return deleted;
+    }
+
+    /**
+     * The stored config of a gap question: its text in brackets and its answers taken from that text.
+     */
+    private String keptGapConfig(String config, String title) {
+        var fill = QuizQuestionType.FILL_IN_THE_BLANK.readConfig(config).orElse(null)
+                        instanceof QuestionConfig.FillInTheBlank given
+                ? given
+                : new QuestionConfig.FillInTheBlank(null, null, null, false, 0);
+        return serializeConfig(QuizGapText.normalized(fill, title));
+    }
+
+    /**
+     * A command for a gap question with its text in brackets, its answers taken from that text, and the
+     * fixed title in the station's language. Any other command is handed back as it is.
+     */
+    private CreateQuestionCommand withGapText(CreateQuestionCommand command) {
+        if (!(command.config() instanceof QuestionConfig.FillInTheBlank fill)) return command;
+        return new CreateQuestionCommand(
+                command.catalogId(),
+                command.categoryId(),
+                command.questionType(),
+                QuizGapText.titleIn(catalogRepository.findLanguage(command.catalogId())),
+                command.description(),
+                command.imageUrl(),
+                command.points(),
+                command.autoPoints(),
+                QuizGapText.normalized(fill, command.title()),
+                command.position());
     }
 
     /**

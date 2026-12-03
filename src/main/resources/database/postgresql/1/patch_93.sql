@@ -481,6 +481,55 @@ ALTER TABLE ember_schema.quiz_test_attempt
 
 COMMENT ON COLUMN ember_schema.quiz_test_attempt.seed IS 'What the options, items, steps, terms and pictures of the attempt''s questions are shuffled with; an attempt entered from a paper sheet takes the sheet''s seed, so it is shown as it was printed.';
 
+-- A gap question writes every answer in square brackets where it belongs and carries a fixed title. In the
+-- older form a run of underscores, however long, was one gap and took the answer at its position; answers
+-- without a run are added to the end, a run without an answer becomes [?].
+DO $$
+DECLARE
+    question  RECORD;
+    gap_text  TEXT;
+    answers   JSONB;
+    pieces    TEXT[];
+    written   TEXT;
+    slot      INTEGER;
+BEGIN
+    FOR question IN
+        SELECT q.id, q.title, q.config, s.locale
+          FROM ember_schema.quiz_question q
+          JOIN ember_schema.quiz_catalog c ON c.id = q.catalog_id
+          JOIN ember_schema.station s ON s.id = c.station_id
+         WHERE q.question_type = 'FILL_IN_THE_BLANK'
+    LOOP
+        gap_text := coalesce(question.config ->> 'text', '');
+        answers := CASE WHEN jsonb_typeof(question.config -> 'answers') = 'array'
+                        THEN question.config -> 'answers' ELSE '[]'::jsonb END;
+        IF btrim(gap_text) = '' THEN
+            gap_text := coalesce(question.title, '');
+        END IF;
+        IF gap_text !~ '\[[^]]*\]' THEN
+            pieces := regexp_split_to_array(gap_text, '_+');
+            written := pieces[1];
+            FOR slot IN 2 .. coalesce(array_length(pieces, 1), 1) LOOP
+                written := written || '[' || coalesce(nullif(btrim(answers ->> (slot - 2)), ''), '?') || ']'
+                    || pieces[slot];
+            END LOOP;
+            FOR slot IN coalesce(array_length(pieces, 1), 1) - 1 .. jsonb_array_length(answers) - 1 LOOP
+                written := written || ' [' || btrim(answers ->> slot) || ']';
+            END LOOP;
+            gap_text := btrim(written);
+        END IF;
+        UPDATE ember_schema.quiz_question
+           SET config = jsonb_set(
+                   jsonb_set(config, '{text}', to_jsonb(gap_text)),
+                   '{answers}',
+                   coalesce((SELECT jsonb_agg(btrim(found.parts[1]))
+                               FROM regexp_matches(gap_text, '\[([^]]*)\]', 'g') AS found(parts)), '[]'::jsonb)),
+               title  = CASE WHEN question.locale LIKE 'en%' THEN 'Fill in the gaps.' ELSE 'Ergänze den Lückentext.' END
+         WHERE id = question.id;
+    END LOOP;
+END
+$$;
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

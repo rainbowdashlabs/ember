@@ -93,7 +93,10 @@ public class QuizQuestionSanitizer {
         wordBank.addAll(Objects.requireNonNullElse(fill.distractors(), List.<String>of()));
         Collections.shuffle(wordBank);
         return new QuizQuestionConfigView.FillInTheBlankView(
-                Objects.requireNonNullElse(fill.text(), ""), wordBank, answers.size(), fill.useDropdown());
+                QuizGapText.withoutAnswers(fill.text()),
+                wordBank,
+                QuizGapText.gapCount(fill.text()),
+                fill.useDropdown());
     }
 
     private QuizQuestionConfigView connect(QuestionConfig config) {

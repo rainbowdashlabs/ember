@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -46,6 +47,21 @@ public class QuizCatalogRepository {
 
     public Optional<QuizCatalog> findById(int id) {
         return SqlSupport.findById("quiz_catalog", QUIZ_CATALOG_COLUMNS, id, QuizCatalog.map());
+    }
+
+    /**
+     * The language of the station a catalog belongs to, "en" or "de", for text the server writes into its
+     * questions.
+     */
+    public String findLanguage(int catalogId) {
+        return query("""
+                        SELECT s.locale FROM quiz_catalog c JOIN station s ON s.id = c.station_id
+                         WHERE c.id = :id;""")
+                .single(call().bind("id", catalogId))
+                .map(row -> row.getString("locale"))
+                .first()
+                .map(StationFormat::languageOfLocale)
+                .orElse(StationFormat.languageOfLocale(null));
     }
 
     /** Whether this station has anything somebody could actually train on. */

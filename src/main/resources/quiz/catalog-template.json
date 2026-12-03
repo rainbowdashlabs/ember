@@ -106,15 +106,14 @@
   }, {
     "categoryKey" : null,
     "quizQuestionType" : "FILL_IN_THE_BLANK",
-    "title" : "Ein C-Schlauch ist ___ lang.",
+    "title" : "Ergänze den Lückentext.",
     "description" : "",
     "imageUrl" : null,
     "points" : 1,
     "autoPoints" : true,
     "position" : 5,
     "config" : {
-      "text" : "Ein C-Schlauch ist ___ lang.",
-      "answers" : [ "15 Meter" ],
+      "text" : "Ein C-Schlauch ist [15 Meter] lang.",
       "distractors" : [ "20 Meter", "30 Meter" ],
       "useDropdown" : true,
       "pointsPerCorrect" : 1

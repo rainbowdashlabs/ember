@@ -177,19 +177,10 @@ public sealed interface QuizSheetBody {
         /** Splits a text at every run of two or more underscores, asking {@code gap} for each gap in turn. */
         static List<SheetGapPart> split(String text, IntFunction<SheetGapPart> gap) {
             var parts = new ArrayList<SheetGapPart>();
-            var segment = new StringBuilder();
             int gapIndex = 0;
-            for (int i = 0; i < text.length(); i++) {
-                if (text.charAt(i) == '_' && i + 1 < text.length() && text.charAt(i + 1) == '_') {
-                    if (!segment.isEmpty()) parts.add(SheetGapPart.text(segment.toString()));
-                    segment.setLength(0);
-                    while (i + 1 < text.length() && text.charAt(i + 1) == '_') i++;
-                    parts.add(gap.apply(gapIndex++));
-                } else {
-                    segment.append(text.charAt(i));
-                }
+            for (var part : QuizGapText.parse(text)) {
+                parts.add(part.gap() ? gap.apply(gapIndex++) : SheetGapPart.text(part.text()));
             }
-            if (!segment.isEmpty()) parts.add(SheetGapPart.text(segment.toString()));
             return parts;
         }
 

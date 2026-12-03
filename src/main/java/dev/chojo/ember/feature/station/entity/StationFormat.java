@@ -92,7 +92,13 @@ public final class StationFormat {
      * @return {@code de} or {@code en}
      */
     public static String languageOf(@Nullable Station station) {
-        String locale = station == null ? null : station.locale();
+        return languageOfLocale(station == null ? null : station.locale());
+    }
+
+    /**
+     * The language a station locale is written in, "en" or "de", for text the server writes.
+     */
+    public static String languageOfLocale(@Nullable String locale) {
         if (locale == null) return "de";
         return locale.startsWith("en") ? "en" : "de";
     }
