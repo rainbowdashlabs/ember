@@ -19,8 +19,10 @@ import type {
     CsvDraft,
     CsvDraftRequest,
     CsvMappings,
+    EnteredSheet,
     FrozenQuestionDetail,
     MyQuizAttempt,
+    PaperEntry,
     PrintSheetsRequest,
     QuestionConfigByType,
     QuizAccessRequest,
@@ -49,6 +51,7 @@ import type {
     QuizTestRestrictionsRequest,
     QuizTestSection,
     QuizTestSummary,
+    Request as PaperEntryRequest,
     RemoteCatalogDetail,
     ReplaceQuestionRequest,
     StagedCatalog,
@@ -370,6 +373,21 @@ export async function downloadSolutionPdf(testId: number): Promise<void> {
 export async function printPaperSheets(testId: number, request: PrintSheetsRequest): Promise<DocumentFile> {
     const res = await client.post(`/quiz/tests/${testId}/paper-sheets`, request, {responseType: 'blob'})
     return documentFrom(res, 'Bögen.pdf')
+}
+
+/** A printed sheet as it was printed, with the answer key of every question, found by the code on it. */
+export async function getPaperSheet(code: string): Promise<PaperEntry> {
+    const res = await client.get<PaperEntry>(`/quiz/paper/${encodeURIComponent(code)}`)
+    return res.data
+}
+
+/**
+ * Keeps what was written on a returned sheet as a graded attempt of the person who wrote it and answers
+ * with that attempt. A blank sheet names the person in the request.
+ */
+export async function enterPaperSheet(code: string, request: PaperEntryRequest): Promise<EnteredSheet> {
+    const res = await client.post<EnteredSheet>(`/quiz/paper/${encodeURIComponent(code)}/entry`, request)
+    return res.data
 }
 
 /** Saves a catalog as the archive the server packs, its pictures beside the questions, under the server's file name. */

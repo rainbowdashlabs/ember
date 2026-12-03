@@ -62167,6 +62167,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/paper/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaperEntry"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/paper/{code}/entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnteredSheet"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/paper/{code}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/pictures/{key}": {
         parameters: {
             query?: never;
@@ -63051,7 +63158,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaperSheetSummary"][];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -76652,6 +76778,10 @@ export interface components {
             change: components["schemas"]["ProfileFieldChange"];
             memberIdentity: components["schemas"]["MemberIdentity"];
         };
+        EnteredSheet: {
+            /** Format: int32 */
+            attemptId: number;
+        };
         EntryAudience: {
             /** Format: int32 */
             fileId: number | null;
@@ -76661,6 +76791,18 @@ export interface components {
             id: number;
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"];
+        };
+        EntryQuestion: {
+            hasImage: boolean;
+            key: components["schemas"]["QuizSheetBody"];
+            /** Format: int32 */
+            number: number;
+            points: number;
+            printed: components["schemas"]["QuizSheetBody"];
+            /** Format: int32 */
+            questionId: number;
+            title: string;
+            type: components["schemas"]["QuizQuestionType"];
         };
         EntryResponse: {
             addedAt: components["schemas"]["Instant"];
@@ -81629,11 +81771,34 @@ export interface components {
             /** Format: uuid */
             targetStationUid?: string;
         };
+        PaperEntry: {
+            /** Format: int32 */
+            attemptId: number | null;
+            attempts: components["schemas"]["WriterAttempt"][];
+            code: string;
+            /** Format: int32 */
+            memberId: number | null;
+            memberName: string | null;
+            questions: components["schemas"]["EntryQuestion"][];
+            /** Format: int32 */
+            testId: number;
+            testTitle: string;
+            voided: boolean;
+        };
         PaperRequest: {
             /** Format: int32 */
             registrationId?: number;
             /** Format: int32 */
             templateId?: number;
+        };
+        PaperSheetSummary: {
+            /** Format: int32 */
+            attemptId: number | null;
+            code: string;
+            /** Format: int32 */
+            memberId: number | null;
+            printedAt: components["schemas"]["Instant"];
+            voided: boolean;
         };
         /** @enum {string} */
         PaperState: "SUBMITTED" | "CONFIRMED" | "REJECTED" | "WITHDRAWN";
@@ -82017,6 +82182,10 @@ export interface components {
             label: string;
             picksItem: boolean;
             subject: components["schemas"]["StepSubject"];
+        };
+        Point: {
+            x?: number;
+            y?: number;
         };
         PoliciesResponse: {
             policies: components["schemas"]["TwoFactorPolicyEntry"][];
@@ -83023,6 +83192,7 @@ export interface components {
             sources?: components["schemas"]["QuizSourceRequest"][] | null;
             title?: string | null;
         };
+        QuizSheetBody: components["schemas"]["SheetChoice"] | components["schemas"]["SheetConnect"] | components["schemas"]["SheetEnumeration"] | components["schemas"]["SheetFreeAnswer"] | components["schemas"]["SheetGaps"] | components["schemas"]["SheetImageText"] | components["schemas"]["SheetLabelling"] | components["schemas"]["SheetMatching"] | components["schemas"]["SheetNone"] | components["schemas"]["SheetOrdering"] | components["schemas"]["SheetTrueFalse"];
         QuizSourceRequest: {
             /** Format: int32 */
             catalogId?: number;
@@ -83766,6 +83936,13 @@ export interface components {
             screenshot?: string | null;
             screenSize?: string;
             userRoles?: string;
+        };
+        Request: {
+            answers?: {
+                [key: string]: components["schemas"]["Written"];
+            } | null;
+            /** Format: int32 */
+            memberId?: number | null;
         };
         /** @enum {string} */
         RequestState: "OPEN" | "COMPLETE" | "WITHDRAWN" | "SUPERSEDED" | "REVOKED";
@@ -84935,6 +85112,160 @@ export interface components {
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
+        };
+        SheetArea: {
+            /** Format: int32 */
+            number: number;
+            rx: number;
+            ry: number;
+            text: string;
+            x: number;
+            y: number;
+        };
+        SheetChoice: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "choice";
+            options: components["schemas"]["SheetOption"][];
+        };
+        SheetConnect: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "connect";
+            pairs: components["schemas"]["SheetPair"][];
+        };
+        SheetEnumeration: {
+            answers: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "enumeration";
+            ordered: boolean;
+            /** Format: int32 */
+            requiredCount: number;
+        };
+        SheetFreeAnswer: {
+            answers: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "freeAnswer";
+            /** Format: int32 */
+            lines: number;
+        };
+        SheetGapPart: {
+            gap: boolean;
+            /** Format: int32 */
+            number: number | null;
+            text: string | null;
+            width: number;
+        };
+        SheetGaps: {
+            answers: string[];
+            /** Format: int32 */
+            gapCount: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gaps";
+            parts: components["schemas"]["SheetGapPart"][];
+            words: string[];
+        };
+        SheetImageText: {
+            answer: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imageText";
+        };
+        SheetLabelling: {
+            areas: components["schemas"]["SheetArea"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imageLabel";
+            marks: components["schemas"]["SheetMark"][];
+            terms: components["schemas"]["SheetLabelTerm"][];
+            zones: boolean;
+        };
+        SheetLabelTerm: {
+            id: string;
+            /** Format: int32 */
+            marker: number | null;
+            /** Format: int32 */
+            number: number;
+            text: string;
+        };
+        SheetMark: {
+            /** Format: int32 */
+            number: number;
+            placeId: string;
+            x: number;
+            y: number;
+        };
+        SheetMatching: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "imageMatch";
+            pictures: components["schemas"]["SheetPicture"][];
+            terms: components["schemas"]["SheetMatchTerm"][];
+        };
+        SheetMatchTerm: {
+            id: string;
+            /** Format: int32 */
+            number: number;
+            text: string;
+        };
+        SheetNone: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "none";
+        };
+        SheetOption: {
+            correct: boolean;
+            /** Format: int32 */
+            index: number;
+            text: string;
+        };
+        SheetOrdering: {
+            items: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ordering";
+            order: number[];
+        };
+        SheetPair: {
+            left: string;
+            right: string;
+        };
+        SheetPicture: {
+            file: string | null;
+            itemId: string;
+            letter: string;
+            term: string | null;
+        };
+        SheetTrueFalse: {
+            correct: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "trueFalse";
         };
         SidebarCounts: {
             /** Format: int32 */
@@ -87146,6 +87477,36 @@ export interface components {
             replyToId?: number | null;
             text?: string | null;
         };
+        WriterAttempt: {
+            /** Format: int32 */
+            attemptId: number;
+            /** Format: int32 */
+            memberId: number;
+        };
+        Written: {
+            connections?: {
+                [key: string]: number;
+            } | null;
+            gaps?: {
+                [key: string]: string;
+            } | null;
+            items?: string[] | null;
+            letters?: {
+                [key: string]: number;
+            } | null;
+            markers?: {
+                [key: string]: number;
+            } | null;
+            order?: {
+                [key: string]: number;
+            } | null;
+            points?: {
+                [key: string]: components["schemas"]["Point"];
+            } | null;
+            text?: string | null;
+            ticked?: number[] | null;
+            value?: boolean | null;
+        };
         YoutubeFileRequest: {
             description?: string;
             /** Format: int32 */
@@ -87636,7 +87997,9 @@ export type EnrichedItem = components['schemas']['EnrichedItem'];
 export type EnrichedMemberChangeSummary = components['schemas']['EnrichedMemberChangeSummary'];
 export type EnrichedMessage = components['schemas']['EnrichedMessage'];
 export type EnrichedProfileFieldChange = components['schemas']['EnrichedProfileFieldChange'];
+export type EnteredSheet = components['schemas']['EnteredSheet'];
 export type EntryAudience = components['schemas']['EntryAudience'];
+export type EntryQuestion = components['schemas']['EntryQuestion'];
 export type EntryResponse = components['schemas']['EntryResponse'];
 export type EntrySource = components['schemas']['EntrySource'];
 export type Enum = components['schemas']['Enum'];
@@ -88313,7 +88676,9 @@ export type PairRequestRefusal = components['schemas']['PairRequestRefusal'];
 export type PairRequestResponse = components['schemas']['PairRequestResponse'];
 export type PairRequestStatus = components['schemas']['PairRequestStatus'];
 export type PairRequestStatusQuery = components['schemas']['PairRequestStatusQuery'];
+export type PaperEntry = components['schemas']['PaperEntry'];
 export type PaperRequest = components['schemas']['PaperRequest'];
+export type PaperSheetSummary = components['schemas']['PaperSheetSummary'];
 export type PaperState = components['schemas']['PaperState'];
 export type PaperSubmission = components['schemas']['PaperSubmission'];
 export type ParseResult = components['schemas']['ParseResult'];
@@ -88372,6 +88737,7 @@ export type Places = components['schemas']['Places'];
 export type PlaceSearch = components['schemas']['PlaceSearch'];
 export type PlannedLanding = components['schemas']['PlannedLanding'];
 export type PlannedStep = components['schemas']['PlannedStep'];
+export type Point = components['schemas']['Point'];
 export type PoliciesResponse = components['schemas']['PoliciesResponse'];
 export type PolicyRequest = components['schemas']['PolicyRequest'];
 export type PolicyResponse = components['schemas']['PolicyResponse'];
@@ -88503,6 +88869,7 @@ export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
+export type QuizSheetBody = components['schemas']['QuizSheetBody'];
 export type QuizSourceRequest = components['schemas']['QuizSourceRequest'];
 export type QuizSuccessResponse = components['schemas']['QuizSuccessResponse'];
 export type QuizTeaserConfig = components['schemas']['QuizTeaserConfig'];
@@ -88601,6 +88968,7 @@ export type ReportedMessageResponse = components['schemas']['ReportedMessageResp
 export type ReportMessageRequest = components['schemas']['ReportMessageRequest'];
 export type ReportPayload = components['schemas']['ReportPayload'];
 export type ReportRequest = components['schemas']['ReportRequest'];
+export type Request = components['schemas']['Request'];
 export type RequestState = components['schemas']['RequestState'];
 export type RequeuedMails = components['schemas']['RequeuedMails'];
 export type RequiredDocumentStatus = components['schemas']['RequiredDocumentStatus'];
@@ -88767,6 +89135,25 @@ export type ShareLevel = components['schemas']['ShareLevel'];
 export type SharePartner = components['schemas']['SharePartner'];
 export type ShareScope = components['schemas']['ShareScope'];
 export type ShareSetting = components['schemas']['ShareSetting'];
+export type SheetArea = components['schemas']['SheetArea'];
+export type SheetChoice = components['schemas']['SheetChoice'];
+export type SheetConnect = components['schemas']['SheetConnect'];
+export type SheetEnumeration = components['schemas']['SheetEnumeration'];
+export type SheetFreeAnswer = components['schemas']['SheetFreeAnswer'];
+export type SheetGapPart = components['schemas']['SheetGapPart'];
+export type SheetGaps = components['schemas']['SheetGaps'];
+export type SheetImageText = components['schemas']['SheetImageText'];
+export type SheetLabelling = components['schemas']['SheetLabelling'];
+export type SheetLabelTerm = components['schemas']['SheetLabelTerm'];
+export type SheetMark = components['schemas']['SheetMark'];
+export type SheetMatching = components['schemas']['SheetMatching'];
+export type SheetMatchTerm = components['schemas']['SheetMatchTerm'];
+export type SheetNone = components['schemas']['SheetNone'];
+export type SheetOption = components['schemas']['SheetOption'];
+export type SheetOrdering = components['schemas']['SheetOrdering'];
+export type SheetPair = components['schemas']['SheetPair'];
+export type SheetPicture = components['schemas']['SheetPicture'];
+export type SheetTrueFalse = components['schemas']['SheetTrueFalse'];
 export type SidebarCounts = components['schemas']['SidebarCounts'];
 export type SidebarMode = components['schemas']['SidebarMode'];
 export type SidebarPreference = components['schemas']['SidebarPreference'];
@@ -89077,6 +89464,8 @@ export type WitnessStartRequest = components['schemas']['WitnessStartRequest'];
 export type WitnessTemplateResponse = components['schemas']['WitnessTemplateResponse'];
 export type WordFormImport = components['schemas']['WordFormImport'];
 export type WriteMessageRequest = components['schemas']['WriteMessageRequest'];
+export type WriterAttempt = components['schemas']['WriterAttempt'];
+export type Written = components['schemas']['Written'];
 export type YoutubeFileRequest = components['schemas']['YoutubeFileRequest'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

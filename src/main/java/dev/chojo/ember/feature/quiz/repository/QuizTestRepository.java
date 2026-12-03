@@ -277,6 +277,10 @@ public class QuizTestRepository {
                 .first();
     }
 
+    public boolean questionExists(int questionId) {
+        return exists("SELECT 1 FROM quiz_question WHERE id = :id;", call().bind("id", questionId));
+    }
+
     public Optional<QuizTestAttempt> findAttemptById(int id) {
         return SqlSupport.findById("quiz_test_attempt", QUIZ_TEST_ATTEMPT_COLUMNS, id, QuizTestAttempt.map());
     }
@@ -349,6 +353,22 @@ public class QuizTestRepository {
 
     public Optional<QuizTestAnswer> findAnswerById(int id) {
         return SqlSupport.findById("quiz_test_answer", QUIZ_TEST_ANSWER_COLUMNS, id, QuizTestAnswer.map());
+    }
+
+    /**
+     * Keeps an answer as raw JSON; {@code {}} stands for a question left blank, which every grading reads
+     * as earning nothing.
+     */
+    public void upsertAnswerJson(int attemptId, int questionId, String answer, int position) {
+        query("""
+                INSERT INTO quiz_test_answer(attempt_id, question_id, answer, position)
+                VALUES (:attempt_id, :question_id, :answer::JSONB, :position)
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET answer = excluded.answer, position = excluded.position;""")
+                .single(call().bind("attempt_id", attemptId)
+                        .bind("question_id", questionId)
+                        .bind("answer", answer)
+                        .bind("position", position))
+                .insert();
     }
 
     public void upsertAnswer(int attemptId, int questionId, Integer sectionId, QuizAnswerValue answer, int position) {

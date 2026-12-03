@@ -49027,6 +49027,56 @@
         }
       }
     },
+    "/api/v1/quiz/paper/{code}" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaperEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/paper/{code}/entry" : {
+      "post" : {
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EnteredSheet"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Request"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/paper/{code}/void" : {
+      "post" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/quiz/pictures/{key}" : {
       "get" : {
         "responses" : {
@@ -49519,6 +49569,23 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/PrintSheetsRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaperSheetSummary"
+                  }
+                }
               }
             }
           }
@@ -67277,6 +67344,16 @@
         },
         "required" : [ "change", "memberIdentity" ]
       },
+      "EnteredSheet" : {
+        "type" : "object",
+        "properties" : {
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "attemptId" ]
+      },
       "EntryAudience" : {
         "type" : "object",
         "properties" : {
@@ -67304,6 +67381,38 @@
           }
         },
         "required" : [ "id", "fileId", "folderId", "scope", "partnerIds" ]
+      },
+      "EntryQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/QuizQuestionType"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "points" : {
+            "type" : "number"
+          },
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "printed" : {
+            "$ref" : "#/components/schemas/QuizSheetBody"
+          },
+          "key" : {
+            "$ref" : "#/components/schemas/QuizSheetBody"
+          }
+        },
+        "required" : [ "number", "questionId", "type", "title", "points", "hasImage", "printed", "key" ]
       },
       "EntryResponse" : {
         "type" : "object",
@@ -81717,6 +81826,48 @@
           }
         }
       },
+      "PaperEntry" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "testId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "testTitle" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberName" : {
+            "type" : [ "string", "null" ]
+          },
+          "attemptId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "voided" : {
+            "type" : "boolean"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntryQuestion"
+            }
+          },
+          "attempts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WriterAttempt"
+            }
+          }
+        },
+        "required" : [ "code", "testId", "testTitle", "memberId", "memberName", "attemptId", "voided", "questions", "attempts" ]
+      },
       "PaperRequest" : {
         "type" : "object",
         "properties" : {
@@ -81729,6 +81880,29 @@
             "format" : "int32"
           }
         }
+      },
+      "PaperSheetSummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "printedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "attemptId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "voided" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "memberId", "printedAt", "attemptId", "voided" ]
       },
       "PaperState" : {
         "type" : "string",
@@ -82866,6 +83040,17 @@
           }
         },
         "required" : [ "index", "label", "actor", "subject", "custodyAfter", "picksItem" ]
+      },
+      "Point" : {
+        "type" : "object",
+        "properties" : {
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          }
+        }
       },
       "PoliciesResponse" : {
         "type" : "object",
@@ -85881,6 +86066,47 @@
           }
         }
       },
+      "QuizSheetBody" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/SheetChoice"
+        }, {
+          "$ref" : "#/components/schemas/SheetConnect"
+        }, {
+          "$ref" : "#/components/schemas/SheetEnumeration"
+        }, {
+          "$ref" : "#/components/schemas/SheetFreeAnswer"
+        }, {
+          "$ref" : "#/components/schemas/SheetGaps"
+        }, {
+          "$ref" : "#/components/schemas/SheetImageText"
+        }, {
+          "$ref" : "#/components/schemas/SheetLabelling"
+        }, {
+          "$ref" : "#/components/schemas/SheetMatching"
+        }, {
+          "$ref" : "#/components/schemas/SheetNone"
+        }, {
+          "$ref" : "#/components/schemas/SheetOrdering"
+        }, {
+          "$ref" : "#/components/schemas/SheetTrueFalse"
+        } ],
+        "discriminator" : {
+          "propertyName" : "kind",
+          "mapping" : {
+            "choice" : "#/components/schemas/SheetChoice",
+            "connect" : "#/components/schemas/SheetConnect",
+            "enumeration" : "#/components/schemas/SheetEnumeration",
+            "freeAnswer" : "#/components/schemas/SheetFreeAnswer",
+            "gaps" : "#/components/schemas/SheetGaps",
+            "imageText" : "#/components/schemas/SheetImageText",
+            "imageLabel" : "#/components/schemas/SheetLabelling",
+            "imageMatch" : "#/components/schemas/SheetMatching",
+            "none" : "#/components/schemas/SheetNone",
+            "ordering" : "#/components/schemas/SheetOrdering",
+            "trueFalse" : "#/components/schemas/SheetTrueFalse"
+          }
+        }
+      },
       "QuizSourceRequest" : {
         "type" : "object",
         "properties" : {
@@ -88009,6 +88235,21 @@
           }
         },
         "required" : [ "id", "conversationUid", "chatName", "reporter", "reason", "reportedText", "reportedAt", "messageId", "context" ]
+      },
+      "Request" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "answers" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Written"
+            }
+          }
+        }
       },
       "RequestState" : {
         "type" : "string",
@@ -91659,6 +91900,370 @@
           }
         },
         "required" : [ "id", "name", "description", "stationName", "stationUid" ]
+      },
+      "SheetArea" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "rx" : {
+            "type" : "number"
+          },
+          "ry" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "number", "text", "x", "y", "rx", "ry" ]
+      },
+      "SheetChoice" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "choice" ]
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetOption"
+            }
+          }
+        },
+        "required" : [ "kind", "options" ]
+      },
+      "SheetConnect" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "connect" ]
+          },
+          "pairs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetPair"
+            }
+          }
+        },
+        "required" : [ "kind", "pairs" ]
+      },
+      "SheetEnumeration" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "enumeration" ]
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "requiredCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ordered" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "answers", "requiredCount", "ordered" ]
+      },
+      "SheetFreeAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "freeAnswer" ]
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lines" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind", "answers", "lines" ]
+      },
+      "SheetGapPart" : {
+        "type" : "object",
+        "properties" : {
+          "gap" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "number" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "width" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "gap", "text", "number", "width" ]
+      },
+      "SheetGaps" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "gaps" ]
+          },
+          "words" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetGapPart"
+            }
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "gapCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind", "words", "parts", "answers", "gapCount" ]
+      },
+      "SheetImageText" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "imageText" ]
+          },
+          "answer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "answer" ]
+      },
+      "SheetLabelTerm" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "marker" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "text", "marker", "id" ]
+      },
+      "SheetLabelling" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "imageLabel" ]
+          },
+          "zones" : {
+            "type" : "boolean"
+          },
+          "marks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetMark"
+            }
+          },
+          "areas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetArea"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetLabelTerm"
+            }
+          }
+        },
+        "required" : [ "kind", "zones", "marks", "areas", "terms" ]
+      },
+      "SheetMark" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "x" : {
+            "type" : "number"
+          },
+          "y" : {
+            "type" : "number"
+          },
+          "placeId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "x", "y", "placeId" ]
+      },
+      "SheetMatchTerm" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "text", "id" ]
+      },
+      "SheetMatching" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "imageMatch" ]
+          },
+          "pictures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetPicture"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetMatchTerm"
+            }
+          }
+        },
+        "required" : [ "kind", "pictures", "terms" ]
+      },
+      "SheetNone" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "none" ]
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "SheetOption" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "correct" : {
+            "type" : "boolean"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text", "correct", "index" ]
+      },
+      "SheetOrdering" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "ordering" ]
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "order" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "kind", "items", "order" ]
+      },
+      "SheetPair" : {
+        "type" : "object",
+        "properties" : {
+          "left" : {
+            "type" : "string"
+          },
+          "right" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "left", "right" ]
+      },
+      "SheetPicture" : {
+        "type" : "object",
+        "properties" : {
+          "letter" : {
+            "type" : "string"
+          },
+          "file" : {
+            "type" : [ "string", "null" ]
+          },
+          "term" : {
+            "type" : [ "string", "null" ]
+          },
+          "itemId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "letter", "file", "term", "itemId" ]
+      },
+      "SheetTrueFalse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "trueFalse" ]
+          },
+          "correct" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "correct" ]
       },
       "SidebarCounts" : {
         "type" : "object",
@@ -97857,6 +98462,84 @@
           "replyToId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          }
+        }
+      },
+      "WriterAttempt" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "memberId", "attemptId" ]
+      },
+      "Written" : {
+        "type" : "object",
+        "properties" : {
+          "ticked" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "value" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "gaps" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "connections" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "order" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "markers" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "points" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Point"
+            }
+          },
+          "letters" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "items" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
           }
         }
       },

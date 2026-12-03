@@ -11,6 +11,7 @@ import TabBar from '@/components/navigation/TabBar.vue'
 import TestRestrictions from './TestRestrictions.vue'
 import TestAccessGrant from './TestAccessGrant.vue'
 import TestAttemptList from './TestAttemptList.vue'
+import PaperCodeEntry from './PaperCodeEntry.vue'
 import TestDetailHeader from './TestDetailHeader.vue'
 import TestInfoCard from './TestInfoCard.vue'
 import TestSectionsList from './TestSectionsList.vue'
@@ -142,6 +143,7 @@ function onTagIdsUpdate(ids: number[]) {
   </template>
 
   <template v-if="activeTab === 'results'">
+    <PaperCodeEntry/>
     <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" />
   </template>
 

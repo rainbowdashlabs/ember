@@ -346,7 +346,23 @@ public enum QuizRefusal implements Refusal {
     QUIZ_PAPER_COUNT_OUT_OF_RANGE(95, HttpStatus.BAD_REQUEST, "Between 1 and 100 sheets can be printed at once"),
 
     /** A print for a person who is not a member of the test's station. */
-    QUIZ_PAPER_PERSON_NOT_HERE(96, HttpStatus.NOT_FOUND, "A person chosen is not a member here, nothing was printed");
+    QUIZ_PAPER_PERSON_NOT_HERE(96, HttpStatus.NOT_FOUND, "A person chosen is not a member here, nothing was printed"),
+
+    /** A sheet code that leads to no sheet of this station. */
+    QUIZ_PAPER_SHEET_NOT_HERE(97, HttpStatus.NOT_FOUND, "No sheet of this station has that code"),
+
+    /** Answers entered for a sheet that was voided. */
+    QUIZ_PAPER_SHEET_VOIDED(98, HttpStatus.CONFLICT, "That sheet was voided, so nothing was entered"),
+
+    /** Answers entered a second time for the same sheet, or a sheet voided after its answers were entered. */
+    QUIZ_PAPER_SHEET_ENTERED(99, HttpStatus.CONFLICT, "The answers of that sheet were entered already"),
+
+    /** Answers of a sheet for a person who already has an attempt at the test. */
+    QUIZ_PAPER_PERSON_HAS_AN_ATTEMPT(
+            100, HttpStatus.CONFLICT, "That person already has an attempt at this test, so nothing was entered"),
+
+    /** Answers of a blank sheet without the person who wrote them. */
+    QUIZ_PAPER_PERSON_MISSING(101, HttpStatus.BAD_REQUEST, "Choose who wrote the sheet, so nothing was entered");
 
     private final Definition definition;
 

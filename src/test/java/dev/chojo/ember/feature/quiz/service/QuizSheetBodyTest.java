@@ -24,7 +24,7 @@ class QuizSheetBodyTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void unreadableConfigPrintsNothingBelowTheTitle(boolean withAnswers) {
-        assertInstanceOf(QuizSheetBody.None.class, QuizSheetBody.of(new QuestionConfig.Unknown(), withAnswers));
+        assertInstanceOf(QuizSheetBody.SheetNone.class, QuizSheetBody.of(new QuestionConfig.Unknown(), withAnswers));
     }
 
     private static final List<QuestionConfig.ImageLabel.LabelTerm> TERMS = List.of(
@@ -46,12 +46,14 @@ class QuizSheetBodyTest {
     /** The question sheet shows numbered markers but never which term belongs to which. */
     @Test
     void aLabellingQuestionSheetKeepsTheAnswerToItself() {
-        var body =
-                (QuizSheetBody.Labelling) QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.MARKERS), false);
+        var body = (QuizSheetBody.SheetLabelling)
+                QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.MARKERS), false);
 
         assertEquals(
                 List.of(1, 2),
-                body.marks().stream().map(QuizSheetBody.Labelling.Mark::number).toList());
+                body.marks().stream()
+                        .map(QuizSheetBody.SheetLabelling.SheetMark::number)
+                        .toList());
         assertEquals(3, body.terms().size());
         assertTrue(body.terms().stream().allMatch(term -> term.marker() == null));
         assertTrue(body.areas().isEmpty());
@@ -60,20 +62,23 @@ class QuizSheetBodyTest {
     /** The solution sheet names every term's marker; a distractor has none. */
     @Test
     void aLabellingSolutionNamesTheMarkerOfEveryTerm() {
-        var body = (QuizSheetBody.Labelling) QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.MARKERS), true);
+        var body = (QuizSheetBody.SheetLabelling)
+                QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.MARKERS), true);
 
         assertEquals(
                 Arrays.asList(1, 2, null),
-                body.terms().stream().map(QuizSheetBody.Labelling.Term::marker).toList());
+                body.terms().stream()
+                        .map(QuizSheetBody.SheetLabelling.SheetLabelTerm::marker)
+                        .toList());
     }
 
     /** With zones nothing marks the picture on the question sheet; the solution draws each zone with its term. */
     @Test
     void zonesShowOnlyOnTheSolutionSheetWithTheirTerm() {
-        var question =
-                (QuizSheetBody.Labelling) QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.ZONES), false);
+        var question = (QuizSheetBody.SheetLabelling)
+                QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.ZONES), false);
         var solution =
-                (QuizSheetBody.Labelling) QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.ZONES), true);
+                (QuizSheetBody.SheetLabelling) QuizSheetBody.of(label(QuestionConfig.ImageLabel.LabelMode.ZONES), true);
 
         assertTrue(question.marks().isEmpty());
         assertTrue(question.areas().isEmpty());
@@ -94,13 +99,13 @@ class QuizSheetBodyTest {
                 1);
         QuizSheetBody.PictureFiles files = key -> "pic-" + key;
 
-        var question = (QuizSheetBody.Matching) QuizSheetBody.of(config, false, files, new Random());
-        var solution = (QuizSheetBody.Matching) QuizSheetBody.of(config, true, files, new Random());
+        var question = (QuizSheetBody.SheetMatching) QuizSheetBody.of(config, false, files, new Random());
+        var solution = (QuizSheetBody.SheetMatching) QuizSheetBody.of(config, true, files, new Random());
 
         assertEquals(
                 List.of("A", "B"),
                 question.pictures().stream()
-                        .map(QuizSheetBody.Matching.Picture::letter)
+                        .map(QuizSheetBody.SheetMatching.SheetPicture::letter)
                         .toList());
         assertTrue(question.pictures().stream().allMatch(picture -> picture.term() == null));
         assertEquals("Strahlrohr", solution.pictures().get(0).term());
@@ -114,10 +119,10 @@ class QuizSheetBodyTest {
     /** Letters run on past Z the way the screen shows them. */
     @Test
     void lettersRunOnPastZ() {
-        assertEquals("A", QuizSheetBody.Matching.letter(0));
-        assertEquals("Z", QuizSheetBody.Matching.letter(25));
-        assertEquals("AA", QuizSheetBody.Matching.letter(26));
-        assertEquals("AB", QuizSheetBody.Matching.letter(27));
+        assertEquals("A", QuizSheetBody.SheetMatching.letter(0));
+        assertEquals("Z", QuizSheetBody.SheetMatching.letter(25));
+        assertEquals("AA", QuizSheetBody.SheetMatching.letter(26));
+        assertEquals("AB", QuizSheetBody.SheetMatching.letter(27));
     }
 
     /**
@@ -127,7 +132,7 @@ class QuizSheetBodyTest {
      */
     @Test
     void aSeedPrintsTheSameOrderAsBefore() {
-        var choice = (QuizSheetBody.Choice) QuizSheetBody.of(
+        var choice = (QuizSheetBody.SheetChoice) QuizSheetBody.of(
                 new QuestionConfig.MultipleChoice(
                         List.of(
                                 new QuestionConfig.MultipleChoice.ChoiceOption("A", true),
@@ -139,18 +144,18 @@ class QuizSheetBodyTest {
                 false,
                 QuizSheetBody.PictureFiles.NONE,
                 QuizPdfService.shuffleOf(42, 1));
-        var ordering = (QuizSheetBody.Ordering) QuizSheetBody.of(
+        var ordering = (QuizSheetBody.SheetOrdering) QuizSheetBody.of(
                 new QuestionConfig.Ordering(List.of("1", "2", "3", "4", "5"), 1),
                 false,
                 QuizSheetBody.PictureFiles.NONE,
                 QuizPdfService.shuffleOf(42, 4));
-        var labelling = (QuizSheetBody.Labelling) QuizSheetBody.of(
+        var labelling = (QuizSheetBody.SheetLabelling) QuizSheetBody.of(
                 label(QuestionConfig.ImageLabel.LabelMode.MARKERS),
                 false,
                 QuizSheetBody.PictureFiles.NONE,
                 QuizPdfService.shuffleOf(42, 3));
 
-        var connect = (QuizSheetBody.Connect) QuizSheetBody.of(
+        var connect = (QuizSheetBody.SheetConnect) QuizSheetBody.of(
                 new QuestionConfig.Connect(
                         List.of(
                                 new QuestionConfig.Connect.Pair("1", "a"),
@@ -161,12 +166,12 @@ class QuizSheetBodyTest {
                 false,
                 QuizSheetBody.PictureFiles.NONE,
                 QuizPdfService.shuffleOf(42, 5));
-        var gaps = (QuizSheetBody.Gaps) QuizSheetBody.of(
+        var gaps = (QuizSheetBody.SheetGaps) QuizSheetBody.of(
                 new QuestionConfig.FillInTheBlank("_ _ _", List.of("x", "y", "z"), List.of("w"), true, 1),
                 false,
                 QuizSheetBody.PictureFiles.NONE,
                 QuizPdfService.shuffleOf(42, 6));
-        var matching = (QuizSheetBody.Matching) QuizSheetBody.of(
+        var matching = (QuizSheetBody.SheetMatching) QuizSheetBody.of(
                 new QuestionConfig.ImageMatch(
                         List.of(
                                 new QuestionConfig.ImageMatch.MatchItem("i1", "k1", "t1"),
@@ -180,24 +185,30 @@ class QuizSheetBodyTest {
 
         assertEquals(
                 List.of("c", "a", "d", "b"),
-                connect.pairs().stream().map(QuizSheetBody.Connect.Pair::right).toList());
+                connect.pairs().stream()
+                        .map(QuizSheetBody.SheetConnect.SheetPair::right)
+                        .toList());
         assertEquals(List.of("w", "z", "x", "y"), gaps.words());
         assertEquals(
                 List.of("k2", "k3", "k1"),
                 matching.pictures().stream()
-                        .map(QuizSheetBody.Matching.Picture::file)
+                        .map(QuizSheetBody.SheetMatching.SheetPicture::file)
                         .toList());
         assertEquals(
                 List.of("Ablenker", "Kupplung", "Strahlrohr"),
-                matching.terms().stream().map(QuizSheetBody.Matching.Term::text).toList());
+                matching.terms().stream()
+                        .map(QuizSheetBody.SheetMatching.SheetMatchTerm::text)
+                        .toList());
         assertEquals(
                 List.of("D", "B", "A", "C", "E"),
-                choice.options().stream().map(QuizSheetBody.Choice.Option::text).toList());
+                choice.options().stream()
+                        .map(QuizSheetBody.SheetChoice.SheetOption::text)
+                        .toList());
         assertEquals(List.of("3", "5", "1", "2", "4"), ordering.items());
         assertEquals(
                 List.of("Ablenker", "Strahlrohr", "Kupplung"),
                 labelling.terms().stream()
-                        .map(QuizSheetBody.Labelling.Term::text)
+                        .map(QuizSheetBody.SheetLabelling.SheetLabelTerm::text)
                         .toList());
     }
 }

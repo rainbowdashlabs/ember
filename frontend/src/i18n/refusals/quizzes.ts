@@ -119,4 +119,9 @@ export default {
     'Q-094': 'Der Test hat noch keine Fragen zum Drucken, aktiviere ihn zuerst',
     'Q-095': 'Es lassen sich zwischen 1 und 100 Bögen auf einmal drucken',
     'Q-096': 'Eine gewählte Person ist hier kein Mitglied, es wurde nichts gedruckt',
+    'Q-097': 'Zu diesem Code gibt es hier keinen Bogen',
+    'Q-098': 'Dieser Bogen wurde ungültig gemacht, es wurde nichts eingetragen',
+    'Q-099': 'Die Antworten dieses Bogens wurden schon eingetragen',
+    'Q-100': 'Diese Person hat schon einen Versuch in diesem Test, es wurde nichts eingetragen',
+    'Q-101': 'Wähle, wer den Bogen ausgefüllt hat, es wurde nichts eingetragen',
 }
