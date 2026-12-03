@@ -9,11 +9,14 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.media.service.ImageVariants;
+import dev.chojo.ember.feature.protocol.service.TestProtocolEvaluationService;
+import dev.chojo.ember.feature.protocol.service.TestProtocolExaminerService;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizPaperSheet;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
+import dev.chojo.ember.feature.quiz.repository.QuizPracticalRepository;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.storage.backend.StorageBackendResolver;
@@ -24,6 +27,7 @@ import dev.chojo.ember.util.PdfText;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,7 +39,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * A test prints as blank sheets or as sheets for chosen people, every sheet under a code of its own and
@@ -43,6 +49,7 @@ import static org.mockito.Mockito.mock;
  */
 class QuizPaperSheetServiceTest extends RepositoryTestBase {
     private static QuizPaperSheetService sheets;
+    private static QuizPracticalService practical;
     private static QuizTestService testService;
 
     @BeforeAll
@@ -64,8 +71,48 @@ class QuizPaperSheetServiceTest extends RepositoryTestBase {
                 new QuizQuestionImageService(new ImageVariants(storage), stationRepo),
                 new QuizQuestionPictureService(quizQuestionPictureRepo, new ImageVariants(storage), stationRepo),
                 stationRepo);
+        var examiners = mock(TestProtocolExaminerService.class);
+        when(examiners.examinersOf(anyInt())).thenReturn(List.of());
+        practical = new QuizPracticalService(
+                new QuizPracticalRepository(),
+                new QuizAttemptService(
+                        quizTestRepo,
+                        new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo),
+                        new QuizAnswerGrader()),
+                testProtocolRepo,
+                mock(TestProtocolEvaluationService.class),
+                examiners,
+                memberNameResolver);
         sheets = new QuizPaperSheetService(
-                quizPaperSheetRepo, pdf, stationMemberRepo, memberNameResolver, stationRepo, new Api());
+                quizPaperSheetRepo, pdf, stationMemberRepo, memberNameResolver, stationRepo, new Api(), practical);
+    }
+
+    /** A test with a practical part prints its run and stations under the title of every sheet. */
+    @Test
+    void aTestWithAPracticalPartPrintsIt() {
+        var station = stationRepo.create("Papier practical print");
+        var person = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("papier-practical-print@test.com", "Pia", "Praxis")
+                        .id());
+        var test = activeTest(station, true);
+        var protocol = testProtocolRepo.createProtocol(station.id(), "Praxis", "", 5);
+        testProtocolRepo.createSection(protocol.id(), null, "Löschangriff", "", null, null, 0);
+        var run = testProtocolRepo.createRun(
+                protocol.id(), station.id(), "Abnahme", LocalDate.of(2026, 3, 12), person.id());
+        practical.setPractical(test, run.id(), null);
+
+        var plan = practical.planOf(test).orElseThrow();
+        var printed = sheets.print(test, 1, List.of(), null);
+
+        assertEquals("Abnahme", plan.run());
+        assertEquals(
+                List.of("Löschangriff"),
+                plan.stops().stream()
+                        .map(QuizPracticalService.PracticalNote.Stop::section)
+                        .toList());
+        assertTrue(printed.bytes().length > 0);
     }
 
     private static QuizTest activeTest(Station station, boolean withQuestions) {

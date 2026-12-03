@@ -195,10 +195,32 @@ public class QuizPracticalService {
      */
     public Optional<PracticalNote> noteFor(QuizTest test, int memberId) {
         if (attemptService.findAttempt(test.id(), memberId).isEmpty()) return Optional.empty();
+        return runOf(test)
+                .map(run -> noteOf(
+                        run,
+                        protocols
+                                .findRunMember(run.id(), memberId)
+                                .map(TestProtocolRunMember::completed)
+                                .orElse(false)));
+    }
+
+    /**
+     * The practical part as a printed sheet shows it under its title: the run, its day and every top section
+     * with its examiners, for nobody in particular.
+     *
+     * @return the plan, empty for a test without a practical part
+     */
+    public Optional<PracticalNote> planOf(QuizTest test) {
+        return runOf(test).map(run -> noteOf(run, false));
+    }
+
+    private Optional<TestProtocolRun> runOf(QuizTest test) {
         var runId = repository.findPractical(test.id()).runId();
         if (runId == null) return Optional.empty();
-        var run = protocols.findRunById(runId).orElse(null);
-        if (run == null) return Optional.empty();
+        return protocols.findRunById(runId);
+    }
+
+    private PracticalNote noteOf(TestProtocolRun run, boolean complete) {
         var sections = protocols.findSections(run.protocolId());
         var bySection = examiners.examinersOf(run.id());
         var stops = sections.stream()
@@ -212,11 +234,7 @@ public class QuizPracticalService {
                                 .filter(Objects::nonNull)
                                 .toList()))
                 .toList();
-        boolean complete = protocols
-                .findRunMember(run.id(), memberId)
-                .map(TestProtocolRunMember::completed)
-                .orElse(false);
-        return Optional.of(new PracticalNote(run.name(), run.testDate().toString(), stops, complete));
+        return new PracticalNote(run.name(), run.testDate().toString(), stops, complete);
     }
 
     /**

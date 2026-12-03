@@ -5312,6 +5312,7 @@ volumes:
             printTitle: 'Bögen drucken',
             printText: 'Öffne den Test und wähle im Menü „Aktionen" den Punkt „Bögen drucken". Du kannst eine Anzahl leerer Bögen drucken oder für jede gewählte Person einen Bogen mit ihrem Namen. Auf jedem Bogen sind die Antworten anders gemischt.',
             codeText: 'Jeder Bogen hat einen eigenen Code und einen QR-Code. Darüber findest du später genau diesen Bogen wieder.',
+            practicalText: 'Hat der Test einen praktischen Teil, steht unter dem Titel jedes Bogens der Prüfungsdurchlauf mit Datum und darunter jede Station mit den Prüfern, bei denen sich die Person meldet.',
             listTitle: 'Die Liste der Bögen',
             listText: 'Unter „Ergebnisse" siehst du alle gedruckten Bögen mit Code, Person und Druckdatum. „Offen" heißt, der Bogen wartet noch auf seine Antworten. „Eingetragen" heißt, die Antworten sind schon übernommen. Über den Stift trägst du einen offenen Bogen ein, über den Stern öffnest du die Bewertung.',
             voidText: 'Ist ein Bogen verloren gegangen oder unbrauchbar, kannst du ihn mit dem Verbotszeichen ungültig machen. Davor erscheint eine Rückfrage. Ein ungültiger Bogen nimmt keine Antworten mehr an.',

@@ -236,6 +236,18 @@
   )
 ]
 
+#let practical-plan = {
+  let plan = data.at("practical", default: none)
+  if plan != none [
+    #block(stroke: 0.5pt + gray, inset: 8pt, radius: 3pt, width: 100%)[
+      *Practical part:* #plan.run on #plan.date
+      #for stop in plan.stops [
+        \ #stop.section: #hint[#if stop.examiners.len() > 0 [Examined by #stop.examiners.join(", ")] else [Nobody assigned to examine yet]]
+      ]
+    ]
+  ]
+}
+
 #let render-sheet(sheet) = [
   #if sheet.at("code", default: none) != none [
     #grid(
@@ -251,6 +263,8 @@
   ] else [
     #sheet-head(sheet)
   ]
+
+  #practical-plan
 
   #for section in sheet.sections [
     #heading(level: 2)[#section.title #h(1fr) #hint[#section.points points]]

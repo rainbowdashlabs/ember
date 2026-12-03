@@ -40,6 +40,7 @@ const table = useDataTable<PaperSheetSummary>({
     <HelpSection :title="t('helpCenter.quizPaperSheets.printTitle')">
       <p>{{ t('helpCenter.quizPaperSheets.printText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quizPaperSheets.codeText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quizPaperSheets.practicalText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quizPaperSheets.listTitle')">

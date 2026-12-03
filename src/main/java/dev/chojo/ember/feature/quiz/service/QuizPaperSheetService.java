@@ -60,6 +60,7 @@ public class QuizPaperSheetService {
     private final MemberNameResolver names;
     private final StationRepository stationRepository;
     private final Api apiConfig;
+    private final QuizPracticalService practicalService;
     private final SecureRandom random = new SecureRandom();
 
     @Inject
@@ -69,13 +70,15 @@ public class QuizPaperSheetService {
             StationMemberRepository memberRepository,
             MemberNameResolver names,
             StationRepository stationRepository,
-            Api apiConfig) {
+            Api apiConfig,
+            QuizPracticalService practicalService) {
         this.repository = repository;
         this.pdfService = pdfService;
         this.memberRepository = memberRepository;
         this.names = names;
         this.stationRepository = stationRepository;
         this.apiConfig = apiConfig;
+        this.practicalService = practicalService;
     }
 
     /**
@@ -107,7 +110,8 @@ public class QuizPaperSheetService {
             return sheets;
         });
         try {
-            var document = pdfService.exportSheets(test.id(), printed);
+            var document = pdfService.exportSheets(
+                    test.id(), printed, practicalService.planOf(test).orElse(null));
             log.info("Printed {} paper sheets of quiz test {}", printed.size(), test.id());
             return document;
         } catch (IOException e) {

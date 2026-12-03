@@ -24,6 +24,9 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -115,10 +118,12 @@ public class QuizPdfService {
      * be told again from its snapshot.
      *
      * @param testId the test the sheets belong to
-     * @param sheets the sheets to print
+     * @param sheets    the sheets to print
+     * @param practical the test's practical part, printed under the title of every sheet; null for none
      * @return the document
      */
-    public ExportedDocument exportSheets(int testId, List<PrintedSheet> sheets)
+    public ExportedDocument exportSheets(
+            int testId, List<PrintedSheet> sheets, QuizPracticalService.@Nullable PracticalNote practical)
             throws IOException, InterruptedException {
         var test = testRepository.findById(testId).orElseThrow();
         Station station = stationRepository.findById(test.stationId()).orElse(null);
@@ -141,10 +146,26 @@ public class QuizPdfService {
         var data = new LinkedHashMap<String, Object>();
         data.put("title", test.title());
         data.put("withAnswers", false);
+        data.put("practical", practical == null ? null : practicalData(practical, locale));
         data.put("sheets", printed);
         String filename = DocumentName.of("pdf", DocumentName.part(test.title()), DocumentWord.QUESTIONS.in(language));
         byte[] pdf = TypstCompiler.compileTemplate(data, language + "/" + TEMPLATE, null, Map.of(), images.files());
         return new ExportedDocument(pdf, filename);
+    }
+
+    /**
+     * The practical part as the template prints it, its day written the station's way.
+     */
+    private static Map<String, Object> practicalData(QuizPracticalService.PracticalNote practical, Locale locale) {
+        var data = new LinkedHashMap<String, Object>();
+        data.put("run", practical.run());
+        data.put(
+                "date",
+                LocalDate.parse(practical.date())
+                        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                                .withLocale(locale)));
+        data.put("stops", practical.stops());
+        return data;
     }
 
     /**

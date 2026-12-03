@@ -2,7 +2,7 @@
 
 ## v26.27.0
 
-People who already have an account on this instance can be invited into a station by their name. Gear of partner stations is found in a catalog with photos, descriptions and a calendar per product. A request list collects it and sends one request per station. A new lending overview shows what a station lends and borrows.
+People who already have an account on this instance can be invited into a station by their name. Gear of partner stations is found in a catalog with photos, descriptions and a calendar per product. A request list collects it and sends one request per station. Quiz tests can be printed on paper, and the answers on a returned sheet are entered and graded afterwards.
 
 ### New Features
 
@@ -19,6 +19,7 @@ People who already have an account on this instance can be invited into a statio
 - **Notifications and replacements for lost and damaged gear.** Members who look after the inventory get a notification when a piece is marked damaged or lost, with a link to the list where they can act on it. On the lists of lost and damaged gear, "Reorder" opens a procurement for a replacement, already filled in with the inventory, size, member and a note. The row then shows whether the replacement is planned or ordered and links to it, or to the movement already bringing one. Once the replacement arrives, the old piece is booked as replaced: it leaves the inventory and every count and stays in a loss book. A member's page lists what they lost and got replaced.
 - **Picture questions in quizzes.** Two new question types work with pictures. "Label a picture" places terms on a question's picture, either on numbered markers or in zones that are not shown. "Match pictures" pairs each of several pictures with its term. Both can offer wrong terms as distractors. Terms are placed by tapping, by dragging or with the keyboard, and both types are graded automatically. Printed sheets show numbered markers or lettered pictures, and grading and training show for each term where it belongs.
 - **Quiz tests on paper.** A running test can be printed as paper sheets, either a number of blank ones or one with a name for each person chosen. Every sheet has a code and a QR code and shuffles its answers in its own order. Scanning the code opens a page where the answers on the sheet are entered in the order they were printed, and the result is graded like a test taken on screen. The test page lists every printed sheet with its status, and a sheet nobody returned can be voided. Attempts entered from paper carry a "Paper" mark.
+- **Practical part for quiz tests.** A test can name a run of a test protocol as its practical part, with an optional pass mark over theory and practice together. Handing in the test, on screen or on paper, puts the person on that run. Afterwards the person sees which stations to go to and who examines them, and printed sheets show the same under their title. The attempt list and the grading page show theory, practice and the total with passed or failed. A protocol section below its own threshold fails the test however high the total is. A result recorded in the run before the test can be counted in with one click.
 
 ### Improvements
 
