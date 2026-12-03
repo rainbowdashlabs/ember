@@ -203,11 +203,12 @@ public class FinanceBudgetRepository {
     /**
      * Removes a budget with its parts.
      *
-     * @param id the budget
+     * @param id        the budget
+     * @param stationId the station it belongs to; one of another station is left as it is
      * @return whether a budget was removed
      */
-    public boolean delete(int id) {
-        return SqlSupport.deleteById("finance_budget", id);
+    public boolean delete(int id, int stationId) {
+        return SqlSupport.deleteByIdInStation("finance_budget", id, stationId);
     }
 
     private static Call bindDraft(Call call, BudgetDraft draft) {

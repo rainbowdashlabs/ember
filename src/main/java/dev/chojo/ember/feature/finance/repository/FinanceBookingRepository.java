@@ -186,11 +186,12 @@ public class FinanceBookingRepository {
     /**
      * Removes a booking.
      *
-     * @param id the booking
+     * @param id        the booking
+     * @param stationId the station it belongs to; one of another station is left as it is
      * @return whether a booking was removed
      */
-    public boolean delete(int id) {
-        return SqlSupport.deleteById("finance_booking", id);
+    public boolean delete(int id, int stationId) {
+        return SqlSupport.deleteByIdInStation("finance_booking", id, stationId);
     }
 
     /**

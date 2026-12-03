@@ -112,7 +112,8 @@ public class FinanceSetupService {
         Transactions.run(() -> {
             if (accounts.countByHolder(holderId) > 0) throw FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS.raise();
             if (holders.hasDocuments(holderId)) throw FinanceRefusal.HOLDER_HAS_DOCUMENTS.raise();
-            holders.delete(holderId);
+            var holder = holders.findById(holderId).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+            holders.delete(holder.id(), holder.stationId());
         });
         log.info("Removed finance holder {}", holderId);
     }
@@ -211,7 +212,8 @@ public class FinanceSetupService {
         Transactions.run(() -> {
             bookings.lockAccount(accountId);
             if (bookings.accountHasRecords(accountId)) throw FinanceRefusal.ACCOUNT_HAS_RECORDS.raise();
-            accounts.delete(accountId);
+            var account = accounts.findById(accountId).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+            accounts.delete(account.id(), account.stationId());
         });
         log.info("Removed finance account {}", accountId);
     }

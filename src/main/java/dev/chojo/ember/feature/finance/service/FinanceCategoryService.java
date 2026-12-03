@@ -191,7 +191,7 @@ public class FinanceCategoryService {
             if (bookings.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_IN_USE.raise();
             if (invoices.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_USED_BY_INVOICES.raise();
             if (dues.categoryUsed(category.id())) throw FinanceRefusal.CATEGORY_USED_BY_DUES.raise();
-            categories.delete(category.id());
+            categories.delete(category.id(), category.stationId());
         });
     }
 

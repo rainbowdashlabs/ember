@@ -136,11 +136,12 @@ public class FinanceAddressBookRepository {
     /**
      * Removes a counterparty.
      *
-     * @param id the counterparty
+     * @param id        the counterparty
+     * @param stationId the station it belongs to; one of another station is left as it is
      * @return whether a counterparty was removed
      */
-    public boolean delete(int id) {
-        return SqlSupport.deleteById("finance_counterparty", id);
+    public boolean delete(int id, int stationId) {
+        return SqlSupport.deleteByIdInStation("finance_counterparty", id, stationId);
     }
 
     /**

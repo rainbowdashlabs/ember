@@ -206,11 +206,12 @@ public class FinanceAccountRepository {
     /**
      * Removes an account. The schema refuses while bookings or a closed year are recorded on it.
      *
-     * @param id the account
+     * @param id        the account
+     * @param stationId the station it belongs to; one of another station is left as it is
      * @return whether an account was removed
      */
-    public boolean delete(int id) {
-        return SqlSupport.deleteById("finance_account", id);
+    public boolean delete(int id, int stationId) {
+        return SqlSupport.deleteByIdInStation("finance_account", id, stationId);
     }
 
     /**

@@ -104,11 +104,12 @@ public class FinanceHolderRepository {
      * Removes a holder. The schema refuses while an account still belongs to it, so callers ask
      * {@link FinanceAccountRepository#countByHolder} first.
      *
-     * @param id the holder
+     * @param id        the holder
+     * @param stationId the station it belongs to; one of another station is left as it is
      * @return whether a holder was removed
      */
-    public boolean delete(int id) {
-        return SqlSupport.deleteById("finance_holder", id);
+    public boolean delete(int id, int stationId) {
+        return SqlSupport.deleteByIdInStation("finance_holder", id, stationId);
     }
 
     /**

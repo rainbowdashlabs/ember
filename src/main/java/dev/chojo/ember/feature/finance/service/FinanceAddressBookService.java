@@ -123,7 +123,7 @@ public class FinanceAddressBookService {
      * @param counterparty the counterparty, already checked by {@link FinanceAddressBookGuards}
      */
     public void delete(Counterparty counterparty) {
-        book.delete(counterparty.id());
+        book.delete(counterparty.id(), counterparty.stationId());
     }
 
     /**

@@ -352,7 +352,7 @@ public class FinanceBudgetService {
                 var tree = new Tree(budgets.findByStation(budget.stationId()));
                 requireMayChange(reader, tree, budget, tree.parentOf(budget).orElse(null));
             }
-            budgets.delete(budget.id());
+            budgets.delete(budget.id(), budget.stationId());
         });
     }
 

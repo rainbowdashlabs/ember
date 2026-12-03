@@ -171,11 +171,12 @@ public class FinanceCategoryRepository {
     /**
      * Removes a category with its budgets.
      *
-     * @param id the category
+     * @param id        the category
+     * @param stationId the station it belongs to; one of another station is left as it is
      * @return whether a category was removed
      */
-    public boolean delete(int id) {
-        return SqlSupport.deleteById("finance_category", id);
+    public boolean delete(int id, int stationId) {
+        return SqlSupport.deleteByIdInStation("finance_category", id, stationId);
     }
 
     /**

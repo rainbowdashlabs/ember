@@ -968,7 +968,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertTrue(statements.bookingTaken(line.booking().id()));
         var statement = statements.findOpen(giro.id());
         assertTrue(statement.isEmpty(), "the confirmed statement arrives done");
-        bookings.delete(line.booking().id());
+        bookings.delete(line.booking().id(), destination);
         var reopened = statements.findOpen(giro.id());
         assertEquals(1, reopened.size());
         assertNull(statements.lines(reopened.getFirst().id()).getFirst().outcome());

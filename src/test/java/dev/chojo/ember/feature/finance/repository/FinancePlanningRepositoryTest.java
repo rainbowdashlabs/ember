@@ -82,9 +82,9 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
         assertTrue(categories.setArchived(dues.id(), true));
         assertTrue(categories.findById(dues.id()).orElseThrow().archived());
 
-        assertTrue(categories.delete(boots.id()));
-        assertTrue(categories.delete(gear.id()));
-        assertTrue(categories.delete(dues.id()));
+        assertTrue(categories.delete(boots.id(), station.id()));
+        assertTrue(categories.delete(gear.id(), station.id()));
+        assertTrue(categories.delete(dues.id(), station.id()));
     }
 
     /** A budget is split into parts, and removing it removes its parts; its parent stays when it changes. */
@@ -142,9 +142,9 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
                 List.of(frame.id(), part.id()),
                 budgets.findByStation(station.id()).stream().map(b -> b.id()).toList());
 
-        assertTrue(budgets.delete(frame.id()));
+        assertTrue(budgets.delete(frame.id(), station.id()));
         assertTrue(budgets.findById(part.id()).isEmpty());
-        categories.delete(category.id());
+        categories.delete(category.id(), station.id());
     }
 
     /** A station goes with its categories, a parent and its child included, and their budgets. */

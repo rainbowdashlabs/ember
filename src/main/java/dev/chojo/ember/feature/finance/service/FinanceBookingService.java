@@ -307,7 +307,7 @@ public class FinanceBookingService {
                 if (bookings.isLocked(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
                 requireUnconfirmed(booking);
             }
-            affected.forEach(booking -> bookings.delete(booking.id()));
+            affected.forEach(booking -> bookings.delete(booking.id(), booking.stationId()));
         });
         log.info("Removed finance booking {} and what belonged to it", existing.id());
     }
@@ -337,7 +337,7 @@ public class FinanceBookingService {
             bookings.lockAccount(account.id());
             if (bookings.isLocked(account.id(), existing.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
             requireUnconfirmed(existing);
-            bookings.delete(existing.id());
+            bookings.delete(existing.id(), existing.stationId());
         });
         log.info("Removed finance booking {}", existing.id());
     }
@@ -355,7 +355,7 @@ public class FinanceBookingService {
             bookings.lockAccount(booking.accountId());
             if (bookings.isLocked(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
             requireUnconfirmed(booking);
-            bookings.delete(booking.id());
+            bookings.delete(booking.id(), booking.stationId());
         });
     }
 

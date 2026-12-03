@@ -92,7 +92,8 @@ class FinanceRepositoryTest extends RepositoryTestBase {
         assertTrue(holders.update(Integer.MAX_VALUE, new HolderDraft("x", null, null, null, null, null, null, null))
                 .isEmpty());
 
-        assertTrue(holders.delete(created.id()));
+        assertFalse(holders.delete(created.id(), Integer.MAX_VALUE), "a holder is not removed through another station");
+        assertTrue(holders.delete(created.id(), station.id()));
         assertTrue(holders.findById(created.id()).isEmpty());
     }
 
@@ -129,9 +130,9 @@ class FinanceRepositoryTest extends RepositoryTestBase {
         assertEquals(
                 account.id(), accounts.findByStation(station.id()).getLast().id());
 
-        assertTrue(accounts.delete(account.id()));
+        assertTrue(accounts.delete(account.id(), station.id()));
         assertEquals(0, accounts.countByHolder(holder.id()));
-        holders.delete(holder.id());
+        holders.delete(holder.id(), station.id());
     }
 
     /** An account is read by those named among its bookkeepers or viewers, and by nobody when it names nobody. */
@@ -156,10 +157,10 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                 List.of(AccountAccess.BOOKKEEPER, AccountAccess.VIEWER),
                 readable.stream().map(r -> r.access()).toList());
         assertTrue(accounts.findReadableBy(station.id(), outsider.id()).isEmpty());
-        accounts.delete(kept.id());
-        accounts.delete(viewed.id());
-        accounts.delete(closed.id());
-        holders.delete(holder.id());
+        accounts.delete(kept.id(), station.id());
+        accounts.delete(viewed.id(), station.id());
+        accounts.delete(closed.id(), station.id());
+        holders.delete(holder.id(), station.id());
     }
 
     private static RestrictionAudience only(StationMember member) {
