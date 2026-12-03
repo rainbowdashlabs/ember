@@ -1,0 +1,248 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.system.service;
+
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
+import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.Iban;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
+import dev.chojo.ember.feature.finance.entity.StatementAction;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceStatementService;
+import dev.chojo.ember.feature.mail.service.EmailService;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+/**
+ * The treasury of both demo stations, seeded through the real finance services: the association with its
+ * exemption notice, two accounts with their keeper and their cash auditor, last year closed at the balance its
+ * bookings show, invoices, reimbursements and dues at every step, issued documents, a budget frame with its parts,
+ * and a statement waiting for review. The IBANs are valid, no mail goes out, and seeding twice leaves one
+ * treasury.
+ */
+class DemoFinanceSeederTest extends DemoTestBase {
+    private static final FinanceAccountRepository accounts = new FinanceAccountRepository();
+    private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
+    private static final EmailService mail = mock(EmailService.class);
+
+    private static DemoRunContext run;
+    private static DemoFinanceSeeder seeder;
+    private static FinanceAccessService access;
+    private static FinanceStatementService statementService;
+
+    @BeforeAll
+    static void seedTheTreasury() {
+        run = seedDemoStations();
+        var demo = financeDemo(run.primaryStation().station(), Clock.systemUTC(), mail);
+        seeder = demo.seeder();
+        access = demo.access();
+        statementService = demo.statements();
+        seeder.seed(run);
+    }
+
+    /**
+     * Each station's association may issue receipts, and its giro account and cash box are kept by the treasurer
+     * and read by the cash auditor; last year is closed on both at the balance its bookings show.
+     */
+    @Test
+    void eachStationKeepsItsBooks() {
+        for (var station : run.stations()) {
+            var holders = new FinanceHolderRepository().findByStation(station.stationId());
+            assertEquals(1, holders.size());
+            assertTrue(holders.getFirst().mayIssueDonationReceipts());
+            var stationAccounts = accounts.findByStation(station.stationId());
+            assertEquals(2, stationAccounts.size());
+            var team = station.members().betreuer();
+            for (var account : stationAccounts) {
+                assertEquals(
+                        AccountAccess.BOOKKEEPER,
+                        access.accessOf(
+                                account,
+                                team.get(DemoFinanceSeeder.TREASURER_PLACE).id()));
+                assertEquals(
+                        AccountAccess.VIEWER,
+                        access.accessOf(
+                                account,
+                                team.get(DemoFinanceSeeder.AUDITOR_PLACE).id()));
+                var closing = new FinanceYearRepository()
+                        .findClosing(account.id(), lastYear())
+                        .orElseThrow();
+                assertTrue(closing.countedCents() != null, "the year was closed with a counted balance");
+            }
+            assertTrue(new FinanceCategoryRepository()
+                    .findByStation(station.stationId()).stream().anyMatch(category -> category.donation()));
+            var budgets = new FinanceBudgetRepository().findByStation(station.stationId());
+            assertEquals(3, budgets.size());
+            assertTrue(budgets.stream()
+                    .anyMatch(
+                            budget -> budget.endsOn() != null && budget.endsOn().isBefore(today())));
+        }
+    }
+
+    /** Every IBAN the demo writes is a valid one, of the published examples banks use. */
+    @Test
+    void everyIbanIsValid() {
+        for (var station : run.stations()) {
+            var giro = accounts.findByStation(station.stationId()).stream()
+                    .filter(account -> account.iban() != null)
+                    .findFirst()
+                    .orElseThrow();
+            assertTrue(Iban.parse(giro.iban()).isPresent(), giro.iban());
+            for (var entry : new FinanceAddressBookRepository().findByStation(station.stationId())) {
+                if (entry.iban() != null) assertTrue(Iban.parse(entry.iban()).isPresent(), entry.iban());
+            }
+        }
+    }
+
+    /**
+     * Invoices stand in the inbox, one of them read from an e-invoice, waiting to be paid and paid with a stamped
+     * copy; reimbursements are submitted, approved and paid, the paid one by somebody other than who filed it.
+     */
+    @Test
+    void invoicesAndReimbursementsStandAtEveryStep() {
+        for (var station : run.stations()) {
+            var views = invoiceRepo.findByStation(station.stationId());
+            assertTrue(views.stream().anyMatch(view -> view.invoice().status() == InvoiceStatus.INBOX));
+            assertTrue(views.stream().anyMatch(view -> view.reading() != null));
+            assertTrue(views.stream().anyMatch(view -> view.invoice().status() == InvoiceStatus.OPEN));
+            assertTrue(views.stream()
+                    .anyMatch(view -> view.invoice().status() == InvoiceStatus.PAID
+                            && view.invoice().paidCopy()));
+            var reimbursements = new FinanceReimbursementRepository().findByStation(station.stationId());
+            for (var status :
+                    List.of(ReimbursementStatus.SUBMITTED, ReimbursementStatus.APPROVED, ReimbursementStatus.PAID)) {
+                assertTrue(reimbursements.stream().anyMatch(found -> found.status() == status), status.name());
+            }
+            int filer = station.members()
+                    .betreuer()
+                    .get(DemoFinanceSeeder.FILER_PLACE)
+                    .id();
+            var paid = reimbursements.stream()
+                    .filter(found -> found.status() == ReimbursementStatus.PAID)
+                    .findFirst()
+                    .orElseThrow();
+            var payment = new FinanceBookingRepository()
+                    .findById(
+                            invoiceRepo.findById(paid.invoiceId()).orElseThrow().bookingId())
+                    .orElseThrow();
+            assertFalse(Integer.valueOf(filer).equals(payment.createdBy()));
+        }
+    }
+
+    /**
+     * The dues are paid in full and in part, one entry is waived and one billed; the association issued a receipt,
+     * a collective receipt and the dues invoice; and the statement waits for review with its fee matched.
+     */
+    @Test
+    void duesDocumentsAndTheStatement() {
+        for (var station : run.stations()) {
+            var stationAccounts = accounts.findByStation(station.stationId());
+            var duesRepo = new FinanceDuesRepository();
+            var plan = duesRepo.findPlans(
+                            station.stationId(),
+                            stationAccounts.stream().map(FinanceAccount::id).toList())
+                    .getFirst();
+            var entries = duesRepo.findEntries(plan.id());
+            assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.PAID));
+            assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.OPEN && entry.paidCents() > 0));
+            assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.WAIVED));
+            assertTrue(entries.stream().anyMatch(entry -> entry.documentId() != null));
+
+            var kinds = new FinanceDocumentRepository()
+                    .findByStation(station.stationId()).stream()
+                            .map(document -> document.kind())
+                            .toList();
+            assertTrue(kinds.containsAll(List.of(
+                    FinanceDocumentKind.INVOICE,
+                    FinanceDocumentKind.DONATION_RECEIPT,
+                    FinanceDocumentKind.COLLECTIVE_RECEIPT)));
+
+            var giro = stationAccounts.stream()
+                    .filter(account -> account.iban() != null)
+                    .findFirst()
+                    .orElseThrow();
+            var statements = new FinanceStatementRepository();
+            var statement = statements.findOpen(giro.id()).getFirst();
+            var lines = statements.lines(statement.id());
+            assertEquals(
+                    3, lines.stream().filter(line -> line.outcome() == null).count());
+            assertEquals(
+                    1, lines.stream().filter(line -> line.outcome() != null).count());
+            var treasurer = new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver)
+                    .of(
+                            station.station(),
+                            station.members()
+                                    .betreuer()
+                                    .get(DemoFinanceSeeder.TREASURER_PLACE)
+                                    .id());
+            assertTrue(
+                    statementService.view(treasurer, statement).lines().stream()
+                            .anyMatch(line -> line.suggestion() != null
+                                    && line.suggestion().action() == StatementAction.PAY),
+                    "a line of the statement pays the open invoice");
+            assertTrue(
+                    statementService.view(treasurer, statement).lines().stream()
+                            .anyMatch(line -> line.suggestion() != null
+                                    && line.suggestion().action() == StatementAction.DUES),
+                    "a line of the statement pays the dues still owed");
+        }
+        verify(mail, never()).sendFinanceDocument(anyInt(), anyString(), any(), any(), any(), any(), any(), any());
+    }
+
+    /** A station whose association is there keeps its treasury as it is. */
+    @Test
+    void seedingTwiceLeavesOneTreasury() {
+        seeder.seed(run);
+
+        for (var station : run.stations()) {
+            assertEquals(
+                    1,
+                    new FinanceHolderRepository()
+                            .findByStation(station.stationId())
+                            .size());
+            assertEquals(2, accounts.findByStation(station.stationId()).size());
+        }
+    }
+
+    private static LocalDate today() {
+        return new DemoClock(Clock.systemUTC())
+                .of(run.primaryStation().station())
+                .today();
+    }
+
+    private static int lastYear() {
+        return today().getYear() - 1;
+    }
+}
