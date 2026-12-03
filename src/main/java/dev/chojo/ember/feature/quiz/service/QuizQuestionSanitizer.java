@@ -91,6 +91,7 @@ public class QuizQuestionSanitizer {
         var answers = Objects.requireNonNullElse(fill.answers(), List.<String>of());
         var wordBank = new ArrayList<>(answers);
         wordBank.addAll(Objects.requireNonNullElse(fill.distractors(), List.<String>of()));
+        Collections.shuffle(wordBank);
         return new QuizQuestionConfigView.FillInTheBlankView(
                 Objects.requireNonNullElse(fill.text(), ""), wordBank, answers.size(), fill.useDropdown());
     }
@@ -107,7 +108,8 @@ public class QuizQuestionSanitizer {
 
     /**
      * The picture to label without the answer: markers carry no term, zones are left out entirely, and
-     * the terms come shuffled, so their order hints at no place.
+     * the terms come in a random order, so their order hints at no place. The order a test shows them in
+     * comes with the attempt and places them by id.
      */
     private QuizQuestionConfigView imageLabel(QuestionConfig config) {
         if (!(config instanceof QuestionConfig.ImageLabel label)) {
@@ -131,7 +133,8 @@ public class QuizQuestionSanitizer {
 
     /**
      * The pictures to match without the answer: each picture keeps its key but not its term, and both
-     * the pictures and the terms come shuffled.
+     * the pictures and the terms come in a random order, since config order pairs them up. The order a test
+     * shows them in comes with the attempt and places them by id.
      */
     private QuizQuestionConfigView imageMatch(QuestionConfig config) {
         if (!(config instanceof QuestionConfig.ImageMatch match)) {

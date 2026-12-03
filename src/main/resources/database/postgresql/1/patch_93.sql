@@ -474,6 +474,13 @@ COMMENT ON COLUMN ember_schema.quiz_test.run_id IS 'The protocol run that is the
 COMMENT ON COLUMN ember_schema.quiz_test.pass_threshold IS 'Percent of the theory and practical points together a person needs to pass; null when the test sets none.';
 COMMENT ON COLUMN ember_schema.quiz_test_attempt.run_member_id IS 'The person''s entry in the test''s protocol run whose points count into this attempt; null until there is one. Each run entry counts for one attempt at most.';
 
+-- An attempt shuffles the answers of its questions from a seed of its own, so the screen, the solution and
+-- a printed sheet show one attempt alike.
+ALTER TABLE ember_schema.quiz_test_attempt
+    ADD COLUMN seed BIGINT NOT NULL DEFAULT floor(random() * 9007199254740991)::BIGINT;
+
+COMMENT ON COLUMN ember_schema.quiz_test_attempt.seed IS 'What the options, items, steps, terms and pictures of the attempt''s questions are shuffled with; an attempt entered from a paper sheet takes the sheet''s seed, so it is shown as it was printed.';
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

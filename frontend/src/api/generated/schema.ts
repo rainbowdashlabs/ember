@@ -83320,6 +83320,13 @@ export interface components {
             min: number | null;
             whole: boolean;
         };
+        QuestionOrder: {
+            indices: number[];
+            items: string[];
+            /** Format: int32 */
+            questionId: number;
+            terms: string[];
+        };
         /** @enum {string} */
         QueueOrder: "TIME" | "FAIRNESS";
         QueueOrderRequest: {
@@ -83346,6 +83353,7 @@ export interface components {
             answers: components["schemas"]["QuizTestAnswer"][];
             attempt: components["schemas"]["QuizTestAttempt"];
             memberIdentity: components["schemas"]["MemberIdentity"] | null;
+            orders: components["schemas"]["QuestionOrder"][];
             questionDetails: components["schemas"]["QuizQuestion"][] | null;
             questions: components["schemas"]["QuizTestAttemptQuestion"][];
         };
@@ -85570,6 +85578,8 @@ export interface components {
         SheetPair: {
             left: string;
             right: string;
+            /** Format: int32 */
+            rightIndex: number;
         };
         SheetPicture: {
             file: string | null;
@@ -89176,6 +89186,7 @@ export type QuestionColumn = components['schemas']['QuestionColumn'];
 export type QuestionConfig = components['schemas']['QuestionConfig'];
 export type QuestionConfigByType = components['schemas']['QuestionConfigByType'];
 export type QuestionLimits = components['schemas']['QuestionLimits'];
+export type QuestionOrder = components['schemas']['QuestionOrder'];
 export type QueueOrder = components['schemas']['QueueOrder'];
 export type QueueOrderRequest = components['schemas']['QueueOrderRequest'];
 export type QueuePositionRequest = components['schemas']['QueuePositionRequest'];

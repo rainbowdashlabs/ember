@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:fa197fbfa866b3e9aedadbd0e18aa30488765f7840a9eaa0f348663e408c5719",
-  "generatedAt": "2026-12-03T11:29:15Z",
+  "schemaHash": "sha256:7a68116a98ad32e8c451ce075924c33b0b6ff562e0215840c00f4a95b32e4022",
+  "generatedAt": "2026-12-03T17:05:06Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29243,7 +29243,7 @@
     "quiz_test_attempt": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:03e3b46a9e2d7a0f2ab4e9412e75944bc1f6823ad268b829635d5af8e6c4c556",
+      "tableHash": "sha256:dbbba3239a3c6afaece6fe702be64c8704da153e0dcf61bb85428435f60c4ca9",
       "columns": [
         {
           "name": "id",
@@ -29321,6 +29321,13 @@
           "nullable": true,
           "verified": true,
           "description": "The person's entry in the test's protocol run whose points count into this attempt; null until there is one. Each run entry counts for one attempt at most."
+        },
+        {
+          "name": "seed",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "What the options, items, steps, terms and pictures of the attempt's questions are shuffled with; an attempt entered from a paper sheet takes the sheet's seed, so it is shown as it was printed."
         }
       ],
       "foreignKeys": [

@@ -5,7 +5,7 @@
  */
 <script setup lang="ts">
 import {computed} from 'vue'
-import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
+import {QuizQuestionType, type QuestionOrder, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
 import McAnswerReview from './McAnswerReview.vue'
 import TrueFalseAnswerReview from './TrueFalseAnswerReview.vue'
 import ConnectAnswerReview from './ConnectAnswerReview.vue'
@@ -18,6 +18,8 @@ const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
   isGapCorrect: (answerId: number, gapIndex: number) => boolean
+  /** The order the attempt showed the options in, null where it gives none. */
+  order?: QuestionOrder | null
 }>()
 
 const emit = defineEmits<{
@@ -34,6 +36,7 @@ const type = computed(() => props.question.quizQuestionType)
     v-if="type === QuizQuestionType.MULTIPLE_CHOICE"
     :question="props.question"
     :answer="props.answer"
+    :order="props.order ?? null"
   />
   <TrueFalseAnswerReview
     v-else-if="type === QuizQuestionType.TRUE_FALSE"
@@ -61,6 +64,7 @@ const type = computed(() => props.question.quizQuestionType)
     v-else-if="type === QuizQuestionType.IMAGE_LABEL || type === QuizQuestionType.IMAGE_MATCH"
     :question="props.question"
     :answer="props.answer"
+    :order="props.order ?? null"
   />
   <FreeAnswerReview
     v-else

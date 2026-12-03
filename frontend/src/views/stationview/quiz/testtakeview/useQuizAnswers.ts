@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import type { QuizAttemptDetail, QuizQuestionRead } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { defaultAnswerFor } from './quizAnswerDefaults'
+import { orderOf } from '@/components/quiz/attemptOrder'
 import { moveWithin } from '@/util/reorder'
 import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
 import type { MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
@@ -71,7 +72,7 @@ export function useQuizAnswers(
       if (answers.value.has(aq.questionId)) continue
       const question = questionDetails.get(aq.questionId)
       if (!question) continue
-      answers.value.set(aq.questionId, defaultAnswerFor(question))
+      answers.value.set(aq.questionId, defaultAnswerFor(question, orderOf(detail.orders, aq.questionId)))
     }
   }
 

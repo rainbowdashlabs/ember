@@ -54,7 +54,7 @@ public sealed interface QuizQuestionConfigView {
 
     /**
      * @param leftItems  the items to connect from
-     * @param rightItems the items to connect to, in config order - the renderer shuffles
+     * @param rightItems the items to connect to, in config order; an attempt puts them in its own order
      *                   them for display
      */
     record ConnectView(List<String> leftItems, List<String> rightItems) implements QuizQuestionConfigView {}
@@ -71,11 +71,11 @@ public sealed interface QuizQuestionConfigView {
 
     /**
      * A picture to label: in marker mode the numbered markers without their terms, in zone mode no
-     * places at all, and the terms in an order that hints at nothing.
+     * places at all, and the terms; the order the attempt shows them in comes with the attempt.
      *
      * @param mode   how a place is named
      * @param places the markers in their numbered order, empty in zone mode
-     * @param terms  the terms offered, shuffled
+     * @param terms  the terms offered, in config order; an attempt puts them in its own order
      */
     record ImageLabelView(QuestionConfig.ImageLabel.LabelMode mode, List<MarkerView> places, List<TermView> terms)
             implements QuizQuestionConfigView {
@@ -91,11 +91,11 @@ public sealed interface QuizQuestionConfigView {
     }
 
     /**
-     * Pictures to match: each with its key but without its term, in an order that hints at nothing, and
-     * the terms shuffled as well.
+     * Pictures to match: each with its key but without its term. The attempt's own order of pictures and
+     * terms comes with the attempt, so the config order hints at nothing on screen.
      *
-     * @param items the pictures, shuffled
-     * @param terms the terms offered, shuffled
+     * @param items the pictures, in config order; an attempt puts them in its own order
+     * @param terms the terms offered, in config order; an attempt puts them in its own order
      */
     record ImageMatchView(List<MatchItemView> items, List<TermView> terms) implements QuizQuestionConfigView {
 

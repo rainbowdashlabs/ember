@@ -13,7 +13,9 @@ import dev.chojo.ember.util.Json;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -162,13 +164,9 @@ class QuizQuestionSanitizerTest {
                 QuizQuestionConfigView.FillInTheBlankView.class,
                 sanitizer.sanitizeConfig(QuizQuestionType.FILL_IN_THE_BLANK, config));
 
-        assertEquals(List.of("Paris", "Berlin", "Rome"), view.wordBank());
+        assertEquals(Set.of("Paris", "Berlin", "Rome"), Set.copyOf(view.wordBank()));
         assertEquals(2, view.gapCount());
         assertTrue(view.useDropdown());
-        assertEquals(
-                "{\"text\":\"The capital is _ and _\",\"wordBank\":[\"Paris\",\"Berlin\",\"Rome\"],"
-                        + "\"gapCount\":2,\"useDropdown\":true}",
-                json(QuizQuestionType.FILL_IN_THE_BLANK, config));
     }
 
     @Test
@@ -287,5 +285,32 @@ class QuizQuestionSanitizerTest {
         for (var type : QuizQuestionType.values()) {
             assertFalse(json(type, new QuestionConfig.Unknown()).isEmpty(), "no projection for " + type);
         }
+    }
+
+    /**
+     * Terms, pictures and the word bank come in a random order, since config order pairs every term with
+     * its place or picture and puts the answers before the distractors.
+     */
+    @Test
+    void picturesTermsAndWordsComeInARandomOrder() {
+        var terms = List.of(
+                new QuestionConfig.ImageLabel.LabelTerm("t1", "A"),
+                new QuestionConfig.ImageLabel.LabelTerm("t2", "B"),
+                new QuestionConfig.ImageLabel.LabelTerm("t3", "C"),
+                new QuestionConfig.ImageLabel.LabelTerm("t4", "D"));
+        var label = new QuestionConfig.ImageLabel(QuestionConfig.ImageLabel.LabelMode.MARKERS, List.of(), terms, 1);
+        var configOrder = List.of("t1", "t2", "t3", "t4");
+        var seen = new HashSet<List<String>>();
+
+        for (int i = 0; i < 30; i++) {
+            var view = (QuizQuestionConfigView.ImageLabelView)
+                    sanitizer.sanitizeConfig(QuizQuestionType.IMAGE_LABEL, label);
+            seen.add(view.terms().stream()
+                    .map(QuizQuestionConfigView.TermView::id)
+                    .toList());
+        }
+
+        assertTrue(seen.size() > 1, "the order changes between calls");
+        assertTrue(seen.stream().anyMatch(order -> !order.equals(configOrder)));
     }
 }

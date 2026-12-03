@@ -85811,6 +85811,35 @@
         },
         "required" : [ "earliest", "latest", "maxLength", "format", "min", "max", "whole", "choices" ]
       },
+      "QuestionOrder" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "indices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "questionId", "indices", "terms", "items" ]
+      },
       "QueueOrder" : {
         "type" : "string",
         "enum" : [ "TIME", "FAIRNESS" ]
@@ -85906,9 +85935,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionOrder"
+            }
           }
         },
-        "required" : [ "attempt", "questions", "answers", "questionDetails", "memberIdentity" ]
+        "required" : [ "attempt", "questions", "answers", "questionDetails", "memberIdentity", "orders" ]
       },
       "QuizAvailableTest" : {
         "type" : "object",
@@ -92532,9 +92567,13 @@
           },
           "right" : {
             "type" : "string"
+          },
+          "rightIndex" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "left", "right" ]
+        "required" : [ "left", "right", "rightIndex" ]
       },
       "SheetPicture" : {
         "type" : "object",

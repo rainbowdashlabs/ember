@@ -6,7 +6,8 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {quiz} from '@/api'
-import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
+import {QuizQuestionType, type QuestionOrder, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
+import {inAttemptOrder} from '@/components/quiz/attemptOrder'
 import ImageLabelReview from '@/components/quiz/picturereview/ImageLabelReview.vue'
 import ImageMatchReview from '@/components/quiz/picturereview/ImageMatchReview.vue'
 import {parseLabelAnswer} from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
@@ -19,12 +20,15 @@ import {parseMatchAnswer} from '@/components/quiz/questioncard/questioninputcard
 const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
+  /** The order the attempt showed the terms and pictures in; the configured order where it gives none. */
+  order?: QuestionOrder | null
 }>()
 
 /** The width variant of the picture to label, which is drawn large. */
 const PICTURE_SIZE = 1024
 
-const config = computed<Record<string, unknown>>(() => (props.question.config ?? {}) as Record<string, unknown>)
+const config = computed<Record<string, unknown>>(() =>
+  inAttemptOrder(props.question.quizQuestionType, (props.question.config ?? {}) as Record<string, unknown>, props.order ?? null))
 
 const stored = computed<unknown>(() => {
   try {

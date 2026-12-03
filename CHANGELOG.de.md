@@ -35,6 +35,7 @@ Personen, die schon ein Konto auf dieser Instanz haben, lassen sich über ihren 
 - **Berechtigungsauswahl zeigt, was worin enthalten ist.** Ein aufgeklappter Bereich der Berechtigungsauswahl zeigt seine Berechtigungen als Baum, jede eingerückt unter der Berechtigung, die sie enthält. Ist eine Berechtigung in mehreren enthalten, erscheint sie einmal, mit einer Zeile zu den anderen.
 - **Wachen nebeneinander in mehreren Tabs.** Jeder Tab im Browser bleibt bei der Wache und dem Verband, die er zeigt, so lassen sich zwei Wachen nebeneinander öffnen. Die Adresse einer Wachenseite enthält ihre Wache, daher öffnet ein kopierter Link oder ein Link in einem neuen Tab dieselbe Wache.
 - **Quiz-Kataloge behalten ihre Bilder.** Ein Katalog wird als ZIP-Datei mit allen Bildern exportiert, und beim Import kommen sie mit. Auch beim Kopieren in eine andere Wache und in der öffentlichen Ansicht eines Katalogs sind die Bilder dabei.
+- **Eine Antwortreihenfolge je Quiz-Versuch.** Die Antworten eines Tests werden für jeden Versuch einmal gemischt und behalten diese Reihenfolge auch nach dem Neuladen der Seite. Die Bewertungsseite zeigt sie in der Reihenfolge, die die Person gesehen hat. Ein Versuch aus einem Papierbogen behält die Reihenfolge des gedruckten Bogens.
 
 ### Sicherheit
 

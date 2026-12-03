@@ -299,6 +299,35 @@ public class QuizTestRepository {
                 QUIZ_TEST_ATTEMPT_COLUMNS);
     }
 
+    /**
+     * Creates an attempt shuffled with a given seed, for answers entered from a sheet printed with it.
+     */
+    public QuizTestAttempt createAttempt(int testId, int memberId, double maxPoints, long seed) {
+        return insertReturning(
+                """
+                INSERT INTO quiz_test_attempt(test_id, member_id, max_points, seed)
+                VALUES (:test_id, :member_id, :max_points, :seed)
+                ON CONFLICT (test_id, member_id) DO NOTHING
+                RETURNING %s;""",
+                call().bind("test_id", testId)
+                        .bind("member_id", memberId)
+                        .bind("max_points", maxPoints)
+                        .bind("seed", seed),
+                QuizTestAttempt.map(),
+                QUIZ_TEST_ATTEMPT_COLUMNS);
+    }
+
+    /**
+     * The seed an attempt shuffles the answers of its questions with.
+     */
+    public long findSeed(int attemptId) {
+        return query("SELECT seed FROM quiz_test_attempt WHERE id = :id;")
+                .single(call().bind("id", attemptId))
+                .map(row -> row.getLong("seed"))
+                .first()
+                .orElse(0L);
+    }
+
     public boolean submitAttempt(int id) {
         return query(
                         "UPDATE quiz_test_attempt SET status = 'SUBMITTED', submitted_at = now() WHERE id = :id AND status = 'IN_PROGRESS';")

@@ -35,6 +35,7 @@ People who already have an account on this instance can be invited into a statio
 - **Permission picker shows what includes what.** An opened area of the permission picker shows its permissions as a tree, each one indented below the permission that includes it. A permission included by several others appears once, with a line naming the others.
 - **Stations side by side in several tabs.** Each browser tab keeps the station and the association it shows, so two stations can be open next to each other. The address of a station page includes its station, so a copied link or a link opened in a new tab opens the same station.
 - **Quiz catalogs keep their pictures.** A catalog is exported as a ZIP file with all its pictures, and importing it brings them along. Copying a catalog to another station and the public view of a catalog include the pictures as well.
+- **One answer order per quiz attempt.** The answers of a test are shuffled once for each attempt and keep that order after reloading the page. The grading page shows them in the order the person saw. An attempt entered from paper keeps the order of its printed sheet.
 
 ### Security
 

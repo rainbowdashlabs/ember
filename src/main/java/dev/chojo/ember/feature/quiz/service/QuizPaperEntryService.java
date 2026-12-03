@@ -136,7 +136,9 @@ public class QuizPaperEntryService {
      * Keeps what was written on a sheet as a graded attempt of the person who wrote it. The test's
      * restrictions do not apply to the writer: whoever enters the sheet names who wrote it. Questions
      * deleted since printing are left out, and every other question is graded against the copy the
-     * sheet was printed from. Like handing in on screen, it puts the writer on the test's practical run.
+     * sheet was printed from. The attempt takes the sheet's seed and each question keeps its printed number
+     * as its position, so it is shown in the order it was printed. Like handing in on screen, it puts the
+     * writer on the test's practical run.
      *
      * @param sheet the sheet, already checked to belong to the station
      * @param request what was written, and for a blank sheet who wrote it
@@ -175,14 +177,15 @@ public class QuizPaperEntryService {
                 .filter(this::questionStillExists)
                 .toList();
         double maxPoints = printed.stream().mapToDouble(PrintedQuestion::points).sum();
-        var attempt = testRepository.createAttempt(test.id(), memberId, maxPoints);
+        var attempt = testRepository.createAttempt(
+                test.id(), memberId, maxPoints, sheet.snapshot().seed());
         if (attempt == null) throw QuizRefusal.QUIZ_PAPER_PERSON_HAS_AN_ATTEMPT.raise();
-        int position = 0;
         for (var question : printed) {
+            int position = question.number() - 1;
             testRepository.createAttemptQuestion(attempt.id(), question.questionId(), null, position);
             var answer = answerOf(sheet, question, written.get(question.number()));
             testRepository.upsertAnswerJson(
-                    attempt.id(), question.questionId(), answer != null ? answer.toJson() : "{}", position++);
+                    attempt.id(), question.questionId(), answer != null ? answer.toJson() : "{}", position);
         }
         testRepository.submitAttempt(attempt.id());
         for (var answer : testRepository.findAnswers(attempt.id())) {

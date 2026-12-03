@@ -65,8 +65,9 @@ const currentQuestionId = computed(() => currentQuestion.value?.questionId ?? nu
 const timeLimit = computed(() => test.value?.timeLimit ?? null)
 const attemptStartedAt = computed(() => attempt.value?.startedAt ?? null)
 
+const attemptOrders = computed(() => attemptDetail.value?.orders ?? [])
 const { currentConfig, mcDisplayOrder, connectLeftItems, connectRightItems } =
-  useQuizQuestionOptions(currentQuestion, currentQuestionDetail)
+  useQuizQuestionOptions(currentQuestion, currentQuestionDetail, attemptOrders)
 
 const {
   answers,

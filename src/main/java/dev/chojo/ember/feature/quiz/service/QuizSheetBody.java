@@ -224,16 +224,19 @@ public sealed interface QuizSheetBody {
             var pairs = orEmpty(config.pairs());
             var left =
                     texts(pairs.stream().map(QuestionConfig.Connect.Pair::left).toList());
-            var right = shuffledUnless(
-                    withAnswers,
-                    texts(pairs.stream().map(QuestionConfig.Connect.Pair::right).toList()),
-                    random);
+            var rightTexts =
+                    texts(pairs.stream().map(QuestionConfig.Connect.Pair::right).toList());
+            var indices = new ArrayList<Integer>();
+            for (int i = 0; i < rightTexts.size(); i++) indices.add(i);
+            var right = shuffledUnless(withAnswers, indices, random);
             var rows = new ArrayList<SheetPair>();
-            for (int i = 0; i < pairs.size(); i++) rows.add(new SheetPair(left.get(i), right.get(i)));
+            for (int i = 0; i < pairs.size(); i++) {
+                rows.add(new SheetPair(left.get(i), rightTexts.get(right.get(i)), right.get(i)));
+            }
             return new SheetConnect(rows);
         }
 
-        public record SheetPair(String left, String right) {}
+        public record SheetPair(String left, String right, int rightIndex) {}
     }
 
     /**

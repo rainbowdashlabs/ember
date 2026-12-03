@@ -1,0 +1,99 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.quiz.service;
+
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+
+/**
+ * An attempt shows every question's answers in the order a sheet printed with its seed shows them.
+ */
+class QuizAttemptOrderTest {
+    private static final QuestionConfig.MultipleChoice CHOICE = new QuestionConfig.MultipleChoice(
+            List.of(
+                    new QuestionConfig.MultipleChoice.ChoiceOption("A", true),
+                    new QuestionConfig.MultipleChoice.ChoiceOption("B", false),
+                    new QuestionConfig.MultipleChoice.ChoiceOption("C", false),
+                    new QuestionConfig.MultipleChoice.ChoiceOption("D", false),
+                    new QuestionConfig.MultipleChoice.ChoiceOption("E", false)),
+            1);
+
+    private static QuizQuestion question(int id, QuizQuestionType type, QuestionConfig config) {
+        return new QuizQuestion(
+                id, 0, null, type, "Frage", "", null, 1, false, config, 0, Instant.EPOCH, Instant.EPOCH);
+    }
+
+    /** The order on screen is the order a sheet printed with the same seed shows under the same number. */
+    @Test
+    void theScreenShowsWhatTheSheetPrints() {
+        var choice = question(7, QuizQuestionType.MULTIPLE_CHOICE, CHOICE);
+        var printed = (QuizSheetBody.SheetChoice)
+                QuizSheetBody.of(CHOICE, false, QuizSheetBody.PictureFiles.NONE, QuizPdfService.shuffleOf(42, 1));
+
+        var orders = QuizAttemptOrder.of(42, List.of(new QuizTestAttemptQuestion(1, 1, 7, null, 0)), Map.of(7, choice));
+
+        assertEquals(
+                printed.options().stream()
+                        .map(QuizSheetBody.SheetChoice.SheetOption::index)
+                        .toList(),
+                orders.getFirst().indices());
+        assertEquals(List.of(3, 1, 0, 2, 4), orders.getFirst().indices());
+    }
+
+    /** The same attempt gives the same order every time; another seed gives another one. */
+    @Test
+    void anAttemptKeepsItsOrder() {
+        var choice = question(7, QuizQuestionType.MULTIPLE_CHOICE, CHOICE);
+        var attemptQuestion = List.of(new QuizTestAttemptQuestion(1, 1, 7, null, 0));
+
+        var first = QuizAttemptOrder.of(42, attemptQuestion, Map.of(7, choice));
+        var again = QuizAttemptOrder.of(42, attemptQuestion, Map.of(7, choice));
+        var other = QuizAttemptOrder.of(43, attemptQuestion, Map.of(7, choice));
+
+        assertEquals(first, again);
+        assertNotEquals(first.getFirst().indices(), other.getFirst().indices());
+    }
+
+    /** Right-hand items, terms and pictures follow the orders a sheet with seed 42 printed. */
+    @Test
+    void connectingLabellingAndMatchingAreOrdered() {
+        var connect = new QuestionConfig.Connect(
+                List.of(
+                        new QuestionConfig.Connect.Pair("1", "a"),
+                        new QuestionConfig.Connect.Pair("2", "b"),
+                        new QuestionConfig.Connect.Pair("3", "c"),
+                        new QuestionConfig.Connect.Pair("4", "d")),
+                1);
+        var terms = List.of(
+                new QuestionConfig.ImageLabel.LabelTerm("t1", "Strahlrohr"),
+                new QuestionConfig.ImageLabel.LabelTerm("t2", "Kupplung"),
+                new QuestionConfig.ImageLabel.LabelTerm("t3", "Ablenker"));
+        var match = new QuestionConfig.ImageMatch(
+                List.of(
+                        new QuestionConfig.ImageMatch.MatchItem("i1", "k1", "t1"),
+                        new QuestionConfig.ImageMatch.MatchItem("i2", "k2", "t2"),
+                        new QuestionConfig.ImageMatch.MatchItem("i3", "k3", "t3")),
+                terms,
+                1);
+
+        var connectOrder = QuizAttemptOrder.orderOf(42, 5, question(1, QuizQuestionType.CONNECT, connect));
+        var matchOrder = QuizAttemptOrder.orderOf(42, 7, question(2, QuizQuestionType.IMAGE_MATCH, match));
+
+        assertEquals(List.of(2, 0, 3, 1), connectOrder.indices());
+        assertEquals(List.of("i2", "i3", "i1"), matchOrder.items());
+        assertEquals(List.of("t3", "t2", "t1"), matchOrder.terms());
+    }
+}

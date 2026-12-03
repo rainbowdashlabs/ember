@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
+import dev.chojo.ember.feature.quiz.service.QuizAttemptOrder;
 import dev.chojo.ember.feature.quiz.service.QuizAttemptService;
 import dev.chojo.ember.feature.quiz.service.QuizPracticalService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
@@ -34,6 +35,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -117,18 +119,11 @@ public class QuizAttemptRoutes implements Routes {
         }
         var existing = attemptService.findAttempt(testId, session.member().id());
         if (existing.isPresent()) {
-            ctx.json(new QuizAttemptDetail(
-                    existing.get(),
-                    attemptService.findAttemptQuestions(existing.get().id()),
-                    attemptService.findAnswers(existing.get().id()),
-                    null,
-                    null));
+            ctx.json(detailFor(existing.get(), false, null));
             return;
         }
         var attempt = attemptService.startAttempt(testId, session.member().id());
-        ctx.status(HttpStatus.CREATED)
-                .json(new QuizAttemptDetail(
-                        attempt, attemptService.findAttemptQuestions(attempt.id()), List.of(), null, null));
+        ctx.status(HttpStatus.CREATED).json(detailFor(attempt, false, null));
     }
 
     @OpenApi(
@@ -144,12 +139,7 @@ public class QuizAttemptRoutes implements Routes {
             ctx.json(new NoQuizAttempt());
             return;
         }
-        ctx.json(new QuizAttemptDetail(
-                attempt.get(),
-                attemptService.findAttemptQuestions(attempt.get().id()),
-                attemptService.findAnswers(attempt.get().id()),
-                null,
-                null));
+        ctx.json(detailFor(attempt.get(), false, null));
     }
 
     @OpenApi(
@@ -208,19 +198,35 @@ public class QuizAttemptRoutes implements Routes {
     private void getAttemptDetail(Context ctx) {
         int attemptId = pathInt(ctx, "id");
         var attempt = guards.requireOwnedAttempt(ctx, attemptId);
-        var attemptQuestions = attemptService.findAttemptQuestions(attemptId);
-        var answers = attemptService.findAnswers(attemptId);
-        var questionIds = attemptQuestions.stream()
-                .map(QuizTestAttemptQuestion::questionId)
-                .distinct()
-                .toList();
-        var questions = questionService.findQuestionsByIds(questionIds);
         MemberIdentity memberIdentity = null;
         try {
             memberIdentity = memberIdentityFactory.fromMemberId(attempt.memberId());
         } catch (Exception ignored) {
         }
-        ctx.json(new QuizAttemptDetail(attempt, attemptQuestions, answers, questions, memberIdentity));
+        ctx.json(detailFor(attempt, true, memberIdentity));
+    }
+
+    /**
+     * An attempt with its questions, its answers and the order it shows every question's answers in.
+     *
+     * @param withQuestions whether the questions go along in full, for a reviewer
+     */
+    private QuizAttemptDetail detailFor(
+            QuizTestAttempt attempt, boolean withQuestions, @Nullable MemberIdentity memberIdentity) {
+        var attemptQuestions = attemptService.findAttemptQuestions(attempt.id());
+        var questions = questionService.findQuestionsByIds(attemptQuestions.stream()
+                .map(QuizTestAttemptQuestion::questionId)
+                .distinct()
+                .toList());
+        var byId = new HashMap<Integer, QuizQuestion>();
+        questions.forEach(question -> byId.put(question.id(), question));
+        return new QuizAttemptDetail(
+                attempt,
+                attemptQuestions,
+                attemptService.findAnswers(attempt.id()),
+                withQuestions ? questions : null,
+                memberIdentity,
+                QuizAttemptOrder.of(attemptService.seedOf(attempt.id()), attemptQuestions, byId));
     }
 
     @OpenApi(
@@ -266,13 +272,16 @@ public class QuizAttemptRoutes implements Routes {
      *
      * @param questionDetails the questions in full, sent only to a reviewer
      * @param memberIdentity  who wrote the paper, sent only to a reviewer and only where it resolves
+     * @param orders          the order the attempt shows each question's answers in, the same on screen, in
+     *                        the solution and on a printed sheet
      */
     public record QuizAttemptDetail(
             QuizTestAttempt attempt,
             List<QuizTestAttemptQuestion> questions,
             List<QuizTestAnswer> answers,
             @Nullable List<QuizQuestion> questionDetails,
-            @Nullable MemberIdentity memberIdentity)
+            @Nullable MemberIdentity memberIdentity,
+            List<QuizAttemptOrder.QuestionOrder> orders)
             implements MyQuizAttempt {}
 
     /** The answer for a member who has not started the paper yet. */
