@@ -52,4 +52,3 @@ const {t} = useI18n()
     <SecondaryButton :icon="['fas', 'plus']" @click="emit('add')">{{ t('quiz.questions.config.pictureTerms.addDistractor') }}</SecondaryButton>
   </div>
 </template>
-  

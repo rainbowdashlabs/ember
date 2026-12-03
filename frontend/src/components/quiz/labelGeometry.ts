@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /**
  * The geometry of a labelling picture, shared by the editor that sets the places and the input that
  * puts the terms on them: every position is a fraction of the picture's width and height, read from
