@@ -16992,7 +16992,7 @@
           "type": "uuid",
           "nullable": true,
           "verified": true,
-          "description": "The id the two bookings of a transfer between accounts share, NULL for a booking of its own."
+          "description": "The id the two bookings of a transfer between two accounts of one station share, NULL for a booking of its own. A station that moves keeps its ids, so the same id may name a transfer of another station on this instance; only the station keeps them apart."
         },
         {
           "name": "created_by",
@@ -18022,7 +18022,7 @@
       },
       "gdprExport": {
         "status": "IGNORED",
-        "reason": "When and where a station mailed its own document; the recipient address is the one the document already holds"
+        "reason": "Names no member itself; the mailings of documents issued to a member are exported beside the member's tables as financeDocumentMails, followed through the document, which the generic export cannot follow"
       },
       "gdprDeletion": {
         "status": "TRACKED",
@@ -18157,7 +18157,7 @@
           {
             "column": "member_id",
             "strategy": "RETAIN",
-            "reason": "FK ON DELETE SET NULL; the entry keeps the member's name as written when it was made, next to the bookings that paid it",
+            "reason": "FK ON DELETE SET NULL; the entry keeps the member's name as written when it was made, next to the bookings that paid it. An unpaid or waived entry keeps the name too, as the station's open or forgone claim against that person",
             "legalBasis": "Bookkeeping records are kept for ten years under the German tax code (Abgabenordnung section 147)"
           }
         ]
@@ -18963,7 +18963,7 @@
           {
             "column": "member_id",
             "strategy": "RETAIN",
-            "reason": "FK ON DELETE SET NULL; a paid reimbursement is a booked record whose receipt invoice keeps the member's name as entered, and the reimbursement keeps only what was asked back",
+            "reason": "FK ON DELETE SET NULL; only a paid reimbursement is left when its member is deleted, since a running one is withdrawn with its receipt first. The paid one is a booked record whose receipt invoice keeps the member's name as entered, and the reimbursement keeps only what was asked back",
             "legalBasis": "Bookkeeping records are kept for ten years under the German tax code (Abgabenordnung section 147)"
           }
         ]
@@ -19316,7 +19316,7 @@
       },
       "gdprExport": {
         "status": "IGNORED",
-        "reason": "Lines of the station's bank statement name payers only as the bank wrote them, linked to no member"
+        "reason": "Lines of the station's bank statement are the bank's copy of bookings, and the bookings naming a member are exported already; the lines themselves name payers only as the bank wrote them, linked to no member"
       },
       "gdprDeletion": {
         "status": "IGNORED",

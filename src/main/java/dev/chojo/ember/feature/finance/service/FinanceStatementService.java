@@ -448,8 +448,11 @@ public class FinanceStatementService {
      * Gives every line what recognises it in a later file: its day, amount, purpose, bank reference and who paid or
      * was paid, by IBAN or else by name, and how often the same came before it in this file. Two equal payments of
      * different people on one day stay apart that way.
+     *
+     * @param entries the lines in the order of their file
+     * @return the lines with their fingerprints, in the same order
      */
-    static List<FingerprintedEntry> fingerprinted(List<StatementEntry> entries) {
+    public static List<FingerprintedEntry> fingerprinted(List<StatementEntry> entries) {
         var seen = new HashMap<String, Integer>();
         var lines = new ArrayList<FingerprintedEntry>();
         for (var entry : entries) {

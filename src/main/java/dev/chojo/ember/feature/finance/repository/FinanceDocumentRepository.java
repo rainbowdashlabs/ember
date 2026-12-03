@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
@@ -24,6 +25,7 @@ import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 import static dev.chojo.ember.util.sql.SqlSupport.exists;
 
 /**
@@ -269,6 +271,44 @@ public class FinanceDocumentRepository {
     }
 
     /**
+     * The stored files of the finances that concern a member: every invoice naming them, which holds the
+     * receipts of their reimbursements and the invoices issued to them, and every donation receipt issued to
+     * them.
+     *
+     * @param memberId the member
+     * @return the ids of the stored documents, in the order they were filed
+     */
+    public List<Integer> memberFiles(int memberId) {
+        return query("""
+                SELECT document_id FROM finance_invoice WHERE member_id = :member_id
+                UNION
+                SELECT document_id FROM finance_document WHERE member_id = :member_id AND invoice_id IS NULL
+                ORDER BY document_id;""")
+                .single(call().bind("member_id", memberId))
+                .map(row -> row.getInt("document_id"))
+                .all();
+    }
+
+    /**
+     * When the documents issued to a member were mailed and to which address, for their personal data export.
+     *
+     * @param memberId the member the documents are addressed to
+     * @return one entry per mailing, the oldest first
+     */
+    public List<MemberMail> mailsTo(int memberId) {
+        return query("""
+                SELECT d.reference, m.sent_to, m.sent_at
+                FROM finance_document_mail m
+                JOIN finance_document d ON d.id = m.document_id
+                WHERE d.member_id = :member_id
+                ORDER BY m.sent_at, m.id;""")
+                .single(call().bind("member_id", memberId))
+                .map(row -> new MemberMail(
+                        row.getString("reference"), row.getString("sent_to"), row.get("sent_at", INSTANT_TIMESTAMP)))
+                .all();
+    }
+
+    /**
      * Records that a document was mailed.
      *
      * @param documentId the document
@@ -340,12 +380,21 @@ public class FinanceDocumentRepository {
     public record IssuedFor(int bookingId, FinanceDocument document) {}
 
     /**
+     * A mailing of a document issued to a member.
+     *
+     * @param reference the number of the document that was mailed
+     * @param sentTo    the address it went to
+     * @param sentAt    when it was sent
+     */
+    public record MemberMail(String reference, String sentTo, Instant sentAt) {}
+
+    /**
      * A document as it is recorded when issued.
      *
      * @param invoiceId      the outgoing invoice an invoice is, null for a receipt
      * @param memberId       the member it is addressed to, or null
      * @param counterpartyId the address book entry it is addressed to, or null
-     * @param templateId     the template it was drawn from
+     * @param templateId     the template it was drawn from, null for a document drawn from no template
      * @param createdBy      the member who issued it
      */
     public record Issued(
@@ -365,6 +414,6 @@ public class FinanceDocumentRepository {
             long amountCents,
             LocalDate issuedOn,
             String purpose,
-            int templateId,
+            @Nullable Integer templateId,
             int createdBy) {}
 }

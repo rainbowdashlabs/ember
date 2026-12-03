@@ -12,10 +12,8 @@ import dev.chojo.ember.event.events.FinanceInvoiceApproved;
 import dev.chojo.ember.event.events.ReimbursementRejected;
 import dev.chojo.ember.event.events.ReimbursementSubmitted;
 import dev.chojo.ember.feature.documents.entity.Uploader;
-import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
-import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewReimbursements;
@@ -73,8 +71,7 @@ public class FinanceReimbursementService {
     private final FinanceAccessService access;
     private final FinanceCategoryRepository categories;
     private final PayeeNames payees;
-    private final DocumentRepository documents;
-    private final DocumentService documentService;
+    private final ReimbursementClosing closing;
     private final DocumentIntake intake;
     private final InvoiceInbox inbox;
     private final ReimbursementHandlers handlers;
@@ -88,8 +85,7 @@ public class FinanceReimbursementService {
             FinanceAccessService access,
             FinanceCategoryRepository categories,
             PayeeNames payees,
-            DocumentRepository documents,
-            DocumentService documentService,
+            ReimbursementClosing closing,
             DocumentIntake intake,
             InvoiceInbox inbox,
             ReimbursementHandlers handlers,
@@ -100,8 +96,7 @@ public class FinanceReimbursementService {
         this.access = access;
         this.categories = categories;
         this.payees = payees;
-        this.documents = documents;
-        this.documentService = documentService;
+        this.closing = closing;
         this.intake = intake;
         this.inbox = inbox;
         this.handlers = handlers;
@@ -284,7 +279,7 @@ public class FinanceReimbursementService {
     public void withdraw(StationSession session, FinanceReimbursement reimbursement) {
         requireOwn(session, reimbursement);
         requireStatus(reimbursement, ReimbursementStatus.SUBMITTED);
-        close(reimbursement, ReimbursementOutcome.WITHDRAWN, "", Set.of(InvoiceStatus.INBOX));
+        closing.close(reimbursement, ReimbursementOutcome.WITHDRAWN, "", Set.of(InvoiceStatus.INBOX));
         log.info("Member {} withdrew reimbursement {}", session.member().id(), reimbursement.id());
     }
 
@@ -365,7 +360,8 @@ public class FinanceReimbursementService {
         if (text.isEmpty()) throw FinanceRefusal.REJECT_REASON_MISSING.raise();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         if (!handles(handlers.of(session), reimbursement)) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
-        close(reimbursement, ReimbursementOutcome.REJECTED, text, Set.of(InvoiceStatus.INBOX, InvoiceStatus.OPEN));
+        closing.close(
+                reimbursement, ReimbursementOutcome.REJECTED, text, Set.of(InvoiceStatus.INBOX, InvoiceStatus.OPEN));
         Integer memberId = reimbursement.memberId();
         if (memberId != null) {
             eventBus.publish(new ReimbursementRejected(
@@ -393,33 +389,6 @@ public class FinanceReimbursementService {
         var view = receiptView(reimbursement);
         String text = purpose == null || purpose.isBlank() ? reimbursement.description() : purpose;
         return payments.pay(session, view, paidOn, text);
-    }
-
-    /**
-     * Ends a reimbursement without paying it, while its receipt still stands in one of the states given, and lets
-     * the receipt go with it. The receipt is locked, so nobody approves or pays it meanwhile; its files are removed
-     * once the reimbursement is closed for good.
-     */
-    private void close(
-            FinanceReimbursement reimbursement,
-            ReimbursementOutcome outcome,
-            String reason,
-            Set<InvoiceStatus> receiptStates) {
-        int invoiceId = receiptIdOf(reimbursement);
-        Transactions.run(() -> {
-            var invoice = invoices.lock(invoiceId)
-                    .filter(found -> receiptStates.contains(found.status()))
-                    .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
-            var document = documents
-                    .findById(invoice.documentId())
-                    .filter(found -> !found.sealed())
-                    .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
-            if (!reimbursements.close(reimbursement.id(), outcome, reason)) {
-                throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
-            }
-            documents.delete(document.id());
-            Transactions.afterCommit(() -> documentService.deleteFiles(document));
-        });
     }
 
     /**

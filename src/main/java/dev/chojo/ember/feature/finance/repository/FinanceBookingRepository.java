@@ -50,7 +50,8 @@ public class FinanceBookingRepository {
                     fd.reference AS confirmed_by
                 FROM
                     finance_booking b
-                    LEFT JOIN finance_booking o ON o.transfer_id = b.transfer_id AND o.id <> b.id
+                    LEFT JOIN finance_booking o
+                        ON o.transfer_id = b.transfer_id AND o.station_id = b.station_id AND o.id <> b.id
                     LEFT JOIN finance_account oa ON oa.id = o.account_id
                     LEFT JOIN finance_invoice fi ON fi.booking_id = b.id
                     LEFT JOIN finance_document_booking fdb ON fdb.booking_id = b.id
@@ -79,16 +80,19 @@ public class FinanceBookingRepository {
     }
 
     /**
-     * Both bookings of a transfer.
+     * Both bookings of a transfer at a station. The id is kept when a station moves, so a station that arrived
+     * on the instance it left shares its transfer ids with the station left behind, and only its station keeps them apart.
      *
+     * @param stationId  the station
      * @param transferId the id they share
      * @return the bookings, the one taking the money out first
      */
-    public List<FinanceBooking> findTransfer(UUID transferId) {
-        return query(
-                        "SELECT %s FROM finance_booking WHERE transfer_id = :transfer_id::UUID ORDER BY amount_cents, id;",
-                        COLUMNS)
-                .single(call().bind("transfer_id", transferId, UUID_STRING))
+    public List<FinanceBooking> findTransfer(int stationId, UUID transferId) {
+        return query("""
+                        SELECT %s FROM finance_booking
+                        WHERE station_id = :station_id AND transfer_id = :transfer_id::UUID
+                        ORDER BY amount_cents, id;""", COLUMNS)
+                .single(call().bind("station_id", stationId).bind("transfer_id", transferId, UUID_STRING))
                 .map(FinanceBooking.map())
                 .all();
     }

@@ -11,6 +11,10 @@ import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.feature.account.service.AccountReach;
 import dev.chojo.ember.feature.account.service.AvatarService;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
+import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.inventory.service.LeavingMemberGear;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.legal.service.GdprDeletionService;
@@ -173,21 +177,28 @@ class SignatureImageRoutesTest extends RepositoryTestBase {
                 mock(KbFileStorageService.class),
                 memberDocumentRepo,
                 mock(DocumentService.class),
-                images);
+                images,
+                mock(FinanceMemberFiles.class));
 
         assertTrue(entriesOf(export.exportAccountDataAsZip(member.accountId(), "de"))
                 .contains("files/signature.png"));
 
+        var documents = newDocumentService(storage);
         var deletion = new GdprDeletionService(
                 accountRepo,
                 stationMemberRepo,
                 memberLookupService,
                 new AvatarService(new ImageVariants(storage)),
-                newDocumentService(storage),
+                documents,
                 images,
                 new AccountReach(accountRepo),
                 new MessageErasure(new ConversationRepository()),
-                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo));
+                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo),
+                new ReimbursementClosing(
+                        new FinanceReimbursementRepository(),
+                        new FinanceInvoiceRepository(),
+                        memberDocumentRepo,
+                        documents));
         var scope = scopeOf(member);
         deletion.deleteAccount(member.accountId());
 

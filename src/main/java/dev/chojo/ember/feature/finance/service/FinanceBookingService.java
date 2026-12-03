@@ -321,7 +321,7 @@ public class FinanceBookingService {
     public List<FinanceBooking> updateTransfer(StationSession session, FinanceBooking existing, TransferDraft draft) {
         UUID transferId = existing.transferId();
         if (transferId == null) throw FinanceRefusal.BOOKING_NOT_A_TRANSFER.raise();
-        var pair = bookings.findTransfer(transferId);
+        var pair = bookings.findTransfer(existing.stationId(), transferId);
         var out = pair.getFirst();
         var in = pair.getLast();
         var from = access.requireBookkeeper(session, out.accountId());
@@ -395,7 +395,7 @@ public class FinanceBookingService {
 
     private List<FinanceBooking> affectedBy(FinanceBooking booking) {
         UUID transferId = booking.transferId();
-        return transferId == null ? List.of(booking) : bookings.findTransfer(transferId);
+        return transferId == null ? List.of(booking) : bookings.findTransfer(booking.stationId(), transferId);
     }
 
     private void lockBoth(FinanceAccount first, FinanceAccount second) {

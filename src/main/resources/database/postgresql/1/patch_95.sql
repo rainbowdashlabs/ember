@@ -324,7 +324,7 @@ COMMENT ON COLUMN ember_schema.finance_booking.counterparty_id IS 'References th
 COMMENT ON COLUMN ember_schema.finance_booking.member_id IS 'References the member the money went to or came from, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_booking.counterparty_name IS 'The name of whoever the money went to or came from as it was when booked, so the record stays readable when the entry or the member is gone; empty when nobody was named.';
 COMMENT ON COLUMN ember_schema.finance_booking.purpose IS 'What the money was for, as it reads on the statement; empty when nothing was entered.';
-COMMENT ON COLUMN ember_schema.finance_booking.transfer_id IS 'The id the two bookings of a transfer between accounts share, NULL for a booking of its own.';
+COMMENT ON COLUMN ember_schema.finance_booking.transfer_id IS 'The id the two bookings of a transfer between two accounts of one station share, NULL for a booking of its own. A station that moves keeps its ids, so the same id may name a transfer of another station on this instance; only the station keeps them apart.';
 COMMENT ON COLUMN ember_schema.finance_booking.created_by IS 'References the member who booked it, NULL when unknown.';
 COMMENT ON COLUMN ember_schema.finance_booking.created_at IS 'When the booking was entered.';
 COMMENT ON COLUMN ember_schema.finance_booking.updated_at IS 'When the booking was last changed.';
