@@ -96,4 +96,21 @@ class QuizAttemptOrderTest {
         assertEquals(List.of("i2", "i3", "i1"), matchOrder.items());
         assertEquals(List.of("t3", "t2", "t1"), matchOrder.terms());
     }
+
+    /** The word list of a gap question is shown as the sheet printed it; a question asking for no list has none. */
+    @Test
+    void theWordListFollowsTheSheet() {
+        var withBank = new QuestionConfig.FillInTheBlank("_ _ _", List.of("x", "y", "z"), List.of("w"), true, 1);
+        var withoutBank = new QuestionConfig.FillInTheBlank("_", List.of("x"), List.of(), false, 1);
+        var listWithoutDistractors = new QuestionConfig.FillInTheBlank("_ _", List.of("x", "y"), List.of(), true, 1);
+
+        var order = QuizAttemptOrder.orderOf(42, 6, question(3, QuizQuestionType.FILL_IN_THE_BLANK, withBank));
+        var none = QuizAttemptOrder.orderOf(42, 6, question(4, QuizQuestionType.FILL_IN_THE_BLANK, withoutBank));
+
+        assertEquals(List.of("w", "z", "x", "y"), order.words());
+        assertEquals(List.of(), none.words());
+        var listed = QuizAttemptOrder.orderOf(
+                42, 6, question(5, QuizQuestionType.FILL_IN_THE_BLANK, listWithoutDistractors));
+        assertEquals(2, listed.words().size(), "a list asked for is printed and ordered without distractors too");
+    }
 }

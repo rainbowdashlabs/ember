@@ -54,6 +54,8 @@ public final class QuizAttemptOrder {
                                 .map(QuizSheetBody.SheetConnect.SheetPair::rightIndex)
                                 .toList());
             case QuizSheetBody.SheetOrdering ordering -> QuestionOrder.indices(question.id(), ordering.order());
+            case QuizSheetBody.SheetGaps gaps ->
+                new QuestionOrder(question.id(), List.of(), List.of(), List.of(), gaps.words());
             case QuizSheetBody.SheetLabelling labelling ->
                 new QuestionOrder(
                         question.id(),
@@ -61,6 +63,7 @@ public final class QuizAttemptOrder {
                         labelling.terms().stream()
                                 .map(QuizSheetBody.SheetLabelling.SheetLabelTerm::id)
                                 .toList(),
+                        List.of(),
                         List.of());
             case QuizSheetBody.SheetMatching matching ->
                 new QuestionOrder(
@@ -71,8 +74,9 @@ public final class QuizAttemptOrder {
                                 .toList(),
                         matching.pictures().stream()
                                 .map(QuizSheetBody.SheetMatching.SheetPicture::itemId)
-                                .toList());
-            default -> new QuestionOrder(question.id(), List.of(), List.of(), List.of());
+                                .toList(),
+                        List.of());
+            default -> new QuestionOrder(question.id(), List.of(), List.of(), List.of(), List.of());
         };
     }
 
@@ -83,10 +87,12 @@ public final class QuizAttemptOrder {
      * @param indices    the config positions of its options, right-hand items or steps in the order shown
      * @param terms      the ids of its terms in the order shown, for labelling and matching
      * @param items      the ids of its matching pictures in the order shown
+     * @param words      the word list of a gap question in the order shown, empty where it has none
      */
-    public record QuestionOrder(int questionId, List<Integer> indices, List<String> terms, List<String> items) {
+    public record QuestionOrder(
+            int questionId, List<Integer> indices, List<String> terms, List<String> items, List<String> words) {
         static QuestionOrder indices(int questionId, List<Integer> indices) {
-            return new QuestionOrder(questionId, indices, List.of(), List.of());
+            return new QuestionOrder(questionId, indices, List.of(), List.of(), List.of());
         }
     }
 }

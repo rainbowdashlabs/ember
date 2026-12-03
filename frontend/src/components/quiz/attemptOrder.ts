@@ -49,10 +49,19 @@ function reordered(list: unknown, ids: readonly string[]): unknown {
     return Array.isArray(list) ? byIds(list, ids, idOf) : list
 }
 
+/** The words of a gap question in the attempt's order, when they are exactly the words of its list. */
+function wordsInOrder(wordBank: unknown, words: readonly string[]): unknown {
+    if (!Array.isArray(wordBank) || words.length !== wordBank.length) return wordBank
+    const sorted = (list: readonly unknown[]) => [...list].map(String).sort()
+    const expected = sorted(words)
+    const same = sorted(wordBank).every((word, index) => word === expected[index])
+    return same ? [...words] : wordBank
+}
+
 /**
- * A picture question's configuration with its terms, and for matching its pictures, in the attempt's
- * order. Every other configuration is handed back as it is, since its order lives in indices the
- * answer refers to.
+ * A question's configuration with what it lists in the attempt's order: the terms of a picture
+ * question, the pictures of a matching question, and the word list of a gap question. Every other
+ * configuration is handed back as it is, since its order lives in indices the answer refers to.
  */
 export function inAttemptOrder(
     type: QuizQuestionType,
@@ -63,6 +72,9 @@ export function inAttemptOrder(
     if (type === QuizQuestionType.IMAGE_LABEL) return {...config, terms: reordered(config.terms, order.terms)}
     if (type === QuizQuestionType.IMAGE_MATCH) {
         return {...config, terms: reordered(config.terms, order.terms), items: reordered(config.items, order.items)}
+    }
+    if (type === QuizQuestionType.FILL_IN_THE_BLANK && order.words.length > 0) {
+        return {...config, wordBank: wordsInOrder(config.wordBank, order.words)}
     }
     return config
 }

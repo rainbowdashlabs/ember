@@ -85836,9 +85836,15 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "words" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "questionId", "indices", "terms", "items" ]
+        "required" : [ "questionId", "indices", "terms", "items", "words" ]
       },
       "QueueOrder" : {
         "type" : "string",

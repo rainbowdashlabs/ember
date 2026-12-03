@@ -27,7 +27,7 @@ function answer(value: unknown): QuizTestAnswer {
     }
 }
 
-const ORDER = {questionId: 7, indices: [2, 0, 1], terms: ['t2', 't1'], items: ['i2', 'i1']}
+const ORDER = {questionId: 7, indices: [2, 0, 1], terms: ['t2', 't1'], items: ['i2', 'i1'], words: []}
 
 /** The grading page shows every question as the person saw it in their attempt. */
 describe('grading in the attempt order', () => {

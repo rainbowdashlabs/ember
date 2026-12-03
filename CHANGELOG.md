@@ -72,6 +72,7 @@ People who already have an account on this instance can be invited into a statio
 - **Sidebar counters stayed behind.** The numbers beside the sidebar entries were only read again on some pages and often showed an old state until a reload. They now follow their lists after every change, on every page change, when the tab is shown again and once a minute.
 - **Checklists without a selection stayed empty.** A checklist created without choosing roles, groups, tags or people got no members. Such a checklist now takes in every member of the station, and existing ones fill up on the next refresh.
 - **The demo's picture question had no picture.** In the demo, the picture-and-text question of the showcase catalog asked to describe a picture that was never there. It now shows a distributor to name.
+- **Gap questions lost their word list in tests.** A gap question set to offer its words as a list showed plain text fields when taking a test. Each gap offers the list again, in the same order as on the printed sheet.
 
 ## v26.26.5
 

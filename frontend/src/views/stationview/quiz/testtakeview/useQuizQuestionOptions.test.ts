@@ -25,7 +25,7 @@ function optionsFor(detail: QuizQuestionRead, orders: QuestionOrder[]) {
 }
 
 function order(overrides: Partial<QuestionOrder>): QuestionOrder {
-    return {questionId: 7, indices: [], terms: [], items: [], ...overrides}
+    return {questionId: 7, indices: [], terms: [], items: [], words: [], ...overrides}
 }
 
 /** The test screen shows every question in the order the server gave the attempt, not one of its own. */
@@ -56,6 +56,13 @@ describe('useQuizQuestionOptions', () => {
         const label = question(QuizQuestionType.IMAGE_LABEL, {mode: 'MARKERS', places: [], terms: [{id: 't1'}, {id: 't2'}]})
         const labelConfig = optionsFor(label, [order({terms: ['t2', 't1']})]).currentConfig.value
         expect((labelConfig.terms as {id: string}[]).map(term => term.id)).toEqual(['t2', 't1'])
+    })
+
+    it('offers the words of a gap question in the attempt order', () => {
+        const detail = question(QuizQuestionType.FILL_IN_THE_BLANK, {useDropdown: true, wordBank: ['B', 'A', 'C'], gapCount: 1})
+
+        expect(optionsFor(detail, [order({words: ['C', 'B', 'A']})]).currentConfig.value.wordBank).toEqual(['C', 'B', 'A'])
+        expect(optionsFor(detail, []).currentConfig.value.wordBank).toEqual(['B', 'A', 'C'])
     })
 
     it('falls back to the configured order where the attempt gives none that fits', () => {

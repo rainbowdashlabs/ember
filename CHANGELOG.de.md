@@ -72,6 +72,7 @@ Personen, die schon ein Konto auf dieser Instanz haben, lassen sich über ihren 
 - **Die Zahlen in der Seitenleiste blieben stehen.** Die Zahlen neben den Einträgen der Seitenleiste wurden nur auf manchen Seiten neu gelesen und zeigten oft einen alten Stand, bis die Seite neu geladen wurde. Jetzt folgen sie ihren Listen nach jeder Änderung und bei jedem Seitenwechsel. Dazu kommen ein Abgleich, sobald der Tab wieder sichtbar wird, und einer pro Minute.
 - **Checklisten ohne Auswahl blieben leer.** Eine Checkliste, bei der keine Rollen, Gruppen, Merkmale oder Personen gewählt wurden, bekam keine Mitglieder. Eine solche Liste umfasst jetzt alle Mitglieder der Wache, und bestehende Listen füllen sich beim nächsten Auffrischen.
 - **Der Bildfrage in der Demo fehlte das Bild.** In der Demo verlangte die Bild-und-Text-Frage des Showcase-Katalogs, ein Bild zu beschreiben, das nie angezeigt wurde. Jetzt zeigt sie einen Verteiler, der benannt werden soll.
+- **Lückentexte zeigten im Test keine Wortliste.** Ein Lückentext mit Auswahlliste bot beim Schreiben eines Tests nur leere Textfelder an. Jede Lücke bietet die Liste wieder an, in derselben Reihenfolge wie auf dem gedruckten Bogen.
 
 ## v26.26.5
 

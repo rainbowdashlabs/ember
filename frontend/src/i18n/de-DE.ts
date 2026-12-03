@@ -11570,6 +11570,7 @@ export default {
             true: 'Wahr',
             false: 'Falsch',
             fillGapPlaceholder: 'Lücke {n}...',
+            fillGapChoose: 'Wort wählen',
             freeAnswerPlaceholder: 'Deine Antwort hier eingeben...',
             questionProgress: 'Frage {current} von {total}',
             submittedInfo: 'Dein Test wurde abgegeben. Das Ergebnis siehst du, sobald er ausgewertet wurde.',

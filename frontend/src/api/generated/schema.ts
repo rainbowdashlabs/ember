@@ -83326,6 +83326,7 @@ export interface components {
             /** Format: int32 */
             questionId: number;
             terms: string[];
+            words: string[];
         };
         /** @enum {string} */
         QueueOrder: "TIME" | "FAIRNESS";
