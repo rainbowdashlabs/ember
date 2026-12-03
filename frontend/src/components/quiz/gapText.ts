@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /**
  * A gap question's text, which holds its answers in square brackets: "Ein C-Schlauch ist [15 Meter]
  * lang." The same reading the server applies, for the bracket form only: a bracket that is not closed
