@@ -10,6 +10,7 @@ import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -21,6 +22,7 @@ import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
@@ -40,6 +42,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -628,6 +631,48 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
         assertEquals(1, second.statement().knownLines());
         assertEquals("Ben", second.lines().getFirst().line().counterpartyName());
+    }
+
+    /** A line paying an invoice that dues settle is refused, since that invoice is paid at the dues. */
+    @Test
+    void aDuesInvoiceIsNotPaidFromAStatement() {
+        var account = newAccount("Giro dues invoice");
+        int invoice = openInvoice(account, 2_500, "RE-2026-9001");
+        var file = newDocumentService()
+                .storeInvoice(station.id(), "RE", "re.pdf", "application/pdf", PDF, Uploader.member(keeper.id()));
+        var issued = new FinanceDocumentRepository();
+        int number = issued.nextNumber(holder.id(), FinanceDocumentKind.INVOICE, 2026);
+        int document = issued.create(new FinanceDocumentRepository.Issued(
+                station.id(),
+                holder.id(),
+                FinanceDocumentKind.INVOICE,
+                2026,
+                number,
+                FinanceDocumentKind.INVOICE.reference(2026, number),
+                file.id(),
+                invoice,
+                viewer.id(),
+                null,
+                "Vio Viewer",
+                "",
+                "",
+                2_500,
+                day(3, 1),
+                "Beitrag",
+                null,
+                keeper.id()));
+        int plan = duesRepo.createPlan(
+                station.id(), account.id(), dues.id(), "Beitrag", 2026, 2_500, day(3, 1), keeper.id());
+        int entry = duesRepo.createEntry(plan, viewer.id(), "Vio Viewer", 2_500).orElseThrow();
+        duesRepo.setDocument(entry, document);
+        var view = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n02.03.2026;-25,00;RE-2026-9001;Ausstatter GmbH;\n");
+
+        assertRefused(
+                FinanceRefusal.INVOICE_SETTLED_BY_DUES,
+                () -> statements.confirm(
+                        session(),
+                        view.statement(),
+                        List.of(pay(view.lines().getFirst().line().id(), invoice))));
     }
 
     /** Lines read before are left out of a later file that overlaps it, and only the new ones wait. */

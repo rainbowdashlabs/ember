@@ -36,6 +36,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -96,9 +97,33 @@ public class FinanceBookingService {
      * @return the bookings, the earliest first
      */
     public List<BookingLine> bookings(StationSession session, ReadableAccount account, int year) {
-        requireYearInRange(year);
+        return bookingsFor(readableIds(session), account, year);
+    }
+
+    /**
+     * The accounts a member reads.
+     *
+     * @param session the member
+     * @return the ids of the accounts
+     */
+    public Set<Integer> readableIds(StationSession session) {
         var readable = new HashSet<Integer>();
         access.readable(session).forEach(other -> readable.add(other.account().id()));
+        return readable;
+    }
+
+    /**
+     * The bookings of an account in one financial year, for a reader who reads a set of accounts.
+     *
+     * <p>The other side of a transfer is named only when the reader reads that account too.
+     *
+     * @param readable the accounts the reader reads
+     * @param account  the account, already known to be read by the reader
+     * @param year     the financial year
+     * @return the bookings, the earliest first
+     */
+    public List<BookingLine> bookingsFor(Set<Integer> readable, ReadableAccount account, int year) {
+        requireYearInRange(year);
         return bookings.findByAccountAndYear(account.account().id(), year).stream()
                 .map(line -> {
                     Integer other = line.otherAccountId();
@@ -180,24 +205,37 @@ public class FinanceBookingService {
      * @return the stored booking
      */
     public FinanceBooking create(StationSession session, ReadableAccount readable, BookingDraft draft) {
-        return create(session, readable, draft, true);
+        return create(readable, draft, session.member().id());
     }
 
     /**
      * Books a payment of dues on the category of its plan, which the plan keeps in use even after the category
      * was archived, so dues opened again later can still be paid.
      *
-     * @param session  the caller, who keeps the books of the account
      * @param readable the plan's account
      * @param draft    the payment on the plan's category
+     * @param createdBy the member who books, or null for a partner station's person
      * @return the stored booking
      */
-    FinanceBooking createForPlan(StationSession session, ReadableAccount readable, BookingDraft draft) {
-        return create(session, readable, draft, false);
+    FinanceBooking createForPlan(ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy) {
+        return create(readable, draft, createdBy, false);
+    }
+
+    /**
+     * Books money on an account, for whoever keeps its books, a member of the station or the people of a partner
+     * station the account is shared with as manager.
+     *
+     * @param readable  the account, already checked; the caller keeps its books
+     * @param draft     the booking entered
+     * @param createdBy the member who books, or null for a partner station's person
+     * @return the stored booking
+     */
+    public FinanceBooking create(ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy) {
+        return create(readable, draft, createdBy, true);
     }
 
     private FinanceBooking create(
-            StationSession session, ReadableAccount readable, BookingDraft draft, boolean refuseArchivedCategory) {
+            ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy, boolean refuseArchivedCategory) {
         var account = keptBooks(readable);
         int accountId = account.id();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
@@ -206,7 +244,7 @@ public class FinanceBookingService {
             bookings.lockAccount(accountId);
             requireAfterOpening(account, checked.bookedOn());
             int year = openYearOf(account, checked.bookedOn());
-            var created = bookings.create(withNumber(checked, year, bookings.nextNumber(accountId, year), session));
+            var created = bookings.create(withNumber(checked, year, bookings.nextNumber(accountId, year), createdBy));
             log.info("Booked {} on finance account {}", created.id(), accountId);
             return created;
         });
@@ -223,7 +261,21 @@ public class FinanceBookingService {
     public FinanceBooking update(StationSession session, FinanceBooking existing, BookingDraft draft) {
         if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
         requireNoPayment(existing);
-        var account = access.requireBookkeeper(session, existing.accountId());
+        return updateOn(access.requireBookkeeper(session, existing.accountId()), existing, draft);
+    }
+
+    /**
+     * Changes a booking that is not part of a transfer, on an account whose books the caller keeps.
+     *
+     * @param account  the account, whose books the caller keeps
+     * @param existing the booking, on that account
+     * @param draft    the booking entered
+     * @return the stored booking
+     */
+    public FinanceBooking updateOn(FinanceAccount account, FinanceBooking existing, BookingDraft draft) {
+        if (existing.accountId() != account.id()) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
+        if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
+        requireNoPayment(existing);
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         var checked = checked(account, draft, !Objects.equals(draft.categoryId(), existing.categoryId()));
         return Transactions.call(() -> {
@@ -234,7 +286,7 @@ public class FinanceBookingService {
             requireAfterOpening(account, checked.bookedOn());
             int year = openYearOf(account, checked.bookedOn());
             int number = year == current.year() ? current.number() : bookings.nextNumber(account.id(), year);
-            var changed = withNumber(checked, year, number, session);
+            var changed = withNumber(checked, year, number, null);
             return bookings.update(withId(changed, current)).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
         });
     }
@@ -268,6 +320,26 @@ public class FinanceBookingService {
      */
     void lockAccount(int accountId) {
         bookings.lockAccount(accountId);
+    }
+
+    /**
+     * Removes a booking of its own, not part of a transfer and paying no invoice or dues, from an account whose
+     * books the caller keeps. A transfer touches a second account and is removed by those who keep the books of both.
+     *
+     * @param account  the account, whose books the caller keeps
+     * @param existing the booking, on that account
+     */
+    public void deleteSingle(FinanceAccount account, FinanceBooking existing) {
+        if (existing.accountId() != account.id()) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
+        if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
+        requireNoPayment(existing);
+        Transactions.run(() -> {
+            bookings.lockAccount(account.id());
+            if (bookings.isLocked(account.id(), existing.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            requireUnconfirmed(existing);
+            bookings.delete(existing.id());
+        });
+        log.info("Removed finance booking {}", existing.id());
     }
 
     /**
@@ -546,7 +618,8 @@ public class FinanceBookingService {
         if (opening != null && day.isBefore(opening)) throw FinanceRefusal.BOOKING_BEFORE_OPENING.raise();
     }
 
-    private static FinanceBooking withNumber(FinanceBooking booking, int year, int number, StationSession session) {
+    private static FinanceBooking withNumber(
+            FinanceBooking booking, int year, int number, @Nullable Integer createdBy) {
         return new FinanceBooking(
                 booking.id(),
                 booking.stationId(),
@@ -561,7 +634,7 @@ public class FinanceBookingService {
                 booking.counterpartyName(),
                 booking.purpose(),
                 booking.transferId(),
-                session.member().id(),
+                createdBy,
                 booking.createdAt(),
                 booking.updatedAt());
     }

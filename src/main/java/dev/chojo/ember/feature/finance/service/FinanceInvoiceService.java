@@ -16,12 +16,14 @@ import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -147,6 +149,26 @@ public class FinanceInvoiceService {
      * @return the invoices, the one due first first and those without a due date last
      */
     public List<FinanceInvoice> payable(StationSession session) {
+        return payableFor(session);
+    }
+
+    /**
+     * The open invoices on one account, for the people of a partner station keeping its books there. Receipts of
+     * reimbursements are among them, since they handle those as its bookkeepers here do; an invoice issued for dues
+     * is not, since it is paid at the dues.
+     *
+     * @param stationId the station keeping the account
+     * @param accountId the account
+     * @return the invoices, the one due first first and those without a due date last
+     */
+    public List<FinanceInvoice> openOn(int stationId, int accountId) {
+        var ofDues = invoices.settledByDuesAt(stationId);
+        return invoices.findOpenOn(stationId, accountId).stream()
+                .filter(invoice -> !ofDues.contains(invoice.id()))
+                .toList();
+    }
+
+    private List<FinanceInvoice> payableFor(StationSession session) {
         var reader = reader(session);
         var ofDues = invoices.settledByDuesAt(session.stationId());
         return invoices.findWaiting(session.stationId()).stream()
@@ -201,6 +223,81 @@ public class FinanceInvoiceService {
     }
 
     /**
+     * Puts a file in as an invoice on an account whose books the keeper keeps, for the people of a partner station
+     * the account is shared with as manager. It waits in the inbox of its account until it is checked. The file is
+     * held to the same rules as one uploaded at the station.
+     *
+     * @param keeper    who handles it
+     * @param accountId the account, whose books the keeper keeps
+     * @param upload    the file
+     * @param title     what to call it, or null to call it after its file
+     * @param direction which way its money goes
+     * @return the invoice with its file
+     */
+    public InvoiceView uploadAs(
+            InvoiceKeeper keeper,
+            int accountId,
+            DocumentIntake.Upload upload,
+            @Nullable String title,
+            InvoiceDirection direction) {
+        keeper.requireKept(accountId);
+        int stationId = keeper.stationId();
+        String type = intake.take(stationId, StorageCategory.MEMBER_DOCUMENTS, upload, DocumentDoor.STATION.intake());
+        var invoice = inbox.receive(
+                stationId,
+                new InvoiceArrival(
+                        DocumentIntake.titleOf(title, upload),
+                        upload.fileName(),
+                        type,
+                        upload.data(),
+                        Uploader.nobody(),
+                        direction,
+                        accountId,
+                        null));
+        return requireView(stationId, invoice.id());
+    }
+
+    /**
+     * The invoices on one account, for the people of a partner station it is shared with. The receipt of a
+     * reimbursement shows only to those keeping the account's books, who handle it there as its bookkeepers here do;
+     * they are never the member who filed it. An invoice the station issued shows a reader there only its row,
+     * without the file and the recipient, as it does a reader here.
+     *
+     * @param stationId the station keeping the account
+     * @param accountId the account
+     * @param books     whether they keep the account's books
+     * @return the invoices, the newest first
+     */
+    public List<InvoiceView> invoicesOn(int stationId, int accountId, boolean books) {
+        var receipts = books ? Map.<Integer, @Nullable Integer>of() : reimbursements.receiptOwners(stationId);
+        var issued = books ? Set.<Integer>of() : invoices.issuedAt(stationId);
+        return invoices.findByAccount(stationId, accountId).stream()
+                .filter(view -> !receipts.containsKey(view.invoice().id()))
+                .map(view -> issued.contains(view.invoice().id()) ? view.withoutFile() : view)
+                .toList();
+    }
+
+    /**
+     * One invoice on an account, for the people of a partner station it is shared with. A receipt of a
+     * reimbursement is there only for those keeping the account's books, and an invoice the station issued shows a
+     * reader there only its row.
+     *
+     * @param stationId the station keeping the account
+     * @param accountId the account
+     * @param invoiceId the invoice
+     * @param books     whether they keep the account's books
+     * @return the invoice with its file
+     */
+    public InvoiceView requireOn(int stationId, int accountId, int invoiceId, boolean books) {
+        return invoices.findView(stationId, invoiceId)
+                .filter(view -> Integer.valueOf(accountId).equals(view.invoice().accountId()))
+                .filter(view -> books
+                        || reimbursements.findByInvoice(view.invoice().id()).isEmpty())
+                .map(view -> books || !invoices.issued(view.invoice().id()) ? view : view.withoutFile())
+                .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
+    }
+
+    /**
      * Changes what is known about an invoice. A paid invoice stays as it is, and so does one the station issued,
      * whose number and file went out as they are.
      *
@@ -210,18 +307,31 @@ public class FinanceInvoiceService {
      * @return the invoice with its file
      */
     public InvoiceView update(StationSession session, InvoiceView view, InvoiceDraft draft) {
+        updateAs(keeperOf(session), view, draft);
+        return requireReadable(session, view.invoice().id());
+    }
+
+    /**
+     * Changes what is known about an invoice, for a keeper of its books. A paid invoice stays as it is.
+     *
+     * @param keeper who handles it
+     * @param view   the invoice, already known to be read by the keeper
+     * @param draft  what was entered
+     * @return the invoice with its file
+     */
+    public InvoiceView updateAs(InvoiceKeeper keeper, InvoiceView view, InvoiceDraft draft) {
         var invoice = view.invoice();
-        requireHandles(session, invoice);
-        requireNotOwnReceipt(reimbursements, session, invoice);
+        keeper.requireHandles(invoice);
+        requireNotOwnReceipt(keeper, invoice);
         if (invoice.status() == InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         requireNotIssued(invoice);
-        String name = checked(session, invoice, draft);
+        String name = checked(keeper, invoice, draft);
         if (invoice.status() != InvoiceStatus.INBOX && !complete(draft)) {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
         invoices.update(invoice.id(), invoice.status(), draft, name)
                 .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
-        return requireReadable(session, invoice.id());
+        return requireView(keeper.stationId(), invoice.id());
     }
 
     /**
@@ -232,19 +342,31 @@ public class FinanceInvoiceService {
      * @return the invoice with its file
      */
     public InvoiceView approve(StationSession session, InvoiceView view) {
+        approveAs(keeperOf(session), view);
+        return requireReadable(session, view.invoice().id());
+    }
+
+    /**
+     * Takes a checked invoice out of the inbox, for a keeper of the books of its account.
+     *
+     * @param keeper who handles it
+     * @param view   the invoice, already known to be read by the keeper
+     * @return the invoice with its file
+     */
+    public InvoiceView approveAs(InvoiceKeeper keeper, InvoiceView view) {
         var invoice = view.invoice();
         if (invoice.status() != InvoiceStatus.INBOX) throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         Integer accountId = invoice.accountId();
         if (accountId == null || invoice.amountCents() == null || invoice.categoryId() == null) {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
-        access.requireBookkeeper(session, accountId);
-        requireNotOwnReceipt(reimbursements, session, invoice);
+        keeper.requireKept(accountId);
+        requireNotOwnReceipt(keeper, invoice);
         if (!invoices.approve(invoice.id())) {
             throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         }
-        eventBus.publish(new FinanceInvoiceApproved(session.stationId(), invoice.id()));
-        return requireReadable(session, invoice.id());
+        eventBus.publish(new FinanceInvoiceApproved(keeper.stationId(), invoice.id()));
+        return requireView(keeper.stationId(), invoice.id());
     }
 
     /**
@@ -257,16 +379,29 @@ public class FinanceInvoiceService {
      * @return the invoice with its file
      */
     public InvoiceView setCancelled(StationSession session, InvoiceView view, boolean cancelled) {
+        setCancelledAs(keeperOf(session), view, cancelled);
+        return requireReadable(session, view.invoice().id());
+    }
+
+    /**
+     * Cancels an open invoice, or takes a cancelled one back, for a keeper of the books of its account.
+     *
+     * @param keeper    who handles it
+     * @param view      the invoice, already known to be read by the keeper
+     * @param cancelled whether it is cancelled from now on
+     * @return the invoice with its file
+     */
+    public InvoiceView setCancelledAs(InvoiceKeeper keeper, InvoiceView view, boolean cancelled) {
         var invoice = view.invoice();
         var from = cancelled ? InvoiceStatus.OPEN : InvoiceStatus.CANCELLED;
         if (invoice.status() != from) throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
-        requireHandles(session, invoice);
+        keeper.requireHandles(invoice);
         requireNoReceipt(invoice);
         if (!cancelled) requireNotIssued(invoice);
         if (!invoices.setStatus(invoice.id(), from, cancelled ? InvoiceStatus.CANCELLED : InvoiceStatus.OPEN)) {
             throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         }
-        return requireReadable(session, invoice.id());
+        return requireView(keeper.stationId(), invoice.id());
     }
 
     /**
@@ -278,8 +413,18 @@ public class FinanceInvoiceService {
      * @param view    the invoice, already checked by {@link FinanceInvoiceGuards}
      */
     public void delete(StationSession session, InvoiceView view) {
+        deleteAs(keeperOf(session), view);
+    }
+
+    /**
+     * Removes an invoice with its file, for whoever handles it, as long as it need not be kept.
+     *
+     * @param keeper who handles it
+     * @param view   the invoice, already known to be read by the keeper
+     */
+    public void deleteAs(InvoiceKeeper keeper, InvoiceView view) {
         var invoice = view.invoice();
-        requireHandles(session, invoice);
+        keeper.requireHandles(invoice);
         requireNoReceipt(invoice);
         requireNotIssued(invoice);
         if (invoice.status() == InvoiceStatus.PAID && retainedOn(invoice, today(invoice.stationId()))) {
@@ -323,29 +468,37 @@ public class FinanceInvoiceService {
         return documents.findById(invoice.documentId()).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
 
-    /**
-     * Refuses a caller who may not handle an invoice: one on an account is handled by its bookkeepers, one in
-     * the inbox by whoever sorts the inbox.
-     *
-     * @param session the caller
-     * @param invoice the invoice
-     */
-    void requireHandles(StationSession session, FinanceInvoice invoice) {
-        Integer accountId = invoice.accountId();
-        if (accountId == null) {
-            if (!access.sortsInbox(session)) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
-            return;
-        }
-        access.requireBookkeeper(session, accountId);
+    private InvoiceKeeper keeperOf(StationSession session) {
+        var readable = access.readable(session);
+        return new InvoiceKeeper(
+                session.stationId(),
+                readable,
+                FinanceAccessService.sortsInbox(session, readable),
+                session.member().id());
     }
 
-    private String checked(StationSession session, FinanceInvoice invoice, InvoiceDraft draft) {
-        int stationId = session.stationId();
+    /**
+     * Refuses a keeper who acts on the receipt of their own reimbursement. The people of a partner station never
+     * filed one here, since a reimbursement is asked from the member's own station.
+     */
+    private void requireNotOwnReceipt(InvoiceKeeper keeper, FinanceInvoice invoice) {
+        Integer memberId = keeper.memberId();
+        if (memberId != null && reimbursements.isReceiptOf(invoice.id(), memberId)) {
+            throw FinanceRefusal.REIMBURSEMENT_OWN.raise();
+        }
+    }
+
+    private InvoiceView requireView(int stationId, int invoiceId) {
+        return invoices.findView(stationId, invoiceId).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
+    }
+
+    private String checked(InvoiceKeeper keeper, FinanceInvoice invoice, InvoiceDraft draft) {
+        int stationId = keeper.stationId();
         var direction = draft.direction();
         if (direction == null) throw FinanceRefusal.INVOICE_DIRECTION_INVALID.raise();
         Integer accountId = draft.accountId();
         if (accountId != null) {
-            var account = access.requireBookkeeper(session, accountId);
+            var account = keeper.requireKept(accountId);
             if (account.archived() && !accountId.equals(invoice.accountId())) {
                 throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
             }
@@ -386,6 +539,53 @@ public class FinanceInvoiceService {
     private static void requireInRange(@Nullable LocalDate day) {
         if (day != null && (day.getYear() < FIRST_YEAR || day.getYear() > LAST_YEAR)) {
             throw FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE.raise();
+        }
+    }
+
+    /**
+     * Who handles invoices: the accounts they read, with whether they keep their books, and whether they sort the
+     * inbox. A member of the station is one; the people of a partner station are another, with the shared account
+     * as the only one they read and no inbox to sort.
+     *
+     * @param stationId the station whose invoices are handled
+     * @param readable  the accounts they read with their access
+     * @param sorts     whether they sort the invoices in the inbox without an account
+     * @param memberId  the member of the station acting, or null for the people of a partner station
+     */
+    public record InvoiceKeeper(
+            int stationId,
+            List<ReadableAccount> readable,
+            boolean sorts,
+            @Nullable Integer memberId) {
+
+        /**
+         * An account whose books the keeper keeps.
+         *
+         * @param accountId the account
+         * @return the account
+         */
+        public FinanceAccount requireKept(int accountId) {
+            var account = readable.stream()
+                    .filter(each -> each.account().id() == accountId)
+                    .findFirst()
+                    .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+            if (!account.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+            return account.account();
+        }
+
+        /**
+         * Refuses a keeper who may not handle an invoice: one in the inbox without an account needs a sorter, one
+         * on an account a keeper of that account's books.
+         *
+         * @param invoice the invoice
+         */
+        public void requireHandles(FinanceInvoice invoice) {
+            Integer accountId = invoice.accountId();
+            if (accountId == null) {
+                if (!sorts) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
+                return;
+            }
+            requireKept(accountId);
         }
     }
 

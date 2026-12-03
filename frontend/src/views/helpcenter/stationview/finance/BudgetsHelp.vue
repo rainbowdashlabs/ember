@@ -54,6 +54,11 @@ function keepSample() {
       </div>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.financeBudgets.partnersTitle')">
+      <p>{{ t('helpCenter.financeBudgets.partnersText') }}</p>
+      <p>{{ t('helpCenter.financeBudgets.givenText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.financeBudgets.tip') }}</HelpTip>
   </HelpArticle>
 </template>

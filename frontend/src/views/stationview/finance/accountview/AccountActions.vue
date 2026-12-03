@@ -12,12 +12,15 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 /**
  * What whoever keeps an account's books does on it: book, move money to another account, read a bank statement,
  * and set the day its books start. A closed year takes no booking or transfer, an archived account no statement.
+ * Money moves only between accounts of one station, so an account a partner station shares offers no transfer.
  */
-defineProps<{
+withDefaults(defineProps<{
   editable: boolean
   /** Whether the account is archived, which takes no bank statement. */
   archived?: boolean
-}>()
+  /** Whether money can be moved to another account from here; never on an account a partner station shares. */
+  transfers?: boolean
+}>(), {transfers: true})
 
 const emit = defineEmits<{
   book: []
@@ -34,7 +37,7 @@ const {t} = useI18n()
     <PrimaryButton :icon="['fas', 'plus']" :disabled="!editable" data-testid="finance-booking-create" @click="emit('book')">
       {{ t('finance.bookings.create') }}
     </PrimaryButton>
-    <SecondaryButton :icon="['fas', 'right-left']" :disabled="!editable" data-testid="finance-transfer-create" @click="emit('transfer')">
+    <SecondaryButton v-if="transfers" :icon="['fas', 'right-left']" :disabled="!editable" data-testid="finance-transfer-create" @click="emit('transfer')">
       {{ t('finance.bookings.transferCreate') }}
     </SecondaryButton>
     <SecondaryButton :icon="['fas', 'file-import']" :disabled="archived" data-testid="finance-statement-open" @click="emit('statement')">

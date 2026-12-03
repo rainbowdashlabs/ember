@@ -11,7 +11,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import type {BudgetView, FinanceAccount, FinanceCategory} from '@/api/generated/schema'
-import {removeBudget} from '@/api/finance'
+import {localBudgetStore, type BudgetStore} from './budgetStore'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import type {AudienceChoices} from './audienceChoices'
 import BudgetCard from './BudgetCard.vue'
@@ -27,7 +27,7 @@ import {formatCents} from './money'
  * owner works; a finance manager may split everything and keeps the plan as it is. Deleting a budget
  * takes its parts with it, which the question before it shows.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   budgets: readonly BudgetView[]
   categories: readonly FinanceCategory[]
   /** The accounts the reader can pick for a budget. */
@@ -37,8 +37,12 @@ const props = defineProps<{
   today: string
   canCreate?: boolean
   ownedFirst?: boolean
+  /** Whether a budget can be given to partner stations from its dialog. */
+  givable?: boolean
+  /** Where the budgets are kept, the station's own where left out. */
+  store?: BudgetStore
   onChanged: () => Promise<void> | void
-}>()
+}>(), {store: () => localBudgetStore()})
 
 const {t} = useI18n()
 const dialogOpen = ref(false)
@@ -66,7 +70,7 @@ function removalLabel(view: BudgetView | null): string {
 }
 
 const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove, failure} = useConfirmDelete<BudgetView>({
-  onDelete: view => removeBudget(view.budget.id),
+  onDelete: view => props.store.remove(view.budget.id),
   onSuccess: () => props.onChanged(),
 })
 </script>
@@ -86,7 +90,8 @@ const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove
     <BudgetTree :budgets="budgets" :categories="categories" :choices="choices" :today="today"
                 @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
     <BudgetDialog v-model="dialogOpen" :view="editing" :parent="parent" :has-parts="hasParts" :categories="categories"
-                  :accounts="accounts" :choices="choices" :budgets="budgets" :today="today" :on-saved="onChanged"/>
+                  :accounts="accounts" :choices="choices" :budgets="budgets" :today="today" :on-saved="onChanged"
+                  :store="store" :givable="givable"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.budgets.removeConfirm', {budget: removalLabel(removing)})"
                         confirm-test-id="finance-budget-remove-confirm" @confirm="confirmRemove"/>
   </div>

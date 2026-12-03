@@ -2680,7 +2680,7 @@ volumes:
             subtitle: 'Kontoinhaber, Konten, Kategorien und der Haushaltsplan',
             whatIs: 'Was ist das?',
             whatIsText: 'Hier legst du an, wem das Geld gehört, wo es liegt und wofür es geplant ist. Die Seite hat '
-                + 'vier Reiter: Konten, Kontoinhaber, Kategorien und Haushaltsplan.',
+                + 'fünf Reiter: Konten, Kontoinhaber, Kategorien, Haushaltsplan und Partnerwachen.',
             noMoneyText: 'Beträge und Buchungen siehst du hier nicht. Dafür musst du bei einem Konto eingetragen sein.',
             holdersTitle: 'Kontoinhaber',
             holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
@@ -2742,6 +2742,24 @@ volumes:
                 + 'und verteilen das Geld darin. Das Budget selbst ändern sie nicht.',
             openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Wache das Konto einsehen. '
                 + 'Buchen dürfen sie nicht, und öffentlich wird das Konto dadurch nie.',
+            shareTitle: 'Konten mit Partnerwachen teilen',
+            shareText: 'Mit dem Teilen-Symbol in der Kontenliste teilst du ein Konto mit einer Partnerwache. Angeboten werden '
+                + 'nur Partnerwachen, bei denen unter Verwalten das Teilen der Finanzen eingeschaltet ist. Neue '
+                + 'Partnerschaften teilen keine Finanzen, bis das jemand einschaltet.',
+            shareLevelText: 'Mit „Einsehen“ liest die Partnerwache das Konto nur. Mit „Bücher führen“ bucht sie darauf, '
+                + 'lädt Rechnungen hoch und bezahlt sie. Dafür sieht sie auch euer Adressbuch, die Namen eurer Mitglieder '
+                + 'und deren Bankverbindungen. Der Dialog weist darauf hin, bevor du teilst.',
+            shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
+                + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen durch Partnerwachen“, mit '
+                + 'Wache und Person.',
+            giveText: 'Ein Budget gibst du im Budget-Dialog unter „An Partnerwachen geben“ weiter. Wer dort '
+                + 'verantwortlich ist, spaltet Teile davon ab. Ein Budget der ganzen Wache sieht eine Partnerwache nur, '
+                + 'wenn du es ihr gibst.',
+            partnersTitle: 'Was Partnerwachen mit euch teilen',
+            partnersText: 'Im Reiter Partnerwachen stehen die Konten, die Partnerwachen mit euch teilen, und die Budgets, '
+                + 'die sie euch geben. Wähle bei jedem Konto, wer es einsieht und, wenn es zum Bücherführen geteilt ist, '
+                + 'wer die Bücher führt. Bei jedem Budget wählst du die Verantwortlichen. Ist niemand gewählt, '
+                + 'erreicht es niemand.',
         },
         financeAddressBook: {
             title: 'Adressbuch',
@@ -2770,6 +2788,57 @@ volumes:
                 + 'dort ab. Ohne IBAN gibt es keinen Zahlcode.',
             tip: 'Ein Eintrag, den du nicht mehr brauchst, wird besser archiviert als gelöscht. So findest du ihn '
                 + 'später noch.',
+        },
+        financePartnerAccount: {
+            title: 'Geteiltes Konto',
+            subtitle: 'Ein Konto, das eine Partnerwache mit euch teilt',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Dieses Konto gehört einer Partnerwache. Sie hat es mit eurer Wache geteilt, und eure Wache hat '
+                + 'dich als Leser oder als Buchführer eingetragen. Die Seite sieht aus wie die eines eigenen Kontos.',
+            sameText: 'Buchungen, Kontostand zu Beginn, offene Rechnungen und das Bezahlen funktionieren wie bei einem '
+                + 'eigenen Konto. Kategorien, Adressbuch und Mitglieder sind die der Partnerwache.',
+            differentTitle: 'Was anders ist',
+            transferText: 'Umbuchungen gibt es hier nicht, weil Geld nur zwischen Konten derselben Wache umgebucht wird.',
+            recordText: 'Was du änderst, hält die Partnerwache mit deinem Namen und eurer Wache fest.',
+            readOnlyText: 'Ist das Konto nur zum Einsehen geteilt, bucht niemand von euch darauf.',
+            booksTitle: 'Beiträge, Kontoauszüge und Jahresabschluss',
+            duesText: 'Wer die Bücher führt, sieht die offenen Beiträge, die auf dieses Konto gezahlt werden, bucht '
+                + 'Zahlungen und nimmt sie zurück. Die Beitragspläne legt die Partnerwache an.',
+            statementText: 'Kontoauszüge liest du mit „Kontoauszug einlesen“ ein, wie bei einem eigenen Konto. Die Datei '
+                + 'darf höchstens 10 MB groß sein, weil sie zur Partnerwache geht.',
+            yearText: 'Den Stand des Geschäftsjahres und den Jahresbericht sieht jeder, der das Konto einsehen darf. Die '
+                + 'Belege ausgezahlter Erstattungen und die ausgestellten Dokumente liegen nur im ZIP derer, die die '
+                + 'Bücher führen. Abschließen und wieder öffnen kann ein Jahr nur die Partnerwache.',
+            archiveLimitText: 'Ist das ZIP eines Jahres größer als 10 MB, kommt es nicht über die Partnerwache hierher. Den '
+                + 'Jahresbericht als PDF gibt es trotzdem; das ZIP bekommt, wer bei der Partnerwache die Bücher führt.',
+            documentsText: 'Rechnungen und Zuwendungsbestätigungen, die die Partnerwache auf dieses Konto ausgestellt hat, '
+                + 'lädt herunter, wer die Bücher führt. Wer das Konto nur einsieht, sieht eine ausgestellte Rechnung nur als '
+                + 'Zeile, ohne Datei und Anschrift. Ausstellen kann nur die Partnerwache.',
+            receiptText: 'Ein Beleg einer Erstattung, für den noch kein Konto gewählt ist, bleibt im Eingang der '
+                + 'Partnerwache und erscheint hier erst, wenn er diesem Konto zugeordnet ist.',
+            tip: 'Antwortet die Partnerwache gerade nicht, fehlt das Konto in der Liste, bis sie wieder erreichbar ist.',
+        },
+        financePartnerStatement: {
+            title: 'Kontoauszug eines geteilten Kontos',
+            subtitle: 'Die Zeilen eines Kontoauszugs für ein Konto einer Partnerwache prüfen',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Der Kontoauszug liegt bei der Partnerwache, die das Konto führt. Du prüfst seine Zeilen wie bei '
+                + 'einem eigenen Konto: Rechnung oder Beitrag bezahlen, einer Buchung zuordnen, neu buchen oder auslassen.',
+            matchText: 'Vorgeschlagen werden die offenen Rechnungen und Beiträge dieses Kontos, mit Kategorien, Adressbuch '
+                + 'und Mitgliedern der Partnerwache.',
+            recordText: 'Die Partnerwache hält das Einlesen und jedes Bestätigen mit deinem Namen und eurer Wache fest.',
+            tip: 'Ist eine Zeile schon bestätigt, bleibt der Kontoauszug bei der Partnerwache erhalten.',
+        },
+        financePartnerInvoice: {
+            title: 'Rechnung auf einem geteilten Konto',
+            subtitle: 'Eine Rechnung auf einem Konto, das eine Partnerwache mit euch teilt',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Die Rechnung liegt bei der Partnerwache, auf dem Konto, das sie mit euch teilt. Datei, Angaben '
+                + 'und Zahlung siehst du wie bei einer eigenen Rechnung.',
+            handleText: 'Führst du die Bücher des Kontos, ergänzt, gibst frei, bezahlst und stornierst du sie hier. '
+                + 'Empfänger und Kategorien sind die der Partnerwache, und die Zahlung wird auf dem geteilten Konto gebucht.',
+            recordText: 'Die Partnerwache hält jede Änderung mit deinem Namen und eurer Wache fest.',
+            tip: 'Eine Datei über 10 MB lässt sich auf einem geteilten Konto nicht hochladen.',
         },
         financeAccount: {
             title: 'Konto',
@@ -3089,6 +3158,12 @@ volumes:
             exampleTitle: 'So sieht der Plan aus',
             tip: 'Ein Budget ist kein Kontostand. Es zeigt, was für etwas zurückgelegt ist und wie viel davon im '
                 + 'laufenden Zeitraum verbraucht ist, nicht wie viel auf einem Konto liegt.',
+            partnersTitle: 'Budgets von Partnerwachen',
+            partnersText: 'Teilt eine Partnerwache ein Konto mit euch, stehen ihre Budgets an diesem Konto unter einer eigenen '
+                + 'Überschrift. Es gelten dieselben Regeln wie bei euren Budgets: Wer das Konto einsieht, sieht sie.',
+            givenText: 'Eine Partnerwache kann euch auch ein Budget geben. Wer bei euch dafür verantwortlich ist, legst du '
+                + 'in der Einrichtung im Reiter Partnerwachen fest. Die Verantwortlichen spalten dort Teile ab, wie bei '
+                + 'einem eigenen Budget, und bleiben dabei im Betrag des Budgets.',
         },
         documentsOverview: {
             title: 'Dokumente',

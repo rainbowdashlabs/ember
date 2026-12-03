@@ -207,6 +207,37 @@ public class FinanceDocumentService {
     }
 
     /**
+     * The documents issued on one account and on no other, for those keeping its books at a partner station it is
+     * shared with. A document also concerning another account stays out, since they keep the books of the shared
+     * account only.
+     *
+     * @param account the shared account
+     * @return the documents, the newest first
+     */
+    public List<FinanceDocument> documentsOn(FinanceAccount account) {
+        return documents.findOnlyOn(account.stationId(), account.id());
+    }
+
+    /**
+     * One document issued on one account and on no other.
+     *
+     * @param account    the shared account
+     * @param documentId the document
+     * @return the document
+     */
+    public FinanceDocument requireOn(FinanceAccount account, int documentId) {
+        var document = documents
+                .findById(account.stationId(), documentId)
+                .orElseThrow(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE::raise);
+        if (!onlyOn(accountsOf(document), account.id())) throw FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE.raise();
+        return document;
+    }
+
+    private static boolean onlyOn(Set<Integer> concerned, int accountId) {
+        return concerned.equals(Set.of(accountId));
+    }
+
+    /**
      * Whether the caller keeps the books of every account a document concerns.
      *
      * @param session  the caller
@@ -214,7 +245,29 @@ public class FinanceDocumentService {
      * @return true when they keep all of those books
      */
     public boolean keepsBooksOf(StationSession session, FinanceDocument document) {
-        return keepsAll(bookkeptAccountIds(session), accountsOf(document));
+        return keepsBooksOf(bookkeptAccountIds(session), document);
+    }
+
+    /**
+     * Whether a reader keeping the books of some accounts keeps those of every account a document concerns. The
+     * people of a partner station keep the books of the shared account only.
+     *
+     * @param bookkept the accounts whose books the reader keeps
+     * @param document the document
+     * @return true when they keep all of those books
+     */
+    public boolean keepsBooksOf(Set<Integer> bookkept, FinanceDocument document) {
+        return keepsAll(bookkept, accountsOf(document));
+    }
+
+    /**
+     * The accounts whose books a member keeps.
+     *
+     * @param session the member
+     * @return the ids of the accounts
+     */
+    public Set<Integer> bookkeptBy(StationSession session) {
+        return bookkeptAccountIds(session);
     }
 
     /**

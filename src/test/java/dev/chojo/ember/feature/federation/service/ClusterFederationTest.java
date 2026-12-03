@@ -73,8 +73,9 @@ class ClusterFederationTest extends RepositoryTestBase {
         assertEquals(FederationPartner.FederationStatus.ACTIVE, fromHome.status(), "no invite to accept");
     }
 
+    /** Every capability is written in both directions; all are on but the finances, which money keeps off. */
     @Test
-    void everyCapabilityIsOnInBothDirections() {
+    void everyCapabilityButTheFinancesIsOnInBothDirections() {
         var home = freshStation();
         var joining = freshStation();
 
@@ -83,7 +84,8 @@ class ClusterFederationTest extends RepositoryTestBase {
         var capabilities = federationRepository.findCapabilities(
                 pair(home.id(), joining.uid()).id());
         assertEquals(CapabilityType.values().length * 2, capabilities.size(), "written against the enum, not a list");
-        assertTrue(capabilities.stream().allMatch(c -> c.enabled()));
+        assertTrue(
+                capabilities.stream().allMatch(c -> c.enabled() == (c.capability() != CapabilityType.FINANCE_SHARE)));
     }
 
     @Test

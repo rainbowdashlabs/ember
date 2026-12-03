@@ -311,6 +311,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertEquals("doc-donor@test.com", first.recipientEmail());
         assertRefused(
                 FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.requireReadable(session(other), first.id()));
+        assertTrue(documents.documentsOn(giro).stream().anyMatch(found -> found.id() == first.id()));
+        assertEquals(first.id(), documents.requireOn(giro, first.id()).id());
+        assertRefused(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.requireOn(plain, first.id()));
         assertRefused(
                 FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND,
                 () -> documents.issueInvoice(
@@ -609,6 +612,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertFalse(new FinanceDocumentRepository().addBooking(collective.id(), onSecond.id()));
 
         assertTrue(documents.documents(session(half)).stream().noneMatch(found -> found.id() == collective.id()));
+        assertTrue(documents.documentsOn(first).stream().noneMatch(found -> found.id() == collective.id()));
+        assertTrue(documents.documentsOn(second).stream().noneMatch(found -> found.id() == collective.id()));
+        assertRefused(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.requireOn(second, collective.id()));
         assertRefused(
                 FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
                 () -> documents.requireReadable(session(half), collective.id()));

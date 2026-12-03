@@ -13,11 +13,13 @@ import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -105,11 +107,40 @@ public class FinanceInvoicePaymentService {
             StationSession session, InvoiceView view, @Nullable LocalDate paidOn, @Nullable String purpose) {
         var invoice = view.invoice();
         if (invoice.status() != InvoiceStatus.OPEN) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
-        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "an open invoice has an account");
+        return payOn(
+                access.requireReadable(session, accountId),
+                view,
+                paidOn,
+                purpose,
+                session.member().id());
+    }
+
+    /**
+     * Pays an open invoice on an account whose books the caller keeps, a member of the station or the people of a
+     * partner station the account is shared with as manager.
+     *
+     * @param account   the invoice's account, whose books the caller keeps
+     * @param view      the invoice
+     * @param paidOn    the day the money moved
+     * @param purpose   what the statement shows, the invoice number when left out
+     * @param createdBy the member who pays, or null for a partner station's person
+     * @return the booking that paid it
+     */
+    public FinanceBooking payOn(
+            ReadableAccount account,
+            InvoiceView view,
+            @Nullable LocalDate paidOn,
+            @Nullable String purpose,
+            @Nullable Integer createdBy) {
+        var invoice = view.invoice();
+        if (invoice.status() != InvoiceStatus.OPEN) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
+        if (!Integer.valueOf(account.account().id()).equals(invoice.accountId())) {
+            throw FinanceRefusal.INVOICE_NOT_HERE.raise();
+        }
         long amount = Objects.requireNonNull(invoice.amountCents(), "an open invoice has an amount");
-        var account = access.requireReadable(session, accountId);
-        FinanceInvoiceService.requireNotOwnReceipt(reimbursements, session, invoice);
+        requireNotOwnReceipt(invoice, createdBy);
+        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
         String text = purpose == null || purpose.isBlank() ? invoice.invoiceNumber() : purpose;
         var draft = new BookingDraft(
                 paidOn,
@@ -120,7 +151,7 @@ public class FinanceInvoicePaymentService {
                 invoice.counterpartyName(),
                 text);
         var booking = Transactions.call(() -> {
-            var created = bookingService.create(session, account, draft);
+            var created = bookingService.create(account, draft, createdBy);
             if (!invoices.markPaid(invoice, created.id(), created.bookedOn())) {
                 throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
             }
@@ -145,10 +176,26 @@ public class FinanceInvoicePaymentService {
     public void undo(StationSession session, InvoiceView view) {
         var invoice = view.invoice();
         if (invoice.status() != InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
-        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "a paid invoice has an account");
-        access.requireBookkeeper(session, accountId);
-        FinanceInvoiceService.requireNotOwnReceipt(reimbursements, session, invoice);
+        undoOn(
+                access.requireBookkeeper(session, accountId),
+                view,
+                session.member().id());
+    }
+
+    /**
+     * Undoes the payment of an invoice on an account whose books the caller keeps.
+     *
+     * @param account  the invoice's account, whose books the caller keeps
+     * @param view     the invoice
+     * @param memberId the member of the station undoing it, or null for the people of a partner station
+     */
+    public void undoOn(FinanceAccount account, InvoiceView view, @Nullable Integer memberId) {
+        var invoice = view.invoice();
+        if (invoice.status() != InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
+        if (!Integer.valueOf(account.id()).equals(invoice.accountId())) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
+        requireNotOwnReceipt(invoice, memberId);
+        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
         Transactions.run(() -> {
             Integer bookingId = invoice.bookingId();
             if (bookingId != null) bookingService.removePayment(bookingId);
@@ -172,6 +219,16 @@ public class FinanceInvoicePaymentService {
             if (copy.isPresent()) return copy;
         }
         return documentService.read(document);
+    }
+
+    /**
+     * Refuses a member who pays or takes back the payment of the receipt of their own reimbursement; another person
+     * does that. The people of a partner station never filed one here.
+     */
+    private void requireNotOwnReceipt(FinanceInvoice invoice, @Nullable Integer memberId) {
+        if (memberId != null && reimbursements.isReceiptOf(invoice.id(), memberId)) {
+            throw FinanceRefusal.REIMBURSEMENT_OWN.raise();
+        }
     }
 
     private void stampCopy(FinanceInvoice invoice, InvoiceView view, String accountName, FinanceBooking booking) {

@@ -506,7 +506,36 @@ public enum FinanceRefusal implements Refusal {
     FINANCE_TEMPLATE_LOCKED(
             160,
             HttpStatus.FORBIDDEN,
-            "Only whoever sets up the finances changes a template for invoices or donation receipts");
+            "Only whoever sets up the finances changes a template for invoices or donation receipts"),
+
+    /** A partner station asking for the finances while the pair does not share them. */
+    FINANCE_NOT_SHARED(170, HttpStatus.FORBIDDEN, "This station shares no finances with your station"),
+
+    /** An account a partner station asks for that is not shared with it. */
+    SHARED_ACCOUNT_NOT_HERE(171, HttpStatus.NOT_FOUND, "This shared account is not here"),
+
+    /** A partner station writing to an account shared with it to be read only. */
+    SHARED_ACCOUNT_READ_ONLY(172, HttpStatus.FORBIDDEN, "This account is shared to be read, not to keep its books"),
+
+    /** A file across federation above the limit files travel with. */
+    PARTNER_FILE_TOO_LARGE(
+            173, HttpStatus.CONTENT_TOO_LARGE, "A file shared with a partner station may be at most 10 MB"),
+
+    /** A file across federation that is not readable. */
+    PARTNER_FILE_UNREADABLE(174, HttpStatus.BAD_REQUEST, "The file could not be read"),
+
+    /** The station keeping a shared account did not answer. */
+    PARTNER_DID_NOT_ANSWER(
+            175, HttpStatus.BAD_GATEWAY, "The station keeping this account did not answer; try again later"),
+
+    /** An account shared with a partner station that is not a partner of the station. */
+    SHARE_PARTNER_NOT_HERE(176, HttpStatus.NOT_FOUND, "This partner station is not here"),
+
+    /** An account shared with a partner station the pair does not share finances with. */
+    SHARE_CAPABILITY_OFF(177, HttpStatus.CONFLICT, "Switch on sharing the finances with this partner station first"),
+
+    /** A budget given to the station by a partner that is not known here. */
+    PARTNER_BUDGET_NOT_HERE(178, HttpStatus.NOT_FOUND, "This budget of a partner station is not here");
 
     private final Definition definition;
 

@@ -252,6 +252,52 @@ public class FinanceDuesService {
     }
 
     /**
+     * The plans paid into one account, for those keeping its books at a partner station it is shared with.
+     *
+     * @param account the account
+     * @return the plans, the latest year first
+     */
+    public List<FinanceDuesPlan> plansOn(FinanceAccount account) {
+        return dues.findPlans(account.stationId(), List.of(account.id()));
+    }
+
+    /**
+     * One plan paid into an account.
+     *
+     * @param account the account
+     * @param planId  the plan
+     * @return the plan
+     */
+    public FinanceDuesPlan planOn(FinanceAccount account, int planId) {
+        return dues.findPlan(account.stationId(), planId)
+                .filter(plan -> plan.accountId() == account.id())
+                .orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
+    }
+
+    /**
+     * The entries of a plan paid into an account, with why dues were let go, for those keeping its books.
+     *
+     * @param plan the plan
+     * @return the entries, by the members' names
+     */
+    public List<FinanceDuesEntry> entriesOf(FinanceDuesPlan plan) {
+        return dues.findEntries(plan.id());
+    }
+
+    /**
+     * One entry of a plan paid into an account.
+     *
+     * @param account the account
+     * @param entryId the entry
+     * @return the entry
+     */
+    public FinanceDuesEntry entryOn(FinanceAccount account, int entryId) {
+        return dues.findEntry(account.stationId(), entryId)
+                .filter(entry -> entry.accountId() == account.id())
+                .orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
+    }
+
+    /**
      * The open dues of every plan the caller reads: who has not paid in full yet.
      *
      * @param session the caller
@@ -404,11 +450,37 @@ public class FinanceDuesService {
             @Nullable String purpose) {
         var account =
                 new ReadableAccount(access.requireBookkeeper(session, entry.accountId()), AccountAccess.BOOKKEEPER);
-        var plan = requireStored(session.stationId(), entry.planId());
+        return payOn(
+                account, entry, paidOn, amountCents, purpose, session.member().id());
+    }
+
+    /**
+     * Books a payment on open dues of an account whose books the caller keeps, a member of the station or the
+     * people of a partner station the account is shared with as manager.
+     *
+     * @param account     the plan's account, whose books the caller keeps
+     * @param entry       the entry, of a plan on that account
+     * @param paidOn      the day the money came in
+     * @param amountCents what came in, everything still owed when left out
+     * @param purpose     what the statement shows, the plan's name when left out
+     * @param createdBy   the member who books, or null for a partner station's person
+     * @return the booking
+     */
+    public FinanceBooking payOn(
+            ReadableAccount account,
+            FinanceDuesEntry entry,
+            @Nullable LocalDate paidOn,
+            @Nullable Long amountCents,
+            @Nullable String purpose,
+            @Nullable Integer createdBy) {
+        if (!account.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+        if (account.account().id() != entry.accountId()) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        int stationId = account.account().stationId();
+        var plan = requireStored(stationId, entry.planId());
         var booking = Transactions.call(() -> {
             bookings.lockAccount(entry.accountId());
             dues.lockEntry(entry.id());
-            var current = reread(session, entry);
+            var current = reread(stationId, entry);
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
             long amount = amountCents == null ? current.leftCents() : amountCents;
             if (amount <= 0) throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
@@ -423,14 +495,14 @@ public class FinanceDuesService {
                     memberId,
                     memberId == null ? current.memberName() : null,
                     text);
-            var created = bookings.createForPlan(session, account, draft);
+            var created = bookings.createForPlan(account, draft, createdBy);
             dues.addPayment(created.id(), current.id());
-            if (reread(session, current).status() == DuesStatus.PAID) {
+            if (reread(stationId, current).status() == DuesStatus.PAID) {
                 settleInvoice(current, created.id(), created.bookedOn());
             }
             return created;
         });
-        announcePaid(session, reread(session, entry));
+        announcePaid(stationId, reread(stationId, entry));
         log.info("Booked {} as a payment of dues {}", booking.id(), entry.id());
         return booking;
     }
@@ -443,13 +515,24 @@ public class FinanceDuesService {
      * @param bookingId the booking that paid it
      */
     public void undoPayment(StationSession session, FinanceDuesEntry entry, int bookingId) {
-        access.requireBookkeeper(session, entry.accountId());
+        undoOn(access.requireBookkeeper(session, entry.accountId()), entry, bookingId);
+    }
+
+    /**
+     * Undoes a payment of dues on an account whose books the caller keeps.
+     *
+     * @param account   the plan's account, whose books the caller keeps
+     * @param entry     the entry, of a plan on that account
+     * @param bookingId the booking that paid it
+     */
+    public void undoOn(FinanceAccount account, FinanceDuesEntry entry, int bookingId) {
+        if (account.id() != entry.accountId()) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         boolean paysEntry =
                 dues.entryPaidBy(bookingId).filter(paid -> paid == entry.id()).isPresent();
         if (!paysEntry) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
         Transactions.run(() -> {
             bookings.removePayment(bookingId);
-            if (reread(session, entry).status() == DuesStatus.OPEN) {
+            if (reread(account.stationId(), entry).status() == DuesStatus.OPEN) {
                 dues.invoiceOf(entry.id()).ifPresent(invoices::markUnpaid);
             }
         });
@@ -561,9 +644,13 @@ public class FinanceDuesService {
 
     /** Notifies the member once their dues are paid in full. */
     private void announcePaid(StationSession session, FinanceDuesEntry entry) {
+        announcePaid(session.stationId(), entry);
+    }
+
+    private void announcePaid(int stationId, FinanceDuesEntry entry) {
         Integer memberId = entry.memberId();
         if (entry.status() != DuesStatus.PAID || memberId == null) return;
-        eventBus.publish(new DuesPaid(session.stationId(), entry.id(), memberId, entry.planName()));
+        eventBus.publish(new DuesPaid(stationId, entry.id(), memberId, entry.planName()));
     }
 
     /** The entries as a reader sees them: why dues were let go only for the books' keepers and the member. */
@@ -598,7 +685,11 @@ public class FinanceDuesService {
     }
 
     private FinanceDuesEntry reread(StationSession session, FinanceDuesEntry entry) {
-        return dues.findEntry(session.stationId(), entry.id()).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
+        return reread(session.stationId(), entry);
+    }
+
+    private FinanceDuesEntry reread(int stationId, FinanceDuesEntry entry) {
+        return dues.findEntry(stationId, entry.id()).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
     }
 
     private Set<Integer> readableAccountIds(StationSession session) {

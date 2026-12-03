@@ -35,6 +35,10 @@ const props = defineProps<{
   plain?: boolean
   /** The categories of donations, whose income bookings offer a donation receipt; empty where none is offered. */
   donationCategories?: readonly number[]
+  /** Where an invoice a booking paid is, the station's own invoice page where left out. */
+  invoiceHref?: (invoiceId: number) => string
+  /** Whether transfers are changed here; an account a partner station shares leaves them to that station. */
+  transfers?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -59,9 +63,12 @@ function signed(cents: number): string {
   return cents > 0 ? `+${formatCents(cents)}` : formatCents(cents)
 }
 
-/** Whether both sides of a row are the reader's to touch: a transfer whose other account stays hidden is not. */
+/**
+ * Whether both sides of a row are the reader's to touch: a transfer whose other account stays hidden is not, and
+ * neither is any transfer where transfers are not changed.
+ */
 function reachable(row: BookingLine): boolean {
-  return row.booking.transferId === null || row.otherAccountId !== null
+  return row.booking.transferId === null || (props.transfers !== false && row.otherAccountId !== null)
 }
 </script>
 
@@ -71,7 +78,7 @@ function reachable(row: BookingLine): boolean {
       <span class="font-mono whitespace-nowrap" :class="row.booking.amountCents < 0 ? 'text-error' : 'text-success'">{{ signed(row.booking.amountCents) }}</span>
     </template>
     <template v-if="hasActions" #actions="{row}">
-      <AppLink v-if="row.invoiceId !== null" :href="`/station/finance/invoices/${row.invoiceId}`" :icon="['fas', 'file-invoice-dollar']"
+      <AppLink v-if="row.invoiceId !== null" :href="invoiceHref ? invoiceHref(row.invoiceId) : `/station/finance/invoices/${row.invoiceId}`" :icon="['fas', 'file-invoice-dollar']"
                :data-testid="`finance-booking-invoice-${row.booking.id}`">
         {{ t('finance.bookings.invoice') }}
       </AppLink>

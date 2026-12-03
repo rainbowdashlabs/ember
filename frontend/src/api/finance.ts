@@ -142,7 +142,7 @@ export const removeBudget = budgets.remove
  * a blob, the refusal included, so its code would stay hidden in the blob and the reader would see a
  * generic failure instead of the sentence for it.
  */
-async function withReadableRefusal<T>(request: Promise<T>): Promise<T> {
+export async function withReadableRefusal<T>(request: Promise<T>): Promise<T> {
     try {
         return await request
     } catch (e) {

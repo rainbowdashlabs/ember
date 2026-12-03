@@ -7,7 +7,7 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {BookingLine, Counterparty, FinanceCategory, MemberCompletion} from '@/api/generated/schema'
-import {createBooking, updateBooking} from '@/api/finance'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -30,7 +30,7 @@ import PayeeFields from '@/components/finance/PayeeFields.vue'
  */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   accountId: number
   /** The booking to change, or nothing for a new one. */
   line: BookingLine | null
@@ -40,7 +40,9 @@ const props = defineProps<{
   /** The station's day, which a new booking is booked on. */
   today: string
   onSaved: () => Promise<void> | void
-}>()
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const PURPOSE_LIMIT = 140
@@ -64,8 +66,8 @@ const categoryId = computed({
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   if (problem.value) return
   const request = bookingRequest(draft.value)
-  if (props.line) await updateBooking(props.line.booking.id, request)
-  else await createBooking(props.accountId, request)
+  if (props.line) await props.source.updateBooking(props.line.booking.id, request)
+  else await props.source.createBooking(props.accountId, request)
   open.value = false
   await props.onSaved()
 })

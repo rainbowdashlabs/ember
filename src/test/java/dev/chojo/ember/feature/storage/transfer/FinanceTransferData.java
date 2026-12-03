@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.storage.transfer;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
@@ -19,7 +20,9 @@ import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
@@ -38,7 +41,9 @@ import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
@@ -78,7 +83,9 @@ import java.util.UUID;
  * budget for gear on the bank account has a part for boots and an owner, the dues plan charges a group a rate of its
  * own, the dues category has a sub-category, a one-time budget for a new station house runs above the range of an
  * int, and the station's financial year starts in July with its budgets visible to all members. The mail rule
- * stays behind with its mailbox.
+ * stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
+ * budget is given to it, an account and a budget that partner shares with the station have the member and the
+ * group named for them, and a change the partner's people made is recorded on the bank account.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
  * @param paidCopy        the bytes of its stamped copy
@@ -87,6 +94,7 @@ import java.util.UUID;
  * @param lastReceipt     the highest receipt number of the holder in the year
  * @param statementEntries the lines of the confirmed bank statement, as its file listed them
  * @param transferId      the id the two bookings of the transfer from the bank account to the cash box share
+ * @param partnerUid      the partner station the finances are shared with, found again by it
  */
 record FinanceTransferData(
         byte[] invoiceFile,
@@ -95,7 +103,8 @@ record FinanceTransferData(
         int lastBooking,
         int lastReceipt,
         List<StatementEntry> statementEntries,
-        UUID transferId) {
+        UUID transferId,
+        UUID partnerUid) {
     static final int YEAR = 2026;
     static final LocalDate DAY = LocalDate.of(YEAR, 5, 4);
     static final int CLOSED_YEAR = YEAR - 1;
@@ -113,6 +122,11 @@ record FinanceTransferData(
     static final FinanceSettings SETTINGS = new FinanceSettings(7, BudgetVisibility.MEMBERS);
     static final String BIG_BUDGET = "Neues Gerätehaus";
     static final long BIG_BUDGET_CENTS = 5_000_000_000L;
+    static final UUID PARTNER_ACCOUNT = UUID.fromString("6f1d1c7e-2b9a-4d38-9c55-1f2e3d4c5b6a");
+    static final String PARTNER_ACCOUNT_NAME = "Jugendkasse";
+    static final int PARTNER_BUDGET = 77;
+    static final String PARTNER_BUDGET_NAME = "Zeltlager";
+    static final String PARTNER_ACTOR = "Paula Partner";
 
     /**
      * Builds the finances of a station.
@@ -217,6 +231,36 @@ record FinanceTransferData(
                 RestrictionType.FINANCE_BUDGET_OWNERS,
                 frame.id(),
                 new RestrictionAudience(List.of(), List.of(), List.of(), List.of(memberId), RestrictionMode.OR));
+
+        var partnerUid = UUID.randomUUID();
+        var partner = new FederationRepository().createPartner(stationId, partnerUid, null, null, null);
+        var shares = new FinanceShareRepository();
+        shares.share(giro.id(), partner.id(), FinanceShareLevel.MANAGER);
+        shares.setGiven(frame.id(), List.of(partner.id()));
+        var mirrors = new FinancePartnerRepository();
+        var mirror = mirrors.noteAccount(
+                stationId, partner.id(), PARTNER_ACCOUNT, PARTNER_ACCOUNT_NAME, FinanceShareLevel.MANAGER);
+        restrictions.setAudience(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
+                mirror.id(),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(memberId), RestrictionMode.OR));
+        restrictions.setAudience(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_VIEWERS,
+                mirror.id(),
+                new RestrictionAudience(List.of(), List.of(group), List.of(), List.of(), RestrictionMode.OR));
+        var givenToUs = mirrors.noteBudget(stationId, partner.id(), PARTNER_BUDGET, PARTNER_BUDGET_NAME);
+        restrictions.setAudience(
+                RestrictionType.FINANCE_PARTNER_BUDGET_OWNERS,
+                givenToUs.id(),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(memberId), RestrictionMode.OR));
+        shares.record(
+                stationId,
+                giro.id(),
+                partnerUid,
+                "Partnerwache",
+                PARTNER_ACTOR,
+                FinancePartnerAction.INVOICE_PAID,
+                "B-1");
 
         var gift = book(bookings, giro.id(), gifts.id(), 12050, null, bakery.id(), "Spende");
         var transfer = UUID.randomUUID();
@@ -410,7 +454,7 @@ record FinanceTransferData(
         years.reopen(giro.id(), CLOSED_YEAR, memberId, REOPEN_REASON);
         years.close(giro.id(), CLOSED_YEAR, memberId, COUNTED);
         return new FinanceTransferData(
-                invoiceFile, paidCopy, receiptFile, fee.number(), number, statementEntries, transfer);
+                invoiceFile, paidCopy, receiptFile, fee.number(), number, statementEntries, transfer, partnerUid);
     }
 
     private static FinanceBooking book(

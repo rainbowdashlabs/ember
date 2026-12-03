@@ -11,7 +11,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import {InvoiceStatus, type InvoiceView} from '@/api/generated/schema'
-import {listInvoices} from '@/api/finance'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {isOverdue} from '@/components/finance/invoices'
 import {formatCents} from '@/components/finance/money'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -22,17 +22,19 @@ import {formatDate} from '@/util/format'
  * ones with their due date in red. Shown only while there are any; failing to load them leaves the
  * account page as it is.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   accountId: number
   today: string
-}>()
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const invoices = ref<InvoiceView[]>([])
 const open = computed(() => invoices.value.filter(view => view.invoice.accountId === props.accountId && view.invoice.status === InvoiceStatus.OPEN))
 
 useAsyncLoader(async () => {
-  invoices.value = await listInvoices().catch(() => [])
+  invoices.value = await props.source.invoices().catch(() => [])
 })
 </script>
 
@@ -41,7 +43,7 @@ useAsyncLoader(async () => {
     <SubHeader>{{ t('finance.invoices.openOnAccount', {count: open.length}) }}</SubHeader>
     <ul class="space-y-1">
       <li v-for="view in open" :key="view.invoice.id" class="flex flex-wrap items-center justify-between gap-2">
-        <AppLink :href="`/station/finance/invoices/${view.invoice.id}`">{{ view.invoice.counterpartyName || view.title }}</AppLink>
+        <AppLink :href="source.invoiceHref(view.invoice.id)">{{ view.invoice.counterpartyName || view.title }}</AppLink>
         <span class="flex items-center gap-3">
           <MutedText v-if="view.invoice.dueDate" tag="span" size="sm" :class="isOverdue(view.invoice, today) ? 'font-semibold text-error' : ''">
             {{ t('finance.invoices.dueOn', {date: formatDate(view.invoice.dueDate)}) }}

@@ -20,7 +20,7 @@ import {
     type FinanceInvoice,
     type FinanceStatementView,
 } from '@/api/generated/schema'
-import {confirmStatement, getStatement, listCategories, listInvoices, listMissingDues, removeStatement} from '@/api/finance'
+import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {choiceOf, decisionsOf, type StatementChoice} from '@/components/finance/statements'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -32,12 +32,16 @@ import StatementLineCard from './statementview/StatementLineCard.vue'
  * The review of a bank statement for the bookkeepers of its account. Every open line starts with what the
  * server suggests and can be changed; confirming books, matches, pays and leaves out every line whose choice is
  * complete, all at once, and lines still lacking something stay for later. A statement none of whose lines is
- * confirmed can be thrown away.
+ * confirmed can be thrown away. A statement of an account a partner station shares is reviewed the same way, at the
+ * station keeping it, with its categories, invoices and dues.
  */
 const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
 const statementId = computed(() => Number(route.params.id))
+const source = computed(() => route.params.stationUid
+  ? partnerFinanceSource(String(route.params.stationUid), String(route.params.accountUid))
+  : localFinanceSource())
 
 const view = ref<FinanceStatementView | null>(null)
 const categories = ref<FinanceCategory[]>([])
@@ -55,13 +59,16 @@ function take(loaded: FinanceStatementView) {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [loaded, loadedCategories, loadedInvoices, loadedDues] = await Promise.all([
-    getStatement(statementId.value), listCategories(), listInvoices().catch(() => []), listMissingDues().catch(() => []),
+  const from = source.value
+  const loaded = await from.statement(statementId.value)
+  const accountId = loaded.statement.accountId
+  const [loadedCategories, loadedInvoices, loadedDues] = await Promise.all([
+    from.categories(), from.invoices().catch(() => []), from.openDues(accountId).catch(() => []),
   ])
   categories.value = loadedCategories
   invoices.value = loadedInvoices.filter(entry => !entry.ownReceipt).map(entry => entry.invoice)
-    .filter(invoice => invoice.status === InvoiceStatus.OPEN && invoice.accountId === loaded.statement.accountId)
-  dues.value = loadedDues.filter(entry => entry.accountId === loaded.statement.accountId)
+    .filter(invoice => invoice.status === InvoiceStatus.OPEN && invoice.accountId === accountId)
+  dues.value = loadedDues.filter(entry => entry.accountId === accountId)
   take(loaded)
 })
 
@@ -70,12 +77,12 @@ const anyConfirmed = computed(() => view.value?.lines.some(line => line.line.out
 const done = computed(() => view.value?.statement.status === StatementStatus.DONE)
 
 const {running, failure: confirmFailure, run: confirm} = useAsyncAction(async () => {
-  take(await confirmStatement(statementId.value, decisions.value))
+  take(await source.value.confirmStatement(statementId.value, decisions.value))
 })
 
 const {show: discardOpen, requestDelete, confirm: confirmDiscard, failure: discardFailure} = useConfirmDelete<number>({
-  onDelete: id => removeStatement(id),
-  onSuccess: async () => { await router.push({name: 'finance-account', params: {id: view.value?.statement.accountId ?? 0}}) },
+  onDelete: id => source.value.removeStatement(id),
+  onSuccess: async () => { await router.push(source.value.accountHref(view.value?.statement.accountId ?? 0)) },
 })
 
 function setChoice(lineId: number, next: StatementChoice | undefined) {
@@ -94,7 +101,7 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
           {{ t('finance.statements.knownLines', {count: view.statement.knownLines}) }}
         </Alert>
         <Alert v-if="done" variant="success" data-testid="finance-statement-done">{{ t('finance.statements.done') }}</Alert>
-        <StatementActions v-else :account-id="view.statement.accountId" :count="decisions.length" :running="running"
+        <StatementActions v-else :account-id="view.statement.accountId" :account-href="source.accountHref(view.statement.accountId)" :count="decisions.length" :running="running"
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
         <FailureAlert :failure="confirmFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"

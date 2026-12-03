@@ -12,12 +12,14 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvMapping;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
 import dev.chojo.ember.feature.finance.entity.StatementEntry;
@@ -163,13 +165,42 @@ public class FinanceStatementService {
             @Nullable String preset,
             @Nullable String mapping,
             boolean detect) {
-        var kept = requireBooks(account);
-        if (kept.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-        var format = formatGiven(preset, mapping);
+        requireBooks(account);
         if (file == null) throw FinanceRefusal.STATEMENT_FILE_MISSING.raise();
         if (file.size() > MAX_FILE_BYTES) throw FinanceRefusal.STATEMENT_FILE_TOO_LARGE.raise();
-        byte[] data = bytesOf(file);
-        String fileName = Objects.requireNonNullElse(file.filename(), "");
+        return uploadAs(
+                StatementKeeper.member(session, account),
+                bytesOf(file),
+                Objects.requireNonNullElse(file.filename(), ""),
+                preset,
+                mapping,
+                detect);
+    }
+
+    /**
+     * Reads a statement file for an account, for whoever keeps its books: a member of the station or the people
+     * of a partner station it is shared with as manager. The file is read as {@link #upload} describes.
+     *
+     * @param keeper   who keeps the account's books
+     * @param data     the file
+     * @param fileName what the file is called
+     * @param preset   the name of the bank layout to read a CSV file by, or null
+     * @param mapping  the columns to read a CSV file by as JSON, or null
+     * @param detect   whether to find the bank layout afresh instead of using the one kept
+     * @return the statement with its lines waiting for review
+     */
+    public FinanceStatementView uploadAs(
+            StatementKeeper keeper,
+            byte[] data,
+            String fileName,
+            @Nullable String preset,
+            @Nullable String mapping,
+            boolean detect) {
+        var kept = requireBooks(keeper.account());
+        if (kept.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        var format = formatGiven(preset, mapping);
+        if (data.length == 0) throw FinanceRefusal.STATEMENT_FILE_MISSING.raise();
+        if (data.length > MAX_FILE_BYTES) throw FinanceRefusal.STATEMENT_FILE_TOO_LARGE.raise();
         var read = read(data, kept, format, detect);
         var lines = fingerprinted(read.entries());
         var known = statements.knownFingerprints(
@@ -180,16 +211,16 @@ public class FinanceStatementService {
         var statement = Transactions.call(() -> {
             if (read.format() != null) statements.saveFormat(kept.id(), read.format());
             return statements.create(
-                    session.stationId(),
+                    kept.stationId(),
                     kept.id(),
                     fileName.length() > 255 ? fileName.substring(0, 255) : fileName,
                     read.fileFormat(),
                     lines.size() - fresh.size(),
-                    session.member().id(),
+                    keeper.memberId(),
                     fresh);
         });
         log.info("Read statement {} with {} lines for finance account {}", statement.id(), fresh.size(), kept.id());
-        return view(session, statement);
+        return viewAs(keeper, statement);
     }
 
     /**
@@ -200,13 +231,28 @@ public class FinanceStatementService {
      * @return the statement
      */
     public FinanceStatementView view(StationSession session, FinanceStatement statement) {
+        return viewAs(
+                StatementKeeper.member(session, access.requireReadable(session, statement.accountId())), statement);
+    }
+
+    /**
+     * A statement with its lines, each open one with what it most likely is, for whoever keeps the books of its
+     * account.
+     *
+     * @param keeper    who keeps the account's books
+     * @param statement the statement, of the keeper's account
+     * @return the statement
+     */
+    public FinanceStatementView viewAs(StatementKeeper keeper, FinanceStatement statement) {
+        requireOf(keeper, statement);
+        int stationId = keeper.account().account().stationId();
         var lines = statements.lines(statement.id());
         var suggested = suggestions.suggest(
-                session.stationId(),
+                stationId,
                 statement.accountId(),
                 lines,
-                invoiceService.payable(session),
-                dues.findOpenOn(session.stationId(), List.of(statement.accountId())));
+                payable(keeper),
+                dues.findOpenOn(stationId, List.of(statement.accountId())));
         return new FinanceStatementView(
                 statement,
                 lines.stream()
@@ -228,7 +274,25 @@ public class FinanceStatementService {
     public FinanceStatementView confirm(
             StationSession session, FinanceStatement statement, List<FinanceStatementDecision> decisions) {
         if (statement.status() != StatementStatus.OPEN) throw FinanceRefusal.STATEMENT_DONE.raise();
-        var account = access.requireReadable(session, statement.accountId());
+        return confirmAs(
+                StatementKeeper.member(session, access.requireReadable(session, statement.accountId())),
+                statement,
+                decisions);
+    }
+
+    /**
+     * Confirms lines of a statement as {@link #confirm} describes, for whoever keeps the books of its account.
+     *
+     * @param keeper    who keeps the account's books
+     * @param statement the statement, of the keeper's account
+     * @param decisions what becomes of each line
+     * @return the statement as it is now
+     */
+    public FinanceStatementView confirmAs(
+            StatementKeeper keeper, FinanceStatement statement, List<FinanceStatementDecision> decisions) {
+        if (statement.status() != StatementStatus.OPEN) throw FinanceRefusal.STATEMENT_DONE.raise();
+        requireOf(keeper, statement);
+        var account = keeper.account();
         requireBooks(account);
         var byLine = new HashMap<Integer, FinanceStatementDecision>();
         for (var decision : decisions) {
@@ -247,13 +311,13 @@ public class FinanceStatementService {
                 if (line == null || !line.open() || statements.confirmedElsewhere(line)) {
                     throw FinanceRefusal.STATEMENT_LINE_NOT_OPEN.raise();
                 }
-                apply(session, account, line, decision);
+                apply(keeper, line, decision);
             }
             statements.completeIfSettled(statement.id());
         });
         log.info("Confirmed {} lines of statement {}", decisions.size(), statement.id());
         var current = statements.findById(statement.id()).orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
-        return view(session, current);
+        return viewAs(keeper, current);
     }
 
     /**
@@ -274,16 +338,14 @@ public class FinanceStatementService {
         log.info("Discarded statement {}", statement.id());
     }
 
-    private void apply(
-            StationSession session,
-            ReadableAccount account,
-            FinanceStatementLine line,
-            FinanceStatementDecision decision) {
+    private void apply(StatementKeeper keeper, FinanceStatementLine line, FinanceStatementDecision decision) {
+        var account = keeper.account();
+        int stationId = account.account().stationId();
         var action = Objects.requireNonNull(decision.action(), "a checked decision names its action");
         switch (action) {
             case IGNORE -> settle(line, StatementOutcome.IGNORED, null);
             case BOOK -> {
-                var booking = bookingService.create(session, account, draftOf(line, decision));
+                var booking = bookingService.create(account, draftOf(line, decision), keeper.memberId());
                 settle(line, StatementOutcome.BOOKED, booking.id());
             }
             case LINK -> {
@@ -296,7 +358,7 @@ public class FinanceStatementService {
             }
             case PAY -> {
                 int invoiceId = Objects.requireNonNull(decision.invoiceId(), "a checked payment names its invoice");
-                var view = invoiceService.requireReadable(session, invoiceId);
+                var view = invoiceOf(keeper, invoiceId);
                 var invoice = view.invoice();
                 Long amount = invoice.amountCents();
                 long expected =
@@ -306,19 +368,80 @@ public class FinanceStatementService {
                         || expected != line.amountCents()) {
                     throw FinanceRefusal.STATEMENT_INVOICE_MISMATCH.raise();
                 }
-                var booking = payments.pay(session, view, line.bookedOn(), purposeOf(line, decision));
+                var booking =
+                        payments.payOn(account, view, line.bookedOn(), purposeOf(line, decision), keeper.memberId());
                 settle(line, StatementOutcome.PAID, booking.id());
             }
             case DUES -> {
                 int entryId = Objects.requireNonNull(decision.duesEntryId(), "a checked dues payment names its entry");
-                var entry = dues.findEntry(session.stationId(), entryId)
+                var entry = dues.findEntry(stationId, entryId)
                         .filter(found -> found.accountId() == line.accountId())
                         .orElseThrow(FinanceRefusal.STATEMENT_DUES_MISMATCH::raise);
                 if (line.amountCents() <= 0) throw FinanceRefusal.STATEMENT_DUES_MISMATCH.raise();
-                var booking =
-                        duesService.pay(session, entry, line.bookedOn(), line.amountCents(), purposeOf(line, decision));
+                var booking = duesService.payOn(
+                        account,
+                        entry,
+                        line.bookedOn(),
+                        line.amountCents(),
+                        purposeOf(line, decision),
+                        keeper.memberId());
                 settle(line, StatementOutcome.DUES, booking.id());
             }
+        }
+    }
+
+    private List<FinanceInvoice> payable(StatementKeeper keeper) {
+        var session = keeper.session();
+        if (session != null) return invoiceService.payable(session);
+        var account = keeper.account().account();
+        return invoiceService.openOn(account.stationId(), account.id());
+    }
+
+    private InvoiceView invoiceOf(StatementKeeper keeper, int invoiceId) {
+        var session = keeper.session();
+        if (session != null) return invoiceService.requireReadable(session, invoiceId);
+        var account = keeper.account().account();
+        return invoiceService.requireOn(account.stationId(), account.id(), invoiceId, true);
+    }
+
+    private static void requireOf(StatementKeeper keeper, FinanceStatement statement) {
+        if (statement.accountId() != keeper.account().account().id()) throw FinanceRefusal.STATEMENT_NOT_HERE.raise();
+    }
+
+    /**
+     * Who works on the statements of an account whose books they keep: a member of the station, or the people of a
+     * partner station the account is shared with as manager, who act without a member of the station.
+     *
+     * @param account the account, read by them as its bookkeeper
+     * @param session the member's session, or null for the people of a partner station
+     */
+    public record StatementKeeper(
+            ReadableAccount account, @Nullable StationSession session) {
+
+        /**
+         * A member of the station keeping the account's books.
+         *
+         * @param session the member's session
+         * @param account the account
+         * @return the keeper
+         */
+        public static StatementKeeper member(StationSession session, ReadableAccount account) {
+            return new StatementKeeper(account, session);
+        }
+
+        /**
+         * The people of a partner station the account is shared with as manager.
+         *
+         * @param account the account, as they read it
+         * @return the keeper
+         */
+        public static StatementKeeper partner(ReadableAccount account) {
+            return new StatementKeeper(account, null);
+        }
+
+        @Nullable
+        Integer memberId() {
+            return session == null ? null : session.member().id();
         }
     }
 

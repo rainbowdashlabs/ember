@@ -7,7 +7,7 @@
 import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceInvoice} from '@/api/generated/schema'
-import {payInvoice} from '@/api/finance'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -27,19 +27,21 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
  */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   invoice: FinanceInvoice
   /** The station's day, which the payment is booked on unless another is chosen. */
   today: string
   onPaid: () => Promise<void> | void
-}>()
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const paidOn = ref('')
 const purpose = ref('')
 
 const {running, failure, run: pay, clearError} = useAsyncAction(async () => {
-  await payInvoice(props.invoice.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
+  await props.source.payInvoice(props.invoice.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
   open.value = false
   await props.onPaid()
 })

@@ -147,4 +147,13 @@ export default {
     'FI-158': 'Eine Kategorie für Ausgaben nimmt keine Spenden',
     'FI-159': 'Eine ausgestellte Rechnung bleibt, wie sie ausgestellt wurde. Sie lässt sich nur stornieren',
     'FI-160': 'Nur wer die Finanzen einrichtet, ändert eine Vorlage für Rechnungen oder Zuwendungsbestätigungen',
+    'FI-170': 'Diese Wache teilt keine Finanzen mit deiner Wache',
+    'FI-171': 'Dieses geteilte Konto gibt es hier nicht',
+    'FI-172': 'Dieses Konto ist nur zum Einsehen geteilt, nicht zum Bücherführen',
+    'FI-173': 'Eine Datei darf zwischen Partnerwachen höchstens 10 MB groß sein',
+    'FI-174': 'Die Datei ließ sich nicht lesen',
+    'FI-175': 'Die Wache, die dieses Konto führt, hat nicht geantwortet. Versuche es später noch einmal',
+    'FI-176': 'Diese Partnerwache gibt es hier nicht',
+    'FI-177': 'Schalte zuerst das Teilen der Finanzen mit dieser Partnerwache ein',
+    'FI-178': 'Dieses Budget einer Partnerwache gibt es hier nicht',
 }

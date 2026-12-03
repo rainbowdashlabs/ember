@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {closeYear} from '@/api/finance'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import type {FinanceYearState} from '@/api/generated/schema'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -31,11 +31,13 @@ const BALANCE_DIFFERS = 'FI-124'
  */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   accountId: number
   state: FinanceYearState
   onClosed: () => Promise<void> | void
-}>()
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const amount = ref('')
@@ -45,7 +47,7 @@ const mismatched = ref(false)
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   if (cents.value === null) return
   try {
-    await closeYear(props.accountId, props.state.year, cents.value)
+    await props.source.closeYear?.(props.accountId, props.state.year, cents.value)
   } catch (e) {
     if (apiErrorCode(e) === BALANCE_DIFFERS) mismatched.value = true
     throw e

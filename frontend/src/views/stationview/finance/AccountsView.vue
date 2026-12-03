@@ -20,11 +20,13 @@ import {useDataTable} from '@/composables/useDataTable'
 import {usePermissions} from '@/composables/usePermissions'
 import {accountColumns} from './accountsview/accountColumns'
 import ReadableAccountsTable from './accountsview/ReadableAccountsTable.vue'
+import PartnerAccounts from './accountsview/PartnerAccounts.vue'
 
 /**
  * The accounts the reader keeps the books of or reads, and which of the two for each. Nothing else
  * reaches this list: an account shows only to the people named on it, so a finance manager who named
- * nobody, themselves included, sees an empty list here. Such a manager is pointed to the setup.
+ * nobody, themselves included, sees an empty list here. Such a manager is pointed to the setup. Below them stand
+ * the accounts partner stations share that the reader reaches.
  */
 const {t} = useI18n()
 const {hasPermission, isModuleEnabled} = usePermissions()
@@ -66,6 +68,7 @@ const table = useDataTable<ReadableAccount>({
           </EmptyState>
         </template>
       </ReadableAccountsTable>
+      <PartnerAccounts/>
     </div>
   </ViewContent>
 </template>

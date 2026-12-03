@@ -48,6 +48,7 @@ import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.TransferDraft;
@@ -60,7 +61,9 @@ import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
@@ -972,16 +975,19 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
 
         assertTrue(new MailMailboxRepository().findByStation(destination).isEmpty());
 
-        assertSetupArrived(destination, member, giro.id(), accounts);
+        assertSetupArrived(destination, member, giro.id(), accounts, seeded.partnerUid());
         assertTransferChangesStayAtTheDestination(source.id(), destination, member, seeded.transferId());
     }
 
     /**
      * Who reaches the accounts arrives named by the arrived member, group and tag, so the member still keeps their
      * books; the nested budget keeps its frame, its account and its owner, the dues rate keeps its group, the
-     * sub-category its parent, and the settings arrive.
+     * sub-category its parent, and the settings arrive. The shares with the partner station name the partner as it
+     * arrived, found by its uid, and so do the accounts and budgets the partner shares, with their people, and the
+     * record of what the partner's people changed.
      */
-    private static void assertSetupArrived(int destination, int member, int giroId, List<FinanceAccount> accounts) {
+    private static void assertSetupArrived(
+            int destination, int member, int giroId, List<FinanceAccount> accounts, UUID partnerUid) {
         int group = memberGroupRepo.findByStation(destination).stream()
                 .filter(found -> found.name().equals(FinanceTransferData.GROUP))
                 .findFirst()
@@ -1047,6 +1053,40 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                         && Integer.valueOf(fees.id()).equals(found.parentId())));
         assertEquals(FinanceTransferData.SETTINGS, new FinanceCategoryRepository().settings(destination));
         assertEquals(7, new FinanceCategoryRepository().settings(destination).yearStartMonth());
+        var partner = new FederationRepository()
+                .findPartners(destination).stream()
+                        .filter(found -> found.partnerStationId().equals(partnerUid))
+                        .findFirst()
+                        .orElseThrow();
+        var shares = new FinanceShareRepository();
+        var share = shares.sharesOf(giroId).getFirst();
+        assertEquals(partner.id(), share.partnerId(), "the share names the partner as it arrived, found by its uid");
+        assertEquals(FinanceShareLevel.MANAGER, share.level());
+        assertEquals(List.of(partner.id()), shares.givenTo(frame.id()));
+        var mirrors = new FinancePartnerRepository();
+        var mirror = mirrors.accountsOf(destination).getFirst();
+        assertEquals(FinanceTransferData.PARTNER_ACCOUNT, mirror.remoteUid());
+        assertEquals(partner.id(), mirror.partnerId());
+        assertEquals(
+                List.of(member),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS, mirror.id())
+                        .memberIds());
+        assertEquals(
+                List.of(group),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_PARTNER_ACCOUNT_VIEWERS, mirror.id())
+                        .groupIds());
+        var givenToUs = mirrors.budgetsOf(destination).getFirst();
+        assertEquals(FinanceTransferData.PARTNER_BUDGET, givenToUs.remoteBudgetId());
+        assertEquals(
+                List.of(member),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_PARTNER_BUDGET_OWNERS, givenToUs.id())
+                        .memberIds());
+        var activity = shares.activityOf(giroId, 10).getFirst();
+        assertEquals(partnerUid, activity.partnerStationUid());
+        assertEquals(FinanceTransferData.PARTNER_ACTOR, activity.actorName());
     }
 
     /**

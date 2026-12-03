@@ -9,6 +9,7 @@ import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
+import Alert from '@/components/feedback/Alert.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -21,6 +22,7 @@ import AccountSetupTable from '@/views/stationview/finance/setupview/AccountSetu
 import AccountAudienceFields from '@/views/stationview/finance/setupview/AccountAudienceFields.vue'
 import BankFields from '@/views/stationview/finance/setupview/BankFields.vue'
 import HolderCard from '@/views/stationview/finance/setupview/HolderCard.vue'
+import {setupTabs} from '@/views/stationview/finance/setupview/setupTabs'
 import PlanningHelp from './setuphelp/PlanningHelp.vue'
 import {SAMPLE_GROUPS, SAMPLE_HOLDERS, SAMPLE_SETUPS, SAMPLE_TAGS} from './sampleFinance'
 
@@ -32,12 +34,7 @@ import {SAMPLE_GROUPS, SAMPLE_HOLDERS, SAMPLE_SETUPS, SAMPLE_TAGS} from './sampl
  */
 const {t} = useI18n()
 
-const tabs = computed(() => [
-  {key: 'accounts', label: t('finance.setup.tabAccounts')},
-  {key: 'holders', label: t('finance.setup.tabHolders')},
-  {key: 'categories', label: t('finance.setup.tabCategories')},
-  {key: 'budget', label: t('finance.setup.tabBudget')},
-])
+const tabs = computed(() => setupTabs(t))
 
 const choices = {groups: SAMPLE_GROUPS, tags: SAMPLE_TAGS, members: []}
 const sample = SAMPLE_SETUPS[0]
@@ -105,6 +102,20 @@ const table = useDataTable<AccountSetup>({
     </HelpSection>
 
     <PlanningHelp/>
+
+    <HelpSection :title="t('helpCenter.financeSetup.shareTitle')">
+      <p>{{ t('helpCenter.financeSetup.shareText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.shareLevelText') }}</p>
+      <div inert>
+        <Alert variant="info">{{ t('finance.federation.managerNotice') }}</Alert>
+      </div>
+      <p>{{ t('helpCenter.financeSetup.shareWhoText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.giveText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeSetup.partnersTitle')">
+      <p>{{ t('helpCenter.financeSetup.partnersText') }}</p>
+    </HelpSection>
 
     <HelpTip>{{ t('helpCenter.financeSetup.tip') }}</HelpTip>
   </HelpArticle>

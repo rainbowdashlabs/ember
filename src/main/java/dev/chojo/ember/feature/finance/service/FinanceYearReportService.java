@@ -139,11 +139,31 @@ public class FinanceYearReportService {
      * @return the PDF
      */
     public ExportedDocument report(StationSession session, ReadableAccount readable, int year, String generatedBy) {
-        var content = contentOf(session, readable, year);
+        return reportFor(readableIds(session), documentService.bookkeptBy(session), readable, year, generatedBy);
+    }
+
+    /**
+     * The year report of an account as a PDF, for a reader who reads a set of the station's accounts: a member of
+     * the station, or the people of a partner station the account is shared with, who read that account only.
+     *
+     * @param readableIds the accounts the reader reads
+     * @param bookkeptIds the accounts whose books the reader keeps, which decide on the issued receipts
+     * @param readable    the account, read by the reader
+     * @param year        the financial year
+     * @param generatedBy the name the report is made out by
+     * @return the PDF
+     */
+    public ExportedDocument reportFor(
+            Set<Integer> readableIds,
+            Set<Integer> bookkeptIds,
+            ReadableAccount readable,
+            int year,
+            String generatedBy) {
+        var content = contentOf(readableIds, readable, year);
         var withVoucher = new HashSet<Integer>();
-        candidatesOf(session, content)
+        candidatesOf(content)
                 .forEach(candidate -> withVoucher.add(candidate.booking().id()));
-        receiptsOf(session, content).forEach(issued -> withVoucher.add(issued.bookingId()));
+        receiptsOf(bookkeptIds, content).forEach(issued -> withVoucher.add(issued.bookingId()));
         return new ExportedDocument(pdfOf(content, withVoucher, generatedBy), content.fileName("pdf"));
     }
 
@@ -159,11 +179,31 @@ public class FinanceYearReportService {
      * @return the ZIP
      */
     public ExportedDocument archive(StationSession session, ReadableAccount readable, int year, String generatedBy) {
-        var content = contentOf(session, readable, year);
+        return archiveFor(readableIds(session), documentService.bookkeptBy(session), readable, year, generatedBy);
+    }
+
+    /**
+     * The year report of an account with everything behind it, as a ZIP, for a reader who reads a set of the
+     * station's accounts. What a viewer gets and a bookkeeper gets differs as {@link #archive} describes.
+     *
+     * @param readableIds the accounts the reader reads
+     * @param bookkeptIds the accounts whose books the reader keeps, which decide on the issued receipts
+     * @param readable    the account, read by the reader
+     * @param year        the financial year
+     * @param generatedBy the name the report is made out by
+     * @return the ZIP
+     */
+    public ExportedDocument archiveFor(
+            Set<Integer> readableIds,
+            Set<Integer> bookkeptIds,
+            ReadableAccount readable,
+            int year,
+            String generatedBy) {
+        var content = contentOf(readableIds, readable, year);
         var out = new ByteArrayOutputStream();
         try (var zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
-            var vouchers = vouchersOf(candidatesOf(session, content), content);
-            vouchers.addAll(receiptVouchersOf(session, content));
+            var vouchers = vouchersOf(candidatesOf(content), content);
+            vouchers.addAll(receiptVouchersOf(bookkeptIds, content));
             var withVoucher = new HashSet<Integer>();
             vouchers.forEach(voucher -> withVoucher.add(voucher.bookingId()));
             put(zip, content.fileName("pdf"), pdfOf(content, withVoucher, generatedBy));
@@ -211,11 +251,15 @@ public class FinanceYearReportService {
         }
     }
 
-    private Content contentOf(StationSession session, ReadableAccount readable, int year) {
+    private Set<Integer> readableIds(StationSession session) {
+        return bookingService.readableIds(session);
+    }
+
+    private Content contentOf(Set<Integer> readableIds, ReadableAccount readable, int year) {
         var account = readable.account();
         var station = stations.findById(account.stationId()).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
         var summary = bookingService.summary(readable, year);
-        var lines = bookingService.bookings(session, readable, year);
+        var lines = bookingService.bookingsFor(readableIds, readable, year);
         var categoryById = new HashMap<Integer, FinanceCategory>();
         categories.findByStation(account.stationId()).forEach(category -> categoryById.put(category.id(), category));
         var byCategory = new LinkedHashMap<Integer, long[]>();
@@ -414,10 +458,11 @@ public class FinanceYearReportService {
      * a reimbursement and an invoice the station issued go only to a bookkeeper of the account; a viewer, such as a
      * cash auditor, gets the booking but not the file.
      */
-    private List<Candidate> candidatesOf(StationSession session, Content content) {
+    private List<Candidate> candidatesOf(Content content) {
+        int stationId = content.readable().account().stationId();
         var receipts = new HashSet<Integer>();
         if (!content.readable().access().books()) {
-            receipts.addAll(reimbursements.receiptOwners(session.stationId()).keySet());
+            receipts.addAll(reimbursements.receiptOwners(stationId).keySet());
             content.issued().stream()
                     .map(issued -> issued.document().invoiceId())
                     .filter(Objects::nonNull)
@@ -427,7 +472,7 @@ public class FinanceYearReportService {
         for (var line : content.lines()) {
             Integer invoiceId = line.invoiceId();
             if (invoiceId == null || receipts.contains(invoiceId)) continue;
-            invoices.findView(session.stationId(), invoiceId)
+            invoices.findView(stationId, invoiceId)
                     .ifPresent(view -> candidates.add(new Candidate(line.booking(), view)));
         }
         return candidates;
@@ -438,13 +483,13 @@ public class FinanceYearReportService {
      * concerns. A collective receipt over donations on another account too goes only to whoever keeps those books
      * as well.
      */
-    private List<FinanceDocumentRepository.IssuedFor> receiptsOf(StationSession session, Content content) {
+    private List<FinanceDocumentRepository.IssuedFor> receiptsOf(Set<Integer> bookkeptIds, Content content) {
         if (!content.readable().access().books()) return List.of();
         var kept = new HashMap<Integer, Boolean>();
         return content.issued().stream()
                 .filter(issued -> issued.document().kind().receipt())
                 .filter(issued -> kept.computeIfAbsent(
-                        issued.document().id(), id -> documentService.keepsBooksOf(session, issued.document())))
+                        issued.document().id(), id -> documentService.keepsBooksOf(bookkeptIds, issued.document())))
                 .toList();
     }
 
@@ -452,7 +497,7 @@ public class FinanceYearReportService {
      * The files of the donation receipts, one voucher per booking they confirm. A collective receipt goes under the
      * name of the first booking it confirms in the year, and is read once.
      */
-    private List<Voucher> receiptVouchersOf(StationSession session, Content content) {
+    private List<Voucher> receiptVouchersOf(Set<Integer> bookkeptIds, Content content) {
         var numberOf = new HashMap<Integer, String>();
         content.lines()
                 .forEach(line -> numberOf.put(
@@ -461,7 +506,7 @@ public class FinanceYearReportService {
         var nameOf = new HashMap<Integer, String>();
         var dataOf = new HashMap<Integer, byte[]>();
         var vouchers = new ArrayList<Voucher>();
-        for (var issued : receiptsOf(session, content)) {
+        for (var issued : receiptsOf(bookkeptIds, content)) {
             var document = issued.document();
             String name = nameOf.computeIfAbsent(
                     document.id(),

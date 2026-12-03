@@ -100,12 +100,24 @@ public class FinanceBudgetService {
      * @return the budgets, the earliest first
      */
     public List<BudgetView> budgets(StationSession session) {
-        int stationId = session.stationId();
+        return budgetsAs(readerOf(session));
+    }
+
+    /**
+     * The budgets a reader may read, a member of the station or the people of a partner station, each with what it
+     * holds and used today and what the reader may do with it. The people of a partner station never get the
+     * owners, since those name the station's own members, groups and tags.
+     *
+     * @param reader who reads
+     * @return the budgets, the earliest first
+     */
+    public List<BudgetView> budgetsAs(BudgetReader reader) {
+        int stationId = reader.stationId();
         var tree = new Tree(budgets.findByStation(stationId));
         var today = todayAt(stationId);
-        boolean manager = isManager(session);
-        var owned = budgets.ownedBy(stationId, session.member().id());
-        var visible = visibleTo(session, tree, owned);
+        boolean manager = reader.manager();
+        var owned = reader.owned();
+        var visible = visibleTo(reader, tree);
         var owners = budgets.ownersAt(stationId);
         var accountNames = new HashMap<Integer, String>();
         accounts.findByStation(stationId).forEach(account -> accountNames.put(account.id(), account.name()));
@@ -113,10 +125,18 @@ public class FinanceBudgetService {
                 .filter(budget -> visible.contains(budget.id()))
                 .toList();
         var used = usedToday(stationId, tree, shown, today);
-        var showsUse = usageShownTo(session);
+        var showsUse = usageShownTo(reader);
         return shown.stream()
-                .map(budget ->
-                        viewOf(budget, accountNames, owners, tree, today, used, showsUse.test(budget), manager, owned))
+                .map(budget -> viewOf(
+                        budget,
+                        accountNames,
+                        reader.partner() ? Map.of() : owners,
+                        tree,
+                        today,
+                        used,
+                        showsUse.test(budget),
+                        manager,
+                        owned))
                 .toList();
     }
 
@@ -127,11 +147,12 @@ public class FinanceBudgetService {
      * budget of the whole station with everybody who reads at least one account. Seeing a budget as a finance
      * manager or as an owner shows its plan, not the money.
      */
-    private Predicate<FinanceBudget> usageShownTo(StationSession session) {
-        if (categories.settings(session.stationId()).budgetVisibility().openToMembers()) return budget -> true;
-        var readable = new HashSet<Integer>();
-        access.readable(session)
-                .forEach(account -> readable.add(account.account().id()));
+    private Predicate<FinanceBudget> usageShownTo(BudgetReader reader) {
+        if (!reader.partner()
+                && categories.settings(reader.stationId()).budgetVisibility().openToMembers()) {
+            return budget -> true;
+        }
+        var readable = reader.readableAccounts();
         if (readable.isEmpty()) return budget -> false;
         return budget -> budget.accountId() == null || readable.contains(budget.accountId());
     }
@@ -218,7 +239,19 @@ public class FinanceBudgetService {
      * @return the stored budget
      */
     public FinanceBudget create(StationSession session, BudgetDraft draft) {
-        int stationId = session.stationId();
+        return createAs(readerOf(session), draft);
+    }
+
+    /**
+     * Sets a budget aside as a reader: its own by a finance manager, a part by an owner of a budget at or above it,
+     * a member of the station or the people of a partner station the budget is given to.
+     *
+     * @param reader who sets it aside
+     * @param draft  the budget entered; the owners of a part a partner station sets aside are left empty
+     * @return the stored budget
+     */
+    public FinanceBudget createAs(BudgetReader reader, BudgetDraft draft) {
+        int stationId = reader.stationId();
         Integer parentId = draft.parentId();
         return Transactions.call(() -> {
             budgets.lockStation(stationId);
@@ -226,16 +259,18 @@ public class FinanceBudgetService {
             FinanceBudget parent = parentId == null
                     ? null
                     : tree.find(parentId).orElseThrow(FinanceRefusal.BUDGET_PARENT_NOT_HERE::raise);
-            boolean manager = isManager(session);
+            boolean manager = reader.manager();
             if (!manager) {
                 if (parent == null) throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
-                requireOwnsAtOrAbove(session, tree, parent, FinanceRefusal.BUDGET_PARENT_NOT_HERE);
+                requireOwnsAtOrAbove(reader, tree, parent, FinanceRefusal.BUDGET_PARENT_NOT_HERE);
             }
             var checked = checked(stationId, draft, parent);
-            var owners = ownersOf(stationId, draft.owners(), RestrictionAudience.empty());
+            var owners = reader.partner()
+                    ? RestrictionAudience.empty()
+                    : ownersOf(stationId, draft.owners(), RestrictionAudience.empty());
             if (!manager) {
                 var splitFrom = Objects.requireNonNull(parent, "an owner splits a budget");
-                requireReadableAccount(session, checked.accountId(), splitFrom.accountId());
+                requireReadableAccount(reader, checked.accountId(), splitFrom.accountId());
                 requireRoomIn(splitFrom, tree, null, checked);
             }
             var created = budgets.create(stationId, checked);
@@ -254,24 +289,35 @@ public class FinanceBudgetService {
      * @return the stored budget
      */
     public FinanceBudget update(StationSession session, FinanceBudget budget, BudgetDraft draft) {
+        return updateAs(readerOf(session), budget, draft);
+    }
+
+    /**
+     * Changes a budget as a reader: any by a finance manager, a part by an owner of a budget above it. The owners
+     * of a part stay as they are when a partner station changes it.
+     *
+     * @param reader who changes it
+     * @param budget the budget, already known to be at the reader's station
+     * @param draft  the values entered
+     * @return the stored budget
+     */
+    public FinanceBudget updateAs(BudgetReader reader, FinanceBudget budget, BudgetDraft draft) {
         return Transactions.call(() -> {
             budgets.lockStation(budget.stationId());
             var tree = new Tree(budgets.findByStation(budget.stationId()));
-            boolean manager = isManager(session);
+            boolean manager = reader.manager();
             var parent = tree.parentOf(budget).orElse(null);
-            if (!manager) requireMayChange(session, tree, budget, parent);
+            if (!manager) requireMayChange(reader, tree, budget, parent);
             var checked = checked(budget.stationId(), draft, parent);
-            var owners = ownersOf(
-                    budget.stationId(),
-                    draft.owners(),
-                    restrictions.audienceOf(RestrictionType.FINANCE_BUDGET_OWNERS, budget.id()));
+            var kept = restrictions.audienceOf(RestrictionType.FINANCE_BUDGET_OWNERS, budget.id());
+            var owners = reader.partner() ? kept : ownersOf(budget.stationId(), draft.owners(), kept);
             boolean moves = checked.categoryId() != budget.categoryId()
                     || !Objects.equals(checked.accountId(), budget.accountId());
             if (moves && tree.hasParts(budget.id())) throw FinanceRefusal.BUDGET_HAS_PARTS.raise();
             if (!manager) {
                 var splitFrom = Objects.requireNonNull(parent, "an owner changes a part");
                 if (!Objects.equals(checked.accountId(), budget.accountId())) {
-                    requireReadableAccount(session, checked.accountId(), splitFrom.accountId());
+                    requireReadableAccount(reader, checked.accountId(), splitFrom.accountId());
                 }
                 requireRoomIn(splitFrom, tree, budget.id(), checked);
                 requirePartsStillFit(budget, checked, tree);
@@ -289,11 +335,22 @@ public class FinanceBudgetService {
      * @param budget  the budget, already known to be at the caller's station
      */
     public void delete(StationSession session, FinanceBudget budget) {
+        deleteAs(readerOf(session), budget);
+    }
+
+    /**
+     * Removes a budget with its parts as a reader: any by a finance manager, a part by an owner of a budget above
+     * it.
+     *
+     * @param reader who removes it
+     * @param budget the budget, already known to be at the reader's station
+     */
+    public void deleteAs(BudgetReader reader, FinanceBudget budget) {
         Transactions.run(() -> {
             budgets.lockStation(budget.stationId());
-            if (!isManager(session)) {
+            if (!reader.manager()) {
                 var tree = new Tree(budgets.findByStation(budget.stationId()));
-                requireMayChange(session, tree, budget, tree.parentOf(budget).orElse(null));
+                requireMayChange(reader, tree, budget, tree.parentOf(budget).orElse(null));
             }
             budgets.delete(budget.id());
         });
@@ -303,15 +360,62 @@ public class FinanceBudgetService {
         return session.hasPermission(StationPermission.FINANCE_MANAGER);
     }
 
-    private Set<Integer> visibleTo(StationSession session, Tree tree, Set<Integer> owned) {
+    private BudgetReader readerOf(StationSession session) {
+        var readable = new HashSet<Integer>();
+        access.readable(session)
+                .forEach(account -> readable.add(account.account().id()));
+        return new BudgetReader(
+                session.stationId(),
+                isManager(session),
+                budgets.ownedBy(session.stationId(), session.member().id()),
+                readable,
+                false);
+    }
+
+    /**
+     * Who reads and works on a station's budgets.
+     *
+     * @param stationId        the station keeping the budgets
+     * @param manager          whether they set up the station's finances; never for a partner station
+     * @param owned            the budgets they own: a member's own, or those given to a partner station
+     * @param readableAccounts the accounts they read: a member's, or those shared with a partner station
+     * @param partner          whether they are the people of a partner station, who see only the budgets of
+     *                         shared accounts and those given to them
+     */
+    public record BudgetReader(
+            int stationId, boolean manager, Set<Integer> owned, Set<Integer> readableAccounts, boolean partner) {
+
+        /**
+         * The people of a partner station.
+         *
+         * @param stationId      the station keeping the budgets
+         * @param given          the budgets given to the partner station
+         * @param sharedAccounts the accounts shared with it
+         * @return the reader
+         */
+        public static BudgetReader partner(int stationId, Set<Integer> given, Set<Integer> sharedAccounts) {
+            return new BudgetReader(stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true);
+        }
+    }
+
+    /**
+     * The budgets a reader sees. A member sees them as the station opens them; the people of a partner station see
+     * the budgets of the accounts shared with it, with everything below them, and the budgets given to it.
+     */
+    private Set<Integer> visibleTo(BudgetReader reader, Tree tree) {
         var visible = new HashSet<Integer>();
-        if (isManager(session)
-                || categories.settings(session.stationId()).budgetVisibility().openToMembers()) {
+        if (reader.partner()) {
+            tree.all().stream()
+                    .filter(budget -> budget.accountId() != null
+                            && reader.readableAccounts().contains(budget.accountId()))
+                    .forEach(budget -> visible.addAll(tree.subtreeOf(budget.id())));
+        } else if (reader.manager()
+                || categories.settings(reader.stationId()).budgetVisibility().openToMembers()) {
             tree.all().forEach(budget -> visible.add(budget.id()));
         } else {
-            readableByAccount(session, tree.all()).forEach(budget -> visible.add(budget.id()));
+            readableByAccount(reader, tree.all()).forEach(budget -> visible.add(budget.id()));
         }
-        owned.forEach(id -> visible.addAll(tree.subtreeOf(id)));
+        reader.owned().forEach(id -> visible.addAll(tree.subtreeOf(id)));
         return visible;
     }
 
@@ -319,24 +423,19 @@ public class FinanceBudgetService {
      * Refuses a caller who owns neither the budget nor one above it. A budget the caller cannot see at all is
      * answered as not being there, so its id reveals nothing.
      */
-    private void requireOwnsAtOrAbove(StationSession session, Tree tree, FinanceBudget budget, FinanceRefusal unseen) {
-        var owned = budgets.ownedBy(session.stationId(), session.member().id());
+    private void requireOwnsAtOrAbove(BudgetReader reader, Tree tree, FinanceBudget budget, FinanceRefusal unseen) {
+        var owned = reader.owned();
         boolean owns = tree.lineOf(budget).stream().anyMatch(line -> owned.contains(line.id()));
         if (owns) return;
-        if (!visibleTo(session, tree, owned).contains(budget.id())) throw unseen.raise();
+        if (!visibleTo(reader, tree).contains(budget.id())) throw unseen.raise();
         throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
     }
 
     private void requireMayChange(
-            StationSession session, Tree tree, FinanceBudget budget, @Nullable FinanceBudget parent) {
-        if (parent != null) {
-            var owned = budgets.ownedBy(session.stationId(), session.member().id());
-            if (tree.lineOf(parent).stream().anyMatch(line -> owned.contains(line.id()))) return;
-            if (!visibleTo(session, tree, owned).contains(budget.id())) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
-            throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
-        }
-        var owned = budgets.ownedBy(session.stationId(), session.member().id());
-        if (!visibleTo(session, tree, owned).contains(budget.id())) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
+            BudgetReader reader, Tree tree, FinanceBudget budget, @Nullable FinanceBudget parent) {
+        var owned = reader.owned();
+        if (parent != null && tree.lineOf(parent).stream().anyMatch(line -> owned.contains(line.id()))) return;
+        if (!visibleTo(reader, tree).contains(budget.id())) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
         throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
     }
 
@@ -344,12 +443,10 @@ public class FinanceBudgetService {
      * Refuses an owner who puts a part on an account they do not read. The account a part takes over from its
      * budget is no choice of theirs and shows them nothing new, so it is always allowed.
      */
-    private void requireReadableAccount(
-            StationSession session, @Nullable Integer accountId, @Nullable Integer inherited) {
+    private static void requireReadableAccount(
+            BudgetReader reader, @Nullable Integer accountId, @Nullable Integer inherited) {
         if (accountId == null || accountId.equals(inherited)) return;
-        boolean reads = access.readable(session).stream()
-                .anyMatch(account -> account.account().id() == accountId);
-        if (!reads) throw FinanceRefusal.BUDGET_ACCOUNT_NOT_YOURS.raise();
+        if (!reader.readableAccounts().contains(accountId)) throw FinanceRefusal.BUDGET_ACCOUNT_NOT_YOURS.raise();
     }
 
     /** Refuses a change that leaves the budget's own parts setting aside more than it then holds. */
@@ -465,10 +562,8 @@ public class FinanceBudgetService {
         return (sameCategory || childCategory) && accountFits;
     }
 
-    private List<FinanceBudget> readableByAccount(StationSession session, List<FinanceBudget> all) {
-        Set<Integer> readable = new HashSet<>();
-        access.readable(session)
-                .forEach(account -> readable.add(account.account().id()));
+    private static List<FinanceBudget> readableByAccount(BudgetReader reader, List<FinanceBudget> all) {
+        var readable = reader.readableAccounts();
         if (readable.isEmpty()) return List.of();
         return all.stream()
                 .filter(budget -> budget.accountId() == null || readable.contains(budget.accountId()))

@@ -50,7 +50,7 @@ function settingsSaved(saved: FinanceSettingsResponse) {
   <AsyncSection :loading="loading" :failure="failure">
     <div class="space-y-4">
       <FinanceSettingsCard v-if="settings" :settings="settings" :on-saved="settingsSaved"/>
-      <BudgetPlan :budgets="budgets" :categories="categories" :accounts="plainAccounts" :choices="choices" :today="today"
+      <BudgetPlan givable :budgets="budgets" :categories="categories" :accounts="plainAccounts" :choices="choices" :today="today"
                   :can-create="managesFinances" :on-changed="reload"/>
     </div>
   </AsyncSection>

@@ -16564,7 +16564,7 @@
     "finance_account": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:cc9828dfc910083acd33a3006196db9851a8cff6acba659bf5058dca6db34018",
+      "tableHash": "sha256:dd3bea292aabc0ac9d349a96cbd4214c02a7486a70fb12dc2ff37f83eb91a9af",
       "columns": [
         {
           "name": "id",
@@ -16670,6 +16670,13 @@
           "nullable": true,
           "verified": true,
           "description": "The day the account's books start, or NULL when no day was set; no booking lies before it."
+        },
+        {
+          "name": "uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The public identity of the account, by which partner stations it is shared with name it; unique within its station, so a station moving on one database keeps the identities its partners know."
         }
       ],
       "foreignKeys": [
@@ -16799,6 +16806,68 @@
         ]
       },
       "description": "Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody."
+    },
+    "finance_account_share": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:1f8a67cd63d409f881decfc2fd183c011b23df8e7f9972ebd77fc0e8ad022bed",
+      "columns": [
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the shared account."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the keeping station's partner row of the station the account is shared with."
+        },
+        {
+          "name": "level",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "VIEWER lets the partner's people read the account, MANAGER also keep its books."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the account was shared."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "What the station shares with a partner travels with it, like every federation share, or the partner loses access after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation share settings, no data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "An account the keeping station shares with a federated partner station. The partner decides which of its people get the access; the keeping station sees the partner, not the people."
     },
     "finance_account_viewer_restriction": {
       "feature": "finance",
@@ -17364,6 +17433,61 @@
         ]
       },
       "description": "Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody."
+    },
+    "finance_budget_partner": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:16d6a9bc622fa49fece721924497ad8d3dd4534023c67e68b91a1a3f55184007",
+      "columns": [
+        {
+          "name": "budget_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the budget given."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the giving station's partner row of the station the budget is given to."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the budget was given."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "budget_id",
+          "refTable": "finance_budget",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "What the station shares with a partner travels with it, like every federation share, or the partner loses access after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation share settings, no data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "A budget given to a federated partner station: the people the partner names own it and look after everything below it."
     },
     "finance_category": {
       "feature": "finance",
@@ -18833,6 +18957,585 @@
       },
       "description": "The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member's station."
     },
+    "finance_partner_account": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:8e737720752717606568a7bc00feb1c047fd1fc403091278d39e577e67376b91",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the account is shared with."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References this station's partner row of the station keeping the account."
+        },
+        {
+          "name": "remote_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The public identity of the account at the keeping station."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of the account as the keeping station last named it."
+        },
+        {
+          "name": "level",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "VIEWER when the keeping station lets this station read the account, MANAGER when also keep its books."
+        },
+        {
+          "name": "bookkeeper_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the bookkeeper restrictions combine: AND or OR."
+        },
+        {
+          "name": "viewer_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the viewer restrictions combine: AND or OR."
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the keeping station last listed the account as shared."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "The accounts partners share with the station, so the people named for them keep their access after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation share settings, no data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "An account a federated partner station shares with this station, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access."
+    },
+    "finance_partner_account_bookkeeper_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:3bba3ee553af6cc6c100970739c3c6e2a9a2ad4dc6136e112228ee70451c6c1f",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the shared thing at the partner station."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_partner_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who of this station keeps the books of an account a partner shares as manager. Empty means nobody."
+    },
+    "finance_partner_account_viewer_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:3bba3ee553af6cc6c100970739c3c6e2a9a2ad4dc6136e112228ee70451c6c1f",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the shared thing at the partner station."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_partner_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers."
+    },
+    "finance_partner_activity": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:281a6b2760cf11a01c7bbceefb25257ed8f2fc86427b12343f42cdbb705a5cae",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station whose finances were changed."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the shared account the change was made on, NULL for a change to a budget."
+        },
+        {
+          "name": "partner_station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The public identity of the partner station that made the change."
+        },
+        {
+          "name": "partner_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of the partner station when the change was made."
+        },
+        {
+          "name": "actor_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of the person who made the change, as the partner reported it."
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What was done, such as BOOKING_CREATED or INVOICE_PAID."
+        },
+        {
+          "name": "subject",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What it was done to, such as the booking number or the invoice, as it read then."
+        },
+        {
+          "name": "happened_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the change was made."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Names people of a partner station as the partner reported them, never a member of this instance"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account of this instance; the record is part of the bookkeeping records kept for ten years under the German tax code (Abgabenordnung section 147)"
+      },
+      "description": "What the people of a partner station changed on a shared account or a budget given to their station, recorded with the partner and the person as the partner reported them."
+    },
+    "finance_partner_budget": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:d92344b1b378b878e5129368480f62e2880828b0eb18dd8c28963f13e9214dac",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the budget is given to."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References this station's partner row of the station keeping the budget."
+        },
+        {
+          "name": "remote_budget_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The id of the budget at the keeping station."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The category and name of the budget as the keeping station last named them."
+        },
+        {
+          "name": "owner_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the owner restrictions combine: AND or OR."
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the keeping station last listed the budget as given."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "The budgets partners give to the station, so the owners named for them keep owning them after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation share settings, no data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "A budget a federated partner station gives to this station, as last seen. Who of this station owns it is held in the restriction table beside it; naming nobody makes nobody its owner."
+    },
+    "finance_partner_budget_owner_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:327309c87d267212227f4c8d8f4471ccb9f71193ed47507cee6477a43cc5fb4e",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "budget_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the shared thing at the partner station."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "budget_id",
+          "refTable": "finance_partner_budget",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who of this station owns a budget a partner gives to it. Empty means nobody."
+    },
     "finance_reimbursement": {
       "feature": "finance",
       "scope": "STATION",
@@ -19080,7 +19783,7 @@
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the member who uploaded it, NULL when unknown."
+          "description": "References the member who uploaded it, NULL when unknown or read by the people of a partner station."
         },
         {
           "name": "created_at",

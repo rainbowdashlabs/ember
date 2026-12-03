@@ -1,0 +1,1054 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.conf.file.elements.Api;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.federation.FederationTestTransport;
+import dev.chojo.ember.feature.federation.entity.CapabilityType;
+import dev.chojo.ember.feature.federation.entity.Direction;
+import dev.chojo.ember.feature.federation.entity.FederationPartner;
+import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.service.FederationFanout;
+import dev.chojo.ember.feature.federation.service.FederationHttpClient;
+import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.transport.PathParams;
+import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetInterval;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
+import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.StatementAction;
+import dev.chojo.ember.feature.finance.entity.StatementOutcome;
+import dev.chojo.ember.feature.finance.entity.StatementStatus;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBookingRequest;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBudgetRequest;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemotePaymentRequest;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.lifecycle.TaskScheduler;
+import dev.chojo.ember.repository.RepositoryTestBase;
+import dev.chojo.ember.util.TestFederationServices;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * A support association keeps the youth group's account and shares it with the youth group's station, which picks
+ * its own people to read it or keep its books; and it gives the youth group a budget to look after.
+ */
+class FinanceFederationTest extends RepositoryTestBase {
+    private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+    private static final LocalDate DAY =
+            LocalDate.now().getDayOfYear() > 3 ? LocalDate.now().minusDays(2) : LocalDate.now();
+
+    private static FederationRepository federationRepo;
+    private static FederationService federationService;
+    private static FederationTestTransport transport;
+    private static FinanceShareService shares;
+    private static FinancePartnerService partnerService;
+    private static FederatedFinanceService federated;
+    private static FinanceBookingService bookingService;
+    private static FinanceSetupService setup;
+    private static FinanceCategoryService categories;
+    private static FinanceBudgetService budgets;
+    private static final FinanceShareRepository shareRepo = new FinanceShareRepository();
+    private static final FinanceAddressBookRepository addressBook = new FinanceAddressBookRepository();
+
+    private static Station association;
+    private static Station youth;
+    private static Account treasurerAccount;
+    private static Account wardenAccount;
+    private static Account auditorAccount;
+    private static StationMember treasurer;
+    private static StationMember warden;
+    private static StationMember auditor;
+    private static FinanceAccount youthAccount;
+    private static FinanceHolder holder;
+    private static FinanceCategory gear;
+    private static FinanceCategory income;
+    private static final String MAPPING =
+            "{\"dateColumn\":\"Tag\",\"amountColumn\":\"Betrag\",\"purposeColumn\":\"Zweck\",\"nameColumn\":\"Name\","
+                    + "\"ibanColumn\":\"IBAN\"}";
+    private static FinanceInvoiceService invoices;
+    private static FinanceDuesService duesService;
+    private static FinanceFederationServer server;
+    private static FinanceDocumentService documentService;
+    private static FederatedFinanceRecordsService records;
+    private static final FinanceYearRepository yearRepo = new FinanceYearRepository();
+    private static FinanceInvoicePaymentService payments;
+    private static final FinanceReimbursementRepository reimbursementRepo = new FinanceReimbursementRepository();
+
+    @BeforeAll
+    static void setup() {
+        federationRepo = new FederationRepository();
+        federationService = TestFederationServices.of(federationRepo, stationRepo);
+        transport = new FederationTestTransport(mock(FederationHttpClient.class), federationRepo, stationRepo);
+        var accounts = new FinanceAccountRepository();
+        var bookingRepo = new FinanceBookingRepository();
+        var categoryRepo = new FinanceCategoryRepository();
+        var invoiceRepo = new FinanceInvoiceRepository();
+        var access = new FinanceAccessService(accounts, restrictionService);
+        var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
+        var documents = newDocumentService();
+        bookingService = new FinanceBookingService(
+                bookingRepo,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                access,
+                payees,
+                stationRepo);
+        var reimbursements = new FinanceReimbursementRepository();
+        var eventBus = new DomainEventBus(Set.of());
+        invoices = new FinanceInvoiceService(
+                invoiceRepo,
+                categoryRepo,
+                access,
+                payees,
+                memberDocumentRepo,
+                documents,
+                newDocumentIntake(),
+                stationRepo,
+                new InvoiceInbox(invoiceRepo, accounts, categoryRepo, documents, new InvoiceFileReader(), addressBook),
+                reimbursements,
+                new ReimbursementHandlers(access, accounts, restrictionService),
+                eventBus);
+        payments = new FinanceInvoicePaymentService(
+                invoiceRepo,
+                bookingService,
+                access,
+                memberDocumentRepo,
+                documents,
+                new PaidStamp(),
+                categoryRepo,
+                stationRepo,
+                reimbursements,
+                eventBus);
+        categories = new FinanceCategoryService(
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookingRepo,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                stationRepo);
+        budgets = new FinanceBudgetService(
+                new FinanceBudgetRepository(),
+                categoryRepo,
+                accounts,
+                bookingRepo,
+                access,
+                restrictionService,
+                stationRepo);
+        var addressBookService =
+                new FinanceAddressBookService(addressBook, access, stationMemberRepo, new PaymentCodeService());
+        var duesRepo = new FinanceDuesRepository();
+        duesService = new FinanceDuesService(
+                duesRepo,
+                invoiceRepo,
+                access,
+                accounts,
+                new FinanceHolderRepository(),
+                categoryRepo,
+                bookingService,
+                payees,
+                restrictionService,
+                privateTags,
+                new PaymentCodeService(),
+                eventBus);
+        var statementRepo = new FinanceStatementRepository();
+        var statementService = new FinanceStatementService(
+                statementRepo,
+                bookingRepo,
+                access,
+                bookingService,
+                invoices,
+                payments,
+                new StatementSuggestions(statementRepo, addressBook, payees),
+                duesRepo,
+                duesService);
+        var years = new FinanceYearService(
+                yearRepo, bookingRepo, accounts, bookingService, categoryRepo, access, stationRepo, memberNameResolver);
+        documentService = mock(FinanceDocumentService.class);
+        var reports = new FinanceYearReportService(
+                bookingService,
+                years,
+                bookingRepo,
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                new FinanceHolderRepository(),
+                invoiceRepo,
+                payments,
+                reimbursements,
+                new FinanceDocumentRepository(),
+                documentService,
+                stationRepo,
+                newStationLogoService(),
+                new Api());
+        server = new FinanceFederationServer(
+                shareRepo,
+                federationService,
+                stationRepo,
+                categories,
+                bookingService,
+                bookingRepo,
+                invoices,
+                payments,
+                budgets,
+                addressBook,
+                addressBookService,
+                newStationMemberService(null, null),
+                duesService,
+                statementService,
+                statementRepo,
+                years,
+                reports,
+                documentService);
+        transport.serve(server);
+        shares = new FinanceShareService(shareRepo, federationService, stationRepo);
+        partnerService = new FinancePartnerService(
+                new FinancePartnerRepository(),
+                federationService,
+                new FederationFanout(new TaskScheduler()),
+                transport.transport(),
+                restrictionService,
+                stationRepo);
+        federated = new FederatedFinanceService(partnerService, transport.transport());
+        records = new FederatedFinanceRecordsService(partnerService, transport.transport());
+        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+
+        association = stationRepo.create("Förderverein Finanzen");
+        youth = stationRepo.create("Jugendfeuerwehr Finanzen");
+        treasurerAccount = accountRepo.create("fed-treasurer@test.com", "Tanja", "Kasse");
+        wardenAccount = accountRepo.create("fed-warden@test.com", "Wolf", "Wart");
+        auditorAccount = accountRepo.create("fed-auditor@test.com", "Anke", "Prüfer");
+        treasurer = stationMemberRepo.create(association.id(), treasurerAccount.id());
+        warden = stationMemberRepo.create(youth.id(), wardenAccount.id());
+        auditor = stationMemberRepo.create(youth.id(), auditorAccount.id());
+        holder = setup.createHolder(
+                association.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+        gear = categories.create(association.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
+        income = categories.create(association.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(association.id());
+        stationRepo.delete(youth.id());
+        accountRepo.delete(treasurerAccount.id());
+        accountRepo.delete(wardenAccount.id());
+        accountRepo.delete(auditorAccount.id());
+    }
+
+    @BeforeEach
+    void pair() {
+        youthAccount = setup.createAccount(
+                        association.id(),
+                        new AccountDraft(
+                                holder.id(),
+                                "Konto Jugend " + System.nanoTime(),
+                                AccountKind.CASH,
+                                null,
+                                null,
+                                null,
+                                false),
+                        only(treasurer),
+                        RestrictionAudience.empty())
+                .account();
+        bookingService.create(
+                stationSession(treasurer),
+                new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
+                new BookingDraft(DAY, -1500, gear.id(), null, null, "Händler", "Zelte"));
+        var keyPair = federationService.generateKeyPair();
+        federationService.acceptInvite(
+                association.id(), youth.id(), federationService.encodePublicKey(keyPair), null, null);
+    }
+
+    @AfterEach
+    void unpair() {
+        for (var p : federationService.findPartners(association.id())) federationRepo.deletePartner(p.id());
+        for (var p : federationService.findPartners(youth.id())) federationRepo.deletePartner(p.id());
+    }
+
+    /** A new pair shares no finances: the capability starts switched off, and nothing can be shared yet. */
+    @Test
+    void aNewPairSharesNoFinances() {
+        var partner = associationSide();
+        assertFalse(federationService.hasCapability(partner, CapabilityType.FINANCE_SHARE, Direction.EXPORT));
+        assertTrue(shares.partners(association.id()).isEmpty());
+        assertRefused(
+                FinanceRefusal.SHARE_CAPABILITY_OFF,
+                () -> shares.share(youthAccount, partner.id(), FinanceShareLevel.VIEWER));
+    }
+
+    /**
+     * Shared as viewer, the account reaches only the people the youth station names: they read its bookings and
+     * summary, but book nothing and see no payee data. Unsharing ends the access at once.
+     */
+    @Test
+    void aViewerShareIsReadByThePeopleThePartnerNames() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        assertEquals(1, shared.size());
+        assertTrue(federated.accounts(stationSession(auditor)).isEmpty());
+
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+        var stationUid = association.uid();
+
+        var reached = federated.accounts(stationSession(warden));
+        assertEquals(1, reached.size());
+        assertFalse(reached.getFirst().readable().access().books());
+        assertEquals(
+                1,
+                federated
+                        .bookings(stationSession(auditor), stationUid, uid, null)
+                        .size());
+        assertEquals(
+                1500,
+                federated
+                        .summary(stationSession(auditor), stationUid, uid, null)
+                        .expenseCents());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> federated.book(stationSession(warden), stationUid, uid, booking(-200)));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> federated.memberBanks(stationSession(warden), stationUid, uid));
+        transport.assertParity(youthSide(), RemoteFinanceRoutes.LIST_ACCOUNTS.at(), null, RemoteFinanceAccount.class);
+
+        shares.unshare(youthAccount, associationSide().id());
+        assertRefused(
+                FinanceRefusal.SHARED_ACCOUNT_NOT_HERE,
+                () -> federated.bookings(stationSession(auditor), stationUid, uid, null));
+    }
+
+    /**
+     * Shared as manager, the youth's bookkeeper books, files and pays an invoice and reads the payee data; every
+     * write is recorded at the association with the youth station and the person. Switching the finances off
+     * ends the access.
+     */
+    @Test
+    void aManagerShareIsKeptByThePartnersBookkeepers() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+        var stationUid = association.uid();
+        var session = stationSession(warden);
+
+        var booked = federated.book(session, stationUid, uid, booking(-250));
+        assertEquals(youthAccount.id(), booked.accountId());
+        assertNull(booked.createdBy());
+        assertTrue(federated.counterparties(session, stationUid, uid).isEmpty());
+        assertTrue(federated.memberBanks(session, stationUid, uid).isEmpty());
+
+        var invoice = federated.upload(
+                session,
+                stationUid,
+                uid,
+                TestUploads.of("rechnung.pdf", "application/pdf", PDF),
+                null,
+                InvoiceDirection.INCOMING);
+        var filled = federated.changeInvoice(
+                session,
+                stationUid,
+                uid,
+                invoice.invoice().id(),
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        null,
+                        gear.id(),
+                        null,
+                        null,
+                        "Zeltverleih",
+                        "Z-1",
+                        null,
+                        null,
+                        9000L,
+                        null,
+                        null,
+                        null));
+        assertEquals(youthAccount.id(), filled.invoice().accountId());
+        federated.approve(session, stationUid, uid, invoice.invoice().id());
+        federated.pay(session, stationUid, uid, invoice.invoice().id(), DAY, null);
+        assertEquals(
+                InvoiceStatus.PAID,
+                federated
+                        .invoice(
+                                stationSession(auditor),
+                                stationUid,
+                                uid,
+                                invoice.invoice().id())
+                        .invoice()
+                        .status());
+        assertEquals(
+                PDF.length,
+                federated
+                        .invoiceFile(
+                                stationSession(auditor),
+                                stationUid,
+                                uid,
+                                invoice.invoice().id(),
+                                true)
+                        .data()
+                        .length);
+
+        var activity = shares.activityOf(youthAccount);
+        assertTrue(activity.stream().anyMatch(entry -> entry.action() == FinancePartnerAction.INVOICE_PAID));
+        assertTrue(
+                activity.stream()
+                        .allMatch(entry -> entry.actorName().equals("Session Holder")
+                                && entry.partnerStationUid().equals(youth.uid())),
+                () -> activity.toString());
+        federated.unbook(session, stationUid, uid, booked.id());
+
+        federationRepo.upsertCapability(associationSide().id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, false);
+        assertRefused(
+                FinanceRefusal.FINANCE_NOT_SHARED,
+                () -> federated.bookings(stationSession(auditor), stationUid, uid, null));
+    }
+
+    /**
+     * The receipt of a reimbursement on a shared account is handled by the partner's bookkeepers, a second person
+     * even for the association's only bookkeeper who filed it, and stays hidden from the partner's readers.
+     */
+    @Test
+    void aReceiptIsHandledByThePartnersBookkeepersOnly() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+        var stationUid = association.uid();
+        var keeper = stationSession(treasurer);
+        var inbox = invoices.upload(
+                keeper, TestUploads.of("beleg.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+        var filled = invoices.update(
+                keeper,
+                inbox,
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        youthAccount.id(),
+                        gear.id(),
+                        null,
+                        treasurer.id(),
+                        null,
+                        "",
+                        null,
+                        null,
+                        2_380L,
+                        null,
+                        null,
+                        null));
+        int receipt = invoices.approve(keeper, filled).invoice().id();
+        reimbursementRepo.create(association.id(), treasurer.id(), receipt, youthAccount.id(), "Handschuhe", 2_380);
+
+        assertTrue(federated.invoices(stationSession(auditor), stationUid, uid).stream()
+                .noneMatch(view -> view.invoice().id() == receipt));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> federated.invoice(stationSession(auditor), stationUid, uid, receipt));
+        var seen = federated.invoices(stationSession(warden), stationUid, uid).stream()
+                .filter(view -> view.invoice().id() == receipt)
+                .findFirst()
+                .orElseThrow();
+        assertFalse(seen.ownReceipt());
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_OWN,
+                () -> payments.pay(
+                        keeper, invoices.requireOn(association.id(), youthAccount.id(), receipt, true), DAY, null));
+
+        federated.pay(stationSession(warden), stationUid, uid, receipt, DAY, null);
+        assertEquals(
+                InvoiceStatus.PAID,
+                federated
+                        .invoice(stationSession(warden), stationUid, uid, receipt)
+                        .invoice()
+                        .status());
+
+        var forReader = records.yearFile(stationSession(auditor), stationUid, uid, DAY.getYear(), true);
+        var forKeeper = records.yearFile(stationSession(warden), stationUid, uid, DAY.getYear(), true);
+        assertEquals("application/zip", forKeeper.mimeType());
+        assertEquals(
+                entriesOf(forReader.data()).size() + 1,
+                entriesOf(forKeeper.data()).size());
+    }
+
+    /**
+     * Dues paid into a shared account are kept by the partner's bookkeepers: they read the plans and what each
+     * member owes, pay and undo, and every write is recorded. The partner's readers reach none of it.
+     */
+    @Test
+    void duesOnASharedAccountAreKeptByThePartnersBookkeepers() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+        var stationUid = association.uid();
+        duesService.create(
+                stationSession(treasurer),
+                youthAccount.id(),
+                new DuesPlanDraft(income.id(), "Jugendbeitrag", DAY.getYear(), 2_400L, DAY, List.of()),
+                only(treasurer));
+        var session = stationSession(warden);
+
+        var plans = records.duesPlans(session, stationUid, uid);
+        assertEquals(1, plans.size());
+        var entry = records.duesEntries(
+                        session, stationUid, uid, plans.getFirst().id())
+                .getFirst();
+        assertEquals(2_400, entry.amountCents());
+        var booking = records.payDues(session, stationUid, uid, entry.id(), DAY, 1_000L, null);
+        assertEquals(
+                1, records.duesPayments(session, stationUid, uid, entry.id()).size());
+        assertRefused(
+                FinanceRefusal.DUES_OVERPAID,
+                () -> records.payDues(session, stationUid, uid, entry.id(), DAY, 5_000L, null));
+        records.undoDues(session, stationUid, uid, entry.id(), booking.id());
+        assertTrue(records.duesPayments(session, stationUid, uid, entry.id()).isEmpty());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> records.duesPlans(stationSession(auditor), stationUid, uid));
+
+        var actions = shares.activityOf(youthAccount).stream()
+                .map(FinancePartnerActivity::action)
+                .toList();
+        assertTrue(actions.contains(FinancePartnerAction.DUES_PAID));
+        assertTrue(actions.contains(FinancePartnerAction.DUES_PAYMENT_UNDONE));
+    }
+
+    /**
+     * The partner's bookkeepers read a bank statement for a shared account, its lines matched to the account's dues,
+     * and confirm it at the keeping station; a file above what crosses between stations is refused before it goes.
+     */
+    @Test
+    void statementsOfASharedAccountAreReadByThePartnersBookkeepers() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+        var stationUid = association.uid();
+        var plan = duesService.create(
+                stationSession(treasurer),
+                youthAccount.id(),
+                new DuesPlanDraft(income.id(), "Zeltlager", DAY.getYear(), 3_000L, DAY, List.of()),
+                only(treasurer));
+        var entry = duesService.entries(stationSession(treasurer), plan).getFirst();
+        var session = stationSession(warden);
+        String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;30,00;Zeltlager;%s;\n"
+                .formatted(DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")), entry.memberName());
+
+        var view = records.uploadStatement(
+                session,
+                stationUid,
+                uid,
+                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                null,
+                MAPPING,
+                false);
+        var line = view.lines().getFirst();
+        assertEquals(StatementAction.DUES, line.suggestion().action());
+        assertEquals(1, records.statements(session, stationUid, uid).size());
+        var confirmed = records.confirmStatement(
+                session,
+                stationUid,
+                uid,
+                view.statement().id(),
+                List.of(new FinanceStatementDecision(
+                        line.line().id(), StatementAction.DUES, null, null, null, null, null, null, null, entry.id())));
+        assertEquals(StatementStatus.DONE, confirmed.statement().status());
+        assertEquals(StatementOutcome.DUES, confirmed.lines().getFirst().line().outcome());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> records.statements(stationSession(auditor), stationUid, uid));
+        assertRefused(
+                FinanceRefusal.PARTNER_FILE_TOO_LARGE,
+                () -> records.uploadStatement(
+                        session,
+                        stationUid,
+                        uid,
+                        TestUploads.of("gross.csv", "text/csv", new byte[FinanceFederationServer.MAX_FILE_BYTES + 1]),
+                        null,
+                        MAPPING,
+                        false));
+        assertTrue(shares.activityOf(youthAccount).stream()
+                .anyMatch(activity -> activity.action() == FinancePartnerAction.STATEMENT_CONFIRMED));
+    }
+
+    /**
+     * The documents issued on a shared account reach the partner's bookkeepers, asked for that account alone, and
+     * none of its readers.
+     */
+    @Test
+    void issuedDocumentsReachOnlyThePartnersBookkeepers() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+        when(documentService.documentsOn(any())).thenReturn(List.of());
+
+        assertTrue(records.documents(stationSession(warden), association.uid(), uid)
+                .isEmpty());
+        verify(documentService).documentsOn(argThat(account -> account.id() == youthAccount.id()));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> records.documents(stationSession(auditor), association.uid(), uid));
+    }
+
+    /**
+     * The year of a shared account is read by the partner's readers, with its report; closing and reopening it stay
+     * with the keeping station, whose close the partner then reads.
+     */
+    @Test
+    void theYearOfASharedAccountIsReadByThePartner() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+        var stationUid = association.uid();
+        int lastYear = DAY.getYear() - 1;
+
+        var state = records.yearState(stationSession(auditor), stationUid, uid, lastYear);
+        assertTrue(state.over());
+        assertFalse(state.closed());
+        yearRepo.close(youthAccount.id(), lastYear, treasurer.id(), 0);
+        assertTrue(records.yearState(stationSession(warden), stationUid, uid, lastYear)
+                .closed());
+        var report = records.yearFile(stationSession(auditor), stationUid, uid, lastYear, false);
+        assertEquals("application/pdf", report.mimeType());
+        assertTrue(new String(report.data(), 0, 4, StandardCharsets.US_ASCII).startsWith("%PDF"));
+    }
+
+    /**
+     * The keeping station holds every write to the share as it stands now: a write on a share to read is refused,
+     * also when the partner's copy still names it a share to keep the books, a reader asking with the books flag on
+     * such a share gets no receipts, and a paused pair reaches nothing.
+     */
+    @Test
+    void theKeepingStationHoldsWritesToTheShare() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var receipt = openInvoice(2_000);
+        reimbursementRepo.create(association.id(), treasurer.id(), receipt, youthAccount.id(), "Zelt", 2_000);
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        var asking = new ServingPartner(associationSide(), youth.uid());
+        var account = accountParams(Map.of(), Map.of());
+
+        assertRefused(FinanceRefusal.SHARED_ACCOUNT_READ_ONLY, () -> server.book(asking, account, bookingRequest(DAY)));
+        var withBooks = accountParams(Map.of(), Map.of("books", "true"));
+        assertTrue(server.invoiceList(asking, withBooks).stream()
+                .noneMatch(view -> view.invoice().id() == receipt));
+
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        assertRefused(
+                FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
+                () -> federated.book(
+                        stationSession(warden),
+                        association.uid(),
+                        shared.getFirst().accountUid(),
+                        booking(-100)));
+
+        federationRepo.updatePartnerStatus(associationSide().id(), FederationPartner.FederationStatus.SUSPENDED);
+        var paused = new ServingPartner(associationSide(), youth.uid());
+        assertRefused(FinanceRefusal.FINANCE_NOT_SHARED, () -> server.invoiceList(paused, account));
+    }
+
+    /**
+     * A partner's write is held to the books as the keeping station holds its own: a booking into a closed year is
+     * refused, a booking a donation receipt confirms stays, and paying or undoing an invoice that dues settle is
+     * refused, from the partner and from a statement line of the keeping station alike.
+     */
+    @Test
+    void partnerWritesKeepTheRulesOfTheBooks() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var asking = new ServingPartner(associationSide(), youth.uid());
+        var account = accountParams(Map.of(), Map.of());
+        int lastYear = DAY.getYear() - 1;
+        yearRepo.close(youthAccount.id(), lastYear, treasurer.id(), 0);
+        assertRefused(
+                FinanceRefusal.YEAR_CLOSED,
+                () -> server.book(asking, account, bookingRequest(LocalDate.of(lastYear, 6, 1))));
+
+        var gift = server.book(asking, account, bookingRequest(DAY));
+        var documents = newDocumentService();
+        var file = documents.storeInvoice(
+                association.id(), "SP", "sp.pdf", "application/pdf", PDF, Uploader.member(treasurer.id()));
+        var issued = new FinanceDocumentRepository();
+        int number = issued.nextNumber(holder.id(), FinanceDocumentKind.DONATION_RECEIPT, DAY.getYear());
+        int receipt = issued.create(new FinanceDocumentRepository.Issued(
+                association.id(),
+                holder.id(),
+                FinanceDocumentKind.DONATION_RECEIPT,
+                DAY.getYear(),
+                number,
+                FinanceDocumentKind.DONATION_RECEIPT.reference(DAY.getYear(), number),
+                file.id(),
+                null,
+                null,
+                null,
+                "Spender",
+                "",
+                "",
+                250,
+                DAY,
+                "Spende",
+                null,
+                treasurer.id()));
+        issued.addBooking(receipt, gift.id());
+        assertRefused(
+                FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT,
+                () -> server.unbook(
+                        asking,
+                        accountParams(Map.of("bookingId", String.valueOf(gift.id())), Map.of()),
+                        new RemoteFinanceActor(warden.uid(), "Wolf Wart")));
+
+        int duesInvoice = openInvoice(3_000);
+        var dues = new FinanceDuesRepository();
+        int plan = dues.createPlan(
+                association.id(), youthAccount.id(), income.id(), "Beitrag", DAY.getYear(), 3_000, DAY, treasurer.id());
+        int entry = dues.createEntry(plan, treasurer.id(), "Tanja Kasse", 3_000).orElseThrow();
+        var invoiceFile = documents.storeInvoice(
+                association.id(), "RE", "re.pdf", "application/pdf", PDF, Uploader.member(treasurer.id()));
+        int invoiceNumber = issued.nextNumber(holder.id(), FinanceDocumentKind.INVOICE, DAY.getYear());
+        int issuedInvoice = issued.create(new FinanceDocumentRepository.Issued(
+                association.id(),
+                holder.id(),
+                FinanceDocumentKind.INVOICE,
+                DAY.getYear(),
+                invoiceNumber,
+                FinanceDocumentKind.INVOICE.reference(DAY.getYear(), invoiceNumber),
+                invoiceFile.id(),
+                duesInvoice,
+                treasurer.id(),
+                null,
+                "Tanja Kasse",
+                "",
+                "",
+                3_000,
+                DAY,
+                "Beitrag",
+                null,
+                treasurer.id()));
+        dues.setDocument(entry, issuedInvoice);
+        var invoice = accountParams(Map.of("invoiceId", String.valueOf(duesInvoice)), Map.of());
+        var actor = new RemoteFinanceActor(warden.uid(), "Wolf Wart");
+        assertRefused(
+                FinanceRefusal.INVOICE_SETTLED_BY_DUES,
+                () -> server.pay(asking, invoice, new RemotePaymentRequest(actor, DAY, null)));
+        assertRefused(
+                FinanceRefusal.INVOICE_SETTLED_BY_DUES,
+                () -> payments.payOn(
+                        new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
+                        invoices.requireOn(association.id(), youthAccount.id(), duesInvoice, true),
+                        DAY,
+                        null,
+                        treasurer.id()));
+        var invoiceRepo = new FinanceInvoiceRepository();
+        invoiceRepo.markPaid(invoiceRepo.findById(duesInvoice).orElseThrow(), gift.id(), DAY);
+        assertRefused(FinanceRefusal.INVOICE_SETTLED_BY_DUES, () -> server.undoPayment(asking, invoice, actor));
+    }
+
+    /** The owners of a budget given to a partner station split it, but never change the given budget itself. */
+    @Test
+    void aGivenBudgetStaysAsTheKeepingStationSetIt() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var frame = budgets.create(
+                stationSession(treasurer, StationPermission.FINANCE_MANAGER),
+                new BudgetDraft(
+                        gear.id(),
+                        youthAccount.id(),
+                        null,
+                        "Gegeben",
+                        10_000,
+                        DAY.minusMonths(1),
+                        null,
+                        BudgetInterval.YEARLY,
+                        null));
+        shares.give(frame, List.of(associationSide().id()));
+        var asking = new ServingPartner(associationSide(), youth.uid());
+
+        assertRefused(
+                FinanceRefusal.BUDGET_NOT_YOURS,
+                () -> server.changePart(
+                        asking,
+                        new PathParams(Map.of("budgetId", String.valueOf(frame.id())), Map.of()),
+                        new RemoteBudgetRequest(
+                                new RemoteFinanceActor(warden.uid(), "Wolf Wart"),
+                                gear.id(),
+                                youthAccount.id(),
+                                null,
+                                "Gegeben",
+                                99_000,
+                                DAY.minusMonths(1),
+                                null,
+                                BudgetInterval.YEARLY)));
+    }
+
+    /**
+     * The owners of the keeping station's budgets never leave it: the partner reads a given budget without the
+     * members, groups and tags named as its owners.
+     */
+    @Test
+    void ownersOfTheKeepingStationStayThere() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var frame = budgets.create(
+                stationSession(treasurer, StationPermission.FINANCE_MANAGER),
+                new BudgetDraft(
+                        gear.id(),
+                        youthAccount.id(),
+                        null,
+                        "Mit Verantwortlichen",
+                        10_000,
+                        DAY.minusMonths(1),
+                        null,
+                        BudgetInterval.YEARLY,
+                        only(treasurer)));
+        shares.give(frame, List.of(associationSide().id()));
+        var asking = new ServingPartner(associationSide(), youth.uid());
+
+        var seen = server.budgetViews(asking).stream()
+                .filter(view -> view.budget().id() == frame.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(seen.owners().memberIds().isEmpty());
+    }
+
+    /** A partner's query parameter that is no number is refused, not answered with a failure. */
+    @Test
+    void malformedNumbersAreRefused() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var asking = new ServingPartner(associationSide(), youth.uid());
+        assertRefused(
+                FinanceRefusal.FINANCIAL_YEAR_INVALID,
+                () -> server.bookingLines(asking, accountParams(Map.of(), Map.of("year", "zwei"))));
+        assertRefused(
+                FinanceRefusal.MEMBER_NOT_HERE,
+                () -> server.paymentCode(asking, accountParams(Map.of(), Map.of("memberId", "x"))));
+    }
+
+    /**
+     * A budget given to the youth station is owned by the people the youth station names: they split parts off it
+     * on the shared account, and nobody else of the youth station may.
+     */
+    @Test
+    void aGivenBudgetIsOwnedByThePeopleThePartnerNames() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        partnerService.setRoles(
+                youth.id(),
+                partnerService.sharedAccounts(youth.id()).getFirst().id(),
+                RestrictionAudience.empty(),
+                only(warden));
+        var frame = budgets.create(
+                stationSession(treasurer, StationPermission.FINANCE_MANAGER),
+                new BudgetDraft(
+                        gear.id(),
+                        youthAccount.id(),
+                        null,
+                        "Jugend",
+                        10_000,
+                        DAY.minusMonths(1),
+                        null,
+                        BudgetInterval.YEARLY,
+                        null));
+        shares.give(frame, List.of(associationSide().id()));
+        var given = partnerService.givenBudgets(youth.id());
+        assertEquals(1, given.size());
+        partnerService.setOwners(youth.id(), given.getFirst().id(), only(warden));
+
+        var seen = federated.budgets(stationSession(warden));
+        assertEquals(1, seen.size());
+        var view = seen.getFirst().budgets().getFirst();
+        assertTrue(view.maySplit());
+        assertEquals(1500L, view.usedCents());
+
+        var part = federated.createPart(
+                stationSession(warden),
+                association.uid(),
+                new BudgetDraft(
+                        gear.id(),
+                        youthAccount.id(),
+                        frame.id(),
+                        "Zeltlager",
+                        4_000,
+                        DAY.minusMonths(1),
+                        null,
+                        BudgetInterval.YEARLY,
+                        null));
+        assertEquals(frame.id(), part.parentId());
+        assertRefused(
+                FinanceRefusal.BUDGET_NOT_YOURS,
+                () -> federated.removePart(stationSession(auditor), association.uid(), part.id()));
+        assertRefused(
+                FinanceRefusal.BUDGET_PARTS_EXCEED,
+                () -> federated.createPart(
+                        stationSession(warden),
+                        association.uid(),
+                        new BudgetDraft(
+                                gear.id(),
+                                youthAccount.id(),
+                                frame.id(),
+                                "Zu viel",
+                                7_000,
+                                DAY.minusMonths(1),
+                                null,
+                                BudgetInterval.YEARLY,
+                                null)));
+        federated.removePart(stationSession(warden), association.uid(), part.id());
+        assertTrue(shares.budgetActivity(association.id()).stream()
+                .anyMatch(entry -> entry.action() == FinancePartnerAction.BUDGET_PART_REMOVED));
+        budgets.delete(stationSession(treasurer, StationPermission.FINANCE_MANAGER), frame);
+    }
+
+    private PathParams accountParams(Map<String, String> more, Map<String, String> query) {
+        var path = new java.util.HashMap<String, String>(more);
+        path.put("accountUid", shareRepo.uidOf(youthAccount.id()).orElseThrow().toString());
+        return new PathParams(path, query);
+    }
+
+    private static RemoteBookingRequest bookingRequest(LocalDate day) {
+        return new RemoteBookingRequest(
+                new RemoteFinanceActor(warden.uid(), "Wolf Wart"),
+                day,
+                -250,
+                gear.id(),
+                null,
+                null,
+                "Spender",
+                "Spende");
+    }
+
+    /** An open invoice on the youth account, approved by the association's treasurer. */
+    private static int openInvoice(long cents) {
+        var keeper = stationSession(treasurer);
+        var inbox = invoices.upload(
+                keeper, TestUploads.of("rechnung.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+        var filled = invoices.update(
+                keeper,
+                inbox,
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        youthAccount.id(),
+                        gear.id(),
+                        null,
+                        null,
+                        "Händler",
+                        "R-" + cents,
+                        null,
+                        null,
+                        cents,
+                        null,
+                        null,
+                        null));
+        return invoices.approve(keeper, filled).invoice().id();
+    }
+
+    private static List<String> entriesOf(byte[] zip) {
+        var names = new java.util.ArrayList<String>();
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            for (var entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) names.add(entry.getName());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return names;
+    }
+
+    private static void switchOn() {
+        federationRepo.upsertCapability(associationSide().id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, true);
+        federationRepo.upsertCapability(youthSide().id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, true);
+    }
+
+    private static FederationPartner associationSide() {
+        return federationService.findPartners(association.id()).getFirst();
+    }
+
+    private static FederationPartner youthSide() {
+        return federationService.findPartners(youth.id()).getFirst();
+    }
+
+    private static BookingDraft booking(long cents) {
+        return new BookingDraft(DAY, cents, gear.id(), null, null, "Baumarkt", "Material");
+    }
+
+    private static RestrictionAudience only(StationMember member) {
+        return new RestrictionAudience(List.of(), List.of(), List.of(), List.of(member.id()), RestrictionMode.AND);
+    }
+}

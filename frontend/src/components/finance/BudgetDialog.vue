@@ -7,7 +7,9 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {BudgetView, FinanceAccount, FinanceCategory} from '@/api/generated/schema'
-import {createBudget, updateBudget} from '@/api/finance'
+import {giveBudget} from '@/api/financeFederation'
+import {localBudgetStore, type BudgetStore} from './budgetStore'
+import BudgetPartnersField from './BudgetPartnersField.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -38,7 +40,7 @@ import type {AudienceChoices} from './audienceChoices'
  */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** The budget to change, or nothing for a new one. */
   view: BudgetView | null
   /** The budget a new part is split from, or the parent of the budget being changed. */
@@ -54,10 +56,15 @@ const props = defineProps<{
   /** The day a new budget starts on, as an ISO date. */
   today: string
   onSaved: () => Promise<void> | void
-}>()
+  /** Where the budget is kept, the station's own where left out. */
+  store?: BudgetStore
+  /** Whether the budget can be given to partner stations here. */
+  givable?: boolean
+}>(), {store: () => localBudgetStore()})
 
 const {t} = useI18n()
 const draft = ref<BudgetDraft>(budgetDraft(null, null, props.today))
+const givenTo = ref<number[] | null>(null)
 
 const budget = computed(() => props.view?.budget ?? null)
 const parentBudget = computed(() => props.parent?.budget ?? null)
@@ -103,8 +110,8 @@ const accountId = computed({get: () => draft.value.accountId, set: value => { dr
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   if (problem.value) return
   const request = budgetRequest(draft.value, budget.value ? budget.value.parentId : parentBudget.value?.id ?? null)
-  if (budget.value) await updateBudget(budget.value.id, request)
-  else await createBudget(request)
+  const saved = budget.value ? await props.store.update(budget.value.id, request) : await props.store.create(request)
+  if (props.givable && givenTo.value !== null) await giveBudget(saved.id, givenTo.value)
   open.value = false
   await props.onSaved()
 })
@@ -113,6 +120,7 @@ watch(open, isOpen => {
   if (!isOpen) return
   clearError()
   draft.value = budgetDraft(budget.value, parentBudget.value, props.today, props.view?.owners)
+  givenTo.value = null
 }, {immediate: true})
 </script>
 
@@ -143,7 +151,8 @@ watch(open, isOpen => {
         </LabelledField>
       </div>
       <BudgetPeriodFields v-model="draft"/>
-      <BudgetOwnersField v-model="draft.owners" :choices="choices"/>
+      <BudgetOwnersField v-if="store.names" v-model="draft.owners" :choices="choices"/>
+      <BudgetPartnersField v-if="givable" v-model="givenTo" :budget-id="budget?.id ?? null"/>
       <p v-if="periodProblem" class="text-sm text-error" role="alert">{{ periodProblem }}</p>
       <Alert v-if="overdrawn" variant="error" data-testid="finance-budget-overdrawn">{{ t('finance.budgets.overdrawn') }}</Alert>
       <FailureAlert :failure="failure"/>

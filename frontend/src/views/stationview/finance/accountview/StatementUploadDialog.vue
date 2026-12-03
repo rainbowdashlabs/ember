@@ -7,7 +7,7 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
-import {getStatementFormat, uploadStatement} from '@/api/finance'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {FinanceCsvPreset, type FinanceCsvMapping} from '@/api/generated/schema'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -31,9 +31,11 @@ import StatementColumns from './StatementColumns.vue'
  */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   accountId: number
-}>()
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const router = useRouter()
@@ -67,13 +69,13 @@ async function pick(picked: File) {
 const {running, failure, run: submit, clearError} = useAsyncAction(async () => {
   if (!file.value) return
   const preset = PRESETS.find(candidate => candidate === layout.value) ?? null
-  const view = await uploadStatement(props.accountId, file.value, {
+  const view = await props.source.uploadStatement(props.accountId, file.value, {
     preset: camt.value ? null : preset,
     mapping: !camt.value && layout.value === COLUMNS ? mapping.value : null,
     detect: !camt.value && layout.value === AUTOMATIC,
   })
   open.value = false
-  await router.push({name: 'finance-statement', params: {id: view.statement.id}})
+  await router.push(props.source.statementHref(view.statement.id))
 })
 
 watch(open, async isOpen => {
@@ -82,7 +84,7 @@ watch(open, async isOpen => {
   file.value = null
   camt.value = false
   headings.value = []
-  const kept = await getStatementFormat(props.accountId).catch(() => null)
+  const kept = await props.source.statementFormat(props.accountId).catch(() => null)
   layout.value = kept?.mapping ? COLUMNS : kept?.preset ?? AUTOMATIC
   mapping.value = kept?.mapping ?? {}
 }, {immediate: true})

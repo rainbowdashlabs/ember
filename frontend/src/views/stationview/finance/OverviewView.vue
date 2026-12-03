@@ -10,7 +10,8 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {getFinanceOverview, listCategories} from '@/api/finance'
-import type {FinanceCategory, FinanceOverview} from '@/api/generated/schema'
+import {getFederatedOverview} from '@/api/financeFederation'
+import type {FederatedOverviewAccount, FinanceCategory, FinanceOverview} from '@/api/generated/schema'
 import {financialYearLabel} from '@/components/finance/financialYear'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
@@ -42,11 +43,13 @@ const name = computed(() => {
   return account ? `${account.firstName} ${account.lastName}`.trim() : ''
 })
 
+const shared = ref<FederatedOverviewAccount[]>([])
 const overview = ref<FinanceOverview | null>(null)
 const categories = ref<FinanceCategory[]>([])
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const loaded = await getFinanceOverview()
+  const [loaded, loadedShared] = await Promise.all([getFinanceOverview(), getFederatedOverview().catch(() => [])])
+  shared.value = loadedShared
   categories.value = loaded.categories.some(total => total.parentId !== null) ? await listCategories() : []
   overview.value = loaded
 })
@@ -63,7 +66,7 @@ const categorySums = computed(() => overview.value ? rollUpCategories(overview.v
       <FailureAlert :failure="failure"/>
       <Spinner v-if="loading" size="lg"/>
       <template v-else-if="overview">
-        <OverviewAccounts v-if="overview.accounts.length > 0" :accounts="overview.accounts" :year-label="yearLabel"/>
+        <OverviewAccounts v-if="overview.accounts.length > 0 || shared.length > 0" :accounts="overview.accounts" :shared="shared" :year-label="yearLabel"/>
         <OverviewInvoices v-if="overview.openInvoices.count > 0" :invoices="overview.openInvoices"/>
         <OverviewReimbursements v-if="overview.openReimbursements.count > 0" :reimbursements="overview.openReimbursements"/>
         <OverviewDues v-if="overview.missingDues.count > 0" :dues="overview.missingDues" :today="today"/>

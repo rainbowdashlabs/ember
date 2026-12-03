@@ -53,7 +53,7 @@ const samples = SAMPLE_STATEMENT_LINES.map(view => ({view, choice: view.line.out
     <HelpSection :title="t('helpCenter.financeStatement.confirmTitle')">
       <p>{{ t('helpCenter.financeStatement.confirmText') }}</p>
       <div inert>
-        <StatementActions :account-id="1" :count="3" :running="false" discardable/>
+        <StatementActions :account-id="1" account-href="/station/finance/accounts/1" :count="3" :running="false" discardable/>
       </div>
       <p>{{ t('helpCenter.financeStatement.discardText') }}</p>
     </HelpSection>

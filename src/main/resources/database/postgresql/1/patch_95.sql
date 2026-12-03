@@ -675,7 +675,7 @@ COMMENT ON COLUMN ember_schema.finance_statement.file_name IS 'The name the file
 COMMENT ON COLUMN ember_schema.finance_statement.format IS 'CAMT053 for the XML statement every German bank offers, CSV for a table.';
 COMMENT ON COLUMN ember_schema.finance_statement.status IS 'OPEN while lines wait for review, DONE once every line is confirmed.';
 COMMENT ON COLUMN ember_schema.finance_statement.known_lines IS 'How many lines of the file were left out because the same lines were imported before.';
-COMMENT ON COLUMN ember_schema.finance_statement.created_by IS 'References the member who uploaded it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_statement.created_by IS 'References the member who uploaded it, NULL when unknown or read by the people of a partner station.';
 COMMENT ON COLUMN ember_schema.finance_statement.created_at IS 'When the file was uploaded.';
 COMMENT ON COLUMN ember_schema.finance_statement.completed_at IS 'When the last line was confirmed, set exactly while it is done.';
 
@@ -853,6 +853,201 @@ ALTER TABLE ember_schema.finance_dues_entry
     ADD COLUMN document_id INTEGER UNIQUE REFERENCES ember_schema.finance_document (id) ON DELETE SET NULL;
 
 COMMENT ON COLUMN ember_schema.finance_dues_entry.document_id IS 'References the invoice issued for the dues, NULL while none was. Paying the dues in full settles that invoice.';
+
+-- An account can be shared with a federated partner station, as viewer or manager, and the partner names which of its own people read or keep its books. A budget can be given to a partner station, whose people then own it. Every write a partner makes is recorded with the partner and the person.
+
+ALTER TABLE ember_schema.finance_account
+    ADD COLUMN uid UUID NOT NULL DEFAULT gen_random_uuid();
+
+CREATE UNIQUE INDEX idx_finance_account_station_uid ON ember_schema.finance_account (station_id, uid);
+
+COMMENT ON COLUMN ember_schema.finance_account.uid IS 'The public identity of the account, by which partner stations it is shared with name it; unique within its station, so a station moving on one database keeps the identities its partners know.';
+
+CREATE TABLE ember_schema.finance_account_share
+(
+    account_id INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    partner_id INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    level      TEXT        NOT NULL CHECK (level IN ('VIEWER', 'MANAGER')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (account_id, partner_id)
+);
+
+CREATE INDEX idx_finance_account_share_partner ON ember_schema.finance_account_share (partner_id);
+
+COMMENT ON TABLE ember_schema.finance_account_share IS
+    'An account the keeping station shares with a federated partner station. The partner decides which of its people get the access; the keeping station sees the partner, not the people.';
+COMMENT ON COLUMN ember_schema.finance_account_share.account_id IS 'References the shared account.';
+COMMENT ON COLUMN ember_schema.finance_account_share.partner_id IS 'References the keeping station''s partner row of the station the account is shared with.';
+COMMENT ON COLUMN ember_schema.finance_account_share.level IS 'VIEWER lets the partner''s people read the account, MANAGER also keep its books.';
+COMMENT ON COLUMN ember_schema.finance_account_share.created_at IS 'When the account was shared.';
+
+CREATE TABLE ember_schema.finance_budget_partner
+(
+    budget_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
+    partner_id INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (budget_id, partner_id)
+);
+
+CREATE INDEX idx_finance_budget_partner_partner ON ember_schema.finance_budget_partner (partner_id);
+
+COMMENT ON TABLE ember_schema.finance_budget_partner IS
+    'A budget given to a federated partner station: the people the partner names own it and look after everything below it.';
+COMMENT ON COLUMN ember_schema.finance_budget_partner.budget_id IS 'References the budget given.';
+COMMENT ON COLUMN ember_schema.finance_budget_partner.partner_id IS 'References the giving station''s partner row of the station the budget is given to.';
+COMMENT ON COLUMN ember_schema.finance_budget_partner.created_at IS 'When the budget was given.';
+
+CREATE TABLE ember_schema.finance_partner_account
+(
+    id                          SERIAL PRIMARY KEY,
+    station_id                  INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    partner_id                  INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    remote_uid                  UUID        NOT NULL,
+    name                        TEXT        NOT NULL DEFAULT '',
+    level                       TEXT        NOT NULL CHECK (level IN ('VIEWER', 'MANAGER')),
+    bookkeeper_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (bookkeeper_restriction_mode IN ('AND', 'OR')),
+    viewer_restriction_mode     TEXT        NOT NULL DEFAULT 'AND' CHECK (viewer_restriction_mode IN ('AND', 'OR')),
+    seen_at                     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (partner_id, remote_uid)
+);
+
+CREATE INDEX idx_finance_partner_account_station ON ember_schema.finance_partner_account (station_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_account IS
+    'An account a federated partner station shares with this station, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.station_id IS 'References the station the account is shared with.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.partner_id IS 'References this station''s partner row of the station keeping the account.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.remote_uid IS 'The public identity of the account at the keeping station.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.name IS 'The name of the account as the keeping station last named it.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.level IS 'VIEWER when the keeping station lets this station read the account, MANAGER when also keep its books.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.bookkeeper_restriction_mode IS 'How the bookkeeper restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.viewer_restriction_mode IS 'How the viewer restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.seen_at IS 'When the keeping station last listed the account as shared.';
+
+CREATE TABLE ember_schema.finance_partner_account_bookkeeper_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    account_id INT NOT NULL REFERENCES ember_schema.finance_partner_account (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_partner_account_bookkeeper_restriction_account ON ember_schema.finance_partner_account_bookkeeper_restriction (account_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_account_bookkeeper_restriction IS
+    'Who of this station keeps the books of an account a partner shares as manager. Empty means nobody.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.account_id IS 'References the shared thing at the partner station.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_partner_account_viewer_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    account_id INT NOT NULL REFERENCES ember_schema.finance_partner_account (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_partner_account_viewer_restriction_account ON ember_schema.finance_partner_account_viewer_restriction (account_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_account_viewer_restriction IS
+    'Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.account_id IS 'References the shared thing at the partner station.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_partner_budget
+(
+    id                     SERIAL PRIMARY KEY,
+    station_id             INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    partner_id             INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    remote_budget_id       INTEGER     NOT NULL,
+    name                   TEXT        NOT NULL DEFAULT '',
+    owner_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (owner_restriction_mode IN ('AND', 'OR')),
+    seen_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (partner_id, remote_budget_id)
+);
+
+CREATE INDEX idx_finance_partner_budget_station ON ember_schema.finance_partner_budget (station_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_budget IS
+    'A budget a federated partner station gives to this station, as last seen. Who of this station owns it is held in the restriction table beside it; naming nobody makes nobody its owner.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.station_id IS 'References the station the budget is given to.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.partner_id IS 'References this station''s partner row of the station keeping the budget.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.remote_budget_id IS 'The id of the budget at the keeping station.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.name IS 'The category and name of the budget as the keeping station last named them.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.owner_restriction_mode IS 'How the owner restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.seen_at IS 'When the keeping station last listed the budget as given.';
+
+CREATE TABLE ember_schema.finance_partner_budget_owner_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    budget_id INT NOT NULL REFERENCES ember_schema.finance_partner_budget (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_partner_budget_owner_restriction_budget ON ember_schema.finance_partner_budget_owner_restriction (budget_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_budget_owner_restriction IS
+    'Who of this station owns a budget a partner gives to it. Empty means nobody.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.budget_id IS 'References the shared thing at the partner station.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_partner_activity
+(
+    id                  SERIAL PRIMARY KEY,
+    station_id          INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id          INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    partner_station_uid UUID        NOT NULL,
+    partner_name        TEXT        NOT NULL DEFAULT '',
+    actor_name          TEXT        NOT NULL DEFAULT '',
+    action              TEXT        NOT NULL,
+    subject             TEXT        NOT NULL DEFAULT '',
+    happened_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_partner_activity_station ON ember_schema.finance_partner_activity (station_id, happened_at);
+CREATE INDEX idx_finance_partner_activity_account ON ember_schema.finance_partner_activity (account_id) WHERE account_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_partner_activity IS
+    'What the people of a partner station changed on a shared account or a budget given to their station, recorded with the partner and the person as the partner reported them.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.station_id IS 'References the station whose finances were changed.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.account_id IS 'References the shared account the change was made on, NULL for a change to a budget.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.partner_station_uid IS 'The public identity of the partner station that made the change.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.partner_name IS 'The name of the partner station when the change was made.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.actor_name IS 'The name of the person who made the change, as the partner reported it.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.action IS 'What was done, such as BOOKING_CREATED or INVOICE_PAID.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.subject IS 'What it was done to, such as the booking number or the invoice, as it read then.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.happened_at IS 'When the change was made.';
 
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')

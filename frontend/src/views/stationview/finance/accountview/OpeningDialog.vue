@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {setOpening} from '@/api/finance'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -27,14 +27,16 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
  */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   accountId: number
   /** The day the books start now, or nothing. */
   openingOn: string | null
   /** The money held on that day in cents, where the page knows it, or nothing. */
   openingCents: number | null
   onSaved: () => Promise<void> | void
-}>()
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const day = ref('')
@@ -43,7 +45,7 @@ const cents = computed(() => parseEuro(amount.value))
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   if (cents.value === null) return
-  await setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value})
+  await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value})
   open.value = false
   await props.onSaved()
 })

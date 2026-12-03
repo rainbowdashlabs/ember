@@ -31,6 +31,14 @@ const {t} = useI18n()
                    to="/helpcenter/station/finance/statements/0" @navigate="close">
         {{ t('helpCenter.financeStatement.title') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'handshake']" name="help-finance-partner-account"
+                   to="/helpcenter/station/finance/partners/0/accounts/0" @navigate="close">
+        {{ t('helpCenter.financePartnerAccount.title') }}
+      </SidebarLink>
+      <SidebarLink :icon="['fas', 'handshake']" name="help-finance-partner-statement"
+                   to="/helpcenter/station/finance/partners/0/accounts/0/statements/0" @navigate="close">
+        {{ t('helpCenter.financePartnerStatement.title') }}
+      </SidebarLink>
     </SidebarExpandableLink>
     <SidebarExpandableLink :icon="['fas', 'file-invoice-dollar']" name="help-finance-invoices"
                            to="/helpcenter/station/finance/invoices" @navigate="close">
@@ -38,6 +46,10 @@ const {t} = useI18n()
       <SidebarLink :icon="['fas', 'file-lines']" name="help-finance-invoice"
                    to="/helpcenter/station/finance/invoices/0" @navigate="close">
         {{ t('helpCenter.financeInvoice.title') }}
+      </SidebarLink>
+      <SidebarLink :icon="['fas', 'handshake']" name="help-finance-partner-invoice"
+                   to="/helpcenter/station/finance/partners/0/accounts/0/invoices/0" @navigate="close">
+        {{ t('helpCenter.financePartnerInvoice.title') }}
       </SidebarLink>
     </SidebarExpandableLink>
     <SidebarLink :icon="['fas', 'hand-holding-dollar']" name="help-finance-reimbursements"

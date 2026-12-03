@@ -18,6 +18,8 @@ defineProps<{
   booking: string | null
   /** Whether the payment may be taken back here. */
   undoable: boolean
+  /** Where the account it was paid from or into is. */
+  accountHref?: string
 }>()
 
 const emit = defineEmits<{
@@ -33,7 +35,7 @@ const {t} = useI18n()
       <span data-testid="finance-invoice-paid-line">{{ t('finance.payment.paidLine', {date: formatDate(invoice.paidOn)}) }}</span>
       <template v-if="invoice.accountId !== null">
         {{ invoice.direction === InvoiceDirection.OUTGOING ? t('finance.payment.intoAccount') : t('finance.payment.fromAccount') }}
-        <AppLink :href="`/station/finance/accounts/${invoice.accountId}`" data-testid="finance-invoice-paid-account">{{ accountName }}</AppLink>
+        <AppLink :href="accountHref ?? `/station/finance/accounts/${invoice.accountId}`" data-testid="finance-invoice-paid-account">{{ accountName }}</AppLink>
       </template>
       <span v-if="booking" data-testid="finance-invoice-paid-booking">{{ t('finance.payment.bookingNumber', {number: booking}) }}</span>
     </p>

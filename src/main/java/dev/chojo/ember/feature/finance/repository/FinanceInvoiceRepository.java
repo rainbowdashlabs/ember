@@ -63,6 +63,51 @@ public class FinanceInvoiceRepository {
     }
 
     /**
+     * The invoices of one account with their files, for the people of a partner station it is shared with.
+     *
+     * @param stationId the station keeping the account
+     * @param accountId the account
+     * @return the invoices, the newest first
+     */
+    public List<InvoiceView> findByAccount(int stationId, int accountId) {
+        return query("""
+                SELECT
+                    %s,
+                    d.title, d.file_name, d.mime_type, d.size_bytes,
+                    b.year AS booking_year, b.number AS booking_number
+                FROM
+                    finance_invoice i
+                    JOIN member_document d ON d.id = i.document_id
+                    LEFT JOIN finance_booking b ON b.id = i.booking_id
+                WHERE i.station_id = :station_id
+                  AND i.account_id = :account_id
+                ORDER BY i.created_at DESC, i.id DESC;""", QUALIFIED)
+                .single(call().bind("station_id", stationId).bind("account_id", accountId))
+                .map(FinanceInvoiceRepository::view)
+                .all();
+    }
+
+    /**
+     * The open invoices of one account.
+     *
+     * @param stationId the station keeping the account
+     * @param accountId the account
+     * @return the invoices, the one due first first and those without a due date last
+     */
+    public List<FinanceInvoice> findOpenOn(int stationId, int accountId) {
+        return query("""
+                SELECT %s
+                FROM finance_invoice
+                WHERE station_id = :station_id
+                  AND account_id = :account_id
+                  AND status = 'OPEN'
+                ORDER BY due_date NULLS LAST, id;""", COLUMNS)
+                .single(call().bind("station_id", stationId).bind("account_id", accountId))
+                .map(FinanceInvoice.map())
+                .all();
+    }
+
+    /**
      * The invoices of a station still waiting for somebody: those in the inbox and those open for payment.
      *
      * @param stationId the station

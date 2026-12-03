@@ -58,7 +58,7 @@ describe('StatementUploadDialog', () => {
         await flushPromises()
 
         expect(api.uploadStatement).toHaveBeenCalledWith(4, expect.any(File), {preset: null, mapping: null, detect: false})
-        expect(push).toHaveBeenCalledWith({name: 'finance-statement', params: {id: 9}})
+        expect(push).toHaveBeenCalledWith('/station/finance/statements/9')
     })
 
     it('detects the layout afresh when automatic is chosen, whatever layout the account keeps', async () => {

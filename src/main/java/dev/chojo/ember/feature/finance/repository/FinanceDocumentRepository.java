@@ -132,6 +132,36 @@ public class FinanceDocumentRepository {
     }
 
     /**
+     * The documents of a station that concern one account and no other, by the bookings they confirm and the
+     * invoice they issued.
+     *
+     * @param stationId the station
+     * @param accountId the account
+     * @return the documents, the newest first
+     */
+    public List<FinanceDocument> findOnlyOn(int stationId, int accountId) {
+        return query(SELECT + """
+
+                WHERE f.station_id = :station_id
+                  AND f.id IN (SELECT concerned.document_id
+                               FROM (SELECT db.document_id, b.account_id
+                                     FROM finance_document_booking db
+                                          JOIN finance_booking b ON b.id = db.booking_id
+                                     WHERE b.station_id = :station_id
+                                     UNION
+                                     SELECT d.id, i.account_id
+                                     FROM finance_document d JOIN finance_invoice i ON i.id = d.invoice_id
+                                     WHERE d.station_id = :station_id
+                                       AND i.account_id IS NOT NULL) concerned
+                               GROUP BY concerned.document_id
+                               HAVING bool_and(concerned.account_id = :account_id))
+                ORDER BY f.issued_on DESC, f.id DESC;""")
+                .single(call().bind("station_id", stationId).bind("account_id", accountId))
+                .map(FinanceDocument.map())
+                .all();
+    }
+
+    /**
      * One document of a station.
      *
      * @param stationId the station

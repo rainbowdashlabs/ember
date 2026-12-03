@@ -19,6 +19,8 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@/api/finance', () => api)
+const federation = vi.hoisted(() => ({getFederatedOverview: vi.fn(async (): Promise<unknown[]> => [])}))
+vi.mock('@/api/financeFederation', () => federation)
 
 function overview(parts: Partial<FinanceOverview> = {}): FinanceOverview {
     return {
@@ -42,6 +44,21 @@ describe('OverviewView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         api.listCategories.mockResolvedValue([])
+        federation.getFederatedOverview.mockResolvedValue([])
+    })
+
+    it('shows an account a partner station shares beside the own ones, with the station keeping it', async () => {
+        api.getFinanceOverview.mockResolvedValue(overview())
+        federation.getFederatedOverview.mockResolvedValue([{stationUid: 'st-2', stationName: 'Wache Nord', accountUid: 'acc-9',
+            account: {id: 9, name: 'Jugendkasse', kind: AccountKind.CASH, archived: false, access: AccountAccess.VIEWER,
+                balanceCents: 4200, incomeCents: 0, expenseCents: 0}}])
+
+        const view = await shown()
+
+        const card = view.get('[data-testid="finance-overview-shared-acc-9"]')
+        expect(card.text()).toContain('Jugendkasse')
+        expect(card.text()).toContain('von Wache Nord')
+        expect(card.get('a').attributes('href')).toBe('/station/finance/partners/st-2/accounts/acc-9')
     })
 
     it('shows only the own part to a member who reads no account', async () => {

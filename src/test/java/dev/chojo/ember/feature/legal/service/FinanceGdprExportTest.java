@@ -8,12 +8,15 @@ package dev.chojo.ember.feature.legal.service;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
@@ -28,13 +31,18 @@ import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.signing.service.SignatureImageService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -53,6 +61,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -260,6 +269,23 @@ class FinanceGdprExportTest extends RepositoryTestBase {
                 FinanceStatementService.fingerprinted(
                         List.of(new StatementEntry(DAY, 6000, "Beitrag", "Erna Export", null, ""))));
         statements.settle(statements.lines(statement.id()).getFirst().id(), StatementOutcome.DUES, payment.id());
+
+        var partner = new FederationRepository().createPartner(stationId, UUID.randomUUID(), null, null, null);
+        var mirror = new FinancePartnerRepository()
+                .noteAccount(stationId, partner.id(), UUID.randomUUID(), "Jugendkasse", FinanceShareLevel.MANAGER);
+        restrictionService.setAudience(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
+                mirror.id(),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(member.id()), RestrictionMode.OR));
+        new FinanceShareRepository()
+                .record(
+                        stationId,
+                        giro.id(),
+                        partner.partnerStationId(),
+                        "Partnerwache",
+                        "Paula Partner",
+                        FinancePartnerAction.BOOKING_CREATED,
+                        "2026-1");
     }
 
     @AfterAll
@@ -270,9 +296,11 @@ class FinanceGdprExportTest extends RepositoryTestBase {
     }
 
     /**
-     * The member's own finance rows are exported: their bank details, bookings, invoices, reimbursement, dues and
-     * the documents issued to them. Every finance table the tracking file leaves out of the export stays out, even
-     * where it names the member, as a statement they uploaded or a year they reopened.
+     * The member's own finance rows are exported: their bank details, bookings, invoices, reimbursement, dues, the
+     * documents issued to them, and the accounts of partner stations they are named to keep, as their roles on the
+     * station's own accounts are. Every finance table the tracking file leaves out of the export stays out, even
+     * where it names the member, as a statement they uploaded or a year they reopened; what the people of a partner
+     * station changed names no member here.
      */
     @Test
     void theExportCarriesTheMembersOwnFinances() throws IOException {
@@ -284,9 +312,15 @@ class FinanceGdprExportTest extends RepositoryTestBase {
         assertEquals(1, tables.get("finance_reimbursement").size());
         assertEquals(1, tables.get("finance_dues_entry").size());
         assertEquals(2, tables.get("finance_document").size());
+        assertEquals(
+                1, tables.get("finance_partner_account_bookkeeper_restriction").size());
         var ignored = ignoredFinanceTables();
         assertTrue(ignored.containsAll(List.of(
-                "finance_statement", "finance_statement_line", "finance_year_reopening", "finance_document_booking")));
+                "finance_statement",
+                "finance_statement_line",
+                "finance_year_reopening",
+                "finance_document_booking",
+                "finance_partner_activity")));
         for (var table : ignored) assertFalse(tables.containsKey(table), table);
         for (var table : List.of("finance_invoice", "finance_reimbursement", "finance_document")) {
             assertTrue(

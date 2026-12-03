@@ -89,7 +89,7 @@ public class FinanceStatementRepository {
      * @param fileName   the name the file was uploaded under
      * @param format     the kind of file
      * @param knownLines how many lines were left out because they were imported before
-     * @param createdBy  the member who uploaded it
+     * @param createdBy  the member who uploaded it, or null for the people of a partner station
      * @param lines      the lines with their fingerprints, in the order of the file
      * @return the stored statement, done at once when it holds no line
      */
@@ -99,7 +99,7 @@ public class FinanceStatementRepository {
             String fileName,
             StatementFileFormat format,
             int knownLines,
-            int createdBy,
+            @Nullable Integer createdBy,
             List<FingerprintedEntry> lines) {
         var statement = SqlSupport.insertReturning(
                 """

@@ -13,7 +13,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import type {InvoiceView} from '@/api/generated/schema'
-import {getInvoiceFile, invoiceFilePath} from '@/api/finance'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAuthImage} from '@/composables/useAuthImage'
 import {saveBlob} from '@/util/saveBlob'
@@ -24,16 +24,18 @@ import {saveBlob} from '@/util/saveBlob'
  * saving. Saving is offered for every file. A paid invoice with a stamped copy shows that copy, and
  * the file as it arrived one switch away.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   view: InvoiceView
-}>()
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const original = ref(false)
 const stamped = computed(() => props.view.invoice.paidCopy && !original.value)
 const inline = computed(() => stamped.value || props.view.mimeType === 'application/pdf' || props.view.mimeType.startsWith('image/'))
 const pdf = computed(() => stamped.value || props.view.mimeType === 'application/pdf')
-const {src, loading, failed} = useAuthImage(() => inline.value ? invoiceFilePath(props.view.invoice.id, original.value) : null)
+const {src, loading, failed} = useAuthImage(() => inline.value ? props.source.invoiceFilePath(props.view.invoice.id, original.value) : null)
 /** Why nothing is shown: the picture failed, the file is an e-invoice's XML, or a kind no browser shows. */
 const noPreviewText = computed(() => {
   if (failed.value) return t('finance.invoices.previewFailed')
@@ -41,7 +43,7 @@ const noPreviewText = computed(() => {
 })
 
 const {running: saving, failure, run: save} = useAsyncAction(async () => {
-  await saveBlob(await getInvoiceFile(props.view.invoice.id, original.value), props.view.fileName)
+  await saveBlob(await props.source.invoiceFile(props.view.invoice.id, original.value), props.view.fileName)
 })
 </script>
 

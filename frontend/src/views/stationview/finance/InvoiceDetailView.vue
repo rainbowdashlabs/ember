@@ -25,8 +25,7 @@ import {
   type MemberCompletion,
   type ReadableAccount,
 } from '@/api/generated/schema'
-import {approveInvoice, getFinanceSettings, getInvoice, listCategories, listCounterparties, listReadableAccounts, removeInvoice, setInvoiceCancelled, updateInvoice} from '@/api/finance'
-import {listCompletions} from '@/api/stationMembers'
+import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceDraft} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -58,6 +57,9 @@ const router = useRouter()
 const {hasPermission, isModuleEnabled} = usePermissions()
 const {stationTimezone} = useSession()
 const invoiceId = computed(() => Number(route.params.id))
+const source = computed(() => route.params.stationUid
+  ? partnerFinanceSource(String(route.params.stationUid), String(route.params.accountUid))
+  : localFinanceSource())
 
 const view = ref<InvoiceView | null>(null)
 const draft = ref<InvoiceDraft | null>(null)
@@ -66,7 +68,8 @@ const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
 
-const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
+const managesFinances = computed(() => source.value.partner === null
+  && isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 const bookkeeperOf = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account.id))
 const handles = computed(() => view.value !== null && !view.value.ownReceipt && mayHandle(view.value.invoice, bookkeeperOf.value, managesFinances.value))
 const accountChoices = computed(() => accounts.value
@@ -85,10 +88,10 @@ const startMonth = ref(1)
 
 /** Reads the invoice again, after it was paid or its payment taken back. */
 async function reloadInvoice() {
-  show(await getInvoice(invoiceId.value))
+  show(await source.value.invoice(invoiceId.value))
 }
 const addingEntry = ref(false)
-const offersEntry = computed(() => handles.value && bookkeeperOf.value.length > 0
+const offersEntry = computed(() => handles.value && source.value.partner === null && bookkeeperOf.value.length > 0
   && offersAddressBookEntry(view.value?.reading ?? null, counterparties.value))
 
 function show(loaded: InvoiceView) {
@@ -97,15 +100,16 @@ function show(loaded: InvoiceView) {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [loaded, readables, loadedCategories, settings] = await Promise.all([
-    getInvoice(invoiceId.value), listReadableAccounts().catch(() => []), listCategories().catch(() => []), getFinanceSettings().catch(() => null),
+  const from = source.value
+  const [loaded, readables, loadedCategories, yearStart] = await Promise.all([
+    from.invoice(invoiceId.value), from.accounts().catch(() => []), from.categories().catch(() => []), from.yearStartMonth().catch(() => 1),
   ])
-  startMonth.value = settings?.yearStartMonth ?? 1
+  startMonth.value = yearStart
   accounts.value = readables
   categories.value = loadedCategories
   show(loaded)
   if (handles.value) {
-    const [loadedMembers, loadedEntries] = await Promise.all([listCompletions().catch(() => []), listCounterparties().catch(() => [])])
+    const [loadedMembers, loadedEntries] = await Promise.all([from.members().catch(() => []), from.counterparties().catch(() => [])])
     members.value = loadedMembers
     counterparties.value = loadedEntries
   }
@@ -123,19 +127,19 @@ const acting = useAsyncAction(async (step: () => Promise<InvoiceView>) => {
  */
 async function act(step: () => Promise<InvoiceView>) {
   await acting.run(step)
-  if (acting.failure.value?.code === STATE_MOVED) await getInvoice(invoiceId.value).then(show).catch(() => undefined)
+  if (acting.failure.value?.code === STATE_MOVED) await source.value.invoice(invoiceId.value).then(show).catch(() => undefined)
 }
 
 function save() {
   const current = draft.value
-  if (current) void act(() => updateInvoice(invoiceId.value, invoiceRequest(current)))
+  if (current) void act(() => source.value.updateInvoice(invoiceId.value, invoiceRequest(current)))
 }
 
 function approve() {
   const current = draft.value
   if (current) void act(async () => {
-    await updateInvoice(invoiceId.value, invoiceRequest(current))
-    return approveInvoice(invoiceId.value)
+    await source.value.updateInvoice(invoiceId.value, invoiceRequest(current))
+    return source.value.approveInvoice(invoiceId.value)
   })
 }
 
@@ -151,17 +155,17 @@ async function entryAdded(entry: Counterparty) {
   if (current.invoice.status !== InvoiceStatus.INBOX && current.invoice.status !== InvoiceStatus.OPEN) return
   const payee = {payeeKind: 'COUNTERPARTY' as const, counterpartyId: entry.id, memberId: null, payeeName: ''}
   const typed = draft.value
-  await act(() => updateInvoice(current.invoice.id, invoiceRequest({...invoiceDraft(current.invoice), ...payee})))
+  await act(() => source.value.updateInvoice(current.invoice.id, invoiceRequest({...invoiceDraft(current.invoice), ...payee})))
   if (typed && !acting.failure.value) draft.value = {...typed, ...payee}
 }
 
 function cancel(cancelled: boolean) {
-  void act(() => setInvoiceCancelled(invoiceId.value, cancelled))
+  void act(() => source.value.setInvoiceCancelled(invoiceId.value, cancelled))
 }
 
 const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeFailure} = useConfirmDelete<InvoiceView>({
-  onDelete: invoice => removeInvoice(invoice.invoice.id),
-  onSuccess: async () => { await router.push({name: 'finance-invoices'}) },
+  onDelete: invoice => source.value.removeInvoice(invoice.invoice.id),
+  onSuccess: async () => { await router.push(source.value.invoicesHref) },
 })
 </script>
 
@@ -171,10 +175,10 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
       <div v-if="view && draft" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <InvoiceStatusBadge :status="view.invoice.status"/>
-          <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-invoices'}">{{ t('finance.invoices.back') }}</SecondaryButton>
+          <SecondaryButton :icon="['fas', 'chevron-left']" :to="source.invoicesHref">{{ t('finance.invoices.back') }}</SecondaryButton>
         </div>
         <div class="grid gap-4 lg:grid-cols-2">
-          <InvoicePreview v-if="!view.fileWithheld" :view="view"/>
+          <InvoicePreview v-if="!view.fileWithheld" :view="view" :source="source"/>
           <Alert v-else variant="info" data-testid="finance-invoice-file-withheld">{{ t('finance.invoices.fileWithheld') }}</Alert>
           <div class="space-y-4">
             <InvoiceReadingPanel v-if="view.reading" :reading="view.reading" :invoice="view.invoice" :offers-entry="offersEntry"
@@ -194,15 +198,15 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
                 {{ t('finance.reimbursements.ownHandled') }}
               </Alert>
               <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
-                              :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice"/>
+                              :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
             </template>
           </div>
         </div>
       </div>
     </AsyncSection>
-    <PayInvoiceDialog v-if="view" v-model="payOpen" :invoice="view.invoice" :today="today" :on-paid="reloadInvoice"/>
-    <CounterpartyDialog v-if="view?.reading" v-model="addingEntry" :entry="null" :prefill="readingEntry(view.reading)" :on-saved="entryAdded"/>
+    <PayInvoiceDialog v-if="view" v-model="payOpen" :invoice="view.invoice" :today="today" :on-paid="reloadInvoice" :source="source"/>
+    <CounterpartyDialog v-if="view?.reading && offersEntry" v-model="addingEntry" :entry="null" :prefill="readingEntry(view.reading)" :on-saved="entryAdded"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.invoices.removeConfirm')" confirm-test-id="finance-invoice-remove-confirm"
                         @confirm="confirmRemove"/>
   </ViewContent>

@@ -12,18 +12,20 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import FileUploadField from '@/components/input/FileUploadField.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import {InvoiceDirection} from '@/api/generated/schema'
-import {uploadInvoice} from '@/api/finance'
+import {InvoiceDirection, type InvoiceView} from '@/api/generated/schema'
+import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {INVOICE_MAX_BYTES} from '@/components/finance/uploads'
 
 /**
  * Puts invoices into the inbox, picked or dropped, as invoices received or sent. Every file becomes an
- * invoice of its own, which is then read in and checked from the inbox.
+ * invoice of its own, which is then read in and checked from the inbox. On an account a partner station shares
+ * the invoices go to that station, onto the account.
  */
-const props = defineProps<{
-  onUploaded: () => Promise<void> | void
-}>()
+const props = withDefaults(defineProps<{
+  onUploaded: (uploaded: InvoiceView[]) => Promise<void> | void
+  /** Where the invoices go, the station's own inbox where left out. */
+  source?: FinanceSource
+}>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
 const DIRECTIONS = [InvoiceDirection.INCOMING, InvoiceDirection.OUTGOING]
@@ -35,8 +37,9 @@ const directionValue = computed({
 })
 
 const {running, failure, run: upload} = useAsyncAction(async (files: File[]) => {
-  for (const file of files) await uploadInvoice(file, direction.value)
-  await props.onUploaded()
+  const uploaded: InvoiceView[] = []
+  for (const file of files) uploaded.push(await props.source.uploadInvoice(file, direction.value))
+  await props.onUploaded(uploaded)
 })
 </script>
 
@@ -48,7 +51,7 @@ const {running, failure, run: upload} = useAsyncAction(async (files: File[]) => 
         <option v-for="option in DIRECTIONS" :key="option" :value="option">{{ t(`finance.invoices.directionName.${option}`) }}</option>
       </SelectInput>
     </LabelledField>
-    <FileUploadField :max-size="INVOICE_MAX_BYTES" accept="application/pdf,image/*,.xml,application/xml,text/xml" :label="t('finance.invoices.uploadPick')"
+    <FileUploadField :max-size="source.maxInvoiceBytes" accept="application/pdf,image/*,.xml,application/xml,text/xml" :label="t('finance.invoices.uploadPick')"
                      :hint="t('finance.invoices.uploadHint')" :disabled="running" multiple droppable
                      @select="file => upload([file])" @select-many="files => upload(files)"/>
     <FailureAlert :failure="failure"/>
