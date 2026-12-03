@@ -22,6 +22,7 @@ import TestList from './testlistview/TestList.vue'
 import ResultsList from './testlistview/ResultsList.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import { useConfirmAction } from '@/composables/useConfirmAction'
+import { usePracticalNotes } from './testlistview/usePracticalNotes'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -40,6 +41,7 @@ const tabs = computed(() => {
 const testSummaries = ref<QuizTestSummary[]>([])
 const tests = ref<QuizTest[]>([])
 const availableTests = ref<QuizAvailableTest[]>([])
+const practicalNotes = usePracticalNotes()
 
 interface PendingConfirm {
   message: string
@@ -70,6 +72,7 @@ const { loading, failure, reload: loadData } = useAsyncLoader(async () => {
     testSummaries.value = []
     availableTests.value = await quiz.listAvailableTests()
     tests.value = availableTests.value.map(a => a.test)
+    void practicalNotes.load(tests.value.filter(isSubmitted).map(test => test.id))
   }
 }, { autoLoad: false })
 
@@ -137,6 +140,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :can-read-results="canReadResults()"
           :submitted-for="isSubmitted"
           :on-paper-for="onPaper"
+          :practical-for="test => practicalNotes.stateOf(test.id)"
           :attempt-count-for="attemptCount"
           :attempt-started-at-for="attemptStartedAt"
           :attempt-submitted-at-for="attemptSubmittedAt"

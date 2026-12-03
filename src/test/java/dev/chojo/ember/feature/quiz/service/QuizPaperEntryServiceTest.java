@@ -9,12 +9,15 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.protocol.service.TestProtocolEvaluationService;
+import dev.chojo.ember.feature.protocol.service.TestProtocolExaminerService;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.PaperSheetSnapshot;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizPaperSheet;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
+import dev.chojo.ember.feature.quiz.repository.QuizPracticalRepository;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.storage.backend.StorageBackendResolver;
@@ -24,6 +27,7 @@ import dev.chojo.ember.util.Json;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +50,7 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
     private static QuizPaperEntryService entries;
     private static QuizPdfService pdf;
     private static QuizTestService testService;
+    private static QuizPracticalService practical;
 
     @BeforeAll
     static void setup() {
@@ -59,8 +64,24 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
                 new QuizQuestionImageService(new ImageVariants(storage), stationRepo),
                 new QuizQuestionPictureService(quizQuestionPictureRepo, new ImageVariants(storage), stationRepo),
                 stationRepo);
+        var examiners = mock(TestProtocolExaminerService.class);
+        practical = new QuizPracticalService(
+                new QuizPracticalRepository(),
+                new QuizAttemptService(
+                        quizTestRepo,
+                        new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo),
+                        new QuizAnswerGrader()),
+                testProtocolRepo,
+                mock(TestProtocolEvaluationService.class),
+                examiners,
+                memberNameResolver);
         entries = new QuizPaperEntryService(
-                quizPaperSheetRepo, quizTestRepo, stationMemberRepo, memberNameResolver, new QuizAnswerGrader());
+                quizPaperSheetRepo,
+                quizTestRepo,
+                stationMemberRepo,
+                memberNameResolver,
+                new QuizAnswerGrader(),
+                practical);
     }
 
     private static QuizTest testWith(Station station, QuizQuestionType type, String config, double points) {
@@ -356,6 +377,22 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
         assertEquals(
                 List.of(new PaperEntry.WriterAttempt(person.id(), first)),
                 entries.entry(second).attempts());
+    }
+
+    /** Entering a sheet of a test with a practical part puts the writer on its run, as handing in does. */
+    @Test
+    void enteringASheetJoinsThePracticalRun() {
+        var station = stationRepo.create("Papier practical");
+        var person = member(station, "papier-practical@test.com");
+        var test = testWith(station, QuizQuestionType.TRUE_FALSE, "{\"correctAnswer\":true}", 1);
+        var protocol = testProtocolRepo.createProtocol(station.id(), "Praxis", "", 5);
+        var run = testProtocolRepo.createRun(
+                protocol.id(), station.id(), "Abnahme", LocalDate.of(2026, 3, 12), person.id());
+        practical.setPractical(test, run.id(), null);
+
+        entries.enter(sheetOf(test, person.id(), 67), new PaperEntry.Request(null, null));
+
+        assertTrue(testProtocolRepo.findRunMember(run.id(), person.id()).isPresent());
     }
 
     private static PaperEntry.Written ticked(int position) {

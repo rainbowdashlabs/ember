@@ -48611,6 +48611,38 @@
         }
       }
     },
+    "/api/v1/quiz/attempts/{id}/practical" : {
+      "post" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TakeOverRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CombinedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/attempts/{id}/submit" : {
       "post" : {
         "responses" : {
@@ -49093,6 +49125,25 @@
         }
       }
     },
+    "/api/v1/quiz/practical/runs" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PracticalRun"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/questions/{id}" : {
       "get" : {
         "responses" : {
@@ -49232,6 +49283,25 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/runs/{id}/attempts" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RunAttempt"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -49588,6 +49658,64 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/practical" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PracticalSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PracticalSettings"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PracticalRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/tests/{id}/practical-note" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PracticalNote"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -63494,6 +63622,40 @@
             "format" : "int32"
           }
         }
+      },
+      "CombinedResult" : {
+        "type" : "object",
+        "properties" : {
+          "theory" : {
+            "type" : "number"
+          },
+          "theoryMax" : {
+            "type" : "number"
+          },
+          "practical" : {
+            "type" : [ "number", "null" ]
+          },
+          "practicalMax" : {
+            "type" : [ "number", "null" ]
+          },
+          "total" : {
+            "type" : [ "number", "null" ]
+          },
+          "max" : {
+            "type" : [ "number", "null" ]
+          },
+          "practicalOpen" : {
+            "type" : "boolean"
+          },
+          "passed" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "offeredEntry" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "theory", "theoryMax", "practical", "practicalMax", "total", "max", "practicalOpen", "passed", "offeredEntry" ]
       },
       "CommentRequest" : {
         "type" : "object",
@@ -83160,6 +83322,87 @@
         },
         "required" : [ "limit", "sentToday", "stations" ]
       },
+      "PracticalNote" : {
+        "type" : "object",
+        "properties" : {
+          "run" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "stops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Stop"
+            }
+          },
+          "complete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "run", "date", "stops", "complete" ]
+      },
+      "PracticalRequest" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "passThreshold" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "PracticalRun" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "protocol" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "protocol", "date", "open" ]
+      },
+      "PracticalSettings" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "run" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PracticalRun"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "passThreshold" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "linkedAttempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "runId", "run", "passThreshold", "linkedAttempts" ]
+      },
       "PresetRequest" : {
         "type" : "object",
         "properties" : {
@@ -89571,6 +89814,24 @@
         },
         "required" : [ "answers", "userTypes", "states", "number", "numberTo", "text", "date", "amount", "amountTo", "unit" ]
       },
+      "RunAttempt" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "testId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "memberId", "testId", "attemptId" ]
+      },
       "RunDetailResponse" : {
         "type" : "object",
         "properties" : {
@@ -94383,6 +94644,21 @@
         },
         "required" : [ "id", "name", "internalId" ]
       },
+      "Stop" : {
+        "type" : "object",
+        "properties" : {
+          "section" : {
+            "type" : "string"
+          },
+          "examiners" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "section", "examiners" ]
+      },
       "StorageAuditAction" : {
         "type" : "string",
         "enum" : [ "CREATED", "UPDATED", "DELETED", "PROBE_OK", "PROBE_FAILED", "MIGRATION_STARTED", "MIGRATION_COMPLETED", "MIGRATION_FAILED", "REJECTED", "INSTANCE_DEFAULT_UPDATED", "INSTANCE_MIGRATION_STARTED", "INSTANCE_MIGRATION_COMPLETED", "INSTANCE_MIGRATION_FAILED", "POLICY_CHANGED" ]
@@ -95094,6 +95370,15 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "TakeOverRequest" : {
+        "type" : "object",
+        "properties" : {
+          "runMemberId" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

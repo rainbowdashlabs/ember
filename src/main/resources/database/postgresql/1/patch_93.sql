@@ -457,6 +457,23 @@ COMMENT ON COLUMN ember_schema.quiz_paper_sheet.snapshot IS 'The questions as pr
 COMMENT ON COLUMN ember_schema.quiz_paper_sheet.attempt_id IS 'The attempt the sheet''s answers were entered as; null until they are entered.';
 COMMENT ON COLUMN ember_schema.quiz_paper_sheet.voided_at IS 'When the sheet was voided, so its code no longer leads to entering answers; null while it is valid.';
 
+-- A quiz test can have a practical part: one protocol run whose examiners the person sees after the theory,
+-- and whose points are added to the test's. The test can set a pass threshold over both together.
+
+ALTER TABLE ember_schema.quiz_test
+    ADD COLUMN run_id         INTEGER NULL REFERENCES ember_schema.test_protocol_run (id) ON DELETE SET NULL,
+    ADD COLUMN pass_threshold INTEGER NULL CHECK (pass_threshold BETWEEN 0 AND 100);
+
+ALTER TABLE ember_schema.quiz_test_attempt
+    ADD COLUMN run_member_id INTEGER NULL REFERENCES ember_schema.test_protocol_run_member (id) ON DELETE SET NULL;
+
+CREATE UNIQUE INDEX idx_quiz_test_attempt_run_member ON ember_schema.quiz_test_attempt (run_member_id)
+    WHERE run_member_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.quiz_test.run_id IS 'The protocol run that is the practical part of the test; null for a test without one. Its points count into the test''s result.';
+COMMENT ON COLUMN ember_schema.quiz_test.pass_threshold IS 'Percent of the theory and practical points together a person needs to pass; null when the test sets none.';
+COMMENT ON COLUMN ember_schema.quiz_test_attempt.run_member_id IS 'The person''s entry in the test''s protocol run whose points count into this attempt; null until there is one. Each run entry counts for one attempt at most.';
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

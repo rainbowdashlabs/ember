@@ -24,6 +24,10 @@ import type {
     MyQuizAttempt,
     PaperEntry,
     PaperSheetSummary,
+    PracticalNote,
+    PracticalRequest,
+    PracticalRun,
+    PracticalSettings,
     PrintSheetsRequest,
     QuestionConfigByType,
     QuizAccessRequest,
@@ -400,6 +404,33 @@ export async function listPaperSheets(testId: number): Promise<PaperSheetSummary
 /** Voids a sheet that was not entered, so its code no longer takes answers. */
 export async function voidPaperSheet(code: string): Promise<void> {
     await client.post(`/quiz/paper/${encodeURIComponent(code)}/void`)
+}
+
+/** The protocol run a test names as its practical part, its pass threshold, and how many attempts count an entry of it. */
+export async function getPractical(testId: number): Promise<PracticalSettings> {
+    const res = await client.get<PracticalSettings>(`/quiz/tests/${testId}/practical`)
+    return res.data
+}
+
+/**
+ * Names the run that is a test's practical part, or none, with the threshold over both parts. The
+ * answer's `linkedAttempts` holds how many attempts let go of the run entry they counted.
+ */
+export async function setPractical(testId: number, request: PracticalRequest): Promise<PracticalSettings> {
+    const res = await client.put<PracticalSettings>(`/quiz/tests/${testId}/practical`, request)
+    return res.data
+}
+
+/** The station's open protocol runs a test can name as its practical part, newest first. */
+export async function listPracticalRuns(): Promise<PracticalRun[]> {
+    const res = await client.get<PracticalRun[]>('/quiz/practical/runs')
+    return res.data
+}
+
+/** Where the reader goes for a test's practical part, or null when the test has none. */
+export async function getPracticalNote(testId: number): Promise<PracticalNote | null> {
+    const res = await client.get<PracticalNote | ''>(`/quiz/tests/${testId}/practical-note`)
+    return res.status === 204 || !res.data ? null : res.data
 }
 
 /** Saves a catalog as the archive the server packs, its pictures beside the questions, under the server's file name. */

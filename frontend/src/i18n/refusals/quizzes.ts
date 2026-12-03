@@ -124,4 +124,9 @@ export default {
     'Q-099': 'Die Antworten dieses Bogens wurden schon eingetragen',
     'Q-100': 'Diese Person hat schon einen Versuch in diesem Test, es wurde nichts eingetragen',
     'Q-101': 'Wähle, wer den Bogen ausgefüllt hat, es wurde nichts eingetragen',
+    'Q-102': 'Eine Bestehensgrenze liegt zwischen 0 und 100 Prozent, es wurde nichts gespeichert',
+    'Q-103': 'Diesen Prüfungsdurchgang gibt es hier nicht, es wurde nichts gespeichert',
+    'Q-104': 'Dieser Prüfungsdurchgang ist geschlossen und nimmt niemanden mehr auf, es wurde nichts gespeichert',
+    'Q-105': 'Dieser Eintrag im Prüfungsdurchgang gehört nicht zu dieser Person, es wurde nichts übernommen',
+    'Q-106': 'Dieser Eintrag im Prüfungsdurchgang zählt schon für einen anderen Versuch',
 }

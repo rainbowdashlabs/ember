@@ -55,6 +55,7 @@ public class QuizPaperEntryService {
     private final StationMemberRepository memberRepository;
     private final MemberNameResolver names;
     private final QuizAnswerGrader grader;
+    private final QuizPracticalService practical;
 
     @Inject
     public QuizPaperEntryService(
@@ -62,12 +63,14 @@ public class QuizPaperEntryService {
             QuizTestRepository testRepository,
             StationMemberRepository memberRepository,
             MemberNameResolver names,
-            QuizAnswerGrader grader) {
+            QuizAnswerGrader grader,
+            QuizPracticalService practical) {
         this.sheetRepository = sheetRepository;
         this.testRepository = testRepository;
         this.memberRepository = memberRepository;
         this.names = names;
         this.grader = grader;
+        this.practical = practical;
     }
 
     /**
@@ -131,7 +134,7 @@ public class QuizPaperEntryService {
      * Keeps what was written on a sheet as a graded attempt of the person who wrote it. The test's
      * restrictions do not apply to the writer: whoever enters the sheet names who wrote it. Questions
      * deleted since printing are left out, and every other question is graded against the copy the
-     * sheet was printed from.
+     * sheet was printed from. Like handing in on screen, it puts the writer on the test's practical run.
      *
      * @param sheet the sheet, already checked to belong to the station
      * @param request what was written, and for a blank sheet who wrote it
@@ -147,6 +150,7 @@ public class QuizPaperEntryService {
         }
         var written = request.answers() != null ? request.answers() : Map.<Integer, Written>of();
         int attemptId = Transactions.call(() -> keep(sheet, test, memberId, written));
+        practical.joinRun(attemptId, test.id(), memberId);
         log.info("Entered paper sheet {} of quiz test {} as attempt {}", sheet.code(), test.id(), attemptId);
         return attemptId;
     }

@@ -1,0 +1,373 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.quiz.service;
+
+import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.members.service.MemberNameResolver;
+import dev.chojo.ember.feature.protocol.entity.TestProtocol;
+import dev.chojo.ember.feature.protocol.entity.TestProtocolRun;
+import dev.chojo.ember.feature.protocol.entity.TestProtocolRunMember;
+import dev.chojo.ember.feature.protocol.entity.TestProtocolSection;
+import dev.chojo.ember.feature.protocol.repository.TestProtocolRepository;
+import dev.chojo.ember.feature.protocol.service.TestProtocolEvaluationService;
+import dev.chojo.ember.feature.protocol.service.TestProtocolExaminerService;
+import dev.chojo.ember.feature.quiz.entity.QuizTest;
+import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
+import dev.chojo.ember.feature.quiz.entity.RunAttempt;
+import dev.chojo.ember.feature.quiz.entity.TestPractical;
+import dev.chojo.ember.feature.quiz.repository.QuizPracticalRepository;
+import dev.chojo.ember.util.sql.Transactions;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * The practical part of a quiz test: one protocol run whose examiners the person goes to after the
+ * theory, and whose points are added to the test's.
+ *
+ * <p>Submitting the theory puts the person on the run and counts their run entry into the attempt. A run
+ * entry recorded before the test existed, or a paper sheet entered later, is offered and counted with one
+ * step. The practical points are read from the run whenever a result is shown, never copied, so a
+ * correction in the run reaches the test. The result passes when the test's threshold over theory and
+ * practice together is met and the protocol's own thresholds, overall and per section, hold as well.
+ */
+@Singleton
+public class QuizPracticalService {
+    private static final Logger log = LoggerFactory.getLogger(QuizPracticalService.class);
+
+    private final QuizPracticalRepository repository;
+    private final QuizAttemptService attemptService;
+    private final TestProtocolRepository protocols;
+    private final TestProtocolEvaluationService evaluation;
+    private final TestProtocolExaminerService examiners;
+    private final MemberNameResolver names;
+
+    @Inject
+    public QuizPracticalService(
+            QuizPracticalRepository repository,
+            QuizAttemptService attemptService,
+            TestProtocolRepository protocols,
+            TestProtocolEvaluationService evaluation,
+            TestProtocolExaminerService examiners,
+            MemberNameResolver names) {
+        this.repository = repository;
+        this.attemptService = attemptService;
+        this.protocols = protocols;
+        this.evaluation = evaluation;
+        this.examiners = examiners;
+        this.names = names;
+    }
+
+    public TestPractical practicalOf(int testId) {
+        return repository.findPractical(testId);
+    }
+
+    /**
+     * The runs a test of the station can name as its practical part: its open runs, newest first, each
+     * with its protocol's name, so choosing one needs no right on the protocols themselves.
+     */
+    public List<PracticalRun> openRuns(int stationId) {
+        return protocols.findRuns(stationId).stream()
+                .filter(run -> run.status() == TestProtocolRun.RunStatus.OPEN)
+                .sorted(Comparator.comparing(TestProtocolRun::testDate).reversed())
+                .map(this::describe)
+                .toList();
+    }
+
+    /**
+     * The run a test names, described for its settings, open or closed; empty without one.
+     */
+    public Optional<PracticalRun> runOf(TestPractical practical) {
+        if (practical.runId() == null) return Optional.empty();
+        return protocols.findRunById(practical.runId()).map(this::describe);
+    }
+
+    private PracticalRun describe(TestProtocolRun run) {
+        String protocol = protocols
+                .findProtocolById(run.protocolId())
+                .map(TestProtocol::name)
+                .orElse("");
+        return new PracticalRun(
+                run.id(),
+                run.name(),
+                protocol,
+                run.testDate().toString(),
+                run.status() == TestProtocolRun.RunStatus.OPEN);
+    }
+
+    /**
+     * Names the run that is the test's practical part, or none, with the threshold over both parts.
+     * Naming another run lets go of the run entries the test's attempts counted.
+     *
+     * @param test          the test, already checked to belong to the station
+     * @param runId         the run, an open run of the same station, or null for none
+     * @param passThreshold percent of both parts together needed to pass, 0 to 100, or null for none
+     * @return how many attempts let go of their run entry
+     */
+    public int setPractical(QuizTest test, @Nullable Integer runId, @Nullable Integer passThreshold) {
+        if (passThreshold != null && (passThreshold < 0 || passThreshold > 100)) {
+            throw QuizRefusal.QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE.raise();
+        }
+        var current = repository.findPractical(test.id());
+        if (runId != null && !runId.equals(current.runId())) {
+            var run = protocols.findRunById(runId).orElseThrow(QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE::raise);
+            if (run.stationId() != test.stationId()) throw QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE.raise();
+            if (run.status() != TestProtocolRun.RunStatus.OPEN) throw QuizRefusal.QUIZ_PRACTICAL_RUN_CLOSED.raise();
+        }
+        return Transactions.call(() -> {
+            int released = Objects.equals(runId, current.runId()) ? 0 : repository.unlinkRunMembers(test.id());
+            repository.setPractical(test.id(), runId, passThreshold);
+            log.info("Quiz test {} now has practical run {} (threshold {})", test.id(), runId, passThreshold);
+            return released;
+        });
+    }
+
+    /**
+     * The attempts that count entries of a run of the station, for the run's member list.
+     */
+    public List<RunAttempt> attemptsOfRun(int stationId, int runId) {
+        var run = protocols.findRunById(runId).orElseThrow(QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE::raise);
+        if (run.stationId() != stationId) throw QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE.raise();
+        return repository.findAttemptsOfRun(runId);
+    }
+
+    /**
+     * How many attempts count a run entry, which naming another run lets go of.
+     */
+    public int linkedAttempts(int testId) {
+        return repository.countLinkedAttempts(testId);
+    }
+
+    /**
+     * Hands in an attempt and, where the test has a practical part in an open run, puts the person on that
+     * run and counts their run entry into the attempt.
+     *
+     * @return whether the attempt was handed in
+     */
+    public boolean submit(QuizTestAttempt attempt) {
+        if (!attemptService.submitAttempt(attempt.id())) return false;
+        try {
+            joinRun(attempt.id(), attempt.testId(), attempt.memberId());
+        } catch (RuntimeException e) {
+            log.warn("Quiz attempt {} was handed in but could not join the practical run", attempt.id(), e);
+        }
+        return true;
+    }
+
+    /**
+     * Puts the person of a handed-in attempt on the test's practical run, where the test has one and it is
+     * open, and counts their run entry into the attempt. A paper sheet entered later joins the same way.
+     */
+    public void joinRun(int attemptId, int testId, int memberId) {
+        var runId = repository.findPractical(testId).runId();
+        if (runId == null) return;
+        protocols
+                .findRunById(runId)
+                .filter(run -> run.status() == TestProtocolRun.RunStatus.OPEN)
+                .ifPresent(run -> {
+                    var entry = protocols.addRunMember(run.id(), memberId);
+                    repository.linkRunMember(attemptId, entry.id());
+                });
+    }
+
+    /**
+     * Where the person goes for the practical part: every section of the run with its examiners, and
+     * whether their run entry is complete. Only someone with an attempt at the test is shown it.
+     *
+     * @param test     the test
+     * @param memberId the person asking
+     * @return the note, empty for a test without a practical part and for anyone without an attempt at it, so the
+     *     two cannot be told apart
+     */
+    public Optional<PracticalNote> noteFor(QuizTest test, int memberId) {
+        if (attemptService.findAttempt(test.id(), memberId).isEmpty()) return Optional.empty();
+        var runId = repository.findPractical(test.id()).runId();
+        if (runId == null) return Optional.empty();
+        var run = protocols.findRunById(runId).orElse(null);
+        if (run == null) return Optional.empty();
+        var sections = protocols.findSections(run.protocolId());
+        var bySection = examiners.examinersOf(run.id());
+        var stops = sections.stream()
+                .filter(section -> section.parentId() == null)
+                .map(section -> new PracticalNote.Stop(
+                        section.name(),
+                        bySection.stream()
+                                .filter(assignment -> assignment.sectionId() == section.id())
+                                .flatMap(assignment -> assignment.memberIds().stream())
+                                .map(names::called)
+                                .filter(Objects::nonNull)
+                                .toList()))
+                .toList();
+        boolean complete = protocols
+                .findRunMember(run.id(), memberId)
+                .map(TestProtocolRunMember::completed)
+                .orElse(false);
+        return Optional.of(new PracticalNote(run.name(), run.testDate().toString(), stops, complete));
+    }
+
+    /**
+     * The result of an attempt over theory and practice, and the run entry it could count when it counts
+     * none yet.
+     */
+    public CombinedResult resultOf(QuizTestAttempt attempt) {
+        var practical = repository.findPractical(attempt.testId());
+        double theory = attempt.totalPoints();
+        double theoryMax = attempt.maxPoints();
+        var run = practical.runId() != null
+                ? protocols.findRunById(practical.runId()).orElse(null)
+                : null;
+        if (run == null) {
+            return new CombinedResult(
+                    theory, theoryMax, null, null, null, null, false, passes(practical, theory, theoryMax), null);
+        }
+        var evaluated = evaluation.evaluate(run);
+        double practicalMax = evaluated.sectionMaxPoints().values().stream()
+                .mapToDouble(Double::doubleValue)
+                .sum();
+        var linked = repository.findRunMember(attempt.id()).flatMap(id -> protocols
+                .findRunMember(run.id(), attempt.memberId())
+                .filter(entry -> entry.id() == id));
+        Integer offer = null;
+        if (linked.isEmpty()) {
+            offer = protocols
+                    .findRunMember(run.id(), attempt.memberId())
+                    .filter(entry ->
+                            repository.findAttemptOfRunMember(entry.id()).isEmpty())
+                    .map(TestProtocolRunMember::id)
+                    .orElse(null);
+        }
+        if (linked.isEmpty() || !linked.get().completed()) {
+            return new CombinedResult(
+                    theory, theoryMax, null, practicalMax, theory, theoryMax + practicalMax, true, null, offer);
+        }
+        var entry = linked.get();
+        double practicalPoints = entry.totalScore();
+        var scores = evaluated.members().stream()
+                .filter(member -> member.memberId() == entry.memberId())
+                .findFirst()
+                .orElse(null);
+        boolean protocolHolds =
+                protocolThresholdsHold(evaluated.passThreshold(), evaluated.sections(), practicalPoints, scores);
+        double total = theory + practicalPoints;
+        double max = theoryMax + practicalMax;
+        return new CombinedResult(
+                theory,
+                theoryMax,
+                practicalPoints,
+                practicalMax,
+                total,
+                max,
+                false,
+                protocolHolds ? passes(practical, total, max) : Boolean.FALSE,
+                null);
+    }
+
+    /**
+     * Counts a run entry into an attempt: the person's own entry in the test's run, not counted by
+     * another attempt.
+     */
+    public void takeOver(QuizTestAttempt attempt, int runMemberId) {
+        var runId = repository.findPractical(attempt.testId()).runId();
+        var entry = runId == null
+                ? null
+                : protocols.findRunMember(runId, attempt.memberId()).orElse(null);
+        if (entry == null || entry.id() != runMemberId) throw QuizRefusal.QUIZ_PRACTICAL_ENTRY_NOT_HERE.raise();
+        if (!repository.linkRunMember(attempt.id(), runMemberId)) throw QuizRefusal.QUIZ_PRACTICAL_ENTRY_TAKEN.raise();
+        log.info("Quiz attempt {} now counts protocol run entry {}", attempt.id(), runMemberId);
+    }
+
+    /**
+     * Whether a total passes the test's threshold; true when the test sets none.
+     */
+    private static @Nullable Boolean passes(TestPractical practical, double total, double max) {
+        if (practical.passThreshold() == null) return null;
+        if (max <= 0) return false;
+        return total / max * 100 >= practical.passThreshold();
+    }
+
+    private static boolean protocolThresholdsHold(
+            @Nullable Integer passThreshold,
+            List<TestProtocolSection> sections,
+            double points,
+            TestProtocolEvaluationService.@Nullable EvalMemberData scores) {
+        if (passThreshold != null && points < passThreshold) return false;
+        if (scores == null) return true;
+        for (var section : sections) {
+            if (section.passThreshold() == null) continue;
+            if (subtreeScore(section.id(), sections, scores.sectionScores()) < section.passThreshold()) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A section's points with those of every section below it, as the protocol's own evaluation counts
+     * them, since a section's threshold covers its subsections.
+     */
+    private static double subtreeScore(int sectionId, List<TestProtocolSection> sections, Map<Integer, Double> own) {
+        double score = own.getOrDefault(sectionId, 0.0);
+        for (var child : sections) {
+            if (Objects.equals(child.parentId(), sectionId)) score += subtreeScore(child.id(), sections, own);
+        }
+        return score;
+    }
+
+    /**
+     * Where to go for the practical part.
+     *
+     * @param run      the run's name
+     * @param date     the run's date
+     * @param stops    the top sections with their examiners' names
+     * @param complete whether the person's run entry is complete
+     */
+    public record PracticalNote(String run, String date, List<Stop> stops, boolean complete) {
+
+        /** A section of the run and who examines it. */
+        public record Stop(String section, List<String> examiners) {}
+    }
+
+    /**
+     * A protocol run as a test's settings offer it.
+     *
+     * @param id       the run
+     * @param name     its name
+     * @param protocol its protocol's name
+     * @param date     the day it is held, as an ISO date
+     * @param open     whether it still takes people
+     */
+    public record PracticalRun(int id, String name, String protocol, String date, boolean open) {}
+
+    /**
+     * An attempt's result over both parts.
+     *
+     * @param theory         the theory's points
+     * @param theoryMax      what the theory was worth
+     * @param practical      the practical part's points, null while it is open or without one
+     * @param practicalMax   what the practical part is worth, null without one
+     * @param total          both together, null while the practical part is open
+     * @param max            what both together are worth
+     * @param practicalOpen  whether the practical part is still to be recorded
+     * @param passed         whether the result passes, null when the test sets no threshold or it is open
+     * @param offeredEntry   a run entry of the person that the attempt could count, null when there is none
+     */
+    public record CombinedResult(
+            double theory,
+            double theoryMax,
+            @Nullable Double practical,
+            @Nullable Double practicalMax,
+            @Nullable Double total,
+            @Nullable Double max,
+            boolean practicalOpen,
+            @Nullable Boolean passed,
+            @Nullable Integer offeredEntry) {}
+}

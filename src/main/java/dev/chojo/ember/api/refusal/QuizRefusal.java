@@ -362,7 +362,26 @@ public enum QuizRefusal implements Refusal {
             100, HttpStatus.CONFLICT, "That person already has an attempt at this test, so nothing was entered"),
 
     /** Answers of a blank sheet without the person who wrote them. */
-    QUIZ_PAPER_PERSON_MISSING(101, HttpStatus.BAD_REQUEST, "Choose who wrote the sheet, so nothing was entered");
+    QUIZ_PAPER_PERSON_MISSING(101, HttpStatus.BAD_REQUEST, "Choose who wrote the sheet, so nothing was entered"),
+
+    /** A pass threshold for a test's two parts outside 0 to 100 percent. */
+    QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE(
+            102, HttpStatus.BAD_REQUEST, "A pass threshold lies between 0 and 100 percent, nothing was saved"),
+
+    /** A protocol run named as a test's practical part that is not one of the station's. */
+    QUIZ_PRACTICAL_RUN_NOT_HERE(103, HttpStatus.NOT_FOUND, "That protocol run is not here, nothing was saved"),
+
+    /** A closed protocol run named as a test's practical part. */
+    QUIZ_PRACTICAL_RUN_CLOSED(
+            104, HttpStatus.CONFLICT, "That protocol run is closed and takes nobody new, nothing was saved"),
+
+    /** A run entry counted into an attempt that is not the person's own entry in the test's run. */
+    QUIZ_PRACTICAL_ENTRY_NOT_HERE(
+            105, HttpStatus.NOT_FOUND, "That entry of the protocol run is not this person's, nothing was taken over"),
+
+    /** A run entry another attempt already counts. */
+    QUIZ_PRACTICAL_ENTRY_TAKEN(
+            106, HttpStatus.CONFLICT, "That entry of the protocol run already counts for another attempt");
 
     private final Definition definition;
 

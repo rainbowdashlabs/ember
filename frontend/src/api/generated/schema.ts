@@ -61451,6 +61451,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/attempts/{id}/practical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CombinedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["TakeOverRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/attempts/{id}/submit": {
         parameters: {
             query?: never;
@@ -62324,6 +62380,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/practical/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalRun"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/questions/{id}": {
         parameters: {
             query?: never;
@@ -62589,6 +62680,41 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/runs/{id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunAttempt"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -63201,6 +63327,106 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/practical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalSettings"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PracticalRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalSettings"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/practical-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalNote"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -75498,6 +75724,18 @@ export interface components {
             /** Format: int32 */
             position?: number;
         };
+        CombinedResult: {
+            max: number | null;
+            /** Format: int32 */
+            offeredEntry: number | null;
+            passed: boolean | null;
+            practical: number | null;
+            practicalMax: number | null;
+            practicalOpen: boolean;
+            theory: number;
+            theoryMax: number;
+            total: number | null;
+        };
         CommentRequest: {
             content?: string;
             /** Format: int32 */
@@ -82224,6 +82462,35 @@ export interface components {
             sentToday: number;
             stations: components["schemas"]["StationPoolUse"][];
         };
+        PracticalNote: {
+            complete: boolean;
+            date: string;
+            run: string;
+            stops: components["schemas"]["Stop"][];
+        };
+        PracticalRequest: {
+            /** Format: int32 */
+            passThreshold?: number | null;
+            /** Format: int32 */
+            runId?: number | null;
+        };
+        PracticalRun: {
+            date: string;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            open: boolean;
+            protocol: string;
+        };
+        PracticalSettings: {
+            /** Format: int32 */
+            linkedAttempts: number;
+            /** Format: int32 */
+            passThreshold: number | null;
+            run: components["schemas"]["PracticalRun"] | null;
+            /** Format: int32 */
+            runId: number | null;
+        };
         PresetRequest: {
             /** Format: int64 */
             board?: number;
@@ -84356,6 +84623,14 @@ export interface components {
             unit: components["schemas"]["RuleUnit"] | null;
             userTypes: components["schemas"]["StationUserType"][] | null;
         };
+        RunAttempt: {
+            /** Format: int32 */
+            attemptId: number;
+            /** Format: int32 */
+            memberId: number;
+            /** Format: int32 */
+            testId: number;
+        };
         RunDetailResponse: {
             members: components["schemas"]["RunMemberWithProgress"][];
             run: components["schemas"]["TestProtocolRun"];
@@ -86035,6 +86310,10 @@ export interface components {
             internalId: string | null;
             name: string;
         };
+        Stop: {
+            examiners: string[];
+            section: string;
+        };
         /** @enum {string} */
         StorageAuditAction: "CREATED" | "UPDATED" | "DELETED" | "PROBE_OK" | "PROBE_FAILED" | "MIGRATION_STARTED" | "MIGRATION_COMPLETED" | "MIGRATION_FAILED" | "REJECTED" | "INSTANCE_DEFAULT_UPDATED" | "INSTANCE_MIGRATION_STARTED" | "INSTANCE_MIGRATION_COMPLETED" | "INSTANCE_MIGRATION_FAILED" | "POLICY_CHANGED";
         /** @enum {string} */
@@ -86275,6 +86554,10 @@ export interface components {
         };
         /** @enum {string} */
         TagVisibility: "BADGE" | "PLAIN" | "PRIVATE";
+        TakeOverRequest: {
+            /** Format: int32 */
+            runMemberId?: number;
+        };
         /** @enum {string} */
         TargetKind: "NEXT" | "PAGE" | "SUBMIT";
         /** @enum {string} */
@@ -87809,6 +88092,7 @@ export type ColumnMapping = components['schemas']['ColumnMapping'];
 export type ColumnResponse = components['schemas']['ColumnResponse'];
 export type ColumnSpecRequest = components['schemas']['ColumnSpecRequest'];
 export type ColumnUpdateRequest = components['schemas']['ColumnUpdateRequest'];
+export type CombinedResult = components['schemas']['CombinedResult'];
 export type CommentRequest = components['schemas']['CommentRequest'];
 export type CommentResponse = components['schemas']['CommentResponse'];
 export type CompleteCheckRequest = components['schemas']['CompleteCheckRequest'];
@@ -88749,6 +89033,10 @@ export type PollStatus = components['schemas']['PollStatus'];
 export type PoolOverview = components['schemas']['PoolOverview'];
 export type PoolRequest = components['schemas']['PoolRequest'];
 export type PoolStanding = components['schemas']['PoolStanding'];
+export type PracticalNote = components['schemas']['PracticalNote'];
+export type PracticalRequest = components['schemas']['PracticalRequest'];
+export type PracticalRun = components['schemas']['PracticalRun'];
+export type PracticalSettings = components['schemas']['PracticalSettings'];
 export type PresetRequest = components['schemas']['PresetRequest'];
 export type PreviewIssuer = components['schemas']['PreviewIssuer'];
 export type PreviewResponse = components['schemas']['PreviewResponse'];
@@ -89027,6 +89315,7 @@ export type RuleResponse = components['schemas']['RuleResponse'];
 export type RuleSubject = components['schemas']['RuleSubject'];
 export type RuleUnit = components['schemas']['RuleUnit'];
 export type RuleValue = components['schemas']['RuleValue'];
+export type RunAttempt = components['schemas']['RunAttempt'];
 export type RunDetailResponse = components['schemas']['RunDetailResponse'];
 export type RunExaminers = components['schemas']['RunExaminers'];
 export type RunMemberWithProgress = components['schemas']['RunMemberWithProgress'];
@@ -89260,6 +89549,7 @@ export type StepUpRequest = components['schemas']['StepUpRequest'];
 export type StepUpResponse = components['schemas']['StepUpResponse'];
 export type StepUpVerifiedResponse = components['schemas']['StepUpVerifiedResponse'];
 export type StockPiece = components['schemas']['StockPiece'];
+export type Stop = components['schemas']['Stop'];
 export type StorageAuditAction = components['schemas']['StorageAuditAction'];
 export type StorageAuditOutcome = components['schemas']['StorageAuditOutcome'];
 export type StorageBackendType = components['schemas']['StorageBackendType'];
@@ -89295,6 +89585,7 @@ export type TagScopeResponse = components['schemas']['TagScopeResponse'];
 export type TagSetMembersRequest = components['schemas']['TagSetMembersRequest'];
 export type TagsRequest = components['schemas']['TagsRequest'];
 export type TagVisibility = components['schemas']['TagVisibility'];
+export type TakeOverRequest = components['schemas']['TakeOverRequest'];
 export type TargetKind = components['schemas']['TargetKind'];
 export type TaskOutcome = components['schemas']['TaskOutcome'];
 export type TaskStatus = components['schemas']['TaskStatus'];

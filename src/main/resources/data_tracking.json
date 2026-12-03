@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:0a9d378e9174084589a8f07dcdc14cb7e54f527300e3469cc979dc7adc658831",
-  "generatedAt": "2026-12-03T11:20:14Z",
+  "schemaHash": "sha256:fa197fbfa866b3e9aedadbd0e18aa30488765f7840a9eaa0f348663e408c5719",
+  "generatedAt": "2026-12-03T11:29:15Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29001,7 +29001,7 @@
     "quiz_test": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:f1b854882213232b65672ffeaf548db8ccae59c738462d4aed63cd59c57dc14a",
+      "tableHash": "sha256:8cc1af74c256f730217e1c32d0b3429e8a6fae32721360ea0303ce8bae3df2dd",
       "columns": [
         {
           "name": "id",
@@ -29100,9 +29100,29 @@
           "nullable": false,
           "verified": true,
           "description": "Whether members are required to take this test."
+        },
+        {
+          "name": "run_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The protocol run that is the practical part of the test; null for a test without one. Its points count into the test's result."
+        },
+        {
+          "name": "pass_threshold",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Percent of the theory and practical points together a person needs to pass; null when the test sets none."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "run_id",
+          "refTable": "test_protocol_run",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "station_id",
           "refTable": "station",
@@ -29223,7 +29243,7 @@
     "quiz_test_attempt": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:2c29530387aba669f6a524cf1a77ef386d1b44ef232a6f1375be6f3db8572ad0",
+      "tableHash": "sha256:03e3b46a9e2d7a0f2ab4e9412e75944bc1f6823ad268b829635d5af8e6c4c556",
       "columns": [
         {
           "name": "id",
@@ -29294,6 +29314,13 @@
           "nullable": false,
           "verified": true,
           "description": "Maximum achievable points."
+        },
+        {
+          "name": "run_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The person's entry in the test's protocol run whose points count into this attempt; null until there is one. Each run entry counts for one attempt at most."
         }
       ],
       "foreignKeys": [
@@ -29308,6 +29335,12 @@
           "refTable": "station_member",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "run_member_id",
+          "refTable": "test_protocol_run_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
         },
         {
           "column": "test_id",

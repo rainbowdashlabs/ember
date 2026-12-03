@@ -113,6 +113,11 @@ const { t } = useI18n()
       </NeutralContainer>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.quizTestTake.practicalTitle')">
+      <p>{{ t('helpCenter.quizTestTake.practicalText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quizTestTake.practicalListText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.quizTestTake.tip') }}</HelpTip>
   </HelpArticle>
 </template>

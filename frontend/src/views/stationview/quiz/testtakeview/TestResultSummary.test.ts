@@ -14,7 +14,7 @@ vi.mock('vue-router', () => ({useRouter: () => ({push: vi.fn()})}))
 /** A member's handed-in attempt shows the paper badge when its answers were entered from a sheet. */
 describe('TestResultSummary', () => {
     it.each([true, false])('shows the paper badge when onPaper is %s', onPaper => {
-        const wrapper = shallowMount(TestResultSummary, {props: {onPaper}, global: {renderStubDefaultSlot: true}})
+        const wrapper = shallowMount(TestResultSummary, {props: {testId: 3, onPaper}, global: {renderStubDefaultSlot: true}})
 
         expect(wrapper.findComponent(PaperAttemptBadge).exists()).toBe(onPaper)
     })

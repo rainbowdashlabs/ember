@@ -10,6 +10,7 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import PaperAttemptBadge from '@/components/quiz/PaperAttemptBadge.vue'
+import type {PracticalState} from '../usePracticalNotes'
 import MutedIcon from '@/components/display/MutedIcon.vue'
 import {QuizTestStatus} from '@/api/quiz'
 import type {QuizTest} from '@/api/generated/schema'
@@ -20,6 +21,8 @@ defineProps<{
   submitted: boolean
   /** Whether the reader's own attempt was entered from a paper sheet. */
   onPaper?: boolean
+  /** Where the reader's practical part of the test stands, null where it has none. */
+  practical?: PracticalState | null
 }>()
 
 const {t} = useI18n()
@@ -32,4 +35,6 @@ const {t} = useI18n()
   <SecondaryBadge v-else>{{ t('quiz.tests.statusDraft') }}</SecondaryBadge>
   <InfoBadge v-if="submitted">{{ t('quiz.tests.taken') }}</InfoBadge>
   <PaperAttemptBadge v-if="submitted && onPaper"/>
+  <SuccessBadge v-if="practical === 'complete'">{{ t('quiz.practical.listComplete') }}</SuccessBadge>
+  <InfoBadge v-else-if="practical === 'open'">{{ t('quiz.practical.listOpen') }}</InfoBadge>
 </template>

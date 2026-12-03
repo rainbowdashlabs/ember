@@ -14,6 +14,7 @@ import TestAccessGrant from './TestAccessGrant.vue'
 import TestAttemptList from './TestAttemptList.vue'
 import PaperCodeEntry from './PaperCodeEntry.vue'
 import PaperSheetList from './PaperSheetList.vue'
+import PracticalSettingsCard from './PracticalSettingsCard.vue'
 import TestDetailHeader from './TestDetailHeader.vue'
 import TestInfoCard from './TestInfoCard.vue'
 import TestSectionsList from './TestSectionsList.vue'
@@ -109,6 +110,8 @@ function onTagIdsUpdate(ids: number[]) {
         :save-times="saveTimes"
         @mark-dirty="emit('mark-times-dirty')"
     />
+
+    <PracticalSettingsCard :test-id="test.id" />
 
     <TestSectionsList :sections="sections" :catalog-name="catalogName" />
 

@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
 import dev.chojo.ember.feature.quiz.service.QuizAttemptService;
+import dev.chojo.ember.feature.quiz.service.QuizPracticalService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
 import dev.chojo.ember.feature.quiz.service.QuizTestAccessService;
@@ -49,6 +50,7 @@ public class QuizAttemptRoutes implements Routes {
     private final QuizQuestionService questionService;
     private final QuizRouteGuards guards;
     private final MemberIdentityFactory memberIdentityFactory;
+    private final QuizPracticalService practicalService;
 
     @Inject
     public QuizAttemptRoutes(
@@ -56,12 +58,14 @@ public class QuizAttemptRoutes implements Routes {
             QuizTestAccessService accessService,
             QuizQuestionService questionService,
             QuizRouteGuards guards,
-            MemberIdentityFactory memberIdentityFactory) {
+            MemberIdentityFactory memberIdentityFactory,
+            QuizPracticalService practicalService) {
         this.attemptService = attemptService;
         this.accessService = accessService;
         this.questionService = questionService;
         this.guards = guards;
         this.memberIdentityFactory = memberIdentityFactory;
+        this.practicalService = practicalService;
     }
 
     @Override
@@ -179,7 +183,7 @@ public class QuizAttemptRoutes implements Routes {
     private void submitAttempt(Context ctx) {
         var session = StationSession.from(ctx);
         var attempt = guards.requireMemberAttempt(ctx, session);
-        if (!attemptService.submitAttempt(attempt.id())) {
+        if (!practicalService.submit(attempt)) {
             throw QuizRefusal.QUIZ_NOT_HANDED_IN.raise();
         }
         ctx.json(attemptService
