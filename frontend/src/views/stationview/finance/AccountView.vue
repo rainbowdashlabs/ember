@@ -232,7 +232,7 @@ const table = useDataTable<BookingLine>({
                      :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload"/>
       <TransferDialog v-if="source.transfers" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today" :on-saved="yearLoad.reload"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
-      <IssueDocumentDialog v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
+      <IssueDocumentDialog v-if="receiptsAllowed" v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
                            :summary="receiptSummary" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
       <OpeningDialog v-model="openingOpen" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>
