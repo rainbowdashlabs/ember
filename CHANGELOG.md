@@ -1,5 +1,26 @@
 # Changelog
 
+## v26.28.0
+
+Stations keep their finances in Ember: accounts, bookings, invoices and budgets in one place. Members file reimbursements and pay their dues with a payment code for their banking app. Bank statements are imported and matched to open invoices and dues. An account can be shared with a partner station, such as a support association keeping the youth group's account.
+
+### New Features
+
+- **Finance accounts and bookings.** A station sets up holders and accounts, with bookkeepers and viewers per account, and can open an account to every member. Bookings carry a category and a payee and are numbered per account and year; transfers move money between two accounts. Each account shows its balance per financial year, and a financial year may start in any month. The new permission "Set up finances" covers all of this without showing any money.
+- **Invoices.** Incoming and outgoing invoices are kept with the finances, apart from the documents, and arrive in an inbox for checking. E-invoices (ZUGFeRD, Factur-X, XRechnung) and the payment code printed on an invoice fill in number, dates, amount, VAT and bank details on their own; values entered by hand are never overwritten. Paying an invoice books it on its account, and a copy of a PDF invoice carries a paid stamp. A mail rule can file attachments into the invoice inbox, including XRechnung files. Paid invoices are kept for ten years after the end of their financial year.
+- **Budgets and the finance overview.** Budgets are planned as a tree of frames and parts, once or repeating, and can have owners who divide them further. Each budget shows what was used and what is left. "My finances" shows readable accounts, waiting invoices, sums per category, running budgets, open reimbursements and missing dues. A station can show its budgets to its members or publicly, and a new page block lists them on the station's website.
+- **Address book and payment codes.** An address book keeps names and bank details of outside parties, and members can store their own bank details. A payment code (GiroCode) for banking apps is drawn for any payee, with amount and purpose filled in.
+- **Reimbursements.** A member files a reimbursement with the receipt on "My finances" and follows it from submitted to approved and paid. A second person approves and pays it; nobody does this for their own reimbursement. The receipt is seen only by the member, the account's bookkeepers and those who sort the invoice inbox.
+- **Membership dues.** A dues plan sets who owes how much, with lower rates per group, and is paid into one account. Part payments add up, single dues can be waived or set by hand, and members see their own dues with a payment code. Members are notified when dues are owed and when they are paid in full.
+- **Invoices and donation receipts from templates.** Invoices, donation receipts and collective donation receipts are drawn from document templates of a finance kind, numbered without gaps per holder and year (such as RE-2026-0001 and SP-2026-0001), and sent by mail with the PDF. A dues entry can be billed, and paying the dues settles the invoice. A donation is confirmed once; the confirmed booking can no longer be changed. Only people who set up the finances change such templates.
+- **Bank statement import.** CAMT.053 files and CSV exports of common banks are read per account, with a column picker for other layouts. Each line is suggested as paying an open invoice or dues, as matching an existing booking, or as a new booking, and is confirmed after review. Lines already imported are left out of later files.
+- **Year close and auditor export.** A bookkeeper closes a financial year per account after counting the balance; a closed year takes no more changes, and it can be reopened with a reason by those who set up the finances. The year report comes as a PDF and as an archive with a booking list and the invoice files for cash auditors.
+- **Accounts shared with partner stations.** An account can be shared with a partner station to read or to keep the books. The partner picks its own people and works on the account as on its own: bookings, invoices, dues and statements. A budget can be given to a partner station, which then divides it. Every change by a partner is listed on the account. Sharing is off until switched on for a partner, also within a cluster.
+
+### Fixes
+
+- **Large numbers moved with a station.** In some cases a station moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
+
 ## v26.27.1
 
 Several pieces of an inventory get a place, a field value or their ids taken away in one step. Ids of pieces are unique within an inventory, and optionally across the whole instance. The fields of a kind show on the piece, and chosen ones reach partner stations in lending. A piece remembers the box it lay in and goes back there on return.
