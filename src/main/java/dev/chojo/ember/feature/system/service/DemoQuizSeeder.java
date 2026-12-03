@@ -927,16 +927,18 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
      * Puts every term of a label question where it belongs, or puts none at all for a wrong answer.
      */
     private static @Nullable String imageLabelAnswer(QuizQuestion q, boolean correct) {
-        if (!(q.config() instanceof QuestionConfig.ImageLabel label) || label.places() == null) return null;
+        if (!(q.config() instanceof QuestionConfig.ImageLabel label)) return null;
+        var places = label.places();
+        if (places == null) return null;
         var placements = new HashMap<String, QuizAnswerValue.ImageLabel.Placement>();
         if (correct) {
             boolean zones = label.modeOrDefault() == QuestionConfig.ImageLabel.LabelMode.ZONES;
-            for (var place : label.places()) {
+            for (var place : places) {
+                var zone = place.zone();
                 placements.put(
                         place.termId(),
-                        zones && place.zone() != null
-                                ? new QuizAnswerValue.ImageLabel.Placement(
-                                        null, place.zone().x(), place.zone().y())
+                        zones && zone != null
+                                ? new QuizAnswerValue.ImageLabel.Placement(null, zone.x(), zone.y())
                                 : new QuizAnswerValue.ImageLabel.Placement(place.id(), null, null));
             }
         }
@@ -947,9 +949,11 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
      * Gives every picture of a matching question its own term, or gives none at all for a wrong answer.
      */
     private static @Nullable String imageMatchAnswer(QuizQuestion q, boolean correct) {
-        if (!(q.config() instanceof QuestionConfig.ImageMatch match) || match.items() == null) return null;
+        if (!(q.config() instanceof QuestionConfig.ImageMatch match)) return null;
+        var items = match.items();
+        if (items == null) return null;
         var matches = new HashMap<String, String>();
-        if (correct) match.items().forEach(item -> matches.put(item.id(), item.termId()));
+        if (correct) items.forEach(item -> matches.put(item.id(), item.termId()));
         return new QuizAnswerValue.ImageMatch(matches).toJson();
     }
 

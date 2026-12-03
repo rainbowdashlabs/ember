@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.service;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig.ImageLabel.LabelMode;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
@@ -53,7 +54,7 @@ public final class QuizImageLabelRules {
         return true;
     }
 
-    private static boolean fitsOnPicture(QuestionConfig.ImageLabel.LabelZone zone) {
+    private static boolean fitsOnPicture(QuestionConfig.ImageLabel.@Nullable LabelZone zone) {
         return zone != null && onPicture(zone.x()) && onPicture(zone.y()) && zone.rx() > 0 && zone.ry() > 0;
     }
 

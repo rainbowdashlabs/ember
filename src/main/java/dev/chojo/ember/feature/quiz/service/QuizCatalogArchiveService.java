@@ -165,7 +165,8 @@ public class QuizCatalogArchiveService {
         long mainBytes = 0;
         long furtherBytes = 0;
         for (var question : transfer.questions()) {
-            if (question.image() != null) mainBytes += take(unpacked, question.image(), pictures);
+            String image = question.image();
+            if (image != null) mainBytes += take(unpacked, image, pictures);
             for (var picture : question.picturesOrNone()) furtherBytes += take(unpacked, picture.file(), pictures);
         }
         quotaService.checkQuota(stationId, StorageCategory.IMAGE_QUIZ_QUESTION, mainBytes);

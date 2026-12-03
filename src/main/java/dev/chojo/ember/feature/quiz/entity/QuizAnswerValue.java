@@ -125,7 +125,8 @@ public sealed interface QuizAnswerValue {
      * @param text the legacy single-gap answer
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record FillInTheBlank(Map<String, String> gaps, String text) implements QuizAnswerValue {}
+    record FillInTheBlank(
+            Map<String, String> gaps, @Nullable String text) implements QuizAnswerValue {}
 
     /**
      * Answer to an {@link QuizQuestionType#ENUMERATION} question.

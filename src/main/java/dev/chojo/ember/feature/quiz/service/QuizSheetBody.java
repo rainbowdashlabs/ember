@@ -350,7 +350,8 @@ public sealed interface QuizSheetBody {
             var pictures = new ArrayList<SheetPicture>();
             for (int i = 0; i < items.size(); i++) {
                 var item = items.get(i);
-                String file = item.pictureKey() != null ? files.fileOf(item.pictureKey()) : null;
+                String key = item.pictureKey();
+                String file = key != null ? files.fileOf(key) : null;
                 pictures.add(
                         new SheetPicture(letter(i), file, withAnswers ? textOf.get(item.termId()) : null, item.id()));
             }

@@ -72,8 +72,9 @@ public class QuizArchivePictures {
         var further = new HashMap<UUID, byte[]>();
         var renamed = new HashMap<UUID, UUID>();
         if (stagingId != null) {
-            if (entry.image() != null) {
-                main = staging.read(stagingId, stationId, entry.image()).orElse(null);
+            String image = entry.image();
+            if (image != null) {
+                main = staging.read(stagingId, stationId, image).orElse(null);
             }
             for (var picture : entry.picturesOrNone()) {
                 var data = staging.read(stagingId, stationId, picture.file());
@@ -99,9 +100,10 @@ public class QuizArchivePictures {
     public void store(int stationId, int questionId, Attached attached) {
         int maxBytes = apiConfig.maxImageSizeBytes();
         try {
-            if (attached.main() != null) {
-                quotaService.checkQuota(stationId, StorageCategory.IMAGE_QUIZ_QUESTION, attached.main().length);
-                imageService.store(stationId, questionId, attached.main(), maxBytes);
+            byte[] main = attached.main();
+            if (main != null) {
+                quotaService.checkQuota(stationId, StorageCategory.IMAGE_QUIZ_QUESTION, main.length);
+                imageService.store(stationId, questionId, main, maxBytes);
             }
             for (var entry : attached.further().entrySet()) {
                 quotaService.checkQuota(

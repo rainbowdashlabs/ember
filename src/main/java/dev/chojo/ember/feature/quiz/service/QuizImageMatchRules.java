@@ -61,7 +61,8 @@ public final class QuizImageMatchRules {
         for (var item : items) {
             if (blank(item.id()) || termIds.contains(item.id()) || !itemIds.add(item.id())) return false;
             if (!termIds.contains(item.termId()) || !namedTerms.add(item.termId())) return false;
-            if (item.pictureKey() != null && !isKey(item.pictureKey())) return false;
+            String key = item.pictureKey();
+            if (key != null && !isKey(key)) return false;
         }
         return true;
     }

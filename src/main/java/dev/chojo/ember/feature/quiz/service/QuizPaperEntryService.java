@@ -98,7 +98,7 @@ public class QuizPaperEntryService {
                         question.type(),
                         question.title(),
                         question.points(),
-                        question.imageUrl() != null && !question.imageUrl().isBlank(),
+                        hasImage(question),
                         printed(sheet, question),
                         QuizSheetBody.of(
                                 question.typedConfig(),
@@ -106,12 +106,13 @@ public class QuizPaperEntryService {
                                 PICTURE_KEYS,
                                 QuizPdfService.shuffleOf(sheet.snapshot().seed(), question.number()))))
                 .toList();
+        Integer printedFor = sheet.memberId();
         return new PaperEntry(
                 sheet.code(),
                 test.id(),
                 test.title(),
-                sheet.memberId(),
-                sheet.memberId() != null ? names.official(sheet.memberId()) : null,
+                printedFor,
+                printedFor != null ? names.official(printedFor) : null,
                 sheet.attemptId(),
                 sheet.voidedAt() != null,
                 questions,
@@ -124,8 +125,9 @@ public class QuizPaperEntryService {
      */
     private List<PaperEntry.WriterAttempt> writersWithAttempts(QuizPaperSheet sheet) {
         if (sheet.attemptId() != null || sheet.voidedAt() != null) return List.of();
+        Integer printedFor = sheet.memberId();
         return testRepository.findAttempts(sheet.testId()).stream()
-                .filter(attempt -> sheet.memberId() == null || attempt.memberId() == sheet.memberId())
+                .filter(attempt -> printedFor == null || attempt.memberId() == printedFor)
                 .map(attempt -> new PaperEntry.WriterAttempt(attempt.memberId(), attempt.id()))
                 .toList();
     }
@@ -216,6 +218,11 @@ public class QuizPaperEntryService {
         return positions;
     }
 
+    private static boolean hasImage(PrintedQuestion question) {
+        String imageUrl = question.imageUrl();
+        return imageUrl != null && !imageUrl.isBlank();
+    }
+
     private boolean questionStillExists(PrintedQuestion question) {
         return testRepository.questionExists(question.questionId());
     }
@@ -281,8 +288,10 @@ public class QuizPaperEntryService {
                         .sorted()
                         .toList());
             }
-            case QuizSheetBody.SheetTrueFalse _ ->
-                written.value() == null ? null : new QuizAnswerValue.TrueFalse(written.value());
+            case QuizSheetBody.SheetTrueFalse _ -> {
+                Boolean value = written.value();
+                yield value == null ? null : new QuizAnswerValue.TrueFalse(value);
+            }
             case QuizSheetBody.SheetGaps _ ->
                 new QuizAnswerValue.FillInTheBlank(Objects.requireNonNullElse(written.gaps(), Map.of()), null);
             case QuizSheetBody.SheetConnect connect -> {

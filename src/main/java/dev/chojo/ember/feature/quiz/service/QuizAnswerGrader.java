@@ -17,6 +17,7 @@ import tools.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Scores a submitted answer against the solution stored in its question's config. Question
@@ -114,13 +115,15 @@ public class QuizAnswerGrader {
      * nothing, as a wrong pair does when connecting.
      */
     private double gradeImageLabel(QuizQuestion question, String answerJson) {
-        if (!(question.config() instanceof QuestionConfig.ImageLabel label) || label.places() == null) return 0;
+        if (!(question.config() instanceof QuestionConfig.ImageLabel label)) return 0;
+        var places = label.places();
+        if (places == null) return 0;
         if (!(QuizAnswerValue.parse(QuizQuestionType.IMAGE_LABEL, answerJson)
                 instanceof QuizAnswerValue.ImageLabel given)) return 0;
-        var placements = given.placements() != null ? given.placements() : Map.<String, Placement>of();
+        var placements = Objects.requireNonNullElse(given.placements(), Map.<String, Placement>of());
         boolean zones = label.modeOrDefault() == QuestionConfig.ImageLabel.LabelMode.ZONES;
         int correct = 0;
-        for (var place : label.places()) {
+        for (var place : places) {
             var placement = placements.get(place.termId());
             if (placement != null && placedOn(place, placement, zones)) correct++;
         }
@@ -132,11 +135,13 @@ public class QuizAnswerGrader {
      * question's points. A distractor given to a picture earns nothing and costs nothing.
      */
     private double gradeImageMatch(QuizQuestion question, String answerJson) {
-        if (!(question.config() instanceof QuestionConfig.ImageMatch match) || match.items() == null) return 0;
+        if (!(question.config() instanceof QuestionConfig.ImageMatch match)) return 0;
+        var items = match.items();
+        if (items == null) return 0;
         if (!(QuizAnswerValue.parse(QuizQuestionType.IMAGE_MATCH, answerJson)
                 instanceof QuizAnswerValue.ImageMatch given)) return 0;
-        var matches = given.matches() != null ? given.matches() : Map.<String, String>of();
-        long correct = match.items().stream()
+        var matches = Objects.requireNonNullElse(given.matches(), Map.<String, String>of());
+        long correct = items.stream()
                 .filter(item -> item.termId().equals(matches.get(item.id())))
                 .count();
         return Math.min(correct * match.pointsPerCorrect(), question.points());
@@ -144,10 +149,10 @@ public class QuizAnswerGrader {
 
     private static boolean placedOn(QuestionConfig.ImageLabel.LabelPlace place, Placement placement, boolean zones) {
         if (!zones) return place.id().equals(placement.placeId());
-        return place.zone() != null
-                && placement.x() != null
-                && placement.y() != null
-                && place.zone().contains(placement.x(), placement.y());
+        var zone = place.zone();
+        Double x = placement.x();
+        Double y = placement.y();
+        return zone != null && x != null && y != null && zone.contains(x, y);
     }
 
     private double gradeOrdering(JsonNode config, JsonNode answer, double maxPoints) {

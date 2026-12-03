@@ -92,8 +92,9 @@ public class QuizPracticalService {
      * The run a test names, described for its settings, open or closed; empty without one.
      */
     public Optional<PracticalRun> runOf(TestPractical practical) {
-        if (practical.runId() == null) return Optional.empty();
-        return protocols.findRunById(practical.runId()).map(this::describe);
+        Integer runId = practical.runId();
+        if (runId == null) return Optional.empty();
+        return protocols.findRunById(runId).map(this::describe);
     }
 
     private PracticalRun describe(TestProtocolRun run) {
@@ -252,9 +253,8 @@ public class QuizPracticalService {
      */
     public Map<Integer, CombinedResult> resultsOf(int testId, List<QuizTestAttempt> attempts) {
         var practical = repository.findPractical(testId);
-        var run = practical.runId() != null
-                ? protocols.findRunById(practical.runId()).orElse(null)
-                : null;
+        Integer runId = practical.runId();
+        var run = runId != null ? protocols.findRunById(runId).orElse(null) : null;
         RunState state = null;
         if (run != null) {
             var entries = new HashMap<Integer, TestProtocolRunMember>();
@@ -373,9 +373,10 @@ public class QuizPracticalService {
      * Whether a total passes the test's threshold; true when the test sets none.
      */
     private static @Nullable Boolean passes(TestPractical practical, double total, double max) {
-        if (practical.passThreshold() == null) return null;
+        Integer threshold = practical.passThreshold();
+        if (threshold == null) return null;
         if (max <= 0) return false;
-        return total / max * 100 >= practical.passThreshold();
+        return total / max * 100 >= threshold;
     }
 
     private static boolean protocolThresholdsHold(
@@ -386,8 +387,9 @@ public class QuizPracticalService {
         if (passThreshold != null && points < passThreshold) return false;
         if (scores == null) return true;
         for (var section : sections) {
-            if (section.passThreshold() == null) continue;
-            if (subtreeScore(section.id(), sections, scores.sectionScores()) < section.passThreshold()) return false;
+            Integer threshold = section.passThreshold();
+            if (threshold == null) continue;
+            if (subtreeScore(section.id(), sections, scores.sectionScores()) < threshold) return false;
         }
         return true;
     }

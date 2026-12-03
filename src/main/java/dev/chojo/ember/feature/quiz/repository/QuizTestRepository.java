@@ -333,7 +333,7 @@ public class QuizTestRepository {
                 .all();
     }
 
-    public void createAttemptQuestion(int attemptId, int questionId, Integer sectionId, int position) {
+    public void createAttemptQuestion(int attemptId, int questionId, @Nullable Integer sectionId, int position) {
         query("""
                 INSERT INTO quiz_test_attempt_question(attempt_id, question_id, section_id, position)
                 VALUES (:attempt_id, :question_id, :section_id, :position);""")
