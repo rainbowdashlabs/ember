@@ -22,7 +22,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -644,24 +643,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 4,
                 List.of("Helm", "Handschuhe"),
                 List.of("Stiefel", "Jacke"));
-        var imageTextQuestion = quizCatalogRepository.createQuestion(
-                showcaseCatalog.id(),
-                catShowcase.id(),
-                QuizQuestionType.IMAGE_TEXT,
-                "Was siehst du auf dem Bild?",
-                "Beschreibe das abgebildete Logo.",
-                "uploaded",
-                2,
-                false,
-                "{\"answer\":\"Das Ember-Logo der Jugendfeuerwehr-Plattform.\"}",
-                5);
-        try (var logoStream = getClass().getResourceAsStream("/logo/NoBG_NoGlow.png")) {
-            if (logoStream != null) {
-                imageService.store(stationId, imageTextQuestion.id(), logoStream.readAllBytes(), 0);
-            }
-        } catch (IOException e) {
-            log.warn("Failed to store demo quiz question image", e);
-        }
+        createImageTextQuestion(stationId, showcaseCatalog.id(), catShowcase.id(), 5);
         createConnectQuestion(
                 showcaseCatalog.id(),
                 catShowcase.id(),
@@ -763,6 +745,40 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
 
             quizService.submitAttempt(attempt.id());
         } catch (Exception _) {
+        }
+    }
+
+    /**
+     * A picture-and-text question about the distributor drawn for the demo. The question only claims a
+     * picture once one is stored, so a picture that cannot be drawn leaves a plain text question.
+     */
+    private void createImageTextQuestion(int stationId, int catalogId, int categoryId, int position) {
+        String config = "{\"answer\":\"Verteiler\"}";
+        var question = quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.IMAGE_TEXT,
+                "Was siehst du auf dem Bild?",
+                "Benenne das abgebildete Gerät.",
+                null,
+                2,
+                false,
+                config,
+                position);
+        try {
+            imageService.store(stationId, question.id(), DemoQuizPictures.distributor(), 0);
+            quizCatalogRepository.updateQuestion(
+                    question.id(),
+                    categoryId,
+                    question.title(),
+                    question.description(),
+                    "uploaded",
+                    question.points(),
+                    question.autoPoints(),
+                    config,
+                    position);
+        } catch (Exception e) {
+            log.warn("Failed to store the demo picture-and-text question's picture", e);
         }
     }
 
@@ -903,9 +919,9 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 case IMAGE_LABEL -> imageLabelAnswer(q, true);
                 case IMAGE_MATCH -> imageMatchAnswer(q, true);
                 case IMAGE_TEXT ->
-                    "{\"text\":\"Auf dem Bild ist ein Feuerwehrfahrzeug zu sehen, vermutlich ein HLF 20. "
-                            + "Es hat eine rote Lackierung und Blaulicht auf dem Dach. "
-                            + "An der Seite sind Gerätefächer mit verschiedenen Werkzeugen sichtbar.\"}";
+                    "{\"text\":\"Auf dem Bild ist ein Verteiler zu sehen. "
+                            + "Links kommt das Wasser über einen B-Eingang an, "
+                            + "rechts gehen drei Abgänge ab.\"}";
                 case ENUMERATION -> {
                     var answers = cfg.get("answers");
                     if (answers == null || !answers.isArray()) yield null;
@@ -1025,7 +1041,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 }
                 case FREE_ANSWER ->
                     "{\"text\":\"" + (correct ? "Löschen, Retten, Bergen, Schützen" : "Ich weiß es nicht") + "\"}";
-                case IMAGE_TEXT -> "{\"text\":\"" + (correct ? "Ein Feuerwehrlogo" : "Ich sehe etwas") + "\"}";
+                case IMAGE_TEXT -> "{\"text\":\"" + (correct ? "Verteiler" : "Standrohr") + "\"}";
                 case IMAGE_LABEL -> imageLabelAnswer(q, correct);
                 case IMAGE_MATCH -> imageMatchAnswer(q, correct);
                 case ENUMERATION -> {

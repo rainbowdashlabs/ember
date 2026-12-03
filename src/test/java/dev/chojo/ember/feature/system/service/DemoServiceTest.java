@@ -191,6 +191,7 @@ class DemoServiceTest extends RepositoryTestBase {
             LocalDate.now(STATION_ZONE).atTime(0, 30).atZone(STATION_ZONE).toInstant();
 
     private static DemoService demoService;
+    private static QuizQuestionImageService quizImageService;
 
     /**
      * Wires the demo service by hand. The two-factor seeder's TOTP service is set to run on a demo
@@ -312,7 +313,7 @@ class DemoServiceTest extends RepositoryTestBase {
         var imageVariantStorage = new StorageService(new StorageBackendResolver(kbBackend), kbBackend);
         var imageVariantWriter = new ImageVariants(imageVariantStorage);
         var avatarService = new AvatarService(imageVariantWriter);
-        var quizImageService = new QuizQuestionImageService(imageVariantWriter, stationRepo);
+        quizImageService = new QuizQuestionImageService(imageVariantWriter, stationRepo);
         var authService = mock(AuthService.class);
         var stationService = new StationService(
                 stationRepo,
@@ -782,7 +783,7 @@ class DemoServiceTest extends RepositoryTestBase {
         assertNotNull(feeds.getFirst().createdBy());
     }
 
-    /** The showcase catalog carries both picture questions, each with its own pictures. */
+    /** The showcase catalog carries its picture questions, each with the pictures it names. */
     @Test
     @Order(3)
     void verifyTheShowcaseCatalogHasPictureQuestions() {
@@ -805,6 +806,14 @@ class DemoServiceTest extends RepositoryTestBase {
                 .orElseThrow();
 
         assertEquals("uploaded", label.imageUrl());
+        assertTrue(quizImageService.exists(station.id(), label.id()));
+        var imageText = questions.stream()
+                .filter(question -> question.quizQuestionType() == QuizQuestionType.IMAGE_TEXT)
+                .findFirst()
+                .orElseThrow();
+        assertEquals("uploaded", imageText.imageUrl());
+        assertTrue(
+                quizImageService.exists(station.id(), imageText.id()), "the picture-and-text question has its picture");
         var ownKeys = new HashSet<String>();
         quizQuestionPictureRepo
                 .findByQuestion(match.id())
