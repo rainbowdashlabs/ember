@@ -233,7 +233,7 @@ export function createAccountSetup(overrides: Partial<AccountSetup> = {}): Accou
 /** A top-level expense category in use. */
 export function createFinanceCategory(overrides: Partial<FinanceCategory> = {}): FinanceCategory {
     const id = nextId++
-    return {id, stationId: 'test-station', parentId: null, name: `Category ${id}`, direction: CategoryDirection.EXPENSE, archived: false, ...overrides}
+    return {id, stationId: 'test-station', parentId: null, name: `Category ${id}`, direction: CategoryDirection.EXPENSE, archived: false, donation: false, ...overrides}
 }
 
 /** A station-wide one-time budget of one hundred euros for the first category, usable through 2026. */
@@ -279,7 +279,7 @@ export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): F
 
 /** A booking as an account lists it, with no other account unless it is part of a transfer. */
 export function createBookingLine(booking: Partial<FinanceBooking> = {}, overrides: Partial<Omit<BookingLine, 'booking'>> = {}): BookingLine {
-    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, invoiceId: null, ...overrides}
+    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, invoiceId: null, confirmedBy: null, ...overrides}
 }
 
 /** A received invoice fresh in the inbox, with nothing known about it yet. */
@@ -308,7 +308,7 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
     const created = createFinanceInvoice(invoice)
     return {
         invoice: created, title: `Rechnung ${created.id}`, fileName: `rechnung-${created.id}.pdf`, mimeType: 'application/pdf', sizeBytes: 20480,
-        bookingYear: null, bookingNumber: null, reading: null, ownReceipt: false, ...overrides,
+        bookingYear: null, bookingNumber: null, reading: null, ownReceipt: false, fileWithheld: false, ...overrides,
     }
 }
 
@@ -325,7 +325,7 @@ export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}):
 export function createFinanceDuesEntry(overrides: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, paidCents: 0,
-        status: DuesStatus.OPEN, waiveReason: '', amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1,
+        status: DuesStatus.OPEN, waiveReason: '', amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null,
         createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
     }
 }

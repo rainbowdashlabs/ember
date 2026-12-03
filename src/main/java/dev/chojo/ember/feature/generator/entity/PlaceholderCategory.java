@@ -28,6 +28,8 @@ public enum PlaceholderCategory {
     ISSUER("Ausstellende Person", "Issuer"),
     /** The document itself. */
     DOCUMENT("Dokument", "Document"),
+    /** The invoice or donation receipt a finance template draws, and the holder that issues it. */
+    FINANCE("Finanzen", "Finance"),
     /** What the template asks the person generating the document. */
     QUESTION("Abfragen", "Questions");
 

@@ -143,6 +143,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 new DomainEventBus(Set.of()));
         duesService = new FinanceDuesService(
                 duesRepo,
+                invoiceRepo,
                 access,
                 accounts,
                 new FinanceHolderRepository(),

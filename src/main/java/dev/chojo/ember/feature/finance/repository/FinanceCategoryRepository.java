@@ -24,7 +24,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 /** Stores a station's finance categories and its finance settings. */
 @Singleton
 public class FinanceCategoryRepository {
-    private static final String COLUMNS = "id, station_id, parent_id, name, direction, archived";
+    private static final String COLUMNS = "id, station_id, parent_id, name, direction, archived, donation";
 
     /**
      * Every category of a station, parents before their children and each level by name.
@@ -35,7 +35,7 @@ public class FinanceCategoryRepository {
     public List<FinanceCategory> findByStation(int stationId) {
         return query("""
                 SELECT
-                    c.id, c.station_id, c.parent_id, c.name, c.direction, c.archived
+                    c.id, c.station_id, c.parent_id, c.name, c.direction, c.archived, c.donation
                 FROM
                     finance_category c
                     LEFT JOIN finance_category p ON p.id = c.parent_id
@@ -116,14 +116,15 @@ public class FinanceCategoryRepository {
                 """
                 INSERT
                 INTO
-                    finance_category(station_id, parent_id, name, direction)
+                    finance_category(station_id, parent_id, name, direction, donation)
                 VALUES
-                    (:station_id, :parent_id, :name, :direction)
+                    (:station_id, :parent_id, :name, :direction, :donation)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("parent_id", draft.parentId())
                         .bind("name", draft.name())
-                        .bind("direction", draft.direction()),
+                        .bind("direction", draft.direction())
+                        .bind("donation", draft.donation()),
                 FinanceCategory.map(),
                 COLUMNS);
     }
@@ -140,13 +141,15 @@ public class FinanceCategoryRepository {
                 UPDATE finance_category
                 SET parent_id = :parent_id,
                     name = :name,
-                    direction = :direction
+                    direction = :direction,
+                    donation = :donation
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(call().bind("id", id)
                         .bind("parent_id", draft.parentId())
                         .bind("name", draft.name())
-                        .bind("direction", draft.direction()))
+                        .bind("direction", draft.direction())
+                        .bind("donation", draft.donation()))
                 .map(FinanceCategory.map())
                 .first();
     }

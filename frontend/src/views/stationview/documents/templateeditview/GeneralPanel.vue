@@ -10,7 +10,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import TagPicker from '@/components/input/TagPicker.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import {DocumentLanguage, type Placeholder} from '@/api/generated/schema'
+import {DocumentLanguage, TemplateFinanceKind, type Placeholder} from '@/api/generated/schema'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import type {TemplateDraft} from './templateDraft'
@@ -77,7 +77,8 @@ function setLanguage(language: string | number | null | undefined) {
       <TagPicker v-model="draft.tags" :suggestions="documentTags" :placeholder="t('documents.tagsPlaceholder')"/>
     </LabelledField>
     <ToggleSetting :model-value="draft.forAppointments" :label="t('documentTemplates.forAppointments')"
-                   :hint="t('documentTemplates.forAppointmentsHint')" data-testid="template-for-appointments"
+                   :hint="t('documentTemplates.forAppointmentsHint')" :disabled="draft.financeKind !== TemplateFinanceKind.NONE"
+                   data-testid="template-for-appointments"
                    @update:model-value="setForAppointments"/>
     <ToggleSetting :model-value="draft.legal" :label="t('documentTemplates.legal')" :hint="t('documentTemplates.legalHint')"
                    :disabled="draft.forAppointments" data-testid="template-legal" @update:model-value="setLegal"/>

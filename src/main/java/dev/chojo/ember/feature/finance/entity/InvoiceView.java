@@ -19,6 +19,9 @@ import org.jspecify.annotations.Nullable;
  * @param reading       what was read from the file as it arrived, or null where nothing could be
  * @param ownReceipt    whether the invoice is the receipt of a reimbursement the reader asked for, which a second
  *                      person approves and pays
+ * @param fileWithheld  whether the reader gets the invoice without its file: an invoice the station issued shows a
+ *                      reader who does not keep the books of its account only its row, since the file carries the
+ *                      recipient's postal address
  */
 public record InvoiceView(
         FinanceInvoice invoice,
@@ -29,7 +32,8 @@ public record InvoiceView(
         @Nullable Integer bookingYear,
         @Nullable Integer bookingNumber,
         @Nullable InvoiceReading reading,
-        boolean ownReceipt) {
+        boolean ownReceipt,
+        boolean fileWithheld) {
 
     /**
      * The same invoice, marked as the reader's own receipt or not.
@@ -38,6 +42,17 @@ public record InvoiceView(
      * @return the marked invoice
      */
     public InvoiceView withOwnReceipt(boolean own) {
-        return new InvoiceView(invoice, title, fileName, mimeType, sizeBytes, bookingYear, bookingNumber, reading, own);
+        return new InvoiceView(
+                invoice, title, fileName, mimeType, sizeBytes, bookingYear, bookingNumber, reading, own, fileWithheld);
+    }
+
+    /**
+     * The same invoice without anything of its file, for a reader who only gets its row.
+     *
+     * @return the invoice without its file
+     */
+    public InvoiceView withoutFile() {
+        return new InvoiceView(
+                invoice, invoice.invoiceNumber(), "", "", 0, bookingYear, bookingNumber, null, ownReceipt, true);
     }
 }

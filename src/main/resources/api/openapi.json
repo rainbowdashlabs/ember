@@ -29512,6 +29512,42 @@
         } ]
       }
     },
+    "/api/v1/finance/bookings/{id}/receipt" : {
+      "post" : {
+        "summary" : "Issue a donation receipt for one donation",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDocument"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceReceiptIssue"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/budgets" : {
       "post" : {
         "summary" : "Set a budget aside, on its own or as a part of another",
@@ -29924,6 +29960,251 @@
         } ]
       }
     },
+    "/api/v1/finance/documents" : {
+      "get" : {
+        "summary" : "List the invoices and donation receipts issued on accounts the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDocument"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/documents/collective-receipts" : {
+      "post" : {
+        "summary" : "Issue a donation receipt for every donation of one donor in a year that none confirms yet",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDocument"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceCollectiveReceiptIssue"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/documents/holders" : {
+      "get" : {
+        "summary" : "The holders that issue donation receipts and have an account the caller keeps the books of",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceReceiptHolder"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/documents/invoices" : {
+      "post" : {
+        "summary" : "Issue an invoice, which stays open on its account until a booking settles it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDocument"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceInvoiceIssue"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/documents/templates" : {
+      "get" : {
+        "summary" : "The station's templates in use that draw a kind of finance document",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceTemplateChoice"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/FinanceDocumentKind"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/documents/{id}" : {
+      "get" : {
+        "summary" : "One issued invoice or donation receipt the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDocument"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/documents/{id}/file" : {
+      "get" : {
+        "summary" : "The PDF of an issued invoice or donation receipt",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/documents/{id}/mails" : {
+      "get" : {
+        "summary" : "When an issued document was mailed, and to whom",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDocumentMail"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/documents/{id}/send" : {
+      "post" : {
+        "summary" : "Mail an issued document with its PDF through the station's outgoing mail",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDocument"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDocumentSend"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/dues/entries/{id}" : {
       "put" : {
         "summary" : "Change what a member owes",
@@ -29976,6 +30257,42 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/finance/dues/entries/{id}/invoice" : {
+      "post" : {
+        "summary" : "Issue an invoice for dues, which paying the dues settles",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDocument"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesInvoiceIssue"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/finance/dues/entries/{id}/payment-code" : {
@@ -64375,9 +64692,12 @@
           "invoiceId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "confirmedBy" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "booking", "otherAccountId", "otherAccountName", "invoiceId" ]
+        "required" : [ "booking", "otherAccountId", "otherAccountName", "invoiceId", "confirmedBy" ]
       },
       "BookingRequest" : {
         "type" : "object",
@@ -70357,6 +70677,13 @@
             "items" : {
               "$ref" : "#/components/schemas/TemplateQuestion"
             }
+          },
+          "financeKind" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TemplateFinanceKind"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -70479,9 +70806,12 @@
             "items" : {
               "$ref" : "#/components/schemas/TemplateQuestion"
             }
+          },
+          "financeKind" : {
+            "$ref" : "#/components/schemas/TemplateFinanceKind"
           }
         },
-        "required" : [ "id", "name", "kind", "titlePattern", "fileNamePattern", "tags", "hidden", "keepOnArchive", "legal", "forAppointments", "selfService", "cooldownDays", "audience", "language", "issuerId", "issuerFunction", "header", "footer", "body", "page", "pdf", "fields", "formBindings", "version", "updatedAt", "archivedAt", "signing", "questions" ]
+        "required" : [ "id", "name", "kind", "titlePattern", "fileNamePattern", "tags", "hidden", "keepOnArchive", "legal", "forAppointments", "selfService", "cooldownDays", "audience", "language", "issuerId", "issuerFunction", "header", "footer", "body", "page", "pdf", "fields", "formBindings", "version", "updatedAt", "archivedAt", "signing", "questions", "financeKind" ]
       },
       "DocumentTemplateSummary" : {
         "type" : "object",
@@ -70531,9 +70861,12 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "financeKind" : {
+            "$ref" : "#/components/schemas/TemplateFinanceKind"
           }
         },
-        "required" : [ "id", "name", "kind", "legal", "forAppointments", "selfService", "ofAssociation", "version", "createdAt", "updatedAt", "lastUsedAt", "archivedAt" ]
+        "required" : [ "id", "name", "kind", "legal", "forAppointments", "selfService", "ofAssociation", "version", "createdAt", "updatedAt", "lastUsedAt", "archivedAt", "financeKind" ]
       },
       "DocumentTimestampCheck" : {
         "type" : "object",
@@ -74689,9 +75022,12 @@
           },
           "archived" : {
             "type" : "boolean"
+          },
+          "donation" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "parentId", "name", "direction", "archived" ]
+        "required" : [ "id", "stationId", "parentId", "name", "direction", "archived", "donation" ]
       },
       "FinanceCategoryRequest" : {
         "type" : "object",
@@ -74709,6 +75045,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "donation" : {
+            "type" : "boolean"
           }
         }
       },
@@ -74736,6 +75075,44 @@
           }
         },
         "required" : [ "year", "start", "end", "closedAt", "closedBy", "latest" ]
+      },
+      "FinanceCollectiveReceiptIssue" : {
+        "type" : "object",
+        "properties" : {
+          "templateId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "holderId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "issuedOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "FinanceCounterpartyRequest" : {
         "type" : "object",
@@ -74825,6 +75202,150 @@
         "type" : "string",
         "enum" : [ "DKB", "VOLKSBANK", "SPARKASSE", "ING" ]
       },
+      "FinanceDocument" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "holderId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/FinanceDocumentKind"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "invoiceStatus" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceStatus"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "recipientName" : {
+            "type" : "string"
+          },
+          "recipientAddress" : {
+            "type" : "string"
+          },
+          "recipientEmail" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "issuedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "lastSentTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastSentAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "stationId", "holderId", "kind", "year", "number", "reference", "documentId", "invoiceId", "invoiceStatus", "accountId", "memberId", "counterpartyId", "recipientName", "recipientAddress", "recipientEmail", "amountCents", "issuedOn", "purpose", "fileName", "lastSentTo", "lastSentAt", "createdAt" ]
+      },
+      "FinanceDocumentKind" : {
+        "type" : "string",
+        "enum" : [ "INVOICE", "DONATION_RECEIPT", "COLLECTIVE_RECEIPT" ]
+      },
+      "FinanceDocumentMail" : {
+        "type" : "object",
+        "properties" : {
+          "sentTo" : {
+            "type" : "string"
+          },
+          "sentBy" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "sentAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "sentTo", "sentBy", "sentAt" ]
+      },
+      "FinanceDocumentRecipient" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "FinanceDocumentSend" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "FinanceDuesAmount" : {
         "type" : "object",
         "properties" : {
@@ -74887,6 +75408,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "documentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
           },
@@ -74894,7 +75419,36 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
+      },
+      "FinanceDuesInvoiceIssue" : {
+        "type" : "object",
+        "properties" : {
+          "templateId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "issuedOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "FinanceDuesPayment" : {
         "type" : "object",
@@ -75250,6 +75804,51 @@
           }
         },
         "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
+      },
+      "FinanceInvoiceIssue" : {
+        "type" : "object",
+        "properties" : {
+          "templateId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "recipient" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceDocumentRecipient"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
+          },
+          "issuedOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
       },
       "FinanceInvoiceRequest" : {
         "type" : "object",
@@ -75614,6 +76213,41 @@
           }
         },
         "required" : [ "categoryName", "name", "takesIncome", "amountCents", "usedCents", "leftCents", "periodStart", "periodEnd" ]
+      },
+      "FinanceReceiptHolder" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "FinanceReceiptIssue" : {
+        "type" : "object",
+        "properties" : {
+          "templateId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "issuedOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "FinanceReimbursement" : {
         "type" : "object",
@@ -76020,6 +76654,22 @@
           }
         },
         "required" : [ "statement", "lines" ]
+      },
+      "FinanceTemplateChoice" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/FinanceDocumentKind"
+          }
+        },
+        "required" : [ "id", "name", "kind" ]
       },
       "FinanceYearReopening" : {
         "type" : "object",
@@ -79930,9 +80580,12 @@
           },
           "ownReceipt" : {
             "type" : "boolean"
+          },
+          "fileWithheld" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "reading", "ownReceipt" ]
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "reading", "ownReceipt", "fileWithheld" ]
       },
       "IssueFromStockRequest" : {
         "type" : "object",
@@ -88497,7 +89150,7 @@
       },
       "PlaceholderCategory" : {
         "type" : "string",
-        "enum" : [ "MEMBER", "PRONOUNS", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "DOCUMENT", "QUESTION" ]
+        "enum" : [ "MEMBER", "PRONOUNS", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "DOCUMENT", "FINANCE", "QUESTION" ]
       },
       "PlaceholderValues" : {
         "type" : "object",
@@ -101109,6 +101762,10 @@
             "format" : "int32"
           }
         }
+      },
+      "TemplateFinanceKind" : {
+        "type" : "string",
+        "enum" : [ "NONE", "INVOICE", "DONATION_RECEIPT", "COLLECTIVE_RECEIPT" ]
       },
       "TemplateGroupEntry" : {
         "type" : "object",

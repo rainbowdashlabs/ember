@@ -2197,6 +2197,11 @@ volumes:
                 + 'Ort und Treffpunkt. Der Ort ist, wo der Termin stattfindet, etwa für eine Fotoerlaubnis. Der Treffpunkt '
                 + 'ist der Ort, den auch das Kalenderabo zeigt, und ohne eigenen Treffpunkt wieder der Ort. '
                 + 'Eine solche Vorlage ist immer ein rechtliches Dokument.',
+            financeText: 'Wer die Finanzen einrichtet, macht eine Vorlage unter „Finanzen“ zur Vorlage für Rechnungen, '
+                + 'Zuwendungsbestätigungen oder Sammelbestätigungen. Sie erstellt dann Dokumente ohne Mitglied, bietet die '
+                + 'Werte unter „Finanzen“ an und wird nicht zum Selbstausstellen, für Termine oder als Schritt eines '
+                + 'Ablaufs angeboten. Ändern, archivieren und kopieren kann eine solche Vorlage nur, wer die Finanzen '
+                + 'einrichtet; alle anderen sehen sie nur an, mit einem Hinweis darauf.',
         },
         documentSelfService: {
             title: 'Selbst erstellen',
@@ -2634,6 +2639,7 @@ volumes:
                 + 'Erstattungen und deine Bankverbindung.',
             pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für alle, die Bücher führen.',
             pageDues: 'Mitgliedsbeiträge planen, Zahlungen buchen und sehen, wer noch fehlt. Für alle, die ein Konto lesen, auf das Beiträge gezahlt werden.',
+            pageDocuments: 'Rechnungen schreiben, Zuwendungsbestätigungen ausstellen und beides per E-Mail verschicken. Für alle, die Bücher führen.',
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
             pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
             pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
@@ -2706,6 +2712,8 @@ volumes:
                 + 'Ausrüstung. Eine Kategorie kann unter einer anderen stehen, aber nur eine Ebene tief.',
             directionText: 'Jede Kategorie hat eine Richtung: Einnahmen, Ausgaben oder beides. Das farbige '
                 + 'Abzeichen zeigt sie an. Ein Sommerfest bringt zum Beispiel Geld und kostet Geld.',
+            donationText: 'Bei einer Kategorie für Einnahmen schaltest du „Spenden“ ein, wenn darunter Spenden gebucht werden. '
+                + 'Für solche Buchungen lassen sich Zuwendungsbestätigungen ausstellen.',
             categoryArchiveText: 'Eine Kategorie, die du nicht mehr brauchst, archivierst du mit dem Kistensymbol. '
                 + 'Mit dem Papierkorb löschst du sie mit ihren geplanten Beträgen. Stehen noch andere darunter, '
                 + 'geht das nicht.',
@@ -2787,6 +2795,8 @@ volumes:
                 + 'Buchung erscheint dann auf beiden Konten.',
             editText: 'Mit dem Stift änderst du eine Buchung, mit dem Papierkorb löschst du sie. Löschst du eine '
                 + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage.',
+            receiptText: 'Bei einer Spende stellst du mit dem Beleg-Symbol eine Zuwendungsbestätigung aus. Danach bleibt '
+                + 'die Buchung, wie sie ist.',
             openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
                 + 'du buchst und was an diesem Tag auf dem Konto war.',
             statementText: 'Mit „Kontoauszug einlesen“ holst du die Umsätze aus einer Datei deiner Bank. Kontoauszüge, '
@@ -2805,7 +2815,9 @@ volumes:
                 + 'Die Prüfungsunterlagen als ZIP enthalten dazu die Buchungen als CSV und die Dateien der bezahlten '
                 + 'Rechnungen, benannt nach der Buchungsnummer. So brauchen die Kassenprüfer nur Lesezugriff. Die Belege '
                 + 'ausgezahlter Erstattungen sind Unterlagen der Mitglieder und liegen nur im ZIP derer, die die Bücher des '
-                + 'Kontos führen; wer das Konto nur einsieht, bekommt die Buchung ohne den Beleg. Im Bericht ist ein Beleg '
+                + 'Kontos führen; wer das Konto nur einsieht, bekommt die Buchung ohne den Beleg. Ebenso liegen '
+                + 'Rechnungen und Zuwendungsbestätigungen, die die Wache selbst ausgestellt hat, nur in deren ZIP, weil '
+                + 'sie die Anschrift des Empfängers enthalten; ihre Nummern stehen für alle in der CSV. Im Bericht ist ein Beleg '
                 + 'nur dort vermerkt, wo er im ZIP liegt. Solange das Jahr offen ist, ist der Bericht als Entwurf '
                 + 'gekennzeichnet.',
             reopenText: 'Wer die Finanzen einrichtet, kann ein abgeschlossenes Jahr wieder öffnen, immer nur das letzte '
@@ -2926,6 +2938,46 @@ volumes:
             tip: 'Die Rechnungsnummer und der Fälligkeitstag helfen später beim Bezahlen und beim Abgleich mit dem '
                 + 'Kontoauszug.',
         },
+        financeDocuments: {
+            title: 'Rechnungen & Bestätigungen',
+            subtitle: 'Rechnungen und Zuwendungsbestätigungen ausstellen und verschicken',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Hier stehen alle Rechnungen und Zuwendungsbestätigungen, die die Kontoinhaber der Wache ausgestellt '
+                + 'haben, mit Nummer, Empfänger, Betrag und wann sie zuletzt verschickt wurden.',
+            whoText: 'Ein Dokument sieht, stellt aus und verschickt, wer die Bücher aller Konten führt, die es betrifft. '
+                + 'Wer ein Konto nur einsieht, sieht eine ausgestellte Rechnung als Zeile bei den Rechnungen, ohne die '
+                + 'Datei mit der Anschrift des Empfängers.',
+            templatesTitle: 'Vorlagen und Nummern',
+            templatesText: 'Jedes Dokument entsteht aus einer Dokumentvorlage. Wer die Finanzen einrichtet, legt im Editor '
+                + 'der Vorlage unter „Finanzen“ fest, dass sie Rechnungen, Zuwendungsbestätigungen oder '
+                + 'Sammelbestätigungen erstellt. Dann bietet die Vorlage die Werte unter „Finanzen“ an, etwa Nummer, '
+                + 'Betrag, Betrag in Worten, Empfänger und die Angaben zum Freistellungsbescheid.',
+            numbersText: 'Rechnungen bekommen je Kontoinhaber und Jahr eine laufende Nummer wie RE-2026-0012, '
+                + 'Zuwendungsbestätigungen eine eigene wie SP-2026-0007. Eine vergebene Nummer wird nie wieder vergeben.',
+            invoicesTitle: 'Rechnungen',
+            invoicesText: 'Mit „Rechnung schreiben“ wählst du Vorlage, Empfänger, Betrag, Zweck, das Konto, auf das gezahlt '
+                + 'wird, und die Kategorie. Die Rechnung steht danach offen bei den Rechnungen des Kontos, bis eine '
+                + 'Zahlung sie begleicht.',
+            duesText: 'Für einen offenen Beitrag stellst du die Rechnung auf der Seite des Beitragsplans aus. Sie gilt als '
+                + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
+                + 'ist er danach wieder offen, stellst du eine neue aus.',
+            receiptsTitle: 'Zuwendungsbestätigungen',
+            receiptsText: 'Spenden sind Einnahmen in einer Kategorie, bei der in der Einrichtung „Spenden“ eingeschaltet ist. '
+                + 'Für eine solche Buchung stellst du auf der Seite des Kontos eine Zuwendungsbestätigung aus, sofern '
+                + 'beim Kontoinhaber ein Freistellungsbescheid eingetragen ist. Jede Spende wird nur einmal bestätigt, '
+                + 'und eine bestätigte Buchung bleibt, wie sie ist: Die Buchungsliste zeigt statt Ändern und Löschen die '
+                + 'Nummer der Bestätigung.',
+            collectiveText: 'Eine Sammelbestätigung fasst alle noch nicht bestätigten Spenden eines Mitglieds oder Eintrags '
+                + 'aus dem Adressbuch in einem Jahr zusammen, über alle Konten des Kontoinhabers. Ausstellen kann sie '
+                + 'nur, wer die Bücher all dieser Konten führt.',
+            mailTitle: 'Verschicken und Aufbewahren',
+            mailText: 'Mit dem Umschlag geht ein Dokument als PDF über den E-Mail-Versand der Wache an den Empfänger oder '
+                + 'an eine Adresse, die du eingibst. Jeder Versand wird mit Zeit und Adresse festgehalten.',
+            keptText: 'Ausgestellte Dokumente bleiben gespeichert und lassen sich weder ändern noch löschen, wie es die '
+                + 'Aufbewahrungsfrist für Buchungsbelege verlangt. Eine ausgestellte Rechnung lässt sich nur endgültig '
+                + 'stornieren.',
+            tip: 'Prüfe eine neue Vorlage mit einem ersten Dokument an dich selbst, bevor du sie für Empfänger verwendest.',
+        },
         financeDues: {
             title: 'Beiträge',
             subtitle: 'Mitgliedsbeiträge planen und einsammeln',
@@ -2965,6 +3017,8 @@ volumes:
             waiveText: 'Mit der Hand erlässt du einen Beitrag, etwa für ein Ehrenmitglied; das lässt sich zurücknehmen. '
                 + 'Den Grund sehen nur, wer die Bücher führt, und das Mitglied selbst. Mit dem Stift änderst du, was '
                 + 'ein einzelnes Mitglied zahlt, nie aber auf weniger, als schon gezahlt ist.',
+            invoiceText: 'Für einen offenen Beitrag stellst du mit dem Beleg-Symbol eine Rechnung aus. Sie gilt als bezahlt, '
+                + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus derselben Zeile.',
             changeTitle: 'Den Plan ändern',
             changeText: 'Änderst du den Betrag oder die Ermäßigungen, übernehmen ihn alle Beiträge ohne Zahlung, die '
                 + 'weder erlassen noch mit dem Stift geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '

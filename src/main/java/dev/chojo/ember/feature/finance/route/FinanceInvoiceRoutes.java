@@ -132,7 +132,7 @@ public class FinanceInvoiceRoutes implements Routes {
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/octet-stream")))
     private void file(Context ctx) {
-        var view = guards.requireInvoice(StationSession.from(ctx), pathInt(ctx, "id"));
+        var view = guards.requireInvoiceFile(StationSession.from(ctx), pathInt(ctx, "id"));
         boolean original = Boolean.parseBoolean(ctx.queryParam("original"));
         var data = payments.file(view, original).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
         FileResponse.send(ctx, view.mimeType(), view.fileName(), data);

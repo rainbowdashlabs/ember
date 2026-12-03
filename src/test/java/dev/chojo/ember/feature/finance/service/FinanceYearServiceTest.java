@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -63,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * Closing a financial year of an account, reopening it, and the year report for the cash auditors. The years are
@@ -118,6 +120,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         guards = new FinanceBookingGuards(access, bookings);
         duesService = new FinanceDuesService(
                 duesRepo,
+                invoiceRepo,
                 access,
                 accounts,
                 new FinanceHolderRepository(),
@@ -179,6 +182,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 invoiceRepo,
                 payments,
                 reimbursementRepo,
+                new FinanceDocumentRepository(),
+                mock(FinanceDocumentService.class),
                 stationRepo,
                 newStationLogoService(),
                 new Api());

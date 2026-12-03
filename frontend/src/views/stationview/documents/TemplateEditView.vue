@@ -11,7 +11,9 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
-import {DocumentTemplateKind} from '@/api/generated/schema'
+import Alert from '@/components/feedback/Alert.vue'
+import {DocumentTemplateKind, StationModule, StationPermission, TemplateFinanceKind} from '@/api/generated/schema'
+import {usePermissions} from '@/composables/usePermissions'
 import {showToast} from '@/util/toast'
 import {useTemplateEditor} from './templateeditview/useTemplateEditor'
 import GeneralPanel from './templateeditview/GeneralPanel.vue'
@@ -23,6 +25,7 @@ import SelfServicePanel from './templateeditview/SelfServicePanel.vue'
 import SigningPanel from './templateeditview/SigningPanel.vue'
 import PreviewPanel from './templateeditview/PreviewPanel.vue'
 import EditorActions from './templateeditview/EditorActions.vue'
+import FinanceKindPanel from './templateeditview/FinanceKindPanel.vue'
 import type {TemplateScreens} from './templateScreens'
 import {useTemplateDuplication} from './useTemplateDuplication'
 
@@ -38,6 +41,9 @@ import {useTemplateDuplication} from './useTemplateDuplication'
  * <p>The address names the template, or `new` for one that does not exist yet, with `?kind=PDF` for a
  * PDF template; saving a new one moves the address to it, so a reload opens what was just saved. A
  * saved template can be duplicated, which opens the editor on the copy.
+ *
+ * <p>A template for invoices or donation receipts belongs to whoever sets up the finances. Everybody else sees it
+ * read-only, with a hint why, and can neither save, archive nor copy it.
  */
 const props = defineProps<{
   screens: TemplateScreens
@@ -56,6 +62,10 @@ const newKind = computed(() => route.query.kind === DocumentTemplateKind.PDF ? D
 const editor = useTemplateEditor(templateId, newKind, props.screens)
 const {draft, saved, loader, saving, archiving, uploading} = editor
 const duplication = useTemplateDuplication(props.screens)
+
+const {hasPermission, isModuleEnabled} = usePermissions()
+const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
+const locked = computed(() => (saved.value?.financeKind ?? TemplateFinanceKind.NONE) !== TemplateFinanceKind.NONE && !managesFinances.value)
 
 const isPdf = computed(() => draft.value.kind === DocumentTemplateKind.PDF)
 const tab = ref('general')
@@ -109,29 +119,34 @@ async function upload(file: File) {
           :duplicating="duplication.running.value"
           :can-save="draft.name.trim().length > 0"
           :list-route="screens.listRoute"
+          :locked="locked"
           @duplicate="duplicate"
           @archive="setArchived"
       />
+      <Alert v-if="locked" variant="info" data-testid="template-finance-locked">{{ t('documentTemplates.financeLocked') }}</Alert>
       <TabBar v-model="tab" :tabs="tabs" linked/>
-      <template v-if="tab === 'general'">
-        <GeneralPanel v-model="draft" :document-tags="editor.documentTags.value" :placeholders="editor.placeholders.value"/>
-        <IssuerPanel v-model="draft" :members="editor.members.value" :chooses-issuer="screens.hasMembers"/>
-        <SigningPanel v-model="draft"/>
-      </template>
-      <LetterPanel v-if="tab === 'letter'" v-model="draft" :catalogue="editor.letterCatalogue.value"
-                   :default-family="editor.defaultFamily.value" :source="screens.source"/>
-      <PdfPanel v-if="tab === 'pdf'" v-model="draft" :saved="saved" :source="editor.pdf.value"
-                :placeholders="editor.placeholders.value" :labels="editor.labels.value" :fonts="editor.fonts.value"
-                :default-family="editor.defaultFamily.value" @upload="upload"/>
-      <QuestionsPanel v-if="tab === 'questions'" v-model="draft" :placeholders="editor.dataPlaceholders.value"/>
-      <SelfServicePanel
-          v-if="tab === 'selfService'"
-          v-model="draft"
-          :groups="editor.groups.value"
-          :tags="editor.tags.value"
-          :members="editor.members.value"
-          :chooses-audience="screens.hasMembers"
-      />
+      <fieldset :disabled="locked" class="min-w-0 space-y-6">
+        <template v-if="tab === 'general'">
+          <GeneralPanel v-model="draft" :document-tags="editor.documentTags.value" :placeholders="editor.placeholders.value"/>
+          <FinanceKindPanel v-if="screens.hasMembers" v-model="draft"/>
+          <IssuerPanel v-model="draft" :members="editor.members.value" :chooses-issuer="screens.hasMembers"/>
+          <SigningPanel v-model="draft"/>
+        </template>
+        <LetterPanel v-if="tab === 'letter'" v-model="draft" :catalogue="editor.letterCatalogue.value"
+                     :default-family="editor.defaultFamily.value" :source="screens.source"/>
+        <PdfPanel v-if="tab === 'pdf'" v-model="draft" :saved="saved" :source="editor.pdf.value"
+                  :placeholders="editor.placeholders.value" :labels="editor.labels.value" :fonts="editor.fonts.value"
+                  :default-family="editor.defaultFamily.value" @upload="upload"/>
+        <QuestionsPanel v-if="tab === 'questions'" v-model="draft" :placeholders="editor.dataPlaceholders.value"/>
+        <SelfServicePanel
+            v-if="tab === 'selfService'"
+            v-model="draft"
+            :groups="editor.groups.value"
+            :tags="editor.tags.value"
+            :members="editor.members.value"
+            :chooses-audience="screens.hasMembers"
+        />
+      </fieldset>
       <PreviewPanel v-if="tab === 'preview'" :draft="draft" :saved="saved" :members="editor.members.value"
                     :source="screens.source" :has-members="screens.hasMembers"/>
     </div>

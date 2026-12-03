@@ -111,6 +111,16 @@ public class FinanceHolderRepository {
         return SqlSupport.deleteById("finance_holder", id);
     }
 
+    /**
+     * Whether a holder issued an invoice or a donation receipt, which keeps it.
+     *
+     * @param id the holder
+     * @return true when it issued one
+     */
+    public boolean hasDocuments(int id) {
+        return SqlSupport.exists("SELECT 1 FROM finance_document WHERE holder_id = :id;", call().bind("id", id));
+    }
+
     private static Call bindDraft(Call call, HolderDraft draft) {
         return call.bind("name", draft.name())
                 .bind("address", Objects.requireNonNullElse(draft.address(), ""))

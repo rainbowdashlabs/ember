@@ -40,6 +40,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The invoices kept with a station's finances.
@@ -139,17 +140,20 @@ public class FinanceInvoiceService {
 
     /**
      * The open invoices of the caller's station they may pay: those they read, without the receipt of their own
-     * reimbursement, which another person pays. An approved reimbursement waits here as its open receipt.
+     * reimbursement, which another person pays, and without an invoice issued for dues, which is paid at the dues.
+     * An approved reimbursement waits here as its open receipt.
      *
      * @param session the caller
      * @return the invoices, the one due first first and those without a due date last
      */
     public List<FinanceInvoice> payable(StationSession session) {
         var reader = reader(session);
+        var ofDues = invoices.settledByDuesAt(session.stationId());
         return invoices.findWaiting(session.stationId()).stream()
                 .filter(invoice -> invoice.status() == InvoiceStatus.OPEN)
                 .filter(reader::reads)
                 .filter(invoice -> !reader.ownReceipt(invoice))
+                .filter(invoice -> !ofDues.contains(invoice.id()))
                 .toList();
     }
 
@@ -197,7 +201,8 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * Changes what is known about an invoice. A paid invoice stays as it is.
+     * Changes what is known about an invoice. A paid invoice stays as it is, and so does one the station issued,
+     * whose number and file went out as they are.
      *
      * @param session the caller, who handles the invoice
      * @param view    the invoice, already checked by {@link FinanceInvoiceGuards}
@@ -209,6 +214,7 @@ public class FinanceInvoiceService {
         requireHandles(session, invoice);
         requireNotOwnReceipt(reimbursements, session, invoice);
         if (invoice.status() == InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
+        requireNotIssued(invoice);
         String name = checked(session, invoice, draft);
         if (invoice.status() != InvoiceStatus.INBOX && !complete(draft)) {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
@@ -242,7 +248,8 @@ public class FinanceInvoiceService {
     }
 
     /**
-     * Cancels an open invoice, or takes a cancelled one back into the open ones.
+     * Cancels an open invoice, or takes a cancelled one back into the open ones. A cancelled invoice the station
+     * issued stays cancelled; a new one is issued instead.
      *
      * @param session   the caller, who keeps the books of the invoice's account
      * @param view      the invoice, already checked by {@link FinanceInvoiceGuards}
@@ -255,6 +262,7 @@ public class FinanceInvoiceService {
         if (invoice.status() != from) throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         requireHandles(session, invoice);
         requireNoReceipt(invoice);
+        if (!cancelled) requireNotIssued(invoice);
         if (!invoices.setStatus(invoice.id(), from, cancelled ? InvoiceStatus.CANCELLED : InvoiceStatus.OPEN)) {
             throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         }
@@ -263,7 +271,8 @@ public class FinanceInvoiceService {
 
     /**
      * Removes an invoice with its file. A paid invoice is part of the books and is kept until ten years after the
-     * end of the financial year it was paid in.
+     * end of the financial year it was paid in. An invoice the station issued keeps its number and is never removed;
+     * it is cancelled instead.
      *
      * @param session the caller, who handles the invoice
      * @param view    the invoice, already checked by {@link FinanceInvoiceGuards}
@@ -272,6 +281,7 @@ public class FinanceInvoiceService {
         var invoice = view.invoice();
         requireHandles(session, invoice);
         requireNoReceipt(invoice);
+        requireNotIssued(invoice);
         if (invoice.status() == InvoiceStatus.PAID && retainedOn(invoice, today(invoice.stationId()))) {
             throw FinanceRefusal.INVOICE_RETAINED.raise();
         }
@@ -299,6 +309,10 @@ public class FinanceInvoiceService {
      */
     private void requireNoReceipt(FinanceInvoice invoice) {
         if (reimbursements.findByInvoice(invoice.id()).isPresent()) throw FinanceRefusal.INVOICE_IS_RECEIPT.raise();
+    }
+
+    private void requireNotIssued(FinanceInvoice invoice) {
+        if (invoices.issued(invoice.id())) throw FinanceRefusal.INVOICE_ISSUED.raise();
     }
 
     private LocalDate today(int stationId) {
@@ -387,7 +401,8 @@ public class FinanceInvoiceService {
                 accounts,
                 FinanceAccessService.sortsInbox(session, readable),
                 receipts,
-                handling);
+                handling,
+                invoices.issuedAt(session.stationId()));
     }
 
     /**
@@ -409,14 +424,17 @@ public class FinanceInvoiceService {
      * What a caller reads of the invoices. A receipt of a reimbursement shows only to those who handle it, so a
      * plain viewer of its account learns of it once it is booked, like any booking, and whoever handles it reads it
      * even without reading its account, as a sorter taking over an account nobody else keeps the books of. The reader's own receipt is
-     * marked, so its page leaves approving and paying it to somebody else.
+     * marked, so its page leaves approving and paying it to somebody else. An invoice the station issued shows a
+     * reader who does not keep the books of its account only its row, without the file and what it shows of the
+     * recipient.
      */
     private record Reader(
             int memberId,
             Map<Integer, AccountAccess> accounts,
             boolean sorts,
             Map<Integer, @Nullable Integer> receipts,
-            ReimbursementHandlers.@Nullable Handling handling) {
+            ReimbursementHandlers.@Nullable Handling handling,
+            Set<Integer> issued) {
         boolean reads(FinanceInvoice invoice) {
             Integer accountId = invoice.accountId();
             if (receipts.containsKey(invoice.id())) {
@@ -430,8 +448,15 @@ public class FinanceInvoiceService {
         }
 
         InvoiceView marked(InvoiceView view) {
-            return view.withOwnReceipt(
-                    Integer.valueOf(memberId).equals(receipts.get(view.invoice().id())));
+            var invoice = view.invoice();
+            var own = view.withOwnReceipt(Integer.valueOf(memberId).equals(receipts.get(invoice.id())));
+            return issued.contains(invoice.id()) && !keepsBooksOf(invoice) ? own.withoutFile() : own;
+        }
+
+        private boolean keepsBooksOf(FinanceInvoice invoice) {
+            Integer accountId = invoice.accountId();
+            return accountId != null
+                    && accounts.getOrDefault(accountId, AccountAccess.NONE).books();
         }
     }
 }

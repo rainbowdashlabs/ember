@@ -13,9 +13,27 @@ import org.jspecify.annotations.Nullable;
  *
  * @param parentId the category this one sits below, null for a top-level one
  * @param archived whether it is no longer offered for new bookings
+ * @param donation whether its income is donations, for which a donation receipt is offered
  */
 public record FinanceCategory(
-        int id, int stationId, @Nullable Integer parentId, String name, CategoryDirection direction, boolean archived) {
+        int id,
+        int stationId,
+        @Nullable Integer parentId,
+        String name,
+        CategoryDirection direction,
+        boolean archived,
+        boolean donation) {
+
+    /** A category that takes no donations. */
+    public FinanceCategory(
+            int id,
+            int stationId,
+            @Nullable Integer parentId,
+            String name,
+            CategoryDirection direction,
+            boolean archived) {
+        this(id, stationId, parentId, name, direction, archived, false);
+    }
 
     /** Reads a category row. */
     public static RowMapping<FinanceCategory> map() {
@@ -25,6 +43,7 @@ public record FinanceCategory(
                 row.getObject("parent_id", Integer.class),
                 row.getString("name"),
                 row.getEnum("direction", CategoryDirection.class),
-                row.getBoolean("archived"));
+                row.getBoolean("archived"),
+                row.getBoolean("donation"));
     }
 }

@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateCopyService;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateCopyService.DocumentTemplateCopy;
@@ -89,7 +90,8 @@ class DocumentTemplateRoutesTest {
             Instant.EPOCH,
             null,
             TemplateSigning.startingWith(false),
-            List.of());
+            List.of(),
+            TemplateFinanceKind.NONE);
 
     private DocumentTemplateService service;
     private PdfTemplateService pdfs;
@@ -103,9 +105,10 @@ class DocumentTemplateRoutesTest {
         when(service.list(any(), anyBoolean())).thenReturn(List.of());
         when(service.requireOwned(OWNER, 8)).thenReturn(template(8));
         when(service.detail(any(), anyInt())).thenReturn(TEMPLATE);
-        when(service.create(any(), any(), anyInt())).thenReturn(TEMPLATE);
-        when(service.update(any(), anyInt(), any(), anyInt())).thenReturn(TEMPLATE);
-        when(service.setArchived(any(), anyInt(), anyBoolean(), anyInt())).thenReturn(TEMPLATE);
+        when(service.create(any(), any(), anyInt(), anyBoolean())).thenReturn(TEMPLATE);
+        when(service.update(any(), anyInt(), any(), anyInt(), anyBoolean())).thenReturn(TEMPLATE);
+        when(service.setArchived(any(), anyInt(), anyBoolean(), anyInt(), anyBoolean()))
+                .thenReturn(TEMPLATE);
         when(service.catalogue(any()))
                 .thenReturn(new PlaceholderCatalogueResponse(
                         List.of(), List.of(), List.of(), List.of(), DocumentLanguage.DE));
@@ -161,7 +164,7 @@ class DocumentTemplateRoutesTest {
         });
 
         var request = ArgumentCaptor.forClass(DocumentTemplateRequest.class);
-        verify(service).update(eq(OWNER), eq(8), request.capture(), anyInt());
+        verify(service).update(eq(OWNER), eq(8), request.capture(), anyInt(), anyBoolean());
         assertEquals(new TemplateSigning(null, true), request.getValue().signing());
         assertEquals(
                 "Wir stimmen zu.",
@@ -223,15 +226,15 @@ class DocumentTemplateRoutesTest {
 
         verify(service).list(OWNER, true);
         var request = ArgumentCaptor.forClass(DocumentTemplateRequest.class);
-        verify(service).create(eq(OWNER), request.capture(), anyInt());
+        verify(service).create(eq(OWNER), request.capture(), anyInt(), anyBoolean());
         assertEquals("Neu", request.getValue().name());
         assertEquals(true, request.getValue().legal());
         assertEquals(DocumentLanguage.EN, request.getValue().language());
         var cell = request.getValue().body().getFirst().cells().getFirst();
         assertEquals("Nur zur Probe", cell.content());
         assertEquals(List.of(StationUserType.TRIAL), cell.restriction().userTypes());
-        verify(service).setArchived(eq(OWNER), eq(8), eq(true), anyInt());
-        verify(service).setArchived(eq(OWNER), eq(8), eq(false), anyInt());
+        verify(service).setArchived(eq(OWNER), eq(8), eq(true), anyInt(), eq(false));
+        verify(service).setArchived(eq(OWNER), eq(8), eq(false), anyInt(), eq(false));
     }
 
     /** The PDF of a PDF template goes up as a file and comes back as one, to its editors only. */
@@ -309,7 +312,7 @@ class DocumentTemplateRoutesTest {
      */
     @Test
     void anEditorOfTemplatesCopiesATemplateForTheStation() {
-        when(copies.duplicate(eq(OWNER), eq(12), any(), anyInt()))
+        when(copies.duplicate(eq(OWNER), eq(12), any(), anyInt(), anyBoolean()))
                 .thenReturn(new DocumentTemplateCopy(TEMPLATE, List.of("Hausschrift"), 1));
 
         harness.run((server, client) -> {
@@ -328,7 +331,7 @@ class DocumentTemplateRoutesTest {
                             .code());
         });
 
-        verify(copies).duplicate(eq(OWNER), eq(12), eq("Kopie von Brief"), anyInt());
+        verify(copies).duplicate(eq(OWNER), eq(12), eq("Kopie von Brief"), anyInt(), eq(false));
     }
 
     /** Filing documents for members is not the same as writing the templates they come from. */

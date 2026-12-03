@@ -23,12 +23,14 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
 import dev.chojo.ember.feature.finance.entity.Iban;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.service.PrivateTags;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMember;
@@ -60,6 +62,9 @@ import java.util.Set;
  * its booking. A booking that paid dues is changed and removed through the dues only. A member reads their own
  * dues with what they need to pay them.
  *
+ * <p>Dues may carry an invoice issued for them. Paying the dues in full, or setting their amount to what was paid,
+ * settles that invoice with the booking that completed them, and undoing a payment opens it again.
+ *
  * <p>Creating a plan makes an entry for every current member its payers take in, or for every current member
  * when it names nobody. A member in a group with a lower rate owes the lowest rate of their groups. Members are
  * notified of what they owe and of dues paid in full. Every write that locks entries takes the lock on the bookings
@@ -73,6 +78,7 @@ public class FinanceDuesService {
     private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
 
     private final FinanceDuesRepository dues;
+    private final FinanceInvoiceRepository invoices;
     private final FinanceAccessService access;
     private final FinanceAccountRepository accounts;
     private final FinanceHolderRepository holders;
@@ -87,6 +93,7 @@ public class FinanceDuesService {
     @Inject
     public FinanceDuesService(
             FinanceDuesRepository dues,
+            FinanceInvoiceRepository invoices,
             FinanceAccessService access,
             FinanceAccountRepository accounts,
             FinanceHolderRepository holders,
@@ -98,6 +105,7 @@ public class FinanceDuesService {
             PaymentCodeService codes,
             DomainEventBus eventBus) {
         this.dues = dues;
+        this.invoices = invoices;
         this.access = access;
         this.accounts = accounts;
         this.holders = holders;
@@ -292,14 +300,19 @@ public class FinanceDuesService {
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
             if (amount < current.paidCents()) throw FinanceRefusal.DUES_BELOW_PAID.raise();
             dues.setAmount(entry.id(), amount);
-            return reread(session, entry);
+            var after = reread(session, entry);
+            if (after.status() == DuesStatus.PAID) {
+                var last = dues.findPayments(after.id()).getLast();
+                settleInvoice(after, last.bookingId(), last.bookedOn());
+            }
+            return after;
         });
         announcePaid(session, changed);
         return changed;
     }
 
     /**
-     * Lets open dues go, whatever was paid on them so far.
+     * Lets open dues go, whatever was paid on them so far. An open invoice issued for them is cancelled.
      *
      * @param session the caller, who keeps the books of the plan's account
      * @param entry   the entry, already checked by {@link FinanceDuesGuards}
@@ -308,11 +321,30 @@ public class FinanceDuesService {
      */
     public FinanceDuesEntry waive(StationSession session, FinanceDuesEntry entry, @Nullable String reason) {
         access.requireBookkeeper(session, entry.accountId());
-        if (entry.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
         String text = Objects.requireNonNullElse(reason, "").strip();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
-        dues.setWaived(entry.id(), true, text);
+        Transactions.run(() -> {
+            bookings.lockAccount(entry.accountId());
+            dues.lockEntry(entry.id());
+            var current = reread(session, entry);
+            if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
+            dues.setWaived(entry.id(), true, text);
+            cancelInvoice(current);
+        });
         return reread(session, entry);
+    }
+
+    /**
+     * Cancels the open invoice issued for dues that were let go, and lets go of it, so dues owed again get a new
+     * invoice rather than the cancelled one back.
+     */
+    private void cancelInvoice(FinanceDuesEntry entry) {
+        var invoiceId = dues.invoiceOf(entry.id());
+        if (invoiceId.isEmpty()) return;
+        invoices.findById(invoiceId.get())
+                .filter(invoice -> invoice.status() == InvoiceStatus.OPEN)
+                .ifPresent(invoice -> invoices.setStatus(invoice.id(), InvoiceStatus.OPEN, InvoiceStatus.CANCELLED));
+        dues.clearDocument(entry.id());
     }
 
     /**
@@ -393,6 +425,9 @@ public class FinanceDuesService {
                     text);
             var created = bookings.createForPlan(session, account, draft);
             dues.addPayment(created.id(), current.id());
+            if (reread(session, current).status() == DuesStatus.PAID) {
+                settleInvoice(current, created.id(), created.bookedOn());
+            }
             return created;
         });
         announcePaid(session, reread(session, entry));
@@ -412,7 +447,12 @@ public class FinanceDuesService {
         boolean paysEntry =
                 dues.entryPaidBy(bookingId).filter(paid -> paid == entry.id()).isPresent();
         if (!paysEntry) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
-        bookings.removePayment(bookingId);
+        Transactions.run(() -> {
+            bookings.removePayment(bookingId);
+            if (reread(session, entry).status() == DuesStatus.OPEN) {
+                dues.invoiceOf(entry.id()).ifPresent(invoices::markUnpaid);
+            }
+        });
         log.info("Undid payment {} of dues {}", bookingId, entry.id());
     }
 
@@ -459,6 +499,17 @@ public class FinanceDuesService {
      */
     public static String purposeOf(FinanceDuesEntry entry) {
         return entry.planName() + ", " + entry.memberName();
+    }
+
+    /**
+     * Marks the invoice issued for dues paid, while it is open, by the booking that completed them: the payment
+     * just booked, or the latest one when a lower amount set by hand completed them.
+     */
+    private void settleInvoice(FinanceDuesEntry entry, int bookingId, LocalDate paidOn) {
+        dues.invoiceOf(entry.id())
+                .flatMap(invoices::findById)
+                .filter(invoice -> invoice.status() == InvoiceStatus.OPEN)
+                .ifPresent(invoice -> invoices.markPaid(invoice, bookingId, paidOn));
     }
 
     /** Where the dues of a station are paid to, reading its accounts and holders once. */

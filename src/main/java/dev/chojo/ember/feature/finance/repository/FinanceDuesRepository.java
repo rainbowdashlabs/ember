@@ -54,7 +54,7 @@ public class FinanceDuesRepository {
     private static final String ENTRY_SELECT = """
             SELECT
                 e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.waived, e.waive_reason, e.amount_set,
-                e.created_at, e.updated_at,
+                e.document_id, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id,
                 %s AS paid_cents
             FROM
@@ -346,7 +346,7 @@ public class FinanceDuesRepository {
 
     /**
      * Gives dues the amount their plan now sets for their member, unless the amount was set by hand, the dues
-     * were let go, or something was paid on them.
+     * were let go, something was paid on them, or an invoice was issued for them.
      *
      * @param id          the entry
      * @param amountCents what the plan sets for the member
@@ -359,6 +359,7 @@ public class FinanceDuesRepository {
                 WHERE e.id = :id
                   AND NOT e.amount_set
                   AND NOT e.waived
+                  AND e.document_id IS NULL
                   AND NOT EXISTS (SELECT 1 FROM finance_dues_payment dp WHERE dp.entry_id = e.id);""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents))
                 .update()
@@ -392,6 +393,50 @@ public class FinanceDuesRepository {
                 WHERE id = :id;""")
                 .single(call().bind("id", id).bind("waived", waived).bind("reason", reason))
                 .update();
+    }
+
+    /**
+     * Lets go of the invoice issued for dues, so a new one can be issued for them.
+     *
+     * @param id the entry
+     */
+    public void clearDocument(int id) {
+        query("UPDATE finance_dues_entry SET document_id = NULL, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", id))
+                .update();
+    }
+
+    /**
+     * Records the invoice issued for dues, unless one was issued already.
+     *
+     * @param id         the entry
+     * @param documentId the invoice
+     * @return whether the entry took it; false when it had one
+     */
+    public boolean setDocument(int id, int documentId) {
+        return query("""
+                UPDATE finance_dues_entry
+                SET document_id = :document_id, updated_at = now()
+                WHERE id = :id AND document_id IS NULL;""")
+                .single(call().bind("id", id).bind("document_id", documentId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * The outgoing invoice issued for dues.
+     *
+     * @param entryId the entry
+     * @return the invoice's id, empty while none was issued or once it is gone
+     */
+    public Optional<Integer> invoiceOf(int entryId) {
+        return query("""
+                SELECT f.invoice_id
+                FROM finance_dues_entry e JOIN finance_document f ON f.id = e.document_id
+                WHERE e.id = :id AND f.invoice_id IS NOT NULL;""")
+                .single(call().bind("id", entryId))
+                .map(row -> row.getInt("invoice_id"))
+                .first();
     }
 
     /**

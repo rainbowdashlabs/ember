@@ -116,6 +116,7 @@ class FinanceDuesRoutesTest {
                 2027,
                 LocalDate.of(2027, 3, 31),
                 3,
+                null,
                 Instant.EPOCH,
                 Instant.EPOCH);
     }

@@ -19,9 +19,14 @@ import java.util.stream.Collectors;
  * @param issuer      who issues it for the station
  * @param answers     what the person generating answered the template's questions with, by the key of the
  *                    question; a question left out takes its suggestion
+ * @param finance     the invoice or donation receipt a finance template draws, or null for any other document
  */
 public record GenerationContext(
-        @Nullable Integer generatedBy, @Nullable EventFacts event, DocumentIssuer issuer, Map<String, String> answers) {
+        @Nullable Integer generatedBy,
+        @Nullable EventFacts event,
+        DocumentIssuer issuer,
+        Map<String, String> answers,
+        @Nullable FinanceFacts finance) {
 
     public GenerationContext {
         answers = answers == null
@@ -29,6 +34,15 @@ public record GenerationContext(
                 : answers.entrySet().stream()
                         .filter(answer -> answer.getKey() != null && answer.getValue() != null)
                         .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    /** A context of a document that is no finance document. */
+    public GenerationContext(
+            @Nullable Integer generatedBy,
+            @Nullable EventFacts event,
+            DocumentIssuer issuer,
+            Map<String, String> answers) {
+        this(generatedBy, event, issuer, answers, null);
     }
 
     /** A context in which nobody answers the template's questions, so every one takes its suggestion. */
@@ -41,7 +55,19 @@ public record GenerationContext(
      * @return this context with those answers
      */
     public GenerationContext answering(Map<String, String> given) {
-        return new GenerationContext(generatedBy, event, issuer, given);
+        return new GenerationContext(generatedBy, event, issuer, given, finance);
+    }
+
+    /**
+     * An invoice or a donation receipt a member draws from a finance template.
+     *
+     * @param memberId the member who draws it
+     * @param issuer   who issues it
+     * @param facts    what it states
+     * @return the context
+     */
+    public static GenerationContext forFinance(int memberId, DocumentIssuer issuer, FinanceFacts facts) {
+        return new GenerationContext(memberId, null, issuer, Map.of(), facts);
     }
 
     /** A document nobody generates, for no appointment and without an issuer, as a preview without a member. */

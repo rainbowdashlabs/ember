@@ -14,6 +14,7 @@ import Modal from '@/components/feedback/Modal.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
+import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {CategoryDirection, type FinanceCategory} from '@/api/generated/schema'
 import {createCategory, updateCategory} from '@/api/finance'
@@ -25,6 +26,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
  * category it sits below. Categories go one level deep, so only top-level ones are offered as a
  * parent, and a category that already has others below it stays at the top. A parent archived since
  * is still offered, marked as archived, so saving the category unchanged keeps it where it is.
+ * A category taking money in can hold donations, for which donation receipts are offered.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -39,6 +41,8 @@ const {t} = useI18n()
 const name = ref('')
 const direction = ref<CategoryDirection>(CategoryDirection.EXPENSE)
 const parentId = ref<number | null>(null)
+const donation = ref(false)
+const takesIncome = computed(() => direction.value !== CategoryDirection.EXPENSE)
 
 const parents = computed(() => parentChoices(props.categories, props.category))
 const holdsOthers = computed(() => props.category != null && props.categories.some(other => other.parentId === props.category?.id))
@@ -54,7 +58,7 @@ const directionValue = computed({
 })
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
-  const request = {name: name.value.trim(), direction: direction.value, parentId: parentId.value}
+  const request = {name: name.value.trim(), direction: direction.value, parentId: parentId.value, donation: takesIncome.value && donation.value}
   if (props.category) await updateCategory(props.category.id, request)
   else await createCategory(request)
   open.value = false
@@ -67,6 +71,7 @@ watch(open, isOpen => {
   name.value = props.category?.name ?? ''
   direction.value = props.category?.direction ?? CategoryDirection.EXPENSE
   parentId.value = props.category?.parentId ?? null
+  donation.value = props.category?.donation ?? false
 }, {immediate: true})
 </script>
 
@@ -90,6 +95,8 @@ watch(open, isOpen => {
           </option>
         </SelectInput>
       </LabelledField>
+      <ToggleSetting v-if="takesIncome" v-model="donation" :label="t('finance.setup.categories.donation')"
+                     :hint="t('finance.setup.categories.donationHint')" data-testid="finance-category-donation"/>
       <FailureAlert :failure="failure"/>
       <ButtonRow pair align="end">
         <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>

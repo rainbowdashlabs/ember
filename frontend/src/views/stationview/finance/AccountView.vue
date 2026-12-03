@@ -13,10 +13,13 @@ import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import YearStepper from '@/components/finance/YearStepper.vue'
+import IssueDocumentDialog, {type IssueOptions} from '@/components/finance/IssueDocumentDialog.vue'
+import {formatCents} from '@/components/finance/money'
 import {
     AccountAccess,
     StationModule,
     StationPermission,
+    FinanceDocumentKind,
     type AccountSummary,
     type BookingLine,
     type Counterparty,
@@ -36,6 +39,8 @@ import {
     listCounterparties,
     listReadableAccounts,
     removeBooking,
+    issueDonationReceipt,
+    listReceiptHolders,
 } from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -65,7 +70,8 @@ import {usePermissions} from '@/composables/usePermissions'
  * returns to those still under review, and sets the day the books start. A closed year takes no changes, so its
  * actions stay away; an archived account takes no new or changed bookings and no statement, but a booking can
  * still be deleted. The years go back no further than the one the books start in. Below the figures stands the
- * close of the year with its report for the cash auditors.
+ * close of the year with its report for the cash auditors. A donation offers a receipt only where the account's
+ * holder may issue receipts.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -79,6 +85,7 @@ const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
 const counterparties = ref<Counterparty[]>([])
 const targets = ref<FinanceAccount[]>([])
+const receiptsAllowed = ref(false)
 const year = ref<number | null>(null)
 const summary = ref<AccountSummary | null>(null)
 const bookings = ref<BookingLine[]>([])
@@ -98,11 +105,13 @@ const {loading, failure} = useAsyncLoader(async () => {
   startMonth.value = settings.yearStartMonth
   categories.value = loadedCategories
   if (account.access === AccountAccess.BOOKKEEPER) {
-    const [loadedMembers, loadedEntries, readables] = await Promise.all([
+    const [loadedMembers, loadedEntries, readables, receiptHolders] = await Promise.all([
       listCompletions().catch(() => []),
       listCounterparties().catch(() => []),
       listReadableAccounts().catch(() => []),
+      listReceiptHolders().catch(() => []),
     ])
+    receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId)
     members.value = loadedMembers
     counterparties.value = loadedEntries
     targets.value = readables.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.account)
@@ -153,6 +162,25 @@ const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove
   onSuccess: () => yearLoad.reload(),
 })
 
+const donationCategories = computed(() => categories.value.filter(category => category.donation).map(category => category.id))
+const receiptOpen = ref(false)
+const receiptFor = ref<BookingLine | null>(null)
+const receiptSummary = computed(() => receiptFor.value
+  ? t('finance.documents.receiptSummary', {name: receiptFor.value.booking.counterpartyName, amount: formatCents(receiptFor.value.booking.amountCents)})
+  : '')
+
+function askReceipt(line: BookingLine) {
+  receiptFor.value = line
+  receiptOpen.value = true
+}
+
+async function issueReceipt(options: IssueOptions) {
+  if (!receiptFor.value) return
+  await issueDonationReceipt(receiptFor.value.booking.id, {
+    templateId: options.templateId, issuedOn: options.issuedOn, address: options.address, email: options.email,
+  })
+}
+
 const openingCents = computed(() => summary.value?.openingOn ? summary.value.openingBalanceCents : null)
 
 const table = useDataTable<BookingLine>({
@@ -181,7 +209,8 @@ const table = useDataTable<BookingLine>({
                         :keeps-books="keepsBooks" :manages-finances="managesFinances" :on-changed="yearLoad.reload"/>
         <OpenStatements v-if="keepsBooks" :account-id="readable.account.id"/>
         <OpenInvoices :account-id="readable.account.id" :today="today"/>
-        <BookingTable :table="table" :can-edit="canBook" :can-remove="canRemove" @edit="edit" @remove="requestDelete"/>
+        <BookingTable :table="table" :can-edit="canBook" :can-remove="canRemove" :donation-categories="keepsBooks && receiptsAllowed ? donationCategories : []"
+                      @edit="edit" @remove="requestDelete" @receipt="askReceipt"/>
       </div>
     </AsyncSection>
     <template v-if="readable && keepsBooks">
@@ -189,6 +218,8 @@ const table = useDataTable<BookingLine>({
                      :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload"/>
       <TransferDialog v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today" :on-saved="yearLoad.reload"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id"/>
+      <IssueDocumentDialog v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
+                           :summary="receiptSummary" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
       <OpeningDialog v-model="openingOpen" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>
     </template>

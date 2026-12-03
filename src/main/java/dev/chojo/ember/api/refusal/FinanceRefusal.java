@@ -430,7 +430,83 @@ public enum FinanceRefusal implements Refusal {
     YEAR_BEFORE_BOOKS(
             131,
             HttpStatus.CONFLICT,
-            "That financial year ends before the account's books start, so there is nothing to close");
+            "That financial year ends before the account's books start, so there is nothing to close"),
+
+    /** A template of an association made to draw invoices or donation receipts. */
+    FINANCE_TEMPLATE_OF_ASSOCIATION(
+            140, HttpStatus.BAD_REQUEST, "Only a station's own template draws invoices and donation receipts"),
+
+    /** A template drawing invoices or donation receipts offered for self service or appointments. */
+    FINANCE_TEMPLATE_FOR_MEMBERS(
+            141,
+            HttpStatus.BAD_REQUEST,
+            "A template for invoices or donation receipts is not offered for self service or appointments"),
+
+    /** A template's finance kind set or changed by somebody who does not set up the finances. */
+    FINANCE_TEMPLATE_KIND_NOT_YOURS(
+            142,
+            HttpStatus.FORBIDDEN,
+            "Only whoever sets up the finances makes a template draw invoices or donation receipts"),
+
+    /** A template using the values of a finance document without drawing one. */
+    FINANCE_VALUES_OUTSIDE(
+            143, HttpStatus.BAD_REQUEST, "Only a template for invoices or donation receipts can use finance values"),
+
+    /** An issued invoice or receipt that is not at this station, or that the reader may not see. */
+    FINANCE_DOCUMENT_NOT_HERE(144, HttpStatus.NOT_FOUND, "That document is not here"),
+
+    /** A template that does not draw the kind of document asked for, or no finance document at all. */
+    FINANCE_TEMPLATE_WRONG_KIND(145, HttpStatus.BAD_REQUEST, "That template does not draw this kind of document"),
+
+    /** A finance document whose template uses values the document does not have. */
+    FINANCE_DOCUMENT_INCOMPLETE(146, HttpStatus.BAD_REQUEST, "Values the template uses are missing"),
+
+    /** A finance document issued to nobody. */
+    FINANCE_RECIPIENT_MISSING(147, HttpStatus.BAD_REQUEST, "A document needs a recipient"),
+
+    /** A donation receipt of a holder that has no exemption notice on record. */
+    DONATION_RECEIPTS_NOT_ALLOWED(148, HttpStatus.BAD_REQUEST, "This holder issues no donation receipts"),
+
+    /** A donation receipt for a booking that is no income in a category of donations. */
+    BOOKING_NOT_A_DONATION(149, HttpStatus.BAD_REQUEST, "That booking is no donation"),
+
+    /** A donation receipt for a donation another receipt already confirms. */
+    DONATION_ALREADY_CONFIRMED(150, HttpStatus.CONFLICT, "A receipt already confirms that donation"),
+
+    /** A collective receipt for a donor and year without a donation no receipt confirms yet. */
+    NO_DONATIONS_TO_CONFIRM(
+            151, HttpStatus.BAD_REQUEST, "There is no donation of theirs in that year that a receipt still lacks"),
+
+    /** A booking changed or removed that a donation receipt confirms. */
+    BOOKING_CONFIRMED_BY_RECEIPT(
+            152, HttpStatus.CONFLICT, "A donation receipt confirms this booking, so it stays as it is"),
+
+    /** An invoice issued for dues that already have one. */
+    DUES_INVOICE_EXISTS(153, HttpStatus.CONFLICT, "An invoice was already issued for these dues"),
+
+    /** An invoice for dues paid, or its payment taken back, on the invoice; that happens at the dues. */
+    INVOICE_SETTLED_BY_DUES(154, HttpStatus.CONFLICT, "This invoice is settled by paying its dues"),
+
+    /** A finance document mailed without an address. */
+    FINANCE_MAIL_ADDRESS_MISSING(155, HttpStatus.BAD_REQUEST, "There is no e-mail address to send to"),
+
+    /** A finance document mailed by a station that sends no mail. */
+    STATION_SENDS_NO_MAIL(156, HttpStatus.CONFLICT, "The station sends no mail"),
+
+    /** A holder removed that issued documents. */
+    HOLDER_HAS_DOCUMENTS(157, HttpStatus.CONFLICT, "This holder issued documents, so it was not removed"),
+
+    /** A category of spending marked as one of donations. */
+    CATEGORY_DONATION_EXPENSE(158, HttpStatus.BAD_REQUEST, "A category of spending takes no donations"),
+
+    /** An issued invoice changed, removed or taken back after it was cancelled; it can only be cancelled. */
+    INVOICE_ISSUED(159, HttpStatus.CONFLICT, "An issued invoice stays as it was issued; it can only be cancelled"),
+
+    /** A template drawing invoices or donation receipts changed, archived or removed by somebody who does not set up the finances. */
+    FINANCE_TEMPLATE_LOCKED(
+            160,
+            HttpStatus.FORBIDDEN,
+            "Only whoever sets up the finances changes a template for invoices or donation receipts");
 
     private final Definition definition;
 

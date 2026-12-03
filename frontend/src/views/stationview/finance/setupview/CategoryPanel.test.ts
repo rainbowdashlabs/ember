@@ -102,7 +102,7 @@ describe('the category dialog', () => {
         await wrapper.get('[data-testid="finance-category-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.updateCategory).toHaveBeenCalledWith(2, {name: 'Jugend', direction: CategoryDirection.INCOME, parentId: 1})
+        expect(api.updateCategory).toHaveBeenCalledWith(2, {name: 'Jugend', direction: CategoryDirection.INCOME, parentId: 1, donation: false})
     })
 
     it('adds a category below the chosen parent', async () => {
@@ -112,7 +112,19 @@ describe('the category dialog', () => {
         await wrapper.get('[data-testid="finance-category-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.createCategory).toHaveBeenCalledWith({name: 'Stiefel', direction: CategoryDirection.EXPENSE, parentId: 3})
+        expect(api.createCategory).toHaveBeenCalledWith({name: 'Stiefel', direction: CategoryDirection.EXPENSE, parentId: 3, donation: false})
         expect(onSaved).toHaveBeenCalled()
+    })
+
+    it('offers the donation switch for income only and sends it', async () => {
+        const {wrapper} = dialog(null)
+        expect(wrapper.find('[data-testid="finance-category-donation"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-category-name"]').setValue('Spenden')
+        await wrapper.get('[data-testid="finance-category-direction"]').setValue(CategoryDirection.INCOME)
+        await wrapper.get('[data-testid="finance-category-donation"]').findComponent({name: 'ToggleInput'}).vm.$emit('update:modelValue', true)
+        await wrapper.get('[data-testid="finance-category-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createCategory).toHaveBeenCalledWith({name: 'Spenden', direction: CategoryDirection.INCOME, parentId: null, donation: true})
     })
 })

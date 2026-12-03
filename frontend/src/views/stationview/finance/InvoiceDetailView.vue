@@ -174,7 +174,8 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
           <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-invoices'}">{{ t('finance.invoices.back') }}</SecondaryButton>
         </div>
         <div class="grid gap-4 lg:grid-cols-2">
-          <InvoicePreview :view="view"/>
+          <InvoicePreview v-if="!view.fileWithheld" :view="view"/>
+          <Alert v-else variant="info" data-testid="finance-invoice-file-withheld">{{ t('finance.invoices.fileWithheld') }}</Alert>
           <div class="space-y-4">
             <InvoiceReadingPanel v-if="view.reading" :reading="view.reading" :invoice="view.invoice" :offers-entry="offersEntry"
                                  @add-entry="addingEntry = true"/>

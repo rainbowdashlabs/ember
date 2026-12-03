@@ -26,6 +26,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param year        the year the dues are for
  * @param dueOn       the day the dues are due
  * @param accountId   the account the dues are paid into
+ * @param documentId  the invoice issued for the dues, null while none was
  */
 public record FinanceDuesEntry(
         int id,
@@ -42,6 +43,7 @@ public record FinanceDuesEntry(
         int year,
         LocalDate dueOn,
         int accountId,
+        @Nullable Integer documentId,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -65,6 +67,7 @@ public record FinanceDuesEntry(
                     row.getInt("year"),
                     row.getObject("due_on", LocalDate.class),
                     row.getInt("account_id"),
+                    row.getObject("document_id", Integer.class),
                     row.get("created_at", INSTANT_TIMESTAMP),
                     row.get("updated_at", INSTANT_TIMESTAMP));
         };
@@ -91,6 +94,7 @@ public record FinanceDuesEntry(
                 year,
                 dueOn,
                 accountId,
+                documentId,
                 createdAt,
                 updatedAt);
     }

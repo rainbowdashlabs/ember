@@ -272,13 +272,18 @@ public class FinancePlanningRoutes implements Routes {
     public record FinanceSettingsRequest(
             int yearStartMonth, @Nullable BudgetVisibility budgetVisibility) {}
 
-    /** A category as entered. */
+    /**
+     * A category as entered.
+     *
+     * @param donation whether its income is donations, for which a donation receipt is offered
+     */
     public record FinanceCategoryRequest(
             @Nullable Integer parentId,
             @Nullable String name,
-            @Nullable CategoryDirection direction) {
+            @Nullable CategoryDirection direction,
+            boolean donation) {
         CategoryDraft draft() {
-            return new CategoryDraft(parentId, name, direction);
+            return new CategoryDraft(parentId, name, direction, donation);
         }
     }
 

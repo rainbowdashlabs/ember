@@ -8273,7 +8273,7 @@
       "description": "Every person whose data went into a generated document: the member it is about and the guardians it names."
     },
     "document_template": {
-      "tableHash": "sha256:7cb914189280a6f1be4d5788e0669a9ac151ef4fcb44ae89b548138b4ce7398f",
+      "tableHash": "sha256:1f3ff778e486555e9c86f012436d8050a0bebf8b964b2c74a82428c68e89f72a",
       "columns": [
         {
           "name": "id",
@@ -8456,6 +8456,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the copy a signer gets by mail after signing a document of this template carries the sealed PDF. Off by default, since consent forms may hold health data and mail is no place for it; the mail always carries the SHA-256 of the sealed version and a link to it."
+        },
+        {
+          "name": "finance_kind",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A finance template is never offered for members, self service or appointments."
         }
       ],
       "foreignKeys": [
@@ -17361,7 +17368,7 @@
     "finance_category": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:b611abce38e97848a7e9268e58b919a0c9e8429676be6ddbd6c1e8c798b2a450",
+      "tableHash": "sha256:31e568ee428e9bac3bfb078ebcfdbe5b062661b76e4a34d3afb04cf7c8360d12",
       "columns": [
         {
           "name": "id",
@@ -17404,6 +17411,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the category is no longer offered for new bookings. It keeps its history."
+        },
+        {
+          "name": "donation",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether income in the category is donations, for which a donation receipt is offered. Never set on a category of spending."
         },
         {
           "name": "created_at",
@@ -17617,10 +17631,415 @@
       },
       "description": "Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here."
     },
+    "finance_document": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:5e80d38a0a1acd762dece0138fbdc936b186a499d7ca5cb1bddb4c02a74509f9",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that keeps the document."
+        },
+        {
+          "name": "holder_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the holder that issued it. A holder with documents is never removed; only a station leaving takes both together."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "INVOICE, DONATION_RECEIPT for one donation or COLLECTIVE_RECEIPT for all donations of one donor in a year."
+        },
+        {
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The calendar year its number belongs to."
+        },
+        {
+          "name": "number",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Its running number within holder, kind and year, handed out by finance_document_counter and never reused."
+        },
+        {
+          "name": "reference",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The number as printed, such as RE-2026-0012 or SP-2026-0007."
+        },
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the stored PDF, a document of kind INVOICE that is never removed while the document exists; only a station leaving takes both together."
+        },
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the outgoing invoice an INVOICE document is, NULL for a receipt."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member it is addressed to, or NULL."
+        },
+        {
+          "name": "counterparty_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the address book entry it is addressed to, or NULL."
+        },
+        {
+          "name": "recipient_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name it is addressed to, as printed."
+        },
+        {
+          "name": "recipient_address",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The postal address it is addressed to, as printed; empty when none was given."
+        },
+        {
+          "name": "recipient_email",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The e-mail address it is sent to by default; empty when none is known."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The amount it states in euro cents: what is owed for an invoice, what was donated for a receipt."
+        },
+        {
+          "name": "issued_on",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The day it was issued."
+        },
+        {
+          "name": "purpose",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What it is for, as printed."
+        },
+        {
+          "name": "template_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the template it was drawn from, NULL once the template is gone."
+        },
+        {
+          "name": "created_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who issued it, NULL when unknown."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When it was issued."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "counterparty_id",
+          "refTable": "finance_counterparty",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "created_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "document_id",
+          "refTable": "member_document",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "holder_id",
+          "refTable": "finance_holder",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "template_id",
+          "refTable": "document_template",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "RETAIN",
+            "reason": "FK ON DELETE SET NULL; the issued invoice or donation receipt keeps the recipient's name and address as printed",
+            "legalBasis": "Bookkeeping records are kept for ten years under the German tax code (Abgabenordnung section 147)"
+          },
+          {
+            "column": "created_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the document, who issued it unlinked"
+          }
+        ]
+      },
+      "description": "An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years."
+    },
+    "finance_document_booking": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:3961b147a14da0587cac84c8a9aa713b30a9fa64d9eed9e93815ebbf3bde24ab",
+      "columns": [
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the receipt."
+        },
+        {
+          "name": "booking_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References a donation it confirms, which no other receipt confirms. A confirmed booking is neither changed nor removed; only a station leaving takes both together."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "booking_id",
+          "refTable": "finance_booking",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "document_id",
+          "refTable": "finance_document",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Links a receipt to the bookings it confirms; the member reads both through the receipt and the bookings"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed."
+    },
+    "finance_document_counter": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:d11668788311b89eb9f05be633cdc9f7595329acf4f9b94d627dc36f7f6a4df8",
+      "columns": [
+        {
+          "name": "holder_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the holder the numbers belong to."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The kind of document numbered: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT. Both kinds of receipt share one series."
+        },
+        {
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The calendar year the documents are issued in."
+        },
+        {
+          "name": "last_number",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The last number handed out."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "holder_id",
+          "refTable": "finance_holder",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Numbering state of a holder, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "The last number handed out per holder, kind of document and year. A number handed out stays used, also when its document is cancelled."
+    },
+    "finance_document_mail": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:1ec6443436391a3e95c8bfb878ec10826eb16bc0befda45f2fc11b7ca3cd51e9",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the document that was mailed."
+        },
+        {
+          "name": "sent_to",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The e-mail address it went to."
+        },
+        {
+          "name": "sent_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who sent it, NULL when unknown."
+        },
+        {
+          "name": "sent_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When it was handed to the station's outgoing mail."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "document_id",
+          "refTable": "finance_document",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "sent_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "When and where a station mailed its own document; the recipient address is the one the document already holds"
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "sent_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the log, who sent it unlinked"
+          }
+        ]
+      },
+      "description": "When an outgoing finance document was mailed, and to whom."
+    },
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:960ffe46e494c36e4813997a7ec7983df7e2f17b1cc54a4e698bf9bc2ce2cd4f",
+      "tableHash": "sha256:0a9142ea63fb154dbb644a2af741f64a0dbb076e4630638a2dfff120999814cb",
       "columns": [
         {
           "name": "id",
@@ -17691,9 +18110,22 @@
           "nullable": false,
           "verified": true,
           "description": "When the entry was last changed."
+        },
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the invoice issued for the dues, NULL while none was. Paying the dues in full settles that invoice."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "document_id",
+          "refTable": "finance_document",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "member_id",
           "refTable": "station_member",

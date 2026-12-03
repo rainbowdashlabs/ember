@@ -22,9 +22,14 @@ import type {
     FinanceBudget,
     FinanceCategory,
     FinanceCategoryRequest,
+    FinanceCollectiveReceiptIssue,
     FinanceCounterpartyRequest,
+    FinanceDocument,
+    FinanceDocumentKind,
+    FinanceDocumentMail,
     FinanceDuesEntry,
     FinanceDuesPayment,
+    FinanceDuesInvoiceIssue,
     FinanceDuesPaymentRequest,
     FinanceDuesPlan,
     FinanceDuesPlanChange,
@@ -33,9 +38,12 @@ import type {
     FinanceCsvFormat,
     FinanceCsvMapping,
     FinanceCsvPreset,
+    FinanceInvoiceIssue,
     FinanceInvoiceRequest,
     FinanceOverview,
     FinanceOwnDues,
+    FinanceReceiptHolder,
+    FinanceReceiptIssue,
     FinanceReimbursement,
     FinanceReimbursementApproval,
     FinanceReimbursementPayment,
@@ -43,6 +51,7 @@ import type {
     FinanceSettingsRequest,
     FinanceSettingsResponse,
     FinanceYearState,
+    FinanceTemplateChoice,
     HolderRequest,
     InvoiceDirection,
     InvoicePaymentRequest,
@@ -590,4 +599,64 @@ export async function confirmStatement(id: number, decisions: FinanceStatementDe
 /** Throws away a statement none of whose lines is confirmed. */
 export async function removeStatement(id: number): Promise<void> {
     await client.delete(`/finance/statements/${id}`)
+}
+
+/** The invoices and donation receipts issued on accounts the reader reads, the newest first. */
+export async function listFinanceDocuments(): Promise<FinanceDocument[]> {
+    const res = await client.get<FinanceDocument[]>('/finance/documents')
+    return res.data
+}
+
+/** The station's templates in use that draw a kind of finance document. */
+export async function listFinanceTemplates(kind: FinanceDocumentKind): Promise<FinanceTemplateChoice[]> {
+    const res = await client.get<FinanceTemplateChoice[]>('/finance/documents/templates', {params: {kind}})
+    return res.data
+}
+
+/** Issues an invoice, which stays open on its account until a booking settles it. */
+export async function issueFinanceInvoice(request: FinanceInvoiceIssue): Promise<FinanceDocument> {
+    const res = await client.post<FinanceDocument>('/finance/documents/invoices', request)
+    return res.data
+}
+
+/** Issues an invoice for dues, which paying the dues settles. */
+export async function issueDuesInvoice(entryId: number, request: FinanceDuesInvoiceIssue): Promise<FinanceDocument> {
+    const res = await client.post<FinanceDocument>(`/finance/dues/entries/${entryId}/invoice`, request)
+    return res.data
+}
+
+/** Issues a donation receipt for one donation. */
+export async function issueDonationReceipt(bookingId: number, request: FinanceReceiptIssue): Promise<FinanceDocument> {
+    const res = await client.post<FinanceDocument>(`/finance/bookings/${bookingId}/receipt`, request)
+    return res.data
+}
+
+/** Issues a donation receipt for every donation of one donor in a year that none confirms yet. */
+export async function issueCollectiveReceipt(request: FinanceCollectiveReceiptIssue): Promise<FinanceDocument> {
+    const res = await client.post<FinanceDocument>('/finance/documents/collective-receipts', request)
+    return res.data
+}
+
+/** The PDF of an issued invoice or donation receipt. */
+export async function getFinanceDocumentFile(id: number): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/documents/${id}/file`, {responseType: 'blob'}))
+    return res.data
+}
+
+/** When an issued document was mailed, and to whom. */
+export async function listFinanceDocumentMails(id: number): Promise<FinanceDocumentMail[]> {
+    const res = await client.get<FinanceDocumentMail[]>(`/finance/documents/${id}/mails`)
+    return res.data
+}
+
+/** Mails an issued document with its PDF, to the address given or the recipient's known one. */
+export async function sendFinanceDocument(id: number, email: string | null): Promise<FinanceDocument> {
+    const res = await client.post<FinanceDocument>(`/finance/documents/${id}/send`, {email})
+    return res.data
+}
+
+/** The holders that issue donation receipts and have an account the reader keeps the books of. */
+export async function listReceiptHolders(): Promise<FinanceReceiptHolder[]> {
+    const res = await client.get<FinanceReceiptHolder[]>('/finance/documents/holders')
+    return res.data
 }

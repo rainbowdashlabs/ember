@@ -9,6 +9,7 @@ import {
     BudgetInterval,
     CategoryDirection,
     DuesStatus,
+    FinanceDocumentKind,
     InvoiceDirection,
     InvoiceStatus,
     ReadingSource,
@@ -26,6 +27,7 @@ import {
     type FinanceAccount,
     type FinanceBudget,
     type FinanceCategory,
+    type FinanceDocument,
     type FinanceDuesEntry,
     type FinanceDuesPlan,
     type FinanceHolder,
@@ -97,7 +99,7 @@ export const SAMPLE_SETUPS: readonly AccountSetup[] = [
 ]
 
 function category(id: number, name: string, direction: CategoryDirection, parentId: number | null = null): FinanceCategory {
-    return {id, stationId: STATION, parentId, name, direction, archived: false}
+    return {id, stationId: STATION, parentId, name, direction, archived: false, donation: false}
 }
 
 /** Dues coming in, gear and its boots going out, and the summer festival taking money both ways. */
@@ -210,6 +212,7 @@ function line(id: number, number: number, bookedOn: string, amountCents: number,
         otherAccountId: other?.id ?? null,
         otherAccountName: other?.name ?? null,
         invoiceId: null,
+        confirmedBy: null,
     }
 }
 
@@ -231,7 +234,7 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
             ...parts,
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
-        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, reading: null, ownReceipt: false,
+        bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, reading: null, ownReceipt: false, fileWithheld: false,
     }
 }
 
@@ -335,7 +338,7 @@ export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, paidCents, status, waiveReason: '', amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, createdAt: CREATED, updatedAt: CREATED, ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null, createdAt: CREATED, updatedAt: CREATED, ...parts,
     }
 }
 
@@ -393,4 +396,21 @@ export const SAMPLE_STATEMENT_LINES: readonly FinanceStatementLineView[] = [
     {line: statementLine(4, '2026-06-30', -790, 'Sparkasse', 'Kontoführung Juni'),
         suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, counterpartyName: 'Sparkasse'}},
     {line: statementLine(5, '2026-06-30', 12, 'Sparkasse', 'Zinsen', {outcome: StatementOutcome.IGNORED}), suggestion: null},
+]
+
+function financeDocument(id: number, kind: FinanceDocumentKind, reference: string, recipientName: string, amountCents: number, parts: Partial<FinanceDocument> = {}): FinanceDocument {
+    return {
+        id, stationId: STATION, holderId: 1, kind, year: 2026, number: id, reference, documentId: 100 + id, invoiceId: null, invoiceStatus: null,
+        accountId: null, memberId: null, counterpartyId: null, recipientName, recipientAddress: '', recipientEmail: '', amountCents,
+        issuedOn: '2026-06-01', purpose: '', fileName: `${reference}.pdf`, lastSentTo: null, lastSentAt: null, createdAt: CREATED, ...parts,
+    }
+}
+
+/** An invoice for hiring the hall waiting for payment and mailed, a donation receipt, and a collective receipt for last year. */
+export const SAMPLE_DOCUMENTS: readonly FinanceDocument[] = [
+    financeDocument(1, FinanceDocumentKind.INVOICE, 'RE-2026-0003', 'Schützenverein Musterstadt', 15000, {
+        invoiceId: 20, invoiceStatus: InvoiceStatus.OPEN, accountId: 1, lastSentTo: 'kasse@schuetzen.example', lastSentAt: '2026-06-01T10:00:00Z',
+    }),
+    financeDocument(2, FinanceDocumentKind.DONATION_RECEIPT, 'SP-2026-0007', 'Bäckerei Korn', 25000),
+    financeDocument(3, FinanceDocumentKind.COLLECTIVE_RECEIPT, 'SP-2026-0001', 'Paul Becker', 12000, {issuedOn: '2026-01-20'}),
 ]

@@ -35958,6 +35958,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/bookings/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a donation receipt for one donation */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceReceiptIssue"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/budgets": {
         parameters: {
             query?: never;
@@ -36449,6 +36491,352 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the invoices and donation receipts issued on accounts the caller reads */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One issued invoice or donation receipt the caller reads */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The PDF of an issued invoice or donation receipt */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/{id}/mails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When an issued document was mailed, and to whom */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocumentMail"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mail an issued document with its PDF through the station's outgoing mail */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceDocumentSend"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/collective-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a donation receipt for every donation of one donor in a year that none confirms yet */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceCollectiveReceiptIssue"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/holders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The holders that issue donation receipts and have an account the caller keeps the books of */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceReceiptHolder"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue an invoice, which stays open on its account until a booking settles it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceInvoiceIssue"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/documents/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The station's templates in use that draw a kind of finance document */
+        get: {
+            parameters: {
+                query: {
+                    kind: components["schemas"]["FinanceDocumentKind"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceTemplateChoice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/dues/entries/{id}": {
         parameters: {
             query?: never;
@@ -36506,6 +36894,48 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/dues/entries/{id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue an invoice for dues, which paying the dues settles */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceDuesInvoiceIssue"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -78573,6 +79003,7 @@ export interface components {
         };
         BookingLine: {
             booking: components["schemas"]["FinanceBooking"];
+            confirmedBy: string | null;
             /** Format: int32 */
             invoiceId: number | null;
             /** Format: int32 */
@@ -80568,6 +80999,7 @@ export interface components {
             cooldownDays?: number | null;
             fields?: components["schemas"]["PdfField"][] | null;
             fileNamePattern?: string | null;
+            financeKind?: components["schemas"]["TemplateFinanceKind"] | null;
             footer?: components["schemas"]["BlockRowRequest"][] | null;
             forAppointments?: boolean;
             formBindings?: components["schemas"]["FormBinding"][] | null;
@@ -80596,6 +81028,7 @@ export interface components {
             cooldownDays: number;
             fields: components["schemas"]["PdfField"][];
             fileNamePattern: string;
+            financeKind: components["schemas"]["TemplateFinanceKind"];
             footer: components["schemas"]["ContentRow"][];
             forAppointments: boolean;
             formBindings: components["schemas"]["FormBinding"][];
@@ -80625,6 +81058,7 @@ export interface components {
         DocumentTemplateSummary: {
             archivedAt: components["schemas"]["Instant"] | null;
             createdAt: components["schemas"]["Instant"];
+            financeKind: components["schemas"]["TemplateFinanceKind"];
             forAppointments: boolean;
             /** Format: int32 */
             id: number;
@@ -82054,6 +82488,7 @@ export interface components {
         FinanceCategory: {
             archived: boolean;
             direction: components["schemas"]["CategoryDirection"];
+            donation: boolean;
             /** Format: int32 */
             id: number;
             name: string;
@@ -82064,6 +82499,7 @@ export interface components {
         };
         FinanceCategoryRequest: {
             direction?: components["schemas"]["CategoryDirection"] | null;
+            donation?: boolean;
             name?: string | null;
             /** Format: int32 */
             parentId?: number | null;
@@ -82076,6 +82512,21 @@ export interface components {
             start: components["schemas"]["LocalDate"];
             /** Format: int32 */
             year: number;
+        };
+        FinanceCollectiveReceiptIssue: {
+            address?: string | null;
+            /** Format: int32 */
+            counterpartyId?: number | null;
+            email?: string | null;
+            /** Format: int32 */
+            holderId?: number;
+            issuedOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            memberId?: number | null;
+            /** Format: int32 */
+            templateId?: number;
+            /** Format: int32 */
+            year?: number;
         };
         FinanceCounterpartyRequest: {
             address?: string | null;
@@ -82105,6 +82556,62 @@ export interface components {
         };
         /** @enum {string} */
         FinanceCsvPreset: "DKB" | "VOLKSBANK" | "SPARKASSE" | "ING";
+        FinanceDocument: {
+            /** Format: int32 */
+            accountId: number | null;
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int32 */
+            counterpartyId: number | null;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            documentId: number;
+            fileName: string;
+            /** Format: int32 */
+            holderId: number;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            invoiceId: number | null;
+            invoiceStatus: components["schemas"]["InvoiceStatus"] | null;
+            issuedOn: components["schemas"]["LocalDate"];
+            kind: components["schemas"]["FinanceDocumentKind"];
+            lastSentAt: components["schemas"]["Instant"] | null;
+            lastSentTo: string | null;
+            /** Format: int32 */
+            memberId: number | null;
+            /** Format: int32 */
+            number: number;
+            purpose: string;
+            recipientAddress: string;
+            recipientEmail: string;
+            recipientName: string;
+            reference: string;
+            /** Format: uuid */
+            stationId: string;
+            /** Format: int32 */
+            year: number;
+        };
+        /** @enum {string} */
+        FinanceDocumentKind: "INVOICE" | "DONATION_RECEIPT" | "COLLECTIVE_RECEIPT";
+        FinanceDocumentMail: {
+            sentAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            sentBy: number | null;
+            sentTo: string;
+        };
+        FinanceDocumentRecipient: {
+            address?: string | null;
+            /** Format: int32 */
+            counterpartyId?: number | null;
+            email?: string | null;
+            /** Format: int32 */
+            memberId?: number | null;
+            name?: string | null;
+        };
+        FinanceDocumentSend: {
+            email?: string | null;
+        };
         FinanceDuesAmount: {
             /** Format: int64 */
             amountCents?: number;
@@ -82116,6 +82623,8 @@ export interface components {
             amountCents: number;
             amountSet: boolean;
             createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            documentId: number | null;
             dueOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             id: number;
@@ -82134,6 +82643,14 @@ export interface components {
             waiveReason: string;
             /** Format: int32 */
             year: number;
+        };
+        FinanceDuesInvoiceIssue: {
+            address?: string | null;
+            dueDate?: components["schemas"]["LocalDate"] | null;
+            email?: string | null;
+            issuedOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            templateId?: number;
         };
         FinanceDuesPayment: {
             /** Format: int64 */
@@ -82267,6 +82784,20 @@ export interface components {
             /** Format: int32 */
             vatRatePermille: number | null;
         };
+        FinanceInvoiceIssue: {
+            /** Format: int32 */
+            accountId?: number;
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: int32 */
+            categoryId?: number | null;
+            dueDate?: components["schemas"]["LocalDate"] | null;
+            issuedOn?: components["schemas"]["LocalDate"] | null;
+            purpose?: string | null;
+            recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
+            /** Format: int32 */
+            templateId?: number;
+        };
         FinanceInvoiceRequest: {
             /** Format: int32 */
             accountId?: number | null;
@@ -82399,6 +82930,18 @@ export interface components {
             takesIncome: boolean;
             /** Format: int64 */
             usedCents: number;
+        };
+        FinanceReceiptHolder: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
+        FinanceReceiptIssue: {
+            address?: string | null;
+            email?: string | null;
+            issuedOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            templateId?: number;
         };
         FinanceReimbursement: {
             /** Format: int32 */
@@ -82556,6 +83099,12 @@ export interface components {
         FinanceStatementView: {
             lines: components["schemas"]["FinanceStatementLineView"][];
             statement: components["schemas"]["FinanceStatement"];
+        };
+        FinanceTemplateChoice: {
+            /** Format: int32 */
+            id: number;
+            kind: components["schemas"]["FinanceDocumentKind"];
+            name: string;
         };
         FinanceYearReopening: {
             closedAt: components["schemas"]["Instant"];
@@ -83898,6 +84447,7 @@ export interface components {
             /** Format: int32 */
             bookingYear: number | null;
             fileName: string;
+            fileWithheld: boolean;
             invoice: components["schemas"]["FinanceInvoice"];
             mimeType: string;
             ownReceipt: boolean;
@@ -86871,7 +87421,7 @@ export interface components {
             placeholders: components["schemas"]["Placeholder"][];
         };
         /** @enum {string} */
-        PlaceholderCategory: "MEMBER" | "PRONOUNS" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "DOCUMENT" | "QUESTION";
+        PlaceholderCategory: "MEMBER" | "PRONOUNS" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "DOCUMENT" | "FINANCE" | "QUESTION";
         PlaceholderValues: {
             values?: {
                 [key: string]: string;
@@ -91156,6 +91706,8 @@ export interface components {
             /** Format: int32 */
             position?: number;
         };
+        /** @enum {string} */
+        TemplateFinanceKind: "NONE" | "INVOICE" | "DONATION_RECEIPT" | "COLLECTIVE_RECEIPT";
         TemplateGroupEntry: {
             /** Format: int32 */
             groupId: number;
@@ -93016,12 +93568,19 @@ export type FinanceBudgetsConfig = components['schemas']['FinanceBudgetsConfig']
 export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
 export type FinanceClosedYear = components['schemas']['FinanceClosedYear'];
+export type FinanceCollectiveReceiptIssue = components['schemas']['FinanceCollectiveReceiptIssue'];
 export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
 export type FinanceCsvFormat = components['schemas']['FinanceCsvFormat'];
 export type FinanceCsvMapping = components['schemas']['FinanceCsvMapping'];
 export type FinanceCsvPreset = components['schemas']['FinanceCsvPreset'];
+export type FinanceDocument = components['schemas']['FinanceDocument'];
+export type FinanceDocumentKind = components['schemas']['FinanceDocumentKind'];
+export type FinanceDocumentMail = components['schemas']['FinanceDocumentMail'];
+export type FinanceDocumentRecipient = components['schemas']['FinanceDocumentRecipient'];
+export type FinanceDocumentSend = components['schemas']['FinanceDocumentSend'];
 export type FinanceDuesAmount = components['schemas']['FinanceDuesAmount'];
 export type FinanceDuesEntry = components['schemas']['FinanceDuesEntry'];
+export type FinanceDuesInvoiceIssue = components['schemas']['FinanceDuesInvoiceIssue'];
 export type FinanceDuesPayment = components['schemas']['FinanceDuesPayment'];
 export type FinanceDuesPaymentRequest = components['schemas']['FinanceDuesPaymentRequest'];
 export type FinanceDuesPlan = components['schemas']['FinanceDuesPlan'];
@@ -93031,6 +93590,7 @@ export type FinanceDuesRate = components['schemas']['FinanceDuesRate'];
 export type FinanceDuesWaiver = components['schemas']['FinanceDuesWaiver'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
 export type FinanceInvoice = components['schemas']['FinanceInvoice'];
+export type FinanceInvoiceIssue = components['schemas']['FinanceInvoiceIssue'];
 export type FinanceInvoiceRequest = components['schemas']['FinanceInvoiceRequest'];
 export type FinanceOverview = components['schemas']['FinanceOverview'];
 export type FinanceOverviewAccount = components['schemas']['FinanceOverviewAccount'];
@@ -93042,6 +93602,8 @@ export type FinanceOverviewInvoices = components['schemas']['FinanceOverviewInvo
 export type FinanceOverviewReimbursements = components['schemas']['FinanceOverviewReimbursements'];
 export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
+export type FinanceReceiptHolder = components['schemas']['FinanceReceiptHolder'];
+export type FinanceReceiptIssue = components['schemas']['FinanceReceiptIssue'];
 export type FinanceReimbursement = components['schemas']['FinanceReimbursement'];
 export type FinanceReimbursementApproval = components['schemas']['FinanceReimbursementApproval'];
 export type FinanceReimbursementPayment = components['schemas']['FinanceReimbursementPayment'];
@@ -93056,6 +93618,7 @@ export type FinanceStatementLine = components['schemas']['FinanceStatementLine']
 export type FinanceStatementLineView = components['schemas']['FinanceStatementLineView'];
 export type FinanceStatementSuggestion = components['schemas']['FinanceStatementSuggestion'];
 export type FinanceStatementView = components['schemas']['FinanceStatementView'];
+export type FinanceTemplateChoice = components['schemas']['FinanceTemplateChoice'];
 export type FinanceYearReopening = components['schemas']['FinanceYearReopening'];
 export type FinanceYearState = components['schemas']['FinanceYearState'];
 export type Findable = components['schemas']['Findable'];
@@ -94246,6 +94809,7 @@ export type TeamImportResult = components['schemas']['TeamImportResult'];
 export type TemplateDetail = components['schemas']['TemplateDetail'];
 export type TemplateDetailResponse = components['schemas']['TemplateDetailResponse'];
 export type TemplateFieldRequest = components['schemas']['TemplateFieldRequest'];
+export type TemplateFinanceKind = components['schemas']['TemplateFinanceKind'];
 export type TemplateGroupEntry = components['schemas']['TemplateGroupEntry'];
 export type TemplatePage = components['schemas']['TemplatePage'];
 export type TemplateQuestion = components['schemas']['TemplateQuestion'];
@@ -94937,6 +95501,12 @@ export const FinanceCsvPreset = {
     VOLKSBANK: "VOLKSBANK",
 } as const;
 
+export const FinanceDocumentKind = {
+    COLLECTIVE_RECEIPT: "COLLECTIVE_RECEIPT",
+    DONATION_RECEIPT: "DONATION_RECEIPT",
+    INVOICE: "INVOICE",
+} as const;
+
 export const FindableBecause = {
     OPTED_IN: "OPTED_IN",
     SHARED_ASSOCIATION: "SHARED_ASSOCIATION",
@@ -95546,6 +96116,7 @@ export const PlaceholderCategory = {
     APPOINTMENT: "APPOINTMENT",
     ASSOCIATION: "ASSOCIATION",
     DOCUMENT: "DOCUMENT",
+    FINANCE: "FINANCE",
     GUARDIAN1: "GUARDIAN1",
     GUARDIAN2: "GUARDIAN2",
     ISSUER: "ISSUER",
@@ -96323,6 +96894,13 @@ export const TaskOutcome = {
     NOT_RUN_YET: "NOT_RUN_YET",
     RUNNING: "RUNNING",
     SUCCEEDED: "SUCCEEDED",
+} as const;
+
+export const TemplateFinanceKind = {
+    COLLECTIVE_RECEIPT: "COLLECTIVE_RECEIPT",
+    DONATION_RECEIPT: "DONATION_RECEIPT",
+    INVOICE: "INVOICE",
+    NONE: "NONE",
 } as const;
 
 export const TemplateQuestionKind = {

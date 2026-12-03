@@ -111,6 +111,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 stationRepo);
         dues = new FinanceDuesService(
                 duesRepo,
+                new FinanceInvoiceRepository(),
                 access,
                 accounts,
                 holders,

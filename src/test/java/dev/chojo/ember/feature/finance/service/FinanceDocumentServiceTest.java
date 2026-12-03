@@ -1,0 +1,943 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.conf.file.elements.Api;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.StatementAction;
+import dev.chojo.ember.feature.finance.entity.StatementOutcome;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceCollectiveReceiptIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDuesInvoiceIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInvoiceIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
+import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
+import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
+import dev.chojo.ember.feature.mail.service.EmailService;
+import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipInputStream;
+
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.row;
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.text;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Invoices and donation receipts: numbered per holder, kind and year, drawn from finance templates, filed as
+ * outgoing invoices or as receipts that keep their donations as they are, dues invoices settled by paying the
+ * dues on their page or from a bank statement, mailed with a log, listed in the year report, and finance templates
+ * kept away from members.
+ */
+class FinanceDocumentServiceTest extends GeneratorTestBase {
+    private static final LocalDate ISSUED = LocalDate.of(2026, 10, 1);
+    private static final String STATEMENT_COLUMNS =
+            "{\"dateColumn\":\"Tag\",\"amountColumn\":\"Betrag\",\"purposeColumn\":\"Zweck\",\"nameColumn\":\"Name\","
+                    + "\"ibanColumn\":\"IBAN\"}";
+    private static final EmailService mail = mock(EmailService.class);
+    private static Wiring wiring;
+    private static FinanceDocumentService documents;
+    private static FinanceDuesService duesService;
+    private static FinanceBookingService bookingService;
+    private static FinanceInvoicePaymentService payments;
+    private static FinanceSetupService setup;
+    private static FinanceAccessService access;
+    private static FinanceYearReportService reports;
+    private static FinanceStatementService statements;
+    private static FinanceInvoiceService invoiceService;
+    private static FinanceCategoryService categoryService;
+    private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
+
+    private static StationMember keeper;
+    private static StationMember donor;
+    private static StationMember other;
+    private static FinanceAccount giro;
+    private static FinanceAccount plain;
+    private static FinanceCategory fees;
+    private static FinanceCategory donations;
+    private static int invoiceTemplate;
+    private static int receiptTemplate;
+    private static int collectiveTemplate;
+
+    @BeforeAll
+    static void setup() {
+        wiring = wire(stationRepo.create("Finance Document Station"));
+        int stationId = wiring.station().id();
+        var accounts = new FinanceAccountRepository();
+        var bookings = new FinanceBookingRepository();
+        var categoryRepo = new FinanceCategoryRepository();
+        var duesRepo = new FinanceDuesRepository();
+        var holders = new FinanceHolderRepository();
+        var addressBook = new FinanceAddressBookRepository();
+        access = new FinanceAccessService(accounts, restrictionService);
+        var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
+        var bus = new DomainEventBus(Set.of());
+        bookingService = new FinanceBookingService(
+                bookings, accounts, categoryRepo, invoiceRepo, duesRepo, access, payees, stationRepo);
+        duesService = new FinanceDuesService(
+                duesRepo,
+                invoiceRepo,
+                access,
+                accounts,
+                holders,
+                categoryRepo,
+                bookingService,
+                payees,
+                restrictionService,
+                privateTags,
+                new PaymentCodeService(),
+                bus);
+        payments = new FinanceInvoicePaymentService(
+                invoiceRepo,
+                bookingService,
+                access,
+                memberDocumentRepo,
+                wiring.documents(),
+                new PaidStamp(),
+                categoryRepo,
+                stationRepo,
+                new FinanceReimbursementRepository(),
+                bus);
+        var texts = mock(MailTemplateRenderer.class);
+        when(texts.body(anyString(), anyString())).thenReturn("Rechnung");
+        when(mail.canStationSend(anyInt())).thenReturn(true);
+        documents = new FinanceDocumentService(
+                new FinanceDocumentRepository(),
+                access,
+                accounts,
+                bookings,
+                holders,
+                categoryRepo,
+                invoiceRepo,
+                duesRepo,
+                addressBook,
+                payees,
+                stationMemberRepo,
+                accountRepo,
+                wiring.templates(),
+                wiring.generator(),
+                wiring.documents(),
+                memberDocumentRepo,
+                mail,
+                texts,
+                stationRepo);
+        setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
+        var statementRepo = new FinanceStatementRepository();
+        var reimbursementRepo = new FinanceReimbursementRepository();
+        invoiceService = new FinanceInvoiceService(
+                invoiceRepo,
+                categoryRepo,
+                access,
+                payees,
+                memberDocumentRepo,
+                wiring.documents(),
+                newDocumentIntake(),
+                stationRepo,
+                new InvoiceInbox(
+                        invoiceRepo, accounts, categoryRepo, wiring.documents(), new InvoiceFileReader(), addressBook),
+                reimbursementRepo,
+                new ReimbursementHandlers(access, accounts, restrictionService),
+                bus);
+        statements = new FinanceStatementService(
+                statementRepo,
+                bookings,
+                access,
+                bookingService,
+                invoiceService,
+                payments,
+                new StatementSuggestions(statementRepo, addressBook, payees),
+                duesRepo,
+                duesService);
+        reports = new FinanceYearReportService(
+                bookingService,
+                new FinanceYearService(
+                        new FinanceYearRepository(),
+                        bookings,
+                        accounts,
+                        bookingService,
+                        categoryRepo,
+                        access,
+                        stationRepo,
+                        memberNameResolver),
+                bookings,
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                holders,
+                invoiceRepo,
+                payments,
+                new FinanceReimbursementRepository(),
+                new FinanceDocumentRepository(),
+                documents,
+                stationRepo,
+                newStationLogoService(),
+                new Api());
+        categoryService = new FinanceCategoryService(
+                categoryRepo, new FinanceBudgetRepository(), bookings, invoiceRepo, duesRepo, stationRepo);
+        var categories = categoryService;
+        keeper = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("doc-keeper@test.com", "Karla", "Keeper").id());
+        donor = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("doc-donor@test.com", "Dora", "Donor").id());
+        other = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("doc-other@test.com", "Otto", "Other").id());
+        var association = setup.createHolder(
+                stationId,
+                new HolderDraft(
+                        "Förderverein",
+                        "Wachstraße 1",
+                        "12/345/67890",
+                        "Finanzamt Musterstadt",
+                        LocalDate.of(2025, 5, 1),
+                        "Förderung des Feuerschutzes",
+                        "Karla Keeper",
+                        null));
+        var youth = setup.createHolder(
+                stationId, new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null));
+        giro = setup.createAccount(
+                        stationId,
+                        new AccountDraft(
+                                association.id(),
+                                "Girokonto",
+                                AccountKind.BANK,
+                                "DE89370400440532013000",
+                                null,
+                                null,
+                                false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        plain = setup.createAccount(
+                        stationId,
+                        new AccountDraft(youth.id(), "Jugendkasse", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        fees = categories.create(stationId, new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
+        donations = categories.create(stationId, new CategoryDraft(null, "Spenden", CategoryDirection.INCOME, true));
+        invoiceTemplate = template(
+                "Rechnung",
+                TemplateFinanceKind.INVOICE,
+                "Rechnung {{finance.number}} über {{finance.amount}} an {{finance.recipientName}}");
+        receiptTemplate = template(
+                "Zuwendungsbestätigung",
+                TemplateFinanceKind.DONATION_RECEIPT,
+                "Bestätigung {{finance.number}}: {{finance.amountInWords}} am {{finance.donationDate}}");
+        collectiveTemplate = template(
+                "Sammelbestätigung",
+                TemplateFinanceKind.COLLECTIVE_RECEIPT,
+                "Sammelbestätigung {{finance.number}} {{finance.amount}}");
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(wiring.station().id());
+    }
+
+    /** Invoices count up per holder and year and stay open on their account until paid. */
+    @Test
+    void invoicesAreNumberedAndStayOpen() {
+        var first = documents.issueInvoice(session(keeper), invoice(4590));
+        var second = documents.issueInvoice(session(keeper), invoice(1000));
+
+        assertTrue(first.reference().startsWith("RE-2026-"));
+        assertEquals(first.number() + 1, second.number());
+        var invoice = invoiceRepo.findById(first.invoiceId()).orElseThrow();
+        assertEquals(InvoiceStatus.OPEN, invoice.status());
+        assertEquals(first.reference(), invoice.invoiceNumber());
+        assertEquals(4590L, invoice.amountCents());
+        assertTrue(wiring.textOf(first.documentId()).contains("45,90"));
+        assertTrue(wiring.textOf(first.documentId()).contains("Dora Donor"));
+        assertEquals("doc-donor@test.com", first.recipientEmail());
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.requireReadable(session(other), first.id()));
+        assertRefused(
+                FinanceRefusal.FINANCE_TEMPLATE_WRONG_KIND,
+                () -> documents.issueInvoice(
+                        session(keeper),
+                        new FinanceInvoiceIssue(
+                                receiptTemplate, giro.id(), fees.id(), recipient(), 100, "x", ISSUED, null)));
+    }
+
+    /** An invoice for dues is settled by paying the dues, and opened again when that payment is undone. */
+    @Test
+    void aDuesInvoiceFollowsItsDues() {
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2026", 2026, 6000L, ISSUED, List.of()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+
+        var issued = documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
+
+        assertRefused(
+                FinanceRefusal.DUES_INVOICE_EXISTS,
+                () -> documents.issueDuesInvoice(
+                        session(keeper),
+                        entry,
+                        new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null)));
+        var view = invoiceView(issued.invoiceId());
+        assertRefused(FinanceRefusal.INVOICE_SETTLED_BY_DUES, () -> payments.pay(session(keeper), view, ISSUED, null));
+        var booking = duesService.pay(
+                session(keeper), duesService.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
+        assertEquals(
+                InvoiceStatus.PAID,
+                invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+
+        duesService.undoPayment(session(keeper), duesService.requireEntry(session(keeper), entry.id()), booking.id());
+        assertEquals(
+                InvoiceStatus.OPEN,
+                invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+    }
+
+    /** An invoice for dues is settled when a hand-set amount brings the dues down to what was already paid. */
+    @Test
+    void aDuesInvoiceIsSettledByAHandSetAmount() {
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag 2027", 2027, 6000L, ISSUED, List.of()),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        var issued = documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
+
+        duesService.pay(session(keeper), duesService.requireEntry(session(keeper), entry.id()), ISSUED, 2000L, null);
+        assertEquals(
+                InvoiceStatus.OPEN,
+                invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+
+        duesService.changeAmount(session(keeper), duesService.requireEntry(session(keeper), entry.id()), 2000L);
+        assertEquals(
+                InvoiceStatus.PAID,
+                invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+    }
+
+    /**
+     * A statement line paying dues settles their invoice as a payment on the dues page does. The line is matched
+     * with the dues, never with their invoice, which is paid at the dues only.
+     */
+    @Test
+    void aStatementLinePayingDuesSettlesTheirInvoice() {
+        var plan = duesService.create(
+                session(keeper),
+                plain.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag Auszug", 2026, 4500L, ISSUED, List.of()),
+                only(donor));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        var issued = documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
+        String csv = "Tag;Betrag;Zweck;Name;IBAN\n02.10.2026;45,00;" + issued.reference() + ";Dora Donor;\n";
+
+        var statement = statements.upload(
+                session(keeper),
+                access.requireReadable(session(keeper), plain.id()),
+                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                null,
+                STATEMENT_COLUMNS,
+                false);
+        var line = statement.lines().getFirst();
+        assertEquals(StatementAction.DUES, line.suggestion().action());
+        assertEquals(entry.id(), line.suggestion().duesEntryId());
+
+        var confirmed = statements.confirm(
+                session(keeper),
+                statement.statement(),
+                List.of(new FinanceStatementDecision(
+                        line.line().id(), StatementAction.DUES, null, null, null, null, null, null, null, entry.id())));
+        assertEquals(StatementOutcome.DUES, confirmed.lines().getFirst().line().outcome());
+        assertEquals(
+                InvoiceStatus.PAID,
+                invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+    }
+
+    /** A donation is confirmed once, stays as it is, and the rest of a donor's year goes into a collective receipt. */
+    @Test
+    void donationsAreConfirmedOnce() {
+        var gift = book(giro, 12050, donations);
+        var fee = book(giro, 3000, fees);
+        var cash = book(plain, 2000, donations);
+
+        assertRefused(
+                FinanceRefusal.BOOKING_NOT_A_DONATION,
+                () -> documents.issueDonationReceipt(session(keeper), fee, receipt()));
+        assertRefused(
+                FinanceRefusal.DONATION_RECEIPTS_NOT_ALLOWED,
+                () -> documents.issueDonationReceipt(session(keeper), cash, receipt()));
+        var issued = documents.issueDonationReceipt(session(keeper), gift, receipt());
+
+        assertTrue(issued.reference().startsWith("SP-2026-"));
+        assertEquals(null, issued.invoiceId());
+        assertTrue(wiring.textOf(issued.documentId()).contains("einhundertzwanzig Euro und fünfzig Cent"));
+        assertRefused(
+                FinanceRefusal.DONATION_ALREADY_CONFIRMED,
+                () -> documents.issueDonationReceipt(session(keeper), gift, receipt()));
+        assertRefused(FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT, () -> bookingService.delete(session(keeper), gift));
+
+        book(giro, 1000, donations);
+        book(giro, 2500, donations);
+        var collective = documents.issueCollectiveReceipt(
+                session(keeper),
+                new FinanceCollectiveReceiptIssue(
+                        collectiveTemplate, giro.holderId(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
+
+        assertEquals(FinanceDocumentKind.COLLECTIVE_RECEIPT, collective.kind());
+        assertEquals(3500L, collective.amountCents());
+        assertEquals(issued.number() + 1, collective.number());
+        assertRefused(
+                FinanceRefusal.NO_DONATIONS_TO_CONFIRM,
+                () -> documents.issueCollectiveReceipt(
+                        session(keeper),
+                        new FinanceCollectiveReceiptIssue(
+                                collectiveTemplate,
+                                giro.holderId(),
+                                donor.id(),
+                                null,
+                                ISSUED.getYear(),
+                                ISSUED,
+                                null,
+                                null)));
+    }
+
+    /**
+     * The year report lists the invoices and receipts issued for the year's bookings for everybody who reads the
+     * account, and their files go into the archive for a bookkeeper only, as they carry the recipient's address.
+     */
+    @Test
+    void theYearReportListsIssuedDocuments() throws IOException {
+        int stationId = wiring.station().id();
+        var holder = setup.createHolder(
+                stationId,
+                new HolderDraft(
+                        "Kameradschaft",
+                        "Wachstraße 1",
+                        "12/345/67891",
+                        "Finanzamt Musterstadt",
+                        LocalDate.of(2025, 5, 1),
+                        "Förderung des Feuerschutzes",
+                        "Karla Keeper",
+                        null));
+        var account = setup.createAccount(
+                        stationId,
+                        new AccountDraft(holder.id(), "Spendenkonto", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        only(other))
+                .account();
+        var gift = book(account, 5000, donations);
+        var receipt = documents.issueDonationReceipt(session(keeper), gift, receipt());
+        var invoice = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        invoiceTemplate, account.id(), fees.id(), recipient(), 2000, "Saalmiete", ISSUED, null));
+        payments.pay(session(keeper), invoiceView(invoice.invoiceId()), ISSUED, null);
+        String receiptFile = "Belege/"
+                + FinanceYearReportService.voucherName(
+                        FinanceYearReportService.numberOf(gift.year(), gift.number()), receipt.fileName());
+
+        var kept = entriesOf(reports.archive(
+                        session(keeper),
+                        access.requireReadable(session(keeper), account.id()),
+                        gift.year(),
+                        "Karla Keeper")
+                .bytes());
+        var audited = entriesOf(reports.archive(
+                        session(other), access.requireReadable(session(other), account.id()), gift.year(), "Otto Other")
+                .bytes());
+
+        assertTrue(kept.containsKey(receiptFile), () -> "archive holds " + kept.keySet());
+        assertEquals(2, vouchersIn(kept));
+        assertEquals(0, vouchersIn(audited), () -> "archive holds " + audited.keySet());
+        String csv = csvIn(audited);
+        assertTrue(csv.contains(receipt.reference()), csv);
+        assertTrue(csv.contains(invoice.reference()), csv);
+    }
+
+    /**
+     * Issued documents are for bookkeepers: a viewer of the account and a member of an account open to every member
+     * neither list, read, nor mail them. On the invoices, both see an issued invoice as its row, without its file.
+     */
+    @Test
+    void issuedDocumentsAreForBookkeepersOnly() {
+        int stationId = wiring.station().id();
+        var holder = setup.createHolder(
+                stationId, new HolderDraft("Offener Verein", "Wachstraße 1", null, null, null, null, null, null));
+        var open = setup.createAccount(
+                        stationId,
+                        new AccountDraft(holder.id(), "Offene Kasse", AccountKind.CASH, null, null, null, true),
+                        only(keeper),
+                        only(other))
+                .account();
+        var issued = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        invoiceTemplate, open.id(), fees.id(), recipient(), 1500, "Miete", ISSUED, null));
+        var invoiceGuards = new FinanceInvoiceGuards(invoiceService);
+
+        for (var reader : List.of(other, donor)) {
+            assertTrue(documents.documents(session(reader)).stream().noneMatch(found -> found.id() == issued.id()));
+            assertRefused(
+                    FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                    () -> documents.requireReadable(session(reader), issued.id()));
+            assertRefused(
+                    FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.send(session(reader), issued, null));
+            var row = invoiceService.requireReadable(session(reader), issued.invoiceId());
+            assertTrue(row.fileWithheld());
+            assertEquals("", row.fileName());
+            assertEquals(issued.reference(), row.invoice().invoiceNumber());
+            assertRefused(
+                    FinanceRefusal.INVOICE_NOT_HERE,
+                    () -> invoiceGuards.requireInvoiceFile(session(reader), issued.invoiceId()));
+        }
+        assertEquals(
+                issued.id(),
+                documents.requireReadable(session(keeper), issued.id()).id());
+        assertFalse(invoiceService
+                .requireReadable(session(keeper), issued.invoiceId())
+                .fileWithheld());
+    }
+
+    /**
+     * A collective receipt over two accounts is read, issued and put into the year archive only by whoever keeps
+     * the books of both. Anybody else gets the same refusal as when there is nothing to confirm, and the archive of
+     * the account they keep lists only the receipt's number.
+     */
+    @Test
+    void aReceiptOverTwoAccountsNeedsBothBooks() throws IOException {
+        int stationId = wiring.station().id();
+        var half = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("doc-half@test.com", "Hanna", "Half").id());
+        var holder = setup.createHolder(
+                stationId,
+                new HolderDraft(
+                        "Zwei Kassen",
+                        "Wachstraße 1",
+                        "12/345/67892",
+                        "Finanzamt Musterstadt",
+                        LocalDate.of(2025, 5, 1),
+                        "Förderung des Feuerschutzes",
+                        "Karla Keeper",
+                        null));
+        var first = setup.createAccount(
+                        stationId,
+                        new AccountDraft(holder.id(), "Erste Kasse", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var second = setup.createAccount(
+                        stationId,
+                        new AccountDraft(holder.id(), "Zweite Kasse", AccountKind.CASH, null, null, null, false),
+                        new RestrictionAudience(
+                                List.of(), List.of(), List.of(), List.of(keeper.id(), half.id()), RestrictionMode.OR),
+                        RestrictionAudience.empty())
+                .account();
+        book(first, 1000, donations);
+        var onSecond = book(second, 2000, donations);
+        var request = new FinanceCollectiveReceiptIssue(
+                collectiveTemplate, holder.id(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null);
+
+        assertRefused(
+                FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> documents.issueCollectiveReceipt(session(half), request));
+        assertRefused(FinanceRefusal.KEEPS_NO_BOOKS, () -> documents.issueCollectiveReceipt(session(donor), request));
+        var collective = documents.issueCollectiveReceipt(session(keeper), request);
+        assertEquals(3000L, collective.amountCents());
+        assertRefused(
+                FinanceRefusal.NO_DONATIONS_TO_CONFIRM,
+                () -> documents.issueCollectiveReceipt(session(keeper), request));
+        assertFalse(new FinanceDocumentRepository().addBooking(collective.id(), onSecond.id()));
+
+        assertTrue(documents.documents(session(half)).stream().noneMatch(found -> found.id() == collective.id()));
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> documents.requireReadable(session(half), collective.id()));
+        assertEquals(
+                collective.id(),
+                documents.requireReadable(session(keeper), collective.id()).id());
+
+        var audited = entriesOf(reports.archive(
+                        session(half),
+                        access.requireReadable(session(half), second.id()),
+                        onSecond.year(),
+                        "Hanna Half")
+                .bytes());
+        assertEquals(0, vouchersIn(audited), () -> "archive holds " + audited.keySet());
+        assertTrue(csvIn(audited).contains(collective.reference()));
+        var kept = entriesOf(reports.archive(
+                        session(keeper),
+                        access.requireReadable(session(keeper), second.id()),
+                        onSecond.year(),
+                        "Karla Keeper")
+                .bytes());
+        assertEquals(1, vouchersIn(kept), () -> "archive holds " + kept.keySet());
+    }
+
+    /**
+     * A donation a receipt confirms stays as it is: a second receipt over it is refused, also for a booking read
+     * before the first receipt was issued, and neither changing it nor undoing the dues payment it is removes it.
+     */
+    @Test
+    void aConfirmedDonationStaysAsItIs() {
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(donations.id(), "Förderbeitrag", 2026, 3000L, ISSUED, List.of()),
+                only(other));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        var paid = duesService.pay(
+                session(keeper), duesService.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
+        documents.issueDonationReceipt(session(keeper), paid, receipt());
+
+        assertRefused(
+                FinanceRefusal.DONATION_ALREADY_CONFIRMED,
+                () -> documents.issueDonationReceipt(session(keeper), paid, receipt()));
+        assertRefused(
+                FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT,
+                () -> duesService.undoPayment(
+                        session(keeper), duesService.requireEntry(session(keeper), entry.id()), paid.id()));
+        assertEquals(
+                1,
+                duesService
+                        .payments(duesService.requireEntry(session(keeper), entry.id()))
+                        .size());
+    }
+
+    /** An issued invoice keeps its number and file: it is neither changed nor removed, only cancelled for good. */
+    @Test
+    void issuedInvoicesStayAsIssued() {
+        var issued = documents.issueInvoice(session(keeper), invoice(3300));
+        var view = invoiceView(issued.invoiceId());
+        var draft = new InvoiceDraft(
+                InvoiceDirection.OUTGOING,
+                giro.id(),
+                fees.id(),
+                null,
+                donor.id(),
+                null,
+                issued.reference(),
+                ISSUED,
+                null,
+                9999L,
+                null,
+                null,
+                "Saalmiete");
+
+        assertRefused(FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.update(session(keeper), view, draft));
+        assertRefused(FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.delete(session(keeper), view));
+        var cancelled = invoiceService.setCancelled(session(keeper), view, true);
+        assertEquals(InvoiceStatus.CANCELLED, cancelled.invoice().status());
+        assertRefused(
+                FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.setCancelled(session(keeper), cancelled, false));
+    }
+
+    /**
+     * Dues and their invoice stay together: the invoice bills what is owed when it is issued, letting the dues go
+     * cancels it, dues owed again take a new one, and a change of the plan leaves invoiced dues alone.
+     */
+    @Test
+    void duesAndTheirInvoiceStayTogether() {
+        var plan = duesService.create(
+                session(keeper),
+                plain.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag Jugend", 2026, 4000L, ISSUED, List.of()),
+                new RestrictionAudience(
+                        List.of(), List.of(), List.of(), List.of(donor.id(), other.id()), RestrictionMode.OR));
+        var entries = duesService.entries(session(keeper), plan);
+        var billed = entries.stream()
+                .filter(found -> found.memberId() == donor.id())
+                .findFirst()
+                .orElseThrow();
+        var left = entries.stream()
+                .filter(found -> found.memberId() == other.id())
+                .findFirst()
+                .orElseThrow();
+
+        duesService.changeAmount(session(keeper), billed, 2500L);
+        var first = documents.issueDuesInvoice(
+                session(keeper), billed, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
+        assertEquals(2500L, first.amountCents());
+
+        duesService.update(
+                session(keeper),
+                duesService.requirePlan(session(keeper), plan.id()),
+                new DuesPlanDraft(fees.id(), "Beitrag Jugend", 2026, 4500L, ISSUED, List.of()));
+        assertEquals(
+                2500L, duesService.requireEntry(session(keeper), billed.id()).amountCents());
+        assertEquals(4500L, duesService.requireEntry(session(keeper), left.id()).amountCents());
+
+        duesService.waive(session(keeper), duesService.requireEntry(session(keeper), billed.id()), "Härtefall");
+        assertEquals(
+                InvoiceStatus.CANCELLED,
+                invoiceRepo.findById(first.invoiceId()).orElseThrow().status());
+        duesService.unwaive(session(keeper), duesService.requireEntry(session(keeper), billed.id()));
+        assertEquals(
+                InvoiceStatus.CANCELLED,
+                invoiceRepo.findById(first.invoiceId()).orElseThrow().status());
+        var second = documents.issueDuesInvoice(
+                session(keeper),
+                duesService.requireEntry(session(keeper), billed.id()),
+                new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
+        assertNotEquals(first.invoiceId(), second.invoiceId());
+    }
+
+    /**
+     * What an invoice needs: a recipient, every value its template uses, an address and a station that sends mail
+     * to be mailed. A holder that issued documents stays, and a category of spending takes no donations.
+     */
+    @Test
+    void documentsAreRefusedWhatTheyLack() {
+        int stationId = wiring.station().id();
+        var withIban = template("IBAN-Rechnung", TemplateFinanceKind.INVOICE, "Zahlbar auf {{finance.iban}}");
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE,
+                () -> documents.issueInvoice(
+                        session(keeper),
+                        new FinanceInvoiceIssue(withIban, plain.id(), fees.id(), recipient(), 100, "x", ISSUED, null)));
+        assertRefused(
+                FinanceRefusal.FINANCE_RECIPIENT_MISSING,
+                () -> documents.issueInvoice(
+                        session(keeper),
+                        new FinanceInvoiceIssue(invoiceTemplate, giro.id(), fees.id(), null, 100, "x", ISSUED, null)));
+
+        var nameOnly = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        invoiceTemplate,
+                        giro.id(),
+                        fees.id(),
+                        new FinanceDocumentRecipient(null, null, "Kegelclub", "", ""),
+                        100,
+                        "Saal",
+                        ISSUED,
+                        null));
+        assertRefused(
+                FinanceRefusal.FINANCE_MAIL_ADDRESS_MISSING, () -> documents.send(session(keeper), nameOnly, null));
+        assertRefused(
+                FinanceRefusal.FINANCE_MAIL_ADDRESS_MISSING,
+                () -> documents.send(session(keeper), nameOnly, "kein gültiger@ Empfänger"));
+        when(mail.canStationSend(anyInt())).thenReturn(false);
+        try {
+            assertRefused(
+                    FinanceRefusal.STATION_SENDS_NO_MAIL,
+                    () -> documents.send(session(keeper), nameOnly, "kegel@example.org"));
+        } finally {
+            when(mail.canStationSend(anyInt())).thenReturn(true);
+        }
+
+        var moving = setup.createHolder(
+                stationId, new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null));
+        var movingAccount = setup.createAccount(
+                        stationId,
+                        new AccountDraft(moving.id(), "Umzugskasse", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        invoiceTemplate, movingAccount.id(), fees.id(), recipient(), 100, "x", ISSUED, null));
+        setup.updateAccount(
+                stationId,
+                movingAccount.id(),
+                new AccountDraft(plain.holderId(), "Umzugskasse", AccountKind.CASH, null, null, null, false),
+                only(keeper),
+                RestrictionAudience.empty());
+        assertRefused(FinanceRefusal.HOLDER_HAS_DOCUMENTS, () -> setup.deleteHolder(moving.id()));
+        assertRefused(
+                FinanceRefusal.CATEGORY_DONATION_EXPENSE,
+                () -> categoryService.create(
+                        stationId, new CategoryDraft(null, "Spendenausgaben", CategoryDirection.EXPENSE, true)));
+    }
+
+    /** A recipient's address written with Windows line ends is printed on lines of its own. */
+    @Test
+    void addressLinesBreakOnEveryLineEnd() {
+        var withAddress = template("Anschrift", TemplateFinanceKind.INVOICE, "{{finance.recipientAddress}}");
+        var issued = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        withAddress,
+                        giro.id(),
+                        fees.id(),
+                        new FinanceDocumentRecipient(donor.id(), null, null, "Musterweg 2\r\n12345 Musterstadt", null),
+                        100,
+                        "Saal",
+                        ISSUED,
+                        null));
+
+        String text = wiring.textOf(issued.documentId());
+        assertFalse(text.contains("\r"), text);
+        assertTrue(text.contains("Musterweg 2\n12345 Musterstadt"), text);
+    }
+
+    /** Mailing takes the recipient's address, goes through the station's mail and is logged. */
+    @Test
+    void mailingIsLogged() {
+        var issued = documents.issueInvoice(session(keeper), invoice(2000));
+
+        var sent = documents.send(session(keeper), issued, null);
+
+        verify(mail)
+                .sendFinanceDocument(
+                        eq(wiring.station().id()),
+                        eq("doc-donor@test.com"),
+                        anyString(),
+                        eq("Förderverein"),
+                        anyString(),
+                        eq(issued.reference()),
+                        any(),
+                        anyString());
+        assertEquals("doc-donor@test.com", sent.lastSentTo());
+        assertEquals(1, documents.mails(sent).size());
+    }
+
+    /** A finance template is set up by whoever manages the finances, names finance values, and is meant for no member. */
+    @Test
+    void financeTemplatesStayAwayFromMembers() {
+        var owner = wiring.owner();
+        var named =
+                TemplateRequestBuilder.letter("Ohne Art", "{{finance.amount}}").build();
+        assertRefused(
+                FinanceRefusal.FINANCE_VALUES_OUTSIDE, () -> wiring.templates().create(owner, named, 1, true));
+        var kind = TemplateRequestBuilder.letter("Ohne Recht", "x")
+                .financeKind(TemplateFinanceKind.INVOICE)
+                .build();
+        assertRefused(FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS, () -> wiring.templates()
+                .create(owner, kind, 1, false));
+        var forAppointments = TemplateRequestBuilder.letter("Termin", "x")
+                .financeKind(TemplateFinanceKind.INVOICE)
+                .forAppointments(true)
+                .build();
+        assertRefused(FinanceRefusal.FINANCE_TEMPLATE_FOR_MEMBERS, () -> wiring.templates()
+                .create(owner, forAppointments, 1, true));
+        var template = wiring.templates().requireUsable(wiring.station().id(), invoiceTemplate);
+        assertTrue(!wiring.templates().fitFor(wiring.station().id(), donor.id()).meantFor(template, donor.id()));
+    }
+
+    private static int template(String name, TemplateFinanceKind kind, String body) {
+        var request = TemplateRequestBuilder.letter(name)
+                .body(List.of(row(text(body))))
+                .financeKind(kind)
+                .build();
+        return wiring.templates().create(wiring.owner(), request, 1, true).id();
+    }
+
+    private static FinanceInvoiceIssue invoice(long cents) {
+        return new FinanceInvoiceIssue(
+                invoiceTemplate, giro.id(), fees.id(), recipient(), cents, "Saalmiete", ISSUED, ISSUED.plusDays(14));
+    }
+
+    private static FinanceDocumentRecipient recipient() {
+        return new FinanceDocumentRecipient(donor.id(), null, null, "Musterweg 2\n12345 Musterstadt", null);
+    }
+
+    private static FinanceReceiptIssue receipt() {
+        return new FinanceReceiptIssue(receiptTemplate, ISSUED, null, null);
+    }
+
+    private static FinanceBooking book(FinanceAccount account, long cents, FinanceCategory category) {
+        var readable = new FinanceAccessService(new FinanceAccountRepository(), restrictionService)
+                .requireReadable(session(keeper), account.id());
+        return bookingService.create(
+                session(keeper),
+                readable,
+                new BookingDraft(ISSUED.minusDays(10), cents, category.id(), null, donor.id(), null, "Spende"));
+    }
+
+    private static Map<String, byte[]> entriesOf(byte[] zip) throws IOException {
+        var entries = new HashMap<String, byte[]>();
+        try (var in = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            for (var entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                entries.put(entry.getName(), in.readAllBytes());
+            }
+        }
+        return entries;
+    }
+
+    private static long vouchersIn(Map<String, byte[]> entries) {
+        return entries.keySet().stream()
+                .filter(name -> name.startsWith("Belege/"))
+                .count();
+    }
+
+    private static String csvIn(Map<String, byte[]> entries) {
+        return entries.entrySet().stream()
+                .filter(entry -> entry.getKey().endsWith(".csv"))
+                .map(entry -> new String(entry.getValue(), StandardCharsets.UTF_8))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static InvoiceView invoiceView(int invoiceId) {
+        return invoiceRepo.findView(wiring.station().id(), invoiceId).orElseThrow();
+    }
+
+    private static StationSession session(StationMember who) {
+        return stationSession(who);
+    }
+
+    private static RestrictionAudience only(StationMember who) {
+        return new RestrictionAudience(List.of(), List.of(), List.of(), List.of(who.id()), RestrictionMode.AND);
+    }
+}

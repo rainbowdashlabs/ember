@@ -111,6 +111,7 @@ public class FinanceSetupService {
     public void deleteHolder(int holderId) {
         Transactions.run(() -> {
             if (accounts.countByHolder(holderId) > 0) throw FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS.raise();
+            if (holders.hasDocuments(holderId)) throw FinanceRefusal.HOLDER_HAS_DOCUMENTS.raise();
             holders.delete(holderId);
         });
         log.info("Removed finance holder {}", holderId);

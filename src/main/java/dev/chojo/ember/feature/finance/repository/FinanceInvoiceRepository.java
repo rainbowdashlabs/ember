@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -113,6 +114,7 @@ public class FinanceInvoiceRepository {
                 row.getObject("booking_year", Integer.class),
                 row.getObject("booking_number", Integer.class),
                 readingOf(row.getString("reading")),
+                false,
                 false);
     }
 
@@ -337,6 +339,63 @@ public class FinanceInvoiceRepository {
                         .bind("category_id", booked.categoryId()))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Whether an invoice was issued for dues, which paying the dues settles.
+     *
+     * @param id the invoice
+     * @return true when dues carry it
+     */
+    public boolean settledByDues(int id) {
+        return exists("""
+                SELECT 1
+                FROM finance_document f JOIN finance_dues_entry e ON e.document_id = f.id
+                WHERE f.invoice_id = :id;""", call().bind("id", id));
+    }
+
+    /**
+     * Whether an invoice is one the station issued, drawn from a template and numbered.
+     *
+     * @param id the invoice
+     * @return true when a finance document is that invoice
+     */
+    public boolean issued(int id) {
+        return exists("SELECT 1 FROM finance_document WHERE invoice_id = :id;", call().bind("id", id));
+    }
+
+    /**
+     * The invoices a station issued, drawn from a template and numbered.
+     *
+     * @param stationId the station
+     * @return their ids
+     */
+    public Set<Integer> issuedAt(int stationId) {
+        return Set.copyOf(query("""
+                SELECT invoice_id
+                FROM finance_document
+                WHERE station_id = :station_id
+                  AND invoice_id IS NOT NULL;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> row.getInt("invoice_id"))
+                .all());
+    }
+
+    /**
+     * The invoices of a station issued for dues, which paying the dues settles.
+     *
+     * @param stationId the station
+     * @return their ids
+     */
+    public Set<Integer> settledByDuesAt(int stationId) {
+        return Set.copyOf(query("""
+                SELECT f.invoice_id
+                FROM finance_document f JOIN finance_dues_entry e ON e.document_id = f.id
+                WHERE f.station_id = :station_id
+                  AND f.invoice_id IS NOT NULL;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> row.getInt("invoice_id"))
+                .all());
     }
 
     /**

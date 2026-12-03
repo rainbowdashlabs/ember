@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.generator.entity.DateFormat;
 import dev.chojo.ember.feature.generator.entity.DateKind;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
 import dev.chojo.ember.feature.generator.entity.PronounKey;
@@ -220,6 +221,43 @@ public class PlaceholderResolver {
                     .filter(BuiltInPlaceholder::needsNoPerson)
                     .isPresent();
             String value = aboutNobody ? reading.value(key).map(String::strip).orElse("") : "";
+            if (value.isEmpty()) {
+                missing.add(key);
+            } else {
+                values.put(key, value);
+            }
+        }
+        return new ResolvedValues(values, missing, List.of());
+    }
+
+    /**
+     * The values of an invoice or a donation receipt a finance template draws, about no member: what the
+     * document states, today's date, the data of the station and its association, and the issuer and whoever
+     * draws it. A key that reads a member, a guardian or an answer stays without a value.
+     *
+     * @param stationId the station the document is drawn at
+     * @param keys      the keys the template uses, a date with the format written after it
+     * @param language  the language the template writes in
+     * @param context   who draws it, who issues it and what it states
+     * @return the values by the keys that name them, and the keys without one
+     */
+    public ResolvedValues forFinance(
+            int stationId, Set<String> keys, DocumentLanguage language, GenerationContext context) {
+        var place = new StationFacts(new Place(
+                stations.findById(stationId).orElse(null),
+                clusters.findByStation(stationId).orElse(null)));
+        var reading = new Reading(batch(List.of()), place, 0, language, context);
+        var values = new LinkedHashMap<String, String>();
+        var missing = new ArrayList<String>();
+        for (String key : keys) {
+            boolean aboutNoMember = BuiltInPlaceholder.of(key)
+                    .filter(placeholder -> placeholder.needsNoMember()
+                            || placeholder.financeOnly()
+                            || placeholder == BuiltInPlaceholder.ISSUER_FULL_NAME
+                            || placeholder == BuiltInPlaceholder.ISSUER_FUNCTION
+                            || placeholder == BuiltInPlaceholder.GENERATED_BY)
+                    .isPresent();
+            String value = aboutNoMember ? reading.value(key).map(String::strip).orElse("") : "";
             if (value.isEmpty()) {
                 missing.add(key);
             } else {
@@ -512,6 +550,14 @@ public class PlaceholderResolver {
                 case TODAY -> Optional.of(today());
                 case EVENT_START -> event.map(facts -> facts.start().atZone(zone));
                 case EVENT_END -> event.map(facts -> facts.end().atZone(zone));
+                case FINANCE_DATE -> finance().map(FinanceFacts::issuedOn);
+                case FINANCE_DUE_DATE -> finance().map(FinanceFacts::dueDate);
+                case FINANCE_DONATION_DATE ->
+                    finance()
+                            .flatMap(facts ->
+                                    facts.donations().stream().findFirst().map(FinanceFacts.Donation::day));
+                case FINANCE_EXEMPTION_DATE ->
+                    finance().map(facts -> facts.holder().exemptionNoticeDate());
                 default -> Optional.empty();
             };
         }
@@ -555,7 +601,33 @@ public class PlaceholderResolver {
                 case MEMBER_LAST_NAME -> names.parts(memberId).lastName();
                 case MEMBER_FULL_NAME -> names.official(memberId);
                 case MEMBER_CALLED_NAME -> names.called(memberId);
-                case MEMBER_BIRTH_DATE, MEMBER_JOIN_DATE, EVENT_START, EVENT_END, TODAY -> standard(placeholder);
+                case MEMBER_BIRTH_DATE,
+                        MEMBER_JOIN_DATE,
+                        EVENT_START,
+                        EVENT_END,
+                        TODAY,
+                        FINANCE_DATE,
+                        FINANCE_DUE_DATE,
+                        FINANCE_DONATION_DATE,
+                        FINANCE_EXEMPTION_DATE -> standard(placeholder);
+                case FINANCE_NUMBER,
+                        FINANCE_AMOUNT,
+                        FINANCE_AMOUNT_IN_WORDS,
+                        FINANCE_PURPOSE,
+                        FINANCE_RECIPIENT_NAME,
+                        FINANCE_RECIPIENT_ADDRESS,
+                        FINANCE_DONATIONS,
+                        FINANCE_YEAR,
+                        FINANCE_HOLDER_NAME,
+                        FINANCE_HOLDER_ADDRESS,
+                        FINANCE_TAX_NUMBER,
+                        FINANCE_TAX_OFFICE,
+                        FINANCE_EXEMPT_PURPOSES,
+                        FINANCE_SIGNATORY,
+                        FINANCE_VAT_NOTE,
+                        FINANCE_IBAN,
+                        FINANCE_BANK_NAME ->
+                    finance().map(facts -> financeText(placeholder, facts)).orElse(null);
                 case MEMBER_AGE ->
                     birthDate()
                             .map(born ->
@@ -590,6 +662,46 @@ public class PlaceholderResolver {
                     yield by == null ? null : names.official(by);
                 }
             };
+        }
+
+        private Optional<FinanceFacts> finance() {
+            return Optional.ofNullable(context.finance());
+        }
+
+        /** A value of a finance document that is no date, empty text counting as none. */
+        private @Nullable String financeText(BuiltInPlaceholder placeholder, FinanceFacts facts) {
+            var holder = facts.holder();
+            String text =
+                    switch (placeholder) {
+                        case FINANCE_NUMBER -> facts.number();
+                        case FINANCE_AMOUNT -> EuroAmounts.figures(facts.amountCents(), documentLanguage);
+                        case FINANCE_AMOUNT_IN_WORDS -> EuroAmounts.words(facts.amountCents(), documentLanguage);
+                        case FINANCE_PURPOSE -> facts.purpose();
+                        case FINANCE_RECIPIENT_NAME -> facts.recipientName();
+                        case FINANCE_RECIPIENT_ADDRESS -> facts.recipientAddress();
+                        case FINANCE_DONATIONS -> donationList(facts);
+                        case FINANCE_YEAR -> facts.year() == null ? null : String.valueOf(facts.year());
+                        case FINANCE_HOLDER_NAME -> holder.name();
+                        case FINANCE_HOLDER_ADDRESS -> holder.address();
+                        case FINANCE_TAX_NUMBER -> holder.taxNumber();
+                        case FINANCE_TAX_OFFICE -> holder.taxOffice();
+                        case FINANCE_EXEMPT_PURPOSES -> holder.exemptPurposes();
+                        case FINANCE_SIGNATORY -> holder.signatory();
+                        case FINANCE_VAT_NOTE -> holder.vatNote();
+                        case FINANCE_IBAN -> facts.iban();
+                        case FINANCE_BANK_NAME -> facts.bankName();
+                        default -> null;
+                    };
+            return text == null || text.isBlank() ? null : text;
+        }
+
+        /** The donations of a receipt, one line each: the day and the amount. */
+        private String donationList(FinanceFacts facts) {
+            var day = DateFormat.of(DateKind.DATE.standard());
+            return facts.donations().stream()
+                    .map(donation -> day.format(donation.day(), documentLanguage)
+                                    .orElse("") + "  " + EuroAmounts.figures(donation.amountCents(), documentLanguage))
+                    .collect(Collectors.joining("\n"));
         }
 
         /**

@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -55,6 +56,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -62,11 +64,14 @@ import java.util.zip.ZipOutputStream;
 /**
  * The year report of an account for its cash auditors: a PDF with the opening balance, income and spending per
  * category, the account's budgets against what was used, the closing balance and every booking; and a ZIP holding
- * that PDF, the bookings as CSV and the file of every invoice a booking paid, named after the booking.
+ * that PDF, the bookings as CSV and the file of every invoice a booking paid and every donation receipt confirming
+ * one, named after the booking.
  *
  * <p>Everybody who reads the account gets the report, so the auditors need no more than viewer access. The receipt
- * of a reimbursement is a member's own paper and goes into the ZIP only for a bookkeeper of the account; the
- * booking that paid it is listed for everybody, and the report marks a voucher only where the ZIP holds one. A year
+ * of a reimbursement is a member's own paper and goes into the ZIP only for a bookkeeper of the account. The same
+ * holds for the invoices and donation receipts the station issued, as they carry the recipient's postal address,
+ * which no booking shows; the CSV lists their numbers for everybody. The booking behind each of them is listed for
+ * everybody, and the report marks a voucher only where the ZIP holds one. A year
  * that is not closed yet is marked as such in the report, so a draft is never taken for the final one. The other
  * side of a transfer is named only where the reader reads that account too, as everywhere else.
  */
@@ -86,6 +91,8 @@ public class FinanceYearReportService {
     private final FinanceInvoiceRepository invoices;
     private final FinanceInvoicePaymentService payments;
     private final FinanceReimbursementRepository reimbursements;
+    private final FinanceDocumentRepository documents;
+    private final FinanceDocumentService documentService;
     private final StationRepository stations;
     private final StationLogoService logos;
     private final Api api;
@@ -101,6 +108,8 @@ public class FinanceYearReportService {
             FinanceInvoiceRepository invoices,
             FinanceInvoicePaymentService payments,
             FinanceReimbursementRepository reimbursements,
+            FinanceDocumentRepository documents,
+            FinanceDocumentService documentService,
             StationRepository stations,
             StationLogoService logos,
             Api api) {
@@ -113,6 +122,8 @@ public class FinanceYearReportService {
         this.invoices = invoices;
         this.payments = payments;
         this.reimbursements = reimbursements;
+        this.documents = documents;
+        this.documentService = documentService;
         this.stations = stations;
         this.logos = logos;
         this.api = api;
@@ -132,12 +143,14 @@ public class FinanceYearReportService {
         var withVoucher = new HashSet<Integer>();
         candidatesOf(session, content)
                 .forEach(candidate -> withVoucher.add(candidate.booking().id()));
+        receiptsOf(session, content).forEach(issued -> withVoucher.add(issued.bookingId()));
         return new ExportedDocument(pdfOf(content, withVoucher, generatedBy), content.fileName("pdf"));
     }
 
     /**
      * The year report of an account with everything behind it, as a ZIP: the PDF, the bookings as CSV and the
-     * file of every invoice a booking paid, its stamped copy where one is kept.
+     * file of every invoice a booking paid, its stamped copy where one is kept, and of every donation receipt
+     * confirming one, a collective receipt once.
      *
      * @param session     the caller, who reads the account
      * @param readable    the account, already checked by {@link FinanceBookingGuards}
@@ -150,6 +163,7 @@ public class FinanceYearReportService {
         var out = new ByteArrayOutputStream();
         try (var zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
             var vouchers = vouchersOf(candidatesOf(session, content), content);
+            vouchers.addAll(receiptVouchersOf(session, content));
             var withVoucher = new HashSet<Integer>();
             vouchers.forEach(voucher -> withVoucher.add(voucher.bookingId()));
             put(zip, content.fileName("pdf"), pdfOf(content, withVoucher, generatedBy));
@@ -157,7 +171,10 @@ public class FinanceYearReportService {
                     zip,
                     content.fileName("csv"),
                     ExportedDocument.ofText(csvOf(content, vouchers), "").bytes());
-            for (var voucher : vouchers) put(zip, voucher.name(), voucher.data());
+            var written = new HashSet<String>();
+            for (var voucher : vouchers) {
+                if (written.add(voucher.name())) put(zip, voucher.name(), voucher.data());
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("Writing to memory failed", e);
         }
@@ -176,6 +193,7 @@ public class FinanceYearReportService {
             AccountSummary summary,
             FinanceYearState state,
             List<BookingLine> lines,
+            List<FinanceDocumentRepository.IssuedFor> issued,
             Map<Integer, FinanceCategory> categories,
             List<YearBudgets.Line> budgets,
             Map<Integer, long[]> byCategory) {
@@ -218,6 +236,9 @@ public class FinanceYearReportService {
                 summary,
                 yearService.state(account, summary),
                 lines,
+                documents.issuedFor(
+                        account.stationId(),
+                        lines.stream().map(line -> line.booking().id()).toList()),
                 categoryById,
                 budgetLines,
                 byCategory);
@@ -332,14 +353,39 @@ public class FinanceYearReportService {
         return rows;
     }
 
-    /** The bookings as CSV, one row each, with the name the paid invoice's file has in the ZIP. */
+    /**
+     * The bookings as CSV, one row each, with the name the voucher's file has in the ZIP and the numbers of the
+     * documents the station issued for the booking.
+     */
     private static String csvOf(Content content, List<Voucher> vouchers) {
         var voucherOf = new HashMap<Integer, String>();
         vouchers.forEach(voucher -> voucherOf.put(voucher.bookingId(), voucher.name()));
         boolean english = content.english();
         var headers = english
-                ? List.of("Number", "Date", "Amount", "Category", "From or to", "Purpose", "Other account", "Invoice")
-                : List.of("Nummer", "Datum", "Betrag", "Kategorie", "Von oder an", "Zweck", "Gegenkonto", "Beleg");
+                ? List.of(
+                        "Number",
+                        "Date",
+                        "Amount",
+                        "Category",
+                        "From or to",
+                        "Purpose",
+                        "Other account",
+                        "Invoice",
+                        "Issued documents")
+                : List.of(
+                        "Nummer",
+                        "Datum",
+                        "Betrag",
+                        "Kategorie",
+                        "Von oder an",
+                        "Zweck",
+                        "Gegenkonto",
+                        "Beleg",
+                        "Ausgestellte Dokumente");
+        var referencesOf = new HashMap<Integer, List<String>>();
+        content.issued().forEach(issued -> referencesOf
+                .computeIfAbsent(issued.bookingId(), id -> new ArrayList<>())
+                .add(issued.document().reference()));
         var rows = new ArrayList<List<String>>();
         for (var line : content.lines()) {
             var booking = line.booking();
@@ -351,7 +397,8 @@ public class FinanceYearReportService {
                     booking.counterpartyName(),
                     booking.purpose(),
                     line.otherAccountName() == null ? "" : line.otherAccountName(),
-                    voucherOf.getOrDefault(booking.id(), "")));
+                    voucherOf.getOrDefault(booking.id(), ""),
+                    String.join(", ", referencesOf.getOrDefault(booking.id(), List.of()))));
         }
         return CsvWriter.write(headers, rows, CsvWriter.Separator.SEMICOLON);
     }
@@ -364,13 +411,18 @@ public class FinanceYearReportService {
 
     /**
      * The invoices the year's bookings paid, as the reader gets them, without reading their files. The receipt of
-     * a reimbursement goes only to a bookkeeper of the account; a viewer, such as a cash auditor, gets the booking
-     * but not the member's receipt.
+     * a reimbursement and an invoice the station issued go only to a bookkeeper of the account; a viewer, such as a
+     * cash auditor, gets the booking but not the file.
      */
     private List<Candidate> candidatesOf(StationSession session, Content content) {
-        var receipts = content.readable().access().books()
-                ? Set.<Integer>of()
-                : reimbursements.receiptOwners(session.stationId()).keySet();
+        var receipts = new HashSet<Integer>();
+        if (!content.readable().access().books()) {
+            receipts.addAll(reimbursements.receiptOwners(session.stationId()).keySet());
+            content.issued().stream()
+                    .map(issued -> issued.document().invoiceId())
+                    .filter(Objects::nonNull)
+                    .forEach(receipts::add);
+        }
         var candidates = new ArrayList<Candidate>();
         for (var line : content.lines()) {
             Integer invoiceId = line.invoiceId();
@@ -379,6 +431,45 @@ public class FinanceYearReportService {
                     .ifPresent(view -> candidates.add(new Candidate(line.booking(), view)));
         }
         return candidates;
+    }
+
+    /**
+     * The donation receipts confirming the year's bookings, for whoever keeps the books of every account a receipt
+     * concerns. A collective receipt over donations on another account too goes only to whoever keeps those books
+     * as well.
+     */
+    private List<FinanceDocumentRepository.IssuedFor> receiptsOf(StationSession session, Content content) {
+        if (!content.readable().access().books()) return List.of();
+        var kept = new HashMap<Integer, Boolean>();
+        return content.issued().stream()
+                .filter(issued -> issued.document().kind().receipt())
+                .filter(issued -> kept.computeIfAbsent(
+                        issued.document().id(), id -> documentService.keepsBooksOf(session, issued.document())))
+                .toList();
+    }
+
+    /**
+     * The files of the donation receipts, one voucher per booking they confirm. A collective receipt goes under the
+     * name of the first booking it confirms in the year, and is read once.
+     */
+    private List<Voucher> receiptVouchersOf(StationSession session, Content content) {
+        var numberOf = new HashMap<Integer, String>();
+        content.lines()
+                .forEach(line -> numberOf.put(
+                        line.booking().id(),
+                        numberOf(line.booking().year(), line.booking().number())));
+        var nameOf = new HashMap<Integer, String>();
+        var dataOf = new HashMap<Integer, byte[]>();
+        var vouchers = new ArrayList<Voucher>();
+        for (var issued : receiptsOf(session, content)) {
+            var document = issued.document();
+            String name = nameOf.computeIfAbsent(
+                    document.id(),
+                    id -> voucherPrefix(content) + voucherName(numberOf.get(issued.bookingId()), document.fileName()));
+            byte[] data = dataOf.computeIfAbsent(document.id(), id -> documentService.file(document));
+            vouchers.add(new Voucher(issued.bookingId(), name, data));
+        }
+        return vouchers;
     }
 
     /** The files of the invoices, read for the ZIP; an invoice whose file is gone is left out. */

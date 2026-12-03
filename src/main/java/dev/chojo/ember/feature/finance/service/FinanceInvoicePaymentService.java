@@ -105,6 +105,7 @@ public class FinanceInvoicePaymentService {
             StationSession session, InvoiceView view, @Nullable LocalDate paidOn, @Nullable String purpose) {
         var invoice = view.invoice();
         if (invoice.status() != InvoiceStatus.OPEN) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
+        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "an open invoice has an account");
         long amount = Objects.requireNonNull(invoice.amountCents(), "an open invoice has an amount");
         var account = access.requireReadable(session, accountId);
@@ -144,6 +145,7 @@ public class FinanceInvoicePaymentService {
     public void undo(StationSession session, InvoiceView view) {
         var invoice = view.invoice();
         if (invoice.status() != InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
+        if (invoices.settledByDues(invoice.id())) throw FinanceRefusal.INVOICE_SETTLED_BY_DUES.raise();
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "a paid invoice has an account");
         access.requireBookkeeper(session, accountId);
         FinanceInvoiceService.requireNotOwnReceipt(reimbursements, session, invoice);

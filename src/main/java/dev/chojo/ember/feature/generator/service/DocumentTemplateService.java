@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.content.entity.CellContentType;
 import dev.chojo.ember.feature.content.entity.ContentRow;
 import dev.chojo.ember.feature.generator.entity.DateFormat;
@@ -26,6 +27,7 @@ import dev.chojo.ember.feature.generator.entity.PdfLayout;
 import dev.chojo.ember.feature.generator.entity.PdfOriginal;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.TemplateContent;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.entity.TemplateStationUse;
@@ -345,6 +347,22 @@ public class DocumentTemplateService {
      * @return the template as written
      */
     public DocumentTemplateResponse create(Owner owner, DocumentTemplateRequest request, int authorId) {
+        return create(owner, request, authorId, false);
+    }
+
+    /**
+     * Creates a template, with a finance kind where the author sets up the station's finances.
+     *
+     * @param owner           the station or the association
+     * @param request         what the editor sent
+     * @param authorId        the account that creates it
+     * @param managesFinances whether the author holds the permission to set up the station's finances, which
+     *                        alone sets a finance kind
+     * @return the template as written
+     */
+    public DocumentTemplateResponse create(
+            Owner owner, DocumentTemplateRequest request, int authorId, boolean managesFinances) {
+        requireFinanceKindAllowed(request, null, managesFinances);
         requireAudienceAllowed(owner, request);
         var draft = checks.draft(owner, request, null);
         var template = Transactions.call(() -> write(owner, draft, request.audience(), authorId));
@@ -390,7 +408,26 @@ public class DocumentTemplateService {
      * @return the template as written
      */
     public DocumentTemplateResponse update(Owner owner, int templateId, DocumentTemplateRequest request, int authorId) {
+        return update(owner, templateId, request, authorId, false);
+    }
+
+    /**
+     * Changes a template, counting its version up, its finance kind only where the author sets up the station's
+     * finances. A template for invoices or donation receipts is changed only by whoever sets up the finances.
+     *
+     * @param owner           the station or the association
+     * @param templateId      the template
+     * @param request         what the editor sent
+     * @param authorId        the account that changes it
+     * @param managesFinances whether the author holds the permission to set up the station's finances, which
+     *                        alone changes a finance kind
+     * @return the template as written
+     */
+    public DocumentTemplateResponse update(
+            Owner owner, int templateId, DocumentTemplateRequest request, int authorId, boolean managesFinances) {
         var existing = requireOwned(owner, templateId);
+        requireMayChange(existing, managesFinances);
+        requireFinanceKindAllowed(request, existing, managesFinances);
         requireAudienceAllowed(owner, request);
         var draft = checks.draft(owner, request, existing);
         var template = Transactions.call(() -> {
@@ -407,7 +444,39 @@ public class DocumentTemplateService {
     }
 
     /**
-     * Archives a template, or takes an archived one back into use.
+     * Refuses a request that sets or changes the finance kind of a template, unless its author sets up the
+     * station's finances. A request that leaves the kind out keeps it.
+     */
+    private static void requireFinanceKindAllowed(
+            DocumentTemplateRequest request, @Nullable DocumentTemplate existing, boolean managesFinances) {
+        var asked = request.financeKind();
+        if (asked == null || managesFinances) return;
+        var current = existing == null ? TemplateFinanceKind.NONE : existing.financeKind();
+        if (asked != current) throw FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS.raise();
+    }
+
+    /**
+     * Refuses a change to a template for invoices or donation receipts by somebody who does not set up the
+     * station's finances. Others who edit templates see such a template but leave its text, its file and whether it
+     * is in use to whoever keeps the finances in order.
+     *
+     * @param owner           the station or the association
+     * @param templateId      the template
+     * @param managesFinances whether the caller holds the permission to set up the station's finances
+     */
+    public void requireMayChange(Owner owner, int templateId, boolean managesFinances) {
+        requireMayChange(requireOwned(owner, templateId), managesFinances);
+    }
+
+    private static void requireMayChange(DocumentTemplate template, boolean managesFinances) {
+        if (template.financeKind().drawsFinance() && !managesFinances) {
+            throw FinanceRefusal.FINANCE_TEMPLATE_LOCKED.raise();
+        }
+    }
+
+    /**
+     * Archives a template, or takes an archived one back into use, by somebody who does not set up the station's
+     * finances.
      *
      * @param owner      the station or the association
      * @param templateId the template
@@ -416,7 +485,24 @@ public class DocumentTemplateService {
      * @return the template as it now stands
      */
     public DocumentTemplateResponse setArchived(Owner owner, int templateId, boolean archived, int authorId) {
+        return setArchived(owner, templateId, archived, authorId, false);
+    }
+
+    /**
+     * Archives a template, or takes an archived one back into use. A template for invoices or donation receipts is
+     * archived or taken back only by whoever sets up the finances.
+     *
+     * @param owner           the station or the association
+     * @param templateId      the template
+     * @param archived        whether it is archived from now on
+     * @param authorId        the account that does it
+     * @param managesFinances whether the author holds the permission to set up the station's finances
+     * @return the template as it now stands
+     */
+    public DocumentTemplateResponse setArchived(
+            Owner owner, int templateId, boolean archived, int authorId, boolean managesFinances) {
         var template = requireOwned(owner, templateId);
+        requireMayChange(template, managesFinances);
         if (!archived) checks.requireNameFree(owner, template.name(), templateId);
         templates.setArchived(templateId, archived, authorId);
         log.info("Document template {} {}", templateId, archived ? "archived" : "taken back into use");
@@ -494,7 +580,8 @@ public class DocumentTemplateService {
                 template.updatedAt(),
                 template.archivedAt(),
                 template.signing(),
-                questionsOf(template));
+                questionsOf(template),
+                template.financeKind());
     }
 
     /**
@@ -513,6 +600,8 @@ public class DocumentTemplateService {
      * @param updatedAt       when it was last changed
      * @param lastUsedAt      when a document was last generated from it, or null where none ever was
      * @param archivedAt      when it was archived, or null while it is in use
+     * @param financeKind     which outgoing finance document it draws, {@link TemplateFinanceKind#NONE} for member
+     *                        documents
      */
     public record DocumentTemplateSummary(
             int id,
@@ -526,7 +615,8 @@ public class DocumentTemplateService {
             Instant createdAt,
             Instant updatedAt,
             @Nullable Instant lastUsedAt,
-            @Nullable Instant archivedAt) {
+            @Nullable Instant archivedAt,
+            TemplateFinanceKind financeKind) {
 
         static DocumentTemplateSummary of(
                 DocumentTemplate template, boolean selfService, @Nullable Instant lastUsedAt) {
@@ -542,7 +632,8 @@ public class DocumentTemplateService {
                     template.createdAt(),
                     template.updatedAt(),
                     lastUsedAt,
-                    template.archivedAt());
+                    template.archivedAt(),
+                    template.financeKind());
         }
     }
 
@@ -580,6 +671,8 @@ public class DocumentTemplateService {
      * @param archivedAt      when it was archived, or null while it is in use
      * @param signing         how its documents are kept and sent once they are signed
      * @param questions       what it asks the person generating a document, in the order it asks
+     * @param financeKind     which outgoing finance document it draws, {@link TemplateFinanceKind#NONE} for member
+     *                        documents
      */
     public record DocumentTemplateResponse(
             int id,
@@ -609,7 +702,8 @@ public class DocumentTemplateService {
             Instant updatedAt,
             @Nullable Instant archivedAt,
             TemplateSigning signing,
-            List<TemplateQuestion> questions) {}
+            List<TemplateQuestion> questions,
+            TemplateFinanceKind financeKind) {}
 
     /**
      * What a template of the owner can name.

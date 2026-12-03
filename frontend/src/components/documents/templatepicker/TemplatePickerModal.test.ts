@@ -13,7 +13,7 @@ function template(id: number, name: string): DocumentTemplateSummary {
     return {
         id, name, kind: 'LETTER', legal: false, forAppointments: false, selfService: false, ofAssociation: false,
         version: 1, createdAt: '2026-10-01T09:00:00Z', updatedAt: '2026-10-01T09:00:00Z', lastUsedAt: null,
-        archivedAt: null,
+        archivedAt: null, financeKind: 'NONE',
     }
 }
 

@@ -38,6 +38,9 @@ const api = vi.hoisted(() => ({
     closeYear: vi.fn(),
     reopenYear: vi.fn(),
     getYearReport: vi.fn(),
+    listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string}[]> => []),
+    listFinanceTemplates: vi.fn(async () => []),
+    issueDonationReceipt: vi.fn(async () => ({})),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -75,6 +78,7 @@ beforeEach(() => {
     api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS})
     api.listCategories.mockResolvedValue([DUES, GEAR])
     api.listBookings.mockResolvedValue(LINES)
+    api.listReceiptHolders.mockResolvedValue([])
 })
 
 describe('the account page', () => {
@@ -185,6 +189,34 @@ describe('the account page', () => {
         expect(wrapper.find('[data-testid="finance-booking-edit-12"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-booking-remove-12"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(true)
+    })
+
+    it('shows the receipt number of a confirmed donation in place of changing, deleting or confirming it again', async () => {
+        const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
+        api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein'}])
+        api.listBookings.mockResolvedValue([...LINES, createBookingLine({id: 13, number: 3, amountCents: 5000, categoryId: 5}, {confirmedBy: 'SP-2026-0007'})])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(wrapper.get('[data-testid="finance-booking-confirmed-13"]').text()).toContain('SP-2026-0007')
+        expect(wrapper.find('[data-testid="finance-booking-edit-13"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-remove-13"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-receipt-13"]').exists()).toBe(false)
+    })
+
+    it('offers a donation receipt only where the account\'s holder issues receipts', async () => {
+        const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
+        api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
+        api.listBookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5})])
+        api.listReceiptHolders.mockResolvedValue([])
+        const without = await page(AccountAccess.BOOKKEEPER)
+        expect(without.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)
+        without.unmount()
+        view = null
+
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein'}])
+        const allowed = await page(AccountAccess.BOOKKEEPER)
+        expect(allowed.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(true)
     })
 
     it('leaves a reader without an actions column while no booking paid an invoice', async () => {

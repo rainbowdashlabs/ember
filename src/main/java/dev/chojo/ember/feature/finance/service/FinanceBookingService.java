@@ -104,7 +104,7 @@ public class FinanceBookingService {
                     Integer other = line.otherAccountId();
                     return other == null || readable.contains(other)
                             ? line
-                            : new BookingLine(line.booking(), null, null, line.invoiceId());
+                            : new BookingLine(line.booking(), null, null, line.invoiceId(), line.confirmedBy());
                 })
                 .toList();
     }
@@ -230,6 +230,7 @@ public class FinanceBookingService {
             bookings.lockAccount(account.id());
             var current = bookings.findById(existing.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
             if (bookings.isLocked(account.id(), current.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            requireUnconfirmed(current);
             requireAfterOpening(account, checked.bookedOn());
             int year = openYearOf(account, checked.bookedOn());
             int number = year == current.year() ? current.number() : bookings.nextNumber(account.id(), year);
@@ -252,6 +253,7 @@ public class FinanceBookingService {
             affected.stream().map(FinanceBooking::accountId).distinct().sorted().forEach(bookings::lockAccount);
             for (var booking : affected) {
                 if (bookings.isLocked(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+                requireUnconfirmed(booking);
             }
             affected.forEach(booking -> bookings.delete(booking.id()));
         });
@@ -270,7 +272,7 @@ public class FinanceBookingService {
 
     /**
      * Removes the booking that paid an invoice or dues, as the payment is undone. Like every removal it is
-     * refused in a closed year. The caller checks who may undo the payment.
+     * refused in a closed year and for a donation a receipt confirms. The caller checks who may undo the payment.
      *
      * @param bookingId the booking
      */
@@ -280,6 +282,7 @@ public class FinanceBookingService {
         Transactions.run(() -> {
             bookings.lockAccount(booking.accountId());
             if (bookings.isLocked(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            requireUnconfirmed(booking);
             bookings.delete(booking.id());
         });
     }
@@ -362,13 +365,23 @@ public class FinanceBookingService {
     }
 
     /**
-     * Refuses a booking that paid an invoice or dues; those change and go with the invoice or the dues only.
+     * Refuses a booking that paid an invoice or dues, which change and go with the invoice or the dues only, and a
+     * donation a receipt confirms, which stays as confirmed.
      *
      * @param booking the booking
      */
     private void requireNoPayment(FinanceBooking booking) {
         if (invoices.paidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
         if (dues.entryPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_DUES.raise();
+        requireUnconfirmed(booking);
+    }
+
+    /**
+     * Refuses a donation a receipt confirms. Checked again under the account's lock, which issuing a receipt
+     * takes too, so a receipt and a change never pass each other.
+     */
+    private void requireUnconfirmed(FinanceBooking booking) {
+        if (bookings.confirmedByReceipt(booking.id())) throw FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT.raise();
     }
 
     private static FinanceAccount keptBooks(ReadableAccount readable) {

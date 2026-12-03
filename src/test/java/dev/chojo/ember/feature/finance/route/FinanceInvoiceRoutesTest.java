@@ -69,6 +69,7 @@ class FinanceInvoiceRoutesTest {
     void theFileIsServed() {
         var view = view();
         when(guards.requireInvoice(any(), eq(4))).thenReturn(view);
+        when(guards.requireInvoiceFile(any(), eq(4))).thenReturn(view);
         when(payments.file(view, false)).thenReturn(Optional.of(new byte[] {1, 2}));
         var session = harness.as(TestSessions.member(STATION));
 
@@ -82,6 +83,7 @@ class FinanceInvoiceRoutesTest {
     void paymentsGoToTheService() {
         var view = view();
         when(guards.requireInvoice(any(), eq(4))).thenReturn(view);
+        when(guards.requireInvoiceFile(any(), eq(4))).thenReturn(view);
         when(payments.file(view, true)).thenReturn(Optional.of(new byte[] {3}));
         when(payments.pay(any(), eq(view), eq(LocalDate.of(2026, 3, 1)), eq("R-1")))
                 .thenReturn(new FinanceBooking(
@@ -156,6 +158,7 @@ class FinanceInvoiceRoutesTest {
                 null,
                 Instant.EPOCH,
                 Instant.EPOCH);
-        return new InvoiceView(invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null, null, false);
+        return new InvoiceView(
+                invoice, "Rechnung", "rechnung.pdf", "application/pdf", 2, null, null, null, false, false);
     }
 }

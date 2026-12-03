@@ -67,7 +67,7 @@ function statement(lines: FinanceStatementLineView[], status: StatementStatus = 
 function duesEntry(id: number, accountId: number, amountCents: number, paidCents: number): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: 'station', memberId: 7, memberName: 'Paul Becker', amountCents, paidCents, status: DuesStatus.OPEN, waiveReason: '',
-        amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId,
+        amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId, documentId: null,
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     }
 }

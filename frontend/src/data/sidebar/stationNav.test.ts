@@ -84,12 +84,12 @@ describe('STATION_NAV', () => {
         }
 
         it('leads every member to their own finances, the accounts they reach, the budget plan and the address book', () => {
-            expect(financePages([])).toEqual(['/station/finance', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements', '/station/finance/dues', '/station/finance/budgets', '/station/finance/address-book'])
+            expect(financePages([])).toEqual(['/station/finance', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements', '/station/finance/dues', '/station/finance/documents', '/station/finance/budgets', '/station/finance/address-book'])
         })
 
         it('adds the setup for whoever sets up the finances', () => {
             expect(financePages([StationPermission.FINANCE_MANAGER])).toEqual([
-                '/station/finance', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements', '/station/finance/dues', '/station/finance/budgets', '/station/finance/address-book', '/station/finance/setup',
+                '/station/finance', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements', '/station/finance/dues', '/station/finance/documents', '/station/finance/budgets', '/station/finance/address-book', '/station/finance/setup',
             ])
         })
 

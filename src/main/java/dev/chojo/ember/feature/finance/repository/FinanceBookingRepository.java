@@ -46,12 +46,15 @@ public class FinanceBookingRepository {
                     %s,
                     o.account_id AS other_account_id,
                     oa.name AS other_account_name,
-                    fi.id AS invoice_id
+                    fi.id AS invoice_id,
+                    fd.reference AS confirmed_by
                 FROM
                     finance_booking b
                     LEFT JOIN finance_booking o ON o.transfer_id = b.transfer_id AND o.id <> b.id
                     LEFT JOIN finance_account oa ON oa.id = o.account_id
                     LEFT JOIN finance_invoice fi ON fi.booking_id = b.id
+                    LEFT JOIN finance_document_booking fdb ON fdb.booking_id = b.id
+                    LEFT JOIN finance_document fd ON fd.id = fdb.document_id
                 WHERE b.account_id = :account_id
                   AND b.year = :year
                 ORDER BY b.booked_on, b.number;""", QUALIFIED)
@@ -60,7 +63,8 @@ public class FinanceBookingRepository {
                         FinanceBooking.map().map(row),
                         row.getObject("other_account_id", Integer.class),
                         row.getString("other_account_name"),
-                        row.getObject("invoice_id", Integer.class)))
+                        row.getObject("invoice_id", Integer.class),
+                        row.getString("confirmed_by")))
                 .all();
     }
 
@@ -315,6 +319,18 @@ public class FinanceBookingRepository {
      */
     public boolean categoryUsed(int categoryId) {
         return exists("SELECT 1 FROM finance_booking WHERE category_id = :id;", call().bind("id", categoryId));
+    }
+
+    /**
+     * Whether a donation receipt confirms a booking, which then stays as it is.
+     *
+     * @param bookingId the booking
+     * @return true when a receipt confirms it
+     */
+    public boolean confirmedByReceipt(int bookingId) {
+        return exists(
+                "SELECT 1 FROM finance_document_booking WHERE booking_id = :booking_id;",
+                call().bind("booking_id", bookingId));
     }
 
     /**

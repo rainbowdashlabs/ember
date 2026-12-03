@@ -36,6 +36,7 @@ function keepSample() {
   <HelpSection :title="t('helpCenter.financeSetup.categoriesTitle')">
     <p>{{ t('helpCenter.financeSetup.categoriesText') }}</p>
     <p>{{ t('helpCenter.financeSetup.directionText') }}</p>
+    <p>{{ t('helpCenter.financeSetup.donationText') }}</p>
     <div inert class="space-y-2">
       <PrimaryButton :icon="['fas', 'plus']">{{ t('finance.setup.categories.create') }}</PrimaryButton>
       <CategoryRow v-for="node in tree" :key="node.category.id" :node="node"/>

@@ -1,0 +1,370 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.repository;
+
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceDocument;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
+import static dev.chojo.ember.util.sql.SqlSupport.exists;
+
+/**
+ * Stores the invoices and donation receipts holders issue, their numbers, the donations a receipt confirms and
+ * when each was mailed.
+ */
+@Singleton
+public class FinanceDocumentRepository {
+    private static final String SELECT = """
+            SELECT
+                f.id, f.station_id, f.holder_id, f.kind, f.year, f.number, f.reference, f.document_id, f.invoice_id,
+                f.member_id, f.counterparty_id, f.recipient_name, f.recipient_address, f.recipient_email,
+                f.amount_cents, f.issued_on, f.purpose, f.created_at,
+                i.status AS invoice_status, i.account_id,
+                d.file_name,
+                m.sent_to AS last_sent_to, m.sent_at AS last_sent_at
+            FROM
+                finance_document f
+                JOIN member_document d ON d.id = f.document_id
+                LEFT JOIN finance_invoice i ON i.id = f.invoice_id
+                LEFT JOIN LATERAL (SELECT sent_to, sent_at
+                                   FROM finance_document_mail
+                                   WHERE document_id = f.id
+                                   ORDER BY sent_at DESC, id DESC
+                                   LIMIT 1) m ON TRUE""";
+
+    /**
+     * Hands out the next number of a holder's series in a year. A number handed out stays used, also when the
+     * document it was meant for is never filed.
+     *
+     * @param holderId the holder
+     * @param series   the series, {@link FinanceDocumentKind#series()}
+     * @param year     the calendar year
+     * @return one above the highest number handed out so far, 1 for the first document
+     */
+    public int nextNumber(int holderId, FinanceDocumentKind series, int year) {
+        return query("""
+                INSERT INTO finance_document_counter(holder_id, kind, year, last_number)
+                VALUES (:holder_id, :kind, :year, 1)
+                ON CONFLICT (holder_id, kind, year)
+                    DO UPDATE SET last_number = finance_document_counter.last_number + 1
+                RETURNING last_number;""")
+                .single(call().bind("holder_id", holderId).bind("kind", series).bind("year", year))
+                .map(row -> row.getInt("last_number"))
+                .first()
+                .orElseThrow();
+    }
+
+    /**
+     * Records an issued document.
+     *
+     * @param draft what it is and states
+     * @return the new document's id
+     */
+    public int create(Issued draft) {
+        return query("""
+                INSERT
+                INTO
+                    finance_document(station_id, holder_id, kind, year, number, reference, document_id, invoice_id,
+                                     member_id, counterparty_id, recipient_name, recipient_address, recipient_email,
+                                     amount_cents, issued_on, purpose, template_id, created_by)
+                VALUES
+                    (:station_id, :holder_id, :kind, :year, :number, :reference, :document_id, :invoice_id,
+                     :member_id, :counterparty_id, :recipient_name, :recipient_address, :recipient_email,
+                     :amount_cents, :issued_on, :purpose, :template_id, :created_by)
+                RETURNING id;""")
+                .single(call().bind("station_id", draft.stationId())
+                        .bind("holder_id", draft.holderId())
+                        .bind("kind", draft.kind())
+                        .bind("year", draft.year())
+                        .bind("number", draft.number())
+                        .bind("reference", draft.reference())
+                        .bind("document_id", draft.documentId())
+                        .bind("invoice_id", draft.invoiceId())
+                        .bind("member_id", draft.memberId())
+                        .bind("counterparty_id", draft.counterpartyId())
+                        .bind("recipient_name", draft.recipientName())
+                        .bind("recipient_address", draft.recipientAddress())
+                        .bind("recipient_email", draft.recipientEmail())
+                        .bind("amount_cents", draft.amountCents())
+                        .bind("issued_on", draft.issuedOn())
+                        .bind("purpose", draft.purpose())
+                        .bind("template_id", draft.templateId())
+                        .bind("created_by", draft.createdBy()))
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+    }
+
+    /**
+     * Every document of a station, the newest first.
+     *
+     * @param stationId the station
+     * @return the documents
+     */
+    public List<FinanceDocument> findByStation(int stationId) {
+        return query(SELECT + """
+
+                WHERE f.station_id = :station_id
+                ORDER BY f.issued_on DESC, f.id DESC;""")
+                .single(call().bind("station_id", stationId))
+                .map(FinanceDocument.map())
+                .all();
+    }
+
+    /**
+     * One document of a station.
+     *
+     * @param stationId the station
+     * @param id        the document
+     * @return the document, empty when the station has none of that id
+     */
+    public Optional<FinanceDocument> findById(int stationId, int id) {
+        return query(SELECT + """
+
+                WHERE f.station_id = :station_id
+                  AND f.id = :id;""")
+                .single(call().bind("station_id", stationId).bind("id", id))
+                .map(FinanceDocument.map())
+                .first();
+    }
+
+    /**
+     * Records a donation a receipt confirms, unless another receipt confirms it already.
+     *
+     * @param documentId the receipt
+     * @param bookingId  the donation
+     * @return whether it was recorded; false when another receipt confirms the donation
+     */
+    public boolean addBooking(int documentId, int bookingId) {
+        return query("""
+                INSERT INTO finance_document_booking(document_id, booking_id)
+                VALUES (:document_id, :booking_id)
+                ON CONFLICT DO NOTHING;""")
+                .single(call().bind("document_id", documentId).bind("booking_id", bookingId))
+                .insert()
+                .changed();
+    }
+
+    /**
+     * The accounts every document of a station concerns: the account an invoice is paid into, and the accounts of
+     * the donations a receipt confirms.
+     *
+     * @param stationId the station
+     * @return the accounts' ids by document
+     */
+    public Map<Integer, Set<Integer>> accountsByDocument(int stationId) {
+        var concerned = new HashMap<Integer, Set<Integer>>();
+        query("""
+                SELECT f.id AS document_id, b.account_id
+                FROM finance_document f
+                     JOIN finance_document_booking db ON db.document_id = f.id
+                     JOIN finance_booking b ON b.id = db.booking_id
+                WHERE f.station_id = :station_id
+                UNION
+                SELECT f.id, i.account_id
+                FROM finance_document f JOIN finance_invoice i ON i.id = f.invoice_id
+                WHERE f.station_id = :station_id
+                  AND i.account_id IS NOT NULL;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> new int[] {row.getInt("document_id"), row.getInt("account_id")})
+                .all()
+                .forEach(pair -> concerned
+                        .computeIfAbsent(pair[0], id -> new HashSet<>())
+                        .add(pair[1]));
+        return concerned;
+    }
+
+    /**
+     * The donations a receipt confirms.
+     *
+     * @param documentId the receipt
+     * @return the bookings' ids
+     */
+    public List<Integer> bookingsOf(int documentId) {
+        return query("SELECT booking_id FROM finance_document_booking WHERE document_id = :document_id;")
+                .single(call().bind("document_id", documentId))
+                .map(row -> row.getInt("booking_id"))
+                .all();
+    }
+
+    /**
+     * The accounts of the donations a receipt confirms.
+     *
+     * @param documentId the receipt
+     * @return the accounts' ids
+     */
+    public List<Integer> accountsOf(int documentId) {
+        return query("""
+                SELECT DISTINCT b.account_id
+                FROM finance_document_booking db JOIN finance_booking b ON b.id = db.booking_id
+                WHERE db.document_id = :document_id;""")
+                .single(call().bind("document_id", documentId))
+                .map(row -> row.getInt("account_id"))
+                .all();
+    }
+
+    /**
+     * Whether a receipt confirms a booking.
+     *
+     * @param bookingId the booking
+     * @return true when one does
+     */
+    public boolean confirms(int bookingId) {
+        return exists(
+                "SELECT 1 FROM finance_document_booking WHERE booking_id = :booking_id;",
+                call().bind("booking_id", bookingId));
+    }
+
+    /**
+     * The donations of one donor to a holder in a calendar year that no receipt confirms yet: income bookings in
+     * a category of donations on any account of the holder, naming the member or the address book entry.
+     *
+     * @param holderId       the holder
+     * @param memberId       the donor as a member, or null
+     * @param counterpartyId the donor as an address book entry, or null
+     * @param year           the calendar year the money came in
+     * @return the bookings, the earliest first
+     */
+    public List<FinanceBooking> unconfirmedDonations(
+            int holderId, @Nullable Integer memberId, @Nullable Integer counterpartyId, int year) {
+        return query("""
+                SELECT b.id, b.station_id, b.account_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
+                       b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id, b.created_by,
+                       b.created_at, b.updated_at
+                FROM finance_booking b
+                     JOIN finance_account a ON a.id = b.account_id
+                     JOIN finance_category c ON c.id = b.category_id
+                WHERE a.holder_id = :holder_id
+                  AND c.donation
+                  AND b.amount_cents > 0
+                  AND b.member_id IS NOT DISTINCT FROM :member_id
+                  AND b.counterparty_id IS NOT DISTINCT FROM :counterparty_id
+                  AND extract(YEAR FROM b.booked_on) = :year
+                  AND NOT EXISTS (SELECT 1 FROM finance_document_booking db WHERE db.booking_id = b.id)
+                ORDER BY b.booked_on, b.id;""")
+                .single(call().bind("holder_id", holderId)
+                        .bind("member_id", memberId)
+                        .bind("counterparty_id", counterpartyId)
+                        .bind("year", year))
+                .map(FinanceBooking.map())
+                .all();
+    }
+
+    /**
+     * Records that a document was mailed.
+     *
+     * @param documentId the document
+     * @param sentTo     the address it went to
+     * @param sentBy     the member who sent it
+     */
+    public void addMail(int documentId, String sentTo, int sentBy) {
+        query("""
+                INSERT INTO finance_document_mail(document_id, sent_to, sent_by)
+                VALUES (:document_id, :sent_to, :sent_by);""")
+                .single(call().bind("document_id", documentId)
+                        .bind("sent_to", sentTo)
+                        .bind("sent_by", sentBy))
+                .insert();
+    }
+
+    /**
+     * When a document was mailed, the latest first.
+     *
+     * @param documentId the document
+     * @return the mails
+     */
+    public List<FinanceDocumentMail> mailsOf(int documentId) {
+        return query("""
+                SELECT sent_to, sent_by, sent_at
+                FROM finance_document_mail
+                WHERE document_id = :document_id
+                ORDER BY sent_at DESC, id DESC;""")
+                .single(call().bind("document_id", documentId))
+                .map(FinanceDocumentMail.map())
+                .all();
+    }
+
+    /**
+     * The documents issued for bookings: the receipts that confirm them and the invoices they paid. A collective
+     * receipt appears once for each booking it confirms.
+     *
+     * @param stationId  the station
+     * @param bookingIds the bookings
+     * @return the documents with the booking each belongs to, in the order they were issued
+     */
+    public List<IssuedFor> issuedFor(int stationId, Collection<Integer> bookingIds) {
+        if (bookingIds.isEmpty()) return List.of();
+        return query("SELECT issued.*, x.booking_id FROM (" + SELECT + """
+                ) issued
+                    JOIN (SELECT document_id, booking_id
+                          FROM finance_document_booking
+                          UNION ALL
+                          SELECT paid.id, paying.booking_id
+                          FROM finance_document paid
+                               JOIN finance_invoice paying ON paying.id = paid.invoice_id
+                          WHERE paying.booking_id IS NOT NULL) x ON x.document_id = issued.id
+                WHERE issued.station_id = :station_id
+                  AND x.booking_id = ANY(:booking_ids::INT[])
+                ORDER BY issued.issued_on, issued.id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("booking_ids", List.copyOf(bookingIds), PostgreSqlTypes.INTEGER))
+                .map(row -> new IssuedFor(
+                        row.getInt("booking_id"), FinanceDocument.map().map(row)))
+                .all();
+    }
+
+    /**
+     * A document issued for a booking.
+     *
+     * @param bookingId the booking it confirms or that paid it
+     * @param document  the document
+     */
+    public record IssuedFor(int bookingId, FinanceDocument document) {}
+
+    /**
+     * A document as it is recorded when issued.
+     *
+     * @param invoiceId      the outgoing invoice an invoice is, null for a receipt
+     * @param memberId       the member it is addressed to, or null
+     * @param counterpartyId the address book entry it is addressed to, or null
+     * @param templateId     the template it was drawn from
+     * @param createdBy      the member who issued it
+     */
+    public record Issued(
+            int stationId,
+            int holderId,
+            FinanceDocumentKind kind,
+            int year,
+            int number,
+            String reference,
+            int documentId,
+            @Nullable Integer invoiceId,
+            @Nullable Integer memberId,
+            @Nullable Integer counterpartyId,
+            String recipientName,
+            String recipientAddress,
+            String recipientEmail,
+            long amountCents,
+            LocalDate issuedOn,
+            String purpose,
+            int templateId,
+            int createdBy) {}
+}

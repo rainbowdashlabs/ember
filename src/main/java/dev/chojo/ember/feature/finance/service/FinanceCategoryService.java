@@ -211,6 +211,9 @@ public class FinanceCategoryService {
             }
         }
         if (categories.nameTaken(stationId, parentId, name, selfId)) throw FinanceRefusal.CATEGORY_NAME_TAKEN.raise();
-        return new CategoryDraft(parentId, name, direction);
+        if (draft.donation() && direction == CategoryDirection.EXPENSE) {
+            throw FinanceRefusal.CATEGORY_DONATION_EXPENSE.raise();
+        }
+        return new CategoryDraft(parentId, name, direction, draft.donation());
     }
 }

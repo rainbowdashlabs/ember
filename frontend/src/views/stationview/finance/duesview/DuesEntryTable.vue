@@ -17,7 +17,8 @@ import type {DataTableApi} from '@/composables/useDataTable'
 /**
  * Dues as a table: under one plan, or the open dues of every plan with a link to each plan. Whoever keeps the
  * books books a payment on open dues, lets them go or takes that back, changes the amount of open dues and
- * removes dues nothing was paid on; the payments of each are listed for everybody who reads them.
+ * removes dues nothing was paid on; the payments of each are listed for everybody who reads them. Open dues
+ * can get an invoice, which is saved from the row once issued.
  */
 defineProps<{
   table: DataTableApi<FinanceDuesEntry>
@@ -36,6 +37,8 @@ const emit = defineEmits<{
   waive: [entry: FinanceDuesEntry]
   unwaive: [entry: FinanceDuesEntry]
   remove: [entry: FinanceDuesEntry]
+  invoice: [entry: FinanceDuesEntry]
+  invoiceFile: [entry: FinanceDuesEntry]
 }>()
 
 const {t} = useI18n()
@@ -53,6 +56,10 @@ const {t} = useI18n()
       <div class="flex items-center gap-1">
         <IconButton v-if="booksOf(row.accountId) && row.status === DuesStatus.OPEN" :icon="['fas', 'money-bill-wave']" :label="t('finance.dues.pay')"
                     :data-testid="`finance-dues-pay-${row.id}`" @click="emit('pay', row)"/>
+        <IconButton v-if="row.documentId !== null" :icon="['fas', 'file-invoice-dollar']" :label="t('finance.dues.invoiceFile')"
+                    :data-testid="`finance-dues-invoice-file-${row.id}`" @click="emit('invoiceFile', row)"/>
+        <IconButton v-else-if="booksOf(row.accountId) && !linkPlans && row.status === DuesStatus.OPEN" :icon="['fas', 'receipt']"
+                    :label="t('finance.dues.issueInvoice')" :data-testid="`finance-dues-invoice-${row.id}`" @click="emit('invoice', row)"/>
         <IconButton v-if="row.paidCents > 0" :icon="['fas', 'list']" :label="t('finance.dues.payments')"
                     :data-testid="`finance-dues-payments-${row.id}`" @click="emit('payments', row)"/>
         <template v-if="booksOf(row.accountId) && !linkPlans">

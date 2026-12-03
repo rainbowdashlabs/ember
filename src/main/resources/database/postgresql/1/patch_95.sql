@@ -142,7 +142,9 @@ CREATE TABLE ember_schema.finance_category
     name       TEXT        NOT NULL,
     direction  TEXT        NOT NULL CHECK (direction IN ('INCOME', 'EXPENSE', 'BOTH')),
     archived   BOOLEAN     NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    donation   BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (NOT donation OR direction <> 'EXPENSE')
 );
 
 CREATE INDEX idx_finance_category_station ON ember_schema.finance_category (station_id);
@@ -157,6 +159,7 @@ COMMENT ON COLUMN ember_schema.finance_category.parent_id IS 'References the cat
 COMMENT ON COLUMN ember_schema.finance_category.name IS 'The category''s name, unique below its parent ignoring case.';
 COMMENT ON COLUMN ember_schema.finance_category.direction IS 'Which money the category takes: INCOME, EXPENSE or BOTH.';
 COMMENT ON COLUMN ember_schema.finance_category.archived IS 'Whether the category is no longer offered for new bookings. It keeps its history.';
+COMMENT ON COLUMN ember_schema.finance_category.donation IS 'Whether income in the category is donations, for which a donation receipt is offered. Never set on a category of spending.';
 COMMENT ON COLUMN ember_schema.finance_category.created_at IS 'When the category was added.';
 
 CREATE TABLE ember_schema.finance_budget
@@ -739,6 +742,117 @@ CREATE TRIGGER finance_statement_line_reopen
     ON ember_schema.finance_statement_line
     FOR EACH ROW
 EXECUTE FUNCTION ember_schema.finance_statement_line_reopen();
+
+-- Outgoing documents: invoices and donation receipts drawn from document templates, numbered per holder, kind and year.
+
+ALTER TABLE ember_schema.document_template
+    ADD COLUMN finance_kind TEXT CHECK (finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT'));
+
+COMMENT ON COLUMN ember_schema.document_template.finance_kind IS
+    'Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A finance template is never offered for members, self service or appointments.';
+
+CREATE TABLE ember_schema.finance_document_counter
+(
+    holder_id   INTEGER NOT NULL REFERENCES ember_schema.finance_holder (id) ON DELETE CASCADE,
+    kind        TEXT    NOT NULL CHECK (kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT')),
+    year        INTEGER NOT NULL,
+    last_number INTEGER NOT NULL,
+    PRIMARY KEY (holder_id, kind, year)
+);
+
+COMMENT ON TABLE ember_schema.finance_document_counter IS
+    'The last number handed out per holder, kind of document and year. A number handed out stays used, also when its document is cancelled.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.holder_id IS 'References the holder the numbers belong to.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.kind IS 'The kind of document numbered: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT. Both kinds of receipt share one series.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.year IS 'The calendar year the documents are issued in.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.last_number IS 'The last number handed out.';
+
+CREATE TABLE ember_schema.finance_document
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    holder_id         INTEGER     NOT NULL REFERENCES ember_schema.finance_holder (id) ON DELETE CASCADE,
+    kind              TEXT        NOT NULL CHECK (kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT')),
+    year              INTEGER     NOT NULL,
+    number            INTEGER     NOT NULL,
+    reference         TEXT        NOT NULL,
+    document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) DEFERRABLE INITIALLY DEFERRED,
+    invoice_id        INTEGER UNIQUE REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    member_id         INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    counterparty_id   INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
+    recipient_name    TEXT        NOT NULL,
+    recipient_address TEXT        NOT NULL DEFAULT '',
+    recipient_email   TEXT        NOT NULL DEFAULT '',
+    amount_cents      BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    issued_on         DATE        NOT NULL,
+    purpose           TEXT        NOT NULL DEFAULT '',
+    template_id       INTEGER REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
+    created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (holder_id, kind, year, number),
+    CHECK (counterparty_id IS NULL OR member_id IS NULL)
+);
+
+CREATE INDEX idx_finance_document_station ON ember_schema.finance_document (station_id);
+CREATE INDEX idx_finance_document_member ON ember_schema.finance_document (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_document IS
+    'An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years.';
+COMMENT ON COLUMN ember_schema.finance_document.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_document.station_id IS 'References the station that keeps the document.';
+COMMENT ON COLUMN ember_schema.finance_document.holder_id IS 'References the holder that issued it. A holder with documents is never removed; only a station leaving takes both together.';
+COMMENT ON COLUMN ember_schema.finance_document.kind IS 'INVOICE, DONATION_RECEIPT for one donation or COLLECTIVE_RECEIPT for all donations of one donor in a year.';
+COMMENT ON COLUMN ember_schema.finance_document.year IS 'The calendar year its number belongs to.';
+COMMENT ON COLUMN ember_schema.finance_document.number IS 'Its running number within holder, kind and year, handed out by finance_document_counter and never reused.';
+COMMENT ON COLUMN ember_schema.finance_document.reference IS 'The number as printed, such as RE-2026-0012 or SP-2026-0007.';
+COMMENT ON COLUMN ember_schema.finance_document.document_id IS 'References the stored PDF, a document of kind INVOICE that is never removed while the document exists; only a station leaving takes both together.';
+COMMENT ON COLUMN ember_schema.finance_document.invoice_id IS 'References the outgoing invoice an INVOICE document is, NULL for a receipt.';
+COMMENT ON COLUMN ember_schema.finance_document.member_id IS 'References the member it is addressed to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_document.counterparty_id IS 'References the address book entry it is addressed to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_document.recipient_name IS 'The name it is addressed to, as printed.';
+COMMENT ON COLUMN ember_schema.finance_document.recipient_address IS 'The postal address it is addressed to, as printed; empty when none was given.';
+COMMENT ON COLUMN ember_schema.finance_document.recipient_email IS 'The e-mail address it is sent to by default; empty when none is known.';
+COMMENT ON COLUMN ember_schema.finance_document.amount_cents IS 'The amount it states in euro cents: what is owed for an invoice, what was donated for a receipt.';
+COMMENT ON COLUMN ember_schema.finance_document.issued_on IS 'The day it was issued.';
+COMMENT ON COLUMN ember_schema.finance_document.purpose IS 'What it is for, as printed.';
+COMMENT ON COLUMN ember_schema.finance_document.template_id IS 'References the template it was drawn from, NULL once the template is gone.';
+COMMENT ON COLUMN ember_schema.finance_document.created_by IS 'References the member who issued it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_document.created_at IS 'When it was issued.';
+
+CREATE TABLE ember_schema.finance_document_booking
+(
+    document_id INTEGER NOT NULL REFERENCES ember_schema.finance_document (id) ON DELETE CASCADE,
+    booking_id  INTEGER NOT NULL UNIQUE REFERENCES ember_schema.finance_booking (id) DEFERRABLE INITIALLY DEFERRED,
+    PRIMARY KEY (document_id, booking_id)
+);
+
+COMMENT ON TABLE ember_schema.finance_document_booking IS
+    'The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed.';
+COMMENT ON COLUMN ember_schema.finance_document_booking.document_id IS 'References the receipt.';
+COMMENT ON COLUMN ember_schema.finance_document_booking.booking_id IS 'References a donation it confirms, which no other receipt confirms. A confirmed booking is neither changed nor removed; only a station leaving takes both together.';
+
+CREATE TABLE ember_schema.finance_document_mail
+(
+    id          SERIAL PRIMARY KEY,
+    document_id INTEGER     NOT NULL REFERENCES ember_schema.finance_document (id) ON DELETE CASCADE,
+    sent_to     TEXT        NOT NULL,
+    sent_by     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    sent_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_document_mail_document ON ember_schema.finance_document_mail (document_id);
+
+COMMENT ON TABLE ember_schema.finance_document_mail IS 'When an outgoing finance document was mailed, and to whom.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.document_id IS 'References the document that was mailed.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.sent_to IS 'The e-mail address it went to.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.sent_by IS 'References the member who sent it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.sent_at IS 'When it was handed to the station''s outgoing mail.';
+
+ALTER TABLE ember_schema.finance_dues_entry
+    ADD COLUMN document_id INTEGER UNIQUE REFERENCES ember_schema.finance_document (id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN ember_schema.finance_dues_entry.document_id IS 'References the invoice issued for the dues, NULL while none was. Paying the dues in full settles that invoice.';
 
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
