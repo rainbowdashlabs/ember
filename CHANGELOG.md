@@ -54,6 +54,7 @@ People who already have an account on this instance can be invited into a statio
 - **Inventory checks and movements no longer create items freely.** Running inventory checks or managing movements no longer allows creating the association's items outside those flows. The pieces a check or a movement records itself are still created.
 - **No notice about decisions on sign-ups.** Confirming or turning down a sign-up for an appointment or event group no longer notifies the people who run appointments. The member still gets their notice, and the sign-up list shows the decision.
 - **The waiting list counter shows new entries.** The number beside "Waiting lists" counts the waiting entries a reader has not looked at yet, until they open the list. After the update, every waiting entry counts as new once.
+- **Gap questions are written as one sentence.** Each gap word stands in square brackets where it belongs, for example "A C hose is [15 metres] long.", and the editor shows a preview with the gaps numbered. The answers follow from the sentence, so the number of gaps and answers always match. Gap questions carry the fixed title "Fill in the gaps.", and the catalog lists them by their sentence. Existing gap questions are converted during the update, and a run of underscores of any length counts as one gap. A gap without an answer is shown as [?] and has to be filled in before the question can be saved again.
 
 ### Fixes
 
