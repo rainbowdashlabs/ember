@@ -7,6 +7,7 @@ import client from './client'
 import {createCrudResource, createScopedCrudResource} from './crud'
 import {uploadFile} from './upload'
 import {downloadAuthed} from '@/util/downloadAuthed'
+import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
@@ -20,6 +21,7 @@ import type {
     CsvMappings,
     FrozenQuestionDetail,
     MyQuizAttempt,
+    PrintSheetsRequest,
     QuestionConfigByType,
     QuizAccessRequest,
     QuizAnswerRequest,
@@ -359,6 +361,15 @@ export async function downloadQuestionPdf(testId: number): Promise<void> {
 
 export async function downloadSolutionPdf(testId: number): Promise<void> {
     await downloadAuthed(`/quiz/tests/${testId}/export/solutions`)
+}
+
+/**
+ * Prints paper sheets of a test as one PDF: a number of blank sheets, or one sheet for each person
+ * named. Every sheet carries a code of its own that leads to the page its answers are entered on.
+ */
+export async function printPaperSheets(testId: number, request: PrintSheetsRequest): Promise<DocumentFile> {
+    const res = await client.post(`/quiz/tests/${testId}/paper-sheets`, request, {responseType: 'blob'})
+    return documentFrom(res, 'Bögen.pdf')
 }
 
 /** Saves a catalog as the archive the server packs, its pictures beside the questions, under the server's file name. */

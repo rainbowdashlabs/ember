@@ -85,6 +85,7 @@ function onTagIdsUpdate(ids: number[]) {
       :detail="detail"
       :can-configure="canConfigure"
       :can-read-results="canReadResults"
+      :members="members"
       @activate="emit('activate')"
       @close="emit('close')"
   />

@@ -63044,6 +63044,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/tests/{id}/paper-sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PrintSheetsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/tests/{id}/restrictions": {
         parameters: {
             query?: never;
@@ -82052,6 +82089,11 @@ export interface components {
             members: components["schemas"]["MemberPreview"][];
             warnings: string[];
         };
+        PrintSheetsRequest: {
+            /** Format: int32 */
+            count?: number | null;
+            memberIds?: number[] | null;
+        };
         ProbeRequest: {
             baseUrl?: string;
         };
@@ -88343,6 +88385,7 @@ export type PresetRequest = components['schemas']['PresetRequest'];
 export type PreviewIssuer = components['schemas']['PreviewIssuer'];
 export type PreviewResponse = components['schemas']['PreviewResponse'];
 export type PreviewResult = components['schemas']['PreviewResult'];
+export type PrintSheetsRequest = components['schemas']['PrintSheetsRequest'];
 export type ProbeRequest = components['schemas']['ProbeRequest'];
 export type ProbeResult = components['schemas']['ProbeResult'];
 export type ProblemContext = components['schemas']['ProblemContext'];

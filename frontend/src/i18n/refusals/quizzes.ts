@@ -116,4 +116,7 @@ export default {
     'Q-091': 'Die Stellen und Begriffe eines Bildes passen nicht zusammen, es wurde nichts gespeichert',
     'Q-092': 'Fragen mit Bildern kann eine KI nicht schreiben, es wurde nichts gestartet',
     'Q-093': 'Die Bilder und Begriffe zum Zuordnen passen nicht zusammen, es wurde nichts gespeichert',
+    'Q-094': 'Der Test hat noch keine Fragen zum Drucken, aktiviere ihn zuerst',
+    'Q-095': 'Es lassen sich zwischen 1 und 100 Bögen auf einmal drucken',
+    'Q-096': 'Eine gewählte Person ist hier kein Mitglied, es wurde nichts gedruckt',
 }

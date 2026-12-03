@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -17,18 +18,22 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import {QuizTestStatus} from '@/api/quiz'
 import type {QuizTestDetail} from '@/api/generated/schema'
+import type {MemberLike} from '@/components/input/select/memberOption'
+import PrintSheetsModal from './PrintSheetsModal.vue'
 import { quiz } from '@/api'
 
 /**
  * The head of a test with its actions. Taking a running test and starting a draft are the buttons
  * that stay; the two exports look alike side by side and sit in the menu where their names can be
- * read, and closing the test comes last and coloured.
+ * read, and closing the test comes last and coloured. A running test can also be printed as paper
+ * sheets, blank or one per person.
  */
 const props = defineProps<{
   test: QuizTestDetail['test']
   detail: QuizTestDetail | null
   canConfigure: boolean
   canReadResults: boolean
+  members: MemberLike[]
 }>()
 
 const emit = defineEmits<{
@@ -38,6 +43,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const router = useRouter()
+const showPrint = ref(false)
 
 function take() {
   router.push({ name: 'quiz-test-take', params: { id: props.test.id } })
@@ -78,6 +84,9 @@ function edit() {
           <DropdownMenuItem :icon="['fas', 'file-lines']" @click="quiz.downloadSolutionPdf(test.id)">
             {{ t('quiz.tests.exportSolutions') }}
           </DropdownMenuItem>
+          <DropdownMenuItem v-if="test.status === QuizTestStatus.ACTIVE" :icon="['fas', 'print']" @click="showPrint = true">
+            {{ t('quiz.paper.printMenu') }}
+          </DropdownMenuItem>
           <DropdownMenuItem v-if="test.status === QuizTestStatus.ACTIVE" :icon="['fas', 'ban']" destructive
                             @click="emit('close')">
             {{ t('quiz.tests.close') }}
@@ -85,5 +94,6 @@ function edit() {
         </ActionsMenu>
       </template>
     </ButtonRow>
+    <PrintSheetsModal v-if="canConfigure" v-model="showPrint" :test-id="test.id" :members="members"/>
   </div>
 </template>

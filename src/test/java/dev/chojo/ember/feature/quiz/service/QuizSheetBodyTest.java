@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -93,8 +94,8 @@ class QuizSheetBodyTest {
                 1);
         QuizSheetBody.PictureFiles files = key -> "pic-" + key;
 
-        var question = (QuizSheetBody.Matching) QuizSheetBody.of(config, false, files);
-        var solution = (QuizSheetBody.Matching) QuizSheetBody.of(config, true, files);
+        var question = (QuizSheetBody.Matching) QuizSheetBody.of(config, false, files, new Random());
+        var solution = (QuizSheetBody.Matching) QuizSheetBody.of(config, true, files, new Random());
 
         assertEquals(
                 List.of("A", "B"),
@@ -117,5 +118,86 @@ class QuizSheetBodyTest {
         assertEquals("Z", QuizSheetBody.Matching.letter(25));
         assertEquals("AA", QuizSheetBody.Matching.letter(26));
         assertEquals("AB", QuizSheetBody.Matching.letter(27));
+    }
+
+    /**
+     * A printed sheet keeps only its seed, and entering its answers draws the same order again. The orders
+     * below are what seed 42 printed; a change in how random numbers are drawn would scramble every sheet
+     * already handed out, so it has to fail here first.
+     */
+    @Test
+    void aSeedPrintsTheSameOrderAsBefore() {
+        var choice = (QuizSheetBody.Choice) QuizSheetBody.of(
+                new QuestionConfig.MultipleChoice(
+                        List.of(
+                                new QuestionConfig.MultipleChoice.ChoiceOption("A", true),
+                                new QuestionConfig.MultipleChoice.ChoiceOption("B", false),
+                                new QuestionConfig.MultipleChoice.ChoiceOption("C", false),
+                                new QuestionConfig.MultipleChoice.ChoiceOption("D", false),
+                                new QuestionConfig.MultipleChoice.ChoiceOption("E", false)),
+                        1),
+                false,
+                QuizSheetBody.PictureFiles.NONE,
+                QuizPdfService.shuffleOf(42, 1));
+        var ordering = (QuizSheetBody.Ordering) QuizSheetBody.of(
+                new QuestionConfig.Ordering(List.of("1", "2", "3", "4", "5"), 1),
+                false,
+                QuizSheetBody.PictureFiles.NONE,
+                QuizPdfService.shuffleOf(42, 4));
+        var labelling = (QuizSheetBody.Labelling) QuizSheetBody.of(
+                label(QuestionConfig.ImageLabel.LabelMode.MARKERS),
+                false,
+                QuizSheetBody.PictureFiles.NONE,
+                QuizPdfService.shuffleOf(42, 3));
+
+        var connect = (QuizSheetBody.Connect) QuizSheetBody.of(
+                new QuestionConfig.Connect(
+                        List.of(
+                                new QuestionConfig.Connect.Pair("1", "a"),
+                                new QuestionConfig.Connect.Pair("2", "b"),
+                                new QuestionConfig.Connect.Pair("3", "c"),
+                                new QuestionConfig.Connect.Pair("4", "d")),
+                        1),
+                false,
+                QuizSheetBody.PictureFiles.NONE,
+                QuizPdfService.shuffleOf(42, 5));
+        var gaps = (QuizSheetBody.Gaps) QuizSheetBody.of(
+                new QuestionConfig.FillInTheBlank("_ _ _", List.of("x", "y", "z"), List.of("w"), true, 1),
+                false,
+                QuizSheetBody.PictureFiles.NONE,
+                QuizPdfService.shuffleOf(42, 6));
+        var matching = (QuizSheetBody.Matching) QuizSheetBody.of(
+                new QuestionConfig.ImageMatch(
+                        List.of(
+                                new QuestionConfig.ImageMatch.MatchItem("i1", "k1", "t1"),
+                                new QuestionConfig.ImageMatch.MatchItem("i2", "k2", "t2"),
+                                new QuestionConfig.ImageMatch.MatchItem("i3", "k3", "t3")),
+                        TERMS,
+                        1),
+                false,
+                key -> key,
+                QuizPdfService.shuffleOf(42, 7));
+
+        assertEquals(
+                List.of("c", "a", "d", "b"),
+                connect.pairs().stream().map(QuizSheetBody.Connect.Pair::right).toList());
+        assertEquals(List.of("w", "z", "x", "y"), gaps.words());
+        assertEquals(
+                List.of("k2", "k3", "k1"),
+                matching.pictures().stream()
+                        .map(QuizSheetBody.Matching.Picture::file)
+                        .toList());
+        assertEquals(
+                List.of("Ablenker", "Kupplung", "Strahlrohr"),
+                matching.terms().stream().map(QuizSheetBody.Matching.Term::text).toList());
+        assertEquals(
+                List.of("D", "B", "A", "C", "E"),
+                choice.options().stream().map(QuizSheetBody.Choice.Option::text).toList());
+        assertEquals(List.of("3", "5", "1", "2", "4"), ordering.items());
+        assertEquals(
+                List.of("Ablenker", "Strahlrohr", "Kupplung"),
+                labelling.terms().stream()
+                        .map(QuizSheetBody.Labelling.Term::text)
+                        .toList());
     }
 }

@@ -427,6 +427,35 @@ COMMENT ON COLUMN ember_schema.quiz_question_picture.picture_key IS 'Random key 
 COMMENT ON COLUMN ember_schema.quiz_question_picture.question_id IS 'The question the picture belongs to. The picture goes when the question goes.';
 COMMENT ON COLUMN ember_schema.quiz_question_picture.created_at IS 'When the picture was uploaded.';
 
+-- A quiz test can be printed as paper sheets, each with a code of its own that leads back to it, so the
+-- answers written on a returned sheet can be entered and graded later.
+
+CREATE TABLE ember_schema.quiz_paper_sheet
+(
+    id         SERIAL PRIMARY KEY,
+    test_id    INTEGER   NOT NULL REFERENCES ember_schema.quiz_test (id) ON DELETE CASCADE,
+    code       TEXT      NOT NULL UNIQUE,
+    member_id  INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    printed_by INTEGER   NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    printed_at TIMESTAMP NOT NULL DEFAULT now(),
+    snapshot   JSONB     NOT NULL,
+    attempt_id INTEGER   NULL REFERENCES ember_schema.quiz_test_attempt (id) ON DELETE SET NULL,
+    voided_at  TIMESTAMP NULL
+);
+
+CREATE INDEX idx_quiz_paper_sheet_test ON ember_schema.quiz_paper_sheet (test_id);
+
+COMMENT ON TABLE ember_schema.quiz_paper_sheet IS 'One printed sheet of a quiz test. Its code is printed on it as text and as a QR code, and leads to the page where its answers are entered.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.test_id IS 'The test the sheet was printed from. The sheet goes when the test goes.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.code IS 'Short random code printed on the sheet, which the entry page is reached by.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.member_id IS 'The person the sheet was printed for, whose name is on it; null for a blank sheet, whose person is chosen when its answers are entered.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.printed_by IS 'Who printed the sheet; null once that member is gone.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.printed_at IS 'When the sheet was printed.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.snapshot IS 'The questions as printed: their configs, points and the seed their options were shuffled with, so entering and grading follow the sheet even after the questions change.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.attempt_id IS 'The attempt the sheet''s answers were entered as; null until they are entered.';
+COMMENT ON COLUMN ember_schema.quiz_paper_sheet.voided_at IS 'When the sheet was voided, so its code no longer leads to entering answers; null while it is valid.';
+
 -- Reading and editing members no longer bring member documents along. Whoever held a member permission
 -- that reached them is given the document permission of their own, so nothing changes until a station
 -- gives the two apart.

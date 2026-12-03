@@ -206,58 +206,90 @@
 
 #let sheet-title = if solved [#data.title - Lösungen] else [#data.title]
 
+#let sheet-code = state("sheet-code", none)
+
 #set document(title: data.title)
 #set page(
   paper: "a4",
   margin: (top: 2.5cm, bottom: 2cm, left: 2cm, right: 2cm),
-  header: align(right)[#sheet-title],
+  header: context {
+    let starts = query(<sheet-start>).filter(start => start.location().page() == here().page())
+    let code = if starts.len() > 0 { starts.first().value } else { sheet-code.get() }
+    align(right)[#sheet-title#if code != none [ · Bogen #code]]
+  },
   footer: context align(center)[#counter(page).display()],
 )
 #set text(font: "Liberation Sans", size: 11pt, lang: "de")
 #set par(justify: true)
 
-#heading(level: 1)[#sheet-title]
-
-#if solved [
-  #align(right)[*Gesamt: #data.totalPoints Punkte*]
+#let sheet-head(sheet) = if solved [
+  #heading(level: 1)[#sheet-title]
+  #align(right)[*Gesamt: #sheet.totalPoints Punkte*]
 ] else [
+  #heading(level: 1)[#sheet-title]
   #grid(
     columns: (1fr, 1fr, auto),
     gutter: 12pt,
-    [*Name:* #blank(1fr)],
+    if sheet.at("name", default: none) != none [*Name:* #sheet.name] else [*Name:* #blank(1fr)],
     [*Datum:* #blank(1fr)],
-    [*Gesamt:* #h(4pt) #blank(1cm) \/ #(data.totalPoints)P],
+    [*Gesamt:* #h(4pt) #blank(1cm) \/ #(sheet.totalPoints)P],
   )
 ]
 
-#for section in data.sections [
-  #heading(level: 2)[#section.title #h(1fr) #hint[#section.points Punkte]]
+#let render-sheet(sheet) = [
+  #if sheet.at("code", default: none) != none [
+    #grid(
+      columns: (1fr, auto),
+      gutter: 12pt,
+      align: (left + bottom, right + top),
+      sheet-head(sheet),
+      box(width: 2.6cm, align(center)[
+        #image(sheet.qr, width: 2.4cm)
+        #text(size: 9pt, weight: "bold")[Bogen #sheet.code]
+      ]),
+    )
+  ] else [
+    #sheet-head(sheet)
+  ]
 
-  #for question in section.questions [
-    #block(breakable: false)[
-      #table(
-        columns: (1fr, auto),
-        stroke: none,
-        inset: 0pt,
-        [#strong(str(question.number) + ".") #question.title],
-        if solved [#hint[#(question.points)P]] else [#blank(0.8cm) #text(size: 9pt)[\/ #(question.points)P]],
-      )
+  #for section in sheet.sections [
+    #heading(level: 2)[#section.title #h(1fr) #hint[#section.points Punkte]]
 
-      #if question.description != "" [
-        #hint(question.description)
+    #for question in section.questions [
+      #block(breakable: false)[
+        #table(
+          columns: (1fr, auto),
+          stroke: none,
+          inset: 0pt,
+          [#strong(str(question.number) + ".") #question.title],
+          if solved [#hint[#(question.points)P]] else [#blank(0.8cm) #text(size: 9pt)[\/ #(question.points)P]],
+        )
 
+        #if question.description != "" [
+          #hint(question.description)
+
+        ]
+        #if question.image != none and question.body.kind != "imageLabel" [
+          #image(question.image, width: 40%)
+
+        ]
+        #if question.body.kind == "imageLabel" { body-image-label(question.body, question.image) } else { body(question.body) }
       ]
-      #if question.image != none and question.body.kind != "imageLabel" [
-        #image(question.image, width: 40%)
 
-      ]
-      #if question.body.kind == "imageLabel" { body-image-label(question.body, question.image) } else { body(question.body) }
     ]
 
-  ]
+    #if not solved [
+      #align(right)[#text(size: 10pt)[*Abschnitt:* #blank(1cm) *\/* *#section.points Punkte*]]
 
-  #if not solved [
-    #align(right)[#text(size: 10pt)[*Abschnitt:* #blank(1cm) *\/* *#section.points Punkte*]]
-
+    ]
   ]
+]
+
+#let sheets = data.at("sheets", default: (data,))
+#for (index, sheet) in sheets.enumerate() [
+  #sheet-code.update(sheet.at("code", default: none))
+  #if index > 0 [#pagebreak()]
+  #counter(page).update(1)
+  #metadata(sheet.at("code", default: none)) <sheet-start>
+  #render-sheet(sheet)
 ]

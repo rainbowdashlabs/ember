@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 import java.util.function.IntFunction;
 
 /**
@@ -38,7 +39,7 @@ public sealed interface QuizSheetBody {
      * @param withAnswers whether the body is for the solution sheet
      */
     static QuizSheetBody of(QuestionConfig config, boolean withAnswers) {
-        return of(config, withAnswers, PictureFiles.NONE);
+        return of(config, withAnswers, PictureFiles.NONE, new Random());
     }
 
     /**
@@ -48,24 +49,26 @@ public sealed interface QuizSheetBody {
      * @param config      the question's config; an unreadable one prints nothing below the title
      * @param withAnswers whether the body is for the solution sheet
      * @param pictures    the file each further picture is printed from
+     * @param random      what shuffles the options, seeded for a printed sheet so its order can be told again
      */
-    static QuizSheetBody of(QuestionConfig config, boolean withAnswers, PictureFiles pictures) {
+    static QuizSheetBody of(QuestionConfig config, boolean withAnswers, PictureFiles pictures, Random random) {
         return switch (config) {
-            case QuestionConfig.MultipleChoice choice -> Choice.of(choice, withAnswers);
+            case QuestionConfig.MultipleChoice choice -> Choice.of(choice, withAnswers, random);
             case QuestionConfig.TrueFalse trueFalse -> new TrueFalse(trueFalse.correctAnswer());
             case QuestionConfig.FreeAnswer free ->
                 new FreeAnswer(texts(free.answers()), free.lines() > 0 ? free.lines() : DEFAULT_LINES);
-            case QuestionConfig.FillInTheBlank blanks -> Gaps.of(blanks, withAnswers);
-            case QuestionConfig.Connect connect -> Connect.of(connect, withAnswers);
-            case QuestionConfig.Ordering ordering -> new Ordering(shuffledUnless(withAnswers, texts(ordering.items())));
+            case QuestionConfig.FillInTheBlank blanks -> Gaps.of(blanks, withAnswers, random);
+            case QuestionConfig.Connect connect -> Connect.of(connect, withAnswers, random);
+            case QuestionConfig.Ordering ordering ->
+                new Ordering(shuffledUnless(withAnswers, texts(ordering.items()), random));
             case QuestionConfig.ImageText imageText -> new ImageText(text(imageText.answer()));
             case QuestionConfig.Enumeration enumeration ->
                 new Enumeration(
                         texts(enumeration.answers()),
                         enumeration.requiredCount() > 0 ? enumeration.requiredCount() : DEFAULT_REQUIRED_COUNT,
                         enumeration.orderedRequired());
-            case QuestionConfig.ImageLabel label -> Labelling.of(label, withAnswers);
-            case QuestionConfig.ImageMatch match -> Matching.of(match, withAnswers, pictures);
+            case QuestionConfig.ImageLabel label -> Labelling.of(label, withAnswers, random);
+            case QuestionConfig.ImageMatch match -> Matching.of(match, withAnswers, pictures, random);
             case QuestionConfig.Unknown _ -> new None();
         };
     }
@@ -82,21 +85,22 @@ public sealed interface QuizSheetBody {
         return orEmpty(values).stream().map(QuizSheetBody::text).toList();
     }
 
-    private static <T> List<T> shuffledUnless(boolean keepOrder, List<T> list) {
+    private static <T> List<T> shuffledUnless(boolean keepOrder, List<T> list, Random random) {
         var copy = new ArrayList<>(orEmpty(list));
-        if (!keepOrder) Collections.shuffle(copy);
+        if (!keepOrder) Collections.shuffle(copy, random);
         return copy;
     }
 
     /** Choices to tick, with the correct ones marked on the solution sheet. */
     @JsonTypeName("choice")
     record Choice(List<Option> options) implements QuizSheetBody {
-        static Choice of(QuestionConfig.MultipleChoice config, boolean withAnswers) {
+        static Choice of(QuestionConfig.MultipleChoice config, boolean withAnswers, Random random) {
             return new Choice(shuffledUnless(
                     withAnswers,
                     orEmpty(config.options()).stream()
                             .map(option -> new Option(text(option.text()), option.correct()))
-                            .toList()));
+                            .toList(),
+                    random));
         }
 
         public record Option(String text, boolean correct) {}
@@ -120,7 +124,7 @@ public sealed interface QuizSheetBody {
      */
     @JsonTypeName("gaps")
     record Gaps(List<String> words, List<Part> parts, List<String> answers, int gapCount) implements QuizSheetBody {
-        static Gaps of(QuestionConfig.FillInTheBlank config, boolean withAnswers) {
+        static Gaps of(QuestionConfig.FillInTheBlank config, boolean withAnswers, Random random) {
             List<String> answers = texts(config.answers());
             List<String> distractors = texts(config.distractors());
             String text = Objects.requireNonNullElse(config.text(), "");
@@ -143,7 +147,7 @@ public sealed interface QuizSheetBody {
                         0);
             }
             if (wordBank) {
-                Collections.shuffle(words);
+                Collections.shuffle(words, random);
                 List<Part> parts = hasText ? split(text, _ -> Part.gap(null, null, MIN_GAP_WIDTH_CM)) : List.of();
                 return new Gaps(words, parts, answers, 0);
             }
@@ -206,13 +210,14 @@ public sealed interface QuizSheetBody {
     /** Terms to pair up; the question sheet shuffles the right-hand side. */
     @JsonTypeName("connect")
     record Connect(List<Pair> pairs) implements QuizSheetBody {
-        static Connect of(QuestionConfig.Connect config, boolean withAnswers) {
+        static Connect of(QuestionConfig.Connect config, boolean withAnswers, Random random) {
             var pairs = orEmpty(config.pairs());
             var left =
                     texts(pairs.stream().map(QuestionConfig.Connect.Pair::left).toList());
             var right = shuffledUnless(
                     withAnswers,
-                    texts(pairs.stream().map(QuestionConfig.Connect.Pair::right).toList()));
+                    texts(pairs.stream().map(QuestionConfig.Connect.Pair::right).toList()),
+                    random);
             var rows = new ArrayList<Pair>();
             for (int i = 0; i < pairs.size(); i++) rows.add(new Pair(left.get(i), right.get(i)));
             return new Connect(rows);
@@ -254,7 +259,7 @@ public sealed interface QuizSheetBody {
      */
     @JsonTypeName("imageLabel")
     record Labelling(boolean zones, List<Mark> marks, List<Area> areas, List<Term> terms) implements QuizSheetBody {
-        static Labelling of(QuestionConfig.ImageLabel config, boolean withAnswers) {
+        static Labelling of(QuestionConfig.ImageLabel config, boolean withAnswers, Random random) {
             boolean zones = config.modeOrDefault() == QuestionConfig.ImageLabel.LabelMode.ZONES;
             var places = orEmpty(config.places());
             var markerOf = new HashMap<String, Integer>();
@@ -264,7 +269,7 @@ public sealed interface QuizSheetBody {
                 markerOf.put(place.termId(), i + 1);
                 if (!zones) marks.add(new Mark(i + 1, place.x(), place.y()));
             }
-            var ordered = shuffledUnless(withAnswers, orEmpty(config.terms()));
+            var ordered = shuffledUnless(withAnswers, orEmpty(config.terms()), random);
             var terms = new ArrayList<Term>();
             var numberOf = new HashMap<String, Integer>();
             for (int i = 0; i < ordered.size(); i++) {
@@ -313,17 +318,17 @@ public sealed interface QuizSheetBody {
      */
     @JsonTypeName("imageMatch")
     record Matching(List<Picture> pictures, List<Term> terms) implements QuizSheetBody {
-        static Matching of(QuestionConfig.ImageMatch config, boolean withAnswers, PictureFiles files) {
+        static Matching of(QuestionConfig.ImageMatch config, boolean withAnswers, PictureFiles files, Random random) {
             var textOf = new HashMap<String, String>();
             orEmpty(config.terms()).forEach(term -> textOf.put(term.id(), text(term.text())));
-            var items = shuffledUnless(withAnswers, orEmpty(config.items()));
+            var items = shuffledUnless(withAnswers, orEmpty(config.items()), random);
             var pictures = new ArrayList<Picture>();
             for (int i = 0; i < items.size(); i++) {
                 var item = items.get(i);
                 String file = item.pictureKey() != null ? files.fileOf(item.pictureKey()) : null;
                 pictures.add(new Picture(letter(i), file, withAnswers ? textOf.get(item.termId()) : null));
             }
-            var ordered = shuffledUnless(withAnswers, orEmpty(config.terms()));
+            var ordered = shuffledUnless(withAnswers, orEmpty(config.terms()), random);
             var terms = new ArrayList<Term>();
             for (int i = 0; i < ordered.size(); i++)
                 terms.add(new Term(i + 1, text(ordered.get(i).text())));

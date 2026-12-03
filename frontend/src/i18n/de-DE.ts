@@ -11416,6 +11416,17 @@ export default {
             exportQuestions: 'Fragen-PDF',
             exportSolutions: 'Lösungs-PDF',
         },
+        paper: {
+            printMenu: 'Bögen drucken',
+            printTitle: 'Papierbögen drucken',
+            printHint: 'Jeder Bogen hat einen eigenen Code und QR-Code. Darüber werden die Antworten später eingetragen. Die Reihenfolge der Antworten ist auf jedem Bogen anders.',
+            modeBlank: 'Leere Bögen',
+            modePeople: 'Für Personen',
+            count: 'Anzahl',
+            blankHint: 'Auf leeren Bögen steht kein Name. Die Person wird beim Eintragen ausgewählt.',
+            people: 'Personen',
+            print: 'Drucken',
+        },
         frozenQuestions: {
             title: 'Testfragen',
             generate: 'Fragen generieren',

@@ -336,7 +336,17 @@ public enum QuizRefusal implements Refusal {
 
     /** Pictures to match whose terms do not fit together, or that name a picture of another question. */
     QUIZ_IMAGE_MATCH_DOES_NOT_FIT(
-            93, HttpStatus.BAD_REQUEST, "The pictures and terms to match do not fit together, so nothing was saved");
+            93, HttpStatus.BAD_REQUEST, "The pictures and terms to match do not fit together, so nothing was saved"),
+
+    /** A print of a test that has no questions drawn yet. */
+    QUIZ_PAPER_NOTHING_TO_PRINT(
+            94, HttpStatus.BAD_REQUEST, "The test has no questions to print yet, activate it first"),
+
+    /** A print asking for no sheets or for more than one print may hold. */
+    QUIZ_PAPER_COUNT_OUT_OF_RANGE(95, HttpStatus.BAD_REQUEST, "Between 1 and 100 sheets can be printed at once"),
+
+    /** A print for a person who is not a member of the test's station. */
+    QUIZ_PAPER_PERSON_NOT_HERE(96, HttpStatus.NOT_FOUND, "A person chosen is not a member here, nothing was printed");
 
     private final Definition definition;
 

@@ -49507,6 +49507,24 @@
         }
       }
     },
+    "/api/v1/quiz/tests/{id}/paper-sheets" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrintSheetsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/tests/{id}/restrictions" : {
       "get" : {
         "responses" : {
@@ -83057,6 +83075,22 @@
           }
         },
         "required" : [ "members", "warnings" ]
+      },
+      "PrintSheetsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
       },
       "ProbeRequest" : {
         "type" : "object",
