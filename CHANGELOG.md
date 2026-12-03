@@ -73,6 +73,7 @@ People who already have an account on this instance can be invited into a statio
 - **Checklists without a selection stayed empty.** A checklist created without choosing roles, groups, tags or people got no members. Such a checklist now takes in every member of the station, and existing ones fill up on the next refresh.
 - **The demo's picture question had no picture.** In the demo, the picture-and-text question of the showcase catalog asked to describe a picture that was never there. It now shows a distributor to name.
 - **Gap questions lost their word list in tests.** A gap question set to offer its words as a list showed plain text fields when taking a test. Each gap offers the list again, in the same order as on the printed sheet.
+- **A quiz catalog jumped back to the top after a change.** Deleting or saving a question emptied the whole catalog page while it refreshed, so the place in a long list was lost. The page now stays where it was while it refreshes.
 
 ## v26.26.5
 

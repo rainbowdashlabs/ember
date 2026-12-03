@@ -73,6 +73,7 @@ Personen, die schon ein Konto auf dieser Instanz haben, lassen sich über ihren 
 - **Checklisten ohne Auswahl blieben leer.** Eine Checkliste, bei der keine Rollen, Gruppen, Merkmale oder Personen gewählt wurden, bekam keine Mitglieder. Eine solche Liste umfasst jetzt alle Mitglieder der Wache, und bestehende Listen füllen sich beim nächsten Auffrischen.
 - **Der Bildfrage in der Demo fehlte das Bild.** In der Demo verlangte die Bild-und-Text-Frage des Showcase-Katalogs, ein Bild zu beschreiben, das nie angezeigt wurde. Jetzt zeigt sie einen Verteiler, der benannt werden soll.
 - **Lückentexte zeigten im Test keine Wortliste.** Ein Lückentext mit Auswahlliste bot beim Schreiben eines Tests nur leere Textfelder an. Jede Lücke bietet die Liste wieder an, in derselben Reihenfolge wie auf dem gedruckten Bogen.
+- **Ein Quiz-Katalog sprang nach einer Änderung nach oben.** Beim Löschen oder Speichern einer Frage leerte sich die ganze Katalogseite, während sie neu lud, und die Stelle in einer langen Liste ging verloren. Die Seite bleibt jetzt beim Neuladen, wo sie war.
 
 ## v26.26.5
 
