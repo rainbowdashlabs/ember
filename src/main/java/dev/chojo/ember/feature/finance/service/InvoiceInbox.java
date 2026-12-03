@@ -104,8 +104,9 @@ public class InvoiceInbox {
      */
     private void prefill(int stationId, int invoiceId, InvoiceReading reading) {
         Counterparty known = null;
-        if (reading.iban() != null) {
-            var matches = addressBook.findByIban(stationId, reading.iban());
+        String iban = reading.iban();
+        if (iban != null) {
+            var matches = addressBook.findByIban(stationId, iban);
             if (matches.size() == 1) known = matches.getFirst();
         }
         invoices.prefill(

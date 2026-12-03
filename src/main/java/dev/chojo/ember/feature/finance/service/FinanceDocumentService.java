@@ -540,6 +540,7 @@ public class FinanceDocumentService {
         int year = issuedOn.getYear();
         int number = documents.nextNumber(holder.id(), kind.series(), year);
         String reference = kind.reference(year, number);
+        String iban = account.iban();
         var facts = new FinanceFacts(
                 reference,
                 issuedOn,
@@ -551,7 +552,7 @@ public class FinanceDocumentService {
                 null,
                 List.of(),
                 issuerOf(holder),
-                account.iban() == null ? null : grouped(account.iban()),
+                iban == null ? null : grouped(iban),
                 account.bankName());
         var stored = draw(session, template, facts);
         int me = session.member().id();

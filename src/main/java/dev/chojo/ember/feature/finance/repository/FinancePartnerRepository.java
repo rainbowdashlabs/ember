@@ -111,22 +111,6 @@ public class FinancePartnerRepository {
     }
 
     /**
-     * One shared account by its partner and public identity.
-     *
-     * @param partnerId the partner row
-     * @param remoteUid the account's public identity
-     * @return the account, empty when it is not known here
-     */
-    public Optional<FinancePartnerAccount> findAccount(int partnerId, UUID remoteUid) {
-        return query("""
-                SELECT %s FROM finance_partner_account
-                WHERE partner_id = :partner_id AND remote_uid = :remote_uid::UUID;""", ACCOUNT_COLUMNS)
-                .single(call().bind("partner_id", partnerId).bind("remote_uid", remoteUid, UUID_STRING))
-                .map(FinancePartnerAccount.map())
-                .first();
-    }
-
-    /**
      * The shared accounts of a station a member reaches, as a bookkeeper or a viewer. Bookkeeping is reached
      * only on an account shared as manager; a bookkeeper of one shared as viewer reads it.
      *

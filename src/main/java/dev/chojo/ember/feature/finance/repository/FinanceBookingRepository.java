@@ -211,21 +211,6 @@ public class FinanceBookingRepository {
     }
 
     /**
-     * What an account's bookings add up to.
-     *
-     * @param accountId the account
-     * @return the sum in cents of every booking, transfers included
-     */
-    public long total(int accountId) {
-        return query(
-                        "SELECT coalesce(sum(amount_cents), 0) AS total FROM finance_booking WHERE account_id = :account_id;")
-                .single(call().bind("account_id", accountId))
-                .map(row -> row.getLong("total"))
-                .first()
-                .orElse(0L);
-    }
-
-    /**
      * What came in, went out and was transferred on an account within a span of days.
      *
      * @param accountId the account

@@ -322,23 +322,19 @@ public class FinanceYearReportService {
         data.put("showInstanceUrl", StationFormat.showsInstanceUrl(station));
         data.put("hasLogo", false);
         data.put("accountName", account.name());
-        data.put("holderName", content.holder() == null ? "" : content.holder().name());
-        data.put(
-                "iban",
-                account.iban() == null
-                        ? ""
-                        : Iban.parse(account.iban()).map(Iban::grouped).orElse(account.iban()));
+        var holder = content.holder();
+        data.put("holderName", holder == null ? "" : holder.name());
+        String iban = account.iban();
+        data.put("iban", iban == null ? "" : Iban.parse(iban).map(Iban::grouped).orElse(iban));
         data.put("year", yearLabel(summary));
         data.put("from", DAY.format(summary.start()));
         data.put("until", DAY.format(summary.end().minusDays(1)));
         data.put("closed", state.closed());
-        data.put(
-                "closedAt",
-                state.closedAt() == null ? "" : MOMENT.format(state.closedAt().atZone(zone)));
-        data.put("closedBy", state.closedBy() == null ? "" : state.closedBy());
-        data.put(
-                "counted",
-                state.countedCents() == null ? "" : money.format(BigDecimal.valueOf(state.countedCents(), 2)));
+        var closedAt = state.closedAt();
+        data.put("closedAt", closedAt == null ? "" : MOMENT.format(closedAt.atZone(zone)));
+        data.put("closedBy", Objects.requireNonNullElse(state.closedBy(), ""));
+        var counted = state.countedCents();
+        data.put("counted", counted == null ? "" : money.format(BigDecimal.valueOf(counted, 2)));
         data.put("opening", money.format(BigDecimal.valueOf(summary.openingCents(), 2)));
         data.put("income", money.format(BigDecimal.valueOf(summary.incomeCents(), 2)));
         data.put("expense", money.format(BigDecimal.valueOf(summary.expenseCents(), 2)));

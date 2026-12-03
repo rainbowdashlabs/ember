@@ -362,7 +362,7 @@ public class FinanceFederationServer implements FederationServer {
                     shared,
                     request.actor(),
                     FinancePartnerAction.OPENING_SET,
-                    request.openingOn() == null ? "" : request.openingOn().toString());
+                    Objects.toString(request.openingOn(), ""));
             return opening;
         });
     }

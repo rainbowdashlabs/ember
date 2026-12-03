@@ -618,7 +618,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             csv.append(row(on(1, 1), "100,00", "Spende Sommerfest", "Bäckerei Korn", null));
             var fee = bookings.bookings(keeper, readable(giro), year).stream()
                     .map(line -> line.booking())
-                    .filter(booking -> booking.categoryId() != null && booking.categoryId() == bankFees.id())
+                    .filter(booking -> Integer.valueOf(bankFees.id()).equals(booking.categoryId()))
                     .reduce((earlier, later) -> later);
             var latestFee = fee.orElseThrow(() -> new IllegalStateException("every month of the year has its fee"));
             csv.append(row(latestFee.bookedOn(), "-7,90", "Kontoführung", "Sparkasse Musterstadt", null));

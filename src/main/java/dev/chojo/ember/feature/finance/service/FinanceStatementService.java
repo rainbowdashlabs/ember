@@ -209,7 +209,8 @@ public class FinanceStatementService {
                 .filter(line -> !known.contains(line.fingerprint()))
                 .toList();
         var statement = Transactions.call(() -> {
-            if (read.format() != null) statements.saveFormat(kept.id(), read.format());
+            var keptFormat = read.format();
+            if (keptFormat != null) statements.saveFormat(kept.id(), keptFormat);
             return statements.create(
                     kept.stationId(),
                     kept.id(),
@@ -466,7 +467,8 @@ public class FinanceStatementService {
     }
 
     private static String purposeOf(FinanceStatementLine line, FinanceStatementDecision decision) {
-        if (decision.purpose() != null) return decision.purpose();
+        String chosen = decision.purpose();
+        if (chosen != null) return chosen;
         String purpose = line.purpose();
         return purpose.length() > BOOKING_PURPOSE_LIMIT ? purpose.substring(0, BOOKING_PURPOSE_LIMIT) : purpose;
     }
@@ -535,8 +537,9 @@ public class FinanceStatementService {
             keep = mapping != null
                     ? new SavedFormat(null, Json.MAPPER.writeValueAsString(mapping))
                     : new SavedFormat(Objects.requireNonNull(given.preset()).name(), null);
-        } else if (detect && read.preset() != null) {
-            keep = new SavedFormat(read.preset().name(), null);
+        } else if (detect) {
+            var detected = read.preset();
+            if (detected != null) keep = new SavedFormat(detected.name(), null);
         }
         return new Read(StatementFileFormat.CSV, read.entries(), keep);
     }
@@ -558,8 +561,10 @@ public class FinanceStatementService {
         FinanceCsvPreset preset = null;
         FinanceCsvMapping mapping = null;
         try {
-            if (saved.preset() != null) preset = FinanceCsvPreset.valueOf(saved.preset());
-            if (saved.mapping() != null) mapping = Json.MAPPER.readValue(saved.mapping(), FinanceCsvMapping.class);
+            String savedPreset = saved.preset();
+            String savedMapping = saved.mapping();
+            if (savedPreset != null) preset = FinanceCsvPreset.valueOf(savedPreset);
+            if (savedMapping != null) mapping = Json.MAPPER.readValue(savedMapping, FinanceCsvMapping.class);
         } catch (IllegalArgumentException | JacksonException e) {
             log.warn("A kept statement layout could not be read and is ignored", e);
             return new FinanceCsvFormat(null, null);
