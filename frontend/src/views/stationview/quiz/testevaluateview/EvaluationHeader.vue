@@ -7,6 +7,7 @@
 import {useI18n} from 'vue-i18n'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MemberName from '@/components/avatar/MemberName.vue'
+import PaperAttemptBadge from '@/components/quiz/PaperAttemptBadge.vue'
 import type {QuizAttemptDetail} from '@/api/generated/schema'
 
 const props = defineProps<{
@@ -21,7 +22,10 @@ const {t} = useI18n()
 <template>
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
-      <SubHeader>{{ t('quiz.evaluate.title') }}</SubHeader>
+      <div class="flex items-center gap-2">
+        <SubHeader>{{ t('quiz.evaluate.title') }}</SubHeader>
+        <PaperAttemptBadge v-if="props.attempt.attempt.onPaper"/>
+      </div>
       <MemberName :identity="props.attempt.memberIdentity" size="md" class="mt-1" />
     </div>
     <div class="flex items-center gap-2">

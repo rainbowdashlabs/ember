@@ -18,6 +18,7 @@ const props = defineProps<{
   canConfigure: boolean
   canReadResults: boolean
   submitted: boolean
+  onPaper: boolean
   attemptCount: number
   attemptStartedAt: string | null
   attemptSubmittedAt: string | null
@@ -56,6 +57,7 @@ function sitTest(event: MouseEvent) {
         :can-configure="canConfigure"
         :can-read-results="canReadResults"
         :submitted="submitted"
+        :on-paper="onPaper"
         :attempt-count="attemptCount"
         :attempt-started-at="attemptStartedAt"
         :attempt-submitted-at="attemptSubmittedAt"

@@ -23,6 +23,7 @@ import type {
     FrozenQuestionDetail,
     MyQuizAttempt,
     PaperEntry,
+    PaperSheetSummary,
     PrintSheetsRequest,
     QuestionConfigByType,
     QuizAccessRequest,
@@ -388,6 +389,17 @@ export async function getPaperSheet(code: string): Promise<PaperEntry> {
 export async function enterPaperSheet(code: string, request: PaperEntryRequest): Promise<EnteredSheet> {
     const res = await client.post<EnteredSheet>(`/quiz/paper/${encodeURIComponent(code)}/entry`, request)
     return res.data
+}
+
+/** The sheets printed of a test, oldest first, each with whether it was entered or voided. */
+export async function listPaperSheets(testId: number): Promise<PaperSheetSummary[]> {
+    const res = await client.get<PaperSheetSummary[]>(`/quiz/tests/${testId}/paper-sheets`)
+    return res.data
+}
+
+/** Voids a sheet that was not entered, so its code no longer takes answers. */
+export async function voidPaperSheet(code: string): Promise<void> {
+    await client.post(`/quiz/paper/${encodeURIComponent(code)}/void`)
 }
 
 /** Saves a catalog as the archive the server packs, its pictures beside the questions, under the server's file name. */

@@ -225,7 +225,8 @@ public class QuizTestRoutes implements Routes {
                     AttemptStatus attemptStatus = attempt != null ? attempt.status() : null;
                     Instant startedAt = attempt != null ? attempt.startedAt() : null;
                     Instant submittedAt = attempt != null ? attempt.submittedAt() : null;
-                    return new QuizAvailableTest(t, attemptStatus, startedAt, submittedAt);
+                    boolean onPaper = attempt != null && attempt.onPaper();
+                    return new QuizAvailableTest(t, attemptStatus, startedAt, submittedAt, onPaper);
                 })
                 .toList();
         ctx.json(result);
@@ -604,9 +605,15 @@ public class QuizTestRoutes implements Routes {
     public record QuizSectionDetail(
             int id, int testId, String title, String description, int position, List<QuizTestSectionSource> sources) {}
 
+    /**
+     * A running test as a member sees it, with the state of their own attempt.
+     *
+     * @param onPaper whether their attempt was entered from a paper sheet
+     */
     public record QuizAvailableTest(
             QuizTest test,
             @Nullable AttemptStatus attemptStatus,
             @Nullable Instant startedAt,
-            @Nullable Instant submittedAt) {}
+            @Nullable Instant submittedAt,
+            boolean onPaper) {}
 }

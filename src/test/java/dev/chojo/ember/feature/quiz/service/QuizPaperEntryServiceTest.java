@@ -110,6 +110,7 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
         assertEquals(
                 attemptId,
                 quizPaperSheetRepo.findByCode(sheet.code()).orElseThrow().attemptId());
+        assertTrue(quizTestRepo.findAttemptById(attemptId).orElseThrow().onPaper(), "the attempt is marked as paper");
     }
 
     /** Marker numbers written beside terms become placements on the places those markers stand for. */

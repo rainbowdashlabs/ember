@@ -444,6 +444,7 @@ CREATE TABLE ember_schema.quiz_paper_sheet
 );
 
 CREATE INDEX idx_quiz_paper_sheet_test ON ember_schema.quiz_paper_sheet (test_id);
+CREATE INDEX idx_quiz_paper_sheet_attempt ON ember_schema.quiz_paper_sheet (attempt_id) WHERE attempt_id IS NOT NULL;
 
 COMMENT ON TABLE ember_schema.quiz_paper_sheet IS 'One printed sheet of a quiz test. Its code is printed on it as text and as a QR code, and leads to the page where its answers are entered.';
 COMMENT ON COLUMN ember_schema.quiz_paper_sheet.id IS 'Auto-generated primary key.';

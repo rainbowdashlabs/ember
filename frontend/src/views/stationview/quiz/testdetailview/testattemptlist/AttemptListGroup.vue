@@ -11,6 +11,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
+import PaperAttemptBadge from '@/components/quiz/PaperAttemptBadge.vue'
 import {QuizAttemptStatus} from '@/api/quiz'
 import type {QuizTestAttempt} from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
@@ -62,6 +63,7 @@ function attemptPage(attemptId: number) {
               <InfoBadge v-else-if="attempt.status === QuizAttemptStatus.SUBMITTED">{{ attemptStatusLabel(attempt.status) }}</InfoBadge>
               <SecondaryBadge v-else>{{ attemptStatusLabel(attempt.status) }}</SecondaryBadge>
             </div>
+            <PaperAttemptBadge v-if="attempt.onPaper"/>
             <div class="flex items-center justify-between text-xs text-(--text-muted)">
               <span>{{ formatDateTime(attempt.startedAt) }}</span>
               <span v-if="graded">
@@ -89,6 +91,7 @@ function attemptPage(attemptId: number) {
               <SuccessBadge v-if="graded">{{ attemptStatusLabel(attempt.status) }}</SuccessBadge>
               <InfoBadge v-else-if="attempt.status === QuizAttemptStatus.SUBMITTED">{{ attemptStatusLabel(attempt.status) }}</InfoBadge>
               <SecondaryBadge v-else>{{ attemptStatusLabel(attempt.status) }}</SecondaryBadge>
+              <PaperAttemptBadge v-if="attempt.onPaper"/>
             </div>
             <div class="flex items-center gap-4 text-xs text-(--text-muted) shrink-0">
               <span>{{ formatDateTime(attempt.startedAt) }}</span>

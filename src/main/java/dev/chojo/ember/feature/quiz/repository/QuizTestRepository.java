@@ -46,7 +46,9 @@ public class QuizTestRepository {
     private static final String QUIZ_TEST_SECTION_SOURCE_COLUMNS =
             "id, section_id, catalog_id, category_id, question_count";
     private static final String QUIZ_TEST_ATTEMPT_COLUMNS =
-            "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points";
+            "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points,"
+                    + " EXISTS(SELECT 1 FROM quiz_paper_sheet sheet WHERE sheet.attempt_id = quiz_test_attempt.id)"
+                    + " AS on_paper";
     private static final String QUIZ_TEST_ATTEMPT_QUESTION_COLUMNS =
             "id, attempt_id, question_id, section_id, position";
     private static final String QUIZ_TEST_ANSWER_COLUMNS =

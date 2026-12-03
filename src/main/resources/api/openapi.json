@@ -85658,9 +85658,12 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "onPaper" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "test", "attemptStatus", "startedAt", "submittedAt" ]
+        "required" : [ "test", "attemptStatus", "startedAt", "submittedAt", "onPaper" ]
       },
       "QuizCatalog" : {
         "type" : "object",
@@ -86293,9 +86296,12 @@
           },
           "maxPoints" : {
             "type" : "number"
+          },
+          "onPaper" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints" ]
+        "required" : [ "id", "testId", "memberId", "status", "startedAt", "submittedAt", "gradedAt", "gradedBy", "totalPoints", "maxPoints", "onPaper" ]
       },
       "QuizTestAttemptQuestion" : {
         "type" : "object",

@@ -182,7 +182,7 @@ watch(loaded, (isLoaded) => {
       <Spinner v-if="loading" size="lg" />
       <FailureAlert :failure="failure ?? saveFailure"/>
 
-      <TestResultSummary v-if="!loading && submitted" />
+      <TestResultSummary v-if="!loading && submitted" :on-paper="attemptDetail?.attempt.onPaper ?? false" />
 
       <TestActivePhase
         v-if="!loading && !submitted && currentQuestionDetail"

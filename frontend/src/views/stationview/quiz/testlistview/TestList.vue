@@ -13,6 +13,7 @@ defineProps<{
   canConfigure: boolean
   canReadResults: boolean
   submittedFor: (test: QuizTest) => boolean
+  onPaperFor: (test: QuizTest) => boolean
   attemptCountFor: (test: QuizTest) => number
   attemptStartedAtFor: (test: QuizTest) => string | null
   attemptSubmittedAtFor: (test: QuizTest) => string | null
@@ -35,6 +36,7 @@ const emit = defineEmits<{
       :can-configure="canConfigure"
       :can-read-results="canReadResults"
       :submitted="submittedFor(test)"
+      :on-paper="onPaperFor(test)"
       :attempt-count="attemptCountFor(test)"
       :attempt-started-at="attemptStartedAtFor(test)"
       :attempt-submitted-at="attemptSubmittedAtFor(test)"

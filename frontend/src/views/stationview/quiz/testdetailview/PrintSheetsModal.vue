@@ -25,6 +25,7 @@ import {quiz} from '@/api'
 /**
  * Prints paper sheets of a test: a number of blank sheets to hand out and assign later, or one sheet
  * with a name on it for each person chosen. Every sheet carries a code that leads to its entry page.
+ * Once printed, `printed` is emitted, so the sheet list can read the new sheets.
  */
 const props = defineProps<{
   testId: number
@@ -32,6 +33,10 @@ const props = defineProps<{
 }>()
 
 const open = defineModel<boolean>({required: true})
+
+const emit = defineEmits<{
+  printed: []
+}>()
 
 const MAX_SHEETS = 100
 
@@ -60,6 +65,7 @@ async function print() {
         ? {count: count.value}
         : {memberIds: selected.value.map(Number)}
     await presentFile(await quiz.printPaperSheets(props.testId, request))
+    emit('printed')
     open.value = false
     reset()
   } catch (e) {

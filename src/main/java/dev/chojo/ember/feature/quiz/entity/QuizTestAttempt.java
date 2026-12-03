@@ -12,6 +12,9 @@ import java.time.Instant;
 
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 
+/**
+ * A person's attempt at a quiz test, with whether its answers were entered from a paper sheet.
+ */
 public record QuizTestAttempt(
         int id,
         int testId,
@@ -22,7 +25,8 @@ public record QuizTestAttempt(
         @Nullable Instant gradedAt,
         @Nullable Integer gradedBy,
         double totalPoints,
-        double maxPoints) {
+        double maxPoints,
+        boolean onPaper) {
 
     public static RowMapping<QuizTestAttempt> map() {
         return row -> new QuizTestAttempt(
@@ -35,6 +39,7 @@ public record QuizTestAttempt(
                 row.get("graded_at", INSTANT_TIMESTAMP),
                 row.getObject("graded_by", Integer.class),
                 row.getDouble("total_points"),
-                row.getDouble("max_points"));
+                row.getDouble("max_points"),
+                row.getBoolean("on_paper"));
     }
 }

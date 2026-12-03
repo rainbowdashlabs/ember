@@ -39,6 +39,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   activate: []
   close: []
+  printed: []
 }>()
 
 const { t } = useI18n()
@@ -94,6 +95,6 @@ function edit() {
         </ActionsMenu>
       </template>
     </ButtonRow>
-    <PrintSheetsModal v-if="canConfigure" v-model="showPrint" :test-id="test.id" :members="members"/>
+    <PrintSheetsModal v-if="canConfigure" v-model="showPrint" :test-id="test.id" :members="members" @printed="emit('printed')"/>
   </div>
 </template>

@@ -38,6 +38,7 @@ describe('PrintSheetsModal', () => {
 
         expect(api.printPaperSheets).toHaveBeenCalledWith(7, {count: 4})
         expect(present).toHaveBeenCalledOnce()
+        expect(wrapper.emitted('printed')).toHaveLength(1)
         expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
     })
 
@@ -59,6 +60,7 @@ describe('PrintSheetsModal', () => {
         await flushPromises()
 
         expect(present).not.toHaveBeenCalled()
+        expect(wrapper.emitted('printed')).toBeUndefined()
         expect(wrapper.emitted('update:modelValue')).toBeUndefined()
         expect(wrapper.findComponent({name: 'FailureAlert'}).exists()).toBe(true)
     })

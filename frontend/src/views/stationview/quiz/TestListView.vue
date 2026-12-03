@@ -94,6 +94,11 @@ function deleteTest(test: QuizTest) {
   showConfirm(t('quiz.tests.confirmDelete'), () => quiz.deleteTest(test.id))
 }
 
+/** Whether the reader's own attempt at a test was entered from a paper sheet. */
+function onPaper(test: QuizTest): boolean {
+  return availableTests.value.find(a => a.test.id === test.id)?.onPaper ?? false
+}
+
 function attemptStartedAt(test: QuizTest): string | null {
   const available = availableTests.value.find(a => a.test.id === test.id)
   return available?.startedAt ?? null
@@ -131,6 +136,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :can-configure="canConfigure()"
           :can-read-results="canReadResults()"
           :submitted-for="isSubmitted"
+          :on-paper-for="onPaper"
           :attempt-count-for="attemptCount"
           :attempt-started-at-for="attemptStartedAt"
           :attempt-submitted-at-for="attemptSubmittedAt"

@@ -17,6 +17,7 @@ defineProps<{
   canConfigure: boolean
   canReadResults: boolean
   submitted: boolean
+  onPaper: boolean
   attemptCount: number
   attemptStartedAt: string | null
   attemptSubmittedAt: string | null
@@ -36,7 +37,7 @@ const {t} = useI18n()
     <div class="flex-1 space-y-1">
       <div class="flex items-center gap-2 flex-wrap">
         <span class="font-medium">{{ test.title }}</span>
-        <TestStatusBadges :test="test" :submitted="submitted"/>
+        <TestStatusBadges :test="test" :submitted="submitted" :on-paper="onPaper"/>
       </div>
       <p v-if="test.description" class="text-xs text-(--text-muted) line-clamp-1">{{ test.description }}</p>
     </div>

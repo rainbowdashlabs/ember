@@ -83043,6 +83043,7 @@ export interface components {
         };
         QuizAvailableTest: {
             attemptStatus: components["schemas"]["AttemptStatus"] | null;
+            onPaper: boolean;
             startedAt: components["schemas"]["Instant"] | null;
             submittedAt: components["schemas"]["Instant"] | null;
             test: components["schemas"]["QuizTest"];
@@ -83254,6 +83255,7 @@ export interface components {
             maxPoints: number;
             /** Format: int32 */
             memberId: number;
+            onPaper: boolean;
             startedAt: components["schemas"]["Instant"];
             status: components["schemas"]["AttemptStatus"];
             submittedAt: components["schemas"]["Instant"] | null;
