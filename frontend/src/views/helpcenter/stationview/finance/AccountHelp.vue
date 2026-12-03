@@ -17,7 +17,8 @@ import AccountActions from '@/views/stationview/finance/accountview/AccountActio
 import AccountHeader from '@/views/stationview/finance/accountview/AccountHeader.vue'
 import BookingTable from '@/views/stationview/finance/accountview/BookingTable.vue'
 import SummaryCards from '@/views/stationview/finance/accountview/SummaryCards.vue'
-import {SAMPLE_BOOKINGS, SAMPLE_CATEGORIES, SAMPLE_READABLE, SAMPLE_SUMMARY} from './sampleFinance'
+import YearClosePanel from '@/views/stationview/finance/accountview/YearClosePanel.vue'
+import {SAMPLE_BOOKINGS, SAMPLE_CATEGORIES, SAMPLE_READABLE, SAMPLE_SUMMARY, SAMPLE_YEAR_STATE} from './sampleFinance'
 
 /**
  * The page of one account: the year shown, what the account held and took in it, its bookings, and
@@ -69,6 +70,17 @@ const table = useDataTable<BookingLine>({
       <p>{{ t('helpCenter.financeAccount.transferText') }}</p>
       <p>{{ t('helpCenter.financeAccount.editText') }}</p>
       <p>{{ t('helpCenter.financeAccount.openingText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeAccount.yearCloseTitle')">
+      <p>{{ t('helpCenter.financeAccount.yearCloseText') }}</p>
+      <p>{{ t('helpCenter.financeAccount.yearCloseChecksText') }}</p>
+      <div v-if="readable" inert>
+        <YearClosePanel :account-id="readable.account.id" :account-name="readable.account.name" :state="SAMPLE_YEAR_STATE"
+                        keeps-books :manages-finances="false" :on-changed="() => undefined"/>
+      </div>
+      <p>{{ t('helpCenter.financeAccount.yearReportText') }}</p>
+      <p>{{ t('helpCenter.financeAccount.reopenText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.financeAccount.tip') }}</HelpTip>

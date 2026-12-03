@@ -28,6 +28,7 @@ import {
     type FinanceDuesPlan,
     type FinanceHolder,
     type FinanceInvoice,
+    type FinanceYearState,
     type FinanceOverview,
     type InvoiceReading,
     type FinanceOwnDues,
@@ -351,3 +352,9 @@ export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
     {entry: dues(6, 'Paul Becker', DuesStatus.PAID, 6000, 6000, {planName: 'Mitgliedsbeitrag 2025', year: 2025, dueOn: '2025-03-31'}),
         payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker'},
 ]
+
+/** Last year of the sample account, over and ready to be closed. */
+export const SAMPLE_YEAR_STATE: FinanceYearState = {
+    year: 2025, start: '2025-01-01', end: '2026-01-01', over: true, closed: false, closedAt: null, closedBy: null,
+    countedCents: null, closingCents: 381240, inboxInvoices: 0, earlierOpenYear: null, laterClosed: false, reopenings: [],
+}

@@ -169,8 +169,11 @@ public enum FinanceRefusal implements Refusal {
     /** A new booking on an account that is archived. */
     ACCOUNT_ARCHIVED(48, HttpStatus.BAD_REQUEST, "That account is archived and takes no new bookings"),
 
-    /** A booking in, or out of, a financial year that is closed. */
-    YEAR_CLOSED(49, HttpStatus.CONFLICT, "That financial year is closed and takes no changes"),
+    /** A booking in, or out of, a financial year that is closed or lies before one that is. */
+    YEAR_CLOSED(
+            49,
+            HttpStatus.CONFLICT,
+            "That financial year is closed, or lies before a closed one, and takes no changes"),
 
     /** A booking before the day an account's books start. */
     BOOKING_BEFORE_OPENING(50, HttpStatus.BAD_REQUEST, "The account's books start later than that day"),
@@ -316,7 +319,51 @@ public enum FinanceRefusal implements Refusal {
     BOOKING_PAYS_DUES(91, HttpStatus.CONFLICT, "This booking paid dues; take the payment back at the dues instead"),
 
     /** Dues set to less than was already paid on them. */
-    DUES_BELOW_PAID(92, HttpStatus.BAD_REQUEST, "That is less than was already paid on these dues");
+    DUES_BELOW_PAID(92, HttpStatus.BAD_REQUEST, "That is less than was already paid on these dues"),
+
+    /** A financial year closed a second time. */
+    YEAR_ALREADY_CLOSED(120, HttpStatus.CONFLICT, "That financial year is closed already"),
+
+    /** A financial year closed before its last day has passed. */
+    YEAR_NOT_OVER(121, HttpStatus.CONFLICT, "That financial year has not ended yet, so it cannot be closed"),
+
+    /** A financial year closed while an earlier year with bookings is still open; the detail is that year. */
+    EARLIER_YEAR_OPEN(122, HttpStatus.CONFLICT, "An earlier financial year of this account is still open"),
+
+    /** A financial year closed while invoices of it still wait in the inbox; the detail is how many. */
+    YEAR_INBOX_NOT_EMPTY(
+            123, HttpStatus.CONFLICT, "Invoices of that year still wait in the inbox, so it cannot be closed"),
+
+    /** A financial year closed with a counted balance the ledger does not show. */
+    YEAR_BALANCE_DIFFERS(
+            124,
+            HttpStatus.CONFLICT,
+            "The balance entered differs from what the bookings show, so the year was not closed"),
+
+    /** A financial year reopened that is not closed. */
+    YEAR_NOT_CLOSED(125, HttpStatus.CONFLICT, "That financial year is not closed"),
+
+    /** A financial year reopened while a later year of the account is closed. */
+    LATER_YEAR_CLOSED(
+            126, HttpStatus.CONFLICT, "A later financial year of this account is closed; reopen that one first"),
+
+    /** A financial year reopened without saying why. */
+    REOPEN_REASON_MISSING(127, HttpStatus.BAD_REQUEST, "Reopening a year needs a reason"),
+
+    /** The year report of an account could not be produced. */
+    YEAR_REPORT_NOT_MADE(128, HttpStatus.INTERNAL_SERVER_ERROR, "The year report could not be produced"),
+
+    /** The year report of an account was still being produced when the work was cut short. */
+    YEAR_REPORT_INTERRUPTED(129, HttpStatus.INTERNAL_SERVER_ERROR, "The year report could not be produced"),
+
+    /** A financial year closed without the balance counted at its end. */
+    YEAR_COUNT_MISSING(130, HttpStatus.BAD_REQUEST, "Closing a year needs the balance counted at its end"),
+
+    /** A financial year closed that ends before the account's books start. */
+    YEAR_BEFORE_BOOKS(
+            131,
+            HttpStatus.CONFLICT,
+            "That financial year ends before the account's books start, so there is nothing to close");
 
     private final Definition definition;
 

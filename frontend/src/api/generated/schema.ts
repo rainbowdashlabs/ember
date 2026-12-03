@@ -35477,6 +35477,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accounts/{id}/closed-years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The closed financial years of an account, for reopening one, without any of its money */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceClosedYear"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/accounts/{id}/opening": {
         parameters: {
             query?: never;
@@ -35547,6 +35585,207 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["AccountSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/years/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where a financial year of an account stands with its close */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceYearState"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/years/{year}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The year report of an account with its bookings as CSV and the paid invoices, as a ZIP */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/years/{year}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a financial year of an account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CloseYearRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceYearState"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/years/{year}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a closed financial year of an account again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReopenYearRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/years/{year}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The year report of an account as a PDF */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
                     };
                 };
             };
@@ -78732,6 +78971,10 @@ export interface components {
         CloseMovementRequest: {
             reason?: string | null;
         };
+        CloseYearRequest: {
+            /** Format: int64 */
+            countedCents?: number | null;
+        };
         ClusterApplicationResponse: {
             denyReason: string | null;
             /** Format: int32 */
@@ -81627,6 +81870,15 @@ export interface components {
             /** Format: int32 */
             parentId?: number | null;
         };
+        FinanceClosedYear: {
+            closedAt: components["schemas"]["Instant"];
+            closedBy: string | null;
+            end: components["schemas"]["LocalDate"];
+            latest: boolean;
+            start: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            year: number;
+        };
         FinanceCounterpartyRequest: {
             address?: string | null;
             bic?: string | null;
@@ -81996,6 +82248,33 @@ export interface components {
             currentYear: number;
             /** Format: int32 */
             yearStartMonth: number;
+        };
+        FinanceYearReopening: {
+            closedAt: components["schemas"]["Instant"];
+            closedBy: string | null;
+            reason: string;
+            reopenedAt: components["schemas"]["Instant"];
+            reopenedBy: string | null;
+        };
+        FinanceYearState: {
+            closed: boolean;
+            closedAt: components["schemas"]["Instant"] | null;
+            closedBy: string | null;
+            /** Format: int64 */
+            closingCents: number;
+            /** Format: int64 */
+            countedCents: number | null;
+            /** Format: int32 */
+            earlierOpenYear: number | null;
+            end: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            inboxInvoices: number;
+            laterClosed: boolean;
+            over: boolean;
+            reopenings: components["schemas"]["FinanceYearReopening"][];
+            start: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            year: number;
         };
         Findable: {
             findable: boolean;
@@ -88053,6 +88332,9 @@ export interface components {
         RenameRequest: {
             label?: string;
         };
+        ReopenYearRequest: {
+            reason?: string | null;
+        };
         ReorderCategoriesRequest: {
             orderedIds?: number[];
         };
@@ -92026,6 +92308,7 @@ export type ClaimOrigin = components['schemas']['ClaimOrigin'];
 export type ClaimRequest = components['schemas']['ClaimRequest'];
 export type ClearedFormResponses = components['schemas']['ClearedFormResponses'];
 export type CloseMovementRequest = components['schemas']['CloseMovementRequest'];
+export type CloseYearRequest = components['schemas']['CloseYearRequest'];
 export type ClusterApplicationResponse = components['schemas']['ClusterApplicationResponse'];
 export type ClusterApplicationStatus = components['schemas']['ClusterApplicationStatus'];
 export type ClusterApplicationView = components['schemas']['ClusterApplicationView'];
@@ -92416,6 +92699,7 @@ export type FinanceBudget = components['schemas']['FinanceBudget'];
 export type FinanceBudgetsConfig = components['schemas']['FinanceBudgetsConfig'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
+export type FinanceClosedYear = components['schemas']['FinanceClosedYear'];
 export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
 export type FinanceDuesAmount = components['schemas']['FinanceDuesAmount'];
 export type FinanceDuesEntry = components['schemas']['FinanceDuesEntry'];
@@ -92446,6 +92730,8 @@ export type FinanceReimbursementRejection = components['schemas']['FinanceReimbu
 export type FinanceReimbursementRequest = components['schemas']['FinanceReimbursementRequest'];
 export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
 export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
+export type FinanceYearReopening = components['schemas']['FinanceYearReopening'];
+export type FinanceYearState = components['schemas']['FinanceYearState'];
 export type Findable = components['schemas']['Findable'];
 export type FindableBecause = components['schemas']['FindableBecause'];
 export type FindablePreference = components['schemas']['FindablePreference'];
@@ -93280,6 +93566,7 @@ export type RemovalResponse = components['schemas']['RemovalResponse'];
 export type Renamed = components['schemas']['Renamed'];
 export type RenameFactorRequest = components['schemas']['RenameFactorRequest'];
 export type RenameRequest = components['schemas']['RenameRequest'];
+export type ReopenYearRequest = components['schemas']['ReopenYearRequest'];
 export type ReorderCategoriesRequest = components['schemas']['ReorderCategoriesRequest'];
 export type ReorderChecklistRequest = components['schemas']['ReorderChecklistRequest'];
 export type ReorderColumnsRequest = components['schemas']['ReorderColumnsRequest'];

@@ -8,6 +8,7 @@ import client from './client'
 import {createCrudResource, queryParams} from './crud'
 import {uploadFile} from './upload'
 import type {
+    FinanceClosedYear,
     AccountOpening,
     AccountRequest,
     AccountSetup,
@@ -38,6 +39,7 @@ import type {
     FinanceReimbursementRequest,
     FinanceSettingsRequest,
     FinanceSettingsResponse,
+    FinanceYearState,
     HolderRequest,
     InvoiceDirection,
     InvoicePaymentRequest,
@@ -507,4 +509,33 @@ export async function payDues(entryId: number, request: FinanceDuesPaymentReques
 /** Undoes a payment of dues by removing its booking. */
 export async function undoDuesPayment(entryId: number, bookingId: number): Promise<void> {
     await client.delete(`/finance/dues/entries/${entryId}/payments/${bookingId}`)
+}
+
+/** Where a financial year of an account stands with its close. */
+export async function getYearState(accountId: number, year: number): Promise<FinanceYearState> {
+    const res = await client.get<FinanceYearState>(`/finance/accounts/${accountId}/years/${year}`)
+    return res.data
+}
+
+/** Closes a financial year of an account, given the balance counted at its end in cents. */
+export async function closeYear(accountId: number, year: number, countedCents: number): Promise<FinanceYearState> {
+    const res = await client.post<FinanceYearState>(`/finance/accounts/${accountId}/years/${year}/close`, {countedCents})
+    return res.data
+}
+
+/** The closed financial years of an account, latest first, for whoever sets up the finances; no amounts. */
+export async function listClosedYears(accountId: number): Promise<FinanceClosedYear[]> {
+    const res = await client.get<FinanceClosedYear[]>(`/finance/accounts/${accountId}/closed-years`)
+    return res.data
+}
+
+/** Opens a closed financial year of an account again, for the reason given. */
+export async function reopenYear(accountId: number, year: number, reason: string): Promise<void> {
+    await client.post(`/finance/accounts/${accountId}/years/${year}/reopen`, {reason})
+}
+
+/** The year report of an account: the PDF, or the ZIP holding it with the bookings and the paid invoices. */
+export async function getYearReport(accountId: number, year: number, kind: 'report' | 'archive'): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/accounts/${accountId}/years/${year}/${kind}`, {responseType: 'blob'}))
+    return res.data
 }

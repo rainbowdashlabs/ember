@@ -141,7 +141,7 @@ public class FinanceBookingService {
                 moved[2],
                 closing,
                 balance,
-                bookings.isClosed(accountId, year),
+                bookings.isLocked(accountId, year),
                 start.openingOn(),
                 start.balanceCents());
     }
@@ -229,7 +229,7 @@ public class FinanceBookingService {
         return Transactions.call(() -> {
             bookings.lockAccount(account.id());
             var current = bookings.findById(existing.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
-            if (bookings.isClosed(account.id(), current.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            if (bookings.isLocked(account.id(), current.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
             requireAfterOpening(account, checked.bookedOn());
             int year = openYearOf(account, checked.bookedOn());
             int number = year == current.year() ? current.number() : bookings.nextNumber(account.id(), year);
@@ -251,7 +251,7 @@ public class FinanceBookingService {
         Transactions.run(() -> {
             affected.stream().map(FinanceBooking::accountId).distinct().sorted().forEach(bookings::lockAccount);
             for (var booking : affected) {
-                if (bookings.isClosed(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+                if (bookings.isLocked(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
             }
             affected.forEach(booking -> bookings.delete(booking.id()));
         });
@@ -269,7 +269,7 @@ public class FinanceBookingService {
         if (booking == null) return;
         Transactions.run(() -> {
             bookings.lockAccount(booking.accountId());
-            if (bookings.isClosed(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
+            if (bookings.isLocked(booking.accountId(), booking.year())) throw FinanceRefusal.YEAR_CLOSED.raise();
             bookings.delete(booking.id());
         });
     }
@@ -322,7 +322,7 @@ public class FinanceBookingService {
             lockBoth(from, to);
             requireAfterOpening(from, day);
             requireAfterOpening(to, day);
-            if (bookings.isClosed(from.id(), out.year()) || bookings.isClosed(to.id(), in.year())) {
+            if (bookings.isLocked(from.id(), out.year()) || bookings.isLocked(to.id(), in.year())) {
                 throw FinanceRefusal.YEAR_CLOSED.raise();
             }
             var changedOut = moved(out, from, day, -draft.amountCents(), purpose);
@@ -444,7 +444,7 @@ public class FinanceBookingService {
 
     private int openYearOf(FinanceAccount account, LocalDate day) {
         int year = settingsOf(account.stationId()).yearOf(day).year();
-        if (bookings.isClosed(account.id(), year)) throw FinanceRefusal.YEAR_CLOSED.raise();
+        if (bookings.isLocked(account.id(), year)) throw FinanceRefusal.YEAR_CLOSED.raise();
         return year;
     }
 

@@ -21,7 +21,7 @@ import java.time.LocalDate;
  * @param transferCents what transfers moved in and out during the year, in minus out
  * @param closingCents  what the account held at the end of the year, or today for the running year
  * @param balanceCents  what the account holds after every booking there is
- * @param closed        whether the year is closed and takes no more bookings
+ * @param closed        whether the year takes no more bookings: it is closed, or a later year is
  * @param openingOn           the day the account's books start, null when none was set
  * @param openingBalanceCents what the account held on that day
  */

@@ -2789,6 +2789,27 @@ volumes:
                 + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage.',
             openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
                 + 'du buchst und was an diesem Tag auf dem Konto war.',
+            yearCloseTitle: 'Jahresabschluss und Prüfung',
+            yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es ab, wer die Bücher des Kontos führt. Dazu gibst du '
+                + 'den Kontostand zum Jahresende ein, wie ihn der Kontoauszug oder die gezählte Kasse zeigt. Passt er zu '
+                + 'den Buchungen, ist das Jahr abgeschlossen: es nimmt keine Buchungen mehr an, und das nächste Jahr '
+                + 'beginnt mit diesem Stand.',
+            yearCloseChecksText: 'Abschließen lässt sich ein Jahr erst, wenn es vorbei ist, alle früheren Jahre mit '
+                + 'Buchungen abgeschlossen sind und keine Rechnung dieses Jahres mehr im Eingang liegt, auch kein Beleg '
+                + 'einer eingereichten Erstattung. Offene Beiträge halten den Abschluss nicht auf: sie sind nie gebucht '
+                + 'worden und bleiben als Beiträge offen. Was noch fehlt, steht im Kasten.',
+            yearReportText: 'Jeder, der das Konto einsehen darf, lädt den Jahresbericht als PDF: Stand zu Beginn und am '
+                + 'Ende, Einnahmen und Ausgaben nach Kategorie, die Budgets des Kontos gegen das Ist und alle Buchungen. '
+                + 'Die Prüfungsunterlagen als ZIP enthalten dazu die Buchungen als CSV und die Dateien der bezahlten '
+                + 'Rechnungen, benannt nach der Buchungsnummer. So brauchen die Kassenprüfer nur Lesezugriff. Die Belege '
+                + 'ausgezahlter Erstattungen sind Unterlagen der Mitglieder und liegen nur im ZIP derer, die die Bücher des '
+                + 'Kontos führen; wer das Konto nur einsieht, bekommt die Buchung ohne den Beleg. Im Bericht ist ein Beleg '
+                + 'nur dort vermerkt, wo er im ZIP liegt. Solange das Jahr offen ist, ist der Bericht als Entwurf '
+                + 'gekennzeichnet.',
+            reopenText: 'Wer die Finanzen einrichtet, kann ein abgeschlossenes Jahr wieder öffnen, immer nur das letzte '
+                + 'abgeschlossene. Dafür braucht es einen Grund; er bleibt mit Datum und Namen beim Jahr stehen. Die '
+                + 'abgeschlossenen Jahre eines Kontos stehen dafür auch in der Einrichtung des Kontos, mit Datum und Namen, '
+                + 'aber ohne Beträge.',
             tip: 'Im Adressbuch angelegte Zahlungspartner sparen Tipparbeit, weil Name und Bankverbindung schon '
                 + 'hinterlegt sind.',
         },

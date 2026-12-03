@@ -175,6 +175,8 @@ class RefusalTest {
                         LostAndFoundRefusal.LOST_ITEM_PICTURE_NOT_PROCESSED,
                         FeedRefusal.FEED_NOT_BUILT,
                         FinanceRefusal.PAYMENT_CODE_NOT_DRAWN,
+                        FinanceRefusal.YEAR_REPORT_NOT_MADE,
+                        FinanceRefusal.YEAR_REPORT_INTERRUPTED,
                         StorageRefusal.INSTANCE_STORAGE_MOVE_TAKEN_BACK,
                         SystemRefusal.SETTINGS_NOT_SAVED,
                         KnowledgeBaseRefusal.KB_PDF_STOPPED,

@@ -595,6 +595,39 @@ COMMENT ON TABLE ember_schema.finance_dues_payment IS
 COMMENT ON COLUMN ember_schema.finance_dues_payment.booking_id IS 'References the income booking that paid; removing it removes the payment.';
 COMMENT ON COLUMN ember_schema.finance_dues_payment.entry_id IS 'References the dues entry it paid. An entry with payments cannot be removed; the key is checked at the end of the statement, so a station leaving takes both together.';
 
+-- Closing a financial year of an account keeps the balance the bookkeeper counted, and reopening a closed year is recorded with its reason.
+
+ALTER TABLE ember_schema.finance_closed_year
+    ADD COLUMN counted_cents BIGINT;
+
+COMMENT ON COLUMN ember_schema.finance_closed_year.counted_cents IS
+    'The balance at the end of the year the bookkeeper read off the statement or counted in the cash box, equal to the ledger when the year was closed. NULL for a year closed without one.';
+
+CREATE TABLE ember_schema.finance_year_reopening
+(
+    id          SERIAL PRIMARY KEY,
+    account_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    year        INTEGER     NOT NULL,
+    closed_at   TIMESTAMPTZ NOT NULL,
+    closed_by   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    reopened_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    reopened_by INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    reason      TEXT        NOT NULL
+);
+
+CREATE INDEX idx_finance_year_reopening_account ON ember_schema.finance_year_reopening (account_id, year);
+
+COMMENT ON TABLE ember_schema.finance_year_reopening IS
+    'A closed financial year of an account that was opened again: when it had been closed and by whom, who reopened it, when and why.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.account_id IS 'References the account whose year was reopened.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.year IS 'The financial year, named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.closed_at IS 'When the year had been closed.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.closed_by IS 'References the member who had closed it, NULL when unknown or gone.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.reopened_at IS 'When the year was reopened.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.reopened_by IS 'References the member who reopened it, NULL when unknown or gone.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.reason IS 'Why the year was reopened, as the person reopening it gave it.';
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;

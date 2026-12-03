@@ -348,15 +348,16 @@ public class FinanceBookingRepository {
     }
 
     /**
-     * Whether a financial year of an account is closed.
+     * Whether a financial year of an account takes no more bookings: it is closed, or a later year is, since every
+     * booking before a closed year would change where that year started.
      *
      * @param accountId the account
      * @param year      the financial year
-     * @return true when the year takes no more bookings
+     * @return true when the year or a later one is closed
      */
-    public boolean isClosed(int accountId, int year) {
+    public boolean isLocked(int accountId, int year) {
         return exists(
-                "SELECT 1 FROM finance_closed_year WHERE account_id = :account_id AND year = :year;",
+                "SELECT 1 FROM finance_closed_year WHERE account_id = :account_id AND year >= :year;",
                 call().bind("account_id", accountId).bind("year", year));
     }
 

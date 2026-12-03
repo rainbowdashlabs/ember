@@ -19,9 +19,9 @@ import type {DataTableApi} from '@/composables/useDataTable'
 import {namesNobody} from './accountDraft'
 
 /**
- * The station's accounts as their setup lists them, each with buttons to change it, to archive it or
- * take it back into use, and to delete it. An account naming nobody is marked, because nobody reaches it,
- * unless it is open to the members, which is marked as well.
+ * The station's accounts as their setup lists them, each with buttons to change it, to see its closed years and
+ * reopen one, to archive it or take it back into use, and to delete it. An account naming nobody is marked, because
+ * nobody reaches it, unless it is open to the members, which is marked as well.
  */
 defineProps<{
   table: DataTableApi<AccountSetup>
@@ -33,6 +33,7 @@ defineProps<{
 
 const emit = defineEmits<{
   edit: [setup: AccountSetup]
+  years: [setup: AccountSetup]
   archive: [setup: AccountSetup]
   remove: [setup: AccountSetup]
 }>()
@@ -66,6 +67,8 @@ function reachesNobody(setup: AccountSetup): boolean {
     <template #actions="{row}">
       <div class="flex items-center gap-1">
         <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-account-edit-${row.account.id}`" @click="emit('edit', row)"/>
+        <IconButton :icon="['fas', 'lock']" :label="t('finance.setup.accounts.closedYears')"
+                    :data-testid="`finance-account-years-${row.account.id}`" @click="emit('years', row)"/>
         <IconButton :icon="row.account.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"
                     :label="row.account.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive')"
                     :disabled="archiving" :data-testid="`finance-account-archive-${row.account.id}`" @click="emit('archive', row)"/>

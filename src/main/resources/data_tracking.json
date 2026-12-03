@@ -17446,7 +17446,7 @@
     "finance_closed_year": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:b694b78be88e3fda1bec0f9d397ce1aa3d53be8d8399efda75ebdf07d76ff7db",
+      "tableHash": "sha256:6b6a8a4824a7547f1e6c57015a4c1b5d82a69fc21b34c35ec2f0826548ce6d3e",
       "columns": [
         {
           "name": "account_id",
@@ -17475,6 +17475,13 @@
           "nullable": true,
           "verified": true,
           "description": "References the member who closed it, NULL when unknown."
+        },
+        {
+          "name": "counted_cents",
+          "type": "int8",
+          "nullable": true,
+          "verified": true,
+          "description": "The balance at the end of the year the bookkeeper read off the statement or counted in the cash box, equal to the ledger when the year was closed. NULL for a year closed without one."
         }
       ],
       "foreignKeys": [
@@ -18581,6 +18588,112 @@
         "reason": "Names no member or account"
       },
       "description": "How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year."
+    },
+    "finance_year_reopening": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:6277e7ea50a95f145ae07d09cf15d4c240b852e220c20c20e0ca45178973d95a",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account whose year was reopened."
+        },
+        {
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The financial year, named after the calendar year it starts in."
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the year had been closed."
+        },
+        {
+          "name": "closed_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who had closed it, NULL when unknown or gone."
+        },
+        {
+          "name": "reopened_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the year was reopened."
+        },
+        {
+          "name": "reopened_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who reopened it, NULL when unknown or gone."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Why the year was reopened, as the person reopening it gave it."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "closed_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "reopened_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The record of an account's year, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "closed_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the record, who had closed the year unlinked"
+          },
+          {
+            "column": "reopened_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the record, who reopened the year unlinked"
+          }
+        ]
+      },
+      "description": "A closed financial year of an account that was opened again: when it had been closed and by whom, who reopened it, when and why."
     },
     "form": {
       "feature": "forms",

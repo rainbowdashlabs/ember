@@ -99,7 +99,7 @@ describe('a paid invoice', () => {
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
 
-        expect(wrapper.text()).toContain('Dieses Geschäftsjahr ist abgeschlossen')
+        expect(wrapper.text()).toContain('Dieses Geschäftsjahr oder ein späteres ist abgeschlossen')
     })
 
     it('offers no undo to a reader who does not keep the books', async () => {

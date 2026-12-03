@@ -31,6 +31,13 @@ const api = vi.hoisted(() => ({
     updateTransfer: vi.fn(async () => []),
     setOpening: vi.fn(async () => ({})),
     listInvoices: vi.fn(async () => []),
+    getYearState: vi.fn(async (_id: number, year: number) => ({
+        year, start: '2026-04-01', end: '2027-04-01', over: false, closed: false, closedAt: null, closedBy: null,
+        countedCents: null, closingCents: 120000, inboxInvoices: 0, earlierOpenYear: null, laterClosed: false, reopenings: [],
+    })),
+    closeYear: vi.fn(),
+    reopenYear: vi.fn(),
+    getYearReport: vi.fn(),
 }))
 
 vi.mock('@/api/finance', () => api)

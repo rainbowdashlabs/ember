@@ -1,0 +1,97 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {computed, ref} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {getYearReport} from '@/api/finance'
+import type {FinanceYearState} from '@/api/generated/schema'
+import ButtonRow from '@/components/button/ButtonRow.vue'
+import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import SectionHeader from '@/components/typography/SectionHeader.vue'
+import MutedText from '@/components/typography/MutedText.vue'
+import {formatCents} from '@/components/finance/money'
+import {yearBlockers, yearReportName} from '@/components/finance/yearClose'
+import {useAsyncAction} from '@/composables/useAsyncAction'
+import {formatDateTime} from '@/util/format'
+import {saveBlob} from '@/util/saveBlob'
+import CloseYearDialog from './CloseYearDialog.vue'
+import ReopenYearDialog from './ReopenYearDialog.vue'
+
+/**
+ * The close of one financial year of an account: whether it is closed, what keeps it from being closed, and the
+ * year report for the cash auditors. Whoever keeps the books closes the year; whoever sets up the finances opens
+ * a closed one again. Everybody who reads the account downloads the report, as a PDF or as a ZIP with the
+ * bookings and the paid invoices.
+ */
+const props = defineProps<{
+  accountId: number
+  accountName: string
+  state: FinanceYearState
+  /** Whether the reader keeps the account's books, which closes the year. */
+  keepsBooks: boolean
+  /** Whether the reader sets up the finances, which reopens a closed year. */
+  managesFinances: boolean
+  onChanged: () => Promise<void> | void
+}>()
+
+const {t} = useI18n()
+const closing = ref(false)
+const reopening = ref(false)
+const blockers = computed(() => yearBlockers(props.state))
+
+const download = useAsyncAction(async (kind: 'report' | 'archive') => {
+  const blob = await getYearReport(props.accountId, props.state.year, kind)
+  await saveBlob(blob, yearReportName(props.accountName, t('finance.yearClose.fileWord'), props.state.year, kind))
+})
+</script>
+
+<template>
+  <NeutralContainer class="space-y-3" data-testid="finance-year-close">
+    <SectionHeader class="!mb-0">{{ t('finance.yearClose.title', {year: state.year}) }}</SectionHeader>
+    <MutedText v-if="state.closed" tag="p" data-testid="finance-year-closed">
+      {{ t('finance.yearClose.closedOn', {when: formatDateTime(state.closedAt), who: state.closedBy ?? t('finance.yearClose.unknown')}) }}
+      <template v-if="state.countedCents !== null"> · {{ t('finance.yearClose.countedWas', {amount: formatCents(state.countedCents)}) }}</template>
+    </MutedText>
+    <ul v-else-if="blockers.length > 0" class="list-disc space-y-1 pl-5 text-sm" data-testid="finance-year-blockers">
+      <li v-for="blocker in blockers" :key="blocker">
+        {{ t(`finance.yearClose.blocker.${blocker}`, {year: state.earlierOpenYear ?? '', count: state.inboxInvoices}) }}
+      </li>
+    </ul>
+    <MutedText v-else tag="p" data-testid="finance-year-ready">
+      {{ t('finance.yearClose.ready', {amount: formatCents(state.closingCents)}) }}
+    </MutedText>
+    <ButtonRow>
+      <PrimaryButton v-if="keepsBooks && !state.closed" :disabled="blockers.length > 0" :icon="['fas', 'lock']"
+                     data-testid="finance-year-close-open" @click="closing = true">
+        {{ t('finance.yearClose.close') }}
+      </PrimaryButton>
+      <SecondaryButton v-if="managesFinances && state.closed && !state.laterClosed" :icon="['fas', 'lock-open']"
+                       data-testid="finance-year-reopen-open" @click="reopening = true">
+        {{ t('finance.yearClose.reopen') }}
+      </SecondaryButton>
+      <SecondaryButton :icon="['fas', 'file-pdf']" :disabled="download.running.value" data-testid="finance-year-report"
+                       @click="download.run('report')">
+        {{ t('finance.yearClose.report') }}
+      </SecondaryButton>
+      <SecondaryButton :icon="['fas', 'box-archive']" :disabled="download.running.value" data-testid="finance-year-archive"
+                       @click="download.run('archive')">
+        {{ t('finance.yearClose.archive') }}
+      </SecondaryButton>
+    </ButtonRow>
+    <FailureAlert :failure="download.failure.value"/>
+    <div v-if="state.reopenings.length > 0" class="space-y-1" data-testid="finance-year-reopenings">
+      <MutedText tag="p" size="sm" class="font-medium">{{ t('finance.yearClose.history') }}</MutedText>
+      <MutedText v-for="(entry, index) in state.reopenings" :key="index" tag="p" size="sm">
+        {{ t('finance.yearClose.reopened', {when: formatDateTime(entry.reopenedAt), who: entry.reopenedBy ?? t('finance.yearClose.unknown'), reason: entry.reason}) }}
+      </MutedText>
+    </div>
+    <CloseYearDialog v-if="keepsBooks" v-model="closing" :account-id="accountId" :state="state" :on-closed="onChanged"/>
+    <ReopenYearDialog v-if="managesFinances" v-model="reopening" :account-id="accountId" :year="state.year" :on-reopened="onChanged"/>
+  </NeutralContainer>
+</template>

@@ -29090,6 +29090,36 @@
         } ]
       }
     },
+    "/api/v1/finance/accounts/{id}/closed-years" : {
+      "get" : {
+        "summary" : "The closed financial years of an account, for reopening one, without any of its money",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceClosedYear"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/accounts/{id}/opening" : {
       "put" : {
         "summary" : "Set the day an account's books start and what it held then",
@@ -29153,6 +29183,192 @@
         }, {
           "name" : "year",
           "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/years/{year}" : {
+      "get" : {
+        "summary" : "Where a financial year of an account stands with its close",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceYearState"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/years/{year}/archive" : {
+      "get" : {
+        "summary" : "The year report of an account with its bookings as CSV and the paid invoices, as a ZIP",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/zip" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/years/{year}/close" : {
+      "post" : {
+        "summary" : "Close a financial year of an account",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceYearState"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseYearRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/accounts/{id}/years/{year}/reopen" : {
+      "post" : {
+        "summary" : "Open a closed financial year of an account again",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReopenYearRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/accounts/{id}/years/{year}/report" : {
+      "get" : {
+        "summary" : "The year report of an account as a PDF",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "year",
+          "in" : "path",
+          "required" : true,
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -65807,6 +66023,15 @@
           }
         }
       },
+      "CloseYearRequest" : {
+        "type" : "object",
+        "properties" : {
+          "countedCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }
+      },
       "ClusterApplicationResponse" : {
         "type" : "object",
         "properties" : {
@@ -74324,6 +74549,31 @@
           }
         }
       },
+      "FinanceClosedYear" : {
+        "type" : "object",
+        "properties" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "start" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "end" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "closedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "closedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "latest" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "year", "start", "end", "closedAt", "closedBy", "latest" ]
+      },
       "FinanceCounterpartyRequest" : {
         "type" : "object",
         "properties" : {
@@ -75304,6 +75554,84 @@
           }
         },
         "required" : [ "yearStartMonth", "budgetVisibility", "currentYear", "currentStart", "currentEnd" ]
+      },
+      "FinanceYearReopening" : {
+        "type" : "object",
+        "properties" : {
+          "closedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "closedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "reopenedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "reopenedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "closedAt", "closedBy", "reopenedAt", "reopenedBy", "reason" ]
+      },
+      "FinanceYearState" : {
+        "type" : "object",
+        "properties" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "start" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "end" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "over" : {
+            "type" : "boolean"
+          },
+          "closed" : {
+            "type" : "boolean"
+          },
+          "closedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "closedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "countedCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "closingCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inboxInvoices" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "earlierOpenYear" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "laterClosed" : {
+            "type" : "boolean"
+          },
+          "reopenings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceYearReopening"
+            }
+          }
+        },
+        "required" : [ "year", "start", "end", "over", "closed", "closedAt", "closedBy", "countedCents", "closingCents", "inboxInvoices", "earlierOpenYear", "laterClosed", "reopenings" ]
       },
       "Findable" : {
         "type" : "object",
@@ -92917,6 +93245,14 @@
           }
         },
         "required" : [ "from", "to" ]
+      },
+      "ReopenYearRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "ReorderCategoriesRequest" : {
         "type" : "object",
