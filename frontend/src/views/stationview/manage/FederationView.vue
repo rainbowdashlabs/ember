@@ -21,6 +21,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import { useSession } from '@/composables/useSession'
 import FederationCompatibilityBadge from './federationview/FederationCompatibilityBadge.vue'
+import FederationProtocolVersions from './federationview/FederationProtocolVersions.vue'
 import IncomingPairRequests, { type IncomingPairRequest } from './federationview/IncomingPairRequests.vue'
 import OutgoingPairRequests from './federationview/OutgoingPairRequests.vue'
 import { federation } from '@/api'
@@ -32,7 +33,6 @@ import {
   type PartnerResponse,
   type RemotePairRequestResponse,
 } from '@/api/generated/schema'
-import { resolveFederationVersion } from '@/util/federationVersion'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useFlashMessage } from '@/composables/useFlashMessage'
 import { apiErrorBody } from '@/util/apiError'
@@ -195,9 +195,11 @@ watch(loaded, (v) => { if (v) reload() }, { immediate: true })
         <NeutralContainer v-for="p in partners" :key="p.partner.id" class="flex items-center gap-2">
           <div class="flex-1 min-w-0">
             <div class="font-medium">{{ p.partnerStationName }}</div>
-            <div v-if="p.partner.federationContract" class="text-xs text-[var(--text-muted)]">
-              v{{ resolveFederationVersion(p.partner.federationContract.core) }}
-            </div>
+            <FederationProtocolVersions
+                v-if="p.partner.federationContract"
+                :local="localContract"
+                :partner="p.partner.federationContract"
+            />
           </div>
           <FederationCompatibilityBadge :local="localContract" :partner="p.partner" />
           <SuccessBadge v-if="p.partner.status === FederationStatus.ACTIVE">{{ t('federation.active') }}</SuccessBadge>

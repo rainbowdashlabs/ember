@@ -24,13 +24,14 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import FederationCompatibilityBadge from './federationview/FederationCompatibilityBadge.vue'
+import FederationProtocolVersions from './federationview/FederationProtocolVersions.vue'
 import { federation } from '@/api'
 import { CapabilityDirection, type CapabilityDirectionName } from '@/api/federation'
-import { CapabilityType, type FederationContract, type PartnerResponse, type FederationCapability } from '@/api/generated/schema'
+import type { CapabilityType, FederationContract, PartnerResponse, FederationCapability } from '@/api/generated/schema'
 import Td from '@/components/table/Td.vue'
 import Th from '@/components/table/Th.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import { partnerCompatibility, resolveFederationVersion } from '@/util/federationVersion'
+import { CAPABILITY_ORDER, capabilityLabels, partnerCompatibility } from '@/util/federationVersion'
 import { describeFailure } from '@/util/failure'
 import { formatDate } from '@/util/format'
 
@@ -73,27 +74,9 @@ interface CapRow {
   exportCap: FederationCapability | undefined
 }
 
-const capabilityOrder: CapabilityType[] = [
-  CapabilityType.KB_SHARE,
-  CapabilityType.QUIZ_SHARE,
-  CapabilityType.PROTOCOL_SHARE,
-  CapabilityType.EVENT_SHARE,
-  CapabilityType.BOARD_SHARE,
-  CapabilityType.NEWS_SHARE,
-  CapabilityType.INVENTORY_LEND,
-]
-
 const capRows = computed<CapRow[]>(() => {
-  const labels: Record<CapabilityType, string> = {
-    KB_SHARE: t('federation.cap.kb'),
-    QUIZ_SHARE: t('federation.cap.quiz'),
-    PROTOCOL_SHARE: t('federation.cap.protocol'),
-    EVENT_SHARE: t('federation.cap.event'),
-    BOARD_SHARE: t('federation.cap.board'),
-    NEWS_SHARE: t('federation.cap.news'),
-    INVENTORY_LEND: t('federation.cap.inventory'),
-  }
-  return capabilityOrder.map(cap => ({
+  const labels = capabilityLabels(t)
+  return CAPABILITY_ORDER.map(cap => ({
     label: labels[cap],
     capability: cap,
     importCap: capabilities.value.find(c => c.capability === cap && c.direction === CapabilityDirection.IMPORT),
@@ -165,11 +148,13 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
 
     <template v-if="!loading && partner">
       <MutedText tag="p" size="sm">
-        <template v-if="partner.partner.federationContract">
-          {{ t('federation.version') }}: v{{ resolveFederationVersion(partner.partner.federationContract.core) }},
-        </template>
         {{ t('federation.since') }}: {{ formatDate(partner.partner.createdAt) }}
       </MutedText>
+      <FederationProtocolVersions
+        v-if="partner.partner.federationContract"
+        :local="localContract"
+        :partner="partner.partner.federationContract"
+      />
 
       <Alert v-if="compatibility === 'incompatible'" variant="error">{{ t('federation.incompatibleHint') }}</Alert>
       <Alert v-else-if="compatibility === 'unknown'" variant="info">{{ t('federation.versionUnknownHint') }}</Alert>

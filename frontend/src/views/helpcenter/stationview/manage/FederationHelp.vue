@@ -50,6 +50,7 @@ const dummyPausedExport = ref(false)
 
     <HelpSection :title="t('helpCenter.federation.partnerListTitle')">
       <p>{{ t('helpCenter.federation.partnerListText') }}</p>
+      <p>{{ t('helpCenter.federation.partnerListText2') }}</p>
     </HelpSection>
 
     <NeutralContainer>
