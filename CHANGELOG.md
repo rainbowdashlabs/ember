@@ -75,6 +75,7 @@ People who already have an account on this instance can be invited into a statio
 - **The demo's picture question had no picture.** In the demo, the picture-and-text question of the showcase catalog asked to describe a picture that was never there. It now shows a distributor to name.
 - **Gap questions lost their word list in tests.** A gap question set to offer its words as a list showed plain text fields when taking a test. Each gap offers the list again, in the same order as on the printed sheet.
 - **A quiz catalog jumped back to the top after a change.** Deleting or saving a question emptied the whole catalog page while it refreshed, so the place in a long list was lost. The page now stays where it was while it refreshes.
+- **Federation partners appeared to run an old Ember version.** The partner list showed a number that looked like the installed Ember version but was the version of the federation protocol. Two up-to-date instances therefore showed each other as an older release. The number is now labelled as the protocol version. Opening it lists the core protocol and every shared feature with the partner's version next to this instance's, and mismatches are marked in red.
 
 ## v26.26.5
 

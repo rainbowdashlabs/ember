@@ -75,6 +75,7 @@ Personen, die schon ein Konto auf dieser Instanz haben, lassen sich über ihren 
 - **Der Bildfrage in der Demo fehlte das Bild.** In der Demo verlangte die Bild-und-Text-Frage des Showcase-Katalogs, ein Bild zu beschreiben, das nie angezeigt wurde. Jetzt zeigt sie einen Verteiler, der benannt werden soll.
 - **Lückentexte zeigten im Test keine Wortliste.** Ein Lückentext mit Auswahlliste bot beim Schreiben eines Tests nur leere Textfelder an. Jede Lücke bietet die Liste wieder an, in derselben Reihenfolge wie auf dem gedruckten Bogen.
 - **Ein Quiz-Katalog sprang nach einer Änderung nach oben.** Beim Löschen oder Speichern einer Frage leerte sich die ganze Katalogseite, während sie neu lud, und die Stelle in einer langen Liste ging verloren. Die Seite bleibt jetzt beim Neuladen, wo sie war.
+- **Föderationspartner schienen eine alte Ember-Version zu nutzen.** Die Partnerliste zeigte eine Nummer, die wie die installierte Ember-Version aussah, aber die Version des Föderationsprotokolls war. Zwei aktuelle Instanzen zeigten sich dadurch gegenseitig mit einer älteren Version an. Die Nummer ist jetzt als Protokollversion beschriftet. Aufgeklappt zeigt sie das Grundprotokoll und jede geteilte Funktion mit dem Stand des Partners neben dem eigenen, Abweichungen sind rot markiert.
 
 ## v26.26.5
 
