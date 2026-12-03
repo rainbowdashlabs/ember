@@ -236,7 +236,7 @@ public class QuizQuestionRoutes implements Routes {
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
         if (req.title() == null || req.title().isBlank()) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
         if (req.quizQuestionType() == null) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_KIND.raise();
-        var question = questionService.createQuestion(
+        var question = questionService.createNewQuestion(
                 CreateQuestionCommand.builder(catalogId, req.quizQuestionType(), req.title())
                         .category(req.categoryId())
                         .description(req.description())

@@ -11,8 +11,9 @@ import {LabelMode, type QuizQuestionRead} from '@/api/generated/schema'
 import MutedText from '@/components/typography/MutedText.vue'
 import {useFinePointer} from '@/composables/useFinePointer'
 import LabelPicture from './imagelabelinput/LabelPicture.vue'
-import LabelTermList from './imagelabelinput/LabelTermList.vue'
-import {useTermDrag, type TermDrag} from './imagelabelinput/useTermDrag'
+import TermChipList from './TermChipList.vue'
+import {useTermDrag, type TermDrag} from '@/components/quiz/useTermDrag'
+import TermDragGhost from '@/components/quiz/TermDragGhost.vue'
 import {
   placeAtPoint,
   placeOnMarker,
@@ -180,7 +181,7 @@ function dropTerm({termId, clientX, clientY}: TermDrag) {
             @cancel="cancelPick"
           />
         </div>
-        <LabelTermList
+        <TermChipList
           class="lg:w-60 lg:shrink-0"
           :terms="unplacedTerms"
           :picked-term-id="picked"
@@ -192,14 +193,6 @@ function dropTerm({termId, clientX, clientY}: TermDrag) {
       </div>
     </template>
     <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
-    <Teleport to="body">
-      <div
-        v-if="drag"
-        class="fixed z-50 pointer-events-none rounded-theme border border-primary bg-bg-light dark:bg-bg-dark px-2 py-1 text-xs text-(--text) shadow-lg"
-        :style="{left: `${drag.clientX}px`, top: `${drag.clientY}px`, transform: 'translate(-50%, -120%)'}"
-      >
-        {{ textOf(drag.termId) }}
-      </div>
-    </Teleport>
+    <TermDragGhost :drag="drag" :text="drag ? textOf(drag.termId) : ''"/>
   </div>
 </template>

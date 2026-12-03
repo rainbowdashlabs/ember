@@ -16,11 +16,15 @@ import OrderingInput from './questioninputcard/OrderingInput.vue'
 import ConnectInput from './questioninputcard/ConnectInput.vue'
 import ImageLabelInput from './questioninputcard/ImageLabelInput.vue'
 import {emptyLabelAnswer, type LabelAnswer} from './questioninputcard/imagelabelinput/imageLabel'
+import ImageMatchInput from './questioninputcard/ImageMatchInput.vue'
+import {emptyMatchAnswer, type MatchAnswer} from './questioninputcard/imagematchinput/imageMatch'
 
 const tfAnswer = defineModel<boolean | null>('tfAnswer', {required: true})
 const freeAnswer = defineModel<string>('freeAnswer', {required: true})
 /** Where the terms of a labelling question were put; only that type reads it. */
 const imageLabelAnswer = defineModel<LabelAnswer>('imageLabelAnswer', {default: emptyLabelAnswer})
+/** Which term was put on which picture of a matching question; only that type reads it. */
+const imageMatchAnswer = defineModel<MatchAnswer>('imageMatchAnswer', {default: emptyMatchAnswer})
 
 defineProps<{
   question: QuizQuestionRead
@@ -39,6 +43,11 @@ defineProps<{
    * URL from the server.
    */
   directImageSrc?: string | null
+  /**
+   * When provided, the further pictures of a question (the pictures to match) are drawn with a plain
+   * {@code <img>} from the address this returns for a picture key, for the same public surfaces.
+   */
+  pictureSrcOf?: ((pictureKey: string) => string) | null
 }>()
 
 const emit = defineEmits<{
@@ -130,6 +139,15 @@ const { t } = useI18n()
         :config="config"
         :disabled="disabled"
         :direct-image-src="directImageSrc"
+      />
+    </template>
+
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_MATCH">
+      <ImageMatchInput
+        v-model:answer="imageMatchAnswer"
+        :config="config"
+        :disabled="disabled"
+        :picture-src-of="pictureSrcOf"
       />
     </template>
 

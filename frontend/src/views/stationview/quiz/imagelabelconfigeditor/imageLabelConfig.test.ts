@@ -12,22 +12,18 @@ import {
     addPlace,
     distractorTerms,
     emptyImageLabel,
-    hasRepeatedTerms,
     imageLabelPoints,
     type ImageLabelDraft,
-    missingTerms,
     movePlace,
     newLabelId,
-    randomToken,
     readImageLabel,
     removeDistractor,
     removePlace,
-    renameTerm,
     setZone,
-    termsComplete,
     termTextOf,
     withMode,
 } from './imageLabelConfig'
+import {hasRepeatedTerms, missingTerms, randomToken, renameTerm, termsComplete} from '../pictureTerms'
 
 function twoPlaces(mode: LabelMode = LabelMode.MARKERS): ImageLabelDraft {
     return {

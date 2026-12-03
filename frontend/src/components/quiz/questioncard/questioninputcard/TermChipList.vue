@@ -7,14 +7,15 @@
 import {useI18n} from 'vue-i18n'
 import BaseButton from '@/components/button/BaseButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import type {LabelTerm} from './imageLabel'
+import type {TermView} from '@/api/generated/schema'
 
 /**
- * The terms not yet on the picture, as chips. Clicking one picks it (and clicking it again lets it go);
- * with a mouse it can also be carried onto the picture straight away. Escape on a term lets go of the pick.
+ * The terms of a picture question not yet placed, as chips. Clicking one picks it (and clicking it again
+ * lets it go); with a mouse it can also be carried to its place straight away. Escape on a term lets go
+ * of the pick. Labelling and matching pictures both use it.
  */
 defineProps<{
-  terms: LabelTerm[]
+  terms: TermView[]
   pickedTermId: string | null
   disabled: boolean
 }>()
@@ -30,7 +31,7 @@ const {t} = useI18n()
 
 <template>
   <div class="space-y-2">
-    <MutedText tag="p">{{ t('quiz.labelInput.terms') }}</MutedText>
+    <MutedText tag="p">{{ t('quiz.termChips.terms') }}</MutedText>
     <ul v-if="terms.length > 0" class="flex flex-wrap gap-2">
       <li v-for="term in terms" :key="term.id">
         <BaseButton
@@ -48,6 +49,6 @@ const {t} = useI18n()
         </BaseButton>
       </li>
     </ul>
-    <MutedText v-else tag="p">{{ t('quiz.labelInput.allPlaced') }}</MutedText>
+    <MutedText v-else tag="p">{{ t('quiz.termChips.allPlaced') }}</MutedText>
   </div>
 </template>

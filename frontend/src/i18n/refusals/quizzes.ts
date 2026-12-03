@@ -115,4 +115,5 @@ export default {
     'Q-090': 'In einer Zeile steht eine Fragenart mit Bildern, die eine Tabelle nicht tragen kann, es wurde nichts importiert',
     'Q-091': 'Die Stellen und Begriffe eines Bildes passen nicht zusammen, es wurde nichts gespeichert',
     'Q-092': 'Fragen mit Bildern kann eine KI nicht schreiben, es wurde nichts gestartet',
+    'Q-093': 'Die Bilder und Begriffe zum Zuordnen passen nicht zusammen, es wurde nichts gespeichert',
 }

@@ -65,7 +65,7 @@ class QuizCatalogArchiveServiceTest extends RepositoryTestBase {
         var images = new ImageVariants(new StorageService(new StorageBackendResolver(backend), backend));
         imageService = new QuizQuestionImageService(images, stationRepo);
         pictureService = new QuizQuestionPictureService(quizQuestionPictureRepo, images, stationRepo);
-        questionService = new QuizQuestionService(quizCatalogRepo);
+        questionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         var catalogService = new QuizCatalogService(quizCatalogRepo);
         var staging = new QuizImportStaging(Files.createTempDirectory("quiz-staging"), Clock.systemUTC());
         var api = new Api();

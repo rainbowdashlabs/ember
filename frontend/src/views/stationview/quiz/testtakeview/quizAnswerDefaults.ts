@@ -31,5 +31,8 @@ export function defaultAnswerFor(question: QuizQuestionRead): string {
   if (question.quizQuestionType === QuizQuestionType.IMAGE_LABEL) {
     return JSON.stringify({ placements: {} })
   }
+  if (question.quizQuestionType === QuizQuestionType.IMAGE_MATCH) {
+    return JSON.stringify({ matches: {} })
+  }
   return JSON.stringify({ text: '' })
 }

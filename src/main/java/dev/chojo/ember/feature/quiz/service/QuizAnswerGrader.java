@@ -46,6 +46,7 @@ public class QuizAnswerGrader {
                 case FILL_IN_THE_BLANK -> gradeFillBlank(config, answer, question.points());
                 case ENUMERATION -> gradeEnumeration(config, answer, question.points());
                 case IMAGE_LABEL -> gradeImageLabel(question, answerJson);
+                case IMAGE_MATCH -> gradeImageMatch(question, answerJson);
                 case FREE_ANSWER, IMAGE_TEXT -> -1;
             };
         } catch (Exception e) {
@@ -124,6 +125,21 @@ public class QuizAnswerGrader {
             if (placement != null && placedOn(place, placement, zones)) correct++;
         }
         return Math.min(correct * label.pointsPerCorrect(), question.points());
+    }
+
+    /**
+     * The question's points per correct picture for each picture given its own term, up to the
+     * question's points. A distractor given to a picture earns nothing and costs nothing.
+     */
+    private double gradeImageMatch(QuizQuestion question, String answerJson) {
+        if (!(question.config() instanceof QuestionConfig.ImageMatch match) || match.items() == null) return 0;
+        if (!(QuizAnswerValue.parse(QuizQuestionType.IMAGE_MATCH, answerJson)
+                instanceof QuizAnswerValue.ImageMatch given)) return 0;
+        var matches = given.matches() != null ? given.matches() : Map.<String, String>of();
+        long correct = match.items().stream()
+                .filter(item -> item.termId().equals(matches.get(item.id())))
+                .count();
+        return Math.min(correct * match.pointsPerCorrect(), question.points());
     }
 
     private static boolean placedOn(QuestionConfig.ImageLabel.LabelPlace place, Placement placement, boolean zones) {

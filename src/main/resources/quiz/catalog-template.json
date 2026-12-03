@@ -182,5 +182,36 @@
       } ],
       "pointsPerCorrect" : 1
     }
+  }, {
+    "categoryKey" : null,
+    "quizQuestionType" : "IMAGE_MATCH",
+    "title" : "Ordne jedem Bild das Gerät zu, das es zeigt.",
+    "description" : "Die Bilder lädt man nach dem Import an der Frage hoch; ein Begriff bleibt übrig.",
+    "imageUrl" : null,
+    "points" : 2,
+    "autoPoints" : true,
+    "position" : 9,
+    "config" : {
+      "items" : [ {
+        "id" : "i5r8",
+        "pictureKey" : null,
+        "termId" : "t6h3"
+      }, {
+        "id" : "i1n4",
+        "pictureKey" : null,
+        "termId" : "t9d7"
+      } ],
+      "terms" : [ {
+        "id" : "t6h3",
+        "text" : "Überflurhydrant"
+      }, {
+        "id" : "t9d7",
+        "text" : "Standrohr"
+      }, {
+        "id" : "t3s2",
+        "text" : "Saugkorb"
+      } ],
+      "pointsPerCorrect" : 1
+    }
   } ]
 }

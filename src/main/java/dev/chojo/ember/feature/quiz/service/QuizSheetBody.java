@@ -51,7 +51,7 @@ public sealed interface QuizSheetBody {
                         texts(enumeration.answers()),
                         enumeration.requiredCount() > 0 ? enumeration.requiredCount() : DEFAULT_REQUIRED_COUNT,
                         enumeration.orderedRequired());
-            case QuestionConfig.ImageLabel _, QuestionConfig.Unknown _ -> new None();
+            case QuestionConfig.ImageLabel _, QuestionConfig.ImageMatch _, QuestionConfig.Unknown _ -> new None();
         };
     }
 

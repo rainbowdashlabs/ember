@@ -14,8 +14,12 @@ const props = defineProps<{
   directImageSrc?: string | null
 }>()
 
-/** A labelling question draws its picture large as part of its input, so the header leaves it out. */
-const showsPicture = computed(() => props.question.quizQuestionType !== QuizQuestionType.IMAGE_LABEL)
+/**
+ * A labelling question draws its picture large as part of its input, and a matching question shows its
+ * own pictures, so the header leaves the main picture out for both.
+ */
+const showsPicture = computed(() => props.question.quizQuestionType !== QuizQuestionType.IMAGE_LABEL
+  && props.question.quizQuestionType !== QuizQuestionType.IMAGE_MATCH)
 
 const questionImageSrc = computed(() =>
   props.question.imageUrl ? quiz.questionImageUrl(props.question.id, 300) : null

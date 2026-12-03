@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import QuestionInputCard from '@/components/quiz/questioncard/QuestionInputCard.vue'
 import type { QuizQuestionRead } from '@/api/generated/schema'
 import { parseLabelAnswer, type LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
+import { parseMatchAnswer, type MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
 
 const props = defineProps<{
   questionDetail: QuizQuestionRead
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   setConnectPair: [leftIndex: number, rightValue: string]
   setImageTextAnswer: [text: string]
   setImageLabelAnswer: [answer: LabelAnswer]
+  setImageMatchAnswer: [answer: MatchAnswer]
   setTrueFalse: [value: boolean]
   reorderItems: [fromIndex: number, toIndex: number]
 }>()
@@ -55,6 +57,8 @@ const orderItems = computed<number[]>(() => {
 })
 
 const imageLabelAnswer = computed<LabelAnswer>(() => parseLabelAnswer(props.answerParsed))
+
+const imageMatchAnswer = computed<MatchAnswer>(() => parseMatchAnswer(props.answerParsed))
 
 const connectPairs = computed<Record<string, string>>(() => {
   return (props.answerParsed as { pairs?: Record<string, string> }).pairs ?? {}
@@ -101,11 +105,13 @@ function handleFreeAnswer(text: string) {
     :order-items="orderItems"
     :connect-pairs="connectPairs"
     :image-label-answer="imageLabelAnswer"
+    :image-match-answer="imageMatchAnswer"
     :mc-display-order="mcDisplayOrder"
     @toggle-mc-option="handleToggleMc"
     @update:tf-answer="(v: boolean | null) => v !== null && emit('setTrueFalse', v)"
     @update:free-answer="handleFreeAnswer"
     @update:image-label-answer="(answer: LabelAnswer) => emit('setImageLabelAnswer', answer)"
+    @update:image-match-answer="(answer: MatchAnswer) => emit('setImageMatchAnswer', answer)"
     @set-fill-gap="(gi: number, v: string) => emit('setFillBlankGap', gi, v)"
     @reorder-items="(from: number, to: number) => emit('reorderItems', from, to)"
     @set-connect-pair="(li: number, rv: string) => emit('setConnectPair', li, rv)"

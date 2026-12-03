@@ -80,6 +80,14 @@ public sealed interface QuizAnswerValue {
     record Connect(Map<String, String> pairs) implements QuizAnswerValue {}
 
     /**
+     * Answer to a {@link QuizQuestionType#IMAGE_MATCH} question.
+     *
+     * @param matches the term the learner gave each picture, by the picture item's id
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record ImageMatch(Map<String, String> matches) implements QuizAnswerValue {}
+
+    /**
      * Answer to a {@link QuizQuestionType#IMAGE_LABEL} question.
      *
      * @param placements where the learner put each term, by the term's id

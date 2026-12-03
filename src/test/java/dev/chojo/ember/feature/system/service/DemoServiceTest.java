@@ -291,7 +291,7 @@ class DemoServiceTest extends RepositoryTestBase {
                 federationEntityResolver,
                 mock(KbPdfExportService.class),
                 new KbAccessService(knowledgeBaseRepo, memberGroupRepo, userTagRepo, privateTags));
-        var quizQuestionService = new QuizQuestionService(quizCatalogRepo);
+        var quizQuestionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         var quizService = new QuizService(
                 new QuizCatalogService(quizCatalogRepo),
                 quizQuestionService,

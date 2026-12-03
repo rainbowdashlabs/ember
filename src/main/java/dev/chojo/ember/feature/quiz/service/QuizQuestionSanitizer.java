@@ -58,6 +58,7 @@ public class QuizQuestionSanitizer {
             case ORDERING -> ordering(config);
             case ENUMERATION -> enumeration(config);
             case IMAGE_LABEL -> imageLabel(config);
+            case IMAGE_MATCH -> imageMatch(config);
             case TRUE_FALSE, IMAGE_TEXT -> new QuizQuestionConfigView.EmptyView();
         };
     }
@@ -126,6 +127,28 @@ public class QuizQuestionSanitizer {
                         .toList());
         Collections.shuffle(terms);
         return new QuizQuestionConfigView.ImageLabelView(mode, places, List.copyOf(terms));
+    }
+
+    /**
+     * The pictures to match without the answer: each picture keeps its key but not its term, and both
+     * the pictures and the terms come shuffled.
+     */
+    private QuizQuestionConfigView imageMatch(QuestionConfig config) {
+        if (!(config instanceof QuestionConfig.ImageMatch match)) {
+            return new QuizQuestionConfigView.ImageMatchView(List.of(), List.of());
+        }
+        var items = new ArrayList<>(
+                Objects.requireNonNullElse(match.items(), List.<QuestionConfig.ImageMatch.MatchItem>of()).stream()
+                        .map(item ->
+                                new QuizQuestionConfigView.ImageMatchView.MatchItemView(item.id(), item.pictureKey()))
+                        .toList());
+        var terms = new ArrayList<>(
+                Objects.requireNonNullElse(match.terms(), List.<QuestionConfig.ImageLabel.LabelTerm>of()).stream()
+                        .map(term -> new QuizQuestionConfigView.TermView(term.id(), term.text()))
+                        .toList());
+        Collections.shuffle(items);
+        Collections.shuffle(terms);
+        return new QuizQuestionConfigView.ImageMatchView(List.copyOf(items), List.copyOf(terms));
     }
 
     private QuizQuestionConfigView ordering(QuestionConfig config) {

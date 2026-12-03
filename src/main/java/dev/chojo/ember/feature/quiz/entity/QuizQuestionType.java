@@ -22,7 +22,8 @@ public enum QuizQuestionType {
     TRUE_FALSE("true_false", QuestionConfig.TrueFalse.class, QuizAnswerValue.TrueFalse.class),
     ORDERING("ordering", QuestionConfig.Ordering.class, QuizAnswerValue.Ordering.class),
     ENUMERATION("enumeration", QuestionConfig.Enumeration.class, QuizAnswerValue.Enumeration.class),
-    IMAGE_LABEL("image_label", QuestionConfig.ImageLabel.class, QuizAnswerValue.ImageLabel.class);
+    IMAGE_LABEL("image_label", QuestionConfig.ImageLabel.class, QuizAnswerValue.ImageLabel.class),
+    IMAGE_MATCH("image_match", QuestionConfig.ImageMatch.class, QuizAnswerValue.ImageMatch.class);
 
     private static final Logger log = getLogger(QuizQuestionType.class);
     private static final ObjectMapper MAPPER = Json.LENIENT;
@@ -36,7 +37,7 @@ public enum QuizQuestionType {
      * written from text alone.
      */
     public boolean writtenByAi() {
-        return this != IMAGE_TEXT && this != IMAGE_LABEL;
+        return this != IMAGE_TEXT && this != IMAGE_LABEL && this != IMAGE_MATCH;
     }
 
     QuizQuestionType(

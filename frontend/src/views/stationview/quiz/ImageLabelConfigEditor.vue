@@ -16,26 +16,23 @@ import PointsPerCorrectField from './PointsPerCorrectField.vue'
 import LabelPictureEditor from './imagelabelconfigeditor/LabelPictureEditor.vue'
 import LabelPlaceControls from './imagelabelconfigeditor/LabelPlaceControls.vue'
 import LabelPlaceList from './imagelabelconfigeditor/LabelPlaceList.vue'
-import LabelDistractorList from './imagelabelconfigeditor/LabelDistractorList.vue'
+import DistractorTermList from './DistractorTermList.vue'
 import {type LabelPoint, nudge} from '@/components/quiz/labelGeometry'
 import {resizeZone} from './imagelabelconfigeditor/labelGeometry'
 import {
   addDistractor,
   addPlace,
   distractorTerms,
-  hasRepeatedTerms,
   type ImageLabelDraft,
-  missingTerms,
   movePlace,
   readImageLabel,
   removeDistractor,
   removePlace,
-  renameTerm,
   setZone,
-  termsComplete,
   termTextOf,
   withMode,
 } from './imagelabelconfigeditor/imageLabelConfig'
+import {hasRepeatedTerms, missingTerms, renameTerm, termsComplete} from './pictureTerms'
 
 /**
  * The settings of a question in which terms are put on places of a picture: whether the places show as
@@ -172,8 +169,8 @@ function onRemove(placeId: string) {
         @rename="(termId, text) => write(renameTerm(draft, termId, text))"
         @remove="onRemove"
     />
-    <p v-if="repeated" class="text-sm text-error">{{ t('quiz.questions.config.imageLabel.repeatedTerms') }}</p>
-    <LabelDistractorList
+    <p v-if="repeated" class="text-sm text-error">{{ t('quiz.questions.config.pictureTerms.repeatedTerms') }}</p>
+    <DistractorTermList
         :terms="distractors"
         :missing="missing"
         @add="write(addDistractor(draft))"

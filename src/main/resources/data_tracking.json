@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:935fd2dd3905ff493773b5d1f9b8f7d71a5c8fa083c37cd418b6242703bcfd43",
-  "generatedAt": "2026-11-29T21:12:11Z",
+  "schemaHash": "sha256:9d7789f2fda905be29439314c65b3a5087dfc49a753d6b394595d8dcb0f09dbb",
+  "generatedAt": "2026-12-02T22:59:18Z",
   "tables": {
     "account": {
       "feature": "account",

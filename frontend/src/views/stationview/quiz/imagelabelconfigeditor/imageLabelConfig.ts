@@ -6,6 +6,7 @@
 import {LabelMode, type LabelPlace, type LabelTerm, type LabelZone} from '@/api/generated/schema'
 import type {LabelPoint} from '@/components/quiz/labelGeometry'
 import {defaultZoneAt} from './labelGeometry'
+import {addEmptyTerm, newId, randomToken, removeUntakenTerm, termText, untakenTerms} from '../pictureTerms'
 
 /**
  * The settings of a question to label a picture, with every list present and a mode chosen, which is
@@ -17,9 +18,6 @@ export type ImageLabelDraft = {
     terms: LabelTerm[]
     pointsPerCorrect: number
 }
-
-const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
-const ID_LENGTH = 12
 
 /** The settings a new question to label a picture starts from: markers, nothing placed yet, one point each. */
 export function emptyImageLabel(): ImageLabelDraft {
@@ -44,22 +42,17 @@ export function imageLabelPoints(config: Record<string, unknown>): number {
     return draft.places.length * draft.pointsPerCorrect
 }
 
-/**
- * A random string of letters and digits. It carries nothing of the text it names, because a marker's id
- * reaches the learner and must not give the answer away.
- */
-export function randomToken(): string {
-    const bytes = new Uint8Array(ID_LENGTH)
-    crypto.getRandomValues(bytes)
-    return Array.from(bytes, byte => ID_ALPHABET[byte % ID_ALPHABET.length]).join('')
-}
-
 /** A new id no place and no term of the draft holds yet. */
 export function newLabelId(draft: ImageLabelDraft, random: () => string = randomToken): string {
-    const taken = new Set([...draft.places.map(place => place.id), ...draft.terms.map(term => term.id)])
-    let id = random()
-    while (taken.has(id)) id = random()
-    return id
+    return newId(takenIds(draft), random)
+}
+
+function takenIds(draft: ImageLabelDraft): string[] {
+    return [...draft.places.map(place => place.id), ...draft.terms.map(term => term.id)]
+}
+
+function takenTermIds(draft: ImageLabelDraft): string[] {
+    return draft.places.map(place => place.termId)
 }
 
 /**
@@ -106,31 +99,24 @@ export function removePlace(draft: ImageLabelDraft, placeId: string): ImageLabel
     }
 }
 
-/** Changes the text of a term. */
-export function renameTerm(draft: ImageLabelDraft, termId: string, text: string): ImageLabelDraft {
-    return {...draft, terms: draft.terms.map(term => (term.id === termId ? {...term, text} : term))}
-}
-
 /** Adds an empty term no place takes, which the learner is offered as a wrong choice. */
 export function addDistractor(draft: ImageLabelDraft): ImageLabelDraft {
-    return {...draft, terms: [...draft.terms, {id: newLabelId(draft), text: ''}]}
+    return addEmptyTerm(draft, takenIds(draft))
 }
 
 /** Removes a term no place takes. A term a place takes goes only with its place. */
 export function removeDistractor(draft: ImageLabelDraft, termId: string): ImageLabelDraft {
-    if (draft.places.some(place => place.termId === termId)) return draft
-    return {...draft, terms: draft.terms.filter(term => term.id !== termId)}
+    return removeUntakenTerm(draft, termId, takenTermIds(draft))
 }
 
 /** The terms no place takes, in the order they were added. */
 export function distractorTerms(draft: ImageLabelDraft): LabelTerm[] {
-    const named = new Set(draft.places.map(place => place.termId))
-    return draft.terms.filter(term => !named.has(term.id))
+    return untakenTerms(draft.terms, takenTermIds(draft))
 }
 
 /** The text of the term a place takes, empty while it has none. */
 export function termTextOf(draft: ImageLabelDraft, place: LabelPlace): string {
-    return draft.terms.find(term => term.id === place.termId)?.text ?? ''
+    return termText(draft.terms, place.termId)
 }
 
 /**
@@ -144,23 +130,4 @@ export function withMode(draft: ImageLabelDraft, mode: LabelMode): ImageLabelDra
 
 function mapPlace(draft: ImageLabelDraft, placeId: string, change: (place: LabelPlace) => LabelPlace): ImageLabelDraft {
     return {...draft, places: draft.places.map(place => (place.id === placeId ? change(place) : place))}
-}
-
-/** The ids of the terms whose text is still empty, which the server refuses to save. */
-export function missingTerms(draft: ImageLabelDraft): Set<string> {
-    return new Set(draft.terms.filter(term => term.text.trim() === '').map(term => term.id))
-}
-
-/** Whether every term has a text, which is what lets the question be saved. */
-export function termsComplete(draft: ImageLabelDraft): boolean {
-    return missingTerms(draft).size === 0
-}
-
-/**
- * Whether two terms read the same, ignoring case and the spaces around them. Empty terms are left out,
- * since those are reported as missing instead.
- */
-export function hasRepeatedTerms(draft: ImageLabelDraft): boolean {
-    const texts = draft.terms.map(term => term.text.trim().toLocaleLowerCase()).filter(text => text !== '')
-    return new Set(texts).size < texts.length
 }

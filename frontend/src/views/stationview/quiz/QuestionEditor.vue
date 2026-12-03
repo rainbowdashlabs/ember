@@ -26,6 +26,8 @@ import ConnectConfigEditor from './ConnectConfigEditor.vue'
 import OrderingConfigEditor from './OrderingConfigEditor.vue'
 import ImageTextConfigEditor from './ImageTextConfigEditor.vue'
 import ImageLabelConfigEditor from './ImageLabelConfigEditor.vue'
+import ImageMatchConfigEditor from './ImageMatchConfigEditor.vue'
+import {imageMatchPoints} from './imagematchconfigeditor/imageMatchConfig'
 import {imageLabelPoints} from './imagelabelconfigeditor/imageLabelConfig'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 
@@ -61,6 +63,7 @@ const allQuestionTypes: QuizQuestionType[] = [
   QuizQuestionType.CONNECT,
   QuizQuestionType.IMAGE_TEXT,
   QuizQuestionType.IMAGE_LABEL,
+  QuizQuestionType.IMAGE_MATCH,
   QuizQuestionType.TRUE_FALSE,
   QuizQuestionType.ORDERING,
 ]
@@ -104,6 +107,8 @@ const calculatedPoints = computed(() => {
       return 1
     case QuizQuestionType.IMAGE_TEXT:
       return 1
+    case QuizQuestionType.IMAGE_MATCH:
+      return imageMatchPoints(cfg)
     case QuizQuestionType.IMAGE_LABEL:
       return imageLabelPoints(cfg)
     default:
@@ -117,8 +122,9 @@ watch(calculatedPoints, (val) => {
   }
 })
 
-const imageLabelValid = ref(true)
-const canSave = computed(() => !!title.value.trim() && (questionType.value !== QuizQuestionType.IMAGE_LABEL || imageLabelValid.value))
+const termsValid = ref(true)
+const checksTerms = computed(() => questionType.value === QuizQuestionType.IMAGE_LABEL || questionType.value === QuizQuestionType.IMAGE_MATCH)
+const canSave = computed(() => !!title.value.trim() && (!checksTerms.value || termsValid.value))
 
 const takesPicture = computed(() => questionType.value === QuizQuestionType.IMAGE_TEXT || questionType.value === QuizQuestionType.IMAGE_LABEL)
 
@@ -165,7 +171,8 @@ function onTypeChange(val: string | number | null | undefined) {
     <FreeAnswerConfigEditor v-if="questionType === QuizQuestionType.FREE_ANSWER || questionType === QuizQuestionType.ENUMERATION" v-model:config="config" />
     <ConnectConfigEditor v-if="questionType === QuizQuestionType.CONNECT" v-model:config="config" />
     <ImageTextConfigEditor v-if="questionType === QuizQuestionType.IMAGE_TEXT" v-model:config="config" />
-    <ImageLabelConfigEditor v-if="questionType === QuizQuestionType.IMAGE_LABEL" v-model:config="config" v-model:valid="imageLabelValid" :local-src="imagePreview" :auth-src="authImageSrc" />
+    <ImageMatchConfigEditor v-if="questionType === QuizQuestionType.IMAGE_MATCH" v-model:config="config" v-model:valid="termsValid" />
+    <ImageLabelConfigEditor v-if="questionType === QuizQuestionType.IMAGE_LABEL" v-model:config="config" v-model:valid="termsValid" :local-src="imagePreview" :auth-src="authImageSrc" />
     <TfConfigEditor v-if="questionType === QuizQuestionType.TRUE_FALSE" v-model:config="config" />
     <OrderingConfigEditor v-if="questionType === QuizQuestionType.ORDERING" v-model:config="config" />
 

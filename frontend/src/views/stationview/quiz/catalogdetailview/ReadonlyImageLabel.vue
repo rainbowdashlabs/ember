@@ -45,7 +45,7 @@ const distractors = computed(() => distractorTerms(draft.value))
       <span>{{ termTextOf(draft, place) }}</span>
     </div>
     <div v-if="distractors.length > 0" class="flex flex-wrap items-center gap-1">
-      <MutedText>{{ t('quiz.questions.config.imageLabel.distractors') }}:</MutedText>
+      <MutedText>{{ t('quiz.questions.config.pictureTerms.distractors') }}:</MutedText>
       <span v-for="term in distractors" :key="term.id" class="inline-block rounded bg-error/10 px-2 py-0.5 text-xs text-error">{{ term.text }}</span>
     </div>
   </div>

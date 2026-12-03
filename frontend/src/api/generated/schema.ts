@@ -78551,6 +78551,15 @@ export interface components {
             places: components["schemas"]["MarkerView"][];
             terms: components["schemas"]["TermView"][];
         };
+        ImageMatch: {
+            items: components["schemas"]["MatchItem"][] | null;
+            pointsPerCorrect: number;
+            terms: components["schemas"]["LabelTerm"][] | null;
+        };
+        ImageMatchView: {
+            items: components["schemas"]["MatchItemView"][];
+            terms: components["schemas"]["TermView"][];
+        };
         ImageText: {
             answer: string | null;
             imageUrl: string | null;
@@ -80259,6 +80268,15 @@ export interface components {
         };
         /** @enum {string} */
         Match: "ANY" | "ALL";
+        MatchItem: {
+            id: string;
+            pictureKey: string | null;
+            termId: string;
+        };
+        MatchItemView: {
+            id: string;
+            pictureKey: string | null;
+        };
         MediaFileMetaRequest: {
             altText?: string | null;
             description?: string | null;
@@ -82759,13 +82777,14 @@ export interface components {
             label: string;
             type: components["schemas"]["MemberTableCellType"];
         };
-        QuestionConfig: components["schemas"]["Connect"] | components["schemas"]["Enumeration"] | components["schemas"]["FillInTheBlank"] | components["schemas"]["FreeAnswer"] | components["schemas"]["ImageLabel"] | components["schemas"]["ImageText"] | components["schemas"]["MultipleChoice"] | components["schemas"]["Ordering"] | components["schemas"]["TrueFalse"] | components["schemas"]["Unknown"];
+        QuestionConfig: components["schemas"]["Connect"] | components["schemas"]["Enumeration"] | components["schemas"]["FillInTheBlank"] | components["schemas"]["FreeAnswer"] | components["schemas"]["ImageLabel"] | components["schemas"]["ImageMatch"] | components["schemas"]["ImageText"] | components["schemas"]["MultipleChoice"] | components["schemas"]["Ordering"] | components["schemas"]["TrueFalse"] | components["schemas"]["Unknown"];
         QuestionConfigByType: {
             CONNECT: components["schemas"]["Connect"];
             ENUMERATION: components["schemas"]["Enumeration"];
             FILL_IN_THE_BLANK: components["schemas"]["FillInTheBlank"];
             FREE_ANSWER: components["schemas"]["FreeAnswer"];
             IMAGE_LABEL: components["schemas"]["ImageLabel"];
+            IMAGE_MATCH: components["schemas"]["ImageMatch"];
             IMAGE_TEXT: components["schemas"]["ImageText"];
             MULTIPLE_CHOICE: components["schemas"]["MultipleChoice"];
             ORDERING: components["schemas"]["Ordering"];
@@ -82892,7 +82911,7 @@ export interface components {
             title: string;
             updatedAt: components["schemas"]["Instant"];
         };
-        QuizQuestionConfigView: components["schemas"]["ConnectView"] | components["schemas"]["EmptyView"] | components["schemas"]["EnumerationView"] | components["schemas"]["FillInTheBlankView"] | components["schemas"]["FreeAnswerView"] | components["schemas"]["ImageLabelView"] | components["schemas"]["MultipleChoiceView"] | components["schemas"]["OrderingView"];
+        QuizQuestionConfigView: components["schemas"]["ConnectView"] | components["schemas"]["EmptyView"] | components["schemas"]["EnumerationView"] | components["schemas"]["FillInTheBlankView"] | components["schemas"]["FreeAnswerView"] | components["schemas"]["ImageLabelView"] | components["schemas"]["ImageMatchView"] | components["schemas"]["MultipleChoiceView"] | components["schemas"]["OrderingView"];
         QuizQuestionPicture: {
             createdAt: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -82926,7 +82945,7 @@ export interface components {
             title?: string;
         };
         /** @enum {string} */
-        QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION" | "IMAGE_LABEL";
+        QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION" | "IMAGE_LABEL" | "IMAGE_MATCH";
         QuizQuestionView: {
             /** Format: int32 */
             catalogId: number;
@@ -87838,6 +87857,8 @@ export type ImageFit = components['schemas']['ImageFit'];
 export type ImageGalleryConfig = components['schemas']['ImageGalleryConfig'];
 export type ImageLabel = components['schemas']['ImageLabel'];
 export type ImageLabelView = components['schemas']['ImageLabelView'];
+export type ImageMatch = components['schemas']['ImageMatch'];
+export type ImageMatchView = components['schemas']['ImageMatchView'];
 export type ImageText = components['schemas']['ImageText'];
 export type ImageUploadResponse = components['schemas']['ImageUploadResponse'];
 export type ImportProgressResponse = components['schemas']['ImportProgressResponse'];
@@ -88063,6 +88084,8 @@ export type MarkerView = components['schemas']['MarkerView'];
 export type MarkFavouriteRequest = components['schemas']['MarkFavouriteRequest'];
 export type MarkRequest = components['schemas']['MarkRequest'];
 export type Match = components['schemas']['Match'];
+export type MatchItem = components['schemas']['MatchItem'];
+export type MatchItemView = components['schemas']['MatchItemView'];
 export type MediaFileMetaRequest = components['schemas']['MediaFileMetaRequest'];
 export type MediaFolderRequest = components['schemas']['MediaFolderRequest'];
 export type MediaPruneResult = components['schemas']['MediaPruneResult'];
@@ -90177,6 +90200,7 @@ export const QuizQuestionType = {
     FILL_IN_THE_BLANK: "FILL_IN_THE_BLANK",
     FREE_ANSWER: "FREE_ANSWER",
     IMAGE_LABEL: "IMAGE_LABEL",
+    IMAGE_MATCH: "IMAGE_MATCH",
     IMAGE_TEXT: "IMAGE_TEXT",
     MULTIPLE_CHOICE: "MULTIPLE_CHOICE",
     ORDERING: "ORDERING",

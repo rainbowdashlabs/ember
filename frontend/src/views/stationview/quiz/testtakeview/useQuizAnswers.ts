@@ -10,6 +10,7 @@ import { quiz } from '@/api'
 import { defaultAnswerFor } from './quizAnswerDefaults'
 import { moveWithin } from '@/util/reorder'
 import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
+import type { MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
 import { describeFailure, type Failure } from '@/util/failure'
 
 /**
@@ -153,6 +154,10 @@ export function useQuizAnswers(
     currentAnswer.value = JSON.stringify(answer)
   }
 
+  function setImageMatchAnswer(answer: MatchAnswer) {
+    currentAnswer.value = JSON.stringify(answer)
+  }
+
   function setTrueFalse(value: boolean) {
     currentAnswer.value = JSON.stringify({ value })
   }
@@ -185,6 +190,7 @@ export function useQuizAnswers(
     setConnectPair,
     setImageTextAnswer,
     setImageLabelAnswer,
+    setImageMatchAnswer,
     setTrueFalse,
     reorderItems,
   }

@@ -73067,6 +73067,45 @@
         },
         "required" : [ "mode", "places", "terms" ]
       },
+      "ImageMatch" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/MatchItem"
+            }
+          },
+          "terms" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/LabelTerm"
+            }
+          },
+          "pointsPerCorrect" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "items", "terms", "pointsPerCorrect" ]
+      },
+      "ImageMatchView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MatchItemView"
+            }
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TermView"
+            }
+          }
+        },
+        "required" : [ "items", "terms" ]
+      },
       "ImageText" : {
         "type" : "object",
         "properties" : {
@@ -77736,6 +77775,33 @@
       "Match" : {
         "type" : "string",
         "enum" : [ "ANY", "ALL" ]
+      },
+      "MatchItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "termId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "pictureKey", "termId" ]
+      },
+      "MatchItemView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "pictureKey" ]
       },
       "MediaFileMetaRequest" : {
         "type" : "object",
@@ -85153,6 +85219,8 @@
         }, {
           "$ref" : "#/components/schemas/ImageLabel"
         }, {
+          "$ref" : "#/components/schemas/ImageMatch"
+        }, {
           "$ref" : "#/components/schemas/ImageText"
         }, {
           "$ref" : "#/components/schemas/MultipleChoice"
@@ -85193,9 +85261,12 @@
           },
           "IMAGE_LABEL" : {
             "$ref" : "#/components/schemas/ImageLabel"
+          },
+          "IMAGE_MATCH" : {
+            "$ref" : "#/components/schemas/ImageMatch"
           }
         },
-        "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL" ]
+        "required" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL", "IMAGE_MATCH" ]
       },
       "QuestionLimits" : {
         "type" : "object",
@@ -85587,6 +85658,8 @@
         }, {
           "$ref" : "#/components/schemas/ImageLabelView"
         }, {
+          "$ref" : "#/components/schemas/ImageMatchView"
+        }, {
           "$ref" : "#/components/schemas/MultipleChoiceView"
         }, {
           "$ref" : "#/components/schemas/OrderingView"
@@ -85677,7 +85750,7 @@
       },
       "QuizQuestionType" : {
         "type" : "string",
-        "enum" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL" ]
+        "enum" : [ "MULTIPLE_CHOICE", "FILL_IN_THE_BLANK", "FREE_ANSWER", "CONNECT", "IMAGE_TEXT", "TRUE_FALSE", "ORDERING", "ENUMERATION", "IMAGE_LABEL", "IMAGE_MATCH" ]
       },
       "QuizQuestionView" : {
         "type" : "object",

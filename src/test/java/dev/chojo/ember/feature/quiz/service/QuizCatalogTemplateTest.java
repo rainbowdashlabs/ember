@@ -141,7 +141,8 @@ class QuizCatalogTemplateTest {
     }
 
     /** The kinds of question a sheet cannot carry, because they need pictures. */
-    private static final Set<QuizQuestionType> SHEET_LESS_TYPES = Set.of(QuizQuestionType.IMAGE_LABEL);
+    private static final Set<QuizQuestionType> SHEET_LESS_TYPES =
+            Set.of(QuizQuestionType.IMAGE_LABEL, QuizQuestionType.IMAGE_MATCH);
 
     /** The sheet is meant to show every type a sheet can carry. */
     @Test

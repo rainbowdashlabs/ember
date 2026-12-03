@@ -20,7 +20,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 /**
  * Public {@code QUIZ_TEASER} renderer. Mirrors the in-app training experience: the visitor
  * answers the question with the full type-specific input (multiple choice, true/false, free
- * text, fill-in-the-blank, ordering, connect, image-text, enumeration, image labelling) and reveals the
+ * text, fill-in-the-blank, ordering, connect, image-text, enumeration, image labelling, image matching) and reveals the
  * correct answer on demand. Each "Next" pull fetches another random question from the
  * configured public catalogs.
  */
@@ -38,6 +38,9 @@ const QUESTION_IMAGE_SIZE = 512
 
 /** The width variant for a labelling question, whose picture is the input itself and is drawn large. */
 const LABEL_IMAGE_SIZE = 1024
+
+/** The width variant of each picture of a matching question, which are shown as tiles. */
+const MATCH_PICTURE_SIZE = 512
 
 const question = ref<PublicQuizQuestion | null>(null)
 const showAnswer = ref(false)
@@ -137,6 +140,13 @@ const questionImageSrc = computed<string | null>(() => {
     return publicQuiz.publicQuestionImageUrl(props.stationUid, question.value.id, size)
 })
 
+/** Draws the further pictures of the shown question (the pictures to match) from the public picture address. */
+const pictureSrcOf = computed<((pictureKey: string) => string) | null>(() => {
+    const stationUid = props.stationUid
+    if (!stationUid) return null
+    return (pictureKey: string) => publicQuiz.publicQuestionPictureUrl(stationUid, pictureKey, MATCH_PICTURE_SIZE)
+})
+
 function toggleMcOption(idx: number) {
     if (showAnswer.value) return
     const next = new Set(userMcSelections.value)
@@ -183,6 +193,7 @@ function setFillGap(gapIndex: number, value: string) {
                 :mc-display-order="mcDisplayOrder"
                 :connect-right-order="connectRightOrder"
                 :direct-image-src="questionImageSrc"
+                :picture-src-of="pictureSrcOf"
                 @toggle-mc-option="toggleMcOption"
                 @update:user-tf-answer="(v: boolean | null) => userTfAnswer = v"
                 @update:user-answer="(v: string) => userAnswer = v"

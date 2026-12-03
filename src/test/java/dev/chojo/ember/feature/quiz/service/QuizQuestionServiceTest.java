@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,7 +35,7 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service = new QuizQuestionService(quizCatalogRepo);
+        service = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         station = stationRepo.create("QuizQuestionSvcStation");
         catalogId = quizCatalogRepo
                 .create(station.id(), "Question Catalog", "Questions", false, CatalogMetadata.none())
@@ -191,5 +192,41 @@ class QuizQuestionServiceTest extends RepositoryTestBase {
                 () -> service.updateQuestion(
                         question.id(), null, "Beschrifte", "", null, 1, false, "{\"places\":\"abc\"}", 0));
         assertEquals(QuizRefusal.QUIZ_IMAGE_LABEL_DOES_NOT_FIT, unreadable.refusal());
+    }
+
+    /** A matching question may show only its own further pictures. */
+    @Test
+    @Order(51)
+    void aMatchingQuestionNamingAPictureOfAnotherQuestionIsRefused() {
+        var question = service.createQuestion(
+                CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_MATCH, "Ordne zu")
+                        .configJson("{}")
+                        .build());
+        var own = quizQuestionPictureRepo.create(question.id(), UUID.randomUUID());
+        String config = "{\"items\":[{\"id\":\"i1\",\"pictureKey\":\"%s\",\"termId\":\"t1\"}],"
+                + "\"terms\":[{\"id\":\"t1\",\"text\":\"Hydrant\"}]}";
+
+        assertTrue(service.updateQuestion(
+                question.id(), null, "Ordne zu", "", null, 1, false, config.formatted(own.key()), 0));
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> service.updateQuestion(
+                        question.id(), null, "Ordne zu", "", null, 1, false, config.formatted(UUID.randomUUID()), 0));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_MATCH_DOES_NOT_FIT, refused.refusal());
+    }
+
+    /** A question set up from scratch has no pictures yet, so naming one is refused. */
+    @Test
+    @Order(52)
+    void aNewMatchingQuestionNamingAPictureIsRefused() {
+        String config = "{\"items\":[{\"id\":\"i1\",\"pictureKey\":\"%s\",\"termId\":\"t1\"}],"
+                + "\"terms\":[{\"id\":\"t1\",\"text\":\"Hydrant\"}]}";
+        var refused = assertThrows(
+                RefusalResponse.class,
+                () -> service.createNewQuestion(
+                        CreateQuestionCommand.builder(catalogId, QuizQuestionType.IMAGE_MATCH, "Ordne zu")
+                                .configJson(config.formatted(UUID.randomUUID()))
+                                .build()));
+        assertEquals(QuizRefusal.QUIZ_IMAGE_MATCH_DOES_NOT_FIT, refused.refusal());
     }
 }

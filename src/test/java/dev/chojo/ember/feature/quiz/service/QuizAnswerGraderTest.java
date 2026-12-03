@@ -181,4 +181,20 @@ class QuizAnswerGraderTest {
         assertEquals(
                 4, grader.autoGrade(q, "{\"placements\":{\"t1\":{\"placeId\":\"p1\"},\"t2\":{\"placeId\":\"p2\"}}}"));
     }
+
+    /** A picture given its own term counts; a distractor or a swapped term counts nothing. */
+    @Test
+    void imageMatchCountsEachPictureGivenItsOwnTerm() {
+        var q = question(
+                QuizQuestionType.IMAGE_MATCH,
+                "{\"items\":[{\"id\":\"i1\",\"pictureKey\":null,\"termId\":\"t1\"},"
+                        + "{\"id\":\"i2\",\"pictureKey\":null,\"termId\":\"t2\"}],"
+                        + "\"terms\":[{\"id\":\"t1\",\"text\":\"A\"},{\"id\":\"t2\",\"text\":\"B\"},"
+                        + "{\"id\":\"t3\",\"text\":\"C\"}],\"pointsPerCorrect\":1}",
+                2);
+
+        assertEquals(2, grader.autoGrade(q, "{\"matches\":{\"i1\":\"t1\",\"i2\":\"t2\"}}"));
+        assertEquals(1, grader.autoGrade(q, "{\"matches\":{\"i1\":\"t1\",\"i2\":\"t3\"}}"));
+        assertEquals(0, grader.autoGrade(q, "{\"matches\":{\"i1\":\"t2\",\"i2\":\"t1\"}}"));
+    }
 }

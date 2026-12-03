@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.entity;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -87,6 +88,24 @@ public sealed interface QuizQuestionConfigView {
          * @param y  the vertical position, a fraction of the height
          */
         public record MarkerView(String id, double x, double y) {}
+    }
+
+    /**
+     * Pictures to match: each with its key but without its term, in an order that hints at nothing, and
+     * the terms shuffled as well.
+     *
+     * @param items the pictures, shuffled
+     * @param terms the terms offered, shuffled
+     */
+    record ImageMatchView(List<MatchItemView> items, List<TermView> terms) implements QuizQuestionConfigView {
+
+        /**
+         * A picture to match.
+         *
+         * @param id         the item's id, which the answer names
+         * @param pictureKey the key of the picture to show, null when none is uploaded
+         */
+        public record MatchItemView(String id, @Nullable String pictureKey) {}
     }
 
     /**

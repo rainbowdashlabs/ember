@@ -231,7 +231,7 @@ class QuizImportServiceTest {
     /** A kind of question built around pictures is refused by name, in either spelling. */
     @Test
     void rejectsATypeThatNeedsPictures() {
-        for (String spelling : List.of("IMAGE_LABEL", "Bild beschriften")) {
+        for (String spelling : List.of("IMAGE_LABEL", "Bild beschriften", "IMAGE_MATCH", "Bilder zuordnen")) {
             var refused = assertThrows(
                     RefusalResponse.class,
                     () -> service.draft("Frage,Antwort,Typ\nA,x," + spelling + "\n", mappings("Typ", null)));

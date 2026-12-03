@@ -332,7 +332,11 @@ public enum QuizRefusal implements Refusal {
     AI_GENERATION_TYPE_NOT_WRITTEN(
             92,
             HttpStatus.BAD_REQUEST,
-            "Questions with pictures cannot be written by an AI provider, nothing was started");
+            "Questions with pictures cannot be written by an AI provider, nothing was started"),
+
+    /** Pictures to match whose terms do not fit together, or that name a picture of another question. */
+    QUIZ_IMAGE_MATCH_DOES_NOT_FIT(
+            93, HttpStatus.BAD_REQUEST, "The pictures and terms to match do not fit together, so nothing was saved");
 
     private final Definition definition;
 

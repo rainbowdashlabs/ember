@@ -828,6 +828,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                             + "Retten bedeutet, Menschen und Tiere aus Gefahrensituationen zu befreien. "
                             + "Löschen ist die Bekämpfung von Bränden mit geeigneten Löschmitteln.\"}";
                 case IMAGE_LABEL -> imageLabelAnswer(q, true);
+                case IMAGE_MATCH -> imageMatchAnswer(q, true);
                 case IMAGE_TEXT ->
                     "{\"text\":\"Auf dem Bild ist ein Feuerwehrfahrzeug zu sehen, vermutlich ein HLF 20. "
                             + "Es hat eine rote Lackierung und Blaulicht auf dem Dach. "
@@ -867,6 +868,16 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
             }
         }
         return new QuizAnswerValue.ImageLabel(placements).toJson();
+    }
+
+    /**
+     * Gives every picture of a matching question its own term, or gives none at all for a wrong answer.
+     */
+    private static @Nullable String imageMatchAnswer(QuizQuestion q, boolean correct) {
+        if (!(q.config() instanceof QuestionConfig.ImageMatch match) || match.items() == null) return null;
+        var matches = new HashMap<String, String>();
+        if (correct) match.items().forEach(item -> matches.put(item.id(), item.termId()));
+        return new QuizAnswerValue.ImageMatch(matches).toJson();
     }
 
     private @Nullable String generateDemoAnswer(QuizQuestion q, boolean correct) {
@@ -939,6 +950,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                     "{\"text\":\"" + (correct ? "Löschen, Retten, Bergen, Schützen" : "Ich weiß es nicht") + "\"}";
                 case IMAGE_TEXT -> "{\"text\":\"" + (correct ? "Ein Feuerwehrlogo" : "Ich sehe etwas") + "\"}";
                 case IMAGE_LABEL -> imageLabelAnswer(q, correct);
+                case IMAGE_MATCH -> imageMatchAnswer(q, correct);
                 case ENUMERATION -> {
                     var answers = cfg.get("answers");
                     if (answers == null || !answers.isArray()) yield "{\"items\":[]}";

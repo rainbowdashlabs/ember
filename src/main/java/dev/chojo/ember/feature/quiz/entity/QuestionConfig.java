@@ -202,5 +202,38 @@ public sealed interface QuestionConfig {
         public record LabelTerm(String id, String text) {}
     }
 
+    /**
+     * Terms matched to pictures.
+     *
+     * <p>Every picture takes exactly one term; terms no picture names are distractors. Each picture is a
+     * further picture of the question, named by its key; a picture not uploaded yet has no key.
+     *
+     * @param items            the pictures with the term that belongs to each
+     * @param terms            the terms offered, correct ones and distractors alike
+     * @param pointsPerCorrect points per correctly matched picture, 1 when not set
+     */
+    record ImageMatch(
+            @Nullable List<MatchItem> items, @Nullable List<ImageLabel.LabelTerm> terms, double pointsPerCorrect)
+            implements QuestionConfig {
+        @Override
+        public double pointsPerCorrect() {
+            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+        }
+
+        @Override
+        public int gradableItemCount() {
+            return items == null ? 0 : items.size();
+        }
+
+        /**
+         * One picture to match.
+         *
+         * @param id         the item's own id, random so it hints at no term
+         * @param pictureKey the key of the question's further picture it shows, null until one is uploaded
+         * @param termId     the term that belongs to it
+         */
+        public record MatchItem(String id, @Nullable String pictureKey, String termId) {}
+    }
+
     record Unknown() implements QuestionConfig {}
 }

@@ -72,7 +72,7 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         httpClient = mock(FederationHttpClient.class);
         when(httpClient.canSign(anyInt())).thenReturn(true);
         transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
-        questionService = new QuizQuestionService(quizCatalogRepo);
+        questionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         catalogService = new QuizCatalogService(quizCatalogRepo);
         LocalStorageBackend backend;
         try {

@@ -266,6 +266,22 @@ class QuizQuestionSanitizerTest {
         assertEquals("{\"mode\":\"ZONES\",\"places\":[],\"terms\":[{\"id\":\"t1\",\"text\":\"Strahlrohr\"}]}", json);
     }
 
+    /** Pictures keep their key but lose their term. */
+    @Test
+    void imageMatchHidesWhichTermBelongsToWhichPicture() {
+        var config = new QuestionConfig.ImageMatch(
+                List.of(new QuestionConfig.ImageMatch.MatchItem("i1", "00000000-0000-0000-0000-000000000001", "t1")),
+                List.of(new QuestionConfig.ImageLabel.LabelTerm("t1", "Hydrant")),
+                1);
+
+        String json = json(QuizQuestionType.IMAGE_MATCH, config);
+
+        assertEquals(
+                "{\"items\":[{\"id\":\"i1\",\"pictureKey\":\"00000000-0000-0000-0000-000000000001\"}],"
+                        + "\"terms\":[{\"id\":\"t1\",\"text\":\"Hydrant\"}]}",
+                json);
+    }
+
     @Test
     void everyQuestionTypeIsProjected() {
         for (var type : QuizQuestionType.values()) {

@@ -5,6 +5,7 @@
  */
 import {QuizQuestionType} from '@/api/generated/schema'
 import {emptyImageLabel} from '../../imagelabelconfigeditor/imageLabelConfig'
+import {emptyImageMatch} from '../../imagematchconfigeditor/imageMatchConfig'
 
 /**
  * Builds the empty editor config a question of the given type starts from, so
@@ -24,6 +25,8 @@ export function defaultConfigFor(type: QuizQuestionType): Record<string, unknown
       return { imageUrl: '', answer: '' }
     case QuizQuestionType.IMAGE_LABEL:
       return emptyImageLabel()
+    case QuizQuestionType.IMAGE_MATCH:
+      return emptyImageMatch()
     case QuizQuestionType.TRUE_FALSE:
       return { correctAnswer: true }
     case QuizQuestionType.ORDERING:

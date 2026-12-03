@@ -81,6 +81,7 @@ const {
   setConnectPair,
   setImageTextAnswer,
   setImageLabelAnswer,
+  setImageMatchAnswer,
   setTrueFalse,
   reorderItems,
 } = useQuizAnswers(attemptId, currentQuestionId)
@@ -209,6 +210,7 @@ watch(loaded, (isLoaded) => {
         @set-connect-pair="setConnectPair"
         @set-image-text-answer="setImageTextAnswer"
         @set-image-label-answer="setImageLabelAnswer"
+        @set-image-match-answer="setImageMatchAnswer"
         @set-true-false="setTrueFalse"
         @reorder-items="reorderItems"
       />

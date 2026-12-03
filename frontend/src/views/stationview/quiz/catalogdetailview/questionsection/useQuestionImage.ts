@@ -60,9 +60,14 @@ export function useQuestionImage() {
     reset()
   }
 
+  /**
+   * Stores the picked file for the question. Once stored, the file counts as the question's picture, so
+   * saving again after a later step failed does not send it a second time.
+   */
   async function upload(questionId: number) {
     if (file.value) {
       await quiz.uploadQuestionImage(questionId, file.value)
+      file.value = null
     }
   }
 
