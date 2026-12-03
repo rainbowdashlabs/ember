@@ -321,6 +321,73 @@ public enum FinanceRefusal implements Refusal {
     /** Dues set to less than was already paid on them. */
     DUES_BELOW_PAID(92, HttpStatus.BAD_REQUEST, "That is less than was already paid on these dues"),
 
+    /** A statement uploaded without a file. */
+    STATEMENT_FILE_MISSING(100, HttpStatus.BAD_REQUEST, "Choose the statement file to read"),
+
+    /** A statement file larger than a statement ever is. */
+    STATEMENT_FILE_TOO_LARGE(101, HttpStatus.CONTENT_TOO_LARGE, "A statement file may be at most 5 MB"),
+
+    /** A file that is neither a CAMT.053 statement nor a table of values. */
+    STATEMENT_UNREADABLE(102, HttpStatus.BAD_REQUEST, "The file could not be read as a CAMT.053 or CSV statement"),
+
+    /** A statement with more lines than one file is read with. */
+    STATEMENT_TOO_MANY_LINES(103, HttpStatus.BAD_REQUEST, "A statement file may hold at most 5000 lines"),
+
+    /** A CAMT.053 statement of an account with another IBAN. */
+    STATEMENT_OTHER_ACCOUNT(104, HttpStatus.CONFLICT, "This statement belongs to an account with another IBAN"),
+
+    /** A statement with money in another currency than the euro. */
+    STATEMENT_CURRENCY(105, HttpStatus.BAD_REQUEST, "Only statements in euros are read"),
+
+    /** A CSV statement whose columns fit no known layout and were not named. */
+    STATEMENT_COLUMNS_UNKNOWN(
+            106, HttpStatus.BAD_REQUEST, "The columns of this file are not known; name the columns to read"),
+
+    /** A line of a CSV statement whose day or amount cannot be read; the detail names the line. */
+    STATEMENT_ROW_UNREADABLE(107, HttpStatus.BAD_REQUEST, "The day or the amount of a line cannot be read"),
+
+    /** A statement of another station, or one the caller does not keep the books for. */
+    STATEMENT_NOT_HERE(108, HttpStatus.NOT_FOUND, "This statement is not here"),
+
+    /** A statement changed once every line is confirmed. */
+    STATEMENT_DONE(109, HttpStatus.CONFLICT, "Every line of this statement is confirmed already"),
+
+    /** A decision for a line that is not open in the statement. */
+    STATEMENT_LINE_NOT_OPEN(110, HttpStatus.CONFLICT, "A line of this decision is confirmed already or not part of it"),
+
+    /** A decision that lacks what it needs. */
+    STATEMENT_DECISION_INCOMPLETE(
+            111,
+            HttpStatus.BAD_REQUEST,
+            "A line needs a category to be booked, a booking to be matched, an invoice or dues to be paid"),
+
+    /** A line matched to a booking that does not fit it. */
+    STATEMENT_BOOKING_MISMATCH(
+            112,
+            HttpStatus.CONFLICT,
+            "The booking does not fit the line: it is on another account, over another amount, or matched already"),
+
+    /** A line paying an invoice that does not fit it. */
+    STATEMENT_INVOICE_MISMATCH(
+            113,
+            HttpStatus.CONFLICT,
+            "The invoice does not fit the line: it is on another account or over another amount"),
+
+    /** Named columns that cannot be read. */
+    STATEMENT_MAPPING_INVALID(114, HttpStatus.BAD_REQUEST, "The named columns need at least the day and the amount"),
+
+    /** A line paying dues that do not fit it. */
+    STATEMENT_DUES_MISMATCH(
+            115,
+            HttpStatus.CONFLICT,
+            "The dues do not fit the line: they are paid into another account or the line is no income"),
+
+    /** A statement thrown away after some of its lines were confirmed, which keep it as their record. */
+    STATEMENT_PARTLY_CONFIRMED(
+            116,
+            HttpStatus.CONFLICT,
+            "Lines of this statement are confirmed already, so it is kept; leave out the rest instead"),
+
     /** A financial year closed a second time. */
     YEAR_ALREADY_CLOSED(120, HttpStatus.CONFLICT, "That financial year is closed already"),
 

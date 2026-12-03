@@ -51,18 +51,21 @@ import BookingDialog from './accountview/BookingDialog.vue'
 import BookingTable from './accountview/BookingTable.vue'
 import OpeningDialog from './accountview/OpeningDialog.vue'
 import OpenInvoices from './accountview/OpenInvoices.vue'
+import OpenStatements from './accountview/OpenStatements.vue'
+import StatementUploadDialog from './accountview/StatementUploadDialog.vue'
 import SummaryCards from './accountview/SummaryCards.vue'
 import TransferDialog from './accountview/TransferDialog.vue'
 import YearClosePanel from './accountview/YearClosePanel.vue'
 import {usePermissions} from '@/composables/usePermissions'
 
 /**
- * One account for whoever reads it: what it is, what it held and took in a financial year, and every
- * booking of that year, with the invoices waiting to be paid on it. Whoever keeps its books also books money in and out, moves money to another
- * account they keep the books of, changes and deletes bookings, and sets the day the books start. A
- * closed year takes no changes, so its actions stay away; an archived account takes no new or changed
- * bookings, but one can still be deleted. The years go back no further than the one the books start in.
- * Below the figures stands the close of the year with its report for the cash auditors.
+ * One account for whoever reads it: what it is, what it held and took in a financial year, and every booking of
+ * that year, with the invoices waiting to be paid on it. Whoever keeps its books also books money in and out,
+ * moves money to another account they keep the books of, changes and deletes bookings, reads bank statements and
+ * returns to those still under review, and sets the day the books start. A closed year takes no changes, so its
+ * actions stay away; an archived account takes no new or changed bookings and no statement, but a booking can
+ * still be deleted. The years go back no further than the one the books start in. Below the figures stands the
+ * close of the year with its report for the cash auditors.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -131,6 +134,7 @@ watch(year, (next, previous) => { if (previous !== null && next !== summary.valu
 const bookingOpen = ref(false)
 const transferOpen = ref(false)
 const openingOpen = ref(false)
+const statementOpen = ref(false)
 const editing = ref<BookingLine | null>(null)
 
 function edit(line: BookingLine | null) {
@@ -167,13 +171,15 @@ const table = useDataTable<BookingLine>({
         <AccountHeader :readable="readable" :opening-on="summary.openingOn"/>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <YearStepper v-model="year" :start-month="startMonth" :span="summary" :first-year="firstYear"/>
-          <AccountActions v-if="keepsBooks" :editable="canBook" @book="edit(null)" @transfer="transfer" @opening="openingOpen = true"/>
+          <AccountActions v-if="keepsBooks" :editable="canBook" :archived="archived" @book="edit(null)" @transfer="transfer"
+                          @statement="statementOpen = true" @opening="openingOpen = true"/>
         </div>
         <Alert v-if="keepsBooks && archived" variant="info" data-testid="finance-account-archived-hint">{{ t('finance.bookings.archivedHint') }}</Alert>
         <FailureAlert :failure="yearLoad.failure.value ?? removeFailure"/>
         <SummaryCards :summary="summary"/>
         <YearClosePanel v-if="yearState" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
                         :keeps-books="keepsBooks" :manages-finances="managesFinances" :on-changed="yearLoad.reload"/>
+        <OpenStatements v-if="keepsBooks" :account-id="readable.account.id"/>
         <OpenInvoices :account-id="readable.account.id" :today="today"/>
         <BookingTable :table="table" :can-edit="canBook" :can-remove="canRemove" @edit="edit" @remove="requestDelete"/>
       </div>
@@ -182,6 +188,7 @@ const table = useDataTable<BookingLine>({
       <BookingDialog v-model="bookingOpen" :account-id="readable.account.id" :line="editing" :categories="categories" :members="members"
                      :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload"/>
       <TransferDialog v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today" :on-saved="yearLoad.reload"/>
+      <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id"/>
       <OpeningDialog v-model="openingOpen" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>
     </template>

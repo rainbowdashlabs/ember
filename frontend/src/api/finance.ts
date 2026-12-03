@@ -30,6 +30,9 @@ import type {
     FinanceDuesPlanChange,
     FinanceDuesPlanRequest,
     FinanceHolder,
+    FinanceCsvFormat,
+    FinanceCsvMapping,
+    FinanceCsvPreset,
     FinanceInvoiceRequest,
     FinanceOverview,
     FinanceOwnDues,
@@ -50,6 +53,9 @@ import type {
     ReadableAccount,
     RestrictionAudience,
     TransferRequest,
+    FinanceStatement,
+    FinanceStatementDecision,
+    FinanceStatementView,
 } from './generated/schema'
 
 const holders = createCrudResource<FinanceHolder, HolderRequest>('/finance/holders')
@@ -538,4 +544,50 @@ export async function reopenYear(accountId: number, year: number, reason: string
 export async function getYearReport(accountId: number, year: number, kind: 'report' | 'archive'): Promise<Blob> {
     const res = await withReadableRefusal(client.get<Blob>(`/finance/accounts/${accountId}/years/${year}/${kind}`, {responseType: 'blob'}))
     return res.data
+}
+
+/** The statements of an account still waiting for review, the newest first. */
+export async function listOpenStatements(accountId: number): Promise<FinanceStatement[]> {
+    const res = await client.get<FinanceStatement[]>(`/finance/accounts/${accountId}/statements`)
+    return res.data
+}
+
+/** How the CSV statements of an account are read, as last chosen for it. */
+export async function getStatementFormat(accountId: number): Promise<FinanceCsvFormat> {
+    const res = await client.get<FinanceCsvFormat>(`/finance/accounts/${accountId}/statement-format`)
+    return res.data
+}
+
+/**
+ * Reads a statement file for an account. A CSV file is read by the bank layout or the columns given, otherwise by
+ * what the account keeps or the first bank layout that fits.
+ */
+export async function uploadStatement(
+    accountId: number,
+    file: File,
+    layout: {preset?: FinanceCsvPreset | null, mapping?: FinanceCsvMapping | null, detect?: boolean} = {},
+): Promise<FinanceStatementView> {
+    return uploadFile<FinanceStatementView>(`/finance/accounts/${accountId}/statements`, {
+        file,
+        preset: layout.preset ?? null,
+        mapping: layout.mapping ? JSON.stringify(layout.mapping) : null,
+        detect: layout.detect ? 'true' : null,
+    })
+}
+
+/** A statement with its lines, each open one with what it most likely is. */
+export async function getStatement(id: number): Promise<FinanceStatementView> {
+    const res = await client.get<FinanceStatementView>(`/finance/statements/${id}`)
+    return res.data
+}
+
+/** Books, matches, pays with or leaves out lines of a statement, all of them together. */
+export async function confirmStatement(id: number, decisions: FinanceStatementDecision[]): Promise<FinanceStatementView> {
+    const res = await client.post<FinanceStatementView>(`/finance/statements/${id}/confirm`, {decisions})
+    return res.data
+}
+
+/** Throws away a statement none of whose lines is confirmed. */
+export async function removeStatement(id: number): Promise<void> {
+    await client.delete(`/finance/statements/${id}`)
 }

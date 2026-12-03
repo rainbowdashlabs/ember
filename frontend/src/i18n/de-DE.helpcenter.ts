@@ -2789,6 +2789,8 @@ volumes:
                 + 'Umbuchung, verschwindet sie auf beiden Konten. Vorher erscheint eine Rückfrage.',
             openingText: 'Gab es das Konto schon vor Ember, trägst du unter „Kontostand zu Beginn“ ein, ab welchem Tag '
                 + 'du buchst und was an diesem Tag auf dem Konto war.',
+            statementText: 'Mit „Kontoauszug einlesen“ holst du die Umsätze aus einer Datei deiner Bank. Kontoauszüge, '
+                + 'die noch geprüft werden, stehen oben auf der Seite, bis alle ihre Zeilen bestätigt sind.',
             yearCloseTitle: 'Jahresabschluss und Prüfung',
             yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es ab, wer die Bücher des Kontos führt. Dazu gibst du '
                 + 'den Kontostand zum Jahresende ein, wie ihn der Kontoauszug oder die gezählte Kasse zeigt. Passt er zu '
@@ -2812,6 +2814,48 @@ volumes:
                 + 'aber ohne Beträge.',
             tip: 'Im Adressbuch angelegte Zahlungspartner sparen Tipparbeit, weil Name und Bankverbindung schon '
                 + 'hinterlegt sind.',
+        },
+        financeStatement: {
+            title: 'Kontoauszug',
+            subtitle: 'Umsätze aus einer Datei der Bank prüfen und buchen',
+            whatIs: 'Was ist das?',
+            whatIsText: 'Statt jede Buchung abzutippen, lädst du den Kontoauszug aus dem Onlinebanking herunter und '
+                + 'liest ihn bei dem Konto ein. Das geht nur für Konten, deren Bücher du führst. Ember verbindet sich '
+                + 'dabei nie mit deiner Bank.',
+            filesTitle: 'Welche Dateien gehen?',
+            filesText: 'Am besten geht eine CAMT.053-Datei, die jede deutsche Bank anbietet. Sie braucht keine weiteren '
+                + 'Angaben. Hat das Konto eine IBAN, muss die Datei zu dieser IBAN gehören.',
+            csvText: 'Eine CSV-Datei der DKB, einer Volksbank, einer Sparkasse oder der ING wird von allein erkannt. Bei '
+                + 'anderen Banken wählst du „Spalten selbst wählen“ und gibst an, welche Spalte den Buchungstag und den '
+                + 'Betrag enthält, und wenn vorhanden den Verwendungszweck, den Namen, die IBAN und die Referenz. Diese '
+                + 'Auswahl merkt sich das Konto für die nächste Datei.',
+            knownText: 'Zeilen, die schon einmal eingelesen wurden, werden ausgelassen. Überschneiden sich zwei Dateien, '
+                + 'entsteht also nichts doppelt.',
+            reviewTitle: 'Die Zeilen prüfen',
+            reviewText: 'Jede Zeile zeigt Tag, Namen, Verwendungszweck und Betrag, wie die Bank sie listet. Darunter steht '
+                + 'ein Vorschlag, was mit ihr passiert:',
+            payText: 'Rechnung bezahlen: Eine offene Rechnung des Kontos passt im Betrag, und ihre Nummer oder ihr '
+                + 'Zahlungspartner steht in der Zeile. Bestätigt wird die Rechnung bezahlt, wie auf der Seite der Rechnung. '
+                + 'Eine freigegebene Erstattung wird so auch vorgeschlagen, erkannt am Namen oder an der IBAN des Mitglieds. '
+                + 'Die eigene Erstattung zahlt eine andere Person aus, deshalb wird sie dir nicht vorgeschlagen.',
+            duesText: 'Beitrag bezahlen: Ein offener Beitrag des Kontos passt zum Betrag, der noch offen ist, und in der '
+                + 'Zeile stehen der Name oder die IBAN des Mitglieds, der Verwendungszweck des Beitrags oder der Name des '
+                + 'Beitragsplans. Bestätigt wird der Beitrag mit dem Betrag der Zeile bezahlt. Ist er kleiner, bleibt der '
+                + 'Rest offen. Mehr als offen ist, lässt sich nicht zahlen.',
+            linkText: 'Einer vorhandenen Buchung zuordnen: Am selben Tag wurde der gleiche Betrag schon von Hand gebucht. '
+                + 'Die Zeile wird dieser Buchung zugeordnet, eine zweite Buchung entsteht nicht.',
+            bookText: 'Neu buchen: Für alles andere. Gehört die IBAN zu einem Eintrag im Adressbuch oder zu einem '
+                + 'Mitglied, wird für sie gebucht, und die Kategorie der letzten Buchung mit ihnen ist schon gewählt. '
+                + 'Sonst wählst du die Kategorie selbst.',
+            ignoreText: 'Auslassen: Die Zeile wird nicht gebucht, aber gemerkt, damit sie beim nächsten Mal nicht '
+                + 'wieder erscheint.',
+            confirmTitle: 'Bestätigen',
+            confirmText: 'Erst beim Bestätigen wird gebucht. Bestätigt werden alle Zeilen, bei denen nichts mehr fehlt, '
+                + 'und zwar alle zusammen: Klappt eine nicht, zum Beispiel weil ihr Geschäftsjahr abgeschlossen ist, '
+                + 'bleibt alles, wie es war. Zeilen, bei denen noch etwas fehlt, bleiben für später.',
+            discardText: 'Solange keine Zeile bestätigt ist, kannst du den Kontoauszug verwerfen.',
+            tip: 'Lies Kontoauszüge regelmäßig ein, etwa jeden Monat. Dann bleiben die Listen kurz, und offene '
+                + 'Rechnungen werden schnell als bezahlt erkannt.',
         },
         financeInvoices: {
             title: 'Rechnungen',

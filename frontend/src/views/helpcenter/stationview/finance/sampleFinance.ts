@@ -13,6 +13,8 @@ import {
     InvoiceStatus,
     ReadingSource,
     ReimbursementStatus,
+    StatementAction,
+    StatementOutcome,
     RestrictionMode,
     TagVisibility,
     type AccountSetup,
@@ -33,6 +35,7 @@ import {
     type InvoiceReading,
     type FinanceOwnDues,
     type FinanceReimbursement,
+    type FinanceStatementLineView,
     type InvoiceView,
     type MemberBankDetails,
     type MemberGroup,
@@ -358,3 +361,36 @@ export const SAMPLE_YEAR_STATE: FinanceYearState = {
     year: 2025, start: '2025-01-01', end: '2026-01-01', over: true, closed: false, closedAt: null, closedBy: null,
     countedCents: null, closingCents: 381240, inboxInvoices: 0, earlierOpenYear: null, laterClosed: false, reopenings: [],
 }
+
+function statementLine(
+    id: number, day: string, amountCents: number, name: string, purpose: string, parts: Partial<FinanceStatementLineView['line']> = {},
+): FinanceStatementLineView['line'] {
+    return {
+        id, statementId: 1, accountId: 1, position: id, bookedOn: day, amountCents, purpose, counterpartyName: name,
+        counterpartyIban: null, bankReference: '', fingerprint: '', outcome: null, bookingId: null, ...parts,
+    }
+}
+
+const NO_SUGGESTION = {
+    invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
+    counterpartyId: null, memberId: null, counterpartyName: '', duesEntryId: null, duesPlanName: null,
+} as const
+
+/**
+ * A statement under review: the open invoice of the outfitter paid by its transfer, a cash deposit already
+ * booked by hand, a donation from an address book entry with the category of its last booking, a bank fee
+ * without a category yet, and an interest line left out before.
+ */
+export const SAMPLE_STATEMENT_LINES: readonly FinanceStatementLineView[] = [
+    {line: statementLine(1, '2026-06-02', -59990, 'Feuerwehrbedarf Müller GmbH', 'Rechnung 2026-117'),
+        suggestion: {...NO_SUGGESTION, action: StatementAction.PAY, invoiceId: 2, invoiceNumber: '2026-117', categoryId: 3,
+            counterpartyId: 1, counterpartyName: 'Feuerwehrbedarf Müller GmbH'}},
+    {line: statementLine(2, '2026-06-03', 30000, 'Kasse Getränke', 'Einzahlung Wechselgeld'),
+        suggestion: {...NO_SUGGESTION, action: StatementAction.LINK, bookingId: 5, bookingYear: 2026, bookingNumber: 5,
+            counterpartyName: 'Kasse Getränke'}},
+    {line: statementLine(3, '2026-06-05', 5000, 'Autohaus Lange', 'Spende Jugendfeuerwehr', {counterpartyIban: 'DE02120300000000202051'}),
+        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, categoryId: 1, counterpartyId: 2, counterpartyName: 'Autohaus Lange'}},
+    {line: statementLine(4, '2026-06-30', -790, 'Sparkasse', 'Kontoführung Juni'),
+        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, counterpartyName: 'Sparkasse'}},
+    {line: statementLine(5, '2026-06-30', 12, 'Sparkasse', 'Zinsen', {outcome: StatementOutcome.IGNORED}), suggestion: null},
+]

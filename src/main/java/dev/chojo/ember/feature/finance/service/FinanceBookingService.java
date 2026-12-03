@@ -259,6 +259,16 @@ public class FinanceBookingService {
     }
 
     /**
+     * Takes the lock on an account's bookings for the running transaction. Whoever also locks rows that depend on
+     * the bookings, such as dues, takes this lock first, so two writers never wait on each other the other way round.
+     *
+     * @param accountId the account
+     */
+    void lockAccount(int accountId) {
+        bookings.lockAccount(accountId);
+    }
+
+    /**
      * Removes the booking that paid an invoice or dues, as the payment is undone. Like every removal it is
      * refused in a closed year. The caller checks who may undo the payment.
      *

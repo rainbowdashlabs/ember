@@ -18589,6 +18589,309 @@
       },
       "description": "How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year."
     },
+    "finance_statement": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:f61034d3949b74bf2dcb2ced3c6f9636e5cd642873adf9bd8a9f61e887382dd1",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station whose account the statement is for."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account the statement is for."
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the file was uploaded under, empty when it had none."
+        },
+        {
+          "name": "format",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "CAMT053 for the XML statement every German bank offers, CSV for a table."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "OPEN while lines wait for review, DONE once every line is confirmed."
+        },
+        {
+          "name": "known_lines",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many lines of the file were left out because the same lines were imported before."
+        },
+        {
+          "name": "created_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who uploaded it, NULL when unknown."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the file was uploaded."
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the last line was confirmed, set exactly while it is done."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "created_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A file the station read for its own account, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "created_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the statement, who uploaded it unlinked"
+          }
+        ]
+      },
+      "description": "A bank statement file read for one account. Its lines wait for review while it is open; it is done once every line is confirmed."
+    },
+    "finance_statement_format": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:8f08d0928975302ea2140572ab1d00bfa4ddc953c989f0ab391dbc76a9cfc74d",
+      "columns": [
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account the statements belong to."
+        },
+        {
+          "name": "preset",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The known layout of a bank, such as SPARKASSE, or NULL when the columns are named by hand."
+        },
+        {
+          "name": "mapping",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The columns named by hand as a JSON object: delimiter, the columns of the day, the amount, its direction, the purpose, the names, the IBAN, the bank reference and the currency, and the date pattern. NULL for a known layout."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the layout was last chosen."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "How an account's bank files read, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "How the CSV statements of an account are read, as last chosen for it: a bank's known layout or columns named by hand."
+    },
+    "finance_statement_line": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:aaee7db4ef170e833696212a076a720f65564eb6b18687d930014d4a2d17bcdc",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "statement_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the statement the line was read from."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account the money moved on, the statement's account."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The place of the line in its file, counted from 0."
+        },
+        {
+          "name": "booked_on",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The day the bank booked the money."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The amount in euro cents: above zero for money coming in, below zero for money going out."
+        },
+        {
+          "name": "purpose",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The purpose text as the bank lists it, empty when there is none."
+        },
+        {
+          "name": "counterparty_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name of whoever paid or was paid as the bank lists it, empty when there is none."
+        },
+        {
+          "name": "counterparty_iban",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The IBAN of whoever paid or was paid as the bank lists it, or NULL."
+        },
+        {
+          "name": "bank_reference",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The reference the bank or the payer gave the line, empty when there is none."
+        },
+        {
+          "name": "fingerprint",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The day, amount, purpose, bank reference and other party (IBAN, or name without one) of the line together with how often the same came before it in its file, which recognises the line in a later file."
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, PAID when it paid an invoice, DUES when it paid dues, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again."
+        },
+        {
+          "name": "booking_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the booking the line was booked as, matched to or paid an invoice or dues with; NULL while it waits or when it was ignored."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "booking_id",
+          "refTable": "finance_booking",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "statement_id",
+          "refTable": "finance_statement",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Lines of the station's bank statement name payers only as the bank wrote them, linked to no member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; the lines are the station's bookkeeping records, kept for ten years under the German tax code (Abgabenordnung section 147)"
+      },
+      "description": "One line of a bank statement: money that moved on the account as the bank lists it. It waits for review until it is booked, matched to a booking already there, used to pay an invoice or ignored; after that it stays, so the same line in a later file is recognised."
+    },
     "finance_year_reopening": {
       "feature": "finance",
       "scope": "STATION",

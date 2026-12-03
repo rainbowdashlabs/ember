@@ -138,6 +138,22 @@ public class FinanceInvoiceService {
     }
 
     /**
+     * The open invoices of the caller's station they may pay: those they read, without the receipt of their own
+     * reimbursement, which another person pays. An approved reimbursement waits here as its open receipt.
+     *
+     * @param session the caller
+     * @return the invoices, the one due first first and those without a due date last
+     */
+    public List<FinanceInvoice> payable(StationSession session) {
+        var reader = reader(session);
+        return invoices.findWaiting(session.stationId()).stream()
+                .filter(invoice -> invoice.status() == InvoiceStatus.OPEN)
+                .filter(reader::reads)
+                .filter(invoice -> !reader.ownReceipt(invoice))
+                .toList();
+    }
+
+    /**
      * An invoice of the caller's station they read.
      *
      * @param session   the caller
@@ -407,6 +423,10 @@ public class FinanceInvoiceService {
                 return handling != null && handling.handles(accountId, receipts.get(invoice.id()));
             }
             return accountId == null ? sorts : accounts.containsKey(accountId);
+        }
+
+        boolean ownReceipt(FinanceInvoice invoice) {
+            return Integer.valueOf(memberId).equals(receipts.get(invoice.id()));
         }
 
         InvoiceView marked(InvoiceView view) {

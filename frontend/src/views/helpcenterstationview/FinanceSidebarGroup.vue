@@ -27,6 +27,10 @@ const {t} = useI18n()
                    to="/helpcenter/station/finance/accounts/0" @navigate="close">
         {{ t('helpCenter.financeAccount.title') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'file-import']" name="help-finance-statement"
+                   to="/helpcenter/station/finance/statements/0" @navigate="close">
+        {{ t('helpCenter.financeStatement.title') }}
+      </SidebarLink>
     </SidebarExpandableLink>
     <SidebarExpandableLink :icon="['fas', 'file-invoice-dollar']" name="help-finance-invoices"
                            to="/helpcenter/station/finance/invoices" @navigate="close">

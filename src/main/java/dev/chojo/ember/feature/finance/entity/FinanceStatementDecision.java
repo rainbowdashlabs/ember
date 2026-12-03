@@ -1,0 +1,34 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.entity;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What a bookkeeper confirms for one statement line.
+ *
+ * @param lineId           the line
+ * @param action           what becomes of it
+ * @param categoryId       the category to book it on, needed to {@link StatementAction#BOOK}
+ * @param counterpartyId   the address book entry to book it with, or null
+ * @param memberId         the member to book it with, or null
+ * @param counterpartyName the name to book it with where neither is given, the line's name when left out
+ * @param purpose          the purpose to book or pay it with, the line's purpose when left out
+ * @param bookingId        the booking it is matched to, needed to {@link StatementAction#LINK}
+ * @param invoiceId        the invoice it pays, needed to {@link StatementAction#PAY}
+ * @param duesEntryId      the dues it pays, needed to {@link StatementAction#DUES}
+ */
+public record FinanceStatementDecision(
+        int lineId,
+        @Nullable StatementAction action,
+        @Nullable Integer categoryId,
+        @Nullable Integer counterpartyId,
+        @Nullable Integer memberId,
+        @Nullable String counterpartyName,
+        @Nullable String purpose,
+        @Nullable Integer bookingId,
+        @Nullable Integer invoiceId,
+        @Nullable Integer duesEntryId) {}

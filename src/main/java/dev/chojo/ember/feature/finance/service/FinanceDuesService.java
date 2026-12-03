@@ -62,7 +62,8 @@ import java.util.Set;
  *
  * <p>Creating a plan makes an entry for every current member its payers take in, or for every current member
  * when it names nobody. A member in a group with a lower rate owes the lowest rate of their groups. Members are
- * notified of what they owe and of dues paid in full.
+ * notified of what they owe and of dues paid in full. Every write that locks entries takes the lock on the bookings
+ * of the plan's account first, as paying dues does, so writers never wait on each other in a circle.
  */
 @Singleton
 public class FinanceDuesService {
@@ -198,6 +199,7 @@ public class FinanceDuesService {
         requirePeople(session.stationId(), checked.rates(), RestrictionAudience.empty());
         boolean repriced = checked.amountCents() != plan.amountCents() || !sameRates(checked.rates(), plan.rates());
         Transactions.run(() -> {
+            bookings.lockAccount(plan.accountId());
             if (repriced) dues.lockEntriesOf(plan.id());
             dues.updatePlan(
                     plan.id(),
@@ -221,6 +223,7 @@ public class FinanceDuesService {
     public void delete(StationSession session, FinanceDuesPlan plan) {
         access.requireBookkeeper(session, plan.accountId());
         Transactions.run(() -> {
+            bookings.lockAccount(plan.accountId());
             dues.lockEntriesOf(plan.id());
             if (dues.planHasPayments(plan.id())) throw FinanceRefusal.DUES_HAVE_PAYMENTS.raise();
             dues.deletePlan(plan.id());
@@ -283,6 +286,7 @@ public class FinanceDuesService {
         access.requireBookkeeper(session, entry.accountId());
         long amount = checkedAmount(amountCents);
         var changed = Transactions.call(() -> {
+            bookings.lockAccount(entry.accountId());
             dues.lockEntry(entry.id());
             var current = reread(session, entry);
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
@@ -333,6 +337,7 @@ public class FinanceDuesService {
     public void removeEntry(StationSession session, FinanceDuesEntry entry) {
         access.requireBookkeeper(session, entry.accountId());
         Transactions.run(() -> {
+            bookings.lockAccount(entry.accountId());
             dues.lockEntry(entry.id());
             if (dues.entryHasPayments(entry.id())) throw FinanceRefusal.DUES_HAVE_PAYMENTS.raise();
             dues.deleteEntry(entry.id());
@@ -369,6 +374,7 @@ public class FinanceDuesService {
                 new ReadableAccount(access.requireBookkeeper(session, entry.accountId()), AccountAccess.BOOKKEEPER);
         var plan = requireStored(session.stationId(), entry.planId());
         var booking = Transactions.call(() -> {
+            bookings.lockAccount(entry.accountId());
             dues.lockEntry(entry.id());
             var current = reread(session, entry);
             if (current.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();

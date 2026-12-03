@@ -9,14 +9,20 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 
-/** What whoever keeps an account's books does on it: book, move money to another account, and set the day its books start. A closed year takes none of it. */
+/**
+ * What whoever keeps an account's books does on it: book, move money to another account, read a bank statement,
+ * and set the day its books start. A closed year takes no booking or transfer, an archived account no statement.
+ */
 defineProps<{
   editable: boolean
+  /** Whether the account is archived, which takes no bank statement. */
+  archived?: boolean
 }>()
 
 const emit = defineEmits<{
   book: []
   transfer: []
+  statement: []
   opening: []
 }>()
 
@@ -30,6 +36,9 @@ const {t} = useI18n()
     </PrimaryButton>
     <SecondaryButton :icon="['fas', 'right-left']" :disabled="!editable" data-testid="finance-transfer-create" @click="emit('transfer')">
       {{ t('finance.bookings.transferCreate') }}
+    </SecondaryButton>
+    <SecondaryButton :icon="['fas', 'file-import']" :disabled="archived" data-testid="finance-statement-open" @click="emit('statement')">
+      {{ t('finance.statements.uploadTitle') }}
     </SecondaryButton>
     <SecondaryButton :icon="['fas', 'flag']" data-testid="finance-opening-open" @click="emit('opening')">
       {{ t('finance.opening.title') }}

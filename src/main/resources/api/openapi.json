@@ -29156,6 +29156,88 @@
         }
       }
     },
+    "/api/v1/finance/accounts/{id}/statement-format" : {
+      "get" : {
+        "summary" : "How the CSV statements of an account are read",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceCsvFormat"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/statements" : {
+      "post" : {
+        "summary" : "Read a statement file for an account; nothing is booked until its lines are confirmed",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceStatementView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "get" : {
+        "summary" : "The statements of an account still waiting for review",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceStatement"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/accounts/{id}/summary" : {
       "get" : {
         "summary" : "What an account held and moved in one financial year",
@@ -31363,6 +31445,87 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ArchiveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/statements/{id}" : {
+      "get" : {
+        "summary" : "A statement with its lines, each open one with what it most likely is",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceStatementView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Throw away a statement none of whose lines is confirmed",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/statements/{id}/confirm" : {
+      "post" : {
+        "summary" : "Book, match, pay with or leave out lines of a statement, all of them together",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceStatementView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceStatementConfirmRequest"
               }
             }
           }
@@ -74597,6 +74760,71 @@
           }
         }
       },
+      "FinanceCsvFormat" : {
+        "type" : "object",
+        "properties" : {
+          "preset" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceCsvPreset"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "mapping" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceCsvMapping"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "preset", "mapping" ]
+      },
+      "FinanceCsvMapping" : {
+        "type" : "object",
+        "properties" : {
+          "delimiter" : {
+            "type" : "string"
+          },
+          "dateColumn" : {
+            "type" : "string"
+          },
+          "datePattern" : {
+            "type" : "string"
+          },
+          "amountColumn" : {
+            "type" : "string"
+          },
+          "directionColumn" : {
+            "type" : "string"
+          },
+          "purposeColumn" : {
+            "type" : "string"
+          },
+          "nameColumn" : {
+            "type" : "string"
+          },
+          "payerColumn" : {
+            "type" : "string"
+          },
+          "payeeColumn" : {
+            "type" : "string"
+          },
+          "ibanColumn" : {
+            "type" : "string"
+          },
+          "referenceColumn" : {
+            "type" : "string"
+          },
+          "currencyColumn" : {
+            "type" : "string"
+          }
+        }
+      },
+      "FinanceCsvPreset" : {
+        "type" : "string",
+        "enum" : [ "DKB", "VOLKSBANK", "SPARKASSE", "ING" ]
+      },
       "FinanceDuesAmount" : {
         "type" : "object",
         "properties" : {
@@ -75554,6 +75782,244 @@
           }
         },
         "required" : [ "yearStartMonth", "budgetVisibility", "currentYear", "currentStart", "currentEnd" ]
+      },
+      "FinanceStatement" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "format" : {
+            "$ref" : "#/components/schemas/StatementFileFormat"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/StatementStatus"
+          },
+          "knownLines" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdBy" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "completedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "stationId", "accountId", "fileName", "format", "status", "knownLines", "createdBy", "createdAt", "completedAt" ]
+      },
+      "FinanceStatementConfirmRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decisions" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceStatementDecision"
+            }
+          }
+        }
+      },
+      "FinanceStatementDecision" : {
+        "type" : "object",
+        "properties" : {
+          "lineId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "action" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StatementAction"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyName" : {
+            "type" : [ "string", "null" ]
+          },
+          "purpose" : {
+            "type" : [ "string", "null" ]
+          },
+          "bookingId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "duesEntryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "FinanceStatementLine" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "statementId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "counterpartyName" : {
+            "type" : "string"
+          },
+          "counterpartyIban" : {
+            "type" : [ "string", "null" ]
+          },
+          "bankReference" : {
+            "type" : "string"
+          },
+          "fingerprint" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StatementOutcome"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "bookingId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "statementId", "accountId", "position", "bookedOn", "amountCents", "purpose", "counterpartyName", "counterpartyIban", "bankReference", "fingerprint", "outcome", "bookingId" ]
+      },
+      "FinanceStatementLineView" : {
+        "type" : "object",
+        "properties" : {
+          "line" : {
+            "$ref" : "#/components/schemas/FinanceStatementLine"
+          },
+          "suggestion" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceStatementSuggestion"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "line", "suggestion" ]
+      },
+      "FinanceStatementSuggestion" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "$ref" : "#/components/schemas/StatementAction"
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "invoiceNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "bookingId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "bookingYear" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "bookingNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyName" : {
+            "type" : "string"
+          },
+          "duesEntryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "duesPlanName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName" ]
+      },
+      "FinanceStatementView" : {
+        "type" : "object",
+        "properties" : {
+          "statement" : {
+            "$ref" : "#/components/schemas/FinanceStatement"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceStatementLineView"
+            }
+          }
+        },
+        "required" : [ "statement", "lines" ]
       },
       "FinanceYearReopening" : {
         "type" : "object",
@@ -98402,6 +98868,22 @@
             "type" : "string"
           }
         }
+      },
+      "StatementAction" : {
+        "type" : "string",
+        "enum" : [ "BOOK", "LINK", "PAY", "DUES", "IGNORE" ]
+      },
+      "StatementFileFormat" : {
+        "type" : "string",
+        "enum" : [ "CAMT053", "CSV" ]
+      },
+      "StatementOutcome" : {
+        "type" : "string",
+        "enum" : [ "BOOKED", "LINKED", "PAID", "DUES", "IGNORED" ]
+      },
+      "StatementStatus" : {
+        "type" : "string",
+        "enum" : [ "OPEN", "DONE" ]
       },
       "StationAiProvider" : {
         "type" : "object",

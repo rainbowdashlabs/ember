@@ -70,6 +70,7 @@ const table = useDataTable<BookingLine>({
       <p>{{ t('helpCenter.financeAccount.transferText') }}</p>
       <p>{{ t('helpCenter.financeAccount.editText') }}</p>
       <p>{{ t('helpCenter.financeAccount.openingText') }}</p>
+      <p>{{ t('helpCenter.financeAccount.statementText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeAccount.yearCloseTitle')">

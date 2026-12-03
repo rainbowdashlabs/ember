@@ -35557,6 +35557,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/accounts/{id}/statement-format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the CSV statements of an account are read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceCsvFormat"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The statements of an account still waiting for review */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceStatement"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Read a statement file for an account; nothing is booked until its lines are confirmed */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceStatementView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/accounts/{id}/summary": {
         parameters: {
             query?: never;
@@ -38212,6 +38310,106 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/statements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A statement with its lines, each open one with what it most likely is */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceStatementView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Throw away a statement none of whose lines is confirmed */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/statements/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book, match, pay with or leave out lines of a statement, all of them together */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceStatementConfirmRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceStatementView"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -81887,6 +82085,26 @@ export interface components {
             name?: string | null;
             note?: string | null;
         };
+        FinanceCsvFormat: {
+            mapping: components["schemas"]["FinanceCsvMapping"] | null;
+            preset: components["schemas"]["FinanceCsvPreset"] | null;
+        };
+        FinanceCsvMapping: {
+            amountColumn?: string;
+            currencyColumn?: string;
+            dateColumn?: string;
+            datePattern?: string;
+            delimiter?: string;
+            directionColumn?: string;
+            ibanColumn?: string;
+            nameColumn?: string;
+            payeeColumn?: string;
+            payerColumn?: string;
+            purposeColumn?: string;
+            referenceColumn?: string;
+        };
+        /** @enum {string} */
+        FinanceCsvPreset: "DKB" | "VOLKSBANK" | "SPARKASSE" | "ING";
         FinanceDuesAmount: {
             /** Format: int64 */
             amountCents?: number;
@@ -82248,6 +82466,96 @@ export interface components {
             currentYear: number;
             /** Format: int32 */
             yearStartMonth: number;
+        };
+        FinanceStatement: {
+            /** Format: int32 */
+            accountId: number;
+            completedAt: components["schemas"]["Instant"] | null;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            createdBy: number | null;
+            fileName: string;
+            format: components["schemas"]["StatementFileFormat"];
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            knownLines: number;
+            /** Format: uuid */
+            stationId: string;
+            status: components["schemas"]["StatementStatus"];
+        };
+        FinanceStatementConfirmRequest: {
+            decisions?: components["schemas"]["FinanceStatementDecision"][] | null;
+        };
+        FinanceStatementDecision: {
+            action?: components["schemas"]["StatementAction"] | null;
+            /** Format: int32 */
+            bookingId?: number | null;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            counterpartyId?: number | null;
+            counterpartyName?: string | null;
+            /** Format: int32 */
+            duesEntryId?: number | null;
+            /** Format: int32 */
+            invoiceId?: number | null;
+            /** Format: int32 */
+            lineId?: number;
+            /** Format: int32 */
+            memberId?: number | null;
+            purpose?: string | null;
+        };
+        FinanceStatementLine: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: int64 */
+            amountCents: number;
+            bankReference: string;
+            bookedOn: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            bookingId: number | null;
+            counterpartyIban: string | null;
+            counterpartyName: string;
+            fingerprint: string;
+            /** Format: int32 */
+            id: number;
+            outcome: components["schemas"]["StatementOutcome"] | null;
+            /** Format: int32 */
+            position: number;
+            purpose: string;
+            /** Format: int32 */
+            statementId: number;
+        };
+        FinanceStatementLineView: {
+            line: components["schemas"]["FinanceStatementLine"];
+            suggestion: components["schemas"]["FinanceStatementSuggestion"] | null;
+        };
+        FinanceStatementSuggestion: {
+            action: components["schemas"]["StatementAction"];
+            /** Format: int32 */
+            bookingId: number | null;
+            /** Format: int32 */
+            bookingNumber: number | null;
+            /** Format: int32 */
+            bookingYear: number | null;
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            counterpartyId: number | null;
+            counterpartyName: string;
+            /** Format: int32 */
+            duesEntryId: number | null;
+            duesPlanName: string | null;
+            /** Format: int32 */
+            invoiceId: number | null;
+            invoiceNumber: string | null;
+            /** Format: int32 */
+            memberId: number | null;
+        };
+        FinanceStatementView: {
+            lines: components["schemas"]["FinanceStatementLineView"][];
+            statement: components["schemas"]["FinanceStatement"];
         };
         FinanceYearReopening: {
             closedAt: components["schemas"]["Instant"];
@@ -90054,6 +90362,14 @@ export interface components {
             name?: string | null;
             people?: string[] | null;
         };
+        /** @enum {string} */
+        StatementAction: "BOOK" | "LINK" | "PAY" | "DUES" | "IGNORE";
+        /** @enum {string} */
+        StatementFileFormat: "CAMT053" | "CSV";
+        /** @enum {string} */
+        StatementOutcome: "BOOKED" | "LINKED" | "PAID" | "DUES" | "IGNORED";
+        /** @enum {string} */
+        StatementStatus: "OPEN" | "DONE";
         StationAiProvider: {
             apiKey: string;
             /** Format: int32 */
@@ -92701,6 +93017,9 @@ export type FinanceCategory = components['schemas']['FinanceCategory'];
 export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
 export type FinanceClosedYear = components['schemas']['FinanceClosedYear'];
 export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
+export type FinanceCsvFormat = components['schemas']['FinanceCsvFormat'];
+export type FinanceCsvMapping = components['schemas']['FinanceCsvMapping'];
+export type FinanceCsvPreset = components['schemas']['FinanceCsvPreset'];
 export type FinanceDuesAmount = components['schemas']['FinanceDuesAmount'];
 export type FinanceDuesEntry = components['schemas']['FinanceDuesEntry'];
 export type FinanceDuesPayment = components['schemas']['FinanceDuesPayment'];
@@ -92730,6 +93049,13 @@ export type FinanceReimbursementRejection = components['schemas']['FinanceReimbu
 export type FinanceReimbursementRequest = components['schemas']['FinanceReimbursementRequest'];
 export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
 export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
+export type FinanceStatement = components['schemas']['FinanceStatement'];
+export type FinanceStatementConfirmRequest = components['schemas']['FinanceStatementConfirmRequest'];
+export type FinanceStatementDecision = components['schemas']['FinanceStatementDecision'];
+export type FinanceStatementLine = components['schemas']['FinanceStatementLine'];
+export type FinanceStatementLineView = components['schemas']['FinanceStatementLineView'];
+export type FinanceStatementSuggestion = components['schemas']['FinanceStatementSuggestion'];
+export type FinanceStatementView = components['schemas']['FinanceStatementView'];
 export type FinanceYearReopening = components['schemas']['FinanceYearReopening'];
 export type FinanceYearState = components['schemas']['FinanceYearState'];
 export type Findable = components['schemas']['Findable'];
@@ -93807,6 +94133,10 @@ export type SourceOccurrenceResponse = components['schemas']['SourceOccurrenceRe
 export type SpacerConfig = components['schemas']['SpacerConfig'];
 export type StagedCatalog = components['schemas']['StagedCatalog'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
+export type StatementAction = components['schemas']['StatementAction'];
+export type StatementFileFormat = components['schemas']['StatementFileFormat'];
+export type StatementOutcome = components['schemas']['StatementOutcome'];
+export type StatementStatus = components['schemas']['StatementStatus'];
 export type StationAiProvider = components['schemas']['StationAiProvider'];
 export type StationApplication = components['schemas']['StationApplication'];
 export type StationCertificateInfo = components['schemas']['StationCertificateInfo'];
@@ -94598,6 +94928,13 @@ export const FilterTableType = {
     MEMBERS: "MEMBERS",
     NEWS: "NEWS",
     QUIZ: "QUIZ",
+} as const;
+
+export const FinanceCsvPreset = {
+    DKB: "DKB",
+    ING: "ING",
+    SPARKASSE: "SPARKASSE",
+    VOLKSBANK: "VOLKSBANK",
 } as const;
 
 export const FindableBecause = {
@@ -95655,6 +95992,32 @@ export const SmtpEncryption = {
     IMPLICIT_TLS: "IMPLICIT_TLS",
     NONE: "NONE",
     STARTTLS: "STARTTLS",
+} as const;
+
+export const StatementAction = {
+    BOOK: "BOOK",
+    DUES: "DUES",
+    IGNORE: "IGNORE",
+    LINK: "LINK",
+    PAY: "PAY",
+} as const;
+
+export const StatementFileFormat = {
+    CAMT053: "CAMT053",
+    CSV: "CSV",
+} as const;
+
+export const StatementOutcome = {
+    BOOKED: "BOOKED",
+    DUES: "DUES",
+    IGNORED: "IGNORED",
+    LINKED: "LINKED",
+    PAID: "PAID",
+} as const;
+
+export const StatementStatus = {
+    DONE: "DONE",
+    OPEN: "OPEN",
 } as const;
 
 export const StationDigest = {

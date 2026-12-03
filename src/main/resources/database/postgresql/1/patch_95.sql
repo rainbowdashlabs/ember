@@ -628,6 +628,118 @@ COMMENT ON COLUMN ember_schema.finance_year_reopening.reopened_at IS 'When the y
 COMMENT ON COLUMN ember_schema.finance_year_reopening.reopened_by IS 'References the member who reopened it, NULL when unknown or gone.';
 COMMENT ON COLUMN ember_schema.finance_year_reopening.reason IS 'Why the year was reopened, as the person reopening it gave it.';
 
+-- Bank statements are read from files a bookkeeper downloaded from the bank. Their lines wait for review, and every confirmed line stays as the record that keeps the same line from being imported twice.
+
+CREATE TABLE ember_schema.finance_statement_format
+(
+    account_id INTEGER     PRIMARY KEY REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    preset     TEXT,
+    mapping    TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (preset IS NOT NULL OR mapping IS NOT NULL)
+);
+
+COMMENT ON TABLE ember_schema.finance_statement_format IS
+    'How the CSV statements of an account are read, as last chosen for it: a bank''s known layout or columns named by hand.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.account_id IS 'References the account the statements belong to.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.preset IS 'The known layout of a bank, such as SPARKASSE, or NULL when the columns are named by hand.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.mapping IS 'The columns named by hand as a JSON object: delimiter, the columns of the day, the amount, its direction, the purpose, the names, the IBAN, the bank reference and the currency, and the date pattern. NULL for a known layout.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.updated_at IS 'When the layout was last chosen.';
+
+CREATE TABLE ember_schema.finance_statement
+(
+    id           SERIAL PRIMARY KEY,
+    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    file_name    TEXT        NOT NULL DEFAULT '',
+    format       TEXT        NOT NULL CHECK (format IN ('CAMT053', 'CSV')),
+    status       TEXT        NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'DONE')),
+    known_lines  INTEGER     NOT NULL DEFAULT 0 CHECK (known_lines >= 0),
+    created_by   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ,
+    CHECK ((status = 'DONE') = (completed_at IS NOT NULL))
+);
+
+CREATE INDEX idx_finance_statement_account ON ember_schema.finance_statement (account_id, status);
+
+COMMENT ON TABLE ember_schema.finance_statement IS
+    'A bank statement file read for one account. Its lines wait for review while it is open; it is done once every line is confirmed.';
+COMMENT ON COLUMN ember_schema.finance_statement.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_statement.station_id IS 'References the station whose account the statement is for.';
+COMMENT ON COLUMN ember_schema.finance_statement.account_id IS 'References the account the statement is for.';
+COMMENT ON COLUMN ember_schema.finance_statement.file_name IS 'The name the file was uploaded under, empty when it had none.';
+COMMENT ON COLUMN ember_schema.finance_statement.format IS 'CAMT053 for the XML statement every German bank offers, CSV for a table.';
+COMMENT ON COLUMN ember_schema.finance_statement.status IS 'OPEN while lines wait for review, DONE once every line is confirmed.';
+COMMENT ON COLUMN ember_schema.finance_statement.known_lines IS 'How many lines of the file were left out because the same lines were imported before.';
+COMMENT ON COLUMN ember_schema.finance_statement.created_by IS 'References the member who uploaded it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_statement.created_at IS 'When the file was uploaded.';
+COMMENT ON COLUMN ember_schema.finance_statement.completed_at IS 'When the last line was confirmed, set exactly while it is done.';
+
+CREATE TABLE ember_schema.finance_statement_line
+(
+    id                SERIAL PRIMARY KEY,
+    statement_id      INTEGER NOT NULL REFERENCES ember_schema.finance_statement (id) ON DELETE CASCADE,
+    account_id        INTEGER NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    position          INTEGER NOT NULL,
+    booked_on         DATE    NOT NULL,
+    amount_cents      BIGINT  NOT NULL CHECK (amount_cents <> 0 AND abs(amount_cents) <= 99999999999),
+    purpose           TEXT    NOT NULL DEFAULT '',
+    counterparty_name TEXT    NOT NULL DEFAULT '',
+    counterparty_iban TEXT,
+    bank_reference    TEXT    NOT NULL DEFAULT '',
+    fingerprint       TEXT    NOT NULL,
+    outcome           TEXT CHECK (outcome IN ('BOOKED', 'LINKED', 'PAID', 'DUES', 'IGNORED')),
+    booking_id        INTEGER REFERENCES ember_schema.finance_booking (id) ON DELETE SET NULL,
+    UNIQUE (statement_id, position),
+    CHECK (outcome IS NOT NULL OR booking_id IS NULL)
+);
+
+CREATE UNIQUE INDEX idx_finance_statement_line_known
+    ON ember_schema.finance_statement_line (account_id, fingerprint) WHERE outcome IS NOT NULL;
+CREATE UNIQUE INDEX idx_finance_statement_line_booking
+    ON ember_schema.finance_statement_line (booking_id) WHERE booking_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_statement_line IS
+    'One line of a bank statement: money that moved on the account as the bank lists it. It waits for review until it is booked, matched to a booking already there, used to pay an invoice or ignored; after that it stays, so the same line in a later file is recognised.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.statement_id IS 'References the statement the line was read from.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.account_id IS 'References the account the money moved on, the statement''s account.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.position IS 'The place of the line in its file, counted from 0.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.booked_on IS 'The day the bank booked the money.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.amount_cents IS 'The amount in euro cents: above zero for money coming in, below zero for money going out.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.purpose IS 'The purpose text as the bank lists it, empty when there is none.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.counterparty_name IS 'The name of whoever paid or was paid as the bank lists it, empty when there is none.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.counterparty_iban IS 'The IBAN of whoever paid or was paid as the bank lists it, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.bank_reference IS 'The reference the bank or the payer gave the line, empty when there is none.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.fingerprint IS 'The day, amount, purpose, bank reference and other party (IBAN, or name without one) of the line together with how often the same came before it in its file, which recognises the line in a later file.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.outcome IS 'NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, PAID when it paid an invoice, DUES when it paid dues, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.booking_id IS 'References the booking the line was booked as, matched to or paid an invoice or dues with; NULL while it waits or when it was ignored.';
+
+CREATE OR REPLACE FUNCTION ember_schema.finance_statement_line_reopen() RETURNS TRIGGER AS
+$$
+BEGIN
+    IF OLD.booking_id IS NOT NULL AND NEW.booking_id IS NULL AND NEW.outcome IS DISTINCT FROM 'IGNORED' THEN
+        NEW.outcome := NULL;
+        UPDATE ember_schema.finance_statement
+        SET status       = 'OPEN',
+            completed_at = NULL
+        WHERE id = NEW.statement_id
+          AND status = 'DONE';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+COMMENT ON FUNCTION ember_schema.finance_statement_line_reopen() IS
+    'Opens a confirmed statement line again once the booking it was booked as, matched to or paid with is removed, and its statement with it, so the line is reviewed again.';
+
+CREATE TRIGGER finance_statement_line_reopen
+    BEFORE UPDATE OF booking_id
+    ON ember_schema.finance_statement_line
+    FOR EACH ROW
+EXECUTE FUNCTION ember_schema.finance_statement_line_reopen();
+
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('FINANCE_MANAGER')
 ON CONFLICT (name) DO NOTHING;
