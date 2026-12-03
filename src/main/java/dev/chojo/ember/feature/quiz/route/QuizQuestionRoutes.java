@@ -225,16 +225,16 @@ public class QuizQuestionRoutes implements Routes {
         }
     }
 
-    @OpenApi(
-            path = "/api/v1/quiz/catalogs/{id}/questions",
-            methods = HttpMethod.POST,
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionRequest.class)),
-            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = QuizQuestion.class)))
     /** Whether a question of this kind is written with a title; a gap question gets its fixed one. */
     private static boolean needsTitle(QuizQuestionType type) {
         return type != QuizQuestionType.FILL_IN_THE_BLANK;
     }
 
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/questions",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionRequest.class)),
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = QuizQuestion.class)))
     private void createQuestion(Context ctx) {
         int catalogId = pathInt(ctx, "id");
         guards.requireOwnedCatalog(ctx, catalogId);
