@@ -11,7 +11,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {LabelPlace} from '@/api/generated/schema'
-import LabelMarkerBadge from './LabelMarkerBadge.vue'
+import LabelMarkerBadge from '@/components/quiz/labelpicture/LabelMarkerBadge.vue'
 
 /**
  * The places in the order they are numbered, each with the term that belongs on it. Pressing a

@@ -120,6 +120,78 @@
   }
 }
 
+#let marker(n, fill: white) = box(
+  width: 14pt, height: 14pt, radius: 7pt, fill: fill, stroke: 1pt,
+  align(center + horizon, text(size: 8pt, weight: "bold")[#n]),
+)
+
+#let labelled-picture(img, b) = context {
+  let natural = measure(image(img))
+  let width = calc.min(12cm, 16cm * (natural.width / natural.height))
+  let pic = image(img, width: width)
+  let size = measure(pic)
+  box(width: size.width, height: size.height, {
+    pic
+    for m in b.marks {
+      place(top + left, dx: m.x * size.width - 7pt, dy: m.y * size.height - 7pt, marker(m.number))
+    }
+    for a in b.areas {
+      place(
+        top + left,
+        dx: (a.x - a.rx) * size.width,
+        dy: (a.y - a.ry) * size.height,
+        ellipse(width: 2 * a.rx * size.width, height: 2 * a.ry * size.height, stroke: 1.5pt),
+      )
+      place(top + left, dx: a.x * size.width - 7pt, dy: a.y * size.height - 7pt, box(fill: white, inset: 1pt, radius: 2pt)[#marker(a.number, fill: luma(230)) #text(size: 8pt)[#a.text]])
+    }
+  })
+}
+
+#let body-image-label(b, img) = {
+  if img != none {
+    labelled-picture(img, b)
+    parbreak()
+  } else {
+    hint[No picture stored]
+    parbreak()
+  }
+  if b.zones and not solved {
+    hint[Circle the place and write the number of the term beside it.]
+    parbreak()
+  }
+  strong[Terms:]
+  parbreak()
+  for term in b.terms {
+    if solved and not b.zones {
+      if term.marker != none [Place #term.marker: #term.text] else [#term.text (#hint[left over])]
+    } else if b.zones {
+      [(#term.number) #term.text]
+    } else {
+      [(#term.number) #term.text #h(1fr) Place: #blank(1.2cm)]
+    }
+    parbreak()
+  }
+}
+
+#let body-image-match(b) = {
+  grid(
+    columns: (1fr, 1fr, 1fr),
+    column-gutter: 10pt,
+    row-gutter: 12pt,
+    ..b.pictures.map(p => block(breakable: false)[
+      #strong[Picture #p.letter]
+      #parbreak()
+      #if p.file != none [#image(p.file, width: 100%)] else [#hint[No picture stored]]
+      #parbreak()
+      #if solved [#p.term] else [No. #blank(1.2cm)]
+    ]),
+  )
+  v(8pt)
+  strong[Terms:]
+  parbreak()
+  for term in b.terms [(#term.number) #term.text #h(12pt)]
+}
+
 #let body(b) = {
   if b.kind == "choice" { body-choice(b) }
   else if b.kind == "trueFalse" { body-true-false(b) }
@@ -128,6 +200,7 @@
   else if b.kind == "connect" { body-connect(b) }
   else if b.kind == "ordering" { body-ordering(b) }
   else if b.kind == "imageText" { body-image-text(b) }
+  else if b.kind == "imageMatch" { body-image-match(b) }
   else if b.kind == "enumeration" { body-enumeration(b) }
 }
 
@@ -174,11 +247,11 @@
         #hint(question.description)
 
       ]
-      #if question.image != none [
+      #if question.image != none and question.body.kind != "imageLabel" [
         #image(question.image, width: 40%)
 
       ]
-      #body(question.body)
+      #if question.body.kind == "imageLabel" { body-image-label(question.body, question.image) } else { body(question.body) }
     ]
 
   ]

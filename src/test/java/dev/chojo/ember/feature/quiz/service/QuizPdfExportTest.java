@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
+import dev.chojo.ember.feature.quiz.repository.QuizQuestionPictureRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -114,7 +115,9 @@ class QuizPdfExportTest {
         var backend = new LocalStorageBackend(storageRoot);
         var storage = new StorageService(new StorageBackendResolver(backend), backend);
         var imageService = new QuizQuestionImageService(new ImageVariants(storage), stationRepo);
-        pdfService = new QuizPdfService(testRepo, catalogRepo, imageService, stationRepo);
+        var pictureService = new QuizQuestionPictureService(
+                new QuizQuestionPictureRepository(), new ImageVariants(storage), stationRepo);
+        pdfService = new QuizPdfService(testRepo, catalogRepo, imageService, pictureService, stationRepo);
     }
 
     @Test

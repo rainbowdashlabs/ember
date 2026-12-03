@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.IntFunction;
@@ -37,6 +38,18 @@ public sealed interface QuizSheetBody {
      * @param withAnswers whether the body is for the solution sheet
      */
     static QuizSheetBody of(QuestionConfig config, boolean withAnswers) {
+        return of(config, withAnswers, PictureFiles.NONE);
+    }
+
+    /**
+     * Builds the body for a question from its typed config, printing further pictures from the files the
+     * resolver names.
+     *
+     * @param config      the question's config; an unreadable one prints nothing below the title
+     * @param withAnswers whether the body is for the solution sheet
+     * @param pictures    the file each further picture is printed from
+     */
+    static QuizSheetBody of(QuestionConfig config, boolean withAnswers, PictureFiles pictures) {
         return switch (config) {
             case QuestionConfig.MultipleChoice choice -> Choice.of(choice, withAnswers);
             case QuestionConfig.TrueFalse trueFalse -> new TrueFalse(trueFalse.correctAnswer());
@@ -51,7 +64,9 @@ public sealed interface QuizSheetBody {
                         texts(enumeration.answers()),
                         enumeration.requiredCount() > 0 ? enumeration.requiredCount() : DEFAULT_REQUIRED_COUNT,
                         enumeration.orderedRequired());
-            case QuestionConfig.ImageLabel _, QuestionConfig.ImageMatch _, QuestionConfig.Unknown _ -> new None();
+            case QuestionConfig.ImageLabel label -> Labelling.of(label, withAnswers);
+            case QuestionConfig.ImageMatch match -> Matching.of(match, withAnswers, pictures);
+            case QuestionConfig.Unknown _ -> new None();
         };
     }
 
@@ -223,6 +238,139 @@ public sealed interface QuizSheetBody {
      */
     @JsonTypeName("enumeration")
     record Enumeration(List<String> answers, int requiredCount, boolean ordered) implements QuizSheetBody {}
+
+    /**
+     * Terms to place on the question's main picture.
+     *
+     * <p>On the question sheet the terms are numbered and shuffled. With markers the picture shows the
+     * numbered markers and every term gets a blank for its marker's number; with zones the picture shows
+     * nothing and the learner circles a place and writes the term's number beside it. The solution sheet
+     * names the term of every marker, or draws every zone with its term's number.
+     *
+     * @param zones whether places are zones rather than markers
+     * @param marks the numbered markers drawn on the picture, empty for zones
+     * @param areas the zones drawn on the solution sheet, labelled with their term's number
+     * @param terms the terms in the order they are numbered
+     */
+    @JsonTypeName("imageLabel")
+    record Labelling(boolean zones, List<Mark> marks, List<Area> areas, List<Term> terms) implements QuizSheetBody {
+        static Labelling of(QuestionConfig.ImageLabel config, boolean withAnswers) {
+            boolean zones = config.modeOrDefault() == QuestionConfig.ImageLabel.LabelMode.ZONES;
+            var places = orEmpty(config.places());
+            var markerOf = new HashMap<String, Integer>();
+            var marks = new ArrayList<Mark>();
+            for (int i = 0; i < places.size(); i++) {
+                var place = places.get(i);
+                markerOf.put(place.termId(), i + 1);
+                if (!zones) marks.add(new Mark(i + 1, place.x(), place.y()));
+            }
+            var ordered = shuffledUnless(withAnswers, orEmpty(config.terms()));
+            var terms = new ArrayList<Term>();
+            var numberOf = new HashMap<String, Integer>();
+            for (int i = 0; i < ordered.size(); i++) {
+                var term = ordered.get(i);
+                numberOf.put(term.id(), i + 1);
+                terms.add(new Term(i + 1, text(term.text()), withAnswers && !zones ? markerOf.get(term.id()) : null));
+            }
+            var areas = new ArrayList<Area>();
+            if (zones && withAnswers) {
+                for (var place : places) {
+                    var zone = place.zone();
+                    Integer number = numberOf.get(place.termId());
+                    if (zone != null && number != null) {
+                        areas.add(new Area(
+                                number, terms.get(number - 1).text(), zone.x(), zone.y(), zone.rx(), zone.ry()));
+                    }
+                }
+            }
+            return new Labelling(zones, marks, areas, terms);
+        }
+
+        /** A numbered marker, at fractions of the picture's width and height. */
+        public record Mark(int number, double x, double y) {}
+
+        /**
+         * A zone drawn on the solution sheet, an ellipse in fractions of the picture, with its term's number
+         * and text, so the solution reads without looking the number up.
+         */
+        public record Area(int number, String text, double x, double y, double rx, double ry) {}
+
+        /**
+         * A numbered term.
+         *
+         * @param marker the number of the marker it belongs to, on the solution sheet with markers only
+         */
+        public record Term(
+                int number, String text, @Nullable Integer marker) {}
+    }
+
+    /**
+     * Pictures to match terms to: lettered pictures, each with a blank for a term's number on the
+     * question sheet and its term on the solution sheet, and the numbered terms.
+     *
+     * @param pictures the pictures in the order they are lettered
+     * @param terms    the terms in the order they are numbered
+     */
+    @JsonTypeName("imageMatch")
+    record Matching(List<Picture> pictures, List<Term> terms) implements QuizSheetBody {
+        static Matching of(QuestionConfig.ImageMatch config, boolean withAnswers, PictureFiles files) {
+            var textOf = new HashMap<String, String>();
+            orEmpty(config.terms()).forEach(term -> textOf.put(term.id(), text(term.text())));
+            var items = shuffledUnless(withAnswers, orEmpty(config.items()));
+            var pictures = new ArrayList<Picture>();
+            for (int i = 0; i < items.size(); i++) {
+                var item = items.get(i);
+                String file = item.pictureKey() != null ? files.fileOf(item.pictureKey()) : null;
+                pictures.add(new Picture(letter(i), file, withAnswers ? textOf.get(item.termId()) : null));
+            }
+            var ordered = shuffledUnless(withAnswers, orEmpty(config.terms()));
+            var terms = new ArrayList<Term>();
+            for (int i = 0; i < ordered.size(); i++)
+                terms.add(new Term(i + 1, text(ordered.get(i).text())));
+            return new Matching(pictures, terms);
+        }
+
+        /**
+         * The letter of a picture, as a spreadsheet names its columns: A to Z, then AA, AB and on, the same
+         * as the screen shows.
+         */
+        static String letter(int index) {
+            var letters = new StringBuilder();
+            for (int rest = index; rest >= 0; rest = rest / 26 - 1) {
+                letters.insert(0, (char) ('A' + rest % 26));
+            }
+            return letters.toString();
+        }
+
+        /**
+         * A lettered picture.
+         *
+         * @param file the file it is printed from, null when it has none
+         * @param term the term that belongs to it, on the solution sheet only
+         */
+        public record Picture(
+                String letter,
+                @Nullable String file,
+                @Nullable String term) {}
+
+        /** A numbered term. */
+        public record Term(int number, String text) {}
+    }
+
+    /** The file a further picture of a question is printed from. */
+    @FunctionalInterface
+    interface PictureFiles {
+        /** No further picture is printed. */
+        PictureFiles NONE = key -> null;
+
+        /**
+         * The file the picture is printed from, null when it cannot be read.
+         *
+         * @param pictureKey the picture's key
+         */
+        @Nullable
+        String fileOf(String pictureKey);
+    }
 
     /** Nothing below the title, for a question whose config could not be read. */
     @JsonTypeName("none")

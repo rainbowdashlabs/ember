@@ -16,6 +16,7 @@ import {
     pointInBox,
     positionStyle,
     travelledBeyondThreshold,
+    zoneContains,
 } from './labelGeometry'
 
 describe('clampFraction', () => {
@@ -87,5 +88,24 @@ describe('positionStyle and centredStyle', () => {
     it('places by percent of the box, and centres on the point when asked', () => {
         expect(positionStyle({x: 0.25, y: 1})).toEqual({left: '25%', top: '100%'})
         expect(centredStyle({x: 0.25, y: 1})).toEqual({left: '25%', top: '100%', transform: 'translate(-50%, -50%)'})
+    })
+})
+
+describe('zoneContains', () => {
+    const zone = {x: 0.5, y: 0.5, rx: 0.2, ry: 0.1}
+
+    it('holds the centre and the points on the border', () => {
+        expect(zoneContains(zone, {x: 0.5, y: 0.5})).toBe(true)
+        expect(zoneContains(zone, {x: 0.7, y: 0.5})).toBe(true)
+        expect(zoneContains(zone, {x: 0.5, y: 0.6})).toBe(true)
+    })
+
+    it('leaves out a point inside the bounding box but outside the ellipse', () => {
+        expect(zoneContains(zone, {x: 0.68, y: 0.58})).toBe(false)
+        expect(zoneContains(zone, {x: 0.5, y: 0.61})).toBe(false)
+    })
+
+    it('holds nothing when a radius is zero', () => {
+        expect(zoneContains({...zone, rx: 0}, {x: 0.5, y: 0.5})).toBe(false)
     })
 })

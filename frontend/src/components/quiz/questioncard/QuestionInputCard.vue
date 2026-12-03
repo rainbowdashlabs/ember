@@ -48,6 +48,11 @@ defineProps<{
    * {@code <img>} from the address this returns for a picture key, for the same public surfaces.
    */
   pictureSrcOf?: ((pictureKey: string) => string) | null
+  /**
+   * When set, the input of a picture question steps aside, so the review its caller puts in the slot
+   * draws the picture once rather than a second time below the disabled input.
+   */
+  solutionShown?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -132,7 +137,7 @@ const { t } = useI18n()
       />
     </template>
 
-    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_LABEL">
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_LABEL && !solutionShown">
       <ImageLabelInput
         v-model:answer="imageLabelAnswer"
         :question="question"
@@ -142,7 +147,7 @@ const { t } = useI18n()
       />
     </template>
 
-    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_MATCH">
+    <template v-else-if="question.quizQuestionType === QuizQuestionType.IMAGE_MATCH && !solutionShown">
       <ImageMatchInput
         v-model:answer="imageMatchAnswer"
         :config="config"

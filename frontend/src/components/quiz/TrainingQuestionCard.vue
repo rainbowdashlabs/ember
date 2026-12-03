@@ -11,6 +11,9 @@ import QuestionInputCard from './questioncard/QuestionInputCard.vue'
 import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 import {emptyLabelAnswer, type LabelAnswer} from './questioncard/questioninputcard/imagelabelinput/imageLabel'
 import {emptyMatchAnswer, type MatchAnswer} from './questioncard/questioninputcard/imagematchinput/imageMatch'
+import ImageLabelReview from './picturereview/ImageLabelReview.vue'
+import ImageMatchReview from './picturereview/ImageMatchReview.vue'
+import {quiz} from '@/api'
 
 const userTfAnswer = defineModel<boolean | null>('userTfAnswer', {required: true})
 const userAnswer = defineModel<string>('userAnswer', {required: true})
@@ -50,6 +53,11 @@ watch(() => props.question, () => {
   imageMatchAnswer.value = emptyMatchAnswer()
 })
 
+/** The width variant of the picture to label, which the review draws large. */
+const LABEL_PICTURE_SIZE = 1024
+
+const labelAuthSrc = computed(() => props.question.imageUrl ? quiz.questionImageUrl(props.question.id, LABEL_PICTURE_SIZE) : null)
+
 const mcOptions = computed<{ text: string; correct?: boolean }[]>(() => {
   const opts = config.value.options
   return Array.isArray(opts) ? (opts as { text: string; correct?: boolean }[]) : []
@@ -81,6 +89,7 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
     :connect-right-order="connectRightOrder"
     :direct-image-src="directImageSrc"
     :picture-src-of="pictureSrcOf"
+    :solution-shown="showAnswer"
     @toggle-mc-option="(i: number) => emit('toggleMcOption', i)"
     @set-fill-gap="(gi: number, v: string) => emit('setFillGap', gi, v)"
     @reorder-items="(from: number, to: number) => emit('reorderItems', from, to)"
@@ -154,5 +163,18 @@ const correctPairs = computed<{ left: string; right: string }[]>(() => {
         <span>{{ ans }}</span>
       </div>
     </div>
+    <ImageLabelReview
+      v-if="showAnswer && question.quizQuestionType === QuizQuestionType.IMAGE_LABEL"
+      :config="config"
+      :answer="imageLabelAnswer"
+      :auth-src="labelAuthSrc"
+      :direct-src="directImageSrc"
+    />
+    <ImageMatchReview
+      v-if="showAnswer && question.quizQuestionType === QuizQuestionType.IMAGE_MATCH"
+      :config="config"
+      :answer="imageMatchAnswer"
+      :picture-src-of="pictureSrcOf"
+    />
   </QuestionInputCard>
 </template>

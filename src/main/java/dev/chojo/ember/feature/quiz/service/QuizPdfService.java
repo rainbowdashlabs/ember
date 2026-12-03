@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Prints a test as a sheet, either the questions to hand out or the answers to mark against. The
@@ -36,10 +37,13 @@ import java.util.Map;
 @Singleton
 public class QuizPdfService {
     private static final String TEMPLATE = "quiz-sheet.typ";
+    /** The longest side a further picture is printed from. */
+    private static final int PICTURE_SIDE = 1024;
 
     private final QuizTestRepository testRepository;
     private final QuizCatalogRepository catalogRepository;
     private final QuizQuestionImageService imageService;
+    private final QuizQuestionPictureService pictureService;
     private final StationRepository stationRepository;
 
     @Inject
@@ -47,10 +51,12 @@ public class QuizPdfService {
             QuizTestRepository testRepository,
             QuizCatalogRepository catalogRepository,
             QuizQuestionImageService imageService,
+            QuizQuestionPictureService pictureService,
             StationRepository stationRepository) {
         this.testRepository = testRepository;
         this.catalogRepository = catalogRepository;
         this.imageService = imageService;
+        this.pictureService = pictureService;
         this.stationRepository = stationRepository;
     }
 
@@ -92,14 +98,17 @@ public class QuizPdfService {
             double sectionPoints = 0;
             for (var question : section.questions()) {
                 sectionPoints += question.points();
-                String image = resolveImage(question, number, images);
+                String image = resolveImage(test.stationId(), question, number, images);
+                int pictureNumber = number;
+                QuizSheetBody.PictureFiles pictures =
+                        key -> resolvePicture(test.stationId(), pictureNumber, key, images);
                 questions.add(new SheetQuestion(
                         number++,
                         question.title(),
                         question.description() == null ? "" : question.description(),
                         DocumentNumber.of(question.points(), locale),
                         image,
-                        QuizSheetBody.of(question.config(), withAnswers)));
+                        QuizSheetBody.of(question.config(), withAnswers, pictures)));
             }
             totalPoints += sectionPoints;
             sections.add(new SheetSection(section.title(), DocumentNumber.of(sectionPoints, locale), questions));
@@ -149,15 +158,33 @@ public class QuizPdfService {
      * Places the question's picture next to the template and answers with its file name, or
      * {@code null} when the question has none or it cannot be read.
      */
-    private @Nullable String resolveImage(QuizQuestion question, int number, Map<String, byte[]> images) {
+    private @Nullable String resolveImage(
+            int stationId, QuizQuestion question, int number, Map<String, byte[]> images) {
         String imageUrl = question.imageUrl();
         if (imageUrl == null || imageUrl.isBlank()) return null;
-        var catalog = catalogRepository.findById(question.catalogId()).orElse(null);
-        if (catalog == null) return null;
-        var image = imageService.read(catalog.stationId(), question.id(), 0).orElse(null);
+        var image = imageService.read(stationId, question.id(), 0).orElse(null);
         if (image == null) return null;
         String filename = "img-" + number + extensionFor(image.contentType());
         images.put(filename, image.data());
+        return filename;
+    }
+
+    /**
+     * Places a further picture of a question next to the template and answers with its file name, or
+     * {@code null} when it cannot be read or is no picture of the test's station, whose catalogs hold
+     * every question it prints.
+     */
+    private @Nullable String resolvePicture(int stationId, int number, String key, Map<String, byte[]> images) {
+        UUID pictureKey;
+        try {
+            pictureKey = UUID.fromString(key);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        var picture = pictureService.read(stationId, pictureKey, PICTURE_SIDE).orElse(null);
+        if (picture == null) return null;
+        String filename = "pic-" + number + "-" + pictureKey + extensionFor(picture.contentType());
+        images.put(filename, picture.data());
         return filename;
     }
 

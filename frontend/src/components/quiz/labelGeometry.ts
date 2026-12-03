@@ -93,3 +93,17 @@ export function positionStyle(point: LabelPoint): Record<string, string> {
 export function centredStyle(point: LabelPoint): Record<string, string> {
     return {...positionStyle(point), transform: 'translate(-50%, -50%)'}
 }
+
+/** An ellipse on the picture: its centre and its two radii, all as fractions of the picture. */
+export type ZoneEllipse = {x: number; y: number; rx: number; ry: number}
+
+/**
+ * Whether a point lies inside a zone, its border included. A zone without width or height holds no
+ * point. This is the same test the server grades a pin with.
+ */
+export function zoneContains(zone: ZoneEllipse, point: LabelPoint): boolean {
+    if (zone.rx <= 0 || zone.ry <= 0) return false
+    const dx = (point.x - zone.x) / zone.rx
+    const dy = (point.y - zone.y) / zone.ry
+    return dx * dx + dy * dy <= 1
+}
