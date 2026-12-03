@@ -23,6 +23,7 @@ const { t } = useI18n()
 
     <HelpSection :title="t('helpCenter.quizTestEvaluate.autoTitle')">
       <p>{{ t('helpCenter.quizTestEvaluate.autoText') }}</p>
+      <p>{{ t('helpCenter.quizTestEvaluate.picturesText') }}</p>
     </HelpSection>
 
     <NeutralContainer>

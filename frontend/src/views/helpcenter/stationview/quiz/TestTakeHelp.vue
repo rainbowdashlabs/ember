@@ -82,6 +82,7 @@ const { t } = useI18n()
     <HelpSection :title="t('helpCenter.quizTestTake.typesTitle')">
       <p>{{ t('helpCenter.quizTestTake.typesText') }}</p>
       <p>{{ t('helpCenter.quizTestTake.typesList') }}</p>
+      <p>{{ t('helpCenter.quizTestTake.picturesText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quizTestTake.navigationTitle')">

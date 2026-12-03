@@ -24,7 +24,7 @@ const {t} = useI18n()
           <tr v-for="entry in QUESTION_TYPE_FORMATS" :key="entry.type" class="align-top">
             <td class="py-1 pr-3 whitespace-nowrap font-medium">{{ t(`quiz.questionTypes.${entry.type}`) }}</td>
             <td class="py-1 pr-3 font-mono text-(--text-muted)">{{ entry.spellings }}</td>
-            <td class="py-1 font-mono break-all">{{ showConfig ? entry.config : entry.csvAnswer }}</td>
+            <td class="py-1 font-mono break-all">{{ showConfig ? entry.config : (entry.csvAnswer ?? t('quiz.format.onlyInCatalogFile')) }}</td>
           </tr>
         </tbody>
       </table>

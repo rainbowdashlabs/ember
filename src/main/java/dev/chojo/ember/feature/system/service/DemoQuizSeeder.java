@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizService;
 import dev.chojo.ember.util.Json;
 import jakarta.inject.Inject;
@@ -40,17 +41,20 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
     private final QuizTestRepository quizTestRepository;
     private final QuizService quizService;
     private final QuizQuestionImageService imageService;
+    private final QuizQuestionPictureService pictureService;
 
     @Inject
     public DemoQuizSeeder(
             QuizCatalogRepository quizCatalogRepository,
             QuizTestRepository quizTestRepository,
             QuizService quizService,
-            QuizQuestionImageService imageService) {
+            QuizQuestionImageService imageService,
+            QuizQuestionPictureService pictureService) {
         this.quizCatalogRepository = quizCatalogRepository;
         this.quizTestRepository = quizTestRepository;
         this.quizService = quizService;
         this.imageService = imageService;
+        this.pictureService = pictureService;
     }
 
     @Override
@@ -671,6 +675,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 "Bringe die Schritte in die richtige Reihenfolge.",
                 7,
                 List.of("Notruf wählen", "Lage schildern", "Rückfragen abwarten", "Auflegen"));
+        createPictureQuestions(stationId, showcaseCatalog.id(), catShowcase.id(), 8);
 
         var showcaseTest = quizTestRepository.create(
                 stationId,
@@ -760,6 +765,74 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
         } catch (Exception _) {
         }
     }
+
+    /**
+     * The two picture questions of the showcase: a distributor to label and three signs to match, with
+     * pictures drawn for the demo.
+     */
+    private void createPictureQuestions(int stationId, int catalogId, int categoryId, int position) {
+        DemoPictures pictures;
+        try {
+            pictures = new DemoPictures(
+                    DemoQuizPictures.distributor(),
+                    DemoQuizPictures.hydrantSign(),
+                    DemoQuizPictures.rescueSign(),
+                    DemoQuizPictures.fireSafetySign());
+        } catch (Exception e) {
+            log.warn("Failed to draw the demo quiz pictures, the picture questions are left out", e);
+            return;
+        }
+        var label = quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.IMAGE_LABEL,
+                "Beschrifte den Verteiler.",
+                "Ein Begriff bleibt übrig.",
+                "uploaded",
+                3,
+                true,
+                """
+                {"mode":"MARKERS","places":[
+                  {"id":"dq7p1","x":0.12,"y":0.5,"termId":"dq7t1"},
+                  {"id":"dq7p2","x":0.86,"y":0.5,"termId":"dq7t2"},
+                  {"id":"dq7p3","x":0.86,"y":0.2,"termId":"dq7t3"}],
+                 "terms":[{"id":"dq7t1","text":"B-Eingang"},{"id":"dq7t2","text":"B-Abgang"},
+                  {"id":"dq7t3","text":"C-Abgang"},{"id":"dq7t4","text":"Saugkorb"}],
+                 "pointsPerCorrect":1}""",
+                position);
+        var match = quizCatalogRepository.createQuestion(
+                catalogId,
+                categoryId,
+                QuizQuestionType.IMAGE_MATCH,
+                "Ordne jedem Schild seine Bedeutung zu.",
+                "Ein Begriff bleibt übrig.",
+                null,
+                3,
+                true,
+                "{}",
+                position + 1);
+        try {
+            imageService.store(stationId, label.id(), pictures.distributor(), 0);
+            var hydrant = pictureService.add(stationId, match.id(), pictures.hydrant(), 0);
+            var rescue = pictureService.add(stationId, match.id(), pictures.rescue(), 0);
+            var fire = pictureService.add(stationId, match.id(), pictures.fireSafety(), 0);
+            String config = """
+                    {"items":[
+                      {"id":"dq8i1","pictureKey":"%s","termId":"dq8t1"},
+                      {"id":"dq8i2","pictureKey":"%s","termId":"dq8t2"},
+                      {"id":"dq8i3","pictureKey":"%s","termId":"dq8t3"}],
+                     "terms":[{"id":"dq8t1","text":"Hydrantenschild"},{"id":"dq8t2","text":"Rettungszeichen"},
+                      {"id":"dq8t3","text":"Brandschutzzeichen"},{"id":"dq8t4","text":"Verbotszeichen"}],
+                     "pointsPerCorrect":1}""".formatted(hydrant.key(), rescue.key(), fire.key());
+            quizCatalogRepository.updateQuestion(
+                    match.id(), categoryId, match.title(), match.description(), null, 3, true, config, position + 1);
+        } catch (Exception e) {
+            log.warn("Failed to store the demo quiz pictures", e);
+        }
+    }
+
+    /** The drawn pictures of the demo picture questions. */
+    private record DemoPictures(byte[] distributor, byte[] hydrant, byte[] rescue, byte[] fireSafety) {}
 
     private @Nullable String generateShowcaseAnswer(QuizQuestion q) {
         try {
