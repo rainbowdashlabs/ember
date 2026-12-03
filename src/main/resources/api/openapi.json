@@ -49720,6 +49720,25 @@
         }
       }
     },
+    "/api/v1/quiz/tests/{id}/practical-results" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AttemptResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/tests/{id}/restrictions" : {
       "get" : {
         "responses" : {
@@ -59191,6 +59210,19 @@
           }
         }
       },
+      "AttemptResult" : {
+        "type" : "object",
+        "properties" : {
+          "attemptId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/CombinedResult"
+          }
+        },
+        "required" : [ "attemptId", "result" ]
+      },
       "AttemptStatus" : {
         "type" : "string",
         "enum" : [ "IN_PROGRESS", "SUBMITTED", "GRADED" ]
@@ -63632,6 +63664,9 @@
           "theoryMax" : {
             "type" : "number"
           },
+          "theoryGraded" : {
+            "type" : "boolean"
+          },
           "practical" : {
             "type" : [ "number", "null" ]
           },
@@ -63655,7 +63690,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "theory", "theoryMax", "practical", "practicalMax", "total", "max", "practicalOpen", "passed", "offeredEntry" ]
+        "required" : [ "theory", "theoryMax", "theoryGraded", "practical", "practicalMax", "total", "max", "practicalOpen", "passed", "offeredEntry" ]
       },
       "CommentRequest" : {
         "type" : "object",

@@ -24,6 +24,7 @@ const { t } = useI18n()
     <HelpSection :title="t('helpCenter.protocolRunDetail.membersTitle')">
       <p>{{ t('helpCenter.protocolRunDetail.membersText') }}</p>
       <p>{{ t('helpCenter.protocolRunDetail.statusText') }}</p>
+      <p>{{ t('helpCenter.protocolRunDetail.quizTestText') }}</p>
     </HelpSection>
 
     <RunDetailExampleSection />

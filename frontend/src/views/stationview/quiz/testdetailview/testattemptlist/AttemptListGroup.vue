@@ -12,8 +12,9 @@ import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import PaperAttemptBadge from '@/components/quiz/PaperAttemptBadge.vue'
+import AttemptResultSummary from './AttemptResultSummary.vue'
 import {QuizAttemptStatus} from '@/api/quiz'
-import type {QuizTestAttempt} from '@/api/generated/schema'
+import type {CombinedResult, QuizTestAttempt} from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
 import {formatDateTime} from '@/util/format'
 
@@ -24,6 +25,8 @@ const props = defineProps<{
   members: MemberLike[]
   graded: boolean
   isMobile: boolean
+  /** The result over theory and practice of an attempt, null where none was read. */
+  resultOf?: (attemptId: number) => CombinedResult | null
 }>()
 
 const {t} = useI18n()
@@ -64,6 +67,7 @@ function attemptPage(attemptId: number) {
               <SecondaryBadge v-else>{{ attemptStatusLabel(attempt.status) }}</SecondaryBadge>
             </div>
             <PaperAttemptBadge v-if="attempt.onPaper"/>
+            <AttemptResultSummary v-if="resultOf?.(attempt.id)" :result="resultOf(attempt.id)!"/>
             <div class="flex items-center justify-between text-xs text-(--text-muted)">
               <span>{{ formatDateTime(attempt.startedAt) }}</span>
               <span v-if="graded">
@@ -92,6 +96,7 @@ function attemptPage(attemptId: number) {
               <InfoBadge v-else-if="attempt.status === QuizAttemptStatus.SUBMITTED">{{ attemptStatusLabel(attempt.status) }}</InfoBadge>
               <SecondaryBadge v-else>{{ attemptStatusLabel(attempt.status) }}</SecondaryBadge>
               <PaperAttemptBadge v-if="attempt.onPaper"/>
+              <AttemptResultSummary v-if="resultOf?.(attempt.id)" :result="resultOf(attempt.id)!"/>
             </div>
             <div class="flex items-center gap-4 text-xs text-(--text-muted) shrink-0">
               <span>{{ formatDateTime(attempt.startedAt) }}</span>

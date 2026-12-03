@@ -21,6 +21,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import EvaluationHeader from './testevaluateview/EvaluationHeader.vue'
 import EvaluationSummary from './testevaluateview/EvaluationSummary.vue'
 import QuestionEvaluationList from './testevaluateview/QuestionEvaluationList.vue'
+import PracticalResultBlock from './testevaluateview/PracticalResultBlock.vue'
 
 const {t} = useI18n()
 const route = useRoute()
@@ -229,6 +230,8 @@ function pointsForQuestion(aq: { questionId: number }): number {
           :total-points="totalPoints"
           :max-points="maxPoints"
         />
+
+        <PracticalResultBlock :attempt-id="attemptId" :refresh-key="graded"/>
 
         <SuccessContainer v-if="graded">
           <div class="flex items-center gap-2">

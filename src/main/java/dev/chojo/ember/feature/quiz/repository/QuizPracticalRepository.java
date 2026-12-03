@@ -10,8 +10,12 @@ import dev.chojo.ember.feature.quiz.entity.TestPractical;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -91,6 +95,33 @@ public class QuizPracticalRepository {
                 .single(call().bind("run_id", runId))
                 .map(row -> new RunAttempt(row.getInt("member_id"), row.getInt("test_id"), row.getInt("attempt_id")))
                 .all();
+    }
+
+    /**
+     * The run entry each attempt of a test counts, by attempt id; attempts counting none are left out.
+     */
+    public Map<Integer, Integer> findRunMembersOfTest(int testId) {
+        var linked = new HashMap<Integer, Integer>();
+        query("SELECT id, run_member_id FROM quiz_test_attempt WHERE test_id = :test_id AND run_member_id IS NOT NULL;")
+                .single(call().bind("test_id", testId))
+                .map(row -> Map.entry(row.getInt("id"), row.getInt("run_member_id")))
+                .all()
+                .forEach(entry -> linked.put(entry.getKey(), entry.getValue()));
+        return linked;
+    }
+
+    /**
+     * The entries of a run that some attempt counts, of any test.
+     */
+    public Set<Integer> findCountedRunMembers(int runId) {
+        return new HashSet<>(query("""
+                        SELECT a.run_member_id
+                          FROM quiz_test_attempt a
+                          JOIN test_protocol_run_member m ON m.id = a.run_member_id
+                         WHERE m.run_id = :run_id;""")
+                .single(call().bind("run_id", runId))
+                .map(row -> row.getInt("run_member_id"))
+                .all());
     }
 
     public int countLinkedAttempts(int testId) {

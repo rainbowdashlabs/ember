@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.protocol.entity.TestProtocolSection;
 import dev.chojo.ember.feature.protocol.repository.TestProtocolRepository;
 import dev.chojo.ember.feature.protocol.service.TestProtocolEvaluationService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolExaminerService;
+import dev.chojo.ember.feature.quiz.entity.AttemptStatus;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.RunAttempt;
@@ -27,10 +28,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The practical part of a quiz test: one protocol run whose examiners the person goes to after the
@@ -221,49 +224,110 @@ public class QuizPracticalService {
      * none yet.
      */
     public CombinedResult resultOf(QuizTestAttempt attempt) {
-        var practical = repository.findPractical(attempt.testId());
-        double theory = attempt.totalPoints();
-        double theoryMax = attempt.maxPoints();
+        return resultsOf(attempt.testId(), List.of(attempt)).get(attempt.id());
+    }
+
+    /**
+     * The results of several attempts at one test over theory and practice, with the run evaluated once.
+     *
+     * @return each attempt's result by its id
+     */
+    public Map<Integer, CombinedResult> resultsOf(int testId, List<QuizTestAttempt> attempts) {
+        var practical = repository.findPractical(testId);
         var run = practical.runId() != null
                 ? protocols.findRunById(practical.runId()).orElse(null)
                 : null;
-        if (run == null) {
-            return new CombinedResult(
-                    theory, theoryMax, null, null, null, null, false, passes(practical, theory, theoryMax), null);
+        RunState state = null;
+        if (run != null) {
+            var entries = new HashMap<Integer, TestProtocolRunMember>();
+            protocols.findRunMembers(run.id()).forEach(entry -> entries.put(entry.memberId(), entry));
+            state = new RunState(
+                    run,
+                    evaluation.evaluate(run),
+                    entries,
+                    repository.findRunMembersOfTest(testId),
+                    repository.findCountedRunMembers(run.id()));
         }
-        var evaluated = evaluation.evaluate(run);
-        double practicalMax = evaluated.sectionMaxPoints().values().stream()
+        var results = new HashMap<Integer, CombinedResult>();
+        for (var attempt : attempts) results.put(attempt.id(), combine(attempt, practical, state));
+        return results;
+    }
+
+    /**
+     * A run as the results of one test read it, loaded once for all of the test's attempts.
+     *
+     * @param run       the run
+     * @param evaluated its evaluation
+     * @param entries   its entries by person
+     * @param linked    the entry each attempt of the test counts, by attempt id
+     * @param counted   the entries any attempt counts
+     */
+    private record RunState(
+            TestProtocolRun run,
+            TestProtocolEvaluationService.EvaluationResponse evaluated,
+            Map<Integer, TestProtocolRunMember> entries,
+            Map<Integer, Integer> linked,
+            Set<Integer> counted) {}
+
+    /**
+     * Every attempt at a test with its result over theory and practice, for the test's attempt list.
+     */
+    public List<AttemptResult> attemptResults(int testId) {
+        var attempts = attemptService.findAttempts(testId);
+        var results = resultsOf(testId, attempts);
+        return attempts.stream()
+                .map(attempt -> new AttemptResult(attempt.id(), results.get(attempt.id())))
+                .toList();
+    }
+
+    /**
+     * One attempt's result. Nothing is decided and no total is given before the theory is graded, since its
+     * points are only summed up then.
+     */
+    private CombinedResult combine(QuizTestAttempt attempt, TestPractical practical, @Nullable RunState state) {
+        boolean graded = attempt.status() == AttemptStatus.GRADED;
+        double theory = attempt.totalPoints();
+        double theoryMax = attempt.maxPoints();
+        if (state == null) {
+            return new CombinedResult(
+                    theory,
+                    theoryMax,
+                    graded,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false,
+                    graded ? passes(practical, theory, theoryMax) : null,
+                    null);
+        }
+        double practicalMax = state.evaluated().sectionMaxPoints().values().stream()
                 .mapToDouble(Double::doubleValue)
                 .sum();
-        var linked = repository.findRunMember(attempt.id()).flatMap(id -> protocols
-                .findRunMember(run.id(), attempt.memberId())
-                .filter(entry -> entry.id() == id));
-        Integer offer = null;
-        if (linked.isEmpty()) {
-            offer = protocols
-                    .findRunMember(run.id(), attempt.memberId())
-                    .filter(entry ->
-                            repository.findAttemptOfRunMember(entry.id()).isEmpty())
-                    .map(TestProtocolRunMember::id)
-                    .orElse(null);
+        double max = theoryMax + practicalMax;
+        var own = state.entries().get(attempt.memberId());
+        Integer linkedId = state.linked().get(attempt.id());
+        var linked = own != null && linkedId != null && own.id() == linkedId ? own : null;
+        Integer offer = linked == null && own != null && !state.counted().contains(own.id()) ? own.id() : null;
+        if (linked == null || !linked.completed()) {
+            return new CombinedResult(theory, theoryMax, graded, null, practicalMax, null, max, true, null, offer);
         }
-        if (linked.isEmpty() || !linked.get().completed()) {
+        double practicalPoints = linked.totalScore();
+        if (!graded) {
             return new CombinedResult(
-                    theory, theoryMax, null, practicalMax, theory, theoryMax + practicalMax, true, null, offer);
+                    theory, theoryMax, false, practicalPoints, practicalMax, null, max, false, null, null);
         }
-        var entry = linked.get();
-        double practicalPoints = entry.totalScore();
-        var scores = evaluated.members().stream()
-                .filter(member -> member.memberId() == entry.memberId())
+        var scores = state.evaluated().members().stream()
+                .filter(member -> member.memberId() == linked.memberId())
                 .findFirst()
                 .orElse(null);
-        boolean protocolHolds =
-                protocolThresholdsHold(evaluated.passThreshold(), evaluated.sections(), practicalPoints, scores);
+        boolean protocolHolds = protocolThresholdsHold(
+                state.evaluated().passThreshold(), state.evaluated().sections(), practicalPoints, scores);
         double total = theory + practicalPoints;
-        double max = theoryMax + practicalMax;
         return new CombinedResult(
                 theory,
                 theoryMax,
+                true,
                 practicalPoints,
                 practicalMax,
                 total,
@@ -348,21 +412,32 @@ public class QuizPracticalService {
     public record PracticalRun(int id, String name, String protocol, String date, boolean open) {}
 
     /**
+     * One attempt's result over theory and practice.
+     *
+     * @param attemptId the attempt
+     * @param result    its result
+     */
+    public record AttemptResult(int attemptId, CombinedResult result) {}
+
+    /**
      * An attempt's result over both parts.
      *
      * @param theory         the theory's points
      * @param theoryMax      what the theory was worth
+     * @param theoryGraded   whether the theory is graded; before that nothing is decided and no total given
      * @param practical      the practical part's points, null while it is open or without one
      * @param practicalMax   what the practical part is worth, null without one
-     * @param total          both together, null while the practical part is open
+     * @param total          both together, null while the practical part is open or the theory is not graded
      * @param max            what both together are worth
      * @param practicalOpen  whether the practical part is still to be recorded
-     * @param passed         whether the result passes, null when the test sets no threshold or it is open
+     * @param passed         whether the result passes, null when the test sets no threshold, the practical part is
+     *     open or the theory is not graded
      * @param offeredEntry   a run entry of the person that the attempt could count, null when there is none
      */
     public record CombinedResult(
             double theory,
             double theoryMax,
+            boolean theoryGraded,
             @Nullable Double practical,
             @Nullable Double practicalMax,
             @Nullable Double total,

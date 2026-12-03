@@ -63433,6 +63433,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/tests/{id}/practical-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttemptResult"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/tests/{id}/restrictions": {
         parameters: {
             query?: never;
@@ -74214,6 +74249,11 @@ export interface components {
             internal?: boolean | null;
             label?: string | null;
         };
+        AttemptResult: {
+            /** Format: int32 */
+            attemptId: number;
+            result: components["schemas"]["CombinedResult"];
+        };
         /** @enum {string} */
         AttemptStatus: "IN_PROGRESS" | "SUBMITTED" | "GRADED";
         AttendanceEntry: {
@@ -75733,6 +75773,7 @@ export interface components {
             practicalMax: number | null;
             practicalOpen: boolean;
             theory: number;
+            theoryGraded: boolean;
             theoryMax: number;
             total: number | null;
         };
@@ -87887,6 +87928,7 @@ export type AssociationLinkState = components['schemas']['AssociationLinkState']
 export type AssociationRole = components['schemas']['AssociationRole'];
 export type AttachmentOrderRequest = components['schemas']['AttachmentOrderRequest'];
 export type AttachmentRequest = components['schemas']['AttachmentRequest'];
+export type AttemptResult = components['schemas']['AttemptResult'];
 export type AttemptStatus = components['schemas']['AttemptStatus'];
 export type AttendanceEntry = components['schemas']['AttendanceEntry'];
 export type AttendanceFieldConfig = components['schemas']['AttendanceFieldConfig'];

@@ -32,6 +32,7 @@ import {
   type RunMemberWithProgress,
 } from '@/api/generated/schema'
 import RunMemberCard from './rundetailview/RunMemberCard.vue'
+import { useRunAttempts } from './rundetailview/useRunAttempts'
 import { protocolTree } from './protocolTree'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import { formatDate } from '@/util/format'
@@ -40,6 +41,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { canManageProtocol, canTestProtocol, hasPermission, loaded } = useSession()
+const runAttempts = useRunAttempts(() => hasPermission(StationPermission.TEST_RESULT_READ))
 
 
 const runId = computed(() => Number(route.params.id))
@@ -53,6 +55,7 @@ const examiners = ref<RunExaminers>({sections: []})
 const scope = ref<GradingScope | null>(null)
 
 const {loading, failure, reload: loadData} = useAsyncLoader(async () => {
+  void runAttempts.load(runId.value)
   const [runData, allMembers, plan, gradingScope] = await Promise.all([
     protocol.getRun(runId.value),
     stationMembers.listMembers(),
@@ -173,6 +176,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :sections="topSections"
           :examiner-names="examinerNames"
           :can-grade="run.status === RunStatus.OPEN && mayGrade && !rm.member.completed"
+          :attempt="runAttempts.attemptOf(rm.member.memberId)"
           @grade="startGrading(rm.member.memberId)"
         />
       </div>

@@ -21,7 +21,7 @@ import TestSectionsList from './TestSectionsList.vue'
 import FrozenQuestionsList from './FrozenQuestionsList.vue'
 import PickQuestionModal from './PickQuestionModal.vue'
 import type {
-    FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, UserTag,
+    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, UserTag,
 } from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 
@@ -30,6 +30,7 @@ defineProps<{
   detail: QuizTestDetail | null
   sections: QuizTestDetail['sections']
   attempts: QuizTestAttempt[]
+  practicalResults: AttemptResult[]
   members: MemberLike[]
   frozenQuestions: FrozenQuestionDetail[]
   frozenLoading: boolean
@@ -154,7 +155,7 @@ function onTagIdsUpdate(ids: number[]) {
   <template v-if="activeTab === 'results'">
     <PaperCodeEntry/>
     <PaperSheetList :test-id="test.id" :members="members" :reload-key="printCount"/>
-    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" />
+    <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults" />
   </template>
 
   <div class="flex justify-start">

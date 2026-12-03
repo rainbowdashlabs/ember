@@ -28,6 +28,9 @@ import type {
     PracticalRequest,
     PracticalRun,
     PracticalSettings,
+    AttemptResult,
+    CombinedResult,
+    RunAttempt,
     PrintSheetsRequest,
     QuestionConfigByType,
     QuizAccessRequest,
@@ -431,6 +434,29 @@ export async function listPracticalRuns(): Promise<PracticalRun[]> {
 export async function getPracticalNote(testId: number): Promise<PracticalNote | null> {
     const res = await client.get<PracticalNote | ''>(`/quiz/tests/${testId}/practical-note`)
     return res.status === 204 || !res.data ? null : res.data
+}
+
+/** An attempt's result over theory and practice, with a run entry it could count where it counts none yet. */
+export async function getAttemptPractical(attemptId: number): Promise<CombinedResult> {
+    const res = await client.get<CombinedResult>(`/quiz/attempts/${attemptId}/practical`)
+    return res.data
+}
+
+/** Counts a run entry of the person into their attempt. */
+export async function takeOverPractical(attemptId: number, runMemberId: number): Promise<void> {
+    await client.post(`/quiz/attempts/${attemptId}/practical`, {runMemberId})
+}
+
+/** The result over theory and practice of every attempt at a test, in one request. */
+export async function listPracticalResults(testId: number): Promise<AttemptResult[]> {
+    const res = await client.get<AttemptResult[]>(`/quiz/tests/${testId}/practical-results`)
+    return res.data
+}
+
+/** The attempts that count entries of a protocol run, for the run's member list. */
+export async function listRunAttempts(runId: number): Promise<RunAttempt[]> {
+    const res = await client.get<RunAttempt[]>(`/quiz/runs/${runId}/attempts`)
+    return res.data
 }
 
 /** Saves a catalog as the archive the server packs, its pictures beside the questions, under the server's file name. */

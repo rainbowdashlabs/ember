@@ -70,6 +70,11 @@ public class QuizPracticalRoutes implements Routes {
                 StationPermission.TEST_REVIEW,
                 StationModule.QUIZ);
         routes.get(
+                prefix + "/quiz/tests/{id}/practical-results",
+                this::getResults,
+                StationPermission.TEST_RESULT_READ,
+                StationModule.QUIZ);
+        routes.get(
                 prefix + "/quiz/runs/{id}/attempts",
                 this::attemptsOfRun,
                 StationPermission.TEST_RESULT_READ,
@@ -135,6 +140,19 @@ public class QuizPracticalRoutes implements Routes {
         practicalService
                 .noteFor(test, session.member().id())
                 .ifPresentOrElse(ctx::json, () -> ctx.status(HttpStatus.NO_CONTENT));
+    }
+
+    /** Every attempt's result over theory and practice, by attempt id, for a test's attempt list. */
+    @OpenApi(
+            path = "/api/v1/quiz/tests/{id}/practical-results",
+            methods = HttpMethod.GET,
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = QuizPracticalService.AttemptResult[].class)))
+    private void getResults(Context ctx) {
+        var test = guards.requireOwnedTest(ctx, pathInt(ctx, "id"));
+        ctx.json(practicalService.attemptResults(test.id()));
     }
 
     /** The attempt's result over theory and practice. */

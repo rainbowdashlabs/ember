@@ -53,6 +53,11 @@ const { t } = useI18n()
       <p>{{ t('helpCenter.quizTestEvaluate.manualText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.quizTestEvaluate.practicalTitle')">
+      <p>{{ t('helpCenter.quizTestEvaluate.practicalText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quizTestEvaluate.practicalOfferText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.quizTestEvaluate.howTo')">
       <p>{{ t('helpCenter.quizTestEvaluate.step1') }}</p>
       <p>{{ t('helpCenter.quizTestEvaluate.step2') }}</p>

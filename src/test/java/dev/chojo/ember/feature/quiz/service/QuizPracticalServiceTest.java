@@ -35,7 +35,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -261,6 +264,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
         var entry = testProtocolRepo
                 .findRunMember(setup.run().id(), setup.person().id())
                 .orElseThrow();
+        quizTestRepo.gradeAttempt(attempt.id(), 0, setup.person().id());
         testProtocolRepo.completeMember(entry.id(), 8);
         when(evaluation.evaluate(any()))
                 .thenReturn(new EvaluationResponse(
@@ -364,5 +368,48 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 QuizRefusal.QUIZ_PRACTICAL_ENTRY_NOT_HERE,
                 assertThrows(RefusalResponse.class, () -> practical.takeOver(attempt, strangerEntry.id()))
                         .refusal());
+    }
+
+    /** The attempt list gets every attempt's result with the run evaluated once; an open part has no total. */
+    @Test
+    void theAttemptListEvaluatesTheRunOnce() {
+        var setup = setUp("Praxis list");
+        var second = stationMemberRepo.create(
+                setup.station().id(),
+                accountRepo.create("praxis-list-2@test.com", "Paul", "Praxis").id());
+        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.submit(attempts.startAttempt(setup.test().id(), setup.person().id()));
+        practical.submit(attempts.startAttempt(setup.test().id(), second.id()));
+        evaluates(setup, 0);
+        clearInvocations(evaluation);
+
+        var results = practical.attemptResults(setup.test().id());
+
+        assertEquals(2, results.size());
+        assertTrue(results.stream().allMatch(row -> row.result().practicalOpen()));
+        assertTrue(results.stream().allMatch(row -> row.result().total() == null));
+        verify(evaluation, times(1)).evaluate(any());
+    }
+
+    /** A handed-in attempt not graded yet gets no total and no verdict, whatever the run entry holds. */
+    @Test
+    void nothingIsDecidedBeforeTheTheoryIsGraded() {
+        var setup = setUp("Praxis ungraded");
+        practical.setPractical(setup.test(), setup.run().id(), 10);
+        var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
+        practical.submit(attempt);
+        var entry = testProtocolRepo
+                .findRunMember(setup.run().id(), setup.person().id())
+                .orElseThrow();
+        testProtocolRepo.completeMember(entry.id(), 8);
+        evaluates(setup, 8);
+
+        var result =
+                practical.resultOf(quizTestRepo.findAttemptById(attempt.id()).orElseThrow());
+
+        assertFalse(result.theoryGraded());
+        assertEquals(8.0, result.practical());
+        assertNull(result.total());
+        assertNull(result.passed());
     }
 }

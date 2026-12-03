@@ -8,6 +8,7 @@ import {shallowMount} from '@vue/test-utils'
 import {describe, expect, it} from 'vitest'
 import type {QuizTestAttempt} from '@/api/generated/schema'
 import PaperAttemptBadge from '@/components/quiz/PaperAttemptBadge.vue'
+import AttemptResultSummary from './AttemptResultSummary.vue'
 import AttemptListGroup from './AttemptListGroup.vue'
 
 function attempt(id: number, onPaper: boolean): QuizTestAttempt {
@@ -26,5 +27,20 @@ describe('AttemptListGroup', () => {
         })
 
         expect(wrapper.findAllComponents(PaperAttemptBadge)).toHaveLength(1)
+    })
+    it.each([false, true])('shows the combined result of the attempts that have one with isMobile %s', isMobile => {
+        const result = {
+            theory: 8, theoryMax: 10, practical: null, practicalMax: null, total: null, max: 30,
+            practicalOpen: true, passed: null, offeredEntry: null, theoryGraded: false,
+        }
+        const wrapper = shallowMount(AttemptListGroup, {
+            props: {
+                title: 'Offen', testId: 3, attempts: [attempt(1, false), attempt(2, false)], members: [], graded: false, isMobile,
+                resultOf: (attemptId: number) => attemptId === 2 ? result : null,
+            },
+            global: {renderStubDefaultSlot: true},
+        })
+
+        expect(wrapper.findAllComponents(AttemptResultSummary)).toHaveLength(1)
     })
 })
