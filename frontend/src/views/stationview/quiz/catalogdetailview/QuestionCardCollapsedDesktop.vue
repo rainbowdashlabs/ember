@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
 import { useI18n } from 'vue-i18n'
 import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
@@ -43,7 +44,7 @@ const { t } = useI18n()
         <SecondaryBadge>{{ categoryName }}</SecondaryBadge>
         <MutedText>{{ question.points }} {{ t('quiz.questions.points') }}</MutedText>
       </div>
-      <span class="font-medium">{{ question.title }}</span>
+      <QuestionHeadline :question="question"/>
       <MutedText v-if="question.description" tag="p" class="truncate">{{ question.description }}</MutedText>
     </div>
     <div class="flex items-center gap-2 shrink-0" @click.stop>

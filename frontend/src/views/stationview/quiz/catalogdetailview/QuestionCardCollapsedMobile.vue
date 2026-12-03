@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
 import { useI18n } from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
@@ -41,7 +42,7 @@ const { t } = useI18n()
           <SecondaryBadge>{{ categoryName }}</SecondaryBadge>
           <span class="text-xs text-(--text-muted)">{{ question.points }} {{ t('quiz.questions.points') }}</span>
         </div>
-        <span class="font-medium">{{ question.title }}</span>
+        <QuestionHeadline :question="question"/>
       </div>
     </div>
     <div class="flex items-center justify-end gap-2 border-t border-bg-light-accent dark:border-bg-dark-accent pt-2 mt-2">

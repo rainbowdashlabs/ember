@@ -88,3 +88,33 @@ describe('useQuestionForm saving a matching question', () => {
         expect(form.questionExists.value).toBe(false)
     })
 })
+
+describe('useQuestionForm saving a gap question', () => {
+    it('creates a new gap question without a title, which the server sets', async () => {
+        const {form, onUpdated} = mountForm()
+        form.expandNewQuestion()
+        form.onQuestionTypeChange(QuizQuestionType.FILL_IN_THE_BLANK)
+        form.questionTitle.value = ''
+        form.questionConfig.value = {text: 'Ein C-Schlauch ist [15 Meter] lang.', distractors: [], useDropdown: false}
+        api.createQuestion.mockResolvedValue({id: 43})
+
+        await form.saveQuestion()
+
+        expect(api.createQuestion).toHaveBeenCalledTimes(1)
+        expect(api.createQuestion.mock.calls[0]?.[1]).toMatchObject({
+            title: '', quizQuestionType: QuizQuestionType.FILL_IN_THE_BLANK, config: {text: 'Ein C-Schlauch ist [15 Meter] lang.'},
+        })
+        expect(onUpdated).toHaveBeenCalledTimes(1)
+    })
+
+    it('still holds back any other question without a title', async () => {
+        const {form} = mountForm()
+        form.expandNewQuestion()
+        form.onQuestionTypeChange(QuizQuestionType.TRUE_FALSE)
+        form.questionTitle.value = '  '
+
+        await form.saveQuestion()
+
+        expect(api.createQuestion).not.toHaveBeenCalled()
+    })
+})

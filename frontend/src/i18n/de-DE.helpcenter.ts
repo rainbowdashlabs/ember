@@ -4235,7 +4235,7 @@ volumes:
             questionTypesTitle: 'Fragetypen',
             questionTypesIntro: 'Es gibt verschiedene Fragetypen:',
             typeMultipleChoiceText: 'Multiple Choice - eine oder mehrere richtige Antworten aus einer Liste. Die Antwortmöglichkeiten trägst du einzeln ein, eine pro Zeile; das Kästchen daneben markiert die richtige, und mit den Pfeilen änderst du die Reihenfolge.',
-            typeFillBlankText: 'Lückentext - Text mit Lücken, die ausgefüllt werden müssen',
+            typeFillBlankText: 'Lückentext - Du schreibst den ganzen Satz und setzt jedes Lückenwort in eckige Klammern, z. B. Ein C-Schlauch ist [15 Meter] lang.',
             typeFreeAnswerText: 'Freitext - eigene Antwort in einem Textfeld',
             typeConnectText: 'Zuordnung - Paare aus linker und rechter Seite verbinden',
             typeImageTextText: 'Bild & Text - ein Bild wird gezeigt, dazu eine Textantwort',

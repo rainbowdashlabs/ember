@@ -383,11 +383,11 @@ public enum QuizRefusal implements Refusal {
     QUIZ_PRACTICAL_ENTRY_TAKEN(
             106, HttpStatus.CONFLICT, "That entry of the protocol run already counts for another attempt"),
 
-    /** A gap text without a gap in square brackets, or with a gap whose brackets hold nothing. */
+    /** A gap text without a gap in square brackets, or with a gap whose brackets hold nothing or only [?]. */
     QUIZ_GAP_TEXT_DOES_NOT_FIT(
             107,
             HttpStatus.BAD_REQUEST,
-            "Write every answer of the gap text in square brackets where it belongs, nothing was saved");
+            "Write every answer of the gap text in square brackets where it belongs and replace every [?] with its word, nothing was saved");
 
     private final Definition definition;
 

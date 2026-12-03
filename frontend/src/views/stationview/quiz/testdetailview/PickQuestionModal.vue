@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
 import { useI18n } from 'vue-i18n'
 import Modal from '@/components/feedback/Modal.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -47,7 +48,7 @@ const { t } = useI18n()
           <div class="flex items-center gap-2">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm font-medium">{{ q.title }}</span>
+                <QuestionHeadline :question="q" class="text-sm"/>
                 <SecondaryBadge>{{ questionTypeName(q) }}</SecondaryBadge>
                 <InfoBadge>{{ q.points }} {{ t('quiz.points') }}</InfoBadge>
               </div>

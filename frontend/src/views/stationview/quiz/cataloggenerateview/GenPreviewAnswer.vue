@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { gapAnswersOf } from '@/components/quiz/gapText'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -22,7 +23,7 @@ const cfg = computed<Record<string, unknown>>(() => {
 const mcOptions = computed(() => (cfg.value.options as { text: string; correct: boolean }[]) ?? [])
 const tfCorrect = computed(() => cfg.value.correctAnswer as boolean)
 const freeAnswers = computed(() => (cfg.value.answers as string[]) ?? [])
-const fillAnswers = computed(() => (cfg.value.answers as string[]) ?? [])
+const fillAnswers = computed(() => (cfg.value.answers as string[] | undefined) ?? gapAnswersOf(cfg.value.text as string | undefined))
 const fillDistractors = computed(() => (cfg.value.distractors as string[]) ?? [])
 const connectPairs = computed(() => (cfg.value.pairs as { left: string; right: string }[]) ?? [])
 const orderingItems = computed(() => (cfg.value.items as string[]) ?? [])

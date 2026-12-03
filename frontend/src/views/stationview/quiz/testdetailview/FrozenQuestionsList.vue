@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
 import { useI18n } from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -49,7 +50,7 @@ const { t } = useI18n()
         <MutedText class="w-6 shrink-0 pt-0.5">{{ fq.position + 1 }}.</MutedText>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-sm font-medium">{{ fq.question.title }}</span>
+            <QuestionHeadline :question="fq.question" class="text-sm"/>
             <SecondaryBadge>{{ questionTypeName(fq.question) }}</SecondaryBadge>
             <InfoBadge>{{ fq.question.points }} {{ t('quiz.points') }}</InfoBadge>
           </div>

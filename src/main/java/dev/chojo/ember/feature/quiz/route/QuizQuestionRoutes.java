@@ -230,22 +230,30 @@ public class QuizQuestionRoutes implements Routes {
             methods = HttpMethod.POST,
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizQuestionRequest.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = QuizQuestion.class)))
+    /** Whether a question of this kind is written with a title; a gap question gets its fixed one. */
+    private static boolean needsTitle(QuizQuestionType type) {
+        return type != QuizQuestionType.FILL_IN_THE_BLANK;
+    }
+
     private void createQuestion(Context ctx) {
         int catalogId = pathInt(ctx, "id");
         guards.requireOwnedCatalog(ctx, catalogId);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
-        if (req.title() == null || req.title().isBlank()) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
         if (req.quizQuestionType() == null) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_KIND.raise();
-        var question = questionService.createNewQuestion(
-                CreateQuestionCommand.builder(catalogId, req.quizQuestionType(), req.title())
-                        .category(req.categoryId())
-                        .description(req.description())
-                        .imageUrl(req.imageUrl())
-                        .points(req.points())
-                        .autoPoints(req.autoPoints())
-                        .configJson(req.configString())
-                        .position(req.position())
-                        .build());
+        if (needsTitle(req.quizQuestionType())
+                && (req.title() == null || req.title().isBlank())) {
+            throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
+        }
+        var question = questionService.createNewQuestion(CreateQuestionCommand.builder(
+                        catalogId, req.quizQuestionType(), Objects.requireNonNullElse(req.title(), ""))
+                .category(req.categoryId())
+                .description(req.description())
+                .imageUrl(req.imageUrl())
+                .points(req.points())
+                .autoPoints(req.autoPoints())
+                .configJson(req.configString())
+                .position(req.position())
+                .build());
         ctx.status(HttpStatus.CREATED).json(question);
     }
 

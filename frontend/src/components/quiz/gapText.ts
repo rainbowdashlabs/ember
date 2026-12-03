@@ -1,0 +1,59 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+
+/**
+ * A gap question's text, which holds its answers in square brackets: "Ein C-Schlauch ist [15 Meter]
+ * lang." The same reading the server applies, for the bracket form only: a bracket that is not closed
+ * is plain text.
+ */
+
+/** A piece of a gap text: plain text, or a gap with the answer written in its brackets. */
+export type GapPart = {gap: false; text: string} | {gap: true; answer: string; number: number}
+
+/** The pieces of a gap text in order, every gap numbered from one. */
+export function parseGapText(text: string | null | undefined): GapPart[] {
+    const source = text ?? ''
+    const parts: GapPart[] = []
+    let plain = ''
+    let number = 0
+    let index = 0
+    while (index < source.length) {
+        const close = source[index] === '[' ? source.indexOf(']', index + 1) : -1
+        if (close > index) {
+            if (plain) parts.push({gap: false, text: plain})
+            plain = ''
+            parts.push({gap: true, answer: source.slice(index + 1, close).trim(), number: ++number})
+            index = close + 1
+            continue
+        }
+        plain += source[index]
+        index++
+    }
+    if (plain) parts.push({gap: false, text: plain})
+    return parts
+}
+
+/** The answers written in brackets, in order. */
+export function gapAnswersOf(text: string | null | undefined): string[] {
+    return parseGapText(text).flatMap(part => part.gap ? [part.answer] : [])
+}
+
+/** What older questions carry in a gap whose answer was missing when they were moved to brackets. */
+export const UNKNOWN_GAP = '?'
+
+/** Why a gap text cannot be saved as it is. */
+export type GapTextProblem = 'noGap' | 'emptyGap' | 'unknownGap'
+
+/**
+ * Why a gap text cannot be saved as it is, or null when it can: it needs a gap, no gap may be empty, and
+ * no gap may still hold the placeholder an older question was given for a missing answer.
+ */
+export function gapTextProblem(text: string | null | undefined): GapTextProblem | null {
+    const answers = gapAnswersOf(text)
+    if (answers.length === 0) return 'noGap'
+    if (answers.some(answer => answer === '')) return 'emptyGap'
+    return answers.some(answer => answer === UNKNOWN_GAP) ? 'unknownGap' : null
+}

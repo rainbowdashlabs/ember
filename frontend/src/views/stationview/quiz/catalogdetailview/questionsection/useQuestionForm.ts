@@ -11,6 +11,7 @@ import { defaultConfigFor } from './questionDefaultConfig'
 import { useQuestionImage } from './useQuestionImage'
 import { provideMatchPictures, useMatchPictures } from './useMatchPictures'
 import type { Failure } from '@/util/failure'
+import {takesTitle} from '@/components/quiz/questionTitle'
 
 /**
  * Owns the inline question editor: which card is expanded, the draft values it
@@ -107,7 +108,7 @@ export function useQuestionForm(
 
   const {running: savingQuestion, failure: saveFailure, run: runSaveQuestion} = useAsyncAction(async () => {
     const data: Record<string, unknown> = {
-      title: questionTitle.value.trim(),
+      title: takesTitle(questionType.value) ? questionTitle.value.trim() : '',
       description: questionDescription.value.trim(),
       quizQuestionType: questionType.value,
       categoryId: questionCategoryId.value,
@@ -133,7 +134,7 @@ export function useQuestionForm(
   })
 
   async function saveQuestion() {
-    if (!questionTitle.value.trim() || savingQuestion.value) return
+    if ((takesTitle(questionType.value) && !questionTitle.value.trim()) || savingQuestion.value) return
     const saved = await runSaveQuestion()
     if (!saved && saveFailure.value) onSaveFailed(saveFailure.value)
   }

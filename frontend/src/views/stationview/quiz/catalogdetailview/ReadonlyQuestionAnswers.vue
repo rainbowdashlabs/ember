@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { isQuizQuestionOf } from '@/api/quiz'
 import { QuizQuestionType, type QuizQuestion } from '@/api/generated/schema'
 import ReadonlyImageLabel from './ReadonlyImageLabel.vue'
+import GapTextView from '@/components/quiz/GapTextView.vue'
 import ReadonlyImageMatch from './ReadonlyImageMatch.vue'
 
 const props = defineProps<{
@@ -43,9 +44,9 @@ const imageText = computed(() => isQuizQuestionOf(props.question, QuizQuestionTy
       <span class="text-(--text-muted)">{{ trueFalse.correctAnswer ? t('common.yes') : t('common.no') }}</span>
     </template>
     <template v-else-if="fillBlank">
-      <p v-if="fillBlank.text" class="text-sm whitespace-pre-wrap text-(--text-muted)">{{ fillBlank.text }}</p>
-      <div v-if="fillBlank.answers" class="flex flex-wrap gap-1">
-        <span v-for="(a, i) in fillBlank.answers" :key="i" class="inline-block bg-success/10 text-success rounded px-2 py-0.5 text-xs">{{ a }}</span>
+      <p v-if="fillBlank.text" class="text-sm text-(--text-muted)"><GapTextView :text="fillBlank.text" show-answers/></p>
+      <div v-if="fillBlank.distractors?.length" class="flex flex-wrap gap-1">
+        <span v-for="(a, i) in fillBlank.distractors" :key="i" class="inline-block bg-error/10 text-error rounded px-2 py-0.5 text-xs">{{ a }}</span>
       </div>
     </template>
     <template v-else-if="freeAnswer?.answers">

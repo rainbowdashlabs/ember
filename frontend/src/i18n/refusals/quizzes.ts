@@ -129,5 +129,5 @@ export default {
     'Q-104': 'Dieser Prüfungsdurchgang ist geschlossen und nimmt niemanden mehr auf, es wurde nichts gespeichert',
     'Q-105': 'Dieser Eintrag im Prüfungsdurchgang gehört nicht zu dieser Person, es wurde nichts übernommen',
     'Q-106': 'Dieser Eintrag im Prüfungsdurchgang zählt schon für einen anderen Versuch',
-    'Q-107': 'Schreib jede Antwort des Lückentextes in eckigen Klammern an ihre Stelle, es wurde nichts gespeichert',
+    'Q-107': 'Schreib jede Antwort des Lückentextes in eckigen Klammern an ihre Stelle und ersetze jedes [?] durch sein Wort, es wurde nichts gespeichert',
 }
