@@ -14,7 +14,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -39,20 +38,6 @@ public class QuizPracticalRepository {
                 .single(call().bind("id", testId).bind("run_id", runId).bind("pass_threshold", passThreshold))
                 .update()
                 .changed();
-    }
-
-    public Optional<Integer> findRunMember(int attemptId) {
-        return query("SELECT run_member_id FROM quiz_test_attempt WHERE id = :id AND run_member_id IS NOT NULL;")
-                .single(call().bind("id", attemptId))
-                .map(row -> row.getInt("run_member_id"))
-                .first();
-    }
-
-    public Optional<Integer> findAttemptOfRunMember(int runMemberId) {
-        return query("SELECT id FROM quiz_test_attempt WHERE run_member_id = :run_member_id;")
-                .single(call().bind("run_member_id", runMemberId))
-                .map(row -> row.getInt("id"))
-                .first();
     }
 
     /**
