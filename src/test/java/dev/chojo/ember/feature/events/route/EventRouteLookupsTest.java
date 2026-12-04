@@ -183,7 +183,8 @@ class EventRouteLookupsTest {
         when(templates.findById(5)).thenReturn(Optional.of(template));
         var reminder = mock(RegistrationAnswerReminder.class);
         var harness = RouteHarness.serving(
-                new EventTemplateRoutes(templates, mock(EventTemplateRestrictionService.class)),
+                new EventTemplateRoutes(
+                        templates, mock(EventTemplateRestrictionService.class), EventAuthorityStub.none()),
                 registrationRoutes(reminder));
         var request = body("""
                 {"fields": [{"name": "Shirt", "fieldType": "TEXT", "config": null, "overview": true}]}""");
@@ -298,6 +299,7 @@ class EventRouteLookupsTest {
                 mock(OccurrenceCalendar.class),
                 visibility,
                 new EventSignUpGuards(mock(GuardianPolicy.class)),
-                mock(AwaitingAnswers.class));
+                mock(AwaitingAnswers.class),
+                EventAuthorityStub.none());
     }
 }

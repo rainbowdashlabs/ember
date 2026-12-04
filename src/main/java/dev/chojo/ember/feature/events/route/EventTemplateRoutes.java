@@ -18,11 +18,13 @@ import dev.chojo.ember.feature.events.entity.QueueOrder;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
 import dev.chojo.ember.feature.events.entity.RegistrationTemplateField;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventTemplateRestrictionService;
 import dev.chojo.ember.feature.events.service.EventTemplateService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSelection;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -46,12 +48,16 @@ import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 public class EventTemplateRoutes implements Routes {
     private final EventTemplateService eventTemplateService;
     private final EventTemplateRestrictionService restrictionService;
+    private final EventAuthority authority;
 
     @Inject
     public EventTemplateRoutes(
-            EventTemplateService eventTemplateService, EventTemplateRestrictionService restrictionService) {
+            EventTemplateService eventTemplateService,
+            EventTemplateRestrictionService restrictionService,
+            EventAuthority authority) {
         this.eventTemplateService = eventTemplateService;
         this.restrictionService = restrictionService;
+        this.authority = authority;
     }
 
     @Override
@@ -59,14 +65,18 @@ public class EventTemplateRoutes implements Routes {
         routes.get(
                 prefix + "/event-templates",
                 this::list,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
-                StationPermission.EVENT_MANAGE_TEMPLATE);
+                StationPermission.EVENT_MANAGE_TEMPLATE,
+                StationModule.EVENTS);
         routes.post(prefix + "/event-templates", this::create, StationPermission.EVENT_MANAGE_TEMPLATE);
         routes.get(
                 prefix + "/event-templates/{id}",
                 this::get,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
-                StationPermission.EVENT_MANAGE_TEMPLATE);
+                StationPermission.EVENT_MANAGE_TEMPLATE,
+                StationModule.EVENTS);
         routes.put(prefix + "/event-templates/{id}", this::update, StationPermission.EVENT_MANAGE_TEMPLATE);
         routes.delete(prefix + "/event-templates/{id}", this::delete, StationPermission.EVENT_MANAGE_TEMPLATE);
         routes.put(prefix + "/event-templates/{id}/fields", this::setFields, StationPermission.EVENT_MANAGE_TEMPLATE);
@@ -81,8 +91,10 @@ public class EventTemplateRoutes implements Routes {
         routes.get(
                 prefix + "/event-templates/{id}/reminders",
                 this::getReminders,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
-                StationPermission.EVENT_MANAGE_TEMPLATE);
+                StationPermission.EVENT_MANAGE_TEMPLATE,
+                StationModule.EVENTS);
         routes.put(
                 prefix + "/event-templates/{id}/reminders",
                 this::setReminders,
@@ -97,6 +109,7 @@ public class EventTemplateRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = EventTemplate[].class)))
     private void list(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        requireMayReadTemplates(session);
         ctx.json(eventTemplateService.findByStation(session.stationId()));
     }
 
@@ -129,6 +142,7 @@ public class EventTemplateRoutes implements Routes {
     private void get(Context ctx) {
         int id = pathInt(ctx, "id");
         var template = requireOwnedOrNotFound(ctx, id, eventTemplateService::findById, EventTemplate::stationId);
+        requireMayReadTemplates(StationSession.from(ctx));
         var reminderDays = eventTemplateService.findReminderDays(id);
         ctx.json(new TemplateDetailResponse(
                 template,
@@ -136,6 +150,17 @@ public class EventTemplateRoutes implements Routes {
                 restrictionsOf(id),
                 reminderDays,
                 eventTemplateService.findRegistrationFields(id)));
+    }
+
+    /**
+     * Refuses reading the templates to somebody who neither edits appointments nor keeps the templates, unless
+     * they manage a category: they start their appointments from a template too, and writing one stays with
+     * the keepers of the templates.
+     */
+    private void requireMayReadTemplates(StationSession session) {
+        if (session.hasPermission(StationPermission.EVENT_EDIT)) return;
+        if (session.hasPermission(StationPermission.EVENT_MANAGE_TEMPLATE)) return;
+        authority.requireCreatesEvents(session);
     }
 
     /** What the template hands its appointments, as the editor and the appointment both read it. */
@@ -271,6 +296,7 @@ public class EventTemplateRoutes implements Routes {
     private void getReminders(Context ctx) {
         int id = pathInt(ctx, "id");
         requireOwnedOrNotFound(ctx, id, eventTemplateService::findById, EventTemplate::stationId);
+        requireMayReadTemplates(StationSession.from(ctx));
         ctx.json(eventTemplateService.findReminderDays(id));
     }
 

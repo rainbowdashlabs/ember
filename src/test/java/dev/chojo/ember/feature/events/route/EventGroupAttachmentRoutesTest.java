@@ -105,6 +105,18 @@ class EventGroupAttachmentRoutesTest {
     }
 
     @Test
+    void theManagersWithoutTheInternalRightNeitherAttachAKeptBackFileNorKeepOneBack() {
+        serve(EventAuthorityStub.filedUnder(6, Set.of(6)));
+
+        harness.call(STATION_ID, "POST", FILES, "{\"fileId\": 5}", StationPermission.USER);
+        var kept = harness.call(STATION_ID, "PUT", FILES + "/9", "{\"internal\": true}", StationPermission.USER);
+
+        verify(attachments).requireMayAttach(eq(STATION_ID), eq(5), any());
+        assertEquals(EventRefusal.INTERNAL_FILES_NOT_YOURS, refusalOf(kept));
+        verify(attachments, never()).update(any(), anyInt(), any(), anyBoolean());
+    }
+
+    @Test
     void membersReadTheFilesOfAGroupTheyMayOpen() {
         assertEquals(
                 200,

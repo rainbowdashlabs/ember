@@ -152,6 +152,31 @@ public class EventRegistrationRepository {
     }
 
     /**
+     * Retrieves the pending registrations of a station's events filed under some categories, leaving out the
+     * parts of event groups as {@link #findPendingByStation} does.
+     *
+     * @param stationId   the station ID
+     * @param categoryIds the categories
+     * @return the list of pending registrations
+     */
+    public List<EventRegistration> findPendingByStationInCategories(int stationId, Collection<Integer> categoryIds) {
+        if (categoryIds.isEmpty()) return List.of();
+        return query("""
+                SELECT %s
+                FROM event_registration er
+                    JOIN station_event se ON er.event_id = se.id
+                WHERE se.station_id = :station_id
+                  AND er.status = 'PENDING'
+                  AND se.event_group_set_id IS NULL
+                  AND se.category_id = ANY(:category_ids)
+                ORDER BY er.event_date, er.created_at;""", SqlSupport.alias("er", COLUMNS))
+                .single(call().bind("station_id", stationId)
+                        .bind("category_ids", List.copyOf(categoryIds), PostgreSqlTypes.INTEGER))
+                .map(EventRegistration.map())
+                .all();
+    }
+
+    /**
      * Retrieves all upcoming registrations for a specific member, ordered by event date.
      *
      * @param memberId the member ID

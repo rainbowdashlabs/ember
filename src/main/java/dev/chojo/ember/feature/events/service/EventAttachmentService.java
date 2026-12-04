@@ -154,6 +154,39 @@ public class EventAttachmentService {
                 .filter(attachment -> !attachment.internal() || readsInternal(permissions));
     }
 
+    /**
+     * Refuses attaching a file the station keeps back from its members to somebody who does not see what
+     * appointments keep back. Attaching it openly would hand it to every member, and attaching it at all would
+     * hand it to its attacher.
+     *
+     * @param stationId   the station
+     * @param fileId      the file asked for
+     * @param permissions the caller's permissions, already expanded
+     */
+    public void requireMayAttach(int stationId, int fileId, Collection<StationPermission> permissions) {
+        if (readsInternal(permissions)) return;
+        media.findFile(fileId)
+                .filter(file -> Objects.equals(file.stationId(), stationId))
+                .filter(file -> media.keptBack(stationId, file.contentHash()))
+                .ifPresent(file -> {
+                    throw EventRefusal.INTERNAL_FILES_NOT_YOURS.raise();
+                });
+    }
+
+    /**
+     * Refuses making an attachment internal or open to somebody who does not see what appointments keep back.
+     *
+     * @param current     whether the attachment is kept back now
+     * @param asked       whether it is asked to be kept back, or null to leave it
+     * @param permissions the caller's permissions, already expanded
+     */
+    public static void requireMayKeepBack(
+            boolean current, @Nullable Boolean asked, Collection<StationPermission> permissions) {
+        if (asked != null && asked != current && !readsInternal(permissions)) {
+            throw EventRefusal.INTERNAL_FILES_NOT_YOURS.raise();
+        }
+    }
+
     private void requireFileOf(int stationId, int fileId) {
         var file = media.findFile(fileId).orElseThrow(EventRefusal.EVENT_FILE_TO_ATTACH_NOT_HERE::raise);
         if (!Objects.equals(file.stationId(), stationId)) {

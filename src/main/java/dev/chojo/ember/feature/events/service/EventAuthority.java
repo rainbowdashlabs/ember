@@ -18,6 +18,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -283,6 +284,19 @@ public class EventAuthority {
         requireMayManage(reach, event);
         requireCategoryHere(event.stationId(), ownCategoryId);
         if (!reach.mayFile(categoryAfter(event, ownCategoryId))) throw EventRefusal.EVENT_CATEGORY_NOT_YOURS.raise();
+    }
+
+    /**
+     * Refuses signing up, or declining for, somebody who is no member of the station, for whoever runs an
+     * appointment and names the member themselves.
+     *
+     * @param stationId the appointment's station
+     * @param memberId  the member named
+     */
+    public void requireMemberHere(int stationId, int memberId) {
+        if (restrictions.membersAt(stationId, List.of(memberId)).isEmpty()) {
+            throw EventRefusal.SIGN_UP_MEMBER_NOT_HERE.raise();
+        }
     }
 
     /**

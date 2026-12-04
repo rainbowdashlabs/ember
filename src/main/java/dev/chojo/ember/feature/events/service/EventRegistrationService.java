@@ -97,6 +97,18 @@ public class EventRegistrationService {
     }
 
     /**
+     * Retrieves the pending registrations of a station's events filed under some categories, for the
+     * managers of those categories.
+     *
+     * @param stationId   the station ID
+     * @param categoryIds the categories
+     * @return the list of pending registrations
+     */
+    public List<EventRegistration> findPendingByStationInCategories(int stationId, Collection<Integer> categoryIds) {
+        return registrationRepository.findPendingByStationInCategories(stationId, categoryIds);
+    }
+
+    /**
      * Retrieves all registrations for an event on a specific date.
      *
      * @param eventId   the event ID
