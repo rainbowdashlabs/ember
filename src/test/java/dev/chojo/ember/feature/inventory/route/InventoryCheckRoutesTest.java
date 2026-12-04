@@ -24,10 +24,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.body;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static dev.chojo.ember.api.TestSessions.MEMBER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -71,5 +76,44 @@ class InventoryCheckRoutesTest {
         });
 
         verify(checks).cancelCheck(MEMBER_ID, MEMBER_ID);
+    }
+
+    @Test
+    void piecesAreHandedOutAndTakenBackOnlyForTheOwnStation() {
+        var inventory = mock(InventoryService.class);
+        var members = mock(StationMemberService.class);
+        when(members.findById(MEMBER_ID)).thenReturn(Optional.of(memberAt(MEMBER_ID, STATION)));
+        when(members.findById(14)).thenReturn(Optional.of(memberAt(14, 4)));
+        doThrow(GeneralRefusal.NOT_YOURS_TO_OPEN.raise()).when(inventory).requireOnStation(99, STATION);
+        var harness = RouteHarness.serving(new InventoryCheckRoutes(
+                mock(InventoryCheckService.class),
+                inventory,
+                mock(InventoryContainerService.class),
+                members,
+                mock(MemberIdentityFactory.class)));
+        var checker = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_CHECK));
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    GeneralRefusal.NOT_YOURS_TO_OPEN,
+                    refusalOf(client.put(PREFIX + "/inventory-checks/14/assign", body("{\"newItemId\": 5}"), checker)));
+            assertEquals(
+                    GeneralRefusal.NOT_YOURS_TO_OPEN,
+                    refusalOf(client.put(
+                            PREFIX + "/inventory-checks/" + MEMBER_ID + "/assign",
+                            body("{\"newItemId\": 99}"),
+                            checker)));
+            assertEquals(
+                    GeneralRefusal.NOT_YOURS_TO_OPEN,
+                    refusalOf(client.put(
+                            PREFIX + "/inventory-checks/" + MEMBER_ID + "/unassign",
+                            body("{\"itemId\": 99}"),
+                            checker)));
+            assertEquals(
+                    GeneralRefusal.NOT_YOURS_TO_OPEN,
+                    refusalOf(client.post(PREFIX + "/inventory-checks/14/start", null, checker)));
+        });
+
+        verify(inventory, never()).assignItem(anyInt(), any(), any());
     }
 }

@@ -40,6 +40,7 @@ People who already have an account on this instance can be invited into a statio
 ### Security
 
 - **Lending requests and assignments are checked against what is offered.** A partner station could ask for gear the lending station had not shared with it or had held back. Every line of a request now has to name gear that is offered to the asking station. Gear could also be set aside for a request line outside the request being worked on. Each assignment now has to belong to that request. A request also only moves along its steps, so a loan with gear still out can no longer be closed or called off before the gear is checked back.
+- **Member checks stay within the station.** During a member check, gear could be handed out or taken back for members and pieces of another station when their number was known. Every step of a member or container check now has to name a member, piece or container of the checking station.
 
 ### Changes
 

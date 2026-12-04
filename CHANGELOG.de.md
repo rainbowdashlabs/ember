@@ -40,6 +40,7 @@ Personen, die schon ein Konto auf dieser Instanz haben, lassen sich über ihren 
 ### Sicherheit
 
 - **Verleih-Anfragen und Zuweisungen werden gegen das Angebot geprüft.** Eine Partnerwache konnte Ausrüstung anfragen, die die verleihende Wache ihr nicht freigegeben oder zurückgehalten hatte. Jede Zeile einer Anfrage muss jetzt Ausrüstung nennen, die der anfragenden Wache angeboten wird. Außerdem ließ sich Ausrüstung einer Zeile außerhalb der bearbeiteten Anfrage zuweisen. Jede Zuweisung muss jetzt zu dieser Anfrage gehören. Eine Anfrage geht nur noch ihre vorgesehenen Schritte: Solange Ausrüstung draußen ist, lässt sich die Ausleihe weder abschließen noch absagen, bevor die Rückgabe geprüft ist.
+- **Kontrollen bleiben in der eigenen Wache.** Bei einer Mitgliederkontrolle ließ sich Ausrüstung für Mitglieder und Gegenstände einer anderen Wache ausgeben oder zurücknehmen, wenn deren Nummer bekannt war. Jeder Schritt einer Mitglieder- oder Behälterkontrolle muss jetzt ein Mitglied, einen Gegenstand oder einen Behälter der kontrollierenden Wache nennen.
 
 ### Änderungen
 
