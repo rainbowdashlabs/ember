@@ -13,7 +13,7 @@ import type {useDocumentRequirements} from '../eventshared/useDocumentRequiremen
 import AttachmentsCard from '../eventeditview/AttachmentsCard.vue'
 import {useEventAttachments} from '../eventeditview/useEventAttachments'
 import {eventGroupAttachmentPort} from '../eventeditview/eventOwnerPorts'
-import type {RequiredTemplate} from '@/api/generated/schema'
+import {StationPermission, type RequiredTemplate} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 
 /**
@@ -31,7 +31,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
-const {sessionInfo} = useSession()
+const {sessionInfo, hasPermission} = useSession()
 const stationUid = computed(() => sessionInfo.value?.stationId ?? '')
 const attachments = useEventAttachments(
     () => (props.eventGroupId == null ? null : eventGroupAttachmentPort(props.eventGroupId)), t)
@@ -78,6 +78,7 @@ defineExpose({attachPendingTo})
         :hint="t('eventGroups.attachmentsHint')"
         :compact="props.compact"
         :pending="props.eventGroupId == null"
+        :keeps-back="hasPermission(StationPermission.EVENT_INTERNAL)"
         @add="attachments.add"
         @save="attachments.save"
         @remove="attachments.remove"

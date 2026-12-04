@@ -9,17 +9,23 @@ import de.chojo.sadu.mapper.wrapper.Row;
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.restriction.Restriction;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMember;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSelection;
+import dev.chojo.ember.feature.restriction.RestrictionSet;
 import dev.chojo.ember.feature.restriction.RestrictionSql;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -252,4 +258,73 @@ public class RestrictionRepository {
                 .first()
                 .orElse(true);
     }
+
+    /**
+     * The entities of a station whose restrictions are set and take a member in, read in one query. An
+     * entity without restrictions takes in nobody, for an audience that grants a part in running something.
+     * The entity table has to carry a {@code station_id}.
+     *
+     * @param type      the restricted entity type
+     * @param stationId the station
+     * @param memberId  the member
+     * @return the ids of the entities whose restrictions take the member in
+     */
+    public Set<Integer> admittingAt(RestrictionType type, int stationId, int memberId) {
+        return new HashSet<>(query(
+                        """
+                SELECT x.%s AS id
+                FROM %s x
+                WHERE x.station_id = :station_id
+                  AND %s
+                  AND %s;""",
+                        type.entityIdColumn(),
+                        type.entityTable(),
+                        RestrictionSql.existsRestriction(type, "x." + type.entityIdColumn()),
+                        RestrictionSql.admits(type, "x." + type.entityIdColumn(), ":member_id"))
+                .single(call().bind("station_id", stationId).bind("member_id", memberId))
+                .map(row -> row.getInt("id"))
+                .all());
+    }
+
+    /**
+     * The audiences of every entity of a station, read at once. The entity table has to carry a {@code
+     * station_id}.
+     *
+     * @param type      the restricted entity type
+     * @param stationId the station
+     * @return the audience per entity id; an entity without restrictions is missing
+     */
+    public Map<Integer, RestrictionAudience> audiencesAt(RestrictionType type, int stationId) {
+        var rows = query(
+                        """
+                SELECT r.%s AS entity_id, r.id, r.user_type, r.group_id, r.tag_id, r.member_id, x.%s AS mode
+                FROM %s r
+                    JOIN %s x ON x.%s = r.%s
+                WHERE x.station_id = :station_id
+                ORDER BY r.id;""",
+                        type.fkColumn(),
+                        type.modeColumn(),
+                        type.table(),
+                        type.entityTable(),
+                        type.entityIdColumn(),
+                        type.fkColumn())
+                .single(call().bind("station_id", stationId))
+                .map(row -> new AudienceRow(
+                        row.getInt("entity_id"),
+                        Restriction.map().map(row),
+                        row.getEnum("mode", RestrictionMode.class)))
+                .all();
+        var byEntity = new HashMap<Integer, List<AudienceRow>>();
+        rows.forEach(row -> byEntity.computeIfAbsent(row.entityId(), id -> new ArrayList<>())
+                .add(row));
+        var audiences = new HashMap<Integer, RestrictionAudience>();
+        byEntity.forEach((entityId, entityRows) -> audiences.put(
+                entityId,
+                RestrictionAudience.of(new RestrictionSet(
+                        entityRows.stream().map(AudienceRow::restriction).toList(),
+                        entityRows.getFirst().mode()))));
+        return audiences;
+    }
+
+    private record AudienceRow(int entityId, Restriction restriction, RestrictionMode mode) {}
 }

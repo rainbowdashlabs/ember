@@ -9,6 +9,8 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.EventGroup;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupGuards;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -18,8 +20,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -38,17 +42,36 @@ class EventGroupRequirementRoutesTest {
     private EventRequirementService requirements;
     private EventGroupGuards readGuards;
     private RouteHarness harness;
+    private EventGroupService eventGroups;
 
     @BeforeEach
     void serve() {
         requirements = mock(EventRequirementService.class);
         readGuards = mock(EventGroupGuards.class);
-        var eventGroups = mock(EventGroupService.class);
+        eventGroups = mock(EventGroupService.class);
         when(eventGroups.requireEventGroup(STATION_ID, EVENT_GROUP_ID)).thenReturn(GROUP);
         when(readGuards.requireOpen(any(), anyInt())).thenReturn(GROUP);
         when(requirements.forEventGroup(EVENT_GROUP_ID)).thenReturn(List.of());
         when(requirements.setForEventGroup(any(), anyInt(), anyList())).thenReturn(List.of());
-        harness = RouteHarness.serving(new EventGroupRequirementRoutes(requirements, eventGroups, readGuards));
+        serve(EventAuthorityStub.none());
+    }
+
+    private void serve(EventAuthority authority) {
+        harness =
+                RouteHarness.serving(new EventGroupRequirementRoutes(requirements, eventGroups, readGuards, authority));
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategorySetItAndNobodyElse() {
+        String chosen = "{\"templateIds\": [4]}";
+        serve(EventAuthorityStub.filedUnder(6, Set.of(7)));
+        assertEquals(
+                EventRefusal.EVENT_GROUP_NOT_YOURS_TO_MANAGE, refusalOf(call("PUT", chosen, StationPermission.USER)));
+        verify(requirements, never()).setForEventGroup(any(), anyInt(), anyList());
+
+        serve(EventAuthorityStub.filedUnder(6, Set.of(6)));
+        assertEquals(200, call("PUT", chosen, StationPermission.USER).code());
+        verify(requirements).setForEventGroup(any(), anyInt(), anyList());
     }
 
     private Response call(String method, String json, StationPermission... permissions) {

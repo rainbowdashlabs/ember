@@ -108,7 +108,8 @@ class EventTemplateQuestionsRouteTest {
                 mock(EventEditScopeService.class),
                 mock(EventChangeNotifier.class),
                 mock(EventChangePreviewService.class),
-                mock(EventCopyService.class));
+                mock(EventCopyService.class),
+                EventAuthorityStub.none());
         harness = RouteHarness.serving(routes);
     }
 

@@ -30,6 +30,7 @@ function signedIn(canSendMail: boolean): SessionInfo {
     },
     canSendMail,
     messagesEnabled: true,
+    managedEventCategoryIds: [],
     clusterId: null,
     clusterPermissions: [],
     clusterUserType: null,

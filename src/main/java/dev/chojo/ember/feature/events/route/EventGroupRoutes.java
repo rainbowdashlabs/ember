@@ -27,13 +27,18 @@ import dev.chojo.ember.feature.events.entity.RegistrationFieldDraft;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.WhenFull;
 import dev.chojo.ember.feature.events.route.EventStructureRoutes.EventFieldEntry;
+import dev.chojo.ember.feature.events.service.EventAuthority;
+import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.EventGroupCancellationService;
 import dev.chojo.ember.feature.events.service.EventGroupGuards;
 import dev.chojo.ember.feature.events.service.EventGroupPartFactory;
 import dev.chojo.ember.feature.events.service.EventGroupRegistrationService;
 import dev.chojo.ember.feature.events.service.EventGroupService;
+import dev.chojo.ember.feature.events.service.EventGroupSettingsService;
 import dev.chojo.ember.feature.events.service.EventGroupViewService;
+import dev.chojo.ember.feature.events.service.EventOwnership;
+import dev.chojo.ember.feature.events.service.EventReach;
 import dev.chojo.ember.feature.events.service.EventSignUpGuards;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -64,12 +69,17 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
  * <p>Members list and open the event groups meant for them and sign up, change their parts or withdraw,
  * for themselves or for the people they look after. Whoever edits appointments shapes event groups: their
  * details, sets, parts and audiences. Whoever handles registrations sees every sign-up and accepts or
- * turns them down; all three see every event group. An event group is open to a reader where it is meant for
- * them or for somebody they look after.
+ * turns them down; all three see every event group. The managers of a category do both for the event
+ * groups filed under it, and for a part only where the part counts with a category they manage. An event
+ * group is open to a reader where it is meant for them or for somebody they look after.
  *
- * <p>Whoever runs events signing somebody else up passes the deadline, the limit, parts already past
- * and the rules. Signing themselves up, they keep to the rules like every member: an event group is a
- * promise to everybody in it, and the one making the promise is no exception. A member may withdraw
+ * <p>A category manager may only file what they run under a category they manage, so a part they take out
+ * of an event group, or the parts of an event group they delete, may not fall to no category at all.
+ *
+ * <p>Whoever runs events, or manages the event group's category, signing somebody else up passes the
+ * deadline, the limit, parts already past and the rules. Signing themselves up, they keep to the rules
+ * like every member: an event group is a promise to everybody in it, and the one making the promise is no
+ * exception. A member may withdraw
  * a sign-up they or somebody they look after holds even where the event group is no longer meant for them.
  */
 @Singleton
@@ -86,6 +96,9 @@ public class EventGroupRoutes implements Routes {
     private final EventRequirementService requirements;
     private final EventSignUpGuards signUpGuards;
     private final EventGroupViewService view;
+    private final EventAuthority authority;
+    private final EventCrudService events;
+    private final EventGroupSettingsService settings;
 
     @Inject
     public EventGroupRoutes(
@@ -98,7 +111,13 @@ public class EventGroupRoutes implements Routes {
             EventFieldService fields,
             EventRequirementService requirements,
             EventSignUpGuards signUpGuards,
-            EventGroupViewService view) {
+            EventGroupViewService view,
+            EventAuthority authority,
+            EventCrudService events,
+            EventGroupSettingsService settings) {
+        this.authority = authority;
+        this.events = events;
+        this.settings = settings;
         this.signUpGuards = signUpGuards;
         this.view = view;
         this.eventGroups = eventGroups;
@@ -121,37 +140,71 @@ public class EventGroupRoutes implements Routes {
                 this::eventGroupOfEvent,
                 StationPermission.USER,
                 StationModule.EVENTS);
-        routes.post(prefix + "/events/groups", this::create, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.post(
+                prefix + "/events/groups",
+                this::create,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.get(prefix + EVENT_GROUP, this::detail, StationPermission.USER, StationModule.EVENTS);
-        routes.put(prefix + EVENT_GROUP, this::update, StationPermission.EVENT_EDIT, StationModule.EVENTS);
-        routes.post(prefix + EVENT_GROUP + "/cancel", this::cancel, StationPermission.EVENT_EDIT, StationModule.EVENTS);
-        routes.delete(prefix + EVENT_GROUP, this::delete, StationPermission.EVENT_EDIT, StationModule.EVENTS);
         routes.put(
-                prefix + EVENT_GROUP + "/sets", this::replaceSets, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+                prefix + EVENT_GROUP,
+                this::update,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.post(
+                prefix + EVENT_GROUP + "/cancel",
+                this::cancel,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.delete(
+                prefix + EVENT_GROUP,
+                this::delete,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.put(
+                prefix + EVENT_GROUP + "/sets",
+                this::replaceSets,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.put(
                 prefix + EVENT_GROUP + "/audiences",
                 this::setAudiences,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
-        routes.post(prefix + EVENT_GROUP + "/parts", this::addPart, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.post(
+                prefix + EVENT_GROUP + "/parts",
+                this::addPart,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.post(
                 prefix + EVENT_GROUP + "/parts/new",
                 this::createPart,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.put(
                 prefix + EVENT_GROUP + "/parts/{eventId}",
                 this::movePart,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.delete(
                 prefix + EVENT_GROUP + "/parts/{eventId}",
                 this::removePart,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.put(
                 prefix + EVENT_GROUP + "/parts/{eventId}/required",
                 this::setPartRequired,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.put(
@@ -170,21 +223,25 @@ public class EventGroupRoutes implements Routes {
         routes.get(
                 prefix + EVENT_GROUP + "/sign-ups",
                 this::listSignUps,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.put(
                 prefix + EVENT_GROUP + "/sign-ups/{memberId}/status",
                 this::decide,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.post(
                 prefix + EVENT_GROUP + "/sign-ups/queue",
                 this::moveToQueue,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.put(
                 prefix + EVENT_GROUP + "/sign-ups/{memberId}/queue-position",
                 this::moveInQueue,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
     }
@@ -234,14 +291,23 @@ public class EventGroupRoutes implements Routes {
     private void create(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupCreateRequest.class);
-        var eventGroup = eventGroups.createWith(
-                session.stationId(),
-                request.details(),
-                Objects.requireNonNullElse(request.sets(), List.of()),
-                audienceOr(request.registration()),
-                audienceOr(request.view()),
-                new EventGroupContent(draftsOf(request.questions()), fieldDraftsOf(request.fields())),
-                request.appointmentId());
+        var reach = authority.reachOf(session);
+        authority.requireMayFile(reach, session.stationId(), request.categoryId());
+        Integer appointmentId = request.appointmentId();
+        if (appointmentId != null) {
+            EventOwnership.findAtStation(events, session.stationId(), appointmentId)
+                    .ifPresent(event -> authority.requireMayManage(reach, event));
+        }
+        var eventGroup = settings.createFiledUnder(
+                request.categoryId(),
+                () -> eventGroups.createWith(
+                        session.stationId(),
+                        request.details(),
+                        Objects.requireNonNullElse(request.sets(), List.of()),
+                        audienceOr(request.registration()),
+                        audienceOr(request.view()),
+                        new EventGroupContent(draftsOf(request.questions()), fieldDraftsOf(request.fields())),
+                        request.appointmentId()));
         ctx.status(HttpStatus.CREATED).json(view.detailOf(session, eventGroup));
     }
 
@@ -274,6 +340,7 @@ public class EventGroupRoutes implements Routes {
     private void update(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupDetailsRequest.class);
+        managedEventGroup(ctx, session);
         var eventGroup = eventGroups.save(
                 session.stationId(),
                 pathInt(ctx, "eventGroupId"),
@@ -321,7 +388,13 @@ public class EventGroupRoutes implements Routes {
             })
     private void delete(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        eventGroups.delete(session.stationId(), pathInt(ctx, "eventGroupId"));
+        var reach = authority.reachOf(session);
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayManageGroup(reach, eventGroup);
+        if (!reach.editsEvery()) {
+            eventGroups.findParts(eventGroup.id()).forEach(part -> requireMayRelease(reach, part.eventId()));
+        }
+        eventGroups.delete(session.stationId(), eventGroup.id());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -340,6 +413,7 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventGroupId = pathInt(ctx, "eventGroupId");
         var request = ctx.bodyAsClass(EventGroupCancelRequest.class);
+        managedEventGroup(ctx, session);
         cancellation.cancel(
                 session.stationId(),
                 eventGroupId,
@@ -363,6 +437,7 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventGroupId = pathInt(ctx, "eventGroupId");
         var request = ctx.bodyAsClass(EventGroupSetsRequest.class);
+        managedEventGroup(ctx, session);
         eventGroups.replaceSets(
                 session.stationId(), eventGroupId, Objects.requireNonNullElse(request.sets(), List.of()));
         ctx.json(view.detailOf(session, eventGroups.requireEventGroup(session.stationId(), eventGroupId)));
@@ -383,6 +458,7 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventGroupId = pathInt(ctx, "eventGroupId");
         var request = ctx.bodyAsClass(EventGroupAudiences.class);
+        managedEventGroup(ctx, session);
         eventGroups.setAudiences(
                 session.stationId(), eventGroupId, audienceOr(request.registration()), audienceOr(request.view()));
         ctx.json(view.detailOf(session, eventGroups.requireEventGroup(session.stationId(), eventGroupId)));
@@ -403,7 +479,10 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupPartRequest.class);
         int eventGroupId = pathInt(ctx, "eventGroupId");
-        eventGroups.requireEventGroup(session.stationId(), eventGroupId);
+        var reach = authority.reachOf(session);
+        authority.requireMayManageGroup(reach, eventGroups.requireEventGroup(session.stationId(), eventGroupId));
+        EventOwnership.findAtStation(events, session.stationId(), request.eventId())
+                .ifPresent(event -> authority.requireMayManage(reach, event));
         requirements.requireJoinable(eventGroupId, request.eventId());
         var part = eventGroups.addPart(session.stationId(), eventGroupId, request.eventId(), request.setId());
         ctx.status(HttpStatus.CREATED).json(part);
@@ -423,6 +502,7 @@ public class EventGroupRoutes implements Routes {
     private void createPart(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupPartCreateRequest.class);
+        managedEventGroup(ctx, session);
         var part = partFactory.create(
                 session.stationId(),
                 pathInt(ctx, "eventGroupId"),
@@ -462,6 +542,7 @@ public class EventGroupRoutes implements Routes {
     private void setPartRequired(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupPartRequiredRequest.class);
+        managedEventGroup(ctx, session);
         ctx.json(eventGroups.setRequired(
                 session.stationId(), pathInt(ctx, "eventGroupId"), pathInt(ctx, "eventId"), request.required()));
     }
@@ -483,6 +564,7 @@ public class EventGroupRoutes implements Routes {
     private void movePart(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupPartMoveRequest.class);
+        managedEventGroup(ctx, session);
         ctx.json(eventGroups.movePart(
                 session.stationId(), pathInt(ctx, "eventGroupId"), pathInt(ctx, "eventId"), request.setId()));
     }
@@ -504,6 +586,13 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
         int eventGroupId = pathInt(ctx, "eventGroupId");
+        var reach = authority.reachOf(session);
+        authority.requireMayManageGroup(reach, eventGroups.requireEventGroup(session.stationId(), eventGroupId));
+        if (!reach.editsEvery()) {
+            EventOwnership.findAtStation(events, session.stationId(), eventId)
+                    .ifPresent(event -> authority.requireMayManage(reach, event));
+            requireMayRelease(reach, eventId);
+        }
         eventGroups.removePart(session.stationId(), eventGroupId, eventId);
         signUps.moveUp(session.stationId(), eventGroupId);
         ctx.status(HttpStatus.NO_CONTENT);
@@ -524,8 +613,8 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupSignUpRequest.class);
         var eventGroup = visibleEventGroup(ctx, session);
-        int memberId = targetMember(session, request.memberId());
-        boolean override = EventGroupViewService.overrides(session, memberId);
+        int memberId = targetMember(session, eventGroup, request.memberId());
+        boolean override = view.overrides(session, eventGroup, memberId);
         guards.requireMayJoin(session, eventGroup.id(), memberId, override);
         signUps.register(
                 session.stationId(),
@@ -536,7 +625,7 @@ public class EventGroupRoutes implements Routes {
                 createdBy(session, memberId),
                 override,
                 override ? request.whenFull() : null);
-        ctx.status(HttpStatus.CREATED).json(view.signUpOf(session, eventGroup.id(), memberId));
+        ctx.status(HttpStatus.CREATED).json(view.signUpOf(session, eventGroup, memberId));
     }
 
     @OpenApi(
@@ -554,8 +643,8 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupSignUpRequest.class);
         var eventGroup = visibleEventGroup(ctx, session);
-        int memberId = targetMember(session, request.memberId());
-        boolean override = EventGroupViewService.overrides(session, memberId);
+        int memberId = targetMember(session, eventGroup, request.memberId());
+        boolean override = view.overrides(session, eventGroup, memberId);
         guards.requireMayJoin(session, eventGroup.id(), memberId, override);
         signUps.changeParts(
                 session.stationId(),
@@ -564,7 +653,7 @@ public class EventGroupRoutes implements Routes {
                 partsOf(request),
                 createdBy(session, memberId),
                 override);
-        ctx.json(view.signUpOf(session, eventGroup.id(), memberId));
+        ctx.json(view.signUpOf(session, eventGroup, memberId));
     }
 
     @OpenApi(
@@ -582,15 +671,15 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupAnswersRequest.class);
         var eventGroup = visibleEventGroup(ctx, session);
-        int memberId = targetMember(session, request.memberId());
+        int memberId = targetMember(session, eventGroup, request.memberId());
         signUps.changeAnswers(
                 session.stationId(),
                 eventGroup.id(),
                 memberId,
                 EventRegistrationRoutes.answersOf(request.answers()),
-                view.readsAnswersOf(session, memberId),
-                EventGroupViewService.overrides(session, memberId));
-        ctx.json(view.signUpOf(session, eventGroup.id(), memberId));
+                view.readsAnswersOf(session, eventGroup, memberId),
+                view.overrides(session, eventGroup, memberId));
+        ctx.json(view.signUpOf(session, eventGroup, memberId));
     }
 
     @OpenApi(
@@ -608,9 +697,9 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
         var asked = ctx.queryParam("memberId");
-        int memberId = targetMember(session, asked == null ? null : Integer.valueOf(asked));
+        int memberId = targetMember(session, eventGroup, asked == null ? null : Integer.valueOf(asked));
         signUps.withdraw(session.stationId(), eventGroup.id(), memberId);
-        ctx.json(view.signUpOf(session, eventGroup.id(), memberId));
+        ctx.json(view.signUpOf(session, eventGroup, memberId));
     }
 
     @OpenApi(
@@ -625,8 +714,7 @@ public class EventGroupRoutes implements Routes {
             })
     private void listSignUps(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        ctx.json(view.signUpsOf(
-                session, eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"))));
+        ctx.json(view.signUpsOf(session, signUpsHandled(ctx, session)));
     }
 
     @OpenApi(
@@ -648,13 +736,14 @@ public class EventGroupRoutes implements Routes {
         int eventGroupId = pathInt(ctx, "eventGroupId");
         int memberId = pathInt(ctx, "memberId");
         var request = ctx.bodyAsClass(EventGroupDecisionRequest.class);
+        var eventGroup = signUpsHandled(ctx, session);
         signUps.decide(
                 session.stationId(),
                 eventGroupId,
                 memberId,
                 request.status(),
                 Boolean.TRUE.equals(request.overLimit()));
-        ctx.json(view.signUpOf(session, eventGroupId, memberId));
+        ctx.json(view.signUpOf(session, eventGroup, memberId));
     }
 
     @OpenApi(
@@ -672,6 +761,7 @@ public class EventGroupRoutes implements Routes {
     private void moveToQueue(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(EventGroupQueueRequest.class);
+        signUpsHandled(ctx, session);
         signUps.moveToQueue(
                 session.stationId(),
                 pathInt(ctx, "eventGroupId"),
@@ -699,6 +789,7 @@ public class EventGroupRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var position = ctx.bodyAsClass(EventGroupQueuePositionRequest.class).position();
         if (position == null) throw EventRefusal.QUEUE_POSITION_MISSING.raise();
+        signUpsHandled(ctx, session);
         signUps.moveInQueue(session.stationId(), pathInt(ctx, "eventGroupId"), pathInt(ctx, "memberId"), position);
         ctx.status(HttpStatus.NO_CONTENT);
     }
@@ -707,8 +798,34 @@ public class EventGroupRoutes implements Routes {
         return guards.requireOpen(session, pathInt(ctx, "eventGroupId"));
     }
 
-    private int targetMember(StationSession session, @Nullable Integer requested) {
-        int memberId = signUpGuards.requireTarget(session, requested);
+    /** An event group of the caller's station they may shape, as a whole or through its category. */
+    private EventGroup managedEventGroup(Context ctx, StationSession session) {
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayManageGroup(session, eventGroup);
+        return eventGroup;
+    }
+
+    /** An event group of the caller's station whose sign-ups they handle, as a whole or through its category. */
+    private EventGroup signUpsHandled(Context ctx, StationSession session) {
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayHandleGroupSignUps(session, eventGroup);
+        return eventGroup;
+    }
+
+    /**
+     * Refuses taking an appointment out of its event group where it would fall to a category the caller may
+     * not file under: the one it names itself, or none where it follows its event group's.
+     */
+    private void requireMayRelease(EventReach reach, int eventId) {
+        if (!reach.mayFile(settings.ownCategoryOf(eventId)))
+            throw EventRefusal.PART_WOULD_LEAVE_YOUR_CATEGORIES.raise();
+    }
+
+    private int targetMember(StationSession session, EventGroup eventGroup, @Nullable Integer requested) {
+        int memberId =
+                requested != null && requested != session.member().id() && view.runsSignUpsOf(session, eventGroup)
+                        ? requested
+                        : signUpGuards.requireTarget(session, requested);
         if (memberId != session.member().id() && !eventGroups.isMemberHere(session.stationId(), memberId))
             throw EventRefusal.EVENT_GROUP_MEMBER_NOT_HERE.raise();
         return memberId;
@@ -749,6 +866,8 @@ public class EventGroupRoutes implements Routes {
      * @param fields        what every appointment shows, or null for nothing
      * @param appointmentId a one-time appointment that becomes the first part, in the first set, or
      *                      null; where it cannot join, nothing is created
+     * @param categoryId    the category it files its parts under, or null for none; a category manager
+     *                      has to name one they manage
      */
     public record EventGroupCreateRequest(
             EventGroupDetails details,
@@ -757,7 +876,8 @@ public class EventGroupRoutes implements Routes {
             @Nullable RestrictionAudience view,
             @Nullable List<RegistrationFieldDefinition> questions,
             @Nullable List<EventFieldEntry> fields,
-            @Nullable Integer appointmentId) {}
+            @Nullable Integer appointmentId,
+            @Nullable Integer categoryId) {}
 
     /**
      * An event group saved from its editor. Sets and audiences left out stay as they are.

@@ -19,7 +19,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('@/api', () => api)
 vi.mock('@/composables/useSession', () => ({
-    useSession: () => ({hasPermission: () => false, sessionInfo: ref(null)}),
+    useSession: () => ({hasPermission: () => false, managesCategory: () => false, sessionInfo: ref(null)}),
 }))
 
 function detail(): EventGroupDetail {
@@ -37,6 +37,7 @@ function detail(): EventGroupDetail {
         fields: [],
         household: [],
         places: null,
+        categoryId: null,
     }
 }
 

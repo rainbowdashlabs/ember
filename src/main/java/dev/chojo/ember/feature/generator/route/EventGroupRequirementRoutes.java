@@ -9,6 +9,7 @@ import dev.chojo.ember.api.ErrorResponseWrapper;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupGuards;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.generator.entity.RequiredTemplate;
@@ -43,10 +44,15 @@ public class EventGroupRequirementRoutes implements Routes {
     private final EventRequirementService requirements;
     private final EventGroupService eventGroups;
     private final EventGroupGuards readGuards;
+    private final EventAuthority authority;
 
     @Inject
     public EventGroupRequirementRoutes(
-            EventRequirementService requirements, EventGroupService eventGroups, EventGroupGuards readGuards) {
+            EventRequirementService requirements,
+            EventGroupService eventGroups,
+            EventGroupGuards readGuards,
+            EventAuthority authority) {
+        this.authority = authority;
         this.requirements = requirements;
         this.eventGroups = eventGroups;
         this.readGuards = readGuards;
@@ -55,7 +61,12 @@ public class EventGroupRequirementRoutes implements Routes {
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(prefix + REQUIREMENTS, this::get, StationPermission.USER, StationModule.EVENTS);
-        routes.put(prefix + REQUIREMENTS, this::set, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.put(
+                prefix + REQUIREMENTS,
+                this::set,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
     }
 
     @OpenApi(
@@ -88,9 +99,9 @@ public class EventGroupRequirementRoutes implements Routes {
             })
     private void set(Context ctx) {
         var session = StationSession.from(ctx);
-        int eventGroupId = eventGroups
-                .requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"))
-                .id();
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayManageGroup(session, eventGroup);
+        int eventGroupId = eventGroup.id();
         var request = ctx.bodyAsClass(RequirementsRequest.class);
         List<Integer> templateIds = Objects.requireNonNullElse(request.templateIds(), List.of());
         ctx.json(requirements.setForEventGroup(session.owner(), eventGroupId, templateIds));

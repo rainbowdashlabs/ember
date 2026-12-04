@@ -15,7 +15,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {FinanceGivenBudgetSetup} from '@/api/generated/schema'
 import {setGivenBudgetOwners} from '@/api/financeFederation'
 import {toRestriction} from '@/components/input/restriction'
-import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
 /** Who of this station owns a budget a partner station gives to it. Naming nobody makes nobody its owner. */

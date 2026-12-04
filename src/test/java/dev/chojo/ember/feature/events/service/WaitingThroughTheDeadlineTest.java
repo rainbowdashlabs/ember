@@ -98,7 +98,13 @@ class WaitingThroughTheDeadlineTest extends RepositoryTestBase {
 
             verify(bus)
                     .publish(new RegistrationDeadlineExpired(
-                            station.id(), event.name(), 1, date, NotificationLinks.eventRegistrations(event.id())));
+                            station.id(),
+                            event.name(),
+                            1,
+                            date,
+                            NotificationLinks.eventRegistrations(event.id()),
+                            event.id(),
+                            null));
             assertEquals(
                     RegistrationStatus.PENDING,
                     eventRegistrationRepo.findById(asked.id()).orElseThrow().status());
@@ -134,7 +140,13 @@ class WaitingThroughTheDeadlineTest extends RepositoryTestBase {
             verify(bus, times(1)).publish(any(RegistrationDeadlineExpired.class));
             verify(bus)
                     .publish(new RegistrationDeadlineExpired(
-                            station.id(), event.name(), 1, near, NotificationLinks.eventRegistrations(event.id())));
+                            station.id(),
+                            event.name(),
+                            1,
+                            near,
+                            NotificationLinks.eventRegistrations(event.id()),
+                            event.id(),
+                            null));
             assertEquals(
                     RegistrationStatus.PENDING,
                     eventRegistrationRepo
@@ -174,7 +186,13 @@ class WaitingThroughTheDeadlineTest extends RepositoryTestBase {
             verify(bus, times(1)).publish(any(RegistrationDeadlineExpired.class));
             verify(bus)
                     .publish(new RegistrationDeadlineExpired(
-                            station.id(), event.name(), 3, null, NotificationLinks.eventRegistrations(event.id())));
+                            station.id(),
+                            event.name(),
+                            3,
+                            null,
+                            NotificationLinks.eventRegistrations(event.id()),
+                            event.id(),
+                            null));
         } finally {
             eventRepo.delete(event.id());
         }
@@ -272,7 +290,13 @@ class WaitingThroughTheDeadlineTest extends RepositoryTestBase {
             verify(bus, times(2)).publish(any(RegistrationDeadlineExpired.class));
             verify(bus, times(2))
                     .publish(new RegistrationDeadlineExpired(
-                            station.id(), event.name(), 1, near, NotificationLinks.eventRegistrations(event.id())));
+                            station.id(),
+                            event.name(),
+                            1,
+                            near,
+                            NotificationLinks.eventRegistrations(event.id()),
+                            event.id(),
+                            null));
         } finally {
             eventRepo.delete(event.id());
         }

@@ -9,6 +9,8 @@ import dev.chojo.ember.feature.events.entity.DateSettingIds;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -31,6 +33,22 @@ public class EventGroupSettingsRepository {
                 .single(call().bind("id", eventGroupId))
                 .map(DateSettingIds.map())
                 .first();
+    }
+
+    /**
+     * The categories the event groups of a station are filed under, read at once.
+     *
+     * @param stationId the station
+     * @return the category per event group id; an event group filed under none is missing
+     */
+    public Map<Integer, Integer> categoriesAt(int stationId) {
+        var categories = new HashMap<Integer, Integer>();
+        query("SELECT id, category_id FROM event_group WHERE station_id = :station_id AND category_id IS NOT NULL;")
+                .single(call().bind("station_id", stationId))
+                .map(row -> Map.entry(row.getInt("id"), row.getInt("category_id")))
+                .all()
+                .forEach(entry -> categories.put(entry.getKey(), entry.getValue()));
+        return categories;
     }
 
     /**
@@ -57,6 +75,25 @@ public class EventGroupSettingsRepository {
      */
     public Optional<DateSettingIds> findOwnOfEvent(int eventId) {
         return query("SELECT template_id, category_id FROM station_event WHERE id = :id;")
+                .single(call().bind("id", eventId))
+                .map(DateSettingIds.map())
+                .first();
+    }
+
+    /**
+     * The settings the event group of a part hands down.
+     *
+     * @param eventId the appointment
+     * @return its event group's attendance template and category, empty for an appointment outside any
+     *         event group
+     */
+    public Optional<DateSettingIds> findOfEventGroupOfPart(int eventId) {
+        return query("""
+                SELECT g.template_id, g.category_id
+                FROM station_event e
+                    JOIN event_group_set gs ON gs.id = e.event_group_set_id
+                    JOIN event_group g ON g.id = gs.event_group_id
+                WHERE e.id = :id;""")
                 .single(call().bind("id", eventId))
                 .map(DateSettingIds.map())
                 .first();

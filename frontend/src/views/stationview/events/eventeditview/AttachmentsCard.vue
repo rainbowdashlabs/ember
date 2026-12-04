@@ -22,7 +22,7 @@ import type {Failure} from '@/util/failure'
 
 const attachments = defineModel<EventAttachment[]>('attachments', {required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   stationUid: string
   /** What went wrong the last time something was written, or null while everything has landed. */
   failure?: Failure | null
@@ -32,7 +32,18 @@ const props = defineProps<{
   compact?: boolean
   /** Whether the owner is still being created, so the files are attached only once it is saved. */
   pending?: boolean
-}>()
+  /**
+   * Whether the reader keeps files back from the room. Whoever runs appointments of a category without
+   * reading what an appointment keeps internal is offered no switch for it, as the server refuses it.
+   */
+  keepsBack?: boolean
+}>(), {
+  failure: null,
+  hint: undefined,
+  compact: false,
+  pending: false,
+  keepsBack: true,
+})
 
 const emit = defineEmits<{
   (e: 'add', file: StationFile): void
@@ -47,7 +58,7 @@ const {t} = useI18n()
 const compactHint = computed(() => [
   props.hint ?? t('events.attachments.hint'),
   props.pending ? t('events.attachments.savedOnCreate') : t('events.attachments.savedRightAway'),
-  t('events.attachments.internalHint'),
+  ...(props.keepsBack ? [t('events.attachments.internalHint')] : []),
 ].join(' '))
 
 /**
@@ -78,7 +89,7 @@ function keepBack(attachment: EventAttachment, internal: boolean) {
       />
     </div>
 
-    <p v-if="!compact" class="text-xs text-(--text-muted)">{{ t('events.attachments.internalHint') }}</p>
+    <p v-if="!compact && keepsBack" class="text-xs text-(--text-muted)">{{ t('events.attachments.internalHint') }}</p>
 
     <FailureAlert :failure="failure" data-testid="event-attachment-failure"/>
 
@@ -110,7 +121,7 @@ function keepBack(attachment: EventAttachment, internal: boolean) {
               @blur="emit('save', attachment)"
               @update:model-value="value => attachment.label = value ?? null"
           />
-          <label class="flex items-center gap-2">
+          <label v-if="keepsBack" class="flex items-center gap-2">
             <ToggleInput
                 :model-value="attachment.internal"
                 data-testid="event-attachment-internal"

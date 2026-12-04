@@ -19053,6 +19053,27 @@
         }
       }
     },
+    "/api/v1/events/categories/managers" : {
+      "get" : {
+        "summary" : "List who manages each event category",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryManagers"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/categories/reorder" : {
       "put" : {
         "summary" : "Reorder the event categories",
@@ -19155,6 +19176,62 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/events/categories/{id}/managers" : {
+      "put" : {
+        "summary" : "Set who manages an event category",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryManagers"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RestrictionAudience"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/events/comments/{commentId}" : {
@@ -68142,6 +68219,19 @@
         "type" : "string",
         "enum" : [ "INCOME", "EXPENSE", "BOTH" ]
       },
+      "CategoryManagers" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "managers" : {
+            "$ref" : "#/components/schemas/RestrictionAudience"
+          }
+        },
+        "required" : [ "categoryId", "managers" ]
+      },
       "CategoryRequest" : {
         "type" : "object",
         "properties" : {
@@ -74499,6 +74589,10 @@
           "appointmentId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -74561,9 +74655,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "eventGroup", "sets", "parts", "registration", "view", "questions", "fields", "household", "places" ]
+        "required" : [ "eventGroup", "sets", "parts", "registration", "view", "questions", "fields", "household", "places", "categoryId" ]
       },
       "EventGroupDetails" : {
         "type" : "object",
@@ -98049,7 +98147,7 @@
       },
       "RestrictionType" : {
         "type" : "string",
-        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS", "FINANCE_BUDGET_OWNERS", "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS", "FINANCE_PARTNER_ACCOUNT_VIEWERS", "FINANCE_PARTNER_BUDGET_OWNERS" ]
+        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "EVENT_CATEGORY", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS", "FINANCE_BUDGET_OWNERS", "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS", "FINANCE_PARTNER_ACCOUNT_VIEWERS", "FINANCE_PARTNER_BUDGET_OWNERS" ]
       },
       "ResultFieldCondition" : {
         "type" : "object",
@@ -100033,9 +100131,16 @@
           },
           "messagesEnabled" : {
             "type" : "boolean"
+          },
+          "managedEventCategoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         },
-        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled" ]
+        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled", "managedEventCategoryIds" ]
       },
       "SessionMemberEntry" : {
         "type" : "object",

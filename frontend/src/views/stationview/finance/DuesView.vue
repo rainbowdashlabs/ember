@@ -26,7 +26,7 @@ import {getFinanceSettings, listCategories, listDuesPlans, listMissingDues, list
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
-import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
 import {useSession} from '@/composables/useSession'

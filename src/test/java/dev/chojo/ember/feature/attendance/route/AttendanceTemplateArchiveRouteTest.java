@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.attendance.service.AttendanceService;
 import dev.chojo.ember.feature.attendance.service.AttendanceTemplateGuards;
 import dev.chojo.ember.feature.attendance.service.MemberCheckNotesService;
 import dev.chojo.ember.feature.events.repository.EventDetachedDateRepository;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.StationMemberService;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -82,7 +83,8 @@ class AttendanceTemplateArchiveRouteTest extends RepositoryTestBase {
                         mock(AttendanceReportService.class),
                         mock(StationMemberService.class),
                         memberNameResolver,
-                        memberIdentityFactory))
+                        memberIdentityFactory,
+                        EventAuthorityStub.none()))
                 .withStations(stationRepo);
         station = stationRepo.create("TemplateArchiveRouteStation");
         account = accountRepo.create("template-archive-route@test.com", "Otto", "Archiv");

@@ -145,6 +145,20 @@ public enum RestrictionType {
             false,
             true),
     /**
+     * Who manages an event category: they run its events and their sign-ups without the station-wide right
+     * to edit events. Read without a bypass through {@code RestrictionService.restrictedTo}, so a category
+     * without managers is left to the holders of that right alone. It grants management and hides nothing.
+     */
+    EVENT_CATEGORY(
+            "event_category_restriction",
+            "category_id",
+            "event_category",
+            "id",
+            "restriction_mode",
+            StationPermission.EVENT_EDIT,
+            false,
+            true),
+    /**
      * Who keeps the books of a finance account. Nobody passes it for holding the finance permission: an
      * account naming nobody is kept by nobody, which is why it is only read through
      * {@code RestrictionService.restrictedTo}.

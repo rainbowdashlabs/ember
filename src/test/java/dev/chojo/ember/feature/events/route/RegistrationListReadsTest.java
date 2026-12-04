@@ -167,7 +167,8 @@ class RegistrationListReadsTest {
                 calendar,
                 mock(EventVisibility.class),
                 new EventSignUpGuards(mock(GuardianPolicy.class)),
-                mock(AwaitingAnswers.class));
+                mock(AwaitingAnswers.class),
+                EventAuthorityStub.none());
     }
 
     private void placed(List<Integer> memberIds) {

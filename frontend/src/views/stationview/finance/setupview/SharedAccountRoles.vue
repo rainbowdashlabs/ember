@@ -16,7 +16,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {FinanceShareLevel, type FinanceSharedAccountSetup} from '@/api/generated/schema'
 import {setSharedAccountRoles} from '@/api/financeFederation'
 import {toRestriction} from '@/components/input/restriction'
-import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
 /**

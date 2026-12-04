@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.attendance.service.AttendanceReportService;
 import dev.chojo.ember.feature.attendance.service.AttendanceReportService.ReportData;
 import dev.chojo.ember.feature.attendance.service.AttendanceService;
 import dev.chojo.ember.feature.attendance.service.MemberCheckNotesService;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.members.entity.MemberAbsence;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
@@ -78,6 +79,7 @@ public class AttendanceRoutes implements Routes {
     private final StationMemberService memberService;
     private final MemberNameResolver memberNames;
     private final MemberIdentityFactory memberIdentityFactory;
+    private final EventAuthority authority;
 
     @Inject
     public AttendanceRoutes(
@@ -87,7 +89,9 @@ public class AttendanceRoutes implements Routes {
             AttendanceReportService reportService,
             StationMemberService memberService,
             MemberNameResolver memberNames,
-            MemberIdentityFactory memberIdentityFactory) {
+            MemberIdentityFactory memberIdentityFactory,
+            EventAuthority authority) {
+        this.authority = authority;
         this.attendanceService = attendanceService;
         this.memberCheckNotesService = memberCheckNotesService;
         this.exportService = exportService;
@@ -106,6 +110,7 @@ public class AttendanceRoutes implements Routes {
         routes.get(
                 prefix + "/attendance/templates",
                 this::listTemplates,
+                StationPermission.USER,
                 StationPermission.ATTENDANCE_READ,
                 StationPermission.ATTENDANCE_CONFIGURE,
                 StationPermission.EVENT_EDIT,
@@ -113,6 +118,7 @@ public class AttendanceRoutes implements Routes {
         routes.get(
                 prefix + "/attendance/templates/detail",
                 this::listTemplateDetails,
+                StationPermission.USER,
                 StationPermission.ATTENDANCE_READ,
                 StationPermission.ATTENDANCE_CONFIGURE,
                 StationPermission.EVENT_EDIT,
@@ -143,6 +149,7 @@ public class AttendanceRoutes implements Routes {
         routes.get(
                 prefix + "/attendance/templates/{templateId}/fields",
                 this::listTemplateFields,
+                StationPermission.USER,
                 StationPermission.ATTENDANCE_READ,
                 StationPermission.ATTENDANCE_CONFIGURE,
                 StationPermission.EVENT_EDIT,
@@ -331,6 +338,7 @@ public class AttendanceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AttendanceTemplate[].class)))
     private void listTemplates(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        requireReadsTemplates(session);
         ctx.json(attendanceService.findTemplatesByStation(session.stationId()));
     }
 
@@ -342,6 +350,7 @@ public class AttendanceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = TemplateDetail[].class)))
     private void listTemplateDetails(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        requireReadsTemplates(session);
         ctx.json(attendanceService.findTemplatesByStation(session.stationId()).stream()
                 .map(this::detailOf)
                 .toList());
@@ -491,6 +500,7 @@ public class AttendanceRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = AttendanceTemplateField[].class)))
     private void listTemplateFields(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        requireReadsTemplates(session);
         int templateId = pathInt(ctx, "templateId");
         verifyTemplateOwnership(templateId, session);
         ctx.json(attendanceService.findTemplateFields(templateId));
@@ -1575,4 +1585,15 @@ public class AttendanceRoutes implements Routes {
             Instant createdAt,
             @Nullable String createdByName,
             @Nullable MemberIdentity memberIdentity) {}
+
+    /**
+     * Refuses the attendance templates to somebody who neither reads nor sets up attendance and does not run
+     * appointments. Those who run appointments pick the sheet an appointment is taken on, and the fields its
+     * defaults are set against, without seeing any attendance taken.
+     */
+    private void requireReadsTemplates(StationSession session) {
+        if (session.hasPermission(StationPermission.ATTENDANCE_READ)
+                || session.hasPermission(StationPermission.ATTENDANCE_CONFIGURE)) return;
+        authority.requireCreatesEvents(session);
+    }
 }

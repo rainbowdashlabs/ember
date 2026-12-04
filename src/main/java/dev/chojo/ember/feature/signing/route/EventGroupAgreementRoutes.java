@@ -9,6 +9,7 @@ import dev.chojo.ember.api.ErrorResponseWrapper;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.signing.entity.AgreementSigner;
 import dev.chojo.ember.feature.signing.service.EventGroupAgreementSigners;
@@ -32,9 +33,12 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 public class EventGroupAgreementRoutes implements Routes {
     private final EventGroupService eventGroups;
     private final EventGroupAgreementSigners signers;
+    private final EventAuthority authority;
 
     @Inject
-    public EventGroupAgreementRoutes(EventGroupService eventGroups, EventGroupAgreementSigners signers) {
+    public EventGroupAgreementRoutes(
+            EventGroupService eventGroups, EventGroupAgreementSigners signers, EventAuthority authority) {
+        this.authority = authority;
         this.eventGroups = eventGroups;
         this.signers = signers;
     }
@@ -44,6 +48,7 @@ public class EventGroupAgreementRoutes implements Routes {
         routes.get(
                 prefix + "/events/groups/{eventGroupId}/agreement-signers",
                 this::signers,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
     }
@@ -61,6 +66,7 @@ public class EventGroupAgreementRoutes implements Routes {
     private void signers(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayHandleGroupSignUps(session, eventGroup);
         ctx.json(signers.of(eventGroup.id()));
     }
 }

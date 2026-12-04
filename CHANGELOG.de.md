@@ -16,6 +16,7 @@ Wachen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und Budgets
 - **Kontoauszüge einlesen.** CAMT.053-Dateien und CSV-Exporte gängiger Banken werden je Konto eingelesen, für andere Aufbauten mit einer Spaltenauswahl. Jede Zeile wird als Zahlung einer offenen Rechnung oder eines Beitrags, als vorhandene Buchung oder als neue Buchung vorgeschlagen und nach der Durchsicht bestätigt. Schon eingelesene Zeilen bleiben bei späteren Dateien außen vor.
 - **Jahresabschluss und Prüfung.** Kassenführende schließen ein Geschäftsjahr je Konto ab, nachdem sie den Bestand gezählt haben; ein abgeschlossenes Jahr nimmt keine Änderungen mehr an, und wer die Finanzen einrichtet, kann es mit Begründung wieder öffnen. Der Jahresbericht kommt als PDF und als Archiv mit Buchungsliste und Rechnungsdateien für die Kassenprüfung.
 - **Konten mit Partnerwachen teilen.** Ein Konto lässt sich mit einer Partnerwache zum Lesen oder zum Führen teilen. Die Partnerwache wählt ihre eigenen Leute und arbeitet auf dem Konto wie auf einem eigenen: Buchungen, Rechnungen, Beiträge und Kontoauszüge. Ein Budget lässt sich an eine Partnerwache geben, die es dann aufteilt. Jede Änderung einer Partnerwache steht beim Konto. Das Teilen ist aus, bis es für einen Partner eingeschaltet wird, auch innerhalb eines Verbands.
+- **Terminkategorien haben Verwalter.** Für jede Terminkategorie lassen sich Verwalter festlegen: Gruppen, Benutzertypen, Tags oder einzelne Mitglieder. Sie legen die Termine und Terminreihen dieser Kategorie an, ändern, sagen ab und löschen sie und kümmern sich um die Anmeldungen, ohne die wachenweiten Rechte für Termine. Termine verschieben sie nur zwischen Kategorien, die sie verwalten; das Teilen mit Partnerwachen, Vorlagen und die Kategorien selbst bleiben bei den wachenweiten Rechten. Wartende Anmeldungen, abgelaufene Fristen und neue Kommentare zu diesen Terminen erreichen auch die Verwalter der Kategorie, und die Seitenleiste zählt die wartenden Anmeldungen ihrer Kategorien.
 
 ### Verbesserungen
 
@@ -23,6 +24,8 @@ Wachen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und Budgets
 
 ### Fehlerbehebungen
 
+- **Fehlende Knöpfe zum Bearbeiten von Terminen.** Wer Termine erstellen durfte, aber keinen vollen Zugriff auf Termine hatte, sah keine Knöpfe zum Bearbeiten, Absagen oder Löschen eines Termins und keinen zum Anlegen. Die Knöpfe richten sich jetzt nach der Berechtigung „Termine erstellen“.
+- **Keine Zahl wartender Anmeldungen für Anmeldeverwalter.** Wer Anmeldungen verwaltet, aber keinen vollen Zugriff auf Termine hat, sah in der Seitenleiste keine Zahl wartender Anmeldungen. Die Zahl erscheint jetzt auch für sie.
 - **Große Zahlen beim Umzug einer Wache.** In manchen Fällen gingen beim Umzug einer Wache auf einen anderen Server große Zahlen verloren, etwa Dateigrößen über 2 GB. Sie kommen jetzt unverändert an.
 
 ## v26.27.1

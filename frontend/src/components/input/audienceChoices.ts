@@ -5,7 +5,7 @@
  */
 import type {MemberCompletion, MemberGroup, UserTag} from '@/api/generated/schema'
 
-/** The people the bookkeepers and viewers of an account, or the owners of a budget, are picked from. */
+/** The people an audience picker offers: groups, tags and members one by one. */
 export interface AudienceChoices {
     groups: MemberGroup[]
     tags: UserTag[]

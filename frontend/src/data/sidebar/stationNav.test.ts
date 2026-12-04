@@ -14,9 +14,16 @@ import {navPages, resolveNav} from '@/util/navTree'
  * The station sidebar for one reader: what they may reach is there, and nothing else.
  */
 describe('STATION_NAV', () => {
-    function readerWith(permissions: string[], modules: string[] = Object.values(StationModule), messagesEnabled = true): StationNavContext {
+    function readerWith(
+        permissions: string[],
+        modules: string[] = Object.values(StationModule),
+        messagesEnabled = true,
+        managedCategories: number[] = [],
+    ): StationNavContext {
         const session = {
             hasPermission: (permission: string) => permissions.includes(permission),
+            managedEventCategoryIds: () => managedCategories,
+            canCreateEvents: () => permissions.includes(StationPermission.EVENT_EDIT) || managedCategories.length > 0,
             isModuleEnabled: (module: string) => modules.includes(module),
             canTestProtocol: () => permissions.includes(StationPermission.PROTOCOL_TESTER),
             isManager: () => permissions.includes(StationPermission.STATION_ADMINISTRATOR),
@@ -183,6 +190,34 @@ describe('STATION_NAV', () => {
             expect(pages).not.toContain('/station/inventory/lending')
             expect(pages).toContain('/station/inventory/procurement')
             expect(pages).toContain('/station/inventory')
+        })
+    })
+
+    describe('appointments', () => {
+        function eventPages(permissions: string[], managedCategories: number[] = []) {
+            const nodes = resolveNav(STATION_NAV, readerWith(permissions, undefined, true, managedCategories), key => key)
+            const events = section(nodes, 'events-section')
+            return events ? navPages([events]).map(page => page.to) : []
+        }
+
+        it('shows the dashboard and the sign-ups to whoever edits and decides every appointment', () => {
+            const pages = eventPages([StationPermission.EVENT_EDIT, StationPermission.EVENT_REGISTRATION])
+
+            expect(pages).toEqual(expect.arrayContaining(['/station/events', '/station/events/registrations']))
+        })
+
+        it('shows the dashboard and the sign-ups to a manager of a category without either right', () => {
+            const pages = eventPages([], [4])
+
+            expect(pages).toEqual(expect.arrayContaining(['/station/events', '/station/events/registrations']))
+            expect(pages).not.toContain('/station/events/categories')
+        })
+
+        it('leaves both out for a member who runs no appointment', () => {
+            const pages = eventPages([])
+
+            expect(pages).not.toContain('/station/events')
+            expect(pages).not.toContain('/station/events/registrations')
         })
     })
 

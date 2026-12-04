@@ -24,6 +24,8 @@ import java.util.List;
  * @param household    the sign-up of the reader and of everybody they look after who may see it
  * @param places       what the station holding a partner's event group gave this station, only where it
  *                     decides its own members' sign-ups; null for an event group of this station
+ * @param categoryId   the category the event group files its parts under, whose managers run it; null for
+ *                     none, and for a partner's event group, whose categories stay with the partner
  */
 public record EventGroupDetail(
         EventGroupSummary eventGroup,
@@ -34,4 +36,5 @@ public record EventGroupDetail(
         List<EventRegistrationField> questions,
         List<AppointmentField> fields,
         List<EventGroupSignUp> household,
-        @Nullable RemotePlaces places) {}
+        @Nullable RemotePlaces places,
+        @Nullable Integer categoryId) {}

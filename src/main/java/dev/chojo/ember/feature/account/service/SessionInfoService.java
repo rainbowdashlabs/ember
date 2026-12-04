@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.entity.SidebarMode;
 import dev.chojo.ember.feature.account.repository.AccountPreferenceRepository;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.mail.service.MailChainService;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
@@ -64,6 +65,7 @@ public class SessionInfoService {
     private final InstanceSettingsService instanceSettings;
     private final MailChainService mailChainService;
     private final MemberNameResolver nameResolver;
+    private final EventCategoryService eventCategories;
     private final File config;
 
     @Inject
@@ -80,7 +82,9 @@ public class SessionInfoService {
             MemberNameResolver nameResolver,
             AccountPreferenceRepository preferences,
             InstanceSettingsService instanceSettings,
+            EventCategoryService eventCategories,
             File config) {
+        this.eventCategories = eventCategories;
         this.instanceSettings = instanceSettings;
         this.nameResolver = nameResolver;
         this.preferences = preferences;
@@ -111,6 +115,7 @@ public class SessionInfoService {
         List<Integer> roleIds = List.of();
         List<Integer> groupIds = List.of();
         List<Integer> tagIds = List.of();
+        List<Integer> managedEventCategoryIds = List.of();
         MemberInfo memberInfo = null;
 
         if (member != null) {
@@ -135,6 +140,9 @@ public class SessionInfoService {
         boolean profileComplete = true;
         if (member != null && stationId != null) {
             profileComplete = profileFieldService.isProfileComplete(member.id());
+            managedEventCategoryIds = eventCategories.managedBy(stationId, member.id()).stream()
+                    .sorted()
+                    .toList();
         }
 
         var managedInfos = managed.stream().map(this::toManagedMemberInfo).toList();
@@ -182,7 +190,8 @@ public class SessionInfoService {
                 !mailChainService.forInstance().isEmpty(),
                 currentStation != null && currentStation.pdfHidesInstanceUrl(),
                 StationFormat.timezoneNameOf(currentStation),
-                instanceSettings.messagesEnabled());
+                instanceSettings.messagesEnabled(),
+                managedEventCategoryIds);
     }
 
     /**
@@ -277,6 +286,9 @@ public class SessionInfoService {
      * @param messagesEnabled   whether messages are on for this instance. An administrator can turn
      *                          them off for everybody, and every screen leading to them then hides
      *                          its way in
+     * @param managedEventCategoryIds the event categories of the current station the member manages, whose
+     *                          appointments and event groups they run without the station-wide rights;
+     *                          empty without a member or a station
      */
     public record SessionInfo(
             AccountInfo account,
@@ -303,7 +315,8 @@ public class SessionInfoService {
             boolean canSendMail,
             boolean pdfHidesInstanceUrl,
             String stationTimezone,
-            boolean messagesEnabled) {}
+            boolean messagesEnabled,
+            List<Integer> managedEventCategoryIds) {}
 
     public record ThemeInfo(
             String instanceDefaultTheme,

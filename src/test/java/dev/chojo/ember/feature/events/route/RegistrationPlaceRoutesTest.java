@@ -136,7 +136,8 @@ class RegistrationPlaceRoutesTest {
                 mock(OccurrenceCalendar.class),
                 visibility,
                 new EventSignUpGuards(new GuardianPolicy(memberRepository)),
-                mock(AwaitingAnswers.class));
+                mock(AwaitingAnswers.class),
+                EventAuthorityStub.none());
     }
 
     private Response send(String path, String json, UserSession session, boolean post) {

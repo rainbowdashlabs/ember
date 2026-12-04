@@ -9,6 +9,7 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.events.service.EventGroupSignUpTable;
 import dev.chojo.ember.feature.members.entity.MemberTable;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.header;
@@ -51,14 +53,16 @@ class EventGroupSignUpExportRoutesTest {
     private EventGroupSignUpTable signUpTable;
     private MemberTableRenderer renderer;
     private RouteHarness harness;
+    private EventGroupService eventGroups;
+    private StationService stations;
 
     @BeforeEach
     void serve() throws Exception {
-        var eventGroups = mock(EventGroupService.class);
+        eventGroups = mock(EventGroupService.class);
         when(eventGroups.requireEventGroup(STATION_ID, 70))
                 .thenReturn(EventGroupFixtures.eventGroup(70, STATION_ID, "Jugendflamme 1"));
         when(eventGroups.requireEventGroup(STATION_ID, 71)).thenThrow(EventRefusal.EVENT_GROUP_NOT_HERE.raise());
-        var stations = mock(StationService.class);
+        stations = mock(StationService.class);
         var station = mock(Station.class);
         when(stations.findById(STATION_ID)).thenReturn(Optional.of(station));
         signUpTable = mock(EventGroupSignUpTable.class);
@@ -67,7 +71,24 @@ class EventGroupSignUpExportRoutesTest {
         renderer = mock(MemberTableRenderer.class);
         when(renderer.toCsv(any(), any(), any())).thenReturn("Name;Status");
         when(renderer.toPdf(any(), any(), anyString(), anyString(), any())).thenReturn(new byte[] {1, 2});
-        harness = RouteHarness.serving(new EventGroupSignUpExportRoutes(eventGroups, signUpTable, renderer, stations));
+        serve(EventAuthorityStub.none());
+    }
+
+    private void serve(EventAuthority authority) {
+        harness = RouteHarness.serving(
+                new EventGroupSignUpExportRoutes(eventGroups, signUpTable, renderer, stations, authority));
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategoryTakeTheFileWithEveryAnswerAndNobodyElse() {
+        serve(EventAuthorityStub.filedUnder(6, Set.of(7)));
+        assertEquals(
+                EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE, refusalOf(get(EXPORT + ".csv", StationPermission.USER)));
+        verify(signUpTable, never()).table(any(), anyInt(), any(), anyBoolean());
+
+        serve(EventAuthorityStub.filedUnder(6, Set.of(6)));
+        assertEquals(200, get(EXPORT + ".csv", StationPermission.USER).code());
+        verify(signUpTable).table(any(), eq(70), any(), eq(true));
     }
 
     private Response get(String path, StationPermission... permissions) {

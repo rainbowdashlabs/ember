@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.api.auth.ClusterUserType;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.auth.PasswordHasher;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.conf.file.elements.Database;
@@ -482,7 +483,8 @@ class DemoServiceTest extends DemoTestBase {
                 demoClock,
                 new StationCalendarFeedService(
                         new StationCalendarFeedRepository(),
-                        new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo))));
+                        new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo, restrictionService))),
+                new EventCategoryService(eventCategoryRepo, restrictionService));
         var attendanceSeeder = new DemoAttendanceSeeder(attendanceRepo, stationMemberRepo, demoClock);
         var eventGroupQuestions =
                 new EventGroupQuestionService(new EventRegistrationFieldRepository(), memberEligibility);
@@ -1143,6 +1145,33 @@ class DemoServiceTest extends DemoTestBase {
                 .orElseThrow();
         var members = stationMemberRepo.findByStation(station.id());
         assertTrue(members.size() >= 10, "At least 10 members should exist, found: " + members.size());
+    }
+
+    /**
+     * The Betreuer manage the competitions, so the demo shows a member who runs the appointments of one
+     * category without the station-wide right to edit appointments: Lisa Weber, who logs in like every Betreuer.
+     */
+    @Test
+    @Order(4)
+    void verifyTheBetreuerManageTheCompetitions() {
+        var station = demoStation();
+        var categories = new EventCategoryService(eventCategoryRepo, restrictionService);
+        var competitions = categories.findByStation(station.id()).stream()
+                .filter(category -> "Wettbewerbe".equals(category.name()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("The demo should have the Wettbewerbe category"));
+        var lisa = stationMemberRepo.findByStation(station.id()).stream()
+                .filter(member -> member.accountId() != null
+                        && accountRepo
+                                .findById(member.accountId())
+                                .filter(account ->
+                                        "Lisa".equals(account.firstName()) && "Weber".equals(account.lastName()))
+                                .isPresent())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("The demo should have Lisa Weber"));
+
+        assertTrue(categories.managedBy(station.id(), lisa.id()).contains(competitions.id()));
+        assertFalse(memberPermissionResolver.resolve(lisa).contains(StationPermission.EVENT_EDIT));
     }
 
     /**

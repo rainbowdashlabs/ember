@@ -18,7 +18,6 @@ import dev.chojo.ember.feature.comment.service.CommentTarget;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.notifications.entity.NotificationData.NotificationLink;
 import dev.chojo.ember.feature.notifications.entity.NotificationLinks;
-import dev.chojo.ember.feature.notifications.entity.StationAudience;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -30,18 +29,20 @@ import java.util.Optional;
  * <p>They are read and written by whoever may see the appointment in its own station. Only their
  * author changes them; their author or an appointment manager removes them. A reply notifies the
  * author of the answered comment and a comment notifies whoever it mentions. A new top-level comment,
- * from here or from a partner station, notifies the appointment managers, because it is mostly a
- * question to them; a partner's comment notifies nobody else.
+ * from here or from a partner station, notifies whoever runs every appointment and the managers of its
+ * category, because it is mostly a question to them; a partner's comment notifies nobody else.
  */
 @Singleton
 public class EventCommentTarget implements CommentTarget {
     private final EventCrudService events;
     private final EventVisibility visibility;
+    private final EventRunners runners;
 
     @Inject
-    public EventCommentTarget(EventCrudService events, EventVisibility visibility) {
+    public EventCommentTarget(EventCrudService events, EventVisibility visibility, EventRunners runners) {
         this.events = events;
         this.visibility = visibility;
+        this.runners = runners;
     }
 
     @Override
@@ -79,9 +80,7 @@ public class EventCommentTarget implements CommentTarget {
     public CreatedAudience audienceFor(TargetInfo target, CommentOrigin origin) {
         var told = origin == CommentOrigin.LOCAL ? CreatedAudience.THREAD : CreatedAudience.NOBODY;
         Integer stationId = target.stationId();
-        return stationId == null
-                ? told
-                : told.withNewThreadsTo(StationAudience.holders(stationId, StationPermission.EVENT_MANAGER));
+        return stationId == null ? told : told.withNewThreadsTo(runners.ofEvent(stationId, target.id()));
     }
 
     @Override

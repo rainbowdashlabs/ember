@@ -11,7 +11,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import type {BudgetView, FinanceCategory} from '@/api/generated/schema'
 import BudgetCard from './BudgetCard.vue'
-import type {AudienceChoices} from './audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 import BudgetTotals from './BudgetTotals.vue'
 import {budgetTree, runningTotals, splitByState} from './budgets'
 

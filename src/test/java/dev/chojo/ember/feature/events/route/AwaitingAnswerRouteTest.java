@@ -82,7 +82,8 @@ class AwaitingAnswerRouteTest {
                 mock(OccurrenceCalendar.class),
                 mock(EventVisibility.class),
                 new EventSignUpGuards(guardians),
-                awaiting);
+                awaiting,
+                EventAuthorityStub.none());
 
         var harness = RouteHarness.serving(routes);
         var answer = harness.request(client -> client.get(

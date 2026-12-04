@@ -15,9 +15,10 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure, type Failure} from '@/util/failure'
-import {RegistrationStatus, StationPermission, type EventRegistrationFieldValue, type PartnerPlacesView, type EventRegistrationField, type RegistrationResponse, type RegistrationStatsResponse, type StationEvent} from '@/api/generated/schema'
-import {fromMember, type MemberOption} from '@/components/input/select/memberOption'
-import {events, stationMembers as stationMembersApi} from '@/api'
+import {RegistrationStatus, type EventRegistrationFieldValue, type PartnerPlacesView, type EventRegistrationField, type RegistrationResponse, type RegistrationStatsResponse, type StationEvent} from '@/api/generated/schema'
+import type {MemberOption} from '@/components/input/select/memberOption'
+import {signUpCandidates} from './signUpCandidates'
+import {events} from '@/api'
 import {useSession} from '@/composables/useSession'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useSignupMemberSet} from '@/composables/useSignupMemberSet'
@@ -66,7 +67,7 @@ const emit = defineEmits<{
 }>()
 
 const {t, locale} = useI18n()
-const {canManageEvents, hasPermission} = useSession()
+const {canHandleSignUps, canSignUpOthers, managesCategory} = useSession()
 
 const {loadedRegistrations, loadedFederatedRegs, registrations, federatedRegs} =
     useRegistrationsInView(() => props.event, () => props.effectiveDate)
@@ -137,7 +138,10 @@ const datePlaces = useDatePlaces({
 const places = datePlaces.places
 
 /** Whether the reader decides the sign-ups and so reads every one of them, partners' members too. */
-const decidesSignUps = computed(() => hasPermission(StationPermission.EVENT_REGISTRATION))
+const decidesSignUps = computed(() => canHandleSignUps(props.event))
+
+/** Whether the reader signs others up from the list below; whoever only decides keeps the own sign-up box. */
+const signsUpOthers = computed(() => canSignUpOthers(props.event))
 
 /**
  * The places the list shows: the count kept here for whoever decides, and the server's count for
@@ -163,15 +167,14 @@ async function loadRegistrations(afterAction = false) {
   try {
     loadedRegistrations.value = await events.listEventRegistrations(props.eventId)
     registrationFields.value = await events.listRegistrationFields(props.eventId).catch(() => [])
-    if (hasPermission(StationPermission.EVENT_REGISTRATION) && props.event.requiresRegistration) {
+    if (decidesSignUps.value && props.event.requiresRegistration) {
       registrationStats.value = await events.getRegistrationStats(
           props.eventId, props.event.categoryId ?? undefined)
     }
-    if (hasPermission(StationPermission.EVENT_REGISTRATION)) {
+    if (decidesSignUps.value) {
       loadedFederatedRegs.value = await events.listFederationRegistrations(props.eventId).catch(() => [])
       partnerPlaces.value = await events.getPartnerPlaces(props.eventId).catch(() => [])
-      const members = await stationMembersApi.listMembers().catch(() => [])
-      allMembers.value = members.map(fromMember)
+      allMembers.value = await signUpCandidates(managesCategory(props.event.categoryId))
     }
   } catch (e) {
     const described = describeFailure(e, t)
@@ -382,7 +385,7 @@ onMounted(loadRegistrations)
   <div class="space-y-6">
     <FailureAlert :failure="failure ?? registrationFailure"/>
 
-    <NeutralContainer v-if="event.requiresRegistration && !canManageEvents() && !eventGroupPart" class="space-y-3">
+    <NeutralContainer v-if="event.requiresRegistration && !signsUpOthers && !eventGroupPart" class="space-y-3">
       <SubHeader>{{ t('eventDetail.myRegistration') }}</SubHeader>
       <MutedText v-if="registrableMembers.length === 0" class="text-sm" data-testid="registration-not-open">
         {{ t(notOpenLabelKey(hasManagedMembers)) }}
@@ -456,7 +459,7 @@ onMounted(loadRegistrations)
     </RegistrationsPanel>
 
     <AgreementSignersPanel
-        v-if="!event.requiresRegistration && effectiveDate && hasPermission(StationPermission.EVENT_REGISTRATION)"
+        v-if="!event.requiresRegistration && effectiveDate && decidesSignUps"
         :event-id="eventId"
         :date="effectiveDate"
     />
@@ -480,7 +483,7 @@ onMounted(loadRegistrations)
     />
 
     <FederatedRegistrationsPanel
-        v-if="canManageEvents()"
+        v-if="decidesSignUps"
         :event-group-part="eventGroupPart"
         :registrations="federatedRegs" :fields="registrationFields"
         :partner-places="partnerPlaces"

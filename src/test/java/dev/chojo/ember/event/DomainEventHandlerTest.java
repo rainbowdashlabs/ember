@@ -58,6 +58,7 @@ import dev.chojo.ember.feature.events.handler.EventsBatchCreatedHandler;
 import dev.chojo.ember.feature.events.handler.RegistrationDeadlineExpiredHandler;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.events.repository.EventRepository;
+import dev.chojo.ember.feature.events.service.TestEventRunners;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.handler.FederationRequestAnsweredHandler;
 import dev.chojo.ember.feature.federation.handler.FederationRequestReceivedHandler;
@@ -425,7 +426,7 @@ class DomainEventHandlerTest {
 
     @Test
     void eventRegistrationStatusNotifiesMemberAndManagers() {
-        var handler = new EventRegistrationStatusHandler(notifier);
+        var handler = new EventRegistrationStatusHandler(notifier, TestEventRunners.stationWide());
         assertEquals(EventRegistrationStatusChanged.class, handler.eventType());
 
         handler.handle(new EventRegistrationStatusChanged(
@@ -1389,7 +1390,7 @@ class DomainEventHandlerTest {
 
     @Test
     void registrationDeadlineExpiredNotifiesEventManagers() {
-        var handler = new RegistrationDeadlineExpiredHandler(notifier);
+        var handler = new RegistrationDeadlineExpiredHandler(notifier, TestEventRunners.stationWide());
         assertEquals(RegistrationDeadlineExpired.class, handler.eventType());
 
         handler.handle(new RegistrationDeadlineExpired(

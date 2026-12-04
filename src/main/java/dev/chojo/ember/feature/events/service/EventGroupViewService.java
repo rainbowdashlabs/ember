@@ -28,6 +28,7 @@ import jakarta.inject.Singleton;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -36,7 +37,7 @@ import java.util.stream.Collectors;
 /**
  * Event groups as the reader is shown them: the list, the ones still owed an answer, an event group's
  * page and its sign-ups. What a reader is shown of a sign-up depends on who they are: answers kept for
- * organisers only reach whoever edits appointments, the member and whoever looks after them.
+ * organisers only reach whoever manages the event group, the member and whoever looks after them.
  */
 @Singleton
 public class EventGroupViewService {
@@ -47,6 +48,7 @@ public class EventGroupViewService {
     private final EventGroupQuestionService questions;
     private final EventGroupGuards guards;
     private final EventFieldService fields;
+    private final EventAuthority authority;
 
     /**
      * Creates the view.
@@ -58,6 +60,7 @@ public class EventGroupViewService {
      * @param questions      what event groups ask
      * @param guards         who may open an event group
      * @param fields         what appointments show
+     * @param authority      who may run an event group
      */
     @Inject
     public EventGroupViewService(
@@ -67,7 +70,8 @@ public class EventGroupViewService {
             MemberIdentityFactory identities,
             EventGroupQuestionService questions,
             EventGroupGuards guards,
-            EventFieldService fields) {
+            EventFieldService fields,
+            EventAuthority authority) {
         this.eventGroups = eventGroups;
         this.signUps = signUps;
         this.guardianPolicy = guardianPolicy;
@@ -75,6 +79,7 @@ public class EventGroupViewService {
         this.questions = questions;
         this.guards = guards;
         this.fields = fields;
+        this.authority = authority;
     }
 
     /**
@@ -85,8 +90,12 @@ public class EventGroupViewService {
      */
     public List<EventGroupSummary> list(StationSession session) {
         var tallies = eventGroups.tallies(session.stationId());
+        var reach = authority.reachOf(session);
+        var categories = reach.categoryIds().isEmpty()
+                ? Map.<Integer, Integer>of()
+                : authority.groupCategoriesAt(session.stationId());
         return eventGroups.findByStation(session.stationId()).stream()
-                .filter(eventGroup -> guards.mayOpen(session, eventGroup.id()))
+                .filter(eventGroup -> guards.mayOpen(session, reach, eventGroup, categories.get(eventGroup.id())))
                 .map(eventGroup ->
                         EventGroupSummary.of(eventGroup, tallies.getOrDefault(eventGroup.id(), EventGroupTally.NONE)))
                 .toList();
@@ -133,7 +142,7 @@ public class EventGroupViewService {
 
     /**
      * Every sign-up of an event group that holds, waits for or was turned down for a place, for whoever
-     * handles registrations.
+     * handles its sign-ups.
      *
      * @param session    the reader
      * @param eventGroup the event group, of the reader's station
@@ -146,6 +155,7 @@ public class EventGroupViewService {
                 .toList();
         return signUpsOf(
                 session,
+                authority.mayManageGroup(session, eventGroup),
                 questions.findByEventGroup(eventGroup.id()),
                 signUps.standings(eventGroup.id(), standing),
                 entry -> true);
@@ -178,24 +188,28 @@ public class EventGroupViewService {
                         .toList(),
                 signUpsOf(
                         session,
+                        authority.mayManageGroup(session, eventGroup),
                         asked,
                         signUps.standings(eventGroup.id(), household),
                         entry -> eventGroups.canSignUp(eventGroup.id(), entry.memberId(), permissions)),
-                null);
+                null,
+                authority.categoryOf(eventGroup));
     }
 
     /**
      * One member's sign-up as the reader is shown it.
      *
-     * @param session      the reader
-     * @param eventGroupId the event group
-     * @param memberId     the member
+     * @param session    the reader
+     * @param eventGroup the event group
+     * @param memberId   the member
      * @return the member's standing, with no status where they are not signed up
      */
-    public EventGroupSignUp signUpOf(StationSession session, int eventGroupId, int memberId) {
+    public EventGroupSignUp signUpOf(StationSession session, EventGroup eventGroup, int memberId) {
         var permissions = session.user().permissions();
+        int eventGroupId = eventGroup.id();
         return signUpsOf(
                         session,
+                        authority.mayManageGroup(session, eventGroup),
                         questions.findByEventGroup(eventGroupId),
                         signUps.standings(eventGroupId, List.of(memberId)),
                         entry -> eventGroups.canSignUp(eventGroupId, entry.memberId(), permissions))
@@ -204,11 +218,12 @@ public class EventGroupViewService {
 
     /**
      * Turns standings into what a response shows, reading the answers of all of them at once. Answers
-     * kept for organisers are left out unless the reader runs events or the answers are about them or
-     * somebody they look after. Whether a required answer is still owed is shown either way.
+     * kept for organisers are left out unless the reader manages the event group or the answers are about
+     * them or somebody they look after. Whether a required answer is still owed is shown either way.
      */
     private List<EventGroupSignUp> signUpsOf(
             StationSession session,
+            boolean managesGroup,
             List<EventRegistrationField> asked,
             List<EventGroupStanding> entries,
             Predicate<EventGroupStanding> mayRegister) {
@@ -225,7 +240,7 @@ public class EventGroupViewService {
         return entries.stream()
                 .map(entry -> {
                     var signUp = entry.signUp();
-                    boolean readsHidden = readsAnswersOf(session, entry.memberId());
+                    boolean readsHidden = managesGroup || readsOwnAnswersOf(session, entry.memberId());
                     var stored = signUp == null
                             ? List.<RegistrationFieldValue>of()
                             : answers.getOrDefault(signUp.id(), List.of());
@@ -250,29 +265,47 @@ public class EventGroupViewService {
     }
 
     /**
-     * Whether the reader may read the answers kept for organisers of a member: they edit appointments,
-     * the answers are their own or somebody's they look after.
+     * Whether the reader may read the answers kept for organisers of a member in an event group: they
+     * manage the event group, or the answers are their own or somebody's they look after.
      *
-     * @param session  the reader
-     * @param memberId the member
+     * @param session    the reader
+     * @param eventGroup the event group
+     * @param memberId   the member
      * @return true where the reader reads them
      */
-    public boolean readsAnswersOf(StationSession session, int memberId) {
-        return session.hasPermission(StationPermission.EVENT_EDIT)
-                || memberId == session.member().id()
-                || guardianPolicy.mayActFor(session.user(), memberId);
+    public boolean readsAnswersOf(StationSession session, EventGroup eventGroup, int memberId) {
+        return readsOwnAnswersOf(session, memberId) || authority.mayManageGroup(session, eventGroup);
     }
 
     /**
-     * Whether the reader acts for somebody else as whoever runs events, which passes the deadline, the
-     * limit, parts already past and the rules.
+     * Whether the reader acts for somebody else as whoever runs the event group, which passes the deadline,
+     * the limit, parts already past and the rules: they run events, or they manage the event group's
+     * category.
      *
-     * @param session  the reader
-     * @param memberId the member acted for
-     * @return true for whoever runs events acting for another member
+     * @param session    the reader
+     * @param eventGroup the event group
+     * @param memberId   the member acted for
+     * @return true for whoever runs the event group acting for another member
      */
-    public static boolean overrides(StationSession session, int memberId) {
-        return memberId != session.member().id() && session.hasPermission(StationPermission.EVENT_MANAGER);
+    public boolean overrides(StationSession session, EventGroup eventGroup, int memberId) {
+        return memberId != session.member().id() && runsSignUpsOf(session, eventGroup);
+    }
+
+    /**
+     * Whether the reader signs anybody of the station up for an event group, as whoever runs events does
+     * and the managers of its category do.
+     *
+     * @param session    the reader
+     * @param eventGroup the event group
+     * @return true for whoever runs events or manages the event group's category
+     */
+    public boolean runsSignUpsOf(StationSession session, EventGroup eventGroup) {
+        if (runsEventGroups(session)) return true;
+        return authority.managesCategory(session, authority.categoryOf(eventGroup));
+    }
+
+    private boolean readsOwnAnswersOf(StationSession session, int memberId) {
+        return memberId == session.member().id() || guardianPolicy.mayActFor(session.user(), memberId);
     }
 
     /**
