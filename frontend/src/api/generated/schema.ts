@@ -91442,6 +91442,15 @@ export interface components {
             more: boolean;
             values: string[];
         };
+        RemoteFinanceSettings: {
+            categories: components["schemas"]["FinanceCategory"][];
+            currentEnd: components["schemas"]["LocalDate"];
+            currentStart: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            currentYear: number;
+            /** Format: int32 */
+            yearStartMonth: number;
+        };
         RemoteKbFile: {
             conversionStatus: components["schemas"]["ConversionStatus"] | null;
             createdAt: components["schemas"]["Instant"];
@@ -96851,6 +96860,7 @@ export type RemoteDatePlaces = components['schemas']['RemoteDatePlaces'];
 export type RemoteDay = components['schemas']['RemoteDay'];
 export type RemoteDayCount = components['schemas']['RemoteDayCount'];
 export type RemoteFieldValue = components['schemas']['RemoteFieldValue'];
+export type RemoteFinanceSettings = components['schemas']['RemoteFinanceSettings'];
 export type RemoteKbFile = components['schemas']['RemoteKbFile'];
 export type RemoteKind = components['schemas']['RemoteKind'];
 export type RemoteMemberRegistration = components['schemas']['RemoteMemberRegistration'];

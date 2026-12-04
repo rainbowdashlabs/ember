@@ -96624,6 +96624,32 @@
         },
         "required" : [ "label", "values", "more" ]
       },
+      "RemoteFinanceSettings" : {
+        "type" : "object",
+        "properties" : {
+          "yearStartMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "currentYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "currentStart" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "currentEnd" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceCategory"
+            }
+          }
+        },
+        "required" : [ "yearStartMonth", "currentYear", "currentStart", "currentEnd", "categories" ]
+      },
       "RemoteKbFile" : {
         "type" : "object",
         "properties" : {
