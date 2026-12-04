@@ -189,9 +189,6 @@ public class EventGroupSettingsService {
 
     private void requireCategoryOf(int stationId, @Nullable Integer categoryId) {
         if (categoryId == null) return;
-        categories
-                .findById(categoryId)
-                .filter(category -> category.stationId() == stationId)
-                .orElseThrow(EventRefusal.EVENT_GROUP_CATEGORY_NOT_HERE::raise);
+        categories.findAtStation(stationId, categoryId).orElseThrow(EventRefusal.EVENT_GROUP_CATEGORY_NOT_HERE::raise);
     }
 }

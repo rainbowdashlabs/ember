@@ -90,6 +90,7 @@ import dev.chojo.ember.feature.events.repository.EventFieldRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupPartnerRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupRepository;
+import dev.chojo.ember.feature.events.repository.EventGroupSettingsRepository;
 import dev.chojo.ember.feature.events.repository.EventRegistrationFieldRepository;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.events.repository.EventReminderRepository;
@@ -99,6 +100,7 @@ import dev.chojo.ember.feature.events.repository.PartnerPlacesRepository;
 import dev.chojo.ember.feature.events.repository.RegistrationQueueRepository;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.events.service.AwaitingAnswers;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventBlockReferences;
 import dev.chojo.ember.feature.events.service.EventBreakService;
 import dev.chojo.ember.feature.events.service.EventCancellationService;
@@ -1102,6 +1104,16 @@ public abstract class RepositoryTestBase {
                 eventFieldRegistrationService,
                 new EventGroupRepository(),
                 occurrenceCalendar);
+    }
+
+    /**
+     * The authority over who may run an event, over this class's repositories.
+     */
+    protected static EventAuthority newEventAuthority() {
+        return new EventAuthority(
+                new EventCategoryService(eventCategoryRepo, restrictionService),
+                new EventGroupSettingsRepository(),
+                restrictionService);
     }
 
     /**

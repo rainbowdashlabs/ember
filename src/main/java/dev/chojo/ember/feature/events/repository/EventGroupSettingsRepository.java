@@ -63,6 +63,25 @@ public class EventGroupSettingsRepository {
     }
 
     /**
+     * The settings the event group of a part hands down.
+     *
+     * @param eventId the appointment
+     * @return its event group's attendance template and category, empty for an appointment outside any
+     *         event group
+     */
+    public Optional<DateSettingIds> findOfEventGroupOfPart(int eventId) {
+        return query("""
+                SELECT g.template_id, g.category_id
+                FROM station_event e
+                    JOIN event_group_set gs ON gs.id = e.event_group_set_id
+                    JOIN event_group g ON g.id = gs.event_group_id
+                WHERE e.id = :id;""")
+                .single(call().bind("id", eventId))
+                .map(DateSettingIds.map())
+                .first();
+    }
+
+    /**
      * The participant limit an appointment has of its own, without what its event group hands down.
      *
      * @param eventId the appointment
