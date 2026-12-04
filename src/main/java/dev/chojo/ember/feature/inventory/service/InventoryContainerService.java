@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryContainer;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainerHistory;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainerKind;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.ItemGlyph;
 import dev.chojo.ember.feature.inventory.repository.InventoryContainerKindRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryContainerRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
@@ -280,7 +281,7 @@ public class InventoryContainerService {
     /**
      * The symbols the given pieces are drawn with, taken from their kinds and inventories.
      */
-    public List<InventoryContainerRepository.ItemGlyph> glyphsOf(List<InventoryItem> items) {
+    public List<ItemGlyph> glyphsOf(List<InventoryItem> items) {
         return containerRepository.findGlyphs(
                 items.stream().map(InventoryItem::id).toList());
     }

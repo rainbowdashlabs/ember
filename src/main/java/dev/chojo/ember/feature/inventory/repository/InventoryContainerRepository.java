@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.inventory.entity.ContainerPath;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainer;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainerHistory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.ItemGlyph;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -296,24 +297,6 @@ public class InventoryContainerRepository {
                         row.getBoolean("homogeneous")))
                 .all();
     }
-
-    /**
-     * What a piece is drawn with, as its kind and its inventory set it.
-     *
-     * @param itemId         the piece
-     * @param artIcon        its kind's icon, or {@code null}
-     * @param artColor       its kind's colour, or {@code null}
-     * @param inventoryIcon  its inventory's icon, or {@code null}
-     * @param inventoryColor its inventory's colour, or {@code null}
-     * @param homogeneous    whether its inventory holds one thing in many copies
-     */
-    public record ItemGlyph(
-            int itemId,
-            @Nullable String artIcon,
-            @Nullable String artColor,
-            @Nullable String inventoryIcon,
-            @Nullable String inventoryColor,
-            boolean homogeneous) {}
 
     /**
      * Returns every item in the subtree rooted at the given container, ordered
