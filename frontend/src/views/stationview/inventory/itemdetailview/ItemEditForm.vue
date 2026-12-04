@@ -30,8 +30,12 @@ const props = withDefaults(
       showArt?: boolean
       /** The station's tags, offered to pick from beside the free text. */
       tags?: TagResponse[]
+      /** Whether saving is held back, while the custom fields are not there or not acceptable. */
+      saveDisabled?: boolean
+      /** Why the id was refused, shown below it. */
+      idError?: string | null
     }>(),
-    {arts: () => [], showArt: false, tags: () => []},
+    {arts: () => [], showArt: false, tags: () => [], saveDisabled: false, idError: null},
 )
 
 const emit = defineEmits<{
@@ -50,6 +54,7 @@ const {t} = useI18n()
     <div class="space-y-1">
       <FieldLabel>{{ t('itemDetail.internalId') }}</FieldLabel>
       <TextInput v-model="internalId"/>
+      <p v-if="idError" class="text-sm text-error" role="alert" data-testid="item-id-error">{{ idError }}</p>
     </div>
     <div v-if="props.showArt" class="space-y-1">
       <FieldLabel>{{ t('inventory.art.field') }}</FieldLabel>
@@ -70,7 +75,7 @@ const {t} = useI18n()
     <slot/>
   </div>
   <div class="flex gap-2">
-    <SaveButton :action="props.save" data-testid="item-edit-save"/>
+    <SaveButton :action="props.save" :disabled="props.saveDisabled" data-testid="item-edit-save"/>
     <SecondaryButton @click="emit('cancel')">{{ t('common.cancel') }}</SecondaryButton>
   </div>
 </template>

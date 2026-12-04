@@ -71,6 +71,7 @@ class InventoryLossServiceTest {
                 null,
                 null,
                 null,
+                null,
                 null);
     }
 

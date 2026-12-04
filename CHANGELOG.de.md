@@ -1,5 +1,29 @@
 # Änderungsprotokoll
 
+## v26.27.1
+
+Mehrere Gegenstände eines Inventars bekommen in einem Schritt einen Ort, einen Feldwert oder verlieren ihre Kennung. Kennungen sind innerhalb eines Inventars eindeutig, auf Wunsch auch auf der ganzen Instanz. Die Felder einer Art erscheinen am Gegenstand, ausgewählte auch bei Partnerwachen im Verleih. Ein Gegenstand merkt sich seine Kiste und kommt bei der Rückgabe wieder hinein.
+
+### Neue Funktionen
+
+- **Eindeutige Kennungen.** Zwei Gegenstände eines Inventars dürfen nicht dieselbe Kennung tragen, Groß- und Kleinschreibung und Leerzeichen am Rand zählen dabei nicht. Jedes Inventar kann das in seinen Einstellungen abschalten. Administratoren der Instanz können es unter Einstellungen für alle Wachen verlangen, vorher steht dort, wie viele Kennungen schon doppelt vergeben sind. Bestehende Doppelungen bleiben, sind in der Gegenstandsliste als „doppelt“ markiert, und eine abgelehnte Kennung steht direkt am Kennungsfeld.
+- **Feldwerte einer Art, am Gegenstand und im Verleih.** Wird beim Bearbeiten oder Anlegen eines Gegenstands eine Art gewählt, erscheinen ihre Felder sofort, und bereits Eingetragenes bleibt bei Feldern gleichen Namens stehen. Die Seite eines Gegenstands zeigt seine Feldwerte, und die Gegenstandsliste kann die Felder jeder Art als Spalten zeigen. Jedes Feld hat den Schalter „Im Verleih zeigen“. Partnerwachen sehen seine Werte dann unter der Art oder dem Einzelstück. Unterscheiden sich die Stücke einer Art darin, stehen sie einzeln da, und eine Partnerwache kann genau eines anfragen.
+- **Gegenstände merken sich ihre Kiste.** Ein Gegenstand, der an ein Mitglied geht, merkt sich die Kiste, in der er lag. Beim Zurücknehmen steht „Zurück in <Kiste>“ vorausgewählt, und seine Seite zeigt die Kiste, solange er keinen Ort hat. Ohne Häkchen wird die Kiste vergessen.
+
+### Verbesserungen
+
+- **Viele Gegenstände auf einmal ändern.** Die Auswahlleiste der Gegenstandsliste setzt jetzt den Ort aller ausgewählten Gegenstände, einen Feldwert, den alle haben, und entfernt nach einer Rückfrage ihre Kennungen. Eine Meldung zeigt, wie viele geändert wurden und wie viele unverändert blieben, etwa weil sie verliehen sind. Ein Filter grenzt die Liste auf Gegenstände mit doppelter Kennung ein.
+- **Eine Gegenstandsliste auf beiden Inventarseiten.** Die Bearbeitungsseite eines Inventars zeigt dieselbe Gegenstandsliste wie die Detailseite, mit Arten, Orten, Verleihmarken und Auswahlleiste. Der Ort eines Gegenstands in der Liste öffnet seine Kiste im Lager.
+- **Das Lager zeigt die Symbole der Gegenstände.** Die Gegenstände einer Kiste erscheinen mit dem Symbol ihrer Art, sonst mit dem ihres Inventars.
+
+### Änderungen
+
+- **Das Lager rückt in der Seitenleiste nach oben.** Der Eintrag Lager steht jetzt direkt unter den Inventaren.
+
+### Sicherheit
+
+- **Kontrollen bleiben in der eigenen Wache.** Bei einer Mitgliederkontrolle ließ sich Ausrüstung für Mitglieder und Gegenstände einer anderen Wache ausgeben oder zurücknehmen, wenn deren Nummer bekannt war. Jeder Schritt einer Mitglieder- oder Behälterkontrolle muss jetzt ein Mitglied, einen Gegenstand oder einen Behälter der kontrollierenden Wache nennen.
+
 ## v26.27.0
 
 Personen, die schon ein Konto auf dieser Instanz haben, lassen sich über ihren Namen in eine Wache einladen. Ausrüstung von Partnerwachen findet sich in einem Katalog mit Fotos, Beschreibungen und einem Kalender je Produkt. Eine Anfrageliste sammelt sie und schickt je Wache eine Anfrage. Quiz-Tests lassen sich auf Papier drucken, und die Antworten eines zurückgegebenen Bogens werden danach eingetragen und bewertet.

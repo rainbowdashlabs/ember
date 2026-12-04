@@ -477,6 +477,64 @@ class InventoryRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
+    @Order(70)
+    void idsAreComparedWithoutCaseAndSpacesWithinAnInventory() {
+        var radios = inventoryRepo.create(station.id(), "Funk Kennungen", InventoryType.INTERNAL, false);
+        var first = inventoryRepo.createItem(radios.id(), "AB-12", "Funk 1", null, null);
+        var second = inventoryRepo.createItem(radios.id(), " ab-12 ", "Funk 2", null, null);
+        inventoryRepo.createItem(radios.id(), "", "Funk 3", null, null);
+        inventoryRepo.createItem(radios.id(), " ", "Funk 4", null, null);
+
+        var holder = inventoryRepo.findIdHolder(radios.id(), null, "ab-12").orElseThrow();
+        assertEquals(first.id(), holder.itemId());
+        assertEquals("Funk Kennungen", holder.inventoryName());
+        assertEquals(station.id(), holder.stationId());
+        assertEquals(
+                first.id(),
+                inventoryRepo
+                        .findIdHolder(radios.id(), second.id(), "AB-12")
+                        .map(h -> h.itemId())
+                        .orElseThrow());
+        assertTrue(inventoryRepo.findIdHolder(radios.id(), null, "AB-13").isEmpty());
+        assertEquals(List.of(first.id(), second.id()), inventoryRepo.findPiecesWithDuplicateIds(radios.id()));
+
+        assertTrue(inventoryRepo.findUniqueInternalIds(radios.id()));
+        assertTrue(inventoryRepo.setUniqueInternalIds(radios.id(), false));
+        assertFalse(inventoryRepo.findUniqueInternalIds(radios.id()));
+        assertTrue(inventoryRepo.findIdHolder(radios.id(), null, "AB-12").isEmpty());
+        assertEquals(List.of(), inventoryRepo.findPiecesWithDuplicateIds(radios.id()));
+        inventoryRepo.delete(radios.id());
+    }
+
+    @Test
+    @Order(71)
+    void idsOfOtherInventoriesCountOnlyWhenTheInstanceAsks() {
+        var elsewhere = stationRepo.create("Andere Wache Kennungen");
+        var theirs = inventoryRepo.create(elsewhere.id(), "Fremde Funk", InventoryType.INTERNAL, false);
+        var ours = inventoryRepo.create(station.id(), "Eigene Funk", InventoryType.INTERNAL, false);
+        var foreign = inventoryRepo.createItem(theirs.id(), "XY-7", "Fremd", null, null);
+        var own = inventoryRepo.createItem(ours.id(), "xy-7", "Eigen", null, null);
+        try {
+            assertTrue(inventoryRepo
+                    .findIdHolder(ours.id(), null, "XY-7")
+                    .map(h -> h.itemId() == own.id())
+                    .orElse(false));
+            assertTrue(inventoryRepo.findIdHolder(ours.id(), own.id(), "XY-7").isEmpty());
+            assertTrue(inventoryRepo.countIdsTakenTwice() >= 1);
+
+            applicationSettingRepo.setBoolean(InventoryRepository.UNIQUE_IDS_ACROSS_INSTANCE, true);
+            var holder = inventoryRepo.findIdHolder(ours.id(), own.id(), "XY-7").orElseThrow();
+            assertEquals(foreign.id(), holder.itemId());
+            assertEquals(elsewhere.id(), holder.stationId());
+            assertEquals(List.of(own.id()), inventoryRepo.findPiecesWithDuplicateIds(ours.id()));
+        } finally {
+            applicationSettingRepo.setBoolean(InventoryRepository.UNIQUE_IDS_ACROSS_INSTANCE, false);
+            inventoryRepo.delete(ours.id());
+            stationRepo.delete(elsewhere.id());
+        }
+    }
+
+    @Test
     @Order(99)
     void delete() {
         assertTrue(inventoryRepo.delete(inventoryId));

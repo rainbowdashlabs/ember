@@ -94,3 +94,16 @@ export function pieceGlyph(
         homogeneous: inventory?.homogeneous,
     })
 }
+
+/**
+ * The glyph of every piece by its id, its kind's symbol before its inventory's, the same rule the
+ * inventory's own list draws with.
+ */
+export function glyphsByPiece(sources: ReadonlyArray<GlyphSource & {itemId: number}>): ReadonlyMap<number, Glyph> {
+    const byId = new Map<number, Glyph>()
+    for (const source of sources) byId.set(source.itemId, glyphFor(source))
+    return byId
+}
+
+/** The glyph a piece without one of its own is drawn with. */
+export const PIECE_FALLBACK: Glyph = {icon: STOCK_FALLBACK, color: null}

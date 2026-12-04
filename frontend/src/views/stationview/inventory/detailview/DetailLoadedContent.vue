@@ -4,11 +4,9 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import ItemsByArt from './ItemsByArt.vue'
+import InventoryItemList from '../itemtable/InventoryItemList.vue'
 import type {
   InventoryArt,
   InventoryDetail,
@@ -18,15 +16,12 @@ import type {
   ProcurementResponse,
 } from '@/api/generated/schema'
 import type { ItemTableApi } from '../itemtable/useItemTable'
-import InventoryItemTable from '../itemtable/InventoryItemTable.vue'
-import ItemListControls from '../itemtable/ItemListControls.vue'
 import InventoryStatsPanel from './InventoryStatsPanel.vue'
 import LentOutTable from './LentOutTable.vue'
 import LendingSharePanel from '@/components/lending/LendingSharePanel.vue'
 import ProcurementTable from './ProcurementTable.vue'
 import LostItemsTable from './LostItemsTable.vue'
 import FreeItemsGrid from './FreeItemsGrid.vue'
-import BatchActionBar from './BatchActionBar.vue'
 import type { ItemSelection } from '../itemtable/useItemSelection'
 import {isLendableInventory} from '@/api/inventory'
 import type { MemberLike } from '@/components/input/select/memberOption'
@@ -59,7 +54,7 @@ type Permissions = {
   canTakeStock: boolean
 }
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   detail: InventoryDetail
   items: InventoryItem[]
   /** The kinds this drawer has been sorted into. Empty is the ordinary case and the flat list stays. */
@@ -93,17 +88,6 @@ defineEmits<InventoryItemActionEmits & {
 
 const { t } = useI18n()
 
-const shownItemIds = computed(() => props.itemTable.table.rows.map(row => row.id))
-
-/** Ticked pieces the search or a filter hides, which a change reaches all the same. */
-const hiddenSelectedCount = computed(() => {
-  const shown = new Set(shownItemIds.value)
-  return props.selection.selectedIds.value.filter(id => !shown.has(id)).length
-})
-
-function memberIdentity(memberId: number) {
-  return props.memberMap.get(memberId)?.identity
-}
 </script>
 
 <template>
@@ -134,69 +118,33 @@ function memberIdentity(memberId: number) {
 
   <LentOutTable :lent-out-items="lentOutItems" :lent-out-count="counts.lentOut" />
 
-  <NeutralContainer v-if="items.length > 0 || permissions.canCreateItem" class="space-y-4">
-    <ItemListControls
-      :table="itemTable.table"
-      :count="items.length"
-      :show-quick-assign="permissions.canCreateItem && permissions.canQuickAssign"
-      :show-intake="permissions.canCreateItem && permissions.canTakeStock"
-      :show-add="permissions.canCreateItem && permissions.canAddInternal"
-      :show-search="items.length > 0"
-      :show-select="permissions.canEdit && items.length > 0"
-      :selecting="selection.active.value"
-      @toggle-select="selection.setActive(!selection.active.value)"
-      @select-all-shown="selection.selectAll(shownItemIds)"
-      @intake="$emit('openIntake')"
-      @quick-assign="$emit('openQuickAssign')"
-      @add="$emit('openAdd')"
-    />
-    <ItemsByArt
-      v-if="items.length > 0 && arts.length > 0"
-      :items="itemTable"
-      :arts="arts"
-      :inventory-glyph="detail"
-      :member-identity="memberIdentity"
-      :lent-item-station-map="lentItemStationMap"
-      :movement-item-map="movementItemMap"
-      :container-path-by-id="containerPathById"
-      :show-actions="permissions.canEdit"
-      :selection="selection"
-      @assign="$emit('assign', $event)"
-      @unassign="$emit('unassign', $event)"
-      @edit="$emit('edit', $event)"
-      @mark-lost="$emit('markLost', $event)"
-      @mark-found="$emit('markFound', $event)"
-      @history="$emit('history', $event)"
-      @delete="$emit('delete', $event)"
-    />
-    <InventoryItemTable
-      v-else-if="items.length > 0"
-      :items="itemTable"
-      :member-identity="memberIdentity"
-      :show-actions="permissions.canEdit"
-      :selection="selection"
-      :lent-item-map="lentItemStationMap"
-      :movement-item-map="movementItemMap"
-      :container-path-by-id="containerPathById"
-      @assign="$emit('assign', $event)"
-      @unassign="$emit('unassign', $event)"
-      @edit="$emit('edit', $event)"
-      @mark-lost="$emit('markLost', $event)"
-      @mark-found="$emit('markFound', $event)"
-      @history="$emit('history', $event)"
-      @delete="$emit('delete', $event)"
-    />
-    <BatchActionBar
-      v-if="selection.active.value"
-      :inventory-id="detail.id"
-      :item-ids="selection.selectedIds.value"
-      :arts="arts"
-      :offers-art="detail.homogeneous === false"
-      :hidden-count="hiddenSelectedCount"
-      @changed="$emit('batchChanged')"
-      @clear="selection.clear()"
-    />
-  </NeutralContainer>
+  <InventoryItemList
+    v-if="items.length > 0 || permissions.canCreateItem"
+    :detail="detail"
+    :items="items"
+    :arts="arts"
+    :member-map="memberMap"
+    :lent-item-station-map="lentItemStationMap"
+    :movement-item-map="movementItemMap"
+    :container-path-by-id="containerPathById"
+    :item-table="itemTable"
+    :selection="selection"
+    :can-edit="permissions.canEdit"
+    :show-quick-assign="permissions.canCreateItem && permissions.canQuickAssign"
+    :show-intake="permissions.canCreateItem && permissions.canTakeStock"
+    :show-add="permissions.canCreateItem && permissions.canAddInternal"
+    @assign="$emit('assign', $event)"
+    @unassign="$emit('unassign', $event)"
+    @edit="$emit('edit', $event)"
+    @mark-lost="$emit('markLost', $event)"
+    @mark-found="$emit('markFound', $event)"
+    @history="$emit('history', $event)"
+    @delete="$emit('delete', $event)"
+    @open-intake="$emit('openIntake')"
+    @open-quick-assign="$emit('openQuickAssign')"
+    @open-add="$emit('openAdd')"
+    @batch-changed="$emit('batchChanged')"
+  />
 
   <FreeItemsGrid
     v-if="permissions.canEdit"

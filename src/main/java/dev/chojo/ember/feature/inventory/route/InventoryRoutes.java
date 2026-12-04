@@ -168,6 +168,8 @@ public class InventoryRoutes implements Routes {
         routes.get(prefix + "/inventories/summary", this::listSummaries, StationPermission.INVENTORY_READ);
         routes.get(prefix + "/inventories/{id}", this::get, StationPermission.INVENTORY_READ);
         routes.put(prefix + "/inventories/{id}", this::update, StationPermission.INVENTORY_EDIT);
+        routes.get(
+                prefix + "/inventories/{id}/items/duplicate-ids", this::duplicateIds, StationPermission.INVENTORY_READ);
         routes.put(prefix + "/inventories/{id}/description", this::describe, StationPermission.INVENTORY_EDIT);
         routes.delete(prefix + "/inventories/{id}", this::delete, StationPermission.INVENTORY_MANAGER);
 
@@ -506,14 +508,33 @@ public class InventoryRoutes implements Routes {
         if (request.inventoryType() == null) {
             throw InventoryRefusal.INVENTORY_NEEDS_A_KIND.raise();
         }
-        ctx.status(HttpStatus.CREATED)
-                .json(inventoryService.create(
-                        session.stationId(),
-                        request.name(),
-                        request.inventoryType(),
-                        request.hasSizes(),
-                        !Boolean.FALSE.equals(request.homogeneous()),
-                        Glyph.of(request.icon(), request.color())));
+        var created = inventoryService.create(
+                session.stationId(),
+                request.name(),
+                request.inventoryType(),
+                request.hasSizes(),
+                !Boolean.FALSE.equals(request.homogeneous()),
+                Glyph.of(request.icon(), request.color()));
+        Boolean unique = request.uniqueInternalIds();
+        if (unique != null) inventoryService.setUniqueInternalIds(created.id(), unique);
+        ctx.status(HttpStatus.CREATED).json(created);
+    }
+
+    @OpenApi(
+            path = "/api/v1/inventories/{id}/items/duplicate-ids",
+            methods = HttpMethod.GET,
+            summary = "List the pieces of an inventory whose id another piece also carries where ids are to be unique",
+            tags = {"Inventory"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = Integer[].class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void duplicateIds(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        int id = pathInt(ctx, "id");
+        requireOwnedInventory(id, session);
+        ctx.json(inventoryService.piecesWithDuplicateIds(id));
     }
 
     @OpenApi(
@@ -546,7 +567,8 @@ public class InventoryRoutes implements Routes {
                                     inventory.icon(),
                                     inventory.color(),
                                     inventory.pictureKey(),
-                                    inventory.description()));
+                                    inventory.description(),
+                                    inventoryService.uniqueInternalIds(id)));
                         },
                         () -> {
                             throw InventoryRefusal.INVENTORY_NOT_HERE_ON_READ.raise();
@@ -581,8 +603,9 @@ public class InventoryRoutes implements Routes {
             throw InventoryRefusal.INVENTORY_NEEDS_A_KIND_ON_CHANGE.raise();
         }
         boolean homogeneous = Objects.requireNonNullElse(request.homogeneous(), current.homogeneous());
+        Boolean unique = request.uniqueInternalIds();
         try {
-            inventoryService
+            var updated = inventoryService
                     .update(
                             id,
                             request.name(),
@@ -590,9 +613,9 @@ public class InventoryRoutes implements Routes {
                             request.hasSizes(),
                             homogeneous,
                             Glyph.of(request.icon(), request.color()))
-                    .ifPresentOrElse(ctx::json, () -> {
-                        throw InventoryRefusal.INVENTORY_NOT_CHANGED.raise();
-                    });
+                    .orElseThrow(InventoryRefusal.INVENTORY_NOT_CHANGED::raise);
+            if (unique != null) inventoryService.setUniqueInternalIds(id, unique);
+            ctx.json(updated);
         } catch (InventorySwitchRefusedException refused) {
             ctx.status(HttpStatus.BAD_REQUEST)
                     .json(new SwitchRefusal(
@@ -963,7 +986,7 @@ public class InventoryRoutes implements Routes {
         verifyItemOwnership(id, StationSession.from(ctx));
         var request = ctx.bodyAsClass(AssignRequest.class);
         inventoryService
-                .assignItem(id, request.memberId(), request.memberName())
+                .assignItem(id, request.memberId(), request.memberName(), request.backToLastBox())
                 .ifPresentOrElse(ctx::json, () -> {
                     throw InventoryRefusal.ITEM_NOT_ASSIGNED.raise();
                 });
@@ -1389,6 +1412,8 @@ public class InventoryRoutes implements Routes {
      *                    in many copies: that is the permissive kind and the one nothing has to opt out of
      * @param icon        the FontAwesome name every piece of it is drawn with, or {@code null} for none
      * @param color       the colour that picture is drawn in as {@code #rrggbb}, or {@code null} for none
+     * @param uniqueInternalIds whether no two pieces of it may carry the same id; left out it means "as it
+     *                    was", which on creation is on
      */
     public record InventoryRequest(
             String name,
@@ -1396,7 +1421,8 @@ public class InventoryRoutes implements Routes {
             boolean hasSizes,
             @Nullable Boolean homogeneous,
             @Nullable String icon,
-            @Nullable String color) {}
+            @Nullable String color,
+            @Nullable Boolean uniqueInternalIds) {}
 
     /**
      * One inventory as its pages show it.
@@ -1411,6 +1437,7 @@ public class InventoryRoutes implements Routes {
      * @param icon          the FontAwesome name its pieces are drawn with, or {@code null} for none
      * @param color         the colour of that picture as {@code #rrggbb}, or {@code null} for none
      * @param pictureKey    the key of its photo, or {@code null} for none; it changes with every new photo
+     * @param uniqueInternalIds whether no two pieces of it may carry the same id
      */
     public record InventoryDetail(
             int id,
@@ -1423,7 +1450,8 @@ public class InventoryRoutes implements Routes {
             @Nullable String icon,
             @Nullable String color,
             @Nullable String pictureKey,
-            String description) {}
+            String description,
+            boolean uniqueInternalIds) {}
 
     /**
      * A refused change of kind, carrying everything that stands in its way.
@@ -1463,8 +1491,19 @@ public class InventoryRoutes implements Routes {
      */
     public record IntakeRequest(List<InventoryIntakeRow> rows) {}
 
+    /**
+     * Hands a piece to a member, or takes it back.
+     *
+     * @param memberId      the member receiving it, or {@code null} to take it back
+     * @param memberName    the member's display name for the history
+     * @param backToLastBox what a take-back that offered the box the piece lay in before it was handed
+     *                      out was answered: yes puts it there, no forgets that box, left out means
+     *                      nothing was asked and the box stays remembered
+     */
     public record AssignRequest(
-            @Nullable Integer memberId, @Nullable String memberName) {}
+            @Nullable Integer memberId,
+            @Nullable String memberName,
+            @Nullable Boolean backToLastBox) {}
 
     /** What was written when gear was reported missing. */
     /**

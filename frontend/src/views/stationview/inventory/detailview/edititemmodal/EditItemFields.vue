@@ -23,8 +23,10 @@ withDefaults(
       showArt?: boolean
       /** The words this station puts on its things, whatever inventory they are filed under. */
       tags?: TagResponse[]
+      /** Why the id was refused, shown below it. */
+      idError?: string | null
     }>(),
-    {arts: () => [], showArt: false, tags: () => []},
+    {arts: () => [], showArt: false, tags: () => [], idError: null},
 )
 
 const itemName = defineModel<string>('itemName', {default: ''})
@@ -55,6 +57,7 @@ const {t} = useI18n()
         <TextInput v-model="internalId" class="flex-1" :placeholder="t('inventory.edit.itemInternalIdPlaceholder')"/>
         <ScanButton @decoded="internalId = $event"/>
       </div>
+      <p v-if="idError" class="text-sm text-error" role="alert" data-testid="item-id-error">{{ idError }}</p>
     </div>
     <div v-if="hasSizes" class="space-y-1">
       <FieldLabel>{{ t('inventory.edit.itemSize') }}</FieldLabel>

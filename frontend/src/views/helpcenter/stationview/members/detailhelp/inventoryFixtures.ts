@@ -22,7 +22,7 @@ function piece(fields: Pick<MyInventoryItem, 'id' | 'inventoryId' | 'inventoryNa
     return {
         color: null, custody: ItemCustody.WITH_MEMBER, icon: null, internalId: null, inventoryHomogeneous: true,
         lostAt: null, lostNote: null, lostNoteBy: null, movement: null,
-        ownerClusterId: null, ownerKind: ItemOwner.STATION, sizeId: null, sizeName: null, ...fields,
+        ownerClusterId: null, ownerKind: ItemOwner.STATION, sizeId: null, sizeName: null, lastContainerId: null, ...fields,
     }
 }
 

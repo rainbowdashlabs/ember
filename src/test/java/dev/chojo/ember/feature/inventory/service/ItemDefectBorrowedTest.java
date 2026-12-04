@@ -61,6 +61,7 @@ class ItemDefectBorrowedTest {
                 null,
                 null,
                 null,
+                null,
                 null);
         when(inventories.findItemById(5)).thenReturn(Optional.of(borrowed));
         var service = new ItemDefectService(

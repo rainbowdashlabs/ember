@@ -71,7 +71,7 @@ describe('product page parts', () => {
 
     it('shows the row of an inventory of copies under the product name and mutes a count of none', () => {
         const kinds: RemoteKind[] = [
-            {artId: null, name: '', description: '', pictureKey: null, icon: null, color: null, free: 0},
+            {artId: null, name: '', description: '', pictureKey: null, icon: null, color: null, free: 0, fields: null, pieces: null},
         ]
         const rows = mount(KindRows, {props: {kinds, stationUid: 'b1', productName: 'Zelte'}, global})
 
@@ -79,11 +79,41 @@ describe('product page parts', () => {
         expect(rows.find('.text-success').exists()).toBe(false)
     })
 
+    it('shows the values a kind\'s pieces hold under the kind', () => {
+        const kinds: RemoteKind[] = [{
+            artId: 3, name: 'Steckleiter', description: '', pictureKey: null, icon: null, color: null, free: 3,
+            fields: [{label: 'Länge', values: ['2 m', '2,2 m'], more: false}], pieces: null,
+        }]
+        const rows = mount(KindRows, {props: {kinds, stationUid: 'b1', productName: 'Leitern'}, global})
+
+        expect(rows.text()).toContain('Länge:')
+        expect(rows.text()).toContain('2 m, 2,2 m')
+    })
+
+    it('lists the pieces of a kind one by one where the station lists them', () => {
+        const pieces = [
+            {itemId: 21, name: 'Leiter 1', description: '', pictureKey: null, free: true, fields: null},
+            {itemId: 22, name: 'Leiter 2', description: '', pictureKey: null, free: false, fields: null},
+        ]
+        const kinds: RemoteKind[] = [
+            {artId: 3, name: 'Steckleiter', description: '', pictureKey: null, icon: null, color: null, free: 1, fields: null, pieces},
+            {artId: 4, name: 'Klappleiter', description: '', pictureKey: null, icon: null, color: null, free: 2, fields: null, pieces: []},
+        ]
+        const rows = mount(KindRows, {
+            props: {kinds, stationUid: 'b1', productName: 'Leitern'},
+            slots: {pieces: `<template #pieces="{pieces}"><span class="listed">{{ pieces.map(p => p.name).join('|') }}</span></template>`},
+            global,
+        })
+
+        expect(rows.findAll('[data-testid="lending-kind-pieces"]')).toHaveLength(1)
+        expect(rows.find('.listed').text()).toBe('Leiter 1|Leiter 2')
+    })
+
     it('shows one piece with its own calendar and passes a pick on', async () => {
         const panel = shallowMount(PiecePanel, {
             props: {
                 modelValue: true, stationUid: 'b1', inventoryId: 7, dateFrom: '', dateTo: '',
-                piece: {itemId: 14, name: 'Catan', description: '', pictureKey: null, free: true},
+                piece: {itemId: 14, name: 'Catan', description: '', pictureKey: null, free: true, fields: null},
             },
             global,
         })

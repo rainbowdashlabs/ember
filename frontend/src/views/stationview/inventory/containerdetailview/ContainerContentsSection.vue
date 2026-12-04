@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import {computed} from 'vue'
 import AppIcon from '@/components/display/AppIcon.vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -16,6 +17,8 @@ import RowLink from '@/components/navigation/RowLink.vue'
 import ContainerContentsTree from '@/views/stationview/inventory/storageview/ContainerContentsTree.vue'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import type {ContainerContents, InventoryContainerKind} from '@/api/generated/schema'
+import GearGlyph from '@/components/inventory/GearGlyph.vue'
+import {glyphsByPiece, PIECE_FALLBACK} from '@/util/glyph'
 
 const recursive = defineModel<boolean>('recursive', {required: true})
 
@@ -42,6 +45,9 @@ function containerPage(id: number) {
 function itemPage(id: number) {
   return {name: routes.item, params: {id: String(id)}}
 }
+
+/** Each piece drawn with its kind's or its inventory's symbol, as the inventory's list draws it. */
+const glyphOf = computed(() => glyphsByPiece(props.contents?.glyphs ?? []))
 </script>
 
 <template>
@@ -72,6 +78,7 @@ function itemPage(id: number) {
             :containers="props.contents.children"
             :items="props.contents.items"
             :kind-by-id="props.kindById"
+            :glyph-of="glyphOf"
             @open-container="(id: number) => emit('openContainer', id)"
             @open-item="(id: number) => emit('openItem', id)"
         />
@@ -96,7 +103,7 @@ function itemPage(id: number) {
               <li v-for="i in props.contents.items" :key="i.id" data-testid="container-item">
                 <RowLink :to="itemPage(i.id)">
                   <div class="py-2 flex items-center gap-3 cursor-pointer hover:bg-(--bg-accent) rounded-theme px-2">
-                    <font-awesome-icon :icon="['fas', 'cube']" class="w-4 text-(--text-muted)" />
+                    <GearGlyph :glyph="glyphOf.get(i.id) ?? PIECE_FALLBACK" class="w-4"/>
                     <span class="font-medium">{{ i.name ?? '' }}</span>
                     <span v-if="i.internalId" class="text-xs text-(--text-muted)">{{ i.internalId }}</span>
                   </div>

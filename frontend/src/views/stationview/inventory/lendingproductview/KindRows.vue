@@ -6,13 +6,16 @@
 <script lang="ts" setup>
 import {useI18n} from 'vue-i18n'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
-import type {RemoteKind} from '@/api/generated/schema'
+import type {RemoteKind, RemotePiece} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
 import ProductDescription from './ProductDescription.vue'
+import SharedValues from './SharedValues.vue'
 
 /**
  * The count rows of a product: each kind on offer, or the one row of an inventory of copies, with what
- * is free of it. The slot after each row takes what is done with it, such as putting some in the cart.
+ * is free of it and the field values the station shows of its pieces. The slot after each row takes what
+ * is done with it, such as putting some in the cart; where the pieces of a kind differ in a value the
+ * station shows, they follow the row one by one, each to be put in the cart on its own.
  */
 defineProps<{
   kinds: RemoteKind[]
@@ -23,6 +26,8 @@ defineProps<{
 
 defineSlots<{
   action(props: {kind: RemoteKind}): unknown
+  /** The pieces of a kind the station lists one by one, where they differ in a value it shows. */
+  pieces(props: {kind: RemoteKind, pieces: RemotePiece[]}): unknown
 }>()
 
 const {t} = useI18n()
@@ -36,11 +41,15 @@ const {t} = useI18n()
       <div class="min-w-0 flex-1 space-y-1">
         <p class="font-medium">{{ kind.name || productName }}</p>
         <ProductDescription :text="kind.description" folded/>
+        <SharedValues :fields="kind.fields"/>
         <p class="text-sm font-medium" :class="kind.free > 0 ? 'text-success' : 'text-(--text-muted)'">
           {{ t('lendingCatalog.free', {count: kind.free}) }}
         </p>
       </div>
       <slot name="action" :kind="kind"/>
+      <div v-if="kind.pieces && kind.pieces.length > 0" class="basis-full" data-testid="lending-kind-pieces">
+        <slot name="pieces" :kind="kind" :pieces="kind.pieces"/>
+      </div>
     </li>
   </ul>
 </template>

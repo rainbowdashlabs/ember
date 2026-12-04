@@ -109,6 +109,11 @@ function dimmedWhenLost(item: InventoryItem): string {
       </InfoBadge>
       <MovementPieceBadge :movement-id="movementItemMap.get(row.id)" class="ml-2"/>
     </template>
+    <template #cell-internalId="{row, text}">
+      <span>{{ text }}</span>
+      <ErrorBadge v-if="items.hasDuplicateId(row)" class="ml-2" :data-testid="`item-duplicate-id-${row.id}`"
+                  :title="t('inventory.ids.duplicateHint')">{{ t('inventory.ids.duplicate') }}</ErrorBadge>
+    </template>
     <template #cell-size="{row, text}">
       <SizeBadge v-if="text" :lost="!!row.lostAt">{{ text }}</SizeBadge>
     </template>
@@ -124,10 +129,13 @@ function dimmedWhenLost(item: InventoryItem): string {
     </template>
     <template #cell-assigned="{row}">
       <MemberInventoryLink v-if="row.assignedTo" :identity="memberIdentity(row.assignedTo)" :member-id="row.assignedTo"/>
-      <span v-else-if="locationOf(row)" class="inline-flex items-center gap-1 text-(--text-muted)">
+      <router-link v-else-if="locationOf(row) && row.containerId"
+                :to="{name: routes.container, params: {id: String(row.containerId)}}"
+                :data-testid="`item-place-${row.id}`"
+                class="inline-flex items-center gap-1 text-(--text-muted) hover:underline">
         <font-awesome-icon :icon="['fas', 'box']" class="h-3 w-3"/>
         {{ locationOf(row) }}
-      </span>
+      </router-link>
     </template>
     <template #actions="{row}">
       <ItemActions

@@ -44,6 +44,12 @@ function entries(count: number, from: number): GeneratedDocumentEntry[] {
  * The log arrives a page at a time, and older pages are added on request. Each row shows how the
  * signatures on its document stand, and opens the request or the step that asks.
  */
+/**
+ * How long the test drawing a full page of five hundred entries may take. It stays well inside the
+ * default locally and ran past it on a busy runner.
+ */
+const FULL_PAGE_TIMEOUT = 20_000
+
 describe('GeneratedView', () => {
     beforeEach(() => {
         generationLog.mockReset()
@@ -102,7 +108,7 @@ describe('GeneratedView', () => {
         expect(generationLog).toHaveBeenNthCalledWith(1, 500, 0)
         expect(generationLog).toHaveBeenNthCalledWith(2, 500, 500)
         expect(view.find('[data-testid="generated-documents-more"]').exists()).toBe(false)
-    })
+    }, FULL_PAGE_TIMEOUT)
 
     it('offers nothing more when the first page is not full', async () => {
         generationLog.mockResolvedValueOnce(entries(2, 0))

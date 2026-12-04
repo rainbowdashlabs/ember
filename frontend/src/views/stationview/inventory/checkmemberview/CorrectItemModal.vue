@@ -15,7 +15,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import CorrectNewPiece from './correctitemmodal/CorrectNewPiece.vue'
-import type {Failure} from '@/util/failure'
+import {idFailureOf, type Failure} from '@/util/failure'
 import {inventoryFields} from '@/api'
 import {InventoryType, ItemOwner} from '@/api/generated/schema'
 import type {
@@ -117,6 +117,9 @@ function confirm() {
     metadata: makesANewPiece ? buildItemMetadata(fields.value, fieldValues.value) : null,
   })
 }
+
+/** A refused number, shown at the number field instead of above the form. */
+const idFailure = computed(() => idFailureOf(props.failure))
 </script>
 
 <template>
@@ -124,7 +127,7 @@ function confirm() {
     <SubHeader class="mb-1">{{ t('inventory.check.correct.title') }}</SubHeader>
     <p class="mb-3 text-sm text-(--text-muted)">{{ item?.name }}</p>
 
-    <FailureAlert :failure="failure" class="mb-3"/>
+    <FailureAlert :failure="idFailure ? null : failure" class="mb-3"/>
 
     <p class="mb-2 text-sm">{{ t('inventory.check.correct.intro') }}</p>
     <p class="mb-4 text-sm text-(--text-muted)" data-testid="correct-old-piece">{{ oldPieceFate }}</p>
@@ -152,6 +155,7 @@ function confirm() {
         v-model:size-id="sizeId"
         v-model:internal-id="internalId"
         v-model:field-values="fieldValues"
+        :id-error="idFailure?.message"
         :req="req"
         :fields="fields"
         :asks-owner="asksOwner"

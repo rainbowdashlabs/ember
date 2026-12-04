@@ -5065,6 +5065,15 @@ export default {
         deleteConfirmDetail: 'Soll der Tag "{name}" wirklich gelöscht werden?',
     },
     inventory: {
+        ids: {
+            column: 'Doppelte Kennung',
+            duplicate: 'doppelt',
+            unique: 'eindeutig',
+            duplicateHint: 'Ein anderes Stück trägt dieselbe Kennung. Beim nächsten Speichern braucht dieses Stück eine andere.',
+            oneIdForMany: 'Eine Kennung passt nur zu einem Stück. Lass sie leer, um mehrere anzulegen, oder lege eines an.',
+            uniqueLabel: 'Kennungen eindeutig',
+            uniqueHint: 'Kein Stück dieses Inventars darf die Kennung eines anderen tragen. Groß- und Kleinschreibung und Leerzeichen am Rand zählen nicht. Bestehende Doppelungen bleiben und werden in der Liste markiert.',
+        },
         storage: {
             title: 'Lager',
             searchPlaceholder: 'Behälter suchen…',
@@ -5424,6 +5433,10 @@ export default {
             type: 'Typ',
             sortOrder: 'Sortierung',
             required: 'Pflichtfeld',
+            sharedInLending: 'Im Verleih zeigen',
+            sharedInLendingHint: 'Partnerwachen sehen den Wert dieses Felds, wenn sie den Gegenstand ausleihen.',
+            loadFailed: 'Die Felder konnten nicht geladen werden. Ohne sie lässt sich der Gegenstand nicht speichern.',
+            retry: 'Erneut laden',
             confirmDelete: 'Feld "{label}" wirklich löschen?',
             text: {
                 multiline: 'Mehrzeilig',
@@ -5610,6 +5623,12 @@ export default {
             viewRequest: 'Anfrage anzeigen',
             lentTo: 'Verliehen an',
             onMovement: 'Im Vorgang #{id}',
+        },
+        lastBox: {
+            backInto: 'Zurück in {path}',
+            lastIn: 'Zuletzt in {path}',
+            returnTitle: 'Gegenstand zurücknehmen',
+            returnMessage: '"{name}" vom Mitglied zurücknehmen.',
         },
         edit: {
             back: 'Zurück zur Übersicht',
@@ -5800,6 +5819,19 @@ export default {
             artDone: 'Art bei {count} Gegenständen geändert.',
             tagsAdded: 'Tags bei {count} Gegenständen hinzugefügt.',
             tagsRemoved: 'Tags bei {count} Gegenständen entfernt.',
+            setPlace: 'Ort setzen',
+            setPlaceTitle: 'Ort setzen (ausgewählt: {count})',
+            setPlacePick: 'Kiste oder „Kein Ort“ wählen',
+            setPlaceHint: 'In eine Kiste gelegt, ist ein Gegenstand, den gerade jemand hat, damit zurückgegeben. Mit „Kein Ort“ werden die Gegenstände nur aus ihren Kisten genommen.',
+            setField: 'Feld setzen',
+            setFieldTitle: 'Feld setzen (ausgewählt: {count})',
+            setFieldWhich: 'Feld',
+            setFieldHint: 'Andere Felder bleiben, wie sie sind. Ein leerer Wert leert das Feld, außer es muss ausgefüllt sein.',
+            setFieldNone: 'Die ausgewählten Gegenstände haben kein gemeinsames Feld.',
+            clearIds: 'Kennung entfernen',
+            clearIdsConfirm: 'Die Kennungen von {count} Gegenständen entfernen?',
+            clearIdsAction: 'Kennungen entfernen',
+            done: 'Geändert: {set}. Unverändert geblieben: {skipped}.',
         },
         tag: {
             title: 'Tags',
@@ -6689,6 +6721,7 @@ export default {
         notFreeToday: 'heute nicht frei',
         filterPieces: 'Einzelstücke filtern',
         noPieceMatches: 'Kein Einzelstück passt zum Filter.',
+        moreValues: 'und weitere',
         more: 'Mehr anzeigen',
         less: 'Weniger anzeigen',
         openMap: 'Karte öffnen',
@@ -7127,6 +7160,14 @@ export default {
             lockFeelHint: 'Verhindert, dass Wachen und Nutzer den Stil ändern.',
         },
         auth: {
+        },
+        inventoryIds: {
+            title: 'Kennungen von Gegenständen',
+            hint: 'Innerhalb eines Inventars sind Kennungen eindeutig, solange das Inventar es nicht abschaltet. Hier lässt sich zusätzlich festlegen, dass keine Kennung auf der ganzen Instanz zweimal vorkommt, über alle Wachen und Inventare hinweg.',
+            unique: 'Kennungen auf der ganzen Instanz eindeutig',
+            takenTwice: 'Kennungen, die mehr als ein Stück trägt: {count}. Sie bleiben bestehen und werden in den Listen markiert.',
+            noneTwice: 'Derzeit trägt keine Kennung mehr als ein Stück.',
+            saved: 'Einstellung gespeichert.',
         },
         logging: {
             title: 'Log',

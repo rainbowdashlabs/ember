@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:7a68116a98ad32e8c451ce075924c33b0b6ff562e0215840c00f4a95b32e4022",
-  "generatedAt": "2026-12-03T17:05:06Z",
+  "schemaHash": "sha256:e6cd97cefaa22cf1b85ba442f3ef7a3f939172e29ef92aa4c2363a24e9ec790a",
+  "generatedAt": "2026-12-04T10:46:26Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17629,7 +17629,7 @@
     "inventory": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:3e9e13f638d5365406cc41ecff6917da45f123b29c605f39309e92927c10ab24",
+      "tableHash": "sha256:19091e9de9e3277fb9d976ee1e7f19e289414c7b12e3e15fe4ce6ede6d2bedad",
       "columns": [
         {
           "name": "id",
@@ -17707,6 +17707,13 @@
           "nullable": false,
           "verified": true,
           "description": "What partner stations read about the inventory before they borrow from it, in Markdown; empty when nobody wrote one."
+        },
+        {
+          "name": "unique_internal_ids",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether no two pieces of this inventory may carry the same id, compared without case and surrounding spaces. Ids already taken twice stay until such a piece is saved, which then needs another id."
         }
       ],
       "foreignKeys": [
@@ -18373,7 +18380,7 @@
     "inventory_field_definition": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:cade4f8b53c2e787719297ea8989270e81dd945e95be73916ce5246ed4866bdb",
+      "tableHash": "sha256:2b5b4a22936706dc7f8ded1755c6d1172948a31290f7b5b50b3dcf0446c4fcb0",
       "columns": [
         {
           "name": "id",
@@ -18439,6 +18446,13 @@
           "nullable": true,
           "verified": true,
           "description": "The single piece this field is defined for, or null when it is not defined for one piece alone. At most one of art_id and item_id is set."
+        },
+        {
+          "name": "shared_in_lending",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether partner stations see the values of this field on the pieces and kinds they can borrow. Off by default, so internal notes stay internal; a field naming members is never shared."
         }
       ],
       "foreignKeys": [
@@ -18475,7 +18489,7 @@
     "inventory_item": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:b0a5c2fe09ef6818f0782b7cdf4a30ed38a230cd09c42bc0f0c9e36cd49c5094",
+      "tableHash": "sha256:96b6470dd0fd90c53b26f62b1eb3850081925135699d95d3ce7f26a171cf8122",
       "columns": [
         {
           "name": "id",
@@ -18658,6 +18672,13 @@
           "nullable": true,
           "verified": true,
           "description": "The member who marked the piece damaged; null once that member is gone or where nobody of the station did."
+        },
+        {
+          "name": "last_container_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The box the piece lay in when it was last handed to a member, so taking it back can put it there again. Cleared once the piece is put into any box, when a take-back that offered it was answered no, and when that box is deleted."
         }
       ],
       "foreignKeys": [
@@ -18708,6 +18729,12 @@
           "refTable": "inventory",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "last_container_id",
+          "refTable": "inventory_container",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
         },
         {
           "column": "loan_request_item_id",

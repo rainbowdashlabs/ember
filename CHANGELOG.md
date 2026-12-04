@@ -1,5 +1,29 @@
 # Changelog
 
+## v26.27.1
+
+Several pieces of an inventory get a place, a field value or their ids taken away in one step. Ids of pieces are unique within an inventory, and optionally across the whole instance. The fields of a kind show on the piece, and chosen ones reach partner stations in lending. A piece remembers the box it lay in and goes back there on return.
+
+### New Features
+
+- **Unique ids for pieces.** No two pieces of an inventory may carry the same id, compared without case and surrounding spaces. Each inventory can switch this off in its settings. Instance administrators can require it across all stations under Settings, where the number of ids already taken twice is shown first. Ids taken twice before stay, are marked "duplicate" in the item list, and a refused id is shown right at the id field.
+- **Field values of a kind, on the piece and in lending.** Choosing a kind while editing or creating a piece shows that kind's fields at once, and values typed under a field of the same name stay. A piece's page lists its field values, and the item list can show the fields of each kind as columns. Every field has a switch "Show in lending". Partner stations then see its values under the kind or the single piece. Where the pieces of a kind differ in such a value, they are listed one by one, and a partner can ask for exactly one of them.
+- **Pieces remember their box.** A piece handed to a member remembers the box it lay in. Taking it back offers "Back into <box>", ticked by default, and the piece's page shows the box while it has no place. Unticking it forgets the box.
+
+### Improvements
+
+- **Changing many pieces at once.** The selection bar of the item list can now set the place of all selected pieces, set one field value that all of them have, and remove their ids after a confirmation. A message shows how many pieces were changed and how many were left as they were, for example because they are out on loan. A filter narrows the list to pieces with a duplicate id.
+- **One item list on both inventory pages.** The edit page of an inventory shows the same item list as its detail page, with kinds, places, loan marks and the selection bar. The place of a piece in the list opens its box in the storage.
+- **Storage shows the pieces' icons.** The pieces in a box are drawn with the icon of their kind, or otherwise of their inventory.
+
+### Changes
+
+- **Storage moves up in the sidebar.** The storage entry now sits directly below the inventories.
+
+### Security
+
+- **Member checks stay within the station.** During a member check, gear could be handed out or taken back for members and pieces of another station when their number was known. Every step of a member or container check now has to name a member, piece or container of the checking station.
+
 ## v26.27.0
 
 People who already have an account on this instance can be invited into a station by their name. Gear of partner stations is found in a catalog with photos, descriptions and a calendar per product. A request list collects it and sends one request per station. Quiz tests can be printed on paper, and the answers on a returned sheet are entered and graded afterwards.

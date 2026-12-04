@@ -16,11 +16,18 @@ const calls = vi.hoisted(() => ({
     itemTags: vi.fn(),
     listTags: vi.fn(),
     setItemTags: vi.fn(),
+    listItemFieldsForKind: vi.fn(async (_item: unknown, _kind: number | null): Promise<unknown[]> => []),
+    hasInvalidFieldValues: vi.fn((_defs: unknown, _values: unknown) => false),
 }))
 
 vi.mock('@/api', () => ({
     inventory: {updateItem: calls.updateItem, getInventory: calls.getInventory},
     inventoryArts: {listArts: calls.listArts, ensureArt: vi.fn()},
+    inventoryFields: {
+        listItemFieldsForKind: calls.listItemFieldsForKind,
+        hasInvalidFieldValues: calls.hasInvalidFieldValues,
+        listItemFields: async () => [],
+    },
     inventoryTags: {itemTags: calls.itemTags, listTags: calls.listTags, setItemTags: calls.setItemTags},
 }))
 
@@ -29,6 +36,10 @@ vi.mock('../ItemTagPicker.vue', () => ({
 }))
 
 vi.mock('../ArtPicker.vue', () => ({default: {name: 'ArtPicker', template: '<div/>'}}))
+
+vi.mock('../detailview/edititemmodal/EditItemCustomFields.vue', () => ({
+    default: {name: 'EditItemCustomFields', props: ['modelValue', 'defs', 'loading', 'failed'], emits: ['update:modelValue', 'retry'], template: '<div/>'},
+}))
 
 vi.mock('../useItemOwnerChoice', async () => {
     const {ref} = await import('vue')
@@ -103,5 +114,109 @@ describe('ItemMetadataPanel tags', () => {
         await flushPromises()
 
         expect(wrapper.find('img').attributes('src')).toContain('v=kind-photo')
+    })
+})
+
+function textField(key: string) {
+    return {id: key.length, inventoryId: 22, key, label: key, fieldType: 'TEXT', required: false, sortOrder: 0,
+        config: {kind: 'TEXT', multiline: false, maxLength: 200}, sharedInLending: false}
+}
+
+/** The piece's own edit shows the fields of the kind chosen in it, before anything is saved. */
+describe('ItemMetadataPanel fields of a kind', () => {
+    const radio = {
+        ...item,
+        artId: 3,
+        metadata: {fields: {note: {kind: 'TEXT', value: 'alt'}, band: {kind: 'TEXT', value: '2m-Band'}}},
+    } as unknown as InventoryItem
+
+    async function editing(firstLoadFails = false) {
+        calls.listArts.mockResolvedValue([{id: 3, name: 'Funk'}, {id: 4, name: 'Licht'}])
+        calls.itemTags.mockResolvedValue([])
+        calls.listTags.mockResolvedValue([])
+        calls.listItemFieldsForKind.mockReset().mockImplementation(async (_item: unknown, kind: number | null) =>
+            kind === 3 ? [textField('note'), textField('length')] : [textField('note'), textField('band')])
+        if (firstLoadFails) calls.listItemFieldsForKind.mockRejectedValueOnce(new Error('offline'))
+        const wrapper = mount(ItemMetadataPanel, {
+            props: {item: radio, sizes: [], members: [], location: null, canEditItem: true},
+            global: {stubs: {ItemOwnerField: true, 'router-link': true}},
+        })
+        await flushPromises()
+        await wrapper.find('[data-testid="item-edit"]').trigger('click')
+        await flushPromises()
+        return wrapper
+    }
+
+    it('reloads the fields when another kind is chosen and keeps what was typed under a shared key', async () => {
+        const wrapper = await editing()
+        const fields = () => wrapper.findComponent({name: 'EditItemCustomFields'})
+        expect(fields().props('modelValue')).toEqual({note: 'alt', length: null})
+
+        fields().vm.$emit('update:modelValue', {note: 'neu', length: '2 m'})
+        wrapper.findComponent({name: 'ArtPicker'}).vm.$emit('update:artId', 4)
+        await flushPromises()
+
+        expect(calls.listItemFieldsForKind).toHaveBeenLastCalledWith(radio, 4)
+        expect(fields().props('modelValue')).toEqual({note: 'neu', band: '2m-Band'})
+    })
+
+    it('saves the values of the fields it shows', async () => {
+        calls.updateItem.mockReset().mockResolvedValue(radio)
+        calls.setItemTags.mockResolvedValue([])
+        const wrapper = await editing()
+        wrapper.findComponent({name: 'ArtPicker'}).vm.$emit('update:artId', 4)
+        await flushPromises()
+
+        await wrapper.find('[data-testid="item-edit-save"]').trigger('click')
+        await flushPromises()
+
+        expect(calls.updateItem).toHaveBeenCalledWith(607, expect.objectContaining({
+            artId: 4,
+            metadata: {fields: {note: {kind: 'TEXT', value: 'alt'}, band: {kind: 'TEXT', value: '2m-Band'}}},
+        }))
+    })
+
+    it('shows a refused id at the id field and not on the page', async () => {
+        calls.updateItem.mockReset().mockRejectedValueOnce(Object.assign(new Error('taken'), {
+            isAxiosError: true,
+            response: {status: 409, data: {code: 'I-340', message: 'Another piece already carries this id'}},
+        }))
+        calls.setItemTags.mockResolvedValue([])
+        const wrapper = await editing()
+
+        await wrapper.find('[data-testid="item-edit-save"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="item-id-error"]').exists()).toBe(true)
+        expect(wrapper.emitted('error')).toBeUndefined()
+    })
+
+    it('cannot save while the fields could not be read, and recovers with a retry', async () => {
+        calls.updateItem.mockReset().mockResolvedValue(radio)
+        const wrapper = await editing(true)
+        const save = () => wrapper.find('[data-testid="item-edit-save"]')
+
+        expect(wrapper.findComponent({name: 'EditItemCustomFields'}).props('failed')).toBe(true)
+        expect(save().attributes('disabled')).toBeDefined()
+        await save().trigger('click')
+        await flushPromises()
+        expect(calls.updateItem).not.toHaveBeenCalled()
+
+        wrapper.findComponent({name: 'EditItemCustomFields'}).vm.$emit('retry')
+        await flushPromises()
+
+        expect(save().attributes('disabled')).toBeUndefined()
+    })
+
+    it('cannot save values the fields do not accept', async () => {
+        calls.updateItem.mockReset().mockResolvedValue(radio)
+        calls.hasInvalidFieldValues.mockReturnValue(true)
+        const wrapper = await editing()
+
+        await wrapper.find('[data-testid="item-edit-save"]').trigger('click')
+        await flushPromises()
+
+        expect(calls.updateItem).not.toHaveBeenCalled()
+        calls.hasInvalidFieldValues.mockReturnValue(false)
     })
 })

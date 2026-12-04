@@ -245,6 +245,7 @@ public class InventoryCheckRoutes implements Routes {
     private void completeContainerCheck(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int containerId = pathInt(ctx, "containerId");
+        verifyContainerInStation(containerId, session);
         var request = ctx.bodyAsClass(CompleteContainerCheckRequest.class);
         if (request.items() == null) {
             throw InventoryRefusal.CONTAINER_CHECK_WITHOUT_ITEMS.raise();
@@ -284,6 +285,7 @@ public class InventoryCheckRoutes implements Routes {
     private void startCheck(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int memberId = pathInt(ctx, "memberId");
+        verifyMemberInStation(memberId, session);
         var state = checkService.startCheck(
                 session.stationId(), memberId, session.member().id());
         ctx.json(state);
@@ -300,6 +302,7 @@ public class InventoryCheckRoutes implements Routes {
     private void completeCheck(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int memberId = pathInt(ctx, "memberId");
+        verifyMemberInStation(memberId, session);
         var request = ctx.bodyAsClass(CompleteCheckRequest.class);
 
         if (request.items() == null || request.items().isEmpty()) {
@@ -361,10 +364,13 @@ public class InventoryCheckRoutes implements Routes {
     private void assignItem(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int memberId = pathInt(ctx, "memberId");
+        verifyMemberInStation(memberId, session);
         var request = ctx.bodyAsClass(AssignItemRequest.class);
         String memberName = NameParts.of(session.user().account()).called();
         Integer swappedOutItemId = request.oldItemId();
+        inventoryService.requireOnStation(request.newItemId(), session.stationId());
         if (swappedOutItemId != null && swappedOutItemId > 0) {
+            inventoryService.requireOnStation(swappedOutItemId, session.stationId());
             inventoryService.assignItem(swappedOutItemId, null, null);
         }
         inventoryService.assignItem(request.newItemId(), memberId, memberName);
@@ -384,8 +390,10 @@ public class InventoryCheckRoutes implements Routes {
     private void unassignItem(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int memberId = pathInt(ctx, "memberId");
+        verifyMemberInStation(memberId, session);
         var request = ctx.bodyAsClass(UnassignItemRequest.class);
-        inventoryService.assignItem(request.itemId(), null, null);
+        inventoryService.requireOnStation(request.itemId(), session.stationId());
+        inventoryService.assignItem(request.itemId(), null, null, request.backToLastBox());
         var state = checkService.startCheck(
                 session.stationId(), memberId, session.member().id());
         ctx.json(state);
@@ -402,11 +410,14 @@ public class InventoryCheckRoutes implements Routes {
     private void createAndAssign(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int memberId = pathInt(ctx, "memberId");
+        verifyMemberInStation(memberId, session);
         var request = ctx.bodyAsClass(CreateAndAssignRequest.class);
         String memberName = NameParts.of(session.user().account()).called();
 
+        verifyInventoryInStation(request.inventoryId(), session);
         Integer oldItemId = request.oldItemId();
         if (oldItemId != null && oldItemId > 0) {
+            inventoryService.requireOnStation(oldItemId, session.stationId());
             inventoryService.assignItem(oldItemId, null, null);
         }
 
@@ -497,7 +508,14 @@ public class InventoryCheckRoutes implements Routes {
 
     public record AssignItemRequest(int newItemId, @Nullable Integer oldItemId) {}
 
-    public record UnassignItemRequest(int itemId) {}
+    /**
+     * Takes a piece back from the member being checked.
+     *
+     * @param itemId        the piece
+     * @param backToLastBox what was answered about the box it lay in before it was handed out: yes puts
+     *                      it there, no forgets that box, left out means nothing was asked
+     */
+    public record UnassignItemRequest(int itemId, @Nullable Boolean backToLastBox) {}
 
     public record CreateAndAssignRequest(
             int inventoryId,

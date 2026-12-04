@@ -99,7 +99,9 @@ public class InventoryIntakeService {
     }
 
     /**
-     * Reads every line before anything is written.
+     * Reads every line before anything is written. Ids are checked by the same rule as a single save:
+     * without case and surrounding spaces, against the inventory where it asks for unique ids and the
+     * whole instance where that asks for it, and not at all where neither does.
      *
      * <p>The line number is part of every refusal. A table of fifty rows answered with "that size
      * does not exist" is a search, and the reader has the answer in front of them either way.
@@ -112,6 +114,7 @@ public class InventoryIntakeService {
                 .map(StationMember::id)
                 .collect(Collectors.toSet());
         Set<String> numbers = new HashSet<>();
+        boolean unique = inventoryRepository.idsMustBeUnique(inventoryId);
 
         for (int line = 0; line < rows.size(); line++) {
             InventoryIntakeRow row = rows.get(line);
@@ -123,11 +126,11 @@ public class InventoryIntakeService {
                 throw refusal(InventoryRefusal.INTAKE_MEMBER_NOT_AT_STATION, shown, null);
             }
             String number = blankToNull(row.internalId());
-            if (number == null) continue;
-            if (!numbers.add(number)) {
+            if (number == null || !unique) continue;
+            if (!numbers.add(InventoryService.comparableId(number))) {
                 throw refusal(InventoryRefusal.INTAKE_NUMBER_TWICE, shown, number);
             }
-            if (inventoryRepository.findByInternalId(stationId, number).isPresent()) {
+            if (inventoryRepository.findIdHolder(inventoryId, null, number).isPresent()) {
                 throw refusal(InventoryRefusal.INTAKE_NUMBER_TAKEN, shown, number);
             }
         }

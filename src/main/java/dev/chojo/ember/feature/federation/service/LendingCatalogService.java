@@ -44,6 +44,7 @@ import dev.chojo.ember.feature.inventory.entity.ResolvedTarget;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
+import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
 import dev.chojo.ember.feature.notifications.service.NotificationText;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -68,6 +69,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -112,6 +114,7 @@ public class LendingCatalogService implements FederationServer {
     private final FederationTransport transport;
     private final FederationFanout fanout;
     private final InventorySetRepository setRepository;
+    private final InventoryFieldDefinitionService fieldService;
 
     @Inject
     public LendingCatalogService(
@@ -124,7 +127,8 @@ public class LendingCatalogService implements FederationServer {
             FederationService federationService,
             FederationTransport transport,
             FederationFanout fanout,
-            InventorySetRepository setRepository) {
+            InventorySetRepository setRepository,
+            InventoryFieldDefinitionService fieldService) {
         this.lendingService = lendingService;
         this.shareService = shareService;
         this.inventoryRepository = inventoryRepository;
@@ -135,6 +139,7 @@ public class LendingCatalogService implements FederationServer {
         this.transport = transport;
         this.fanout = fanout;
         this.setRepository = setRepository;
+        this.fieldService = fieldService;
     }
 
     /** Registers the questions a partner asks of the lending catalog. */
@@ -249,11 +254,10 @@ public class LendingCatalogService implements FederationServer {
                 counter(stationId, Window.of(dateFrom, dateTo)),
                 addressOf(stationId),
                 artRepository.findByInventory(inventoryId),
-                split.singles().isEmpty()
-                        ? Map.of()
-                        : inventoryRepository.findItemPresentations(inventoryId).stream()
-                                .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity())),
-                setRepository.findByInventory(inventoryId));
+                inventoryRepository.findItemPresentations(inventoryId).stream()
+                        .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity())),
+                setRepository.findByInventory(inventoryId),
+                sharedValues(localeOf(stationId), inventoryId));
     }
 
     /**
@@ -279,15 +283,14 @@ public class LendingCatalogService implements FederationServer {
         var kinds = artRepository.findByStation(stationId);
         Counter counter = counter(stationId, window).asking(offered.values(), kinds);
         var kindsByInventory = kinds.stream().collect(Collectors.groupingBy(InventoryArt::inventoryId));
-        Map<Integer, ItemPresentation> presentations = offered.values().stream()
-                        .anyMatch(stock -> !Split.of(stock).singles().isEmpty())
-                ? inventoryRepository.findItemPresentationsByStation(stationId)
-                : Map.of();
+        Map<Integer, ItemPresentation> presentations =
+                offered.isEmpty() ? Map.of() : inventoryRepository.findItemPresentationsByStation(stationId);
         @Nullable RemoteAddress address = addressOf(stationId);
         Map<Integer, List<InventorySet>> setsByInventory = offered.isEmpty()
                 ? Map.of()
                 : setRepository.findByStation(stationId).stream()
                         .collect(Collectors.groupingBy(InventorySet::inventoryId));
+        Locale locale = localeOf(stationId);
         var products = new ArrayList<RemoteProduct>();
         for (int inventoryId : asked) {
             OfferedStock stock = offered.get(inventoryId);
@@ -298,9 +301,25 @@ public class LendingCatalogService implements FederationServer {
                     address,
                     kindsByInventory.getOrDefault(inventoryId, List.of()),
                     presentations,
-                    setsByInventory.getOrDefault(inventoryId, List.of())));
+                    setsByInventory.getOrDefault(inventoryId, List.of()),
+                    sharedValues(locale, inventoryId)));
         }
         return new RemoteProductBatch(products);
+    }
+
+    /**
+     * The values a lending station shows of an inventory's fields, written in its locale.
+     *
+     * @param locale      the lending station's locale
+     * @param inventoryId the inventory
+     * @return the values
+     */
+    private SharedFieldValues sharedValues(Locale locale, int inventoryId) {
+        return SharedFieldValues.of(fieldService.findByInventory(inventoryId), locale);
+    }
+
+    private Locale localeOf(int stationId) {
+        return StationFormat.localeOf(stationRepository.findById(stationId).orElse(null));
     }
 
     private RemoteProduct product(
@@ -309,7 +328,8 @@ public class LendingCatalogService implements FederationServer {
             @Nullable RemoteAddress address,
             List<InventoryArt> inventoryKinds,
             Map<Integer, ItemPresentation> presentations,
-            List<InventorySet> inventorySets) {
+            List<InventorySet> inventorySets,
+            SharedFieldValues shared) {
         Inventory inventory = stock.inventory();
         int inventoryId = inventory.id();
         Map<Integer, InventoryArt> arts = inventoryKinds.stream()
@@ -328,19 +348,20 @@ public class LendingCatalogService implements FederationServer {
                     firstNamed(art == null ? null : art.pictureKey(), inventory.pictureKey()),
                     firstNamed(art == null ? null : art.icon(), inventory.icon()),
                     firstNamed(art == null ? null : art.color(), inventory.color()),
-                    free));
+                    free,
+                    shared.ofKind(row.getValue()),
+                    artId != null && shared.differ(row.getValue())
+                            ? row.getValue().stream()
+                                    .map(piece -> remotePiece(piece, presentations, inventory, counter, shared))
+                                    .sorted(Comparator.comparing(RemotePiece::name, String.CASE_INSENSITIVE_ORDER))
+                                    .toList()
+                            : null));
         }
         kinds.sort(Comparator.comparing(kind -> positionOf(arts, kind.artId())));
 
         var pieces = new ArrayList<RemotePiece>();
         for (var piece : split.singles()) {
-            ItemPresentation presentation = presentations.get(piece.id());
-            pieces.add(new RemotePiece(
-                    piece.id(),
-                    piece.name(),
-                    presentation == null ? "" : presentation.description(),
-                    firstNamed(presentation == null ? null : presentation.pictureKey(), inventory.pictureKey()),
-                    counter.free(piece)));
+            pieces.add(remotePiece(piece, presentations, inventory, counter, shared));
         }
         pieces.sort(Comparator.comparing(RemotePiece::name, String.CASE_INSENSITIVE_ORDER));
         return new RemoteProduct(
@@ -356,6 +377,26 @@ public class LendingCatalogService implements FederationServer {
                 OfferedSet.of(inventorySets, split).stream()
                         .map(set -> remoteSet(set, counter.sets(inventoryId, set), arts))
                         .toList());
+    }
+
+    /**
+     * One piece as a partner asks for it on its own: a single piece, or a piece of a kind whose pieces
+     * differ in a shared field.
+     */
+    private static RemotePiece remotePiece(
+            InventoryItem piece,
+            Map<Integer, ItemPresentation> presentations,
+            Inventory inventory,
+            Counter counter,
+            SharedFieldValues shared) {
+        ItemPresentation presentation = presentations.get(piece.id());
+        return new RemotePiece(
+                piece.id(),
+                piece.name(),
+                presentation == null ? "" : presentation.description(),
+                firstNamed(presentation == null ? null : presentation.pictureKey(), inventory.pictureKey()),
+                counter.free(piece),
+                shared.ofPiece(piece));
     }
 
     private static RemoteSet remoteSet(OfferedSet offered, int free, Map<Integer, InventoryArt> arts) {

@@ -13,6 +13,8 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import { useConfirmAction } from '@/composables/useConfirmAction'
+import { useLastBox } from '@/composables/useLastBox'
+import LastBoxChoice from '@/components/inventory/LastBoxChoice.vue'
 import type {
   CheckItemResult,
   CheckResult,
@@ -225,9 +227,12 @@ async function onRapidCreateAndAssign(sizeIdStr: string) {
 }
 
 const unassign = useConfirmAction<number>({
-  onConfirm: itemId => check.unassignItem(itemId),
+  onConfirm: itemId => check.unassignItem(itemId, unassignLastBox.answer.value),
   failure,
 })
+/** The box the piece being taken back remembers, offered as its place again. */
+const unassignLastBox = useLastBox(
+  () => state.value?.assigned.find(item => item.id === unassign.target.value)?.lastContainerId)
 
 /**
  * Collects the marks into the completion payload. Empty slots the member does not hold are sent
@@ -363,7 +368,9 @@ async function cancel() {
       v-model="unassign.show.value"
       :message="t('inventory.check.unassignConfirm')"
       @confirm="unassign.confirm"
-    />
+    >
+      <LastBoxChoice v-model="unassignLastBox.backToLastBox.value" :path="unassignLastBox.path.value"/>
+    </ConfirmDeleteModal>
 
     <RapidExchangeModal
         v-model="showExchange"

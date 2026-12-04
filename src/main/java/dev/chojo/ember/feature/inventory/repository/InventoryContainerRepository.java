@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.inventory.entity.ContainerPath;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainer;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainerHistory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.ItemGlyph;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -32,7 +33,7 @@ public class InventoryContainerRepository {
     private static final String INVENTORY_CONTAINER_COLUMNS =
             "id, station_id, parent_id, internal_id, name, kind_id, description, created_at, created_by";
     private static final String INVENTORY_ITEM_COLUMNS =
-            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id, defect_at, defect_note, defect_by";
+            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id, defect_at, defect_note, defect_by, last_container_id";
     private static final String INVENTORY_CONTAINER_HISTORY_COLUMNS =
             "id, container_id, station_id, event_kind, event_ts, actor_id";
 
@@ -270,6 +271,30 @@ public class InventoryContainerRepository {
                 WHERE container_id = :container_id ORDER BY name;""", INVENTORY_ITEM_COLUMNS)
                 .single(call().bind("container_id", containerId))
                 .map(InventoryItem.map())
+                .all();
+    }
+
+    /**
+     * The symbols of the pieces' kinds and inventories, by piece, for drawing each piece the way its
+     * inventory draws it.
+     */
+    public List<ItemGlyph> findGlyphs(List<Integer> itemIds) {
+        if (itemIds.isEmpty()) return List.of();
+        return query("""
+                        SELECT i.id AS item_id, a.icon AS art_icon, a.color AS art_color,
+                               inv.icon AS inventory_icon, inv.color AS inventory_color, inv.homogeneous
+                          FROM inventory_item i
+                          JOIN inventory inv ON inv.id = i.inventory_id
+                          LEFT JOIN inventory_art a ON a.id = i.art_id
+                         WHERE i.id = ANY(:ids);""")
+                .single(call().bind("ids", itemIds, PostgreSqlTypes.INTEGER))
+                .map(row -> new ItemGlyph(
+                        row.getInt("item_id"),
+                        row.getString("art_icon"),
+                        row.getString("art_color"),
+                        row.getString("inventory_icon"),
+                        row.getString("inventory_color"),
+                        row.getBoolean("homogeneous")))
                 .all();
     }
 

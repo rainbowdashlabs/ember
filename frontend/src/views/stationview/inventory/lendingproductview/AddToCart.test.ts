@@ -30,8 +30,8 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {le
 
 const PRODUCT: RemoteProduct = {
     inventoryId: 7, name: 'Funk', description: '', pictureKey: 'inv', icon: null, color: null, address: null,
-    kinds: [{artId: 3, name: 'FuG 8b', description: '', pictureKey: null, icon: null, color: null, free: 4}],
-    pieces: [{itemId: 14, name: 'Catan', description: '', pictureKey: 'box', free: true}],
+    kinds: [{artId: 3, name: 'FuG 8b', description: '', pictureKey: null, icon: null, color: null, free: 4, fields: null, pieces: null}],
+    pieces: [{itemId: 14, name: 'Catan', description: '', pictureKey: 'box', free: true, fields: null}],
     sets: [{setId: 5, name: 'Funkpaket', description: '', pictureKey: null, free: 3,
         parts: [{artId: 3, itemId: null, quantity: 2, name: 'FuG 8b'}, {artId: null, itemId: 14, quantity: 1, name: 'Catan'}]}],
 }

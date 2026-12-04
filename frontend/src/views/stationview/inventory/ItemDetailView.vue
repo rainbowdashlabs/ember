@@ -33,8 +33,10 @@ import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useFlashMessage} from '@/composables/useFlashMessage'
 import {useConfirmAction} from '@/composables/useConfirmAction'
+import {useTakeBack} from '@/composables/useTakeBack'
 import {showToast} from '@/util/toast'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import TakeBackModal from '@/components/inventory/TakeBackModal.vue'
 import {describeFailure, type Failure} from '@/util/failure'
 import ItemPanels from './itemdetailview/ItemPanels.vue'
 import AssignItemModal from './itemdetailview/AssignItemModal.vue'
@@ -215,16 +217,23 @@ async function doAssign(memberId: number) {
   await refreshHistory()
 }
 
-async function doUnassign() {
+/** Takes the piece back from its member, asking first whether it goes into the box it remembers. */
+const takeBack = useTakeBack<InventoryItem>(async (_piece, backToLastBox) => {
   failure.value = null
   try {
-    item.value = await inventory.assignItem(itemId.value, {memberId: null})
+    item.value = await inventory.assignItem(itemId.value, {memberId: null, backToLastBox})
   } catch (e) {
     failure.value = describeFailure(e, t)
     return
   }
   flash(t('itemDetail.unassigned'))
   await refreshHistory()
+  location.value = await inventoryContainers.getItemLocation(itemId.value).catch(() => null)
+})
+const {show: confirmingTakeBack, target: takeBackTarget, confirm: doTakeBack} = takeBack
+
+function doUnassign() {
+  if (item.value) void takeBack.request(item.value)
 }
 
 /** Marks the piece lost, after asking unless shift is held. */
@@ -302,6 +311,8 @@ async function doMarkFound() {
       :members="members"
       @assign="doAssign"
     />
+
+    <TakeBackModal v-model="confirmingTakeBack" :piece="takeBackTarget" @confirm="doTakeBack"/>
 
     <ConfirmDeleteModal
       v-model="confirmingMarkLost"

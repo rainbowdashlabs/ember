@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryContainer;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainerHistory;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainerKind;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.entity.ItemGlyph;
 import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -312,7 +313,7 @@ public class InventoryContainerRoutes implements Routes {
                 recursive ? containerService.findSubtree(id) : containerService.findChildren(id);
         List<InventoryItem> items =
                 recursive ? containerService.findItemsInSubtree(id) : containerService.findItemsInContainer(id);
-        ctx.json(new ContainerContents(children, items));
+        ctx.json(new ContainerContents(children, items, containerService.glyphsOf(items)));
     }
 
     @OpenApi(
@@ -394,8 +395,13 @@ public class InventoryContainerRoutes implements Routes {
 
     /**
      * Response body for a container's contents listing.
+     *
+     * @param children the containers inside
+     * @param items    the pieces inside
+     * @param glyphs   what each piece is drawn with, from its kind and its inventory
      */
-    public record ContainerContents(List<InventoryContainer> children, List<InventoryItem> items) {}
+    public record ContainerContents(
+            List<InventoryContainer> children, List<InventoryItem> items, List<ItemGlyph> glyphs) {}
 
     /**
      * Response body for a container's path.

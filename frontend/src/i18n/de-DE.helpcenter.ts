@@ -2960,6 +2960,7 @@ volumes:
             itemsExternal: 'Bei externen Inventaren werden Gegenstände automatisch erstellt, wenn sie einem Mitglied zugewiesen werden.',
             assignTitle: 'Gegenstände zuweisen',
             assignText: 'Du kannst einen Gegenstand einem Mitglied zuweisen, zurücknehmen oder umzuweisen. Der Verlauf jeder Zuweisung wird automatisch gespeichert.',
+            assignLastBoxText: 'Lag ein Gegenstand vor der Ausgabe in einem Behälter, ist beim Zurücknehmen „Zurück in" mit diesem Behälter schon angehakt, und ohne Haken bleibt er ohne Ort und der Behälter wird vergessen.',
             lossTitle: 'Vermisstes Material',
             lossText: 'Mitglieder melden Material, das ihnen zugewiesen ist, selbst als vermisst; eine Betreuung kann das für die betreute Person übernehmen. Du brauchst dafür nichts freizuschalten.',
             lossNoteText: 'Über den Schalter „Notiz beim Melden verlangen" entscheidest du, ob dabei eine kurze Erklärung Pflicht ist. Was geschrieben wurde, steht anschließend beim Gegenstand.',
@@ -3169,6 +3170,7 @@ volumes:
             howTo: 'Wie lege ich etwas in die Anfrageliste?',
             kindsText: 'Bei „Arten“ steht, wie viele Stück jeder Art frei sind. Wähle mit Minus und Plus die Anzahl und klicke auf „In die Anfrageliste“.',
             piecesText: 'Bei „Einzelstücke“ ist jedes Stück etwas anderes, zum Beispiel ein Spiel. Du legst es einzeln in die Anfrageliste. Ein Klick auf das Stück zeigt sein Foto, seine Beschreibung und einen eigenen Kalender.',
+            valuesText: 'Unter einer Art und einem Einzelstück stehen die Angaben, die die Wache teilt, etwa „Länge: 2 m, 2,2 m“. Bei einer Art sind es die Werte ihrer Stücke, die häufigsten zuerst. Unterscheiden sich die Stücke einer Art darin, stehen sie einzeln unter der Art, und du kannst genau eines in die Anfrageliste legen.',
             cartText: 'Liegt schon etwas dieser Wache in der Anfrageliste, zeigt ein Hinweis neben der Wache das an. So gehen mehrere Dinge in einer Anfrage an dieselbe Wache.',
             exampleTitle: 'So sieht die Seite aus',
             calendarTitle: 'Der Kalender',
@@ -5418,6 +5420,13 @@ volumes:
                 + 'Sprache. Sie greift sofort und rückwirkend, weil die Sprache bei jedem Versand '
                 + 'neu bestimmt wird. Zur Auswahl steht, wofür diese Instanz Vorlagen mitbringt; '
                 + 'die Sprache einer Wache änderst du in deren Verwaltung.',
+            inventoryIdsTitle: 'Kennungen von Gegenständen',
+            inventoryIdsText: 'Innerhalb eines Inventars sind Kennungen eindeutig, solange das Inventar es nicht '
+                + 'abschaltet. Hier legst du zusätzlich fest, dass keine Kennung auf der ganzen Instanz zweimal '
+                + 'vorkommt, über alle Wachen hinweg. Vor dem Einschalten zeigt die Seite, wie viele Kennungen schon '
+                + 'mehr als einen Gegenstand tragen; sie bleiben bestehen und sind in den Listen markiert. Trifft '
+                + 'eine Kennung auf einen Gegenstand einer anderen Wache, stehen in der Ablehnung weder der Gegenstand '
+                + 'noch die Wache.',
             themeTitle: 'Erscheinungsbild',
             themeText: 'Hier legst du das Standard-Farbschema und den Standard-Stil fest. Diese gelten für alle Nutzer, die kein eigenes Farbschema gewählt haben. Du kannst auch den Stil sperren und die Pride-Flagge ganzjährig anzeigen lassen.',
             exampleTitle: 'So sieht die Seite aus',
@@ -6435,9 +6444,17 @@ volumes:
             batchTitle: 'Viele Gegenstände auf einmal ändern',
             batchText: 'Über „Auswählen“ unter der Suche bekommt jede Zeile ein Kästchen. Das Kästchen im Kopf einer '
                 + 'Tabelle wählt deren Zeilen, „Alle angezeigten“ alles, was Suche und Filter gerade zeigen. Unten erscheint '
-                + 'dann eine Leiste: Art setzen, Tag hinzufügen, Tag entfernen. Die Änderung gilt für alle ausgewählten '
+                + 'dann eine Leiste: Art setzen, Ort setzen, Feld setzen, Tag hinzufügen, Tag entfernen und Kennung '
+                + 'entfernen. Die Änderung gilt für alle ausgewählten '
                 + 'Gegenstände, auch für die, die die Suche gerade ausblendet; die Leiste zeigt, wie viele das sind. '
                 + 'Die Auswahl bleibt nach einer Änderung stehen, so lassen sich Art und Tag nacheinander setzen.',
+            batchMoreText: '„Ort setzen“ legt alle in eine Kiste des Lagers oder nimmt sie aus ihren Kisten. Ein '
+                + 'Gegenstand, der gerade verliehen, unterwegs oder verloren ist, bleibt, wo er ist; die Meldung danach '
+                + 'zeigt, wie viele geändert wurden und wie viele unverändert geblieben sind. „Feld setzen“ bietet nur '
+                + 'die Felder an, die alle ausgewählten Gegenstände haben, und lässt ihre anderen Felder in Ruhe. Ein '
+                + 'leerer Wert leert das Feld, außer es muss ausgefüllt sein. „Kennung entfernen“ nimmt nach einer '
+                + 'Rückfrage die Kennungen weg. Zusammen mit dem Filter der Spalte „Doppelte Kennung“ lassen sich so '
+                + 'doppelt vergebene Kennungen bereinigen.',
             kindBlocksText: 'In einer Sammlung stehen die Gegenstände unter ihrer Art. Jede Art zeigt ihr Foto, sonst '
                 + 'ihr Symbol, und eine Art ohne eigenes Symbol das des Inventars.',
             tip: 'Klicke auf einen Gegenstand, um seinen Verlauf zu sehen.',
@@ -6449,6 +6466,12 @@ volumes:
             whatShownText: 'Hier verwaltest du die Gegenstände und Größen innerhalb eines einzelnen Inventars.',
             settingsTitle: 'Einstellungen',
             settingsText: 'Ändere den Namen, den Typ und ob das Inventar einheitlich oder eine Sammlung ist.',
+            uniqueIdsText: 'Mit „Kennungen eindeutig“ darf kein Gegenstand des Inventars die Kennung eines anderen tragen. '
+                + 'Groß- und Kleinschreibung und Leerzeichen am Rand zählen dabei nicht, „AB-12“ und „ab-12“ sind '
+                + 'dieselbe Kennung. Der Schalter ist bei jedem Inventar zunächst an. Kennungen, die schon doppelt '
+                + 'vergeben waren, bleiben stehen und sind in der Gegenstandsliste als „doppelt“ markiert. Wer einen '
+                + 'solchen Gegenstand speichert, gibt ihm dabei eine andere Kennung. Auch ein Gegenstand, der in dieses Inventar umzieht, braucht eine '
+                + 'freie Kennung.',
             pictureTitle: 'Foto',
             pictureText: 'Ein Foto zeigt, wie das Inventar aussieht: auf der Bestandsseite, bei jedem Gegenstand und in '
                 + 'der Ausleihe, auch bei Partnerwachen. Ein neues Foto ersetzt das alte, „Foto entfernen“ nimmt es '
@@ -6463,6 +6486,13 @@ volumes:
             fieldsText: 'Ein Feld wird dort angelegt, wo das Ding lebt, zu dem es gehört. Felder des ganzen '
                 + 'Inventars stehen auf dieser Seite, Felder einer Art im Fenster der Art, Felder eines einzelnen '
                 + 'Gegenstands im Fenster des Gegenstands. Einen Geltungsbereich musst du deshalb nicht mehr wählen.',
+            fieldsSharedText: 'Jedes Feld hat den Schalter „Im Verleih zeigen“. Ist er an, sehen Partnerwachen den Wert '
+                + 'des Felds im Verleih unter der Art oder dem Einzelstück. Er ist zunächst aus, so bleiben interne Angaben '
+                + 'wie eine Inventarnummer oder ein Prüfdatum intern. Felder, die Mitglieder nennen, werden nie geteilt.',
+            fieldsKindText: 'Wird beim Bearbeiten oder Anlegen eines Gegenstands eine Art gewählt, erscheinen ihre Felder '
+                + 'sofort. Was schon eingetragen war, bleibt bei Feldern mit gleichem Namen stehen. Werte einer früheren '
+                + 'Art bleiben am Gegenstand gespeichert, werden aber nicht mehr angezeigt. In der Gegenstandsliste lassen '
+                + 'sich die Felder der Arten als eigene Spalten über die Spaltenauswahl einblenden.',
             backTitle: 'Hin und zurück',
             backText: 'Über „Zum Bestand“ kommst du zur Bestandsliste desselben Inventars zurück, und von dort '
                 + 'führt „Inventar bearbeiten“ wieder hierher.',
@@ -6665,6 +6695,9 @@ volumes:
             metadataText: 'Oben siehst du Name, interne ID, Art, Tags, Größe, Status und Besitzer. Über '
                 + '„Bearbeiten“ änderst du sie, die Tags eingeschlossen. Symbol und Foto sind die der Art, sonst die '
                 + 'des Inventars.',
+            fieldValuesText: 'Darunter stehen die Werte der Felder, die den Gegenstand beschreiben: die des Inventars, '
+                + 'seiner Art und seine eigenen. Leere Felder fehlen. Hat der Gegenstand gerade keinen Ort, steht dort '
+                + 'außerdem die Kiste, in der er zuletzt lag.',
             dummyItemName: 'Helm',
             dummyLostItemName: 'Jacke',
             dummyLostSince: 'Verloren seit 01.05.2026',

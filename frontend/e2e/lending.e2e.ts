@@ -11,6 +11,14 @@ import {must} from './fixtures/must'
 import {demoSignIn, sessionHeaders} from './fixtures/session'
 import {stationDay} from './fixtures/stationDay'
 
+/** A small red PNG, a real picture for a set's photo. */
+const SET_PICTURE = 'iVBORw0KGgoAAAANSUhEUgAAAPAAAAB4CAIAAABD1OhwAAABW0lEQVR4nO3SQQkAMAzAwAqrfyZrJgaDcHAC8'
+    + 'sicXciY7wXwkKFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiq'
+    + 'FJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQ'
+    + 'YmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxN'
+    + 'iqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0'
+    + 'KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk3IBEKuoNezOBt0AAAAASUVORK5CYII='
+
 interface OfferedEntry {
     inventoryId: number
     inventoryName: string
@@ -50,8 +58,12 @@ test.describe('Lending offer', () => {
      *
      * @param managing whether only somebody who runs the partner station will do, for a story that has
      * the partner plan an appointment rather than only look
+     * @param setUp whether the partner station has to be set up, for a story that opens its pages in the
+     * browser: a station still in its first setup sends every page to the setup assistant
      */
-    async function partnerOf(request: APIRequestContext, stationId: string, managing = false): Promise<DemoAccount> {
+    async function partnerOf(
+        request: APIRequestContext, stationId: string, managing = false, setUp = false,
+    ): Promise<DemoAccount> {
         const listing = await request.get('/api/v1/demo/accounts')
         const groups: StationGroup[] = (await listing.json()).stationGroups
         const ownerName = groups.find(group => group.stationId === stationId)?.stationName
@@ -64,13 +76,22 @@ test.describe('Lending offer', () => {
                 if (managing && !runsAStation(candidate.permissions)) continue
                 const session = await demoSignIn(request, candidate.email).catch(() => null)
                 if (!session) continue
-                const entries = await browse(request, sessionHeaders(session, group.stationId))
+                const headers = sessionHeaders(session, group.stationId)
+                if (setUp && !(await isSetUp(request, headers))) continue
+                const entries = await browse(request, headers)
                 if (entries?.some(entry => entry.stationName === ownerName)) {
                     return {...candidate, stationId: group.stationId} as DemoAccount
                 }
             }
         }
         throw new Error('No station borrows from this one, so there is no offer to show')
+    }
+
+    /** Whether the station these headers act for has finished its first setup. */
+    async function isSetUp(request: APIRequestContext, headers: Record<string, string>): Promise<boolean> {
+        const status = await request.get('/api/v1/station/setup/status', {headers})
+        if (!status.ok()) return true
+        return (await status.json()).completedAt !== null
     }
 
     /**
@@ -400,6 +421,42 @@ test.describe('Lending offer', () => {
         })
 
     /**
+     * A set's photo is given in the set's dialog on the inventory page, and the dialog shows it at once,
+     * and again when the set is opened anew.
+     */
+    test('a photo given to a set shows in its dialog right after the upload', async ({managerPage: page}) => {
+        const name = unique('Setfoto')
+        const {inventoryId, artId} = await stockedInventory(page, name)
+        await offerToEveryPartner(page, inventoryId)
+        const setName = `${name} Paket`
+        const made = await page.request.post(`/api/v1/inventories/${inventoryId}/sets`, {
+            headers: await apiHeaders(page),
+            data: {name: setName, description: '', position: 10, parts: [{artId, itemId: null, quantity: 1}]},
+        })
+        expect(made.ok(), await made.text()).toBe(true)
+
+        await page.goto(`/station/inventory/edit/${inventoryId}`)
+        const sets = page.getByTestId('inventory-sets')
+        await sets.getByTestId(`set-row-${setName}`).getByRole('button', {name: `Set „${setName}“ bearbeiten`}).click()
+        const field = page.getByTestId('set-editor').getByTestId('inventory-picture-field')
+        await expect(field.locator('img')).toHaveCount(0)
+
+        await field.locator('input[type="file"]').setInputFiles({
+            name: 'set.png',
+            mimeType: 'image/png',
+            buffer: Buffer.from(SET_PICTURE, 'base64'),
+        })
+
+        const shown = field.locator('img')
+        await expect(shown).toBeVisible()
+        await expect.poll(() => shown.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+
+        await page.getByTestId('set-editor').getByRole('button', {name: 'Abbrechen'}).click()
+        await sets.getByTestId(`set-row-${setName}`).getByRole('button', {name: `Set „${setName}“ bearbeiten`}).click()
+        await expect(page.getByTestId('set-editor').getByTestId('inventory-picture-field').locator('img')).toBeVisible()
+    })
+
+    /**
      * A station gathering gear for an appointment finds a partner's set beside the kinds on the gear page.
      * Picking it puts its parts on the list, a number of the kind and the single piece, and the request the
      * list sends carries those parts and names the set in its first message.
@@ -590,4 +647,95 @@ test.describe('Lending offer', () => {
         const benchKinds = ((await seenBenches.json()).product as {kinds: {free: number}[]}).kinds
         expect(benchKinds.reduce((sum, entry) => sum + entry.free, 0), 'four of eight benches are left').toBe(4)
     })
+
+    /**
+     * A field of a kind marked to show in lending is filled in where the piece is edited: choosing the kind
+     * in the edit dialog brings up its field at once. The value shows on the piece's page and in the
+     * kind's column of the item list, and a partner reads it under the kind on the product page. A second
+     * piece of the kind with another value makes the product page list both pieces under the kind, each
+     * to be asked for on its own.
+     */
+    test('a shared kind field set while editing shows on the piece, in the list and at a partner',
+        async ({managerPage: lender, browser, request}) => {
+            const lenderHeaders = await apiHeaders(lender)
+            const lenderStation = must(lenderHeaders['X-Station-Id'], 'the lending station')
+            const borrower = await partnerOf(request, lenderStation, false, true)
+            const shelf = unique('Leiterregal')
+            const kindName = `${shelf} Steckleiter`
+
+            const created = await lender.request.post('/api/v1/inventories', {
+                headers: lenderHeaders,
+                data: {name: shelf, inventoryType: 'INTERNAL', hasSizes: false, homogeneous: false},
+            })
+            expect(created.ok(), await created.text()).toBe(true)
+            const inventoryId: number = (await created.json()).id
+            const madeKind = await lender.request.post(`/api/v1/inventories/${inventoryId}/arts`,
+                {headers: lenderHeaders, data: {name: kindName, note: ''}})
+            expect(madeKind.ok(), await madeKind.text()).toBe(true)
+            const artId: number = (await madeKind.json()).id
+            const field = await lender.request.post(`/api/v1/inventories/${inventoryId}/fields`, {
+                headers: lenderHeaders,
+                data: {artId, itemId: null, key: 'laenge', label: 'Länge', fieldType: 'TEXT', required: false,
+                    sortOrder: 0, config: {kind: 'TEXT', multiline: false, maxLength: 200}, sharedInLending: true},
+            })
+            expect(field.ok(), await field.text()).toBe(true)
+            const edited = await lender.request.post(`/api/v1/inventories/${inventoryId}/items`, {
+                headers: lenderHeaders,
+                data: {internalId: `${shelf}-1`, name: 'Leiter eins'},
+            })
+            expect(edited.ok(), await edited.text()).toBe(true)
+            const editedId: number = (await edited.json()).id
+            const other = await lender.request.post(`/api/v1/inventories/${inventoryId}/items`, {
+                headers: lenderHeaders,
+                data: {internalId: `${shelf}-2`, name: 'Leiter zwei', artId,
+                    metadata: {fields: {laenge: {kind: 'TEXT', value: '3 m'}}}},
+            })
+            expect(other.ok(), await other.text()).toBe(true)
+            await offerToEveryPartner(lender, inventoryId)
+
+            await lender.goto(`/station/inventory/detail/${inventoryId}`)
+            await expect(lender.getByText(kindName).first(), 'the list is grouped by kind').toBeVisible()
+            const editedRow = lender.getByRole('row').filter({hasText: 'Leiter eins'})
+            const edit = lender.getByTestId('actions-menu').getByText('Bearbeiten')
+            await expect(async () => {
+                if (!(await edit.isVisible())) await editedRow.getByTestId('actions-menu-trigger').click()
+                await expect(edit).toBeVisible({timeout: 2_000})
+            }, 'the row menu opens once the list has settled').toPass()
+            await edit.click()
+            const dialog = lender.getByTestId('modal')
+            await expect(dialog.getByText('Länge', {exact: true}), 'a piece of no kind has no kind field').toHaveCount(0)
+            await dialog.getByTestId('label-select').first().click()
+            await lender.getByRole('option', {name: kindName}).click()
+            const lengthLabel = dialog.getByText('Länge', {exact: true})
+            await expect(lengthLabel, 'the field of the kind shows as soon as the kind is chosen').toBeVisible()
+            await lengthLabel.locator('xpath=..').locator('input').fill('2 m')
+            await dialog.getByRole('button', {name: 'Speichern'}).click()
+            await expect(dialog).toHaveCount(0)
+
+            await lender.goto(`/station/inventory/item/${editedId}`)
+            const values = lender.getByTestId('item-field-values')
+            await expect(values, 'the piece page shows the value').toContainText('Länge')
+            await expect(values).toContainText('2 m')
+
+            await lender.goto(`/station/inventory/detail/${inventoryId}`)
+            await lender.getByTestId('column-picker-trigger').click()
+            await lender.getByTestId('column-picker-list').getByLabel(`Länge (${kindName})`).check()
+            await lender.keyboard.press('Escape')
+            await expect(lender.getByRole('row').filter({hasText: 'Leiter eins'}), 'the column of the kind shows the value')
+                .toContainText('2 m')
+
+            const borrowerPage = await pageAsThrowaway(browser, request, [], borrower)
+            await borrowerPage.goto(`/station/inventory/lending/product/${lenderStation}/${inventoryId}`)
+            const kindRow = borrowerPage.getByTestId('lending-product-kinds').locator('li').filter({hasText: kindName}).first()
+            const kindValues = kindRow.getByTestId('lending-shared-values').first()
+            await expect(kindValues, 'the partner reads the shared values under the kind').toContainText('Länge:')
+            await expect(kindValues).toContainText('2 m')
+            const pieces = kindRow.getByTestId('lending-kind-pieces').getByTestId('lending-product-pieces').locator('li')
+            await expect(pieces, 'pieces that differ are listed under the kind').toHaveCount(2)
+            await expect(pieces.filter({hasText: '2 m'})).toHaveCount(1)
+            await expect(pieces.filter({hasText: '3 m'})).toHaveCount(1)
+            await expect(kindRow.getByRole('button', {name: /in die Anfrageliste$/}), 'each piece is asked for on its own')
+                .toHaveCount(2)
+            await borrowerPage.context().close()
+        })
 })

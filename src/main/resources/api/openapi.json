@@ -3663,6 +3663,49 @@
         }
       }
     },
+    "/api/v1/admin/inventory/ids" : {
+      "get" : {
+        "summary" : "Get whether ids of pieces are unique across the instance, with the ids already taken twice",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryIdSetting"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Set whether ids of pieces are unique across the instance",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryIdSetting"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InventoryIdSettingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/legal/placeholders" : {
       "get" : {
         "summary" : "List the placeholders used across the legal documents with their values",
@@ -31305,6 +31348,274 @@
         }
       }
     },
+    "/api/v1/inventories/{id}/items/container/batch" : {
+      "post" : {
+        "summary" : "Put several pieces of an inventory into one box, or take them out of their boxes",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PieceBatchResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchPlaceRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventories/{id}/items/duplicate-ids" : {
+      "get" : {
+        "summary" : "List the pieces of an inventory whose id another piece also carries where ids are to be unique",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "integer",
+                    "format" : "int32"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{id}/items/field/batch" : {
+      "post" : {
+        "summary" : "Set one field value on several pieces of an inventory, or empty it",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PieceBatchResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchFieldRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventories/{id}/items/field/common" : {
+      "post" : {
+        "summary" : "List the fields every one of several pieces of an inventory has",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventoryFieldDefinition"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchPiecesRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventories/{id}/items/internal-id/clear" : {
+      "post" : {
+        "summary" : "Take the ids of several pieces of an inventory away",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PieceBatchResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchPiecesRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventories/{inventoryId}/art-items/{artId}" : {
       "get" : {
         "summary" : "The pieces of one kind",
@@ -31867,6 +32178,53 @@
           "name" : "inventoryId",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/inventories/{inventoryId}/fields/resolved" : {
+      "get" : {
+        "summary" : "The custom fields a new piece of an inventory gets",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventoryFieldDefinition"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -34186,6 +34544,19 @@
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "noKind",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
           }
         } ]
       }
@@ -59100,6 +59471,9 @@
           },
           "memberName" : {
             "type" : [ "string", "null" ]
+          },
+          "backToLastBox" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -59942,6 +60316,28 @@
           }
         }
       },
+      "BatchFieldRequest" : {
+        "type" : "object",
+        "properties" : {
+          "itemIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "value" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FieldValue"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
       "BatchFieldResponse" : {
         "type" : "object",
         "properties" : {
@@ -60032,6 +60428,34 @@
           },
           "keepSignature" : {
             "type" : [ "boolean", "null" ]
+          }
+        }
+      },
+      "BatchPiecesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "itemIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "BatchPlaceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "itemIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "containerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -63929,9 +64353,15 @@
             "items" : {
               "$ref" : "#/components/schemas/InventoryItem"
             }
+          },
+          "glyphs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ItemGlyph"
+            }
           }
         },
-        "required" : [ "children", "items" ]
+        "required" : [ "children", "items", "glyphs" ]
       },
       "ContainerDetail" : {
         "type" : "object",
@@ -70640,6 +71070,9 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/FieldConfig"
+          },
+          "sharedInLending" : {
+            "type" : "boolean"
           }
         }
       },
@@ -70782,6 +71215,9 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/FieldConfig"
+          },
+          "sharedInLending" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -74071,9 +74507,12 @@
           },
           "description" : {
             "type" : "string"
+          },
+          "uniqueInternalIds" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "name", "inventoryType", "hasSizes", "homogeneous", "sizes", "icon", "color", "pictureKey", "description" ]
+        "required" : [ "id", "stationId", "name", "inventoryType", "hasSizes", "homogeneous", "sizes", "icon", "color", "pictureKey", "description", "uniqueInternalIds" ]
       },
       "InventoryFieldDefinition" : {
         "type" : "object",
@@ -74112,9 +74551,33 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/FieldConfig"
+          },
+          "sharedInLending" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "inventoryId", "artId", "itemId", "key", "label", "fieldType", "required", "sortOrder", "config" ]
+        "required" : [ "id", "inventoryId", "artId", "itemId", "key", "label", "fieldType", "required", "sortOrder", "config", "sharedInLending" ]
+      },
+      "InventoryIdSetting" : {
+        "type" : "object",
+        "properties" : {
+          "uniqueAcrossInstance" : {
+            "type" : "boolean"
+          },
+          "idsTakenTwice" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "uniqueAcrossInstance", "idsTakenTwice" ]
+      },
+      "InventoryIdSettingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "uniqueAcrossInstance" : {
+            "type" : "boolean"
+          }
+        }
       },
       "InventoryIntakeRow" : {
         "type" : "object",
@@ -74242,9 +74705,13 @@
           "defectBy" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "lastContainerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "inventoryId", "internalId", "name", "sizeId", "artId", "metadata", "assignedTo", "lostAt", "lostNote", "lostNoteBy", "ownerKind", "ownerClusterId", "ownerStationId", "loanRequestItemId", "custody", "custodyStationId", "custodyPartnerStationId", "custodyMovementId", "containerId", "defectAt", "defectNote", "defectBy" ]
+        "required" : [ "id", "inventoryId", "internalId", "name", "sizeId", "artId", "metadata", "assignedTo", "lostAt", "lostNote", "lostNoteBy", "ownerKind", "ownerClusterId", "ownerStationId", "loanRequestItemId", "custody", "custodyStationId", "custodyPartnerStationId", "custodyMovementId", "containerId", "defectAt", "defectNote", "defectBy", "lastContainerId" ]
       },
       "InventoryItemMetadata" : {
         "type" : "object",
@@ -74275,6 +74742,9 @@
           },
           "color" : {
             "type" : [ "string", "null" ]
+          },
+          "uniqueInternalIds" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -74879,6 +75349,31 @@
         "additionalProperties" : {
           "$ref" : "#/components/schemas/FieldValue"
         }
+      },
+      "ItemGlyph" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "artIcon" : {
+            "type" : [ "string", "null" ]
+          },
+          "artColor" : {
+            "type" : [ "string", "null" ]
+          },
+          "inventoryIcon" : {
+            "type" : [ "string", "null" ]
+          },
+          "inventoryColor" : {
+            "type" : [ "string", "null" ]
+          },
+          "homogeneous" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "itemId", "artIcon", "artColor", "inventoryIcon", "inventoryColor", "homogeneous" ]
       },
       "ItemLastCheck" : {
         "type" : "object",
@@ -80200,9 +80695,13 @@
           },
           "color" : {
             "type" : [ "string", "null" ]
+          },
+          "lastContainerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "inventoryId", "name", "internalId", "inventoryName", "inventoryHomogeneous", "sizeId", "sizeName", "lostAt", "custody", "movement", "ownerKind", "ownerClusterId", "lostNote", "lostNoteBy", "icon", "color" ]
+        "required" : [ "id", "inventoryId", "name", "internalId", "inventoryName", "inventoryHomogeneous", "sizeId", "sizeName", "lostAt", "custody", "movement", "ownerKind", "ownerClusterId", "lostNote", "lostNoteBy", "icon", "color", "lastContainerId" ]
       },
       "MyQuizAttempt" : {
         "oneOf" : [ {
@@ -83002,6 +83501,20 @@
           }
         },
         "required" : [ "pictureKey" ]
+      },
+      "PieceBatchResult" : {
+        "type" : "object",
+        "properties" : {
+          "set" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "set", "skipped" ]
       },
       "PieceCheck" : {
         "type" : "object",
@@ -87892,6 +88405,24 @@
         },
         "required" : [ "artId", "itemId", "singles", "free", "offered", "setId" ]
       },
+      "RemoteFieldValue" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "label", "values", "more" ]
+      },
       "RemoteKbFile" : {
         "type" : "object",
         "properties" : {
@@ -87966,9 +88497,21 @@
           "free" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "fields" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteFieldValue"
+            }
+          },
+          "pieces" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RemotePiece"
+            }
           }
         },
-        "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free" ]
+        "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free", "fields", "pieces" ]
       },
       "RemoteMemberRegistration" : {
         "type" : "object",
@@ -88030,9 +88573,15 @@
           },
           "free" : {
             "type" : "boolean"
+          },
+          "fields" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteFieldValue"
+            }
           }
         },
-        "required" : [ "itemId", "name", "description", "pictureKey", "free" ]
+        "required" : [ "itemId", "name", "description", "pictureKey", "free", "fields" ]
       },
       "RemotePlaces" : {
         "type" : "object",
@@ -97031,6 +97580,9 @@
           "itemId" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "backToLastBox" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

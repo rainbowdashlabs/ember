@@ -54,7 +54,7 @@ public class InventoryRepository {
             "id, station_id, name, inventory_type, has_sizes, homogeneous, borrowed, icon, color, picture_key, description";
     private static final String INVENTORY_SIZE_COLUMNS = "id, inventory_id, label, position, note";
     private static final String INVENTORY_ITEM_COLUMNS =
-            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id, defect_at, defect_note, defect_by";
+            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id, defect_at, defect_note, defect_by, last_container_id";
     private static final String INVENTORY_ITEM_HISTORY_COLUMNS =
             "id, item_id, member_id, member_name, given_out, returned, corrected";
     private static final String INVENTORY_REQUIREMENT_COLUMNS =
@@ -370,6 +370,154 @@ public class InventoryRepository {
                 .single(call().bind("station_id", stationId))
                 .map(Inventory.map())
                 .first();
+    }
+
+    /** The instance setting that makes ids of pieces unique across all stations, read inside the id queries. */
+    public static final String UNIQUE_IDS_ACROSS_INSTANCE = "inventory_ids_unique_across_instance";
+
+    /**
+     * Whether ids have to be unique for pieces of the inventory, through its own switch or the instance
+     * setting.
+     */
+    public boolean idsMustBeUnique(int inventoryId) {
+        return query("""
+                        SELECT coalesce((SELECT unique_internal_ids FROM inventory WHERE id = :id), TRUE)
+                            OR coalesce((SELECT value FROM application_setting WHERE key = :setting), 'false') = 'true'
+                            AS must_be_unique;""")
+                .single(call().bind("id", inventoryId).bind("setting", UNIQUE_IDS_ACROSS_INSTANCE))
+                .map(row -> row.getBoolean("must_be_unique"))
+                .first()
+                .orElse(true);
+    }
+
+    /**
+     * Whether no two pieces of the inventory may carry the same id.
+     */
+    public boolean findUniqueInternalIds(int inventoryId) {
+        return query("SELECT unique_internal_ids FROM inventory WHERE id = :id;")
+                .single(call().bind("id", inventoryId))
+                .map(row -> row.getBoolean("unique_internal_ids"))
+                .first()
+                .orElse(true);
+    }
+
+    /**
+     * Switches whether no two pieces of the inventory may carry the same id.
+     *
+     * @return {@code true} if the inventory was found
+     */
+    public boolean setUniqueInternalIds(int inventoryId, boolean unique) {
+        return query("UPDATE inventory SET unique_internal_ids = :unique WHERE id = :id;")
+                .single(call().bind("unique", unique).bind("id", inventoryId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Another piece that carries an id where the rules want it unique: within the inventory when the
+     * inventory asks for it, anywhere on the instance when the instance setting asks for it. Ids are
+     * compared without case and surrounding spaces; a piece of the same inventory is named first.
+     *
+     * @param inventoryId the inventory the piece is or will be in
+     * @param selfId      the piece itself when it is being changed, {@code null} when it is new
+     * @param internalId  the id it is to carry
+     * @return the piece already carrying it, if any
+     */
+    public Optional<IdHolder> findIdHolder(int inventoryId, @Nullable Integer selfId, String internalId) {
+        return query("""
+                        SELECT o.id, o.name, o.internal_id, o.inventory_id, inv.station_id, inv.name AS inventory_name,
+                               (SELECT station_id FROM inventory WHERE id = :inventory_id) AS asking_station_id
+                          FROM inventory_item o
+                          JOIN inventory inv ON inv.id = o.inventory_id
+                         WHERE o.internal_id IS NOT NULL
+                           AND btrim(o.internal_id) <> ''
+                           AND lower(btrim(o.internal_id)) = lower(btrim(:internal_id))
+                           AND o.id IS DISTINCT FROM :self_id
+                           AND ((o.inventory_id = :inventory_id
+                                     AND (SELECT unique_internal_ids FROM inventory WHERE id = :inventory_id))
+                                OR coalesce((SELECT value FROM application_setting WHERE key = :setting), 'false')
+                                   = 'true')
+                         ORDER BY (o.inventory_id = :inventory_id) DESC, o.id
+                         LIMIT 1;""")
+                .single(call().bind("internal_id", internalId)
+                        .bind("self_id", selfId)
+                        .bind("inventory_id", inventoryId)
+                        .bind("setting", UNIQUE_IDS_ACROSS_INSTANCE))
+                .map(row -> new IdHolder(
+                        row.getInt("id"),
+                        row.getString("name"),
+                        row.getString("internal_id"),
+                        row.getInt("inventory_id"),
+                        row.getString("inventory_name"),
+                        row.getInt("station_id"),
+                        row.getInt("asking_station_id")))
+                .first();
+    }
+
+    /**
+     * The pieces of the inventory whose id another piece also carries where the rules want it unique:
+     * within the inventory when it asks for that, anywhere on the instance when the instance does.
+     */
+    public List<Integer> findPiecesWithDuplicateIds(int inventoryId) {
+        return query("""
+                        SELECT i.id
+                          FROM inventory_item i
+                         WHERE i.inventory_id = :inventory_id
+                           AND i.internal_id IS NOT NULL
+                           AND btrim(i.internal_id) <> ''
+                           AND EXISTS (SELECT 1
+                                         FROM inventory_item o
+                                        WHERE o.id <> i.id
+                                          AND o.internal_id IS NOT NULL
+                                          AND btrim(o.internal_id) <> ''
+                                          AND lower(btrim(o.internal_id)) = lower(btrim(i.internal_id))
+                                          AND ((o.inventory_id = i.inventory_id
+                                                    AND (SELECT unique_internal_ids FROM inventory WHERE id = :inventory_id))
+                                               OR coalesce((SELECT value FROM application_setting WHERE key = :setting),
+                                                           'false') = 'true'))
+                         ORDER BY i.id;""")
+                .single(call().bind("inventory_id", inventoryId).bind("setting", UNIQUE_IDS_ACROSS_INSTANCE))
+                .map(row -> row.getInt("id"))
+                .all();
+    }
+
+    /**
+     * How many ids, compared without case and surrounding spaces, more than one piece of the instance
+     * carries.
+     */
+    public int countIdsTakenTwice() {
+        return query("""
+                        SELECT count(*) AS taken_twice
+                          FROM (SELECT lower(btrim(internal_id))
+                                  FROM inventory_item
+                                 WHERE internal_id IS NOT NULL AND btrim(internal_id) <> ''
+                                 GROUP BY lower(btrim(internal_id))
+                                HAVING count(*) > 1) twice;""").single().map(row -> row.getInt("taken_twice")).first().orElse(0);
+    }
+
+    /**
+     * A piece already carrying an id.
+     *
+     * @param itemId        the piece
+     * @param name          what it is called
+     * @param internalId    the id as it carries it
+     * @param inventoryId   its inventory
+     * @param inventoryName what that inventory is called
+     * @param stationId     the station the inventory belongs to
+     * @param askingStationId the station of the inventory the id was asked for
+     */
+    public record IdHolder(
+            int itemId,
+            String name,
+            String internalId,
+            int inventoryId,
+            String inventoryName,
+            int stationId,
+            int askingStationId) {
+        /** Whether the piece belongs to another station than the one asking, so nothing of it may be named. */
+        public boolean elsewhere() {
+            return stationId != askingStationId;
+        }
     }
 
     /**
@@ -1497,6 +1645,30 @@ public class InventoryRepository {
     }
 
     /**
+     * Writes a piece's field values and leaves everything else of it alone.
+     *
+     * @return {@code true} if the piece was found
+     */
+    public boolean updateItemMetadata(int id, InventoryItemMetadata metadata) {
+        return query("UPDATE inventory_item SET metadata = :metadata::JSONB WHERE id = :id;")
+                .single(call().bind("metadata", metadata.toJson()).bind("id", id))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Takes a piece's id away.
+     *
+     * @return {@code true} if the piece carried one
+     */
+    public boolean clearInternalId(int id) {
+        return query("UPDATE inventory_item SET internal_id = NULL WHERE id = :id AND internal_id IS NOT NULL;")
+                .single(call().bind("id", id))
+                .update()
+                .changed();
+    }
+
+    /**
      * The pieces of one kind, whatever state they are in.
      *
      * @param artId the kind
@@ -1621,6 +1793,10 @@ public class InventoryRepository {
      * <p>A row carrying a loss is written only where the write records a loss or ends it; anything else
      * matches no row and reports that it changed nothing, rather than wiping the loss out.
      *
+     * <p>Handing a piece to a member clears the box it lay in. The same statement keeps that box as the
+     * piece's last box, so taking it back can put it there again; a piece that lay in no box keeps the
+     * last box it remembered.
+     *
      * @param foundAgain whether this write ends a loss, which is the only write that clears it
      */
     private boolean writeCustody(
@@ -1643,6 +1819,11 @@ public class InventoryRepository {
                                                      WHEN :mark_lost THEN coalesce(lost_at, now())
                                                      WHEN :found_again THEN NULL
                                                      ELSE lost_at
+                                                 END,
+                    last_container_id          = CASE
+                                                     WHEN :assigned_to::int IS NOT NULL AND container_id IS NOT NULL
+                                                         THEN container_id
+                                                     ELSE last_container_id
                                                  END,
                     container_id               = CASE WHEN :assigned_to::int IS NOT NULL THEN NULL ELSE container_id END
                 WHERE id = :id
@@ -1770,6 +1951,9 @@ public class InventoryRepository {
      * store an item is, not who has it, so this leaves the custody alone. An item a member holds
      * has to be taken back first, which the custody service does before it calls this.
      *
+     * <p>A piece put into a box forgets the last box it remembered from being handed out; clearing the
+     * place leaves that memory alone.
+     *
      * @param itemId      the item ID
      * @param containerId the container ID, or {@code null} to clear the location
      * @return {@code true} if the item row was updated
@@ -1777,11 +1961,42 @@ public class InventoryRepository {
     public boolean setItemContainer(int itemId, @Nullable Integer containerId) {
         return query("""
                 UPDATE inventory_item
-                SET container_id = :container_id
+                SET container_id = :container_id,
+                    last_container_id = CASE WHEN :container_id::int IS NULL THEN last_container_id ELSE NULL END
                 WHERE id = :id;""")
                 .single(call().bind("container_id", containerId).bind("id", itemId))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Puts a piece that nobody holds back into the box it remembers from being handed out, and forgets
+     * that box. A piece holding no memory, held by a member, or already lying in a box is left as it is.
+     *
+     * @param itemId the piece
+     * @return {@code true} when the piece was put back into its last box
+     */
+    public boolean returnToLastContainer(int itemId) {
+        return query("""
+                UPDATE inventory_item
+                SET container_id = last_container_id,
+                    last_container_id = NULL
+                WHERE id = :id
+                  AND last_container_id IS NOT NULL
+                  AND assigned_to IS NULL
+                  AND container_id IS NULL;""").single(call().bind("id", itemId)).update().changed();
+    }
+
+    /**
+     * Forgets the box a piece remembers from being handed out, for a take-back that offered it and was
+     * answered no.
+     *
+     * @param itemId the piece
+     * @return {@code true} if the piece row was updated
+     */
+    public boolean forgetLastContainer(int itemId) {
+        return query("""
+                UPDATE inventory_item SET last_container_id = NULL WHERE id = :id;""").single(call().bind("id", itemId)).update().changed();
     }
 
     /**

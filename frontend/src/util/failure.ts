@@ -309,3 +309,14 @@ export function technicalSummary(e: unknown): string {
     ].filter(Boolean)
     return parts.join(' · ')
 }
+
+/** The refusals of an id another piece already carries, which a form shows at its id field. */
+const TAKEN_ID_CODES: ReadonlySet<string> = new Set(['I-340', 'I-341'])
+
+/**
+ * The failure when it is about the id a form sent, so the form shows it at its id field rather than at
+ * the top, and nothing otherwise.
+ */
+export function idFailureOf(failure: Failure | null | undefined): Failure | null {
+    return failure?.code && TAKEN_ID_CODES.has(failure.code) ? failure : null
+}

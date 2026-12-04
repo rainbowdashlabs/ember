@@ -5238,6 +5238,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get whether ids of pieces are unique across the instance, with the ids already taken twice */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryIdSetting"];
+                    };
+                };
+            };
+        };
+        /** Set whether ids of pieces are unique across the instance */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryIdSettingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryIdSetting"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/legal/{type}": {
         parameters: {
             query?: never;
@@ -37733,6 +37793,293 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventories/{id}/items/container/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put several pieces of an inventory into one box, or take them out of their boxes */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BatchPlaceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PieceBatchResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{id}/items/duplicate-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the pieces of an inventory whose id another piece also carries where ids are to be unique */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": number[];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{id}/items/field/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set one field value on several pieces of an inventory, or empty it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BatchFieldRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PieceBatchResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{id}/items/field/common": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List the fields every one of several pieces of an inventory has */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BatchPiecesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryFieldDefinition"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{id}/items/internal-id/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the ids of several pieces of an inventory away */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BatchPiecesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PieceBatchResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventories/{inventoryId}/art-items/{artId}": {
         parameters: {
             query?: never;
@@ -38368,6 +38715,55 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{inventoryId}/fields/resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The custom fields a new piece of an inventory gets */
+        get: {
+            parameters: {
+                query?: {
+                    artId?: number;
+                };
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryFieldDefinition"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -40891,7 +41287,10 @@ export interface paths {
         /** The custom fields that describe one piece */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    artId?: number;
+                    noKind?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -74221,6 +74620,7 @@ export interface components {
             widthOverride?: string | null;
         };
         AssignRequest: {
+            backToLastBox?: boolean | null;
             /** Format: int32 */
             memberId?: number | null;
             memberName?: string | null;
@@ -74485,6 +74885,11 @@ export interface components {
             name?: string;
             overview?: boolean | null;
         };
+        BatchFieldRequest: {
+            itemIds?: number[];
+            key?: string;
+            value?: components["schemas"]["FieldValue"] | null;
+        };
         BatchFieldResponse: {
             accountHolderName: string;
             capacity: components["schemas"]["SignerCapacity"];
@@ -74517,6 +74922,14 @@ export interface components {
             memberId?: number | null;
             signatureImage?: string | null;
             signatureSource?: components["schemas"]["SignatureImageSource"] | null;
+        };
+        BatchPiecesRequest: {
+            itemIds?: number[];
+        };
+        BatchPlaceRequest: {
+            /** Format: int32 */
+            containerId?: number | null;
+            itemIds?: number[];
         };
         BatchResult: {
             errors: string[];
@@ -75853,6 +76266,7 @@ export interface components {
         };
         ContainerContents: {
             children: components["schemas"]["InventoryContainer"][];
+            glyphs: components["schemas"]["ItemGlyph"][];
             items: components["schemas"]["InventoryItem"][];
         };
         ContainerDetail: {
@@ -78103,6 +78517,7 @@ export interface components {
             key?: string;
             label?: string;
             required?: boolean;
+            sharedInLending?: boolean;
             /** Format: int32 */
             sortOrder?: number;
         };
@@ -78156,6 +78571,7 @@ export interface components {
             config?: components["schemas"]["FieldConfig"];
             label?: string;
             required?: boolean;
+            sharedInLending?: boolean | null;
             /** Format: int32 */
             sortOrder?: number;
         };
@@ -79256,6 +79672,7 @@ export interface components {
             sizes: components["schemas"]["InventorySize"][];
             /** Format: uuid */
             stationId: string;
+            uniqueInternalIds: boolean;
         };
         InventoryFieldDefinition: {
             /** Format: int32 */
@@ -79271,8 +79688,17 @@ export interface components {
             key: string;
             label: string;
             required: boolean;
+            sharedInLending: boolean;
             /** Format: int32 */
             sortOrder: number;
+        };
+        InventoryIdSetting: {
+            /** Format: int32 */
+            idsTakenTwice: number;
+            uniqueAcrossInstance: boolean;
+        };
+        InventoryIdSettingRequest: {
+            uniqueAcrossInstance?: boolean;
         };
         InventoryIntakeRow: {
             askedFor?: boolean;
@@ -79308,6 +79734,8 @@ export interface components {
             /** Format: int32 */
             inventoryId: number;
             /** Format: int32 */
+            lastContainerId: number | null;
+            /** Format: int32 */
             loanRequestItemId: number | null;
             lostAt: components["schemas"]["Instant"] | null;
             lostNote: string | null;
@@ -79333,6 +79761,7 @@ export interface components {
             icon?: string | null;
             inventoryType?: components["schemas"]["InventoryType"];
             name?: string;
+            uniqueInternalIds?: boolean | null;
         };
         InventoryRequirement: {
             /** Format: int32 */
@@ -79580,6 +80009,15 @@ export interface components {
         };
         ItemFieldValues: {
             [key: string]: components["schemas"]["FieldValue"];
+        };
+        ItemGlyph: {
+            artColor: string | null;
+            artIcon: string | null;
+            homogeneous: boolean;
+            inventoryColor: string | null;
+            inventoryIcon: string | null;
+            /** Format: int32 */
+            itemId: number;
         };
         ItemLastCheck: {
             checkedAt: components["schemas"]["Instant"];
@@ -81412,6 +81850,8 @@ export interface components {
             /** Format: int32 */
             inventoryId: number;
             inventoryName: string;
+            /** Format: int32 */
+            lastContainerId: number | null;
             lostAt: components["schemas"]["Instant"] | null;
             lostNote: string | null;
             lostNoteBy: components["schemas"]["MemberIdentity"] | null;
@@ -82384,6 +82824,12 @@ export interface components {
         };
         PictureResponse: {
             pictureKey: string;
+        };
+        PieceBatchResult: {
+            /** Format: int32 */
+            set: number;
+            /** Format: int32 */
+            skipped: number;
         };
         PieceCheck: {
             comment?: string | null;
@@ -84033,6 +84479,11 @@ export interface components {
             setId: number | null;
             singles: boolean;
         };
+        RemoteFieldValue: {
+            label: string;
+            more: boolean;
+            values: string[];
+        };
         RemoteKbFile: {
             conversionStatus: components["schemas"]["ConversionStatus"] | null;
             createdAt: components["schemas"]["Instant"];
@@ -84055,11 +84506,13 @@ export interface components {
             artId: number | null;
             color: string | null;
             description: string;
+            fields: components["schemas"]["RemoteFieldValue"][] | null;
             /** Format: int32 */
             free: number;
             icon: string | null;
             name: string;
             pictureKey: string | null;
+            pieces: components["schemas"]["RemotePiece"][] | null;
         };
         RemoteMemberRegistration: {
             eventDate: string;
@@ -84079,6 +84532,7 @@ export interface components {
         };
         RemotePiece: {
             description: string;
+            fields: components["schemas"]["RemoteFieldValue"][] | null;
             free: boolean;
             /** Format: int32 */
             itemId: number;
@@ -87201,6 +87655,7 @@ export interface components {
             webauthnAvailable: boolean;
         };
         UnassignItemRequest: {
+            backToLastBox?: boolean | null;
             /** Format: int32 */
             itemId?: number;
         };
@@ -87970,9 +88425,12 @@ export type BatchCompleteResponse = components['schemas']['BatchCompleteResponse
 export type BatchCreateRequest = components['schemas']['BatchCreateRequest'];
 export type BatchFieldChoice = components['schemas']['BatchFieldChoice'];
 export type BatchFieldEntryDto = components['schemas']['BatchFieldEntryDto'];
+export type BatchFieldRequest = components['schemas']['BatchFieldRequest'];
 export type BatchFieldResponse = components['schemas']['BatchFieldResponse'];
 export type BatchGenerateRequest = components['schemas']['BatchGenerateRequest'];
 export type BatchPicture = components['schemas']['BatchPicture'];
+export type BatchPiecesRequest = components['schemas']['BatchPiecesRequest'];
+export type BatchPlaceRequest = components['schemas']['BatchPlaceRequest'];
 export type BatchResult = components['schemas']['BatchResult'];
 export type BatchRow = components['schemas']['BatchRow'];
 export type BatchRowEntry = components['schemas']['BatchRowEntry'];
@@ -88633,6 +89091,8 @@ export type InventoryContainerHistory = components['schemas']['InventoryContaine
 export type InventoryContainerKind = components['schemas']['InventoryContainerKind'];
 export type InventoryDetail = components['schemas']['InventoryDetail'];
 export type InventoryFieldDefinition = components['schemas']['InventoryFieldDefinition'];
+export type InventoryIdSetting = components['schemas']['InventoryIdSetting'];
+export type InventoryIdSettingRequest = components['schemas']['InventoryIdSettingRequest'];
 export type InventoryIntakeRow = components['schemas']['InventoryIntakeRow'];
 export type InventoryItem = components['schemas']['InventoryItem'];
 export type InventoryItemMetadata = components['schemas']['InventoryItemMetadata'];
@@ -88667,6 +89127,7 @@ export type ItemCustody = components['schemas']['ItemCustody'];
 export type ItemDateValue = components['schemas']['ItemDateValue'];
 export type ItemEnumValue = components['schemas']['ItemEnumValue'];
 export type ItemFieldValues = components['schemas']['ItemFieldValues'];
+export type ItemGlyph = components['schemas']['ItemGlyph'];
 export type ItemLastCheck = components['schemas']['ItemLastCheck'];
 export type ItemLocationResponse = components['schemas']['ItemLocationResponse'];
 export type ItemLoss = components['schemas']['ItemLoss'];
@@ -89064,6 +89525,7 @@ export type PermissionsByMember = components['schemas']['PermissionsByMember'];
 export type PickerEvent = components['schemas']['PickerEvent'];
 export type PickerPage = components['schemas']['PickerPage'];
 export type PictureResponse = components['schemas']['PictureResponse'];
+export type PieceBatchResult = components['schemas']['PieceBatchResult'];
 export type PieceCheck = components['schemas']['PieceCheck'];
 export type PlaceAnswer = components['schemas']['PlaceAnswer'];
 export type PlaceDraft = components['schemas']['PlaceDraft'];
@@ -89281,6 +89743,7 @@ export type RemoteCatalogDetail = components['schemas']['RemoteCatalogDetail'];
 export type RemoteDatePlaces = components['schemas']['RemoteDatePlaces'];
 export type RemoteDay = components['schemas']['RemoteDay'];
 export type RemoteDayCount = components['schemas']['RemoteDayCount'];
+export type RemoteFieldValue = components['schemas']['RemoteFieldValue'];
 export type RemoteKbFile = components['schemas']['RemoteKbFile'];
 export type RemoteKind = components['schemas']['RemoteKind'];
 export type RemoteMemberRegistration = components['schemas']['RemoteMemberRegistration'];

@@ -1503,7 +1503,8 @@ public abstract class RepositoryTestBase {
                 federation,
                 transport.transport(),
                 new FederationFanout(new TaskScheduler()),
-                new InventorySetRepository());
+                new InventorySetRepository(),
+                fieldDefinitionService);
         transport.serve(lending, catalog);
         return new LendingWithCatalog(lending, catalog);
     }

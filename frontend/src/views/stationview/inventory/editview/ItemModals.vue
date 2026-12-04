@@ -24,7 +24,6 @@ import type {
   HistoryResponse,
   InventoryArt,
   InventoryDetail,
-  InventoryFieldDefinition,
   InventoryItem,
 } from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
@@ -35,10 +34,11 @@ import AddItemFields from './itemmodals/AddItemFields.vue'
 import EditItemModal from '../detailview/EditItemModal.vue'
 import EditItemCustomFields from '../detailview/edititemmodal/EditItemCustomFields.vue'
 import {buildItemMetadata} from '../detailview/itemMetadata'
+import {useKindFields} from '../useKindFields'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {formatDate} from '@/util/format'
-import {describeFailure, type Failure} from '@/util/failure'
+import {describeFailure, idFailureOf, type Failure} from '@/util/failure'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 
 const {t} = useI18n()
@@ -72,33 +72,47 @@ const itemQuantity = ref(1)
 const itemArtId = ref<number | null>(null)
 const itemArtDraft = ref('')
 const arts = ref<InventoryArt[]>([])
-const allFieldDefs = ref<InventoryFieldDefinition[]>([])
-const fieldValues = ref<Record<string, unknown>>({})
 
 /** Kinds live only in an inventory that holds a drawer of different things. */
 const heterogeneous = computed(() => props.detail.homogeneous === false)
 
 /**
- * The fields the new piece will carry, worked out the way the backend works them out for a piece
- * that already exists: the inventory's fields, plus the chosen kind's, narrowest winning.
+ * The fields the new piece will carry: the inventory's fields, plus the chosen kind's, narrowest
+ * winning. A kind only typed into the picker has none yet.
  */
-const fieldDefs = computed(() => inventoryFields.resolveFields(allFieldDefs.value, itemArtId.value))
+const kindFields = useKindFields({
+  load: kind => inventoryFields.listNewPieceFields(props.detail.id, kind),
+  stored: () => ({}),
+  artId: () => itemArtId.value,
+  artDraft: () => itemArtDraft.value,
+  active: () => showItemModal.value,
+})
+const {defs: fieldDefs, values: fieldValues, ready: fieldsReady, loading: fieldsLoading, failed: fieldsFailed} = kindFields
 
 const fieldsInvalid = computed(() => inventoryFields.hasInvalidFieldValues(fieldDefs.value, fieldValues.value))
 
-async function loadFieldDefs() {
+/** The kinds to pick from. A failure leaves the picker empty. */
+async function loadArts() {
   try {
-    const [defs, allArts] = await Promise.all([
-      inventoryFields.listFields(props.detail.id),
-      heterogeneous.value ? inventoryArts.listArts(props.detail.id) : Promise.resolve([]),
-    ])
-    allFieldDefs.value = defs
-    arts.value = allArts
+    arts.value = heterogeneous.value ? await inventoryArts.listArts(props.detail.id) : []
   } catch {
-    allFieldDefs.value = []
     arts.value = []
   }
 }
+
+/**
+ * Whether several pieces would be added under one id where ids have to be unique, which only the first
+ * of them could carry. Saving waits until the id or the count changes.
+ */
+const oneIdForMany = computed(() =>
+  (props.detail.uniqueInternalIds ?? true) && itemQuantity.value > 1 && itemInternalId.value.trim() !== '')
+
+/**
+ * Why the id of the piece being added was refused, shown at its id field while the dialog stays open. A
+ * refusal after some pieces were already written closes the dialog and goes to the page instead, which
+ * shows how many arrived after a reload.
+ */
+const addIdError = ref<string | null>(null)
 
 function openAdd() {
   itemName.value = props.detail.name ?? ''
@@ -107,8 +121,10 @@ function openAdd() {
   itemQuantity.value = 1
   itemArtId.value = null
   itemArtDraft.value = ''
-  fieldValues.value = {}
-  loadFieldDefs()
+  addIdError.value = null
+  kindFields.reset()
+  void loadArts()
+  void kindFields.layOut()
   showItemModal.value = true
 }
 
@@ -124,6 +140,9 @@ const {isOpen: showEditModal, target: editTarget, open: openEdit} = useModalTarg
  * it standing. The failure's own guidance is to reload, which is what shows how many arrived.
  */
 const {running: itemSaving, run: saveItem} = useAsyncAction(async () => {
+  if (!fieldsReady.value || oneIdForMany.value) return
+  addIdError.value = null
+  let written = 0
   try {
     const normalisedInternalId = itemInternalId.value
         ? normaliseScannedPayload(itemInternalId.value)
@@ -143,11 +162,21 @@ const {running: itemSaving, run: saveItem} = useAsyncAction(async () => {
     const count = Math.max(1, Math.min(itemQuantity.value, 100))
     for (let i = 0; i < count; i++) {
       await inventory.createItem(props.detail.id, data)
+      written++
     }
     showItemModal.value = false
     emit('itemsChanged')
   } catch (e) {
-    emit('error', describeFailure(e, t))
+    const failure = describeFailure(e, t)
+    if (idFailureOf(failure) && written === 0) {
+      addIdError.value = failure.message
+      return
+    }
+    if (written > 0) {
+      showItemModal.value = false
+      emit('itemsChanged')
+    }
+    emit('error', failure)
   }
 })
 
@@ -264,14 +293,22 @@ defineExpose({openAdd, openEdit, openAssign, openQuickAssign, openHistory, reque
           v-model:quantity="itemQuantity"
           v-model:art-id="itemArtId"
           v-model:art-draft="itemArtDraft"
+          :id-error="oneIdForMany ? t('inventory.ids.oneIdForMany') : addIdError"
           :detail="detail"
           :arts="arts"
           :heterogeneous="heterogeneous"
       />
-      <EditItemCustomFields v-model="fieldValues" :defs="fieldDefs"/>
+      <EditItemCustomFields
+          v-model="fieldValues"
+          :defs="fieldDefs"
+          :loading="fieldsLoading"
+          :failed="fieldsFailed"
+          @retry="kindFields.layOut"
+      />
       <ButtonRow pair align="end">
         <SecondaryButton type="button" @click="showItemModal = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :disabled="itemSaving || !itemName.trim() || fieldsInvalid" type="submit">
+        <PrimaryButton :disabled="itemSaving || !itemName.trim() || fieldsInvalid || !fieldsReady || oneIdForMany"
+                       type="submit">
           {{ itemSaving ? t('common.loading') : t('common.save') }}
         </PrimaryButton>
       </ButtonRow>

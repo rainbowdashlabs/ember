@@ -49,7 +49,7 @@ function dummyPiece(piece: Partial<MyInventoryItem> & Pick<MyInventoryItem, 'id'
   return {
     internalId: null, inventoryHomogeneous: true, sizeId: null, sizeName: null, lostAt: null,
     custody: ItemCustody.WITH_MEMBER, movement: null, ownerKind: ItemOwner.STATION,
-    ownerClusterId: null, lostNote: null, lostNoteBy: null, icon: null, color: null, ...piece,
+    ownerClusterId: null, lostNote: null, lostNoteBy: null, icon: null, color: null, lastContainerId: null, ...piece,
   }
 }
 

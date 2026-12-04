@@ -90,7 +90,11 @@ public class DemoSelfCheckSeeder implements DemoPerStationSeeder {
         SelfCheck task = repository.create(stationId, member.id(), checker.id(), today.plusWeeks(2));
         List<InventoryItem> gear = ownGear(member);
         if (gear.size() < 2) return;
-        InventoryItem missing = gear.getLast();
+        InventoryItem missing = gear.reversed().stream()
+                .filter(this::mayBeReportedLost)
+                .findFirst()
+                .orElse(null);
+        if (missing == null) return;
         custodyService.markLost(missing.id(), "Nach dem Zeltlager nicht mehr aufgetaucht", member.id());
         repository.recordRaised(task.id(), SelfCheckRaisedKind.LOSS, missing.id(), null, member.id());
 
@@ -110,6 +114,17 @@ public class DemoSelfCheckSeeder implements DemoPerStationSeeder {
                 null,
                 member.id());
         repository.submit(task.id(), member.id());
+    }
+
+    /**
+     * Whether the server would take a loss report for the piece: one an open movement carries, such as
+     * a swap started for it, is refused, and picking it failed the seed whenever the order of the
+     * member's gear put it last.
+     */
+    private boolean mayBeReportedLost(InventoryItem item) {
+        return custodyService
+                .whyNotFreeToActOn(item.id(), ItemCustodyService.Allowance.THE_LOSS_ITSELF)
+                .isEmpty();
     }
 
     /**

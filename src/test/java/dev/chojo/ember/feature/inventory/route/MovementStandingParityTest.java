@@ -57,6 +57,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -97,6 +98,9 @@ class MovementStandingParityTest extends RepositoryTestBase {
         when(guards.visibleAmong(any(), any())).thenAnswer(call -> call.getArgument(1));
         when(guards.actorOf(any(), any())).thenReturn(team);
         var glyphs = new GlyphResolver(inventoryRepo, artRepo);
+        var membersOfTheStation = mock(StationMemberService.class);
+        when(membersOfTheStation.findById(anyInt()))
+                .thenAnswer(call -> stationMemberRepo.findById(call.<Integer>getArgument(0)));
         var gear = new MemberGearService(inventoryService, itemMovementService, glyphs, memberIdentityFactory);
         harness = RouteHarness.serving(
                 new MovementRoutes(
@@ -129,7 +133,7 @@ class MovementStandingParityTest extends RepositoryTestBase {
                         inventoryCheckService,
                         inventoryService,
                         mock(InventoryContainerService.class),
-                        mock(StationMemberService.class),
+                        membersOfTheStation,
                         memberIdentityFactory));
     }
 

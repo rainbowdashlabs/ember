@@ -40,8 +40,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -592,6 +594,7 @@ public class InventoryService {
             @Nullable Integer sizeId,
             @Nullable InventoryItemMetadata metadata) {
         requireNotTheBorrowedShelf(inventoryId, InventoryRefusal.INVENTORY_BORROWED_SHELF_ON_CREATE);
+        requireFreeId(inventoryId, null, internalId);
         InventoryItem item = inventoryRepository.createItem(inventoryId, internalId, name, sizeId, metadata);
         log.info(
                 "Created item {} (name='{}', internalId='{}', sizeId={}) in inventory {}",
@@ -666,6 +669,7 @@ public class InventoryService {
                 ownerKind == ItemOwner.CLUSTER && ownerClusterId == null ? clusterAbove(inventoryId) : ownerClusterId;
         requireOwningCluster(inventoryId, owner);
         requireArtOfInventory(inventoryId, artId, InventoryRefusal.INVENTORY_ITEM_KIND_ELSEWHERE_ON_CREATE);
+        requireFreeId(inventoryId, null, internalId);
         InventoryItem item = inventoryRepository.createItem(
                 inventoryId, internalId, name, sizeId, artId, metadata, ownerKind, owner);
         log.info(
@@ -821,6 +825,104 @@ public class InventoryService {
         return updateItem(id, internalId, name, sizeId, artId, metadata, actingClusterId);
     }
 
+    /** Whether no two pieces of the inventory may carry the same id. */
+    public boolean uniqueInternalIds(int inventoryId) {
+        return inventoryRepository.findUniqueInternalIds(inventoryId);
+    }
+
+    /**
+     * Switches the inventory's rule on unique ids. Ids already taken twice stay; the list marks them and
+     * saving such a piece asks for another id.
+     */
+    public void setUniqueInternalIds(int inventoryId, boolean unique) {
+        if (inventoryRepository.setUniqueInternalIds(inventoryId, unique)) {
+            log.info("Ids of inventory {} unique: {}", inventoryId, unique);
+        }
+    }
+
+    /**
+     * The pieces of the inventory whose id another piece also carries where the rules want it unique,
+     * which is what the item list marks.
+     */
+    public List<Integer> piecesWithDuplicateIds(int inventoryId) {
+        return inventoryRepository.findPiecesWithDuplicateIds(inventoryId);
+    }
+
+    /**
+     * Sets one field value of a piece, or empties it with {@code null}, and leaves its other values as
+     * they are. The value is checked as a single save checks it, and a required field is not emptied.
+     *
+     * @param itemId the piece
+     * @param key    the field, which the piece has to have after the three-level rule
+     * @param value  the value, or {@code null} or a blank value to empty the field
+     * @return {@code true} if the piece was found
+     * @throws RefusalResponse when the piece has no such field, the field is required and the value is
+     *                         empty, or the field does not take the value
+     */
+    public boolean setFieldValue(int itemId, String key, ItemFieldValues.@Nullable FieldValue value) {
+        InventoryItem before =
+                inventoryRepository.findItemById(itemId).orElseThrow(InventoryRefusal.ITEM_NOT_HERE::raise);
+        InventoryFieldDefinition definition = fieldService.resolveForItem(before).stream()
+                .filter(field -> field.key().equals(key))
+                .findFirst()
+                .orElseThrow(InventoryRefusal.BATCH_FIELD_NOT_ON_EVERY_PIECE::raise);
+        Map<String, ItemFieldValues.FieldValue> values =
+                new HashMap<>(before.metadata().fields().values());
+        if (value == null || value.asText().isBlank()) {
+            if (definition.required()) throw InventoryRefusal.BATCH_FIELD_REQUIRED.raise();
+            values.remove(key);
+        } else {
+            requireAnswerable(before, new InventoryItemMetadata(ItemFieldValues.fromMap(Map.of(key, value))));
+            values.put(key, value);
+        }
+        return inventoryRepository.updateItemMetadata(
+                itemId, new InventoryItemMetadata(ItemFieldValues.fromMap(values)));
+    }
+
+    /**
+     * Takes a piece's id away, which is how ids taken twice are cleared.
+     *
+     * @return {@code true} if the piece carried an id
+     */
+    public boolean clearInternalId(int itemId) {
+        boolean cleared = inventoryRepository.clearInternalId(itemId);
+        if (cleared) log.info("Cleared the id of item {}", itemId);
+        return cleared;
+    }
+
+    /**
+     * Refuses an id another piece already carries where the rules want it unique: within the inventory
+     * unless it switched that off, and across the instance when the instance asks for it. An empty id is
+     * never taken. A piece that already carries a taken id is refused on its next save too, so it gets
+     * another one. A piece of the same station is named; one of another station is not.
+     *
+     * @param inventoryId the inventory the piece is or will be in
+     * @param selfId      the piece itself when it is being changed, {@code null} when it is new
+     * @param internalId  the id it is to carry
+     */
+    private void requireFreeId(int inventoryId, @Nullable Integer selfId, @Nullable String internalId) {
+        if (internalId == null || internalId.isBlank()) return;
+        var holder = inventoryRepository
+                .findIdHolder(inventoryId, selfId, internalId)
+                .orElse(null);
+        if (holder == null) return;
+        if (holder.elsewhere()) throw InventoryRefusal.ITEM_ID_TAKEN_ELSEWHERE.raise();
+        throw InventoryRefusal.ITEM_ID_TAKEN.raise(holder.name() + " (" + holder.inventoryName() + ")");
+    }
+
+    /**
+     * An id as the uniqueness rules compare it: without case and without the spaces around it, the way
+     * the database compares it too.
+     */
+    public static String comparableId(@Nullable String id) {
+        if (id == null) return "";
+        int from = 0;
+        int to = id.length();
+        while (from < to && id.charAt(from) == ' ') from++;
+        while (to > from && id.charAt(to - 1) == ' ') to--;
+        return id.substring(from, to).toLowerCase(Locale.ROOT);
+    }
+
     /**
      * Updates an inventory item, including which kind of thing it is.
      *
@@ -862,6 +964,7 @@ public class InventoryService {
         requireArtOfInventory(before.inventoryId(), artId, InventoryRefusal.INVENTORY_ITEM_KIND_ELSEWHERE_ON_CHANGE);
         requireAnswerable(asItWillBe(before, artId, metadata), metadata);
         InventoryItemMetadata kept = keepUndescribedValues(before, artId, metadata);
+        requireFreeId(before.inventoryId(), id, internalId);
         if (inventoryRepository.updateItem(id, internalId, name, sizeId, artId, kept)) {
             log.info(
                     "Updated item {} (name='{}', internalId='{}', sizeId={}, artId={})",
@@ -934,7 +1037,8 @@ public class InventoryService {
                 before.containerId(),
                 before.defectAt(),
                 before.defectNote(),
-                before.defectBy());
+                before.defectBy(),
+                before.lastContainerId());
     }
 
     private InventoryItemMetadata keepUndescribedValues(
@@ -974,8 +1078,8 @@ public class InventoryService {
      * @param inventoryId     the inventory it moves into
      * @param actingClusterId the body the caller answers for, or {@code null} when they act as the station
      * @return the moved item, or empty if it was not found
-     * @throws RefusalResponse when the target inventory belongs to another station, or the piece is not
-     *                         free to act on
+     * @throws RefusalResponse when the target inventory belongs to another station, the piece is not
+     *                         free to act on, or its id is already carried there where ids are unique
      */
     public Optional<InventoryItem> moveItem(int itemId, int inventoryId, @Nullable Integer actingClusterId) {
         requireOwned(
@@ -1000,6 +1104,7 @@ public class InventoryService {
             return Optional.of(item);
         }
         custodyService.requireFreeToActOn(itemId, ItemCustodyService.Allowance.NONE);
+        requireFreeId(target.id(), itemId, item.internalId());
 
         Integer sizeId = remappedSize(item, source, target);
         if (inventoryRepository.moveItemToInventory(itemId, inventoryId, sizeId)) {
@@ -1041,9 +1146,25 @@ public class InventoryService {
      * @return the updated item, or empty if the item was not found
      */
     public Optional<InventoryItem> assignItem(int itemId, @Nullable Integer memberId, @Nullable String memberName) {
+        return assignItem(itemId, memberId, memberName, null);
+    }
+
+    /**
+     * Assigns an item to a member, or takes it back and answers what was asked about the box it lay in
+     * before it was handed out.
+     *
+     * @param itemId        the item ID
+     * @param memberId      the member to assign to, or {@code null} to take it back
+     * @param memberName    the member's display name for history
+     * @param backToLastBox for a take-back: {@code true} puts it into its last box, {@code false} forgets
+     *                      that box, {@code null} means nothing was asked; ignored when assigning
+     * @return the updated item, or empty if the item was not found
+     */
+    public Optional<InventoryItem> assignItem(
+            int itemId, @Nullable Integer memberId, @Nullable String memberName, @Nullable Boolean backToLastBox) {
         return memberId != null
                 ? custodyService.assignToMember(itemId, memberId, memberName)
-                : custodyService.takeBack(itemId);
+                : custodyService.takeBack(itemId, backToLastBox);
     }
 
     /**

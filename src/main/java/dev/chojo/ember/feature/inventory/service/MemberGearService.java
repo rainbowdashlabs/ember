@@ -83,7 +83,8 @@ public class MemberGearService {
                 item.lostNote(),
                 noteAuthor(item.lostNoteBy()),
                 glyph.icon(),
-                glyph.color());
+                glyph.color(),
+                item.lastContainerId());
     }
 
     /**

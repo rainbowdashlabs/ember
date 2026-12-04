@@ -259,6 +259,36 @@ public class ItemCustodyService {
     }
 
     /**
+     * Takes an item back and answers what the take-back asked about the box it lay in before it was
+     * handed out, in one step.
+     *
+     * <p>Yes puts the piece into that box. No forgets the box, since somebody decided against it. Where
+     * nothing was asked the memory stays, so a later take-back can still offer the box. A piece that
+     * remembers no box, or whose box has been deleted since, is taken back without a place either way.
+     *
+     * @param itemId        the item ID
+     * @param backToLastBox {@code true} to put it into its last box, {@code false} to forget that box,
+     *                      {@code null} where nothing was asked
+     * @return the updated item, or empty if the item was not found
+     * @throws RefusalResponse if the item is not free to act on
+     */
+    public Optional<InventoryItem> takeBack(int itemId, @Nullable Boolean backToLastBox) {
+        if (backToLastBox == null) return takeBack(itemId);
+        boolean intoTheBox = backToLastBox;
+        return Transactions.call(() -> {
+            Optional<InventoryItem> taken = takeBack(itemId, Allowance.NONE);
+            if (taken.isEmpty()) return taken;
+            if (intoTheBox) {
+                if (!inventoryRepository.returnToLastContainer(itemId)) return taken;
+                log.info("Item {} put back into its last box", itemId);
+            } else {
+                inventoryRepository.forgetLastContainer(itemId);
+            }
+            return inventoryRepository.findItemById(itemId);
+        });
+    }
+
+    /**
      * Takes an item back for a caller that may find more on it than an ordinary write, such as a movement
      * putting its own piece back as it closes. A take-back never ends a loss, whatever the allowance sets:
      * a piece reported missing is refused here and ends its loss only by being found.

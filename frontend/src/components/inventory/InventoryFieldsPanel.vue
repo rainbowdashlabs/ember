@@ -14,6 +14,7 @@ import DragList from '@/components/input/DragList.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {inventoryFields} from '@/api'
 import {defaultFieldConfig} from '@/api/inventoryFields'
+import {namesMembers} from '@/api/fieldTypes'
 import {FieldType, type InventoryFieldDefinition} from '@/api/generated/schema'
 import FieldDraftEditor from './fields/FieldDraftEditor.vue'
 import FieldRow from './fields/FieldRow.vue'
@@ -80,6 +81,7 @@ function newDraft(): DraftField {
     required: false,
     sortOrder: sortedFields.value.length * 10,
     config: defaultFieldConfig(FieldType.TEXT),
+    sharedInLending: false,
   }
 }
 
@@ -99,6 +101,7 @@ function startEdit(field: InventoryFieldDefinition) {
     required: field.required,
     sortOrder: field.sortOrder,
     config: field.config,
+    sharedInLending: field.sharedInLending,
   }
   editing.value = field.id
 }
@@ -106,6 +109,11 @@ function startEdit(field: InventoryFieldDefinition) {
 function cancelEdit() {
   draft.value = null
   editing.value = null
+}
+
+/** Whether the draft is shown in lending: a field naming members never is, whatever its switch holds. */
+function shareable(field: DraftField): boolean {
+  return field.sharedInLending && !namesMembers(field.fieldType)
 }
 
 /** What the reader's last action ran into, kept apart from the list never having arrived. */
@@ -121,6 +129,7 @@ const {running: submitting, run: save} = useAsyncAction(async () => {
         required: draft.value.required,
         sortOrder: draft.value.sortOrder,
         config: draft.value.config,
+        sharedInLending: shareable(draft.value),
       })
     } else {
       await inventoryFields.createField(props.inventoryId, {
@@ -132,6 +141,7 @@ const {running: submitting, run: save} = useAsyncAction(async () => {
         required: draft.value.required,
         sortOrder: draft.value.sortOrder,
         config: draft.value.config,
+        sharedInLending: shareable(draft.value),
       })
     }
     await load()
@@ -166,6 +176,7 @@ async function persistOrder(ordered: InventoryFieldDefinition[]) {
           required: f.required,
           sortOrder: i * 10,
           config: f.config,
+          sharedInLending: f.sharedInLending,
         })
       }
     }

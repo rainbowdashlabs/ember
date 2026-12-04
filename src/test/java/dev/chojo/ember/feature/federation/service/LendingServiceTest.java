@@ -49,6 +49,8 @@ import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -1962,6 +1964,84 @@ class LendingServiceTest extends RepositoryTestBase {
                 "a station here cannot ask backwards either");
         lendingRepo.deleteRequest(oneDay);
         federationRepo.deletePartner(row.id());
+    }
+
+    /**
+     * A request asking for one chosen piece of a kind and a number of the same kind beside it gets
+     * exactly that piece on the one line and another piece of the kind on the other.
+     */
+    @Test
+    @Order(616)
+    void aChosenPieceOfAKindIsFilledWithItselfBesideACountOfTheKind() {
+        var inv = inventoryRepo.create(stationA.id(), "LendSvcChosenOfKind", InventoryType.INTERNAL, false, false);
+        int kind = artRepo.create(inv.id(), "Steckleiter", "", 0).id();
+        var first = inventoryRepo.createItem(inv.id(), "CK-001", "Leiter 1", null, null);
+        var chosen = inventoryRepo.createItem(inv.id(), "CK-002", "Leiter 2", null, null);
+        artRepo.setArt(kind, List.of(first.id(), chosen.id()));
+        int request =
+                requestBetween(LocalDate.now().plusDays(50), LocalDate.now().plusDays(51));
+        int counted = lendingRepo
+                .addRequestItem(request, inv.id(), null, kind, 1, null)
+                .id();
+        int named = lendingRepo
+                .addRequestItem(request, inv.id(), chosen.id(), null, 1, null)
+                .id();
+
+        assertTrue(service.approveRequest(request, stationA.id()));
+
+        assertEquals(chosen.id(), assignedItemOf(request, named));
+        assertEquals(first.id(), assignedItemOf(request, counted));
+        lendingRepo.updateRequestStatus(request, LendingStatus.CLOSED);
+    }
+
+    /**
+     * Two requests over the same days, one for every piece of a kind and one for a chosen piece of it,
+     * never get the same piece: whichever is approved second is left short.
+     */
+    @Test
+    @Order(616)
+    void aChosenPieceAndAWholeKindOverTheSameDaysNeverShareAPiece() {
+        for (boolean kindFirst : List.of(true, false)) {
+            var inv = inventoryRepo.create(
+                    stationA.id(), "LendSvcKindAgainstPiece" + kindFirst, InventoryType.INTERNAL, false, false);
+            int kind = artRepo.create(inv.id(), "Steckleiter", "", 0).id();
+            var pieces = new ArrayList<Integer>();
+            for (int index = 1; index <= 3; index++) {
+                pieces.add(inventoryRepo
+                        .createItem(inv.id(), "KP-" + kindFirst + index, "Leiter " + index, null, null)
+                        .id());
+            }
+            artRepo.setArt(kind, pieces);
+            LocalDate first = LocalDate.now().plusDays(kindFirst ? 60 : 70);
+            int whole = requestBetween(first, first.plusDays(1));
+            int wholeLine = lendingRepo
+                    .addRequestItem(whole, inv.id(), null, kind, 3, null)
+                    .id();
+            int chosen = requestBetween(first, first.plusDays(1));
+            int chosenLine = lendingRepo
+                    .addRequestItem(chosen, inv.id(), pieces.get(1), null, 1, null)
+                    .id();
+
+            for (int request : kindFirst ? List.of(whole, chosen) : List.of(chosen, whole)) {
+                service.approveRequest(request, stationA.id());
+            }
+
+            var wholeAssigned = lendingRepo.findAssignedItems(wholeLine);
+            var chosenAssigned = lendingRepo.findAssignedItems(chosenLine);
+            var all = new ArrayList<>(wholeAssigned);
+            all.addAll(chosenAssigned);
+            assertEquals(all.size(), new HashSet<>(all).size(), "no piece is assigned twice");
+            if (kindFirst) {
+                assertEquals(3, wholeAssigned.size());
+                assertTrue(chosenAssigned.isEmpty(), "the chosen piece is already spoken for");
+            } else {
+                assertEquals(List.of(pieces.get(1)), chosenAssigned);
+                assertEquals(2, wholeAssigned.size(), "the whole kind is left one short");
+            }
+            for (int request : List.of(whole, chosen)) {
+                lendingRepo.updateRequestStatus(request, LendingStatus.CLOSED);
+            }
+        }
     }
 
     /** A line naming one free piece is filled with it when the request is approved. */

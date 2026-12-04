@@ -14,7 +14,6 @@ import {inventory, inventoryArts, inventoryContainers, inventoryFields, inventor
 import type {
   InventoryArt,
   InventoryContainer,
-  InventoryFieldDefinition,
   InventoryItem,
   InventorySize,
   TagResponse,
@@ -25,8 +24,9 @@ import EditItemFooter from './edititemmodal/EditItemFooter.vue'
 import InventoryFieldsPanel from '@/components/inventory/InventoryFieldsPanel.vue'
 import ItemOwnerField from '../ItemOwnerField.vue'
 import {useItemOwnerChoice} from '../useItemOwnerChoice'
-import {parseItemMetadata, buildItemMetadata} from './itemMetadata'
-import {describeFailure, type Failure} from '@/util/failure'
+import {buildItemMetadata, storedFieldValues} from './itemMetadata'
+import {useKindFields} from '../useKindFields'
+import {describeFailure, idFailureOf, type Failure} from '@/util/failure'
 
 const props = withDefaults(
     defineProps<{
@@ -66,8 +66,14 @@ const artDraft = ref('')
 const arts = ref<InventoryArt[]>([])
 const tags = ref<TagResponse[]>([])
 const tagNames = ref<string[]>([])
-const fieldDefs = ref<InventoryFieldDefinition[]>([])
-const fieldValues = ref<Record<string, unknown>>({})
+const kindFields = useKindFields({
+  load: kind => props.item ? inventoryFields.listItemFieldsForKind(props.item, kind) : Promise.resolve([]),
+  stored: () => storedFieldValues(props.item?.metadata),
+  artId: () => artId.value,
+  artDraft: () => artDraft.value,
+  active: () => props.item != null,
+})
+const {defs: fieldDefs, values: fieldValues, ready: fieldsReady, loading: fieldsLoading, failed: fieldsFailed} = kindFields
 const containers = ref<InventoryContainer[]>([])
 const ownerChoice = useItemOwnerChoice(() => props.item, () => props.mixed)
 const {owner, offered: ownerOffered, atRest: ownerAtRest} = ownerChoice
@@ -75,29 +81,20 @@ const {owner, offered: ownerOffered, atRest: ownerAtRest} = ownerChoice
 const sortedContainers = computed(() => [...containers.value].sort((a, b) => a.name.localeCompare(b.name)))
 const fieldsInvalid = computed(() => inventoryFields.hasInvalidFieldValues(fieldDefs.value, fieldValues.value))
 
-/**
- * The fields this one piece carries, which the backend works out from all three levels.
- *
- * Anything the piece recorded under a key that is not in this list belonged to a kind it no longer
- * has. It stays where it is and simply does not appear, which is why the form never sees it and
- * never sends it back as an empty value.
- */
-async function loadForItem(item: InventoryItem) {
+/** Everything the form offers to pick from beside the fields. A failure leaves the pickers empty. */
+async function loadChoices(item: InventoryItem) {
   try {
-    const [defs, allContainers, allArts, allTags, worn] = await Promise.all([
-      inventoryFields.listItemFields(item.id),
+    const [allContainers, allArts, allTags, worn] = await Promise.all([
       inventoryContainers.listContainers(),
       props.heterogeneous ? inventoryArts.listArts(item.inventoryId) : Promise.resolve([]),
       inventoryTags.listTags(),
       inventoryTags.itemTags(item.id),
     ])
-    fieldDefs.value = defs
     containers.value = allContainers
     arts.value = allArts
     tags.value = allTags
     tagNames.value = worn.map(tag => tag.name)
   } catch {
-    fieldDefs.value = []
     containers.value = []
     arts.value = []
     tags.value = []
@@ -106,25 +103,17 @@ async function loadForItem(item: InventoryItem) {
 }
 
 /**
- * Reads the fields this piece carries again and lays the values out along them.
+ * Reads the fields again for the kind now chosen and lays the values out along them.
  *
  * <p>Anything already typed into the open form is kept, so writing down a new field beside the form
  * does not throw away what somebody was in the middle of entering.
  */
 async function reloadFields() {
-  const item = props.item
-  if (!item) return
-  const typed = fieldValues.value
-  await loadForItem(item)
-  const parsed = parseItemMetadata(item.metadata)
-  const values: Record<string, unknown> = {}
-  for (const def of fieldDefs.value) {
-    values[def.key] = def.key in typed ? typed[def.key] : parsed.fields[def.key]?.value ?? null
-  }
-  fieldValues.value = values
+  if (!props.item) return
+  await kindFields.layOut()
 }
 
-watch(() => props.item, async (item) => {
+watch(() => props.item, (item) => {
   if (!item) return
   itemName.value = item.name ?? ''
   internalId.value = item.internalId ?? ''
@@ -133,8 +122,9 @@ watch(() => props.item, async (item) => {
   artId.value = item.artId ?? null
   artDraft.value = ''
   ownerChoice.reset()
-  fieldValues.value = {}
-  await reloadFields()
+  kindFields.reset()
+  void loadChoices(item)
+  void kindFields.layOut()
 })
 
 /**
@@ -142,7 +132,7 @@ watch(() => props.item, async (item) => {
  * instead of saved leaves nothing behind.
  */
 async function save() {
-  if (!props.item) return
+  if (!props.item || !fieldsReady.value) return
   failure.value = null
   try {
     const normalisedInternalId = internalId.value
@@ -172,13 +162,16 @@ async function save() {
     throw e
   }
 }
+
+/** A refused id, shown at the id field instead of above the form. */
+const idFailure = computed(() => idFailureOf(failure.value))
 </script>
 
 <template>
   <Modal v-model="show">
     <div class="space-y-4">
       <SubHeader>{{ t('inventory.edit.editItem') }}</SubHeader>
-      <FailureAlert :failure="failure"/>
+      <FailureAlert :failure="idFailure ? null : failure"/>
       <EditItemFields
           v-model:item-name="itemName"
           v-model:internal-id="internalId"
@@ -187,6 +180,7 @@ async function save() {
           v-model:art-id="artId"
           v-model:art-draft="artDraft"
           v-model:tag-names="tagNames"
+          :id-error="idFailure?.message"
           :has-sizes="props.hasSizes"
           :sizes="props.sizes"
           :containers="sortedContainers"
@@ -195,7 +189,13 @@ async function save() {
           :tags="tags"
       />
       <ItemOwnerField v-if="ownerOffered" v-model="owner" :at-rest="ownerAtRest"/>
-      <EditItemCustomFields v-model="fieldValues" :defs="fieldDefs"/>
+      <EditItemCustomFields
+          v-model="fieldValues"
+          :defs="fieldDefs"
+          :loading="fieldsLoading"
+          :failed="fieldsFailed"
+          @retry="reloadFields"
+      />
       <template v-if="props.item">
         <hr class="border-(--bg-accent)"/>
         <InventoryFieldsPanel
@@ -205,7 +205,7 @@ async function save() {
         />
       </template>
       <EditItemFooter
-          :save-disabled="!itemName.trim() || fieldsInvalid"
+          :save-disabled="!itemName.trim() || fieldsInvalid || !fieldsReady"
           :save="save"
           @cancel="show = false"
       />

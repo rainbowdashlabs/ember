@@ -38,7 +38,8 @@ const textColor = useContrastingText(el, () => barClass.value)
 <template>
   <div ref="el" class="z-10 min-w-0 rounded-theme text-xs leading-6" :class="barClass"
        :style="textColor ? {color: textColor} : undefined" data-testid="lending-calendar-bar">
-    <component :is="to ? RouterLink : 'span'" :to="to" :title="label" :aria-label="label" class="block truncate px-1">
+    <component :is="to ? RouterLink : 'span'" :to="to" :title="label" :aria-label="label"
+               class="row-link block truncate px-1 text-inherit no-underline hover:no-underline">
       {{ bar.partner }} · {{ bar.quantity }}
     </component>
   </div>

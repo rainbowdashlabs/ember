@@ -105,6 +105,13 @@ const initialRow = computed(() => {
             <template #action="{kind}">
               <AddCountToCart :station-id="detail.stationId" :product="detail.product" :kind="kind"/>
             </template>
+            <template #pieces="{pieces}">
+              <PieceList :pieces="pieces" :station-uid="detail.stationId" :windowed="!!dateFrom" @open="opened = $event">
+                <template #action="{piece}">
+                  <AddPieceToCart :station-id="detail.stationId" :product="detail.product" :piece="piece"/>
+                </template>
+              </PieceList>
+            </template>
           </KindRows>
         </section>
         <section v-if="detail.product.pieces.length > 0" class="space-y-2">

@@ -27,6 +27,8 @@ import java.time.Instant;
  * @param icon                 the picture the piece is drawn with, resolved from its kind and its
  *                             inventory. A member's own page loads neither of those, so the answer
  *                             travels with the row
+ * @param lastContainerId      the box the piece lay in before it was handed out, which taking it back
+ *                             offers to put it into again, or {@code null} when it remembers none
  */
 public record MyInventoryItem(
         int id,
@@ -45,4 +47,5 @@ public record MyInventoryItem(
         @Nullable String lostNote,
         @Nullable MemberIdentity lostNoteBy,
         @Nullable String icon,
-        @Nullable String color) {}
+        @Nullable String color,
+        @Nullable Integer lastContainerId) {}

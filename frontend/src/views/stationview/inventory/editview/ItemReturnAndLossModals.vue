@@ -7,10 +7,12 @@
 import {watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import TakeBackModal from '@/components/inventory/TakeBackModal.vue'
 import {inventory} from '@/api'
 import type {InventoryItem} from '@/api/generated/schema'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
+import {useTakeBack} from '@/composables/useTakeBack'
 import {describeFailure, type Failure} from '@/util/failure'
 
 /**
@@ -19,7 +21,9 @@ import {describeFailure, type Failure} from '@/util/failure'
  *
  * <p>A piece of an external inventory exists only while somebody holds it, so taking it back deletes
  * it and asks first. A piece of the station's own stock goes back into the store, which assigning it
- * again undoes, so it does not ask. Marking a piece lost always asks. Shift skips either question.
+ * again undoes, so it does not ask, unless it remembers the box it lay in before it was handed out:
+ * then it asks whether it goes back into that box. Marking a piece lost always asks. Shift skips every
+ * question.
  */
 const props = defineProps<{
   /** Whether the pieces belong to an external inventory, whose pieces are deleted when taken back. */
@@ -51,18 +55,23 @@ watch(lost.failure, failure => { if (failure) emit('error', failure) })
 const {show: showReturnExternal, target: returnTarget, confirm: confirmReturnExternal} = returnExternal
 const {show: showMarkLost, target: lostTarget, confirm: confirmMarkLost} = lost
 
-/** Takes the piece back from its member, asking first where that deletes it. */
+const takeBack = useTakeBack<InventoryItem>(async (item, backToLastBox) => {
+  try {
+    await inventory.assignItem(item.id, {memberId: null, memberName: '', backToLastBox})
+    emit('changed')
+  } catch (e) {
+    emit('error', describeFailure(e, t))
+  }
+})
+const {show: showTakeBack, target: takeBackTarget, confirm: confirmTakeBack} = takeBack
+
+/** Takes the piece back from its member, asking first where that deletes it or where it remembers a box. */
 async function unassign(item: InventoryItem) {
   if (props.external) {
     returnExternal.requestDelete(item)
     return
   }
-  try {
-    await inventory.assignItem(item.id, {memberId: null, memberName: ''})
-    emit('changed')
-  } catch (e) {
-    emit('error', describeFailure(e, t))
-  }
+  await takeBack.request(item)
 }
 
 /** Marks the piece lost, after asking unless shift is held. */
@@ -80,6 +89,8 @@ defineExpose({unassign, markLost})
       :confirm-label="t('inventory.edit.unassign')"
       @confirm="confirmReturnExternal"
   />
+
+  <TakeBackModal v-model="showTakeBack" :piece="takeBackTarget" @confirm="confirmTakeBack"/>
 
   <ConfirmDeleteModal
       v-model="showMarkLost"

@@ -43,6 +43,9 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param defectAt       when the piece was marked damaged, or {@code null} while it is in order
  * @param defectNote     what was written about the damage, or {@code null} if nothing was
  * @param defectBy       the member who marked it damaged, or {@code null}
+ * @param lastContainerId the box the piece lay in when it was last handed to a member, kept so taking it
+ *                        back can put it there again; {@code null} once it is put into any box, when that
+ *                        box is gone, or when it was in none
  */
 public record InventoryItem(
         int id,
@@ -67,7 +70,8 @@ public record InventoryItem(
         @Nullable Integer containerId,
         @Nullable Instant defectAt,
         @Nullable String defectNote,
-        @Nullable Integer defectBy) {
+        @Nullable Integer defectBy,
+        @Nullable Integer lastContainerId) {
     /**
      * Creates a row mapping for database result set conversion.
      */
@@ -95,7 +99,8 @@ public record InventoryItem(
                 row.getObject("container_id", Integer.class),
                 row.get("defect_at", INSTANT_TIMESTAMP),
                 row.getString("defect_note"),
-                row.getObject("defect_by", Integer.class));
+                row.getObject("defect_by", Integer.class),
+                row.getObject("last_container_id", Integer.class));
     }
 
     /** Whether the piece is marked damaged, which keeps it from being handed out or lent. */

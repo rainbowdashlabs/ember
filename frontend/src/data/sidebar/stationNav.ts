@@ -216,10 +216,10 @@ export const STATION_NAV: Entry[] = [
         children: [
             {kind: 'page', key: 'inventory-overview', label: 'sidebar.inventoryOverview', icon: 'boxes-stacked', to: '/station/inventory', visible: can(StationPermission.INVENTORY_READ)},
             {kind: 'page', key: 'inventory-manage', label: 'sidebar.inventoryManage', icon: 'box-open', to: '/station/inventory/manage', visible: can(StationPermission.INVENTORY_CREATE)},
+            {kind: 'page', key: 'inventory-storage', label: 'sidebar.inventoryStorage', icon: 'warehouse', to: '/station/inventory/storage', visible: can(StationPermission.INVENTORY_READ)},
             {kind: 'page', key: 'inventory-my', label: 'sidebar.myInventory', icon: 'boxes-stacked', to: '/station/inventory/my', visible: ({counts}) => counts.myInventoryCount > 0},
             {kind: 'page', key: 'inventory-members', label: 'sidebar.inventoryMembers', icon: 'users', to: '/station/inventory/members', visible: can(StationPermission.INVENTORY_READ)},
             {kind: 'page', key: 'inventory-assign', label: 'sidebar.inventoryAssign', icon: 'user-plus', to: '/station/inventory/assign', visible: can(StationPermission.INVENTORY_ASSIGN)},
-            {kind: 'page', key: 'inventory-storage', label: 'sidebar.inventoryStorage', icon: 'warehouse', to: '/station/inventory/storage', visible: can(StationPermission.INVENTORY_READ)},
             {
                 kind: 'group', key: 'inventory-organisation', label: 'sidebar.inventoryOrganisation', icon: 'list-check',
                 badge: ({counts, session}) => session.isModuleEnabled(StationModule.INVENTORY_MOVEMENTS) ? counts.openMovements : 0,
