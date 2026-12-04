@@ -1268,7 +1268,19 @@ public enum InventoryRefusal implements Refusal {
 
     /** An id a piece of another station already carries, where the instance wants ids unique everywhere. */
     ITEM_ID_TAKEN_ELSEWHERE(
-            341, HttpStatus.CONFLICT, "A piece of another station already carries this id, so nothing was saved");
+            341, HttpStatus.CONFLICT, "A piece of another station already carries this id, so nothing was saved"),
+
+    /** A field naming members switched to be shown to partner stations in lending. */
+    FIELD_NAMING_MEMBERS_NOT_SHARED(
+            343,
+            HttpStatus.BAD_REQUEST,
+            "A field naming members is never shown to partner stations, so nothing was saved"),
+
+    /** A kind asked for to lay out a piece's fields that belongs to another inventory than the piece. */
+    FIELD_KIND_NOT_HERE_FOR_PIECE(344, HttpStatus.NOT_FOUND, Sentences.ITEM_KIND_NOT_HERE),
+
+    /** A kind asked for to lay out the fields of a new piece that belongs to another inventory. */
+    FIELD_KIND_NOT_HERE_FOR_INVENTORY(345, HttpStatus.NOT_FOUND, Sentences.ITEM_KIND_NOT_HERE);
 
     private final Definition definition;
 

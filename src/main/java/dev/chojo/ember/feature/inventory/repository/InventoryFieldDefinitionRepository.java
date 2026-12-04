@@ -25,7 +25,7 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 public class InventoryFieldDefinitionRepository {
 
     private static final String INVENTORY_FIELD_DEFINITION_COLUMNS =
-            "id, inventory_id, art_id, item_id, key, label, field_type, required, sort_order";
+            "id, inventory_id, art_id, item_id, key, label, field_type, required, sort_order, shared_in_lending";
 
     /**
      * Finds a field definition by id.
@@ -111,7 +111,7 @@ public class InventoryFieldDefinitionRepository {
             boolean required,
             int sortOrder,
             FieldConfig config) {
-        return create(inventoryId, null, null, key, label, fieldType, required, sortOrder, config);
+        return create(inventoryId, null, null, key, label, fieldType, required, sortOrder, config, false);
     }
 
     /**
@@ -120,6 +120,7 @@ public class InventoryFieldDefinitionRepository {
      * @param inventoryId the inventory, always set, since a kind and a piece each belong to one
      * @param artId       the kind it describes, or {@code null}
      * @param itemId      the single piece it describes, or {@code null}
+     * @param sharedInLending whether partner stations see its values in lending
      */
     public InventoryFieldDefinition create(
             int inventoryId,
@@ -130,13 +131,15 @@ public class InventoryFieldDefinitionRepository {
             FieldType fieldType,
             boolean required,
             int sortOrder,
-            FieldConfig config) {
+            FieldConfig config,
+            boolean sharedInLending) {
         return SqlSupport.insertReturning(
                 """
                 INSERT INTO inventory_field_definition(inventory_id, art_id, item_id, key, label, field_type,
-                                                       required, sort_order, config)
+                                                       required, sort_order, config, shared_in_lending)
                 VALUES(:inventory_id, :art_id, :item_id, :key, :label, :field_type,
-                       :required, :sort_order, jsonb_set(:config::jsonb, '{kind}', to_jsonb(:field_type::TEXT)))
+                       :required, :sort_order, jsonb_set(:config::jsonb, '{kind}', to_jsonb(:field_type::TEXT)),
+                       :shared_in_lending)
                 RETURNING %s, config::text AS config;""",
                 call().bind("inventory_id", inventoryId)
                         .bind("art_id", artId)
@@ -146,7 +149,8 @@ public class InventoryFieldDefinitionRepository {
                         .bind("field_type", fieldType)
                         .bind("required", required)
                         .bind("sort_order", sortOrder)
-                        .bind("config", FieldConfig.toJsonOrEmpty(config)),
+                        .bind("config", FieldConfig.toJsonOrEmpty(config))
+                        .bind("shared_in_lending", sharedInLending),
                 InventoryFieldDefinition.map(),
                 INVENTORY_FIELD_DEFINITION_COLUMNS);
     }
@@ -156,16 +160,19 @@ public class InventoryFieldDefinitionRepository {
      * {@code key} columns are intentionally not updatable here - changing
      * them goes through delete-and-re-add.
      */
-    public boolean update(int id, String label, boolean required, int sortOrder, FieldConfig config) {
+    public boolean update(
+            int id, String label, boolean required, int sortOrder, FieldConfig config, boolean sharedInLending) {
         return query("""
                 UPDATE inventory_field_definition
                 SET label = :label, required = :required, sort_order = :sort_order,
-                    config = jsonb_set(:config::jsonb, '{kind}', to_jsonb(field_type))
+                    config = jsonb_set(:config::jsonb, '{kind}', to_jsonb(field_type)),
+                    shared_in_lending = :shared_in_lending
                 WHERE id = :id;""")
                 .single(call().bind("label", label)
                         .bind("required", required)
                         .bind("sort_order", sortOrder)
                         .bind("config", FieldConfig.toJsonOrEmpty(config))
+                        .bind("shared_in_lending", sharedInLending)
                         .bind("id", id))
                 .update()
                 .changed();

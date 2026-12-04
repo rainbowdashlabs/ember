@@ -38480,6 +38480,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventories/{inventoryId}/fields/resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The custom fields a new piece of an inventory gets */
+        get: {
+            parameters: {
+                query?: {
+                    artId?: number;
+                };
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryFieldDefinition"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventories/{inventoryId}/item-arts": {
         parameters: {
             query?: never;
@@ -40998,7 +41047,10 @@ export interface paths {
         /** The custom fields that describe one piece */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    artId?: number;
+                    noKind?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -78212,6 +78264,7 @@ export interface components {
             key?: string;
             label?: string;
             required?: boolean;
+            sharedInLending?: boolean;
             /** Format: int32 */
             sortOrder?: number;
         };
@@ -78265,6 +78318,7 @@ export interface components {
             config?: components["schemas"]["FieldConfig"];
             label?: string;
             required?: boolean;
+            sharedInLending?: boolean | null;
             /** Format: int32 */
             sortOrder?: number;
         };
@@ -79381,6 +79435,7 @@ export interface components {
             key: string;
             label: string;
             required: boolean;
+            sharedInLending: boolean;
             /** Format: int32 */
             sortOrder: number;
         };

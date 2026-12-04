@@ -20,3 +20,11 @@ CREATE INDEX idx_inventory_item_last_container ON ember_schema.inventory_item (l
 
 COMMENT ON COLUMN ember_schema.inventory_item.last_container_id
     IS 'The box the piece lay in when it was last handed to a member, so taking it back can put it there again. Cleared once the piece is put into any box, when a take-back that offered it was answered no, and when that box is deleted.';
+
+-- A field can be shown to partner stations in lending; it is not unless switched on.
+
+ALTER TABLE ember_schema.inventory_field_definition
+    ADD COLUMN shared_in_lending BOOLEAN NOT NULL DEFAULT FALSE;
+
+COMMENT ON COLUMN ember_schema.inventory_field_definition.shared_in_lending
+    IS 'Whether partner stations see the values of this field on the pieces and kinds they can borrow. Off by default, so internal notes stay internal; a field naming members is never shared.';

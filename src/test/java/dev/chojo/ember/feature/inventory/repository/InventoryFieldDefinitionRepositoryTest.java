@@ -55,6 +55,7 @@ class InventoryFieldDefinitionRepositoryTest extends RepositoryTestBase {
                 inventory.id(), "weight", "Weight", FieldType.NUMBER, true, 10, numberConfig);
         assertEquals("weight", created.key());
         assertEquals(FieldType.NUMBER, created.fieldType());
+        assertFalse(created.sharedInLending());
 
         FieldConfig.EnumConfig enumConfig = new FieldConfig.EnumConfig(List.of(
                 new FieldConfig.EnumConfig.EnumOption("a", "A"), new FieldConfig.EnumConfig.EnumOption("b", "B")));
@@ -68,12 +69,15 @@ class InventoryFieldDefinitionRepositoryTest extends RepositoryTestBase {
         assertTrue(fieldDefinitionRepo.findById(condition.id()).isPresent());
         assertTrue(fieldDefinitionRepo.findById(99999).isEmpty());
 
-        assertTrue(fieldDefinitionRepo.update(condition.id(), "Item Condition", true, 5, enumConfig));
+        assertTrue(fieldDefinitionRepo.update(condition.id(), "Item Condition", true, 5, enumConfig, true));
         InventoryFieldDefinition reloaded =
                 fieldDefinitionRepo.findById(condition.id()).orElseThrow();
         assertEquals("Item Condition", reloaded.label());
         assertEquals(5, reloaded.sortOrder());
         assertTrue(reloaded.required());
+        assertTrue(reloaded.sharedInLending());
+        assertTrue(fieldDefinitionRepo.update(condition.id(), "Item Condition", true, 5, enumConfig, false));
+        assertFalse(fieldDefinitionRepo.findById(condition.id()).orElseThrow().sharedInLending());
 
         assertFalse(fieldDefinitionRepo.fieldHasAnyValue(inventory.id(), "weight"));
         LinkedHashMap<String, ItemFieldValues.FieldValue> values = new LinkedHashMap<>();
@@ -85,7 +89,12 @@ class InventoryFieldDefinitionRepositoryTest extends RepositoryTestBase {
 
         assertTrue(fieldDefinitionRepo.delete(created.id()));
         assertFalse(fieldDefinitionRepo.delete(created.id()));
-        assertFalse(fieldDefinitionRepo.update(created.id(), "x", false, 0, null));
+        assertFalse(fieldDefinitionRepo.update(created.id(), "x", false, 0, null, false));
+
+        InventoryFieldDefinition shared = fieldDefinitionRepo.create(
+                inventory.id(), null, null, "length", "Length", FieldType.NUMBER, false, 30, numberConfig, true);
+        assertTrue(shared.sharedInLending());
+        fieldDefinitionRepo.delete(shared.id());
 
         inventoryRepo.deleteItem(item.id());
     }

@@ -36,6 +36,8 @@ import java.util.List;
  * @param required    whether the value must be present on create and on next edit
  * @param sortOrder   ordering hint for form layout and column order
  * @param config      typed configuration for the field type
+ * @param sharedInLending whether partner stations see this field's values on what they can borrow;
+ *                        never set for a field naming members
  */
 public record InventoryFieldDefinition(
         int id,
@@ -47,7 +49,8 @@ public record InventoryFieldDefinition(
         FieldType fieldType,
         boolean required,
         int sortOrder,
-        FieldConfig config) {
+        FieldConfig config,
+        boolean sharedInLending) {
 
     /**
      * This field as everything that checks a question reads it.
@@ -94,7 +97,8 @@ public record InventoryFieldDefinition(
                     type,
                     row.getBoolean("required"),
                     row.getInt("sort_order"),
-                    FieldConfig.parse(type, row.getString("config")));
+                    FieldConfig.parse(type, row.getString("config")),
+                    row.getBoolean("shared_in_lending"));
         };
     }
 

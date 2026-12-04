@@ -31958,6 +31958,53 @@
         } ]
       }
     },
+    "/api/v1/inventories/{inventoryId}/fields/resolved" : {
+      "get" : {
+        "summary" : "The custom fields a new piece of an inventory gets",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InventoryFieldDefinition"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/inventories/{inventoryId}/fields/{fieldId}" : {
       "put" : {
         "summary" : "Update a custom field definition",
@@ -34270,6 +34317,19 @@
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }, {
+          "name" : "artId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "noKind",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
           }
         } ]
       }
@@ -70733,6 +70793,9 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/FieldConfig"
+          },
+          "sharedInLending" : {
+            "type" : "boolean"
           }
         }
       },
@@ -70875,6 +70938,9 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/FieldConfig"
+          },
+          "sharedInLending" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -74208,9 +74274,12 @@
           },
           "config" : {
             "$ref" : "#/components/schemas/FieldConfig"
+          },
+          "sharedInLending" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "inventoryId", "artId", "itemId", "key", "label", "fieldType", "required", "sortOrder", "config" ]
+        "required" : [ "id", "inventoryId", "artId", "itemId", "key", "label", "fieldType", "required", "sortOrder", "config", "sharedInLending" ]
       },
       "InventoryIdSetting" : {
         "type" : "object",

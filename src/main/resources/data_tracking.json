@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:5007af5a23145dccb3d56310f2f71bf9473abdc1229c423a344dc889469ce7f4",
-  "generatedAt": "2026-12-04T10:34:27Z",
+  "schemaHash": "sha256:e6cd97cefaa22cf1b85ba442f3ef7a3f939172e29ef92aa4c2363a24e9ec790a",
+  "generatedAt": "2026-12-04T10:42:27Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18380,7 +18380,7 @@
     "inventory_field_definition": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:cade4f8b53c2e787719297ea8989270e81dd945e95be73916ce5246ed4866bdb",
+      "tableHash": "sha256:2b5b4a22936706dc7f8ded1755c6d1172948a31290f7b5b50b3dcf0446c4fcb0",
       "columns": [
         {
           "name": "id",
@@ -18446,6 +18446,13 @@
           "nullable": true,
           "verified": true,
           "description": "The single piece this field is defined for, or null when it is not defined for one piece alone. At most one of art_id and item_id is set."
+        },
+        {
+          "name": "shared_in_lending",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether partner stations see the values of this field on the pieces and kinds they can borrow. Off by default, so internal notes stay internal; a field naming members is never shared."
         }
       ],
       "foreignKeys": [
