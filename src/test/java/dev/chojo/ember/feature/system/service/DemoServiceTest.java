@@ -687,6 +687,7 @@ class DemoServiceTest extends RepositoryTestBase {
                         quizTestRepo, new QuizQuestionSelector(quizCatalogRepo, quizTestRepo), restrictionService),
                 accountRepo,
                 stationMemberRepo,
+                itemCustodyService,
                 demoClock);
 
         demoService = new DemoService(

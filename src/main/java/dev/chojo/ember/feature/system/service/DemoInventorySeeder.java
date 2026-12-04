@@ -232,8 +232,11 @@ public class DemoInventorySeeder implements DemoPerStationSeeder {
         var shelf = inventoryRepository.findByStation(stationId).stream()
                 .filter(inv -> inv.inventoryType() == InventoryType.INTERNAL)
                 .flatMap(inv -> inventoryRepository.findItems(inv.id()).stream())
-                .filter(item -> item.assignedTo() == null && item.lostAt() == null)
+                .filter(item -> item.assignedTo() == null && item.lostAt() == null && !item.damaged())
                 .filter(item -> !spokenFor.contains(item.id()))
+                .filter(item -> custodyService
+                        .whyNotFreeToActOn(item.id(), ItemCustodyService.Allowance.NONE)
+                        .isEmpty())
                 .toList();
         if (shelf.isEmpty()) return;
 

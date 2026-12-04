@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
 import dev.chojo.ember.feature.inventory.entity.MovementState;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundImageService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
@@ -74,6 +75,7 @@ public class DemoVideoSeeder implements DemoPerStationSeeder {
 
     private final AttendanceRepository attendanceRepository;
     private final InventoryRepository inventoryRepository;
+    private final ItemCustodyService custodyService;
     private final ItemMovementService movementService;
     private final EventCrudService crudService;
     private final StationMailProviderRepository mailProviderRepository;
@@ -100,8 +102,10 @@ public class DemoVideoSeeder implements DemoPerStationSeeder {
             QuizTestService quizTestService,
             AccountRepository accountRepository,
             StationMemberRepository stationMemberRepository,
+            ItemCustodyService custodyService,
             DemoClock clock) {
         this.clock = clock;
+        this.custodyService = custodyService;
         this.attendanceRepository = attendanceRepository;
         this.inventoryRepository = inventoryRepository;
         this.movementService = movementService;
@@ -175,7 +179,7 @@ public class DemoVideoSeeder implements DemoPerStationSeeder {
                 .filter(candidate -> candidate.id() != item.id())
                 .filter(candidate -> candidate.assignedTo() == null)
                 .filter(candidate -> candidate.ownerKind() != ItemOwner.CLUSTER)
-                .filter(candidate -> !movementService.isOnAMovement(candidate.id()))
+                .filter(this::freeToHandOut)
                 .findFirst()
                 .orElse(null);
         if (spare == null) {
@@ -435,6 +439,19 @@ public class DemoVideoSeeder implements DemoPerStationSeeder {
     }
 
     /**
+     * Whether a piece on the shelf can be handed to somebody as the server sees it: not damaged, not
+     * lost, and not held by another movement, a promise or a loan. Choosing by fewer of these let a
+     * reset fail now and then on whichever piece the pick happened to land on.
+     */
+    private boolean freeToHandOut(InventoryItem item) {
+        return !item.damaged()
+                && item.lostAt() == null
+                && custodyService
+                        .whyNotFreeToActOn(item.id(), ItemCustodyService.Allowance.NONE)
+                        .isEmpty();
+    }
+
+    /**
      * Another free piece of the same inventory, which is what a replacement has to be. A piece another
      * open movement carries is not free, however empty its hands look.
      */
@@ -443,7 +460,7 @@ public class DemoVideoSeeder implements DemoPerStationSeeder {
                 .filter(candidate -> candidate.id() != item.id())
                 .filter(candidate -> candidate.assignedTo() == null)
                 .filter(candidate -> candidate.ownerKind() != ItemOwner.CLUSTER)
-                .filter(candidate -> !movementService.isOnAMovement(candidate.id()))
+                .filter(this::freeToHandOut)
                 .findFirst()
                 .map(InventoryItem::id)
                 .orElse(null);
