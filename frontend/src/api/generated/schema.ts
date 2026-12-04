@@ -83780,6 +83780,8 @@ export interface components {
         EventGroupCreateRequest: {
             /** Format: int32 */
             appointmentId?: number | null;
+            /** Format: int32 */
+            categoryId?: number | null;
             details?: components["schemas"]["EventGroupDetails"];
             fields?: components["schemas"]["EventFieldEntry"][] | null;
             questions?: components["schemas"]["RegistrationFieldDefinition"][] | null;

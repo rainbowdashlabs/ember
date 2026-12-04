@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.AppointmentField;
+import dev.chojo.ember.feature.events.entity.EventGroup;
 import dev.chojo.ember.feature.events.entity.EventGroupDetails;
 import dev.chojo.ember.feature.events.entity.EventGroupPart;
 import dev.chojo.ember.feature.events.entity.EventGroupPartSummary;
@@ -23,6 +24,8 @@ import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
 import dev.chojo.ember.feature.events.entity.RegistrationFieldValue;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.service.EventAuthority;
+import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.EventGroupCancellationService;
 import dev.chojo.ember.feature.events.service.EventGroupGuards;
@@ -31,6 +34,7 @@ import dev.chojo.ember.feature.events.service.EventGroupQuestionService;
 import dev.chojo.ember.feature.events.service.EventGroupRegistrationService;
 import dev.chojo.ember.feature.events.service.EventGroupRegistrationService.EventGroupStanding;
 import dev.chojo.ember.feature.events.service.EventGroupService;
+import dev.chojo.ember.feature.events.service.EventGroupSettingsService;
 import dev.chojo.ember.feature.events.service.EventGroupViewService;
 import dev.chojo.ember.feature.events.service.EventSignUpGuards;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -45,8 +49,10 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
@@ -76,6 +82,11 @@ class EventGroupRoutesTest {
     private static final int EVENT_GROUP_ID = 70;
     private static final int CHILD_ID = 12;
     private static final String EVENT_GROUP = PREFIX + "/events/groups/" + EVENT_GROUP_ID;
+    private static final int GROUP_CATEGORY = 6;
+    private static final int OTHER_CATEGORY = 8;
+    private static final int FOLLOWS_GROUP = 101;
+    private static final int FILED_ELSEWHERE = 102;
+    private static final int FILED_WITH_GROUP = 103;
 
     private EventGroupService eventGroups;
     private EventGroupRegistrationService signUps;
@@ -87,13 +98,16 @@ class EventGroupRoutesTest {
     private EventGroupCancellationService cancellation;
     private EventGroupPartFactory partFactory;
     private RouteHarness harness;
+    private MemberIdentityFactory identities;
+    private EventCrudService events;
+    private EventGroupSettingsService settings;
 
     @BeforeEach
     void serve() {
         eventGroups = mock(EventGroupService.class);
         signUps = mock(EventGroupRegistrationService.class);
         guardians = mock(GuardianPolicy.class);
-        var identities = mock(MemberIdentityFactory.class);
+        identities = mock(MemberIdentityFactory.class);
         when(identities.local(anyInt(), anyInt()))
                 .thenAnswer(call -> new MemberIdentity(UUID.randomUUID(), UUID.randomUUID()));
         var eventGroup = EventGroupFixtures.eventGroup(
@@ -131,7 +145,26 @@ class EventGroupRoutesTest {
         requirements = mock(EventRequirementService.class);
         when(fields.asSeenOnEventGroup(anyInt(), any(), anyInt(), anyBoolean()))
                 .thenAnswer(call -> call.getArgument(1));
-        var guards = new EventGroupGuards(eventGroups, guardians);
+        events = mock(EventCrudService.class);
+        when(events.findById(FOLLOWS_GROUP))
+                .thenReturn(Optional.of(EventAuthorityStub.event(FOLLOWS_GROUP, STATION_ID, GROUP_CATEGORY)));
+        when(events.findById(FILED_ELSEWHERE))
+                .thenReturn(Optional.of(EventAuthorityStub.event(FILED_ELSEWHERE, STATION_ID, OTHER_CATEGORY)));
+        when(events.findById(FILED_WITH_GROUP))
+                .thenReturn(Optional.of(EventAuthorityStub.event(FILED_WITH_GROUP, STATION_ID, GROUP_CATEGORY)));
+        settings = mock(EventGroupSettingsService.class);
+        when(settings.createFiledUnder(any(), any())).thenAnswer(call -> {
+            Supplier<EventGroup> creation = call.getArgument(1);
+            return creation.get();
+        });
+        when(settings.ownCategoryOf(FOLLOWS_GROUP)).thenReturn(null);
+        when(settings.ownCategoryOf(FILED_ELSEWHERE)).thenReturn(OTHER_CATEGORY);
+        when(settings.ownCategoryOf(FILED_WITH_GROUP)).thenReturn(GROUP_CATEGORY);
+        serve(EventAuthorityStub.none());
+    }
+
+    private void serve(EventAuthority authority) {
+        var guards = new EventGroupGuards(eventGroups, guardians, authority);
         harness = RouteHarness.serving(new EventGroupRoutes(
                 eventGroups,
                 signUps,
@@ -142,7 +175,242 @@ class EventGroupRoutesTest {
                 fields,
                 requirements,
                 new EventSignUpGuards(guardians),
-                new EventGroupViewService(eventGroups, signUps, guardians, identities, questions, guards, fields)));
+                new EventGroupViewService(
+                        eventGroups, signUps, guardians, identities, questions, guards, fields, authority),
+                authority,
+                events,
+                settings));
+    }
+
+    private void asManagerOf(Integer... categories) {
+        serve(EventAuthorityStub.filedUnder(GROUP_CATEGORY, Set.of(categories)));
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategoryShapeItAndTheManagersOfAnotherDoNot() {
+        String sets = "{\"sets\": [{\"name\": \"Übung\", \"minimum\": 2}]}";
+        asManagerOf(OTHER_CATEGORY);
+        assertEquals(
+                EventRefusal.EVENT_GROUP_NOT_YOURS_TO_MANAGE,
+                refusalOf(harness.call(STATION_ID, "PUT", EVENT_GROUP + "/sets", sets, StationPermission.USER)));
+        assertEquals(
+                EventRefusal.EVENT_GROUP_NOT_YOURS_TO_MANAGE,
+                refusalOf(harness.call(STATION_ID, "DELETE", EVENT_GROUP, null, StationPermission.USER)));
+        assertEquals(
+                EventRefusal.EVENT_GROUP_NOT_YOURS_TO_MANAGE,
+                refusalOf(harness.call(STATION_ID, "POST", EVENT_GROUP + "/cancel", "{}", StationPermission.USER)));
+        verify(eventGroups, never()).replaceSets(anyInt(), anyInt(), anyList());
+        verify(eventGroups, never()).delete(anyInt(), anyInt());
+
+        asManagerOf(GROUP_CATEGORY);
+        assertEquals(
+                200,
+                harness.call(STATION_ID, "PUT", EVENT_GROUP + "/sets", sets, StationPermission.USER)
+                        .code());
+        assertEquals(
+                200,
+                harness.call(STATION_ID, "POST", EVENT_GROUP + "/cancel", "{}", StationPermission.USER)
+                        .code());
+        verify(cancellation).cancel(STATION_ID, EVENT_GROUP_ID, null, TestSessions.MEMBER_ID);
+    }
+
+    @Test
+    void aCategoryManagerCreatesAnEventGroupOnlyUnderACategoryTheyManage() {
+        String create = """
+                {"details": {"name": "Jugendflamme 1", "requiresConfirmation": false},
+                 "sets": [{"name": "Übung", "minimum": 2}], "categoryId": %s}""";
+        asManagerOf(GROUP_CATEGORY);
+
+        assertEquals(
+                EventRefusal.EVENT_CATEGORY_NOT_YOURS,
+                refusalOf(harness.call(
+                        STATION_ID,
+                        "POST",
+                        PREFIX + "/events/groups",
+                        create.formatted("null"),
+                        StationPermission.USER)));
+        assertEquals(
+                EventRefusal.EVENT_CATEGORY_NOT_YOURS,
+                refusalOf(harness.call(
+                        STATION_ID,
+                        "POST",
+                        PREFIX + "/events/groups",
+                        create.formatted(OTHER_CATEGORY),
+                        StationPermission.USER)));
+        assertEquals(
+                EventRefusal.EVENT_CATEGORY_NOT_HERE_FOR_EVENT,
+                refusalOf(harness.call(
+                        STATION_ID,
+                        "POST",
+                        PREFIX + "/events/groups",
+                        create.formatted(EventAuthorityStub.FOREIGN_CATEGORY),
+                        StationPermission.USER)));
+        verify(eventGroups, never()).createWith(anyInt(), any(), any(), any(), any(), any(), any());
+
+        assertEquals(
+                201,
+                harness.call(
+                                STATION_ID,
+                                "POST",
+                                PREFIX + "/events/groups",
+                                create.formatted(GROUP_CATEGORY),
+                                StationPermission.USER)
+                        .code());
+        verify(settings).createFiledUnder(eq(GROUP_CATEGORY), any());
+        verify(eventGroups).createWith(eq(STATION_ID), any(), any(), any(), any(), any(), isNull());
+    }
+
+    @Test
+    void aPartFiledUnderAnotherCategoryStaysWithThatCategorysManagers() {
+        String join = "{\"eventId\": %d, \"setId\": 5}";
+        asManagerOf(GROUP_CATEGORY);
+
+        assertEquals(
+                EventRefusal.EVENT_NOT_YOURS_TO_MANAGE,
+                refusalOf(harness.call(
+                        STATION_ID,
+                        "DELETE",
+                        EVENT_GROUP + "/parts/" + FILED_ELSEWHERE,
+                        null,
+                        StationPermission.USER)));
+        assertEquals(
+                EventRefusal.EVENT_NOT_YOURS_TO_MANAGE,
+                refusalOf(harness.call(
+                        STATION_ID,
+                        "POST",
+                        EVENT_GROUP + "/parts",
+                        join.formatted(FILED_ELSEWHERE),
+                        StationPermission.USER)));
+        verify(eventGroups, never()).removePart(anyInt(), anyInt(), anyInt());
+        verify(eventGroups, never()).addPart(anyInt(), anyInt(), anyInt(), anyInt());
+
+        asManagerOf(GROUP_CATEGORY, OTHER_CATEGORY);
+        assertEquals(
+                204,
+                harness.call(
+                                STATION_ID,
+                                "DELETE",
+                                EVENT_GROUP + "/parts/" + FILED_ELSEWHERE,
+                                null,
+                                StationPermission.USER)
+                        .code());
+        verify(eventGroups).removePart(STATION_ID, EVENT_GROUP_ID, FILED_ELSEWHERE);
+    }
+
+    @Test
+    void aCategoryManagerTakesOutOnlyAPartThatKeepsOneOfTheirCategories() {
+        asManagerOf(GROUP_CATEGORY);
+
+        assertEquals(
+                EventRefusal.PART_WOULD_LEAVE_YOUR_CATEGORIES,
+                refusalOf(harness.call(
+                        STATION_ID, "DELETE", EVENT_GROUP + "/parts/" + FOLLOWS_GROUP, null, StationPermission.USER)));
+        verify(eventGroups, never()).removePart(anyInt(), anyInt(), anyInt());
+
+        assertEquals(
+                204,
+                harness.call(
+                                STATION_ID,
+                                "DELETE",
+                                EVENT_GROUP + "/parts/" + FILED_WITH_GROUP,
+                                null,
+                                StationPermission.USER)
+                        .code());
+        verify(eventGroups).removePart(STATION_ID, EVENT_GROUP_ID, FILED_WITH_GROUP);
+    }
+
+    @Test
+    void aCategoryManagerDeletesAnEventGroupOnlyWhereNoPartFallsToNoCategory() {
+        asManagerOf(GROUP_CATEGORY);
+        when(eventGroups.findParts(EVENT_GROUP_ID))
+                .thenReturn(List.of(new EventGroupPart(FILED_WITH_GROUP, 5, EVENT_GROUP_ID)));
+        assertEquals(
+                204,
+                harness.call(STATION_ID, "DELETE", EVENT_GROUP, null, StationPermission.USER)
+                        .code());
+
+        when(eventGroups.findParts(EVENT_GROUP_ID))
+                .thenReturn(List.of(
+                        new EventGroupPart(FILED_WITH_GROUP, 5, EVENT_GROUP_ID),
+                        new EventGroupPart(FOLLOWS_GROUP, 5, EVENT_GROUP_ID)));
+        assertEquals(
+                EventRefusal.PART_WOULD_LEAVE_YOUR_CATEGORIES,
+                refusalOf(harness.call(STATION_ID, "DELETE", EVENT_GROUP, null, StationPermission.USER)));
+        verify(eventGroups).delete(STATION_ID, EVENT_GROUP_ID);
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategoryHandleItsSignUpsAndSignUpOthers() {
+        when(eventGroups.canSignUp(eq(EVENT_GROUP_ID), anyInt(), anySet())).thenReturn(false);
+        String accept = "{\"status\": \"ACCEPTED\"}";
+        String forOther = "{\"memberId\": 99, \"parts\": [101]}";
+        asManagerOf(OTHER_CATEGORY);
+        assertEquals(
+                EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE,
+                refusalOf(harness.call(STATION_ID, "GET", EVENT_GROUP + "/sign-ups", null, StationPermission.USER)));
+        assertEquals(
+                EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE,
+                refusalOf(harness.call(
+                        STATION_ID, "PUT", EVENT_GROUP + "/sign-ups/99/status", accept, StationPermission.USER)));
+        assertEquals(
+                EventRefusal.MEMBER_NOT_YOURS_TO_REGISTER,
+                refusalOf(
+                        harness.call(STATION_ID, "POST", EVENT_GROUP + "/sign-up", forOther, StationPermission.USER)));
+
+        asManagerOf(GROUP_CATEGORY);
+        assertEquals(
+                200,
+                harness.call(STATION_ID, "GET", EVENT_GROUP + "/sign-ups", null, StationPermission.USER)
+                        .code());
+        assertEquals(
+                200,
+                harness.call(STATION_ID, "PUT", EVENT_GROUP + "/sign-ups/99/status", accept, StationPermission.USER)
+                        .code());
+        verify(signUps).decide(STATION_ID, EVENT_GROUP_ID, 99, RegistrationStatus.ACCEPTED, false);
+        assertEquals(
+                201,
+                harness.call(STATION_ID, "POST", EVENT_GROUP + "/sign-up", forOther, StationPermission.USER)
+                        .code());
+        verify(signUps)
+                .register(STATION_ID, EVENT_GROUP_ID, 99, Set.of(101), Map.of(), TestSessions.MEMBER_ID, true, null);
+    }
+
+    @Test
+    void aCategoryManagerWithTheStationWideRightsBesidesStillSignsUpOthers() {
+        when(eventGroups.canSignUp(eq(EVENT_GROUP_ID), anyInt(), anySet())).thenReturn(false);
+        asManagerOf(GROUP_CATEGORY);
+
+        var answer = harness.call(
+                STATION_ID,
+                "POST",
+                EVENT_GROUP + "/sign-up",
+                "{\"memberId\": 99, \"parts\": [101]}",
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationPermission.EVENT_REGISTRATION);
+
+        assertEquals(201, answer.code());
+        verify(signUps)
+                .register(STATION_ID, EVENT_GROUP_ID, 99, Set.of(101), Map.of(), TestSessions.MEMBER_ID, true, null);
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategoryOpenItWhereItIsNotMeantForThem() {
+        when(eventGroups.canSeeAny(eq(EVENT_GROUP_ID), anyList(), anySet())).thenReturn(false);
+        asManagerOf(OTHER_CATEGORY);
+        assertEquals(
+                EventRefusal.EVENT_GROUP_NOT_HERE,
+                refusalOf(harness.call(STATION_ID, "GET", EVENT_GROUP, null, StationPermission.USER)));
+
+        asManagerOf(GROUP_CATEGORY);
+        assertEquals(
+                200,
+                harness.call(STATION_ID, "GET", EVENT_GROUP, null, StationPermission.USER)
+                        .code());
+        assertEquals(
+                1,
+                json(harness.call(STATION_ID, "GET", PREFIX + "/events/groups", null, StationPermission.USER))
+                        .size());
     }
 
     @Test

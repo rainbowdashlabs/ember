@@ -12,6 +12,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.EventGroup;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupAttendanceService;
 import dev.chojo.ember.feature.events.service.EventGroupAttendanceService.AttendanceRow;
 import dev.chojo.ember.feature.events.service.EventGroupRules.SetResult;
@@ -69,6 +70,7 @@ public class EventGroupAttendanceRoutes implements Routes {
     private final MemberNameResolver names;
     private final StationService stations;
     private final MemberTableRenderer renderer;
+    private final EventAuthority authority;
 
     @Inject
     public EventGroupAttendanceRoutes(
@@ -77,7 +79,9 @@ public class EventGroupAttendanceRoutes implements Routes {
             MemberIdentityFactory identities,
             MemberNameResolver names,
             StationService stations,
-            MemberTableRenderer renderer) {
+            MemberTableRenderer renderer,
+            EventAuthority authority) {
+        this.authority = authority;
         this.attendance = attendance;
         this.eventGroups = eventGroups;
         this.identities = identities;
@@ -91,16 +95,19 @@ public class EventGroupAttendanceRoutes implements Routes {
         routes.get(
                 prefix + EVENT_GROUP + "/attendance",
                 this::summary,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.get(
                 prefix + EVENT_GROUP + "/attendance/export.csv",
                 this::exportCsv,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
         routes.get(
                 prefix + EVENT_GROUP + "/attendance/export.pdf",
                 this::exportPdf,
+                StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS);
     }
@@ -117,7 +124,8 @@ public class EventGroupAttendanceRoutes implements Routes {
             })
     private void summary(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        ctx.json(attendance.summary(session.stationId(), pathInt(ctx, "eventGroupId")).stream()
+        var eventGroup = signUpsHandled(ctx, session);
+        ctx.json(attendance.summary(session.stationId(), eventGroup.id()).stream()
                 .map(row -> new EventGroupAttendance(
                         row.memberId(),
                         identities.local(session.stationId(), row.memberId()),
@@ -136,7 +144,7 @@ public class EventGroupAttendanceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200"))
     private void exportCsv(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        var eventGroup = signUpsHandled(ctx, session);
         var station = stations.findById(session.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_CSV::raise);
         var table = tableOf(session, station, eventGroup);
@@ -154,7 +162,7 @@ public class EventGroupAttendanceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200"))
     private void exportPdf(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        var eventGroup = signUpsHandled(ctx, session);
         var station = stations.findById(session.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_SHEET::raise);
         var table = tableOf(session, station, eventGroup);
@@ -190,6 +198,13 @@ public class EventGroupAttendanceRoutes implements Routes {
                 .map(row -> new MemberTableRow(row.memberId(), lineOf(row, language)))
                 .toList();
         return new MemberTable(headers, rows);
+    }
+
+    /** An event group of the caller's station whose sign-ups they handle, as a whole or through its category. */
+    private EventGroup signUpsHandled(Context ctx, StationSession session) {
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayHandleGroupSignUps(session, eventGroup);
+        return eventGroup;
     }
 
     private static MemberTableHeader column(String label) {

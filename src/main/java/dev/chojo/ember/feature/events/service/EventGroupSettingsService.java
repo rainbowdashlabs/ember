@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.attendance.service.AttendanceTemplateGuards;
 import dev.chojo.ember.feature.events.entity.AppointmentOwner;
 import dev.chojo.ember.feature.events.entity.DateSettingIds;
 import dev.chojo.ember.feature.events.entity.EventFieldDefault;
+import dev.chojo.ember.feature.events.entity.EventGroup;
 import dev.chojo.ember.feature.events.entity.EventGroupPartSettings;
 import dev.chojo.ember.feature.events.entity.EventGroupSettings;
 import dev.chojo.ember.feature.events.repository.EventCategoryRepository;
@@ -26,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * The date settings an event group hands to its parts: the attendance template with its field
@@ -124,6 +126,31 @@ public class EventGroupSettingsService {
             fieldDefaults.replaceOfEventGroup(eventGroupId, defaults);
             return read(eventGroupId);
         });
+    }
+
+    /**
+     * Creates an event group and files it under a category, both or neither.
+     *
+     * @param categoryId the category, checked to be the station's by the caller, or null for none
+     * @param creation   creates the event group
+     * @return the event group
+     */
+    public EventGroup createFiledUnder(@Nullable Integer categoryId, Supplier<EventGroup> creation) {
+        return Transactions.call(() -> {
+            var eventGroup = creation.get();
+            if (categoryId != null) settings.setOfEventGroup(eventGroup.id(), null, categoryId);
+            return eventGroup;
+        });
+    }
+
+    /**
+     * The category an appointment names itself, which is the one it keeps when it leaves its event group.
+     *
+     * @param eventId the appointment
+     * @return its own category, or null where it names none and follows its event group's
+     */
+    public @Nullable Integer ownCategoryOf(int eventId) {
+        return settings.findOwnOfEvent(eventId).map(DateSettingIds::categoryId).orElse(null);
     }
 
     /**

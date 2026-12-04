@@ -74499,6 +74499,10 @@
           "appointmentId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },

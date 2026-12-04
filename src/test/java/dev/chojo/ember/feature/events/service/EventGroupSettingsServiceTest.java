@@ -147,6 +147,33 @@ class EventGroupSettingsServiceTest extends RepositoryTestBase {
     }
 
     @Test
+    void aNewEventGroupIsFiledUnderItsCategoryInTheSameGo() {
+        var category = eventCategoryRepo.create(station.id(), "Jugend", 0, null);
+
+        var group = service.createFiledUnder(category.id(), this::group);
+
+        assertEquals(category.id(), service.find(station.id(), group.id()).categoryId());
+        assertNull(service.find(
+                        station.id(),
+                        service.createFiledUnder(null, this::group).id())
+                .categoryId());
+    }
+
+    @Test
+    void aPartKeepsOnlyTheCategoryItNamesItself() {
+        var group = group();
+        var category = eventCategoryRepo.create(station.id(), "Leistungsspange", 0, null);
+        service.save(station.id(), group.id(), settings(null, category.id(), List.of(), List.of()));
+        var follows = part(group, 3);
+        var own = part(group, 4);
+        var other = eventCategoryRepo.create(station.id(), "Wettbewerb", 1, null);
+        setOwn(own.id(), "category_id", other.id());
+
+        assertNull(service.ownCategoryOf(follows.id()));
+        assertEquals(other.id(), service.ownCategoryOf(own.id()));
+    }
+
+    @Test
     void preFillsNeedTheTemplate() {
         var group = group();
         int field = fieldOf(templateWithField(station, "Ohne Bogen"));

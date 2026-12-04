@@ -9,12 +9,17 @@ import dev.chojo.ember.api.ErrorResponseWrapper;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.EventFieldDefault;
 import dev.chojo.ember.feature.events.entity.EventGroupPartSettings;
 import dev.chojo.ember.feature.events.entity.EventGroupSettings;
 import dev.chojo.ember.feature.events.route.EventStructureRoutes.FieldDefaultEntry;
+import dev.chojo.ember.feature.events.service.EventAuthority;
+import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventGroupRegistrationService;
+import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.events.service.EventGroupSettingsService;
+import dev.chojo.ember.feature.events.service.EventOwnership;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -36,7 +41,11 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 
 /**
  * The date settings of an event group (attendance template with its field pre-fills, category and
- * reminders) and what a part of one sets itself, for whoever edits appointments.
+ * reminders) and what a part of one sets itself, for whoever edits appointments and for the managers of the
+ * category the event group, or the part, counts with.
+ *
+ * <p>A category manager may move an event group only between categories they manage, so a new category is
+ * checked only where it changes.
  */
 @Singleton
 public class EventGroupSettingsRoutes implements Routes {
@@ -44,25 +53,48 @@ public class EventGroupSettingsRoutes implements Routes {
 
     private final EventGroupSettingsService settings;
     private final EventGroupRegistrationService signUps;
+    private final EventGroupService eventGroups;
+    private final EventCrudService events;
+    private final EventAuthority authority;
 
     @Inject
-    public EventGroupSettingsRoutes(EventGroupSettingsService settings, EventGroupRegistrationService signUps) {
+    public EventGroupSettingsRoutes(
+            EventGroupSettingsService settings,
+            EventGroupRegistrationService signUps,
+            EventGroupService eventGroups,
+            EventCrudService events,
+            EventAuthority authority) {
+        this.eventGroups = eventGroups;
+        this.events = events;
+        this.authority = authority;
         this.settings = settings;
         this.signUps = signUps;
     }
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
-        routes.get(prefix + SETTINGS, this::get, StationPermission.EVENT_EDIT, StationModule.EVENTS);
-        routes.put(prefix + SETTINGS, this::set, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.get(
+                prefix + SETTINGS,
+                this::get,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
+        routes.put(
+                prefix + SETTINGS,
+                this::set,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.get(
                 prefix + "/events/{eventId}/group-settings",
                 this::ofPart,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.put(
                 prefix + "/events/{eventId}/group-settings/limit",
                 this::setPartLimit,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
     }
@@ -89,7 +121,10 @@ public class EventGroupSettingsRoutes implements Routes {
     private void setPartLimit(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(PartLimitRequest.class);
-        var part = settings.setPartLimit(session.stationId(), pathInt(ctx, "eventId"), request.limit());
+        int eventId = pathInt(ctx, "eventId");
+        EventOwnership.findAtStation(events, session.stationId(), eventId)
+                .ifPresent(event -> authority.requireMayManage(session, event));
+        var part = settings.setPartLimit(session.stationId(), eventId, request.limit());
         signUps.moveUp(session.stationId(), part.eventGroupId());
         ctx.json(part);
     }
@@ -120,7 +155,9 @@ public class EventGroupSettingsRoutes implements Routes {
             })
     private void get(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        ctx.json(settings.find(session.stationId(), pathInt(ctx, "eventGroupId")));
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
+        authority.requireMayManageGroup(session, eventGroup);
+        ctx.json(settings.find(session.stationId(), eventGroup.id()));
     }
 
     @OpenApi(
@@ -139,6 +176,13 @@ public class EventGroupSettingsRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventGroupId = pathInt(ctx, "eventGroupId");
         var request = ctx.bodyAsClass(EventGroupSettingsRequest.class);
+        var eventGroup = eventGroups.requireEventGroup(session.stationId(), eventGroupId);
+        var reach = authority.reachOf(session);
+        authority.requireMayManageGroup(reach, eventGroup);
+        if (!Objects.equals(request.categoryId(), authority.categoryOf(eventGroup))
+                && !reach.mayFile(request.categoryId())) {
+            throw EventRefusal.EVENT_CATEGORY_NOT_YOURS.raise();
+        }
         var defaults = Objects.requireNonNullElse(request.fieldDefaults(), List.<FieldDefaultEntry>of()).stream()
                 .map(entry -> new EventFieldDefault(eventGroupId, entry.fieldId(), entry.source(), entry.value()))
                 .toList();
@@ -164,7 +208,10 @@ public class EventGroupSettingsRoutes implements Routes {
             })
     private void ofPart(Context ctx) {
         StationSession session = StationSession.from(ctx);
-        settings.ofPart(session.stationId(), pathInt(ctx, "eventId"))
+        int eventId = pathInt(ctx, "eventId");
+        EventOwnership.findAtStation(events, session.stationId(), eventId)
+                .ifPresent(event -> authority.requireMayManage(session, event));
+        settings.ofPart(session.stationId(), eventId)
                 .ifPresentOrElse(ctx::json, () -> ctx.status(HttpStatus.NO_CONTENT));
     }
 }
