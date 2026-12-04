@@ -49,6 +49,17 @@ public class EventCategoryService {
     }
 
     /**
+     * Finds an event category of one station, so a category of another station reads as missing.
+     *
+     * @param stationId the station
+     * @param id        the category ID
+     * @return the category, if it exists at that station
+     */
+    public Optional<EventCategory> findAtStation(int stationId, int id) {
+        return categoryRepository.findAtStation(stationId, id);
+    }
+
+    /**
      * Retrieves all event categories for a station.
      *
      * @param stationId the station ID

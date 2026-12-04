@@ -273,4 +273,9 @@ export default {
     'E-244': 'Nur ein Ort kann der Ort im Kalender sein, die Terminreihe wurde nicht gespeichert',
     'E-245': 'Nur ein Ort kann der Ort im Kalender sein, es wurde kein Termin angelegt',
     'E-246': 'Die gewählten Verwalter der Kategorie gehören nicht alle zu dieser Wache',
+    'E-247': CATEGORY_NOT_HERE,
+    'E-248': 'Diesen Termin können nur die Verwalter seiner Kategorie und wer alle Termine bearbeitet ändern',
+    'E-249': 'Diese Terminreihe können nur die Verwalter ihrer Kategorie und wer alle Termine bearbeitet ändern',
+    'E-250': 'Diese Anmeldungen können nur die Verwalter der Kategorie und wer alle Anmeldungen verwaltet bearbeiten',
+    'E-251': 'Das geht nur unter einer der Kategorien, die du verwaltest',
 }

@@ -950,7 +950,32 @@ public enum EventRefusal implements Refusal {
 
     /** Managers of a category that include a group, tag or member of another station. */
     EVENT_CATEGORY_MANAGERS_ELSEWHERE(
-            246, HttpStatus.BAD_REQUEST, "The managers chosen for the category are not all of this station");
+            246, HttpStatus.BAD_REQUEST, "The managers chosen for the category are not all of this station"),
+
+    /** An appointment filed under a category of another station, or one that is gone. */
+    EVENT_CATEGORY_NOT_HERE_FOR_EVENT(247, HttpStatus.NOT_FOUND, Sentences.EVENT_CATEGORY_NOT_HERE),
+
+    /** A change to an appointment by somebody who neither edits every appointment nor manages its category. */
+    EVENT_NOT_YOURS_TO_MANAGE(
+            248,
+            HttpStatus.FORBIDDEN,
+            "Only the managers of its category and those who edit every appointment may change this appointment"),
+
+    /** A change to an event group by somebody who neither edits every appointment nor manages its category. */
+    EVENT_GROUP_NOT_YOURS_TO_MANAGE(
+            249,
+            HttpStatus.FORBIDDEN,
+            "Only the managers of its category and those who edit every appointment may change this event group"),
+
+    /** Sign-ups handled by somebody who neither handles every sign-up nor manages the category. */
+    SIGN_UPS_NOT_YOURS_TO_HANDLE(
+            250,
+            HttpStatus.FORBIDDEN,
+            "Only the managers of its category and those who handle every sign-up may handle these sign-ups"),
+
+    /** An appointment or event group filed by a category manager under a category they do not manage, or none. */
+    EVENT_CATEGORY_NOT_YOURS(
+            251, HttpStatus.FORBIDDEN, "This can only be filed under one of the categories you manage");
 
     private final Definition definition;
 
