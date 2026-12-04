@@ -23,7 +23,11 @@ const calls = vi.hoisted(() => ({
 vi.mock('@/api', () => ({
     inventory: {updateItem: calls.updateItem, getInventory: calls.getInventory},
     inventoryArts: {listArts: calls.listArts, ensureArt: vi.fn()},
-    inventoryFields: {listItemFieldsForKind: calls.listItemFieldsForKind, hasInvalidFieldValues: calls.hasInvalidFieldValues},
+    inventoryFields: {
+        listItemFieldsForKind: calls.listItemFieldsForKind,
+        hasInvalidFieldValues: calls.hasInvalidFieldValues,
+        listItemFields: async () => [],
+    },
     inventoryTags: {itemTags: calls.itemTags, listTags: calls.listTags, setItemTags: calls.setItemTags},
 }))
 

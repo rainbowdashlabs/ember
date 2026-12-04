@@ -64,6 +64,28 @@ export async function listNewPieceFields(inventoryId: number, artId: number | nu
     return res.data
 }
 
+/** The words every yes/no field starts with, which count as no words of its own. */
+const STARTING_BOOLEAN_LABELS = {yes: 'Yes', no: 'No'} as const
+
+/**
+ * What a yes/no field calls a yes and a no: its own words where it has some, the station's words
+ * otherwise. An empty label and the words every field starts with count as none, which is the rule
+ * the lending answer writes its values by as well.
+ *
+ * @param config the field's settings
+ * @param t      the translation function
+ * @return the words for a yes and a no
+ */
+export function fieldBooleanLabels(config: FieldConfig, t: (key: string) => string): {yes: string, no: string} {
+    const own = config.kind === 'BOOLEAN' ? config : null
+    const yes = own?.trueLabel?.trim()
+    const no = own?.falseLabel?.trim()
+    return {
+        yes: yes && yes !== STARTING_BOOLEAN_LABELS.yes ? yes : t('common.yes'),
+        no: no && no !== STARTING_BOOLEAN_LABELS.no ? no : t('common.no'),
+    }
+}
+
 export interface NumberFieldViolation {
     limit: 'min' | 'max'
     bound: number

@@ -26,6 +26,7 @@ import {itemPictureUrl} from '@/api/inventoryPictures'
 import {pieceGlyph} from '@/util/glyph'
 import ItemEditForm from './ItemEditForm.vue'
 import ItemMetadataDisplay from './ItemMetadataDisplay.vue'
+import ItemFieldValues from './ItemFieldValues.vue'
 import ItemOwnerField from '../ItemOwnerField.vue'
 import {useItemOwnerChoice} from '../useItemOwnerChoice'
 import {buildItemMetadata, storedFieldValues} from '../detailview/itemMetadata'
@@ -246,14 +247,16 @@ const assignedMemberIdentity = computed(() => {
       </div>
     </ItemEditForm>
 
-    <ItemMetadataDisplay
-      v-else
-      :item="props.item"
-      :sizes="props.sizes"
-      :art-name="artName"
-      :tag-names="itemTagNames"
-      :location="props.location"
-      :assigned-member-identity="assignedMemberIdentity"
-    />
+    <template v-else>
+      <ItemMetadataDisplay
+        :item="props.item"
+        :sizes="props.sizes"
+        :art-name="artName"
+        :tag-names="itemTagNames"
+        :location="props.location"
+        :assigned-member-identity="assignedMemberIdentity"
+      />
+      <ItemFieldValues :item="props.item"/>
+    </template>
   </NeutralContainer>
 </template>

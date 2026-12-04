@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import type {InventoryFieldDefinition} from './generated/schema'
-import {listItemFieldsForKind, listNewPieceFields} from './inventoryFields'
+import {fieldBooleanLabels, listItemFieldsForKind, listNewPieceFields} from './inventoryFields'
 
 const client = vi.hoisted(() => ({
     get: vi.fn(),
@@ -81,5 +81,20 @@ describe('fields for a chosen kind', () => {
 
         expect(client.get).toHaveBeenNthCalledWith(1, '/inventories/1/fields/resolved', {params: {artId: 4}})
         expect(client.get).toHaveBeenNthCalledWith(2, '/inventories/1/fields/resolved', {params: {}})
+    })
+})
+
+/** What a yes/no field calls a yes and a no. */
+describe('fieldBooleanLabels', () => {
+    const t = (key: string) => (key === 'common.yes' ? 'Ja' : 'Nein')
+
+    it('takes the station words where the field keeps the starting ones or none', () => {
+        expect(fieldBooleanLabels({kind: 'BOOLEAN', trueLabel: 'Yes', falseLabel: 'No'}, t)).toEqual({yes: 'Ja', no: 'Nein'})
+        expect(fieldBooleanLabels({kind: 'BOOLEAN', trueLabel: ' ', falseLabel: ''}, t)).toEqual({yes: 'Ja', no: 'Nein'})
+    })
+
+    it('keeps the words a field defines for itself', () => {
+        expect(fieldBooleanLabels({kind: 'BOOLEAN', trueLabel: 'drin', falseLabel: 'draußen'}, t))
+            .toEqual({yes: 'drin', no: 'draußen'})
     })
 })
