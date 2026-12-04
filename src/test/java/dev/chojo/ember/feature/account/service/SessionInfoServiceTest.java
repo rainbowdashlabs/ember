@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.entity.SidebarMode;
 import dev.chojo.ember.feature.account.repository.AccountPreferenceRepository;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.mail.service.MailChainService;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.Permission;
@@ -65,6 +66,7 @@ class SessionInfoServiceTest {
     private AccountPreferenceRepository preferences;
     private MailChainService mailChainService;
     private InstanceSettingsService instanceSettings;
+    private EventCategoryService eventCategories;
     private SessionInfoService service;
 
     private static Account account(int id, String first, String last) {
@@ -103,6 +105,7 @@ class SessionInfoServiceTest {
         instanceSettings = mock(InstanceSettingsService.class);
         when(instanceSettings.messagesEnabled()).thenReturn(true);
         when(mailChainService.forInstance()).thenReturn(List.of());
+        eventCategories = mock(EventCategoryService.class);
         service = new SessionInfoService(
                 stationService,
                 memberService,
@@ -116,6 +119,7 @@ class SessionInfoServiceTest {
                 mock(MemberNameResolver.class),
                 preferences,
                 instanceSettings,
+                eventCategories,
                 new File());
     }
 
@@ -147,6 +151,7 @@ class SessionInfoServiceTest {
         assertEquals("ember", info.theme().defaultTheme());
         assertEquals(ThemeFeel.ROUNDED, info.theme().defaultFeel());
         assertEquals(ACCOUNT_UID.toString(), info.account().uid());
+        assertTrue(info.managedEventCategoryIds().isEmpty());
     }
 
     @Test
@@ -173,6 +178,7 @@ class SessionInfoServiceTest {
         when(profileFieldService.isProfileComplete(anyInt())).thenReturn(false);
         when(userSettingsRepository.findOrCreate(5)).thenReturn(new UserSettings(5, true, "ocean", "dark", "ROUNDED"));
         when(accountRepository.findById(2)).thenReturn(Optional.of(account(2, "Erika", "Musterfrau")));
+        when(eventCategories.managedBy(7, 5)).thenReturn(Set.of(12, 4));
 
         var info = service.describe(session);
 
@@ -192,6 +198,7 @@ class SessionInfoServiceTest {
         assertEquals("ocean", info.theme().userTheme());
         assertEquals("dark", info.theme().userDarkMode());
         assertEquals(ThemeFeel.CORNERS, info.theme().defaultFeel());
+        assertEquals(List.of(4, 12), info.managedEventCategoryIds());
     }
 
     @Test

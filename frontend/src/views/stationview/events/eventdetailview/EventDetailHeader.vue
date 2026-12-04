@@ -22,7 +22,7 @@ import {computed} from 'vue'
 
 const props = defineProps<{
   event: StationEvent
-  canManageEvents: boolean
+  canManageEvent: boolean
   /** Whether the reader may create appointments, which is what copying this one hangs on. */
   canCreateEvents?: boolean
   /** Whether the reader may write news here, which is what the announcement entry hangs on. */
@@ -68,15 +68,15 @@ const hasAttendance = computed(() => props.attendanceSessionId != null || props.
 
 /** A date still to come that takes place can be called off; the rest of a series is left alone. */
 const canCancelDate = computed(() =>
-    props.canManageEvents && !!props.effectiveDate && !props.dateCancelled && !props.datePast)
+    props.canManageEvent && !!props.effectiveDate && !props.dateCancelled && !props.datePast)
 
 /** A series that is not off yet can still be called off as a whole, which is final. */
 const canCancelSeries = computed(() =>
-    props.canManageEvents && isRecurringEvent(props.event.eventType) && !props.event.cancelled)
+    props.canManageEvent && isRecurringEvent(props.event.eventType) && !props.event.cancelled)
 
 /** A date called off on its own can be brought back while it is still to come. A cancelled series stays off. */
 const canRestoreDate = computed(() =>
-    props.canManageEvents && props.dateCancelled && !props.event.cancelled && !props.datePast)
+    props.canManageEvent && props.dateCancelled && !props.event.cancelled && !props.datePast)
 
 /**
  * Whether the actions menu holds anything besides deleting. Editing stays a button of its own, because
@@ -88,7 +88,7 @@ const hasMenuItems = computed(() =>
     || canCancelDate.value || canCancelSeries.value || canRestoreDate.value)
 
 /** The edit page on the date in view, for whoever manages appointments. */
-const editTo = computed(() => props.canManageEvents
+const editTo = computed(() => props.canManageEvent
   ? {name: eventRoutes.edit, params: {id: props.event.id}, query: props.effectiveDate ? {date: props.effectiveDate} : {}}
   : null)
 
@@ -104,7 +104,7 @@ const deleteMessage = computed(() => {
 })
 
 /** Deletes the appointment with every date and leaves for the appointment list, for whoever manages appointments. */
-const remove = computed(() => props.canManageEvents
+const remove = computed(() => props.canManageEvent
   ? async () => {
     await events.deleteEvent(props.event.id)
     await router.push({name: eventRoutes.index})

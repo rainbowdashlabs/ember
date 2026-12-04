@@ -38,6 +38,7 @@ function detail(): EventGroupDetail {
     fields: [],
     household: [],
     places: null,
+    categoryId: null,
   }
 }
 

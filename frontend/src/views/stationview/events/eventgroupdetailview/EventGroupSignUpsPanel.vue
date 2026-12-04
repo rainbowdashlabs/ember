@@ -73,9 +73,11 @@ const partnerSignUps = ref<EventGroupPartnerSignUp[]>([])
 const members = ref<MemberCompletion[]>([])
 const picked = ref('')
 const adding = ref<EventGroupSignUp | null>(null)
-const {hasPermission, sessionInfo} = useSession()
+const {hasPermission, sessionInfo, managesCategory} = useSession()
 /** Whoever runs events signs others up and corrects their answers, every question included, as the server allows. */
-const canAdd = computed(() => hasPermission(StationPermission.EVENT_MANAGER) && !props.detail.eventGroup.cancelled)
+const canAdd = computed(() =>
+    (hasPermission(StationPermission.EVENT_MANAGER) || managesCategory(props.detail.categoryId))
+    && !props.detail.eventGroup.cancelled)
 
 /** The station's members who hold no sign-up yet, offered for signing up. */
 const options = computed(() => {

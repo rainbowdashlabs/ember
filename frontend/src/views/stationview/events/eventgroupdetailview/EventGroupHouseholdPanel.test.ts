@@ -45,6 +45,7 @@ function detail(
     fields: [],
     household,
     places: null,
+    categoryId: null,
   }
 }
 

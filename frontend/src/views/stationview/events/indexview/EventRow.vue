@@ -40,6 +40,11 @@ const props = defineProps<{
   /** The attendance template it records against, empty where it records against none. */
   templateName: string
   fields: AppointmentField[]
+  /**
+   * Whether the reader runs this appointment and is offered to edit, copy and delete it: they edit every
+   * appointment, or manage its category.
+   */
+  manageable: boolean
 }>()
 
 const emit = defineEmits<{
@@ -120,7 +125,7 @@ const detailRoute = computed(() => {
           {{ field.name }}: <QuestionValueDisplay :field-type="field.fieldType" :value="field.value"/>
         </span>
       </div>
-      <div class="flex items-center gap-2">
+      <div v-if="manageable" class="flex items-center gap-2">
         <EditButton @click="emit('edit')"/>
         <IconButton
             :icon="['fas', 'copy']"

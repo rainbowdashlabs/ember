@@ -70697,9 +70697,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "eventGroup", "sets", "parts", "registration", "view", "questions", "fields", "household", "places" ]
+        "required" : [ "eventGroup", "sets", "parts", "registration", "view", "questions", "fields", "household", "places", "categoryId" ]
       },
       "EventGroupDetails" : {
         "type" : "object",
@@ -93874,9 +93878,16 @@
           },
           "messagesEnabled" : {
             "type" : "boolean"
+          },
+          "managedEventCategoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         },
-        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled" ]
+        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled", "managedEventCategoryIds" ]
       },
       "SessionMemberEntry" : {
         "type" : "object",

@@ -5,14 +5,27 @@
  */
 import {computed, ref} from 'vue'
 import {attendance, events, memberGroups} from '@/api'
-import type {AttendanceTemplateField, EventTemplate, MemberWithName} from '@/api/generated/schema'
+import {StationPermission, type AttendanceTemplateField, type EventTemplate, type MemberWithName} from '@/api/generated/schema'
 import {useEventEditDeps} from '@/composables/useEventEditDeps'
+import {useSession} from '@/composables/useSession'
 
 /**
  * Reference data the event editor offers for selection: categories, event and
  * attendance templates, audiences and the members behind each group.
  */
+/**
+ * The rights the server reads the members of a group for, any one of them: the gate of
+ * `GET /groups/{id}/members` in `MemberGroupRoutes`, which this list follows when that gate changes.
+ */
+const GROUP_MEMBER_READERS: readonly StationPermission[] = [
+  StationPermission.MEMBER_MANAGE_GROUP,
+  StationPermission.ATTENDANCE_READ,
+  StationPermission.EVENT_EDIT,
+  StationPermission.INVENTORY_READ,
+]
+
 export function useEventEditData(selectedTemplateId: () => string, answeredFieldIds: () => number[]) {
+  const {hasPermission} = useSession()
   const {categories, templates, groups, tags, members: allMembers, reload: reloadDeps} = useEventEditDeps({withMembers: true, autoLoad: false})
   const eventTemplates = ref<EventTemplate[]>([])
   const allTemplateFields = ref<AttendanceTemplateField[]>([])
@@ -53,9 +66,10 @@ export function useEventEditData(selectedTemplateId: () => string, answeredField
     eventTemplates.value = evtTpls
 
     const gMap = new Map<number, MemberWithName[]>()
-    for (const g of groups.value) {
-      const gMembers = await memberGroups.getGroupMembers(g.id)
-      gMap.set(g.id, gMembers)
+    if (GROUP_MEMBER_READERS.some(hasPermission)) {
+      for (const g of groups.value) {
+        gMap.set(g.id, await memberGroups.getGroupMembers(g.id).catch(() => [] as MemberWithName[]))
+      }
     }
     groupMembersMap.value = gMap
 

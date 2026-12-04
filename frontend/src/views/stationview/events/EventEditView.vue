@@ -469,6 +469,7 @@ const bodyHandlers = {
             :hint="t('events.attachments.hint')"
             :internal-hint="t('events.attachments.internalHint')"
             :failure="attachments.failure.value"
+            :keeps-back="hasPermission(StationPermission.EVENT_INTERNAL)"
             @add="attachments.add"
             @save="attachments.save"
             @remove="attachments.remove"

@@ -25,10 +25,10 @@ function inPage(testId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
 }
 
-async function mountHeader(canManageEvents: boolean, canWriteNews = false, extra: Record<string, unknown> = {}) {
+async function mountHeader(canManageEvent: boolean, canWriteNews = false, extra: Record<string, unknown> = {}) {
   await mountSuspended(EventDetailHeader, {
     attachTo: document.body,
-    props: {event: EVENT, canManageEvents, canWriteNews, effectiveDate: '2026-12-01', dateCancelled: false, datePast: false, ...extra},
+    props: {event: EVENT, canManageEvent, canWriteNews, effectiveDate: '2026-12-01', dateCancelled: false, datePast: false, ...extra},
   })
   await settle()
   inPage('event-actions-trigger')?.click()
