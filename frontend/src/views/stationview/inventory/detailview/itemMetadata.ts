@@ -42,6 +42,37 @@ export function fieldValueOf(type: FieldType, value: unknown): FieldValue | null
 }
 
 /**
+ * The values a form shows once its fields are laid out anew, for example after another kind was
+ * chosen.
+ *
+ * <p>What was typed stays where the new fields share its key; a new field shows what the piece has
+ * stored under its key, or nothing. Values under keys the new fields do not have are left out of the
+ * form and stay on the piece, since the save sends only the keys it shows.
+ *
+ * @param defs   the fields now shown
+ * @param typed  what the form held so far, per key
+ * @param stored what the piece has stored, per key
+ */
+export function layOutFieldValues(
+    defs: InventoryFieldDefinition[],
+    typed: Record<string, unknown>,
+    stored: Record<string, unknown>,
+): Record<string, unknown> {
+    const values: Record<string, unknown> = {}
+    for (const def of defs) {
+        values[def.key] = def.key in typed ? typed[def.key] : stored[def.key] ?? null
+    }
+    return values
+}
+
+/** What a piece has stored per key, as the plain values its form works with. */
+export function storedFieldValues(raw: InventoryItemMetadata | null | undefined): Record<string, unknown> {
+    const values: Record<string, unknown> = {}
+    for (const [key, field] of Object.entries(parseItemMetadata(raw).fields)) values[key] = field.value
+    return values
+}
+
+/**
  * Builds the structured item metadata payload to send to the API. Skips empty /
  * null / undefined values so the stored blob stays small.
  *

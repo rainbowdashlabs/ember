@@ -5424,6 +5424,10 @@ export default {
             type: 'Typ',
             sortOrder: 'Sortierung',
             required: 'Pflichtfeld',
+            sharedInLending: 'Im Verleih zeigen',
+            sharedInLendingHint: 'Partnerwachen sehen den Wert dieses Felds, wenn sie den Gegenstand ausleihen.',
+            loadFailed: 'Die Felder konnten nicht geladen werden. Ohne sie lässt sich der Gegenstand nicht speichern.',
+            retry: 'Erneut laden',
             confirmDelete: 'Feld "{label}" wirklich löschen?',
             text: {
                 multiline: 'Mehrzeilig',

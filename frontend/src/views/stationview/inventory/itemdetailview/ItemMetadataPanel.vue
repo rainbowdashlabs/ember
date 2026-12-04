@@ -9,7 +9,7 @@ import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import {inventory, inventoryArts, inventoryTags} from '@/api'
+import {inventory, inventoryArts, inventoryFields, inventoryTags} from '@/api'
 import type {
   InventoryArt,
   InventoryDetail,
@@ -28,7 +28,9 @@ import ItemEditForm from './ItemEditForm.vue'
 import ItemMetadataDisplay from './ItemMetadataDisplay.vue'
 import ItemOwnerField from '../ItemOwnerField.vue'
 import {useItemOwnerChoice} from '../useItemOwnerChoice'
-import {parseItemMetadata} from '../detailview/itemMetadata'
+import {buildItemMetadata, storedFieldValues} from '../detailview/itemMetadata'
+import EditItemCustomFields from '../detailview/edititemmodal/EditItemCustomFields.vue'
+import {useKindFields} from '../useKindFields'
 import {describeFailure, type Failure} from '@/util/failure'
 
 const props = defineProps<{
@@ -61,6 +63,24 @@ const stationTags = ref<TagResponse[]>([])
 const editTagNames = ref<string[]>([])
 const ownerChoice = useItemOwnerChoice(() => props.item)
 const {owner: editOwner, offered: ownerOffered, atRest: ownerAtRest} = ownerChoice
+const kindFields = useKindFields({
+  load: kind => inventoryFields.listItemFieldsForKind(props.item, kind),
+  stored: () => storedFieldValues(props.item.metadata),
+  artId: () => editArtId.value,
+  artDraft: () => editArtDraft.value,
+  active: () => editing.value,
+})
+const {
+  defs: editFieldDefs,
+  values: editFieldValues,
+  ready: fieldsReady,
+  loading: fieldsLoading,
+  failed: fieldsFailed,
+} = kindFields
+
+/** Whether the piece can be saved: its fields arrived and hold acceptable values. */
+const canSave = computed(() =>
+    fieldsReady.value && !inventoryFields.hasInvalidFieldValues(editFieldDefs.value, editFieldValues.value))
 
 /**
  * The kinds this piece's inventory holds. An empty list is the ordinary answer, because most
@@ -130,6 +150,8 @@ function startEdit() {
   editArtDraft.value = ''
   editTagNames.value = [...itemTagNames.value]
   ownerChoice.reset()
+  kindFields.reset()
+  void kindFields.layOut()
   void loadStationTags()
   editing.value = true
 }
@@ -138,9 +160,11 @@ function startEdit() {
  * Writes the piece's description back.
  *
  * <p>A kind typed into the picker reaches the server only now, together with the piece it was typed for. The
- * tags are written after the description, and a changed owner is handed over last.
+ * tags are written after the description, and a changed owner is handed over last. The form sends the
+ * values of the fields it shows; values of a kind the piece no longer has stay stored on it.
  */
 async function saveEdit() {
+  if (!canSave.value) return
   try {
     const resolvedArt = editArtDraft.value
         ? await inventoryArts.ensureArt(props.item.inventoryId, arts.value, editArtDraft.value)
@@ -150,7 +174,7 @@ async function saveEdit() {
       internalId: editInternalId.value,
       sizeId: editSizeId.value ? Number(editSizeId.value) : undefined,
       artId: showArt.value ? resolvedArt : props.item.artId ?? null,
-      metadata: parseItemMetadata(props.item.metadata),
+      metadata: buildItemMetadata(editFieldDefs.value, editFieldValues.value),
     })
     itemTags.value = await inventoryTags.setItemTags(props.item.id, editTagNames.value)
     const reowned = await ownerChoice.apply()
@@ -199,9 +223,19 @@ const assignedMemberIdentity = computed(() => {
       :arts="arts"
       :show-art="showArt"
       :save="saveEdit"
+      :save-disabled="!canSave"
       @cancel="editing = false"
     >
       <ItemOwnerField v-if="ownerOffered" v-model="editOwner" :at-rest="ownerAtRest"/>
+      <div class="sm:col-span-3">
+        <EditItemCustomFields
+          v-model="editFieldValues"
+          :defs="editFieldDefs"
+          :loading="fieldsLoading"
+          :failed="fieldsFailed"
+          @retry="kindFields.layOut"
+        />
+      </div>
     </ItemEditForm>
 
     <ItemMetadataDisplay

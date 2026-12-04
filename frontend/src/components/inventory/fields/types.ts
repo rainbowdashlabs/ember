@@ -20,4 +20,6 @@ export interface DraftField {
     required: boolean
     sortOrder: number
     config: FieldConfig
+    /** Whether partner stations see the value in lending; never for a field naming members. */
+    sharedInLending: boolean
 }

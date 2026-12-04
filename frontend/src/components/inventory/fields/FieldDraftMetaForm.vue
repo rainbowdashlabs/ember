@@ -11,7 +11,7 @@ import NumberInput from '@/components/input/number/NumberInput.vue'
 import FieldTypePicker from '@/components/input/FieldTypePicker.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
-import {OfferedFieldTypes} from '@/api/fieldTypes'
+import {OfferedFieldTypes, namesMembers} from '@/api/fieldTypes'
 import type {FieldType} from '@/api/generated/schema'
 import type {DraftField} from './types'
 import {harmonizeKey} from './harmonize'
@@ -59,5 +59,12 @@ watch(() => draft.value.label, (label, previous) => {
             <ToggleInput v-model="draft.required" />
             <span>{{ t('inventory.fields.required') }}</span>
         </label>
+        <div v-if="!namesMembers(draft.fieldType)" class="space-y-1 md:col-span-2" data-testid="field-shared-in-lending">
+            <label class="flex items-center gap-2 text-sm">
+                <ToggleInput v-model="draft.sharedInLending" />
+                <span>{{ t('inventory.fields.sharedInLending') }}</span>
+            </label>
+            <p class="text-xs text-(--text-muted)">{{ t('inventory.fields.sharedInLendingHint') }}</p>
+        </div>
     </div>
 </template>

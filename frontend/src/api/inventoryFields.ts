@@ -37,35 +37,31 @@ export async function listItemFields(itemId: number): Promise<InventoryFieldDefi
 }
 
 /**
- * The fields that describe a piece, worked out from every definition in the inventory.
+ * The fields one piece would carry under the kind chosen for it in a form, before that is saved.
  *
- * The backend answers the same question for a piece that already exists; this is for the form that
- * is writing one down for the first time, where there is no id to ask about yet. The rule is the
- * same: where one key is defined at more than one level, the narrowest definition wins.
+ * Under its own kind it is the ordinary answer. Under another kind the backend lays the fields out
+ * as if the piece had that kind. Without a kind, which is also the case for a kind only typed into
+ * the picker and not written down yet, the piece keeps the inventory's fields and its own.
  */
-export function resolveFields(
-    defs: InventoryFieldDefinition[],
+export async function listItemFieldsForKind(
+    item: {id: number; inventoryId: number; artId?: number | null},
     artId: number | null,
-    itemId: number | null = null,
-): InventoryFieldDefinition[] {
-    const byKey = new Map<string, {rank: number; def: InventoryFieldDefinition}>()
-    for (const def of defs) {
-        let rank: number
-        if (def.itemId != null) {
-            if (itemId == null || def.itemId !== itemId) continue
-            rank = 2
-        } else if (def.artId != null) {
-            if (artId == null || def.artId !== artId) continue
-            rank = 1
-        } else {
-            rank = 0
-        }
-        const standing = byKey.get(def.key)
-        if (!standing || rank >= standing.rank) byKey.set(def.key, {rank, def})
-    }
-    return [...byKey.values()]
-        .map(entry => entry.def)
-        .sort((a, b) => a.sortOrder - b.sortOrder || a.key.localeCompare(b.key))
+): Promise<InventoryFieldDefinition[]> {
+    if (artId === (item.artId ?? null)) return listItemFields(item.id)
+    const params = artId != null ? {artId} : {noKind: true}
+    const res = await client.get<InventoryFieldDefinition[]>(`/inventory-items/${item.id}/fields`, {params})
+    return res.data
+}
+
+/**
+ * The fields a new piece of the inventory gets: the inventory's own and, with a kind chosen, that
+ * kind's, the narrowest winning where one key is defined twice.
+ */
+export async function listNewPieceFields(inventoryId: number, artId: number | null): Promise<InventoryFieldDefinition[]> {
+    const res = await client.get<InventoryFieldDefinition[]>(`/inventories/${inventoryId}/fields/resolved`, {
+        params: artId != null ? {artId} : {},
+    })
+    return res.data
 }
 
 export interface NumberFieldViolation {
