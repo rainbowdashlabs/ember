@@ -1026,6 +1026,12 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                     "Leiter 3",
                     Map.of("length", new ItemFieldValues.ItemNumberValue(new BigDecimal("2.0"))));
             artRepo.setArt(plugIn, List.of(longOne, shortOne, shortTwo));
+            int alike = artRepo.create(ladders, "Klappleiter", "", 1).id();
+            artRepo.setArt(
+                    alike,
+                    List.of(
+                            pieceWith(ladders, "K-1", "Klappleiter 1", Map.of()),
+                            pieceWith(ladders, "K-2", "Klappleiter 2", Map.of())));
             pieceWith(
                     ladders,
                     "H-1",
@@ -1048,6 +1054,17 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                     List.of(new RemoteFieldValue("Farbe", List.of("Rot"), false)),
                     product.pieces().getFirst().sharedFields(),
                     "a single piece carries its own shared values and never the internal note");
+            assertEquals(
+                    List.of(longOne, shortOne, shortTwo),
+                    kind.listedPieces().stream().map(RemotePiece::itemId).toList(),
+                    "pieces of a kind that differ in a shared value are listed one by one");
+            assertEquals(
+                    List.of(new RemoteFieldValue("Länge", List.of("2 m"), false)),
+                    kind.listedPieces().get(1).sharedFields());
+            assertTrue(product.piece(shortOne).isPresent(), "a listed piece of a kind is found like a single piece");
+            assertTrue(
+                    kindOf(product.kinds(), alike).listedPieces().isEmpty(),
+                    "pieces of a kind that hold the same shared values are only counted");
         } finally {
             inventoryRepo.delete(ladders);
         }

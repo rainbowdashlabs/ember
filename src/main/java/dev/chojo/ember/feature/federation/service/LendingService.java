@@ -1397,6 +1397,10 @@ public class LendingService implements FederationServer {
      * choice of pieces by the ones nobody has spoken for, and the request being filled is left out of
      * both, because it is approved by now and would otherwise read as its own competition.
      *
+     * <p>A line naming a piece is filled first, and a piece given to one line of the request is not
+     * given to another: a request may ask for one chosen piece of a kind and a number of the same kind
+     * beside it.
+     *
      * @param requestId the request that was just approved
      */
     private void autoAssignItems(int requestId) {
@@ -1409,7 +1413,14 @@ public class LendingService implements FederationServer {
         ZoneId zone = availability.zoneOf(owningStation.id());
         Instant from = dayStart(request, zone);
         Instant to = dayEnd(request, zone);
-        for (var ri : repository.findItemsByRequest(requestId)) {
+        var lines = repository.findItemsByRequest(requestId).stream()
+                .sorted(Comparator.comparing(line -> line.itemId() == null))
+                .toList();
+        Set<Integer> taken = new HashSet<>();
+        for (var ri : lines) {
+            taken.addAll(repository.findAssignedItems(ri.id()));
+        }
+        for (var ri : lines) {
             int alreadySet = repository.findAssignedItems(ri.id()).size();
             if (alreadySet >= ri.quantity()) continue;
             Integer namedPiece = ri.itemId();
@@ -1420,6 +1431,7 @@ public class LendingService implements FederationServer {
                         .filter(item -> custodyService.isFreeToActOn(
                                 item.id(), ItemCustodyService.Allowance.lending(requestId)))
                         .filter(item -> isFree(owningStation.id(), LineTarget.item(item.id()), from, to, requestId))
+                        .filter(item -> taken.add(item.id()))
                         .ifPresent(item -> repository.assignItem(ri.id(), item.id()));
                 continue;
             }
@@ -1431,6 +1443,7 @@ public class LendingService implements FederationServer {
                     .filter(lender::owns)
                     .filter(item ->
                             custodyService.isFreeToActOn(item.id(), ItemCustodyService.Allowance.lending(requestId)))
+                    .filter(item -> !taken.contains(item.id()))
                     .toList();
             int room = availability
                             .availability(owningStation.id(), target, from, to, null, requestId)
@@ -1438,6 +1451,7 @@ public class LendingService implements FederationServer {
                     - alreadySet;
             for (int q = 0; q < ri.quantity() - alreadySet && q < free.size() && q < room; q++) {
                 repository.assignItem(ri.id(), free.get(q).id());
+                taken.add(free.get(q).id());
             }
         }
     }

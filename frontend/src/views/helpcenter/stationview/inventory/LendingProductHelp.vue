@@ -34,7 +34,7 @@ const sample = computed<ProductDetail>(() => ({
     pictureKey: null, icon: null, color: null,
     address: {addressLine: 'Wachweg 1', postalCode: '12345', city: 'Nordstadt', country: 'DE'},
     kinds: [
-      {artId: 1, name: t('helpCenter.inventoryLendingProduct.sampleKind'), description: '', pictureKey: null, icon: null, color: null, free: 4, fields: null},
+      {artId: 1, name: t('helpCenter.inventoryLendingProduct.sampleKind'), description: '', pictureKey: null, icon: null, color: null, free: 4, fields: null, pieces: null},
     ],
     pieces: [
       {itemId: 1, name: t('helpCenter.inventoryLendingProduct.samplePiece'), description: '', pictureKey: null, free: true, fields: null},

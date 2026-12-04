@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository.OfferedLine;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
 import dev.chojo.ember.feature.federation.service.LendingService.RequestLine;
@@ -222,7 +223,7 @@ public class LendingCartService {
             checks.add(
                     answer == null
                             ? new CartLineCheck(line.id(), 0, CartLineState.UNREACHABLE)
-                            : checkLine(line, answer.product()));
+                            : checkLine(line, answer.product(), lines));
         }
         return new Checked(checks, answers);
     }
@@ -429,6 +430,20 @@ public class LendingCartService {
      * count of its kind, or of the whole inventory for a line without kind.
      */
     static CartLineCheck checkLine(LendingCartLine line, @Nullable RemoteProduct product) {
+        return checkLine(line, product, List.of());
+    }
+
+    /**
+     * How much of a line is free in a product's answer, with the other lines of the cart in view: a
+     * count of a kind may take only what the free pieces of the kind chosen one by one in the cart
+     * leave, since those are spoken for already.
+     *
+     * @param line      the line
+     * @param product   the product's answer, or {@code null} where it is gone
+     * @param cartLines every line of the cart
+     */
+    static CartLineCheck checkLine(
+            LendingCartLine line, @Nullable RemoteProduct product, List<LendingCartLine> cartLines) {
         if (product == null) return new CartLineCheck(line.id(), 0, CartLineState.GONE);
         Integer itemId = line.itemId();
         Integer setId = line.setId();
@@ -436,9 +451,32 @@ public class LendingCartService {
         if (setId != null) free = product.set(setId).map(RemoteSet::free).orElse(null);
         else if (itemId != null)
             free = product.piece(itemId).map(piece -> piece.free() ? 1 : 0).orElse(null);
-        else free = product.kind(line.artId()).map(RemoteKind::free).orElse(null);
+        else
+            free = product.kind(line.artId())
+                    .map(kind -> Math.max(0, kind.free() - chosenOf(kind, line, cartLines)))
+                    .orElse(null);
         if (free == null) return new CartLineCheck(line.id(), 0, CartLineState.GONE);
         return new CartLineCheck(line.id(), free, free >= line.quantity() ? CartLineState.FREE : CartLineState.SHORT);
+    }
+
+    /**
+     * How many free pieces of a kind the cart holds as pieces of their own, from the same station and
+     * inventory as the count line.
+     */
+    private static int chosenOf(RemoteKind kind, LendingCartLine countLine, List<LendingCartLine> cartLines) {
+        var freeListed = kind.listedPieces().stream()
+                .filter(RemotePiece::free)
+                .map(RemotePiece::itemId)
+                .collect(Collectors.toSet());
+        if (freeListed.isEmpty()) return 0;
+        return (int) cartLines.stream()
+                .filter(other -> other.setId() == null)
+                .filter(other -> Objects.equals(other.lendingStationUid(), countLine.lendingStationUid()))
+                .filter(other -> Objects.equals(other.inventoryId(), countLine.inventoryId()))
+                .map(LendingCartLine::itemId)
+                .filter(Objects::nonNull)
+                .filter(freeListed::contains)
+                .count();
     }
 
     /**

@@ -12,7 +12,7 @@ const BENCHES = {setId: 5, name: 'Sitzgruppe', description: '', pictureKey: null
     parts: [{artId: 3, itemId: null, quantity: 2, name: 'Bierbank'}]}
 const PRODUCT = {
     inventoryId: 7, name: 'Fest', description: '', pictureKey: null, icon: null, color: null, address: null,
-    kinds: [{artId: 3, name: 'Bierbank', description: '', pictureKey: null, icon: null, color: null, free: 6, fields: null}],
+    kinds: [{artId: 3, name: 'Bierbank', description: '', pictureKey: null, icon: null, color: null, free: 6, fields: null, pieces: null}],
     pieces: [{itemId: 14, name: 'Lampe', description: '', pictureKey: null, free: true, fields: null}],
     sets: [BENCHES],
 } satisfies RemoteProduct
@@ -43,5 +43,13 @@ describe('cartHolds', () => {
         expect(pieceHeld([line({setId: 6})], withLamp, 14)).toBe(true)
         expect(setsLeft([line({itemId: 14})], withLamp, withLamp.sets[0]!)).toBe(0)
         expect(pieceHeld([], withLamp, 14)).toBe(false)
+    })
+
+    it('counts a chosen piece of a kind against the kind it is listed under', () => {
+        const chosen = {itemId: 31, name: 'Bank lang', description: '', pictureKey: null, free: true, fields: null}
+        const listing = {...PRODUCT, kinds: [{...PRODUCT.kinds[0]!, pieces: [chosen]}]}
+
+        expect(kindHeld([line({itemId: 31}), line({artId: 3, quantity: 2})], listing, 3)).toBe(3)
+        expect(kindHeld([line({itemId: 31})], PRODUCT, 3)).toBe(0)
     })
 })

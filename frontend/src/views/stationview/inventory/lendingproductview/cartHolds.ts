@@ -17,12 +17,19 @@ function setParts(product: RemoteProduct, line: CartLineView): RemoteSet['parts'
     return product.sets.find(set => set.setId === line.setId)?.parts ?? []
 }
 
+/** Whether the piece is one the kind lists one by one, which then counts against the kind's free count. */
+function listedUnder(product: RemoteProduct, artId: number | null, itemId: number): boolean {
+    if (artId == null) return false
+    return product.kinds.find(kind => kind.artId === artId)?.pieces?.some(piece => piece.itemId === itemId) ?? false
+}
+
 /** How many pieces of a kind, or of the copies row where the kind is null, the cart holds, its sets included. */
 export function kindHeld(lines: Lines, product: RemoteProduct, artId: number | null): number {
     let held = 0
     for (const line of lines) {
         if (line.setId == null) {
             if (line.itemId == null && line.artId === artId) held += line.quantity
+            else if (line.itemId != null && listedUnder(product, artId, line.itemId)) held += 1
             continue
         }
         if (artId == null) continue

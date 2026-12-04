@@ -164,6 +164,66 @@ class LendingCartServiceTest {
         assertEquals(FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND, refused.refusal());
     }
 
+    /** A piece listed under its kind is checked like a single piece. */
+    @Test
+    void aPieceListedUnderItsKindIsFreeOrNot() {
+        var ladders = new RemoteKind(
+                3,
+                "Steckleiter",
+                "",
+                null,
+                null,
+                null,
+                1,
+                List.of(),
+                List.of(
+                        new RemotePiece(21, "Leiter 1", "", null, true, List.of()),
+                        new RemotePiece(22, "Leiter 2", "", null, false, List.of())));
+        var product = product(7, List.of(ladders), List.of());
+
+        assertEquals(
+                CartLineState.FREE,
+                LendingCartService.checkLine(line(1, NORTH, 7, null, 21, 1), product)
+                        .state());
+        assertEquals(
+                CartLineState.SHORT,
+                LendingCartService.checkLine(line(2, NORTH, 7, null, 22, 1), product)
+                        .state());
+        assertEquals(
+                CartLineState.GONE,
+                LendingCartService.checkLine(line(3, NORTH, 7, null, 23, 1), product)
+                        .state());
+    }
+
+    /** A count of a kind takes only what the pieces of the kind chosen one by one in the cart leave. */
+    @Test
+    void aCountOfAKindLeavesItsChosenPiecesOut() {
+        var ladders = new RemoteKind(
+                3,
+                "Steckleiter",
+                "",
+                null,
+                null,
+                null,
+                2,
+                List.of(),
+                List.of(
+                        new RemotePiece(21, "Leiter 1", "", null, true, List.of()),
+                        new RemotePiece(22, "Leiter 2", "", null, true, List.of())));
+        var product = product(7, List.of(ladders), List.of());
+        var count = line(1, NORTH, 7, 3, null, 2);
+        var chosen = line(2, NORTH, 7, null, 21, 1);
+        var elsewhere = line(3, NORTH, 8, null, 22, 1);
+
+        var check = LendingCartService.checkLine(count, product, List.of(count, chosen, elsewhere));
+
+        assertEquals(CartLineState.SHORT, check.state());
+        assertEquals(1, check.free());
+        assertEquals(
+                CartLineState.FREE,
+                LendingCartService.checkLine(count, product, List.of(count)).state());
+    }
+
     /** A count is free in full, short, or gone with its kind; a piece is free or not. */
     @Test
     void aLineIsFreeShortOrGone() {

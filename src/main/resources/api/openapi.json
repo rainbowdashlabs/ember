@@ -88503,9 +88503,15 @@
             "items" : {
               "$ref" : "#/components/schemas/RemoteFieldValue"
             }
+          },
+          "pieces" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RemotePiece"
+            }
           }
         },
-        "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free", "fields" ]
+        "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free", "fields", "pieces" ]
       },
       "RemoteMemberRegistration" : {
         "type" : "object",

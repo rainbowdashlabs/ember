@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Server-to-server lending endpoints served to federation partners, through the serving functions
@@ -209,9 +210,11 @@ public class RemoteLendingRoutes implements Routes {
             List<RemotePiece> pieces,
             List<RemoteSet> sets) {
 
-        /** The single piece of this product with that id, where it lists one. */
+        /** The piece of this product with that id, where it lists one: on its own or under its kind. */
         public Optional<RemotePiece> piece(int itemId) {
-            return pieces.stream().filter(piece -> piece.itemId() == itemId).findFirst();
+            return Stream.concat(pieces.stream(), kinds.stream().flatMap(kind -> kind.listedPieces().stream()))
+                    .filter(piece -> piece.itemId() == itemId)
+                    .findFirst();
         }
 
         /** The set of this product with that id, where it offers it. */
@@ -269,6 +272,9 @@ public class RemoteLendingRoutes implements Routes {
      * @param free        how many are free in the days asked for, today's where none were
      * @param fields      the values of the fields the station shows in lending, per field the distinct
      *                    values of the pieces on offer; {@code null} from a station that sends none
+     * @param pieces      the pieces of the kind on offer, each to be asked for on its own, listed where
+     *                    they differ in a field the station shows; {@code null} or empty otherwise and
+     *                    from a station that sends none
      */
     public record RemoteKind(
             @Nullable Integer artId,
@@ -278,7 +284,8 @@ public class RemoteLendingRoutes implements Routes {
             @Nullable String icon,
             @Nullable String color,
             int free,
-            @Nullable List<RemoteFieldValue> fields) {
+            @Nullable List<RemoteFieldValue> fields,
+            @Nullable List<RemotePiece> pieces) {
 
         /** A kind without shared values, as a station that shows none describes it. */
         public RemoteKind(
@@ -289,7 +296,7 @@ public class RemoteLendingRoutes implements Routes {
                 @Nullable String icon,
                 @Nullable String color,
                 int free) {
-            this(artId, name, description, pictureKey, icon, color, free, null);
+            this(artId, name, description, pictureKey, icon, color, free, null, null);
         }
 
         /**
@@ -299,6 +306,15 @@ public class RemoteLendingRoutes implements Routes {
          */
         public List<RemoteFieldValue> sharedFields() {
             return fields == null ? List.of() : fields;
+        }
+
+        /**
+         * The pieces listed one by one, empty where none came.
+         *
+         * @return the pieces
+         */
+        public List<RemotePiece> listedPieces() {
+            return pieces == null ? List.of() : pieces;
         }
     }
 

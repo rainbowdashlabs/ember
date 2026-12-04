@@ -84512,6 +84512,7 @@ export interface components {
             icon: string | null;
             name: string;
             pictureKey: string | null;
+            pieces: components["schemas"]["RemotePiece"][] | null;
         };
         RemoteMemberRegistration: {
             eventDate: string;
