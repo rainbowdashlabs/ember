@@ -90,7 +90,7 @@ class InventoryCheckCorrectionTest extends RepositoryTestBase {
     }
 
     private static ItemCorrection makesANewPiece(int inventoryId, int oldItemId, ItemOwner owner) {
-        return new ItemCorrection(inventoryId, oldItemId, null, null, owner, "neu", null);
+        return new ItemCorrection(inventoryId, oldItemId, null, null, owner, "neu-" + oldItemId, null);
     }
 
     private static InventoryItem reload(int itemId) {
