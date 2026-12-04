@@ -8,7 +8,10 @@ import {createCrudResource, type NoContent} from './crud'
 import {uploadFile} from './upload'
 import {InventoryType, ItemCustody} from './generated/schema'
 import type {
+    FieldValue,
+    InventoryFieldDefinition,
     InventoryIdSetting,
+    PieceBatchResult,
     DamagedPiece,
     Marked,
     AssignRequest,
@@ -194,6 +197,37 @@ export async function listAllItems(): Promise<InventoryItem[]> {
 
 export async function listAllSizes(): Promise<InventorySize[]> {
     const res = await client.get<InventorySize[]>('/inventories/all-sizes')
+    return res.data
+}
+
+/** Puts several pieces into one box, or takes them out of their boxes with `null`. */
+export async function placeBatch(
+    inventoryId: number, itemIds: number[], containerId: number | null,
+): Promise<PieceBatchResult> {
+    const res = await client.post<PieceBatchResult>(`/inventories/${inventoryId}/items/container/batch`,
+        {itemIds, containerId})
+    return res.data
+}
+
+/** The fields every one of the pieces has, which a value can be set for at once. */
+export async function commonFields(inventoryId: number, itemIds: number[]): Promise<InventoryFieldDefinition[]> {
+    const res = await client.post<InventoryFieldDefinition[]>(`/inventories/${inventoryId}/items/field/common`,
+        {itemIds})
+    return res.data
+}
+
+/** Sets one field value on several pieces, or empties it with `null`. */
+export async function setFieldBatch(
+    inventoryId: number, itemIds: number[], key: string, value: FieldValue | null,
+): Promise<PieceBatchResult> {
+    const res = await client.post<PieceBatchResult>(`/inventories/${inventoryId}/items/field/batch`,
+        {itemIds, key, value})
+    return res.data
+}
+
+/** Takes the ids of several pieces away. */
+export async function clearIdsBatch(inventoryId: number, itemIds: number[]): Promise<PieceBatchResult> {
+    const res = await client.post<PieceBatchResult>(`/inventories/${inventoryId}/items/internal-id/clear`, {itemIds})
     return res.data
 }
 

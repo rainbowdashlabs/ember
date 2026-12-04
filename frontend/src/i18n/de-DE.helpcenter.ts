@@ -6443,9 +6443,17 @@ volumes:
             batchTitle: 'Viele Gegenstände auf einmal ändern',
             batchText: 'Über „Auswählen“ unter der Suche bekommt jede Zeile ein Kästchen. Das Kästchen im Kopf einer '
                 + 'Tabelle wählt deren Zeilen, „Alle angezeigten“ alles, was Suche und Filter gerade zeigen. Unten erscheint '
-                + 'dann eine Leiste: Art setzen, Tag hinzufügen, Tag entfernen. Die Änderung gilt für alle ausgewählten '
+                + 'dann eine Leiste: Art setzen, Ort setzen, Feld setzen, Tag hinzufügen, Tag entfernen und Kennung '
+                + 'entfernen. Die Änderung gilt für alle ausgewählten '
                 + 'Gegenstände, auch für die, die die Suche gerade ausblendet; die Leiste zeigt, wie viele das sind. '
                 + 'Die Auswahl bleibt nach einer Änderung stehen, so lassen sich Art und Tag nacheinander setzen.',
+            batchMoreText: '„Ort setzen“ legt alle in eine Kiste des Lagers oder nimmt sie aus ihren Kisten. Ein '
+                + 'Gegenstand, der gerade verliehen, unterwegs oder verloren ist, bleibt, wo er ist; die Meldung danach '
+                + 'zeigt, wie viele geändert wurden und wie viele unverändert geblieben sind. „Feld setzen“ bietet nur '
+                + 'die Felder an, die alle ausgewählten Gegenstände haben, und lässt ihre anderen Felder in Ruhe. Ein '
+                + 'leerer Wert leert das Feld, außer es muss ausgefüllt sein. „Kennung entfernen“ nimmt nach einer '
+                + 'Rückfrage die Kennungen weg. Zusammen mit dem Filter der Spalte „Doppelte Kennung“ lassen sich so '
+                + 'doppelt vergebene Kennungen bereinigen.',
             kindBlocksText: 'In einer Sammlung stehen die Gegenstände unter ihrer Art. Jede Art zeigt ihr Foto, sonst '
                 + 'ihr Symbol, und eine Art ohne eigenes Symbol das des Inventars.',
             tip: 'Klicke auf einen Gegenstand, um seinen Verlauf zu sehen.',

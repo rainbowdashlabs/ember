@@ -52,6 +52,7 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.inventoryDetail.batchTitle')">
       <p>{{ t('helpCenter.inventoryDetail.batchText') }}</p>
+      <p>{{ t('helpCenter.inventoryDetail.batchMoreText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryDetail.procurementTitle')">

@@ -110,4 +110,14 @@ describe('InventoryItemTable duplicate ids', () => {
         expect(wrapper.find('[data-testid="item-duplicate-id-2"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="item-duplicate-id-1"]').exists()).toBe(false)
     })
+
+    it('narrows the list to the pieces with a taken id', async () => {
+        const {table} = await tableWithSelection(new Set([2]))
+
+        expect(table.table.columns.some(column => column.key === 'duplicateId')).toBe(true)
+        table.table.setFilter('duplicateId', new Set(['true']), false)
+        await flushPromises()
+
+        expect(table.table.rows.map(row => row.id)).toEqual([2])
+    })
 })

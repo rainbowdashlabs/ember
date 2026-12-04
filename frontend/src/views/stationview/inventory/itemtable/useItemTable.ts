@@ -145,6 +145,14 @@ export function useItemTable(options: ItemTableOptions) {
     {value: HOLDING.NOT_STORED, label: t('inventory.edit.filterNotInStorage')},
   ])
 
+  const hasDuplicateId = (item: InventoryItem) => options.hasDuplicateId?.(item) ?? false
+
+  /**
+   * Whether any piece carries a taken id. Only then does the list show a column for it, which is what
+   * its filter narrows the list to those pieces with.
+   */
+  const anyDuplicateId = computed(() => options.items().some(hasDuplicateId))
+
   const columns = computed<TableColumn<InventoryItem>[]>(() => [
     {key: 'name', label: t('inventory.edit.colName'), type: ColumnTypes.TEXT, value: item => item.name, pinned: true},
     {key: 'internalId', label: t('inventory.edit.colId'), type: ColumnTypes.TEXT, value: item => item.internalId, pinned: true},
@@ -165,6 +173,11 @@ export function useItemTable(options: ItemTableOptions) {
       display: options.assignedName,
       sortValue: item => options.assignedName(item) || null,
     },
+    ...(anyDuplicateId.value ? [{
+      key: 'duplicateId', label: t('inventory.ids.column'), type: ColumnTypes.BOOLEAN,
+      value: (item: InventoryItem) => hasDuplicateId(item),
+      booleanLabels: {yes: t('inventory.ids.duplicate'), no: t('inventory.ids.unique')},
+    }] : []),
     ...fieldDefs.value.map(fieldColumn),
   ])
 
@@ -182,7 +195,6 @@ export function useItemTable(options: ItemTableOptions) {
     sort: {key: 'name'},
   })
 
-  const hasDuplicateId = (item: InventoryItem) => options.hasDuplicateId?.(item) ?? false
 
   return {table, itemTagNames, hasDuplicateId}
 }

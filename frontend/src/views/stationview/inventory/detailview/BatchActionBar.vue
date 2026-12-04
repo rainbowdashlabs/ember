@@ -10,9 +10,17 @@ import IconButton from '@/components/button/IconButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import type {InventoryArt} from '@/api/generated/schema'
+import {StationPermission, type InventoryArt, type PieceBatchResult} from '@/api/generated/schema'
 import {showToast} from '@/util/toast'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import {inventory} from '@/api'
+import {useConfirmAction} from '@/composables/useConfirmAction'
+import {useSession} from '@/composables/useSession'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import type {Failure} from '@/util/failure'
 import BatchArtModal from './batchactionbar/BatchArtModal.vue'
+import BatchFieldModal from './batchactionbar/BatchFieldModal.vue'
+import BatchPlaceModal from './batchactionbar/BatchPlaceModal.vue'
 import BatchTagModal, {type BatchTagMode} from './batchactionbar/BatchTagModal.vue'
 
 /**
@@ -42,8 +50,11 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const {hasPermission} = useSession()
 
 const artOpen = ref(false)
+const placeOpen = ref(false)
+const fieldOpen = ref(false)
 const tagOpen = ref(false)
 const tagMode = ref<BatchTagMode>('add')
 
@@ -58,8 +69,13 @@ const actions = computed<BarAction[]>(() => [
   ...(props.offersArt
       ? [{key: 'set-art', icon: ['fas', 'layer-group'], label: t('inventory.batch.setArt'), run: openArt}]
       : []),
+  ...(hasPermission(StationPermission.INVENTORY_STORAGE)
+      ? [{key: 'set-place', icon: ['fas', 'box-open'], label: t('inventory.batch.setPlace'), run: () => { placeOpen.value = true }}]
+      : []),
+  {key: 'set-field', icon: ['fas', 'pen-to-square'], label: t('inventory.batch.setField'), run: () => { fieldOpen.value = true }},
   {key: 'add-tag', icon: ['fas', 'tag'], label: t('inventory.batch.addTag'), run: () => openTags('add')},
   {key: 'remove-tag', icon: ['fas', 'tags'], label: t('inventory.batch.removeTag'), run: () => openTags('remove')},
+  {key: 'clear-ids', icon: ['fas', 'eraser'], label: t('inventory.batch.clearIds'), run: () => requestClearIds(props.itemIds)},
   {key: 'clear', icon: ['fas', 'xmark'], label: t('inventory.batch.clear'), run: () => emit('clear')},
 ])
 
@@ -77,6 +93,23 @@ function artDone(changed: number) {
   emit('changed')
 }
 
+/** Shows how many pieces a change reached and how many it left, then lets the list catch up. */
+function batchDone(result: PieceBatchResult) {
+  showToast(t('inventory.batch.done', {set: result.set, skipped: result.skipped}), 'success')
+  emit('changed')
+}
+
+/** Taking ids away cannot be undone from the list, so it is confirmed first. */
+const clearFailure = ref<Failure | null>(null)
+const {show: clearingIds, target: clearTarget, request: requestClearIds, confirm: confirmClearIds} =
+    useConfirmAction<number[]>({
+      onConfirm: async ids => {
+        clearFailure.value = null
+        batchDone(await inventory.clearIdsBatch(props.inventoryId, ids))
+      },
+      failure: clearFailure,
+    })
+
 function tagsDone() {
   showToast(t(tagMode.value === 'add' ? 'inventory.batch.tagsAdded' : 'inventory.batch.tagsRemoved',
       {count: props.itemIds.length}), 'success')
@@ -86,6 +119,7 @@ function tagsDone() {
 
 <template>
   <div v-if="itemIds.length > 0" class="sticky bottom-20 z-10" data-testid="batch-action-bar">
+    <FailureAlert :failure="clearFailure" class="mb-2"/>
     <NeutralContainer class="flex items-center justify-between gap-2 shadow-lg">
       <div class="min-w-0">
         <span class="text-sm font-medium">{{ t('inventory.batch.selected', {count: itemIds.length}) }}</span>
@@ -105,5 +139,10 @@ function tagsDone() {
     </NeutralContainer>
     <BatchArtModal v-model="artOpen" :arts="arts" :inventory-id="inventoryId" :item-ids="itemIds" @done="artDone"/>
     <BatchTagModal v-model="tagOpen" :inventory-id="inventoryId" :item-ids="itemIds" :mode="tagMode" @done="tagsDone"/>
+    <BatchPlaceModal v-model="placeOpen" :inventory-id="inventoryId" :item-ids="itemIds" @done="batchDone"/>
+    <BatchFieldModal v-model="fieldOpen" :inventory-id="inventoryId" :item-ids="itemIds" @done="batchDone"/>
+    <ConfirmDeleteModal v-model="clearingIds" confirm-test-id="batch-clear-ids-confirm"
+                        :message="t('inventory.batch.clearIdsConfirm', {count: clearTarget?.length ?? 0})"
+                        :confirm-label="t('inventory.batch.clearIdsAction')" @confirm="confirmClearIds"/>
   </div>
 </template>
