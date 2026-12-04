@@ -694,9 +694,14 @@ test.describe('Lending offer', () => {
             await offerToEveryPartner(lender, inventoryId)
 
             await lender.goto(`/station/inventory/detail/${inventoryId}`)
+            await expect(lender.getByText(kindName).first(), 'the list is grouped by kind').toBeVisible()
             const editedRow = lender.getByRole('row').filter({hasText: 'Leiter eins'})
-            await editedRow.getByTestId('actions-menu-trigger').click()
-            await lender.getByTestId('actions-menu').getByText('Bearbeiten').click()
+            const edit = lender.getByTestId('actions-menu').getByText('Bearbeiten')
+            await expect(async () => {
+                if (!(await edit.isVisible())) await editedRow.getByTestId('actions-menu-trigger').click()
+                await expect(edit).toBeVisible({timeout: 2_000})
+            }, 'the row menu opens once the list has settled').toPass()
+            await edit.click()
             const dialog = lender.getByTestId('modal')
             await expect(dialog.getByText('Länge', {exact: true}), 'a piece of no kind has no kind field').toHaveCount(0)
             await dialog.getByTestId('label-select').first().click()
