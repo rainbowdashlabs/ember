@@ -1411,4 +1411,103 @@ test.describe('Ids and places', () => {
         await page.goto(`/station/inventory/storage/${boxId}`)
         await expect(page.getByText(piece.code).first(), 'the box lists the piece').toBeVisible({timeout: 15000})
     })
+    /**
+     * Two pieces chosen in the item list are put in a box at once. The toast shows how many changed, and
+     * the storage page of the box lists both.
+     */
+    test('two selected pieces are put in a box at once', async ({managerPage: page}) => {
+        const headers = await apiHeaders(page)
+        const first = await pieceOfItsOwn(page, headers)
+        const secondCode = unique('ZU')
+        const second = await page.request.post(`/api/v1/inventories/${first.inventoryId}/items`, {
+            headers,
+            data: {internalId: secondCode, name: `Helm ${secondCode}`, sizeId: null, metadata: null,
+                ownerKind: 'STATION', ownerClusterId: null},
+        })
+        expect(second.ok(), `a second piece is recorded (${await second.text()})`).toBeTruthy()
+        const boxName = unique('Regal')
+        const box = await page.request.post('/api/v1/inventory-containers', {
+            headers,
+            data: {parentId: null, internalId: null, name: boxName, kindId: null, description: null},
+        })
+        expect(box.ok(), `the story keeps a box of its own (${await box.text()})`).toBeTruthy()
+        const boxId: number = (await box.json()).id
+
+        await page.goto(`/station/inventory/detail/${first.inventoryId}`)
+        await page.getByTestId('items-select-mode').click()
+        const ticks = page.getByTestId('item-select')
+        await expect(ticks).toHaveCount(2)
+        await ticks.nth(0).check()
+        await ticks.nth(1).check()
+
+        const bar = page.getByTestId('batch-action-bar')
+        await bar.getByRole('button', {name: 'Ort setzen'}).filter({visible: true}).click()
+        const dialog = page.getByTestId('batch-place-modal')
+        await dialog.getByTestId('batch-place-select').selectOption({label: boxName})
+        await dialog.getByTestId('batch-place-apply').click()
+
+        await expect(page.getByText('Geändert: 2. Unverändert geblieben: 0.'), 'the toast shows the counts')
+            .toBeVisible()
+        await page.goto(`/station/inventory/storage/${boxId}`)
+        await expect(page.getByText(first.code).first(), 'the box lists the first piece').toBeVisible({timeout: 15000})
+        await expect(page.getByText(secondCode).first(), 'and the second').toBeVisible()
+    })
+
+    /**
+     * Ids taken twice while the inventory let them repeat are marked once it asks for unique ids again.
+     * Narrowing the list to them and removing their ids takes the mark away.
+     */
+    test('ids taken twice are found by their column and removed', async ({managerPage: page}) => {
+        const headers = await apiHeaders(page)
+        const code = unique('DOP')
+        const drawer = await page.request.post('/api/v1/inventories', {
+            headers,
+            data: {name: `Doppelt ${code}`, inventoryType: 'INTERNAL', hasSizes: false, uniqueInternalIds: false},
+        })
+        expect(drawer.ok(), `the story keeps an inventory of its own (${await drawer.text()})`).toBeTruthy()
+        const inventoryId: number = (await drawer.json()).id
+        const made: number[] = []
+        for (const internalId of [code, ` ${code.toLowerCase()} `, `${code}-EINZELN`]) {
+            const piece = await page.request.post(`/api/v1/inventories/${inventoryId}/items`, {
+                headers,
+                data: {internalId, name: 'Helm', sizeId: null, metadata: null, ownerKind: 'STATION', ownerClusterId: null},
+            })
+            expect(piece.ok(), `a piece carrying ${internalId} is recorded (${await piece.text()})`).toBeTruthy()
+            made.push((await piece.json()).id)
+        }
+        const twiceA = must(made[0], 'the first piece carrying the id')
+        const twiceB = must(made[1], 'the second piece carrying the id')
+        const once = must(made[2], 'the piece with an id of its own')
+        const strict = await page.request.put(`/api/v1/inventories/${inventoryId}`, {
+            headers,
+            data: {name: `Doppelt ${code}`, inventoryType: 'INTERNAL', hasSizes: false, uniqueInternalIds: true},
+        })
+        expect(strict.ok(), `the inventory asks for unique ids again (${await strict.text()})`).toBeTruthy()
+
+        await page.goto(`/station/inventory/detail/${inventoryId}`)
+        await expect(page.getByTestId(`item-duplicate-id-${twiceA}`), 'the list marks the id taken twice').toBeVisible()
+        await expect(page.getByTestId(`item-duplicate-id-${twiceB}`)).toBeVisible()
+        await expect(page.getByTestId(`item-duplicate-id-${once}`)).toHaveCount(0)
+
+        await page.getByRole('button', {name: 'Filtern: Doppelte Kennung', exact: true}).click()
+        const filter = page.getByTestId('column-filter')
+        await filter.getByRole('button', {name: 'Keine', exact: true}).click()
+        await filter.getByLabel('doppelt', {exact: true}).check()
+        await filter.getByTestId('column-filter-apply').click()
+
+        await page.getByTestId('items-select-mode').click()
+        await expect(page.getByTestId('item-select'), 'only the two pieces stand in the list').toHaveCount(2)
+        await page.getByTestId('items-select-shown').click()
+        const bar = page.getByTestId('batch-action-bar')
+        await bar.getByRole('button', {name: 'Kennung entfernen'}).filter({visible: true}).click()
+        await page.getByTestId('batch-clear-ids-confirm').click()
+
+        await expect(page.getByTestId(`item-duplicate-id-${twiceA}`), 'the mark is gone').toHaveCount(0)
+        await expect(page.getByTestId(`item-duplicate-id-${twiceB}`)).toHaveCount(0)
+        const stock = await page.request.get(`/api/v1/inventories/${inventoryId}/items`, {headers}).then(r => r.json())
+        const idOf = (id: number) => stock.find((item: {id: number}) => item.id === id)?.internalId ?? null
+        expect(idOf(twiceA), 'the first piece lost its id').toBeNull()
+        expect(idOf(twiceB), 'the second piece lost its id').toBeNull()
+        expect(idOf(once), 'the piece with its own id keeps it').toBe(`${code}-EINZELN`)
+    })
 })
