@@ -95,6 +95,14 @@ async function onItemsChanged() {
   }
 }
 
+/** Counts writes to the kinds, so the item list reads its kinds again and regroups. */
+const listReloadKey = ref(0)
+
+async function onArtsChanged() {
+  listReloadKey.value++
+  await onItemsChanged()
+}
+
 function onError(reported: Failure) {
   sectionFailure.value = reported
 }
@@ -131,11 +139,12 @@ function onError(reported: Failure) {
                       @updated="onSizesUpdated" @error="onError"/>
 
         <ArtSection v-if="detail.homogeneous === false" :inventory-id="inventoryId"
-                    :inventory-type="detail.inventoryType" :loose-pieces="loosePieces"/>
+                    :inventory-type="detail.inventoryType" :loose-pieces="loosePieces"
+                    @changed="onArtsChanged"/>
 
         <FieldDefinitionsSection :inventory-id="inventoryId"/>
 
-        <ItemListSection :detail="detail" :items="items" :members="members"
+        <ItemListSection :detail="detail" :items="items" :members="members" :reload-key="listReloadKey"
                          @items-changed="onItemsChanged" @error="onError"/>
       </template>
     </div>

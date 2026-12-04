@@ -52,6 +52,11 @@ const props = defineProps<{
   loosePieces: SetChoice[]
 }>()
 
+/** Raised after every write to a kind, so the item list beside it can show the new kinds. */
+const emit = defineEmits<{
+  changed: []
+}>()
+
 const {t} = useI18n()
 const routes = useInventoryRoutes()
 
@@ -104,10 +109,12 @@ async function load() {
 }
 
 /**
- * Fetches the list again after a kind was written, and reports it as a stale screen rather than a
- * failed write. The write is already through at this point, and a reader shown otherwise saves twice.
+ * Fetches the list again after a kind was written and lets the page know, and reports it as a
+ * stale screen rather than a failed write. The write is already through at this point, and a
+ * reader shown otherwise saves twice.
  */
 async function refreshAfterWrite() {
+  emit('changed')
   try {
     await fetchArts()
   } catch (e) {

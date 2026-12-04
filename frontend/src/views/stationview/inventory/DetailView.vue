@@ -5,7 +5,7 @@
  */
 <script setup lang="ts">
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
@@ -13,31 +13,20 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {InventoryType, StationModule, StationPermission} from '@/api/generated/schema'
 import type {
-  InventoryArt,
-  InventoryContainer,
   InventoryDetail,
   InventoryItem,
   InventorySize,
-  LentOutItem,
   MemberWithName,
-  MovementResponse,
   ProcurementResponse,
 } from '@/api/generated/schema'
-import { inventory, inventoryArts, inventoryContainers, inventoryPictures, movements, stationMembers, procurement } from '@/api'
-import { piecesOnOpenMovements } from '@/util/movementPieces'
-import { piecesHeldByLoans } from '@/util/loanHolds'
-import { todayIsoDate } from '@/util/format'
+import { inventory, inventoryPictures, stationMembers, procurement } from '@/api'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
-import { getLentOutByInventory } from '@/api/lending'
 import { useStations } from '@/composables/useStations'
-import { containerPathFor } from '@/util/containerPath'
 import DetailHeader from './detailview/DetailHeader.vue'
 import DetailLoadedContent from './detailview/DetailLoadedContent.vue'
 import DetailViewModals from './detailview/DetailViewModals.vue'
-import { useItemTable } from './itemtable/useItemTable'
-import { useItemSelection } from './itemtable/useItemSelection'
-import { memberDisplayName } from '@/views/stationview/members/listview/useMemberData'
+import { useItemListData } from './itemtable/useItemListData'
 
 const routes = useInventoryRoutes()
 
@@ -50,59 +39,17 @@ const { hasPermission, isModuleEnabled } = useSession()
 const inventoryId = computed(() => Number(route.params.id))
 const detail = ref<InventoryDetail | null>(null)
 const items = ref<InventoryItem[]>([])
-/**
- * The kinds of a drawer of different things. Most drawers have none, so an empty list is the
- * ordinary answer and leaves the flat list exactly as it was.
- */
-const arts = ref<InventoryArt[]>([])
 const memberMap = ref<Map<number, MemberWithName>>(new Map())
 const openProcurement = ref<ProcurementResponse[]>([])
-const lentOutItems = ref<LentOutItem[]>([])
-const openMovements = ref<MovementResponse[]>([])
 
-/** Which movement carries each piece that one carries, setting out or promised. */
-const movementItemMap = computed(() => piecesOnOpenMovements(openMovements.value))
-const containers = ref<InventoryContainer[]>([])
 const modals = ref<InstanceType<typeof DetailViewModals> | null>(null)
 
-const containerPathById = computed(() => {
-  const byId = new Map<number, InventoryContainer>()
-  for (const c of containers.value) byId.set(c.id, c)
-  const out = new Map<number, string>()
-  for (const c of containers.value) out.set(c.id, containerPathFor(byId, c.id))
-  return out
-})
-
-function itemSizeLabel(item: InventoryItem): string {
-  if (!item.sizeId || !detail.value?.sizes) return ''
-  return detail.value.sizes.find(s => s.id === item.sizeId)?.label ?? ''
-}
-
-function itemAssignedName(item: InventoryItem): string {
-  if (!item.assignedTo) return ''
-  const member = memberMap.value.get(item.assignedTo)
-  return member ? memberDisplayName(member) : `#${item.assignedTo}`
-}
-
-function itemArtName(item: InventoryItem): string {
-  if (!item.artId) return ''
-  return arts.value.find(art => art.id === item.artId)?.name ?? ''
-}
-
-/** The pieces ticked for a change to all of them, kept across a reload and pruned to what is left. */
-const selection = useItemSelection()
-watch(items, current => selection.keepOnly(current.map(item => item.id)))
-
-const itemTable = useItemTable({
-  inventoryId: () => inventoryId.value,
-  items: () => items.value,
-  sizes: () => detail.value?.sizes ?? [],
-  hasSizes: () => detail.value?.hasSizes ?? false,
-  isMixed: () => detail.value?.inventoryType === InventoryType.MIXED,
-  sizeLabel: itemSizeLabel,
-  assignedName: itemAssignedName,
-  artName: itemArtName,
-})
+/**
+ * The kinds, places, loans and movements of the list, and the pieces ticked for a change to all of
+ * them, kept across a reload and pruned to what is left.
+ */
+const listData = useItemListData(detail, items, memberMap)
+const {arts, lentOutItems, containerPathById, lentItemStationMap, movementItemMap, selection, itemTable} = listData
 
 /**
  * The inventory's own name at the head of the page, because "Inventar-Details" shows nothing about
@@ -169,9 +116,6 @@ const actions = computed(() => ({
   assignFree: (itemId: number) => modals.value?.openAssign(itemId),
 }))
 
-/** The pieces a loan holds, from its approval until its end date has passed, as the station is refused for them. */
-const lentItemStationMap = computed(() => piecesHeldByLoans(lentOutItems.value, todayIsoDate()))
-
 function isLentOut(itemId: number): boolean {
   return lentItemStationMap.value.has(itemId)
 }
@@ -226,18 +170,13 @@ const noSizeItems = computed(() => {
 const allSizeStats = computed(() => [...sizeDistribution.value, ...noSizeItems.value])
 
 const {loading, failure, reload: loadData} = useAsyncLoader(async () => {
-  const [inv, allItems, members, allContainers] = await Promise.all([
+  const [inv, allItems, members] = await Promise.all([
     inventory.getInventory(inventoryId.value),
     inventory.listItems(inventoryId.value),
     currentStationId.value ? stationMembers.listMembers() : Promise.resolve([]),
-    inventoryContainers.listContainers().catch(() => [] as InventoryContainer[]),
   ])
   detail.value = inv
   items.value = allItems
-  containers.value = allContainers
-  arts.value = inv.homogeneous === false
-      ? await inventoryArts.listArts(inventoryId.value).catch(() => [] as InventoryArt[])
-      : []
   const map = new Map<number, MemberWithName>()
   for (const m of members) map.set(m.id, m)
   memberMap.value = map
@@ -248,27 +187,8 @@ const {loading, failure, reload: loadData} = useAsyncLoader(async () => {
       openProcurement.value = allProc.filter(p => p.inventoryId === inventoryId.value)
     } catch { openProcurement.value = [] }
   }
-  lentOutItems.value = []
-  if (isModuleEnabled(StationModule.INVENTORY_LENDING)) {
-    try {
-      lentOutItems.value = await getLentOutByInventory(inventoryId.value)
-    } catch { lentOutItems.value = [] }
-  }
-  openMovements.value = await loadMovements()
+  await listData.load()
 })
-
-/**
- * The station's running movements, read for the pieces they carry. A failure leaves the pieces without their
- * badge rather than the page without its stock, since the movement still refuses a second use of one.
- */
-async function loadMovements(): Promise<MovementResponse[]> {
-  if (!isModuleEnabled(StationModule.INVENTORY_MOVEMENTS)) return []
-  try {
-    return await movements.listOpenMovements()
-  } catch {
-    return []
-  }
-}
 
 function goBack() { router.push({ name: routes.manage }) }
 
