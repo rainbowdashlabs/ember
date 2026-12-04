@@ -9,6 +9,8 @@ import dev.chojo.ember.feature.events.entity.DateSettingIds;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -31,6 +33,22 @@ public class EventGroupSettingsRepository {
                 .single(call().bind("id", eventGroupId))
                 .map(DateSettingIds.map())
                 .first();
+    }
+
+    /**
+     * The categories the event groups of a station are filed under, read at once.
+     *
+     * @param stationId the station
+     * @return the category per event group id; an event group filed under none is missing
+     */
+    public Map<Integer, Integer> categoriesAt(int stationId) {
+        var categories = new HashMap<Integer, Integer>();
+        query("SELECT id, category_id FROM event_group WHERE station_id = :station_id AND category_id IS NOT NULL;")
+                .single(call().bind("station_id", stationId))
+                .map(row -> Map.entry(row.getInt("id"), row.getInt("category_id")))
+                .all()
+                .forEach(entry -> categories.put(entry.getKey(), entry.getValue()));
+        return categories;
     }
 
     /**

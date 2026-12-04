@@ -1184,7 +1184,8 @@ public abstract class RepositoryTestBase {
     private static EventGroupCommentTarget eventGroupCommentTarget() {
         var eventGroups = newEventGroupService();
         return new EventGroupCommentTarget(
-                eventGroups, new EventGroupGuards(eventGroups, new GuardianPolicy(stationMemberRepo)));
+                eventGroups,
+                new EventGroupGuards(eventGroups, new GuardianPolicy(stationMemberRepo), newEventAuthority()));
     }
 
     /**

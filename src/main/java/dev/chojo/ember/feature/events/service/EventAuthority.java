@@ -18,6 +18,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -92,6 +93,16 @@ public class EventAuthority {
                 .findOfEventGroup(group.id())
                 .map(DateSettingIds::categoryId)
                 .orElse(null);
+    }
+
+    /**
+     * The categories the event groups of a station are filed under, for a list that asks per event group.
+     *
+     * @param stationId the station
+     * @return the category per event group id; an event group filed under none is missing
+     */
+    public Map<Integer, Integer> groupCategoriesAt(int stationId) {
+        return groupSettings.categoriesAt(stationId);
     }
 
     /**
@@ -307,6 +318,18 @@ public class EventAuthority {
      */
     public StationAudience managersOfGroup(EventGroup group) {
         return managersOfCategory(group.stationId(), categoryOf(group));
+    }
+
+    /**
+     * Whether the caller manages a category, whatever station-wide rights they hold besides. For what only
+     * the managers of a category gain beyond those rights, such as signing others up.
+     *
+     * @param session    the caller
+     * @param categoryId the category, or null for none
+     * @return whether the category's managers take the caller in
+     */
+    public boolean managesCategory(StationSession session, @Nullable Integer categoryId) {
+        return manages(session, categoryId);
     }
 
     private boolean manages(StationSession session, @Nullable Integer categoryId) {

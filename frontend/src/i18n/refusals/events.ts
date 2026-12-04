@@ -279,4 +279,5 @@ export default {
     'E-250': 'Diese Anmeldungen können nur die Verwalter der Kategorie und wer alle Anmeldungen verwaltet bearbeiten',
     'E-251': 'Das geht nur unter einer der Kategorien, die du verwaltest',
     'E-252': 'Das kann nur, wer alle Termine bearbeitet oder eine Terminkategorie verwaltet',
+    'E-253': 'Ein Teil stünde danach ohne eine deiner Kategorien da, es wurde nichts geändert',
 }

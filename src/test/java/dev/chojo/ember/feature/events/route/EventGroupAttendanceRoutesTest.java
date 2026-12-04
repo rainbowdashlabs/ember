@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.events.entity.EventGroupSet;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupAttendanceService;
 import dev.chojo.ember.feature.events.service.EventGroupAttendanceService.AttendanceRow;
 import dev.chojo.ember.feature.events.service.EventGroupRules.SetResult;
@@ -30,6 +31,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
@@ -56,34 +58,62 @@ class EventGroupAttendanceRoutesTest {
 
     private RouteHarness harness;
     private MemberTableRenderer renderer;
+    private EventGroupAttendanceService attendance;
+    private EventGroupService eventGroups;
+    private MemberIdentityFactory identities;
+    private MemberNameResolver names;
+    private StationService stations;
 
     @BeforeEach
     void serve() {
-        var attendance = mock(EventGroupAttendanceService.class);
+        attendance = mock(EventGroupAttendanceService.class);
         when(attendance.summary(STATION_ID, 70))
                 .thenReturn(List.of(new AttendanceRow(
                         12,
                         List.of(101),
                         List.of(new SetResult(1, "Übung", 2, 1), new SetResult(2, "Prüfung", 1, 0)),
                         false)));
-        var eventGroups = mock(EventGroupService.class);
+        eventGroups = mock(EventGroupService.class);
         when(eventGroups.requireEventGroup(STATION_ID, 71)).thenThrow(EventRefusal.EVENT_GROUP_NOT_HERE.raise());
         when(eventGroups.requireEventGroup(STATION_ID, 70))
                 .thenReturn(EventGroupFixtures.eventGroup(70, STATION_ID, "Jugendflamme 1"));
         when(eventGroups.findSets(70))
                 .thenReturn(
                         List.of(new EventGroupSet(1, 70, "Übung", 2, 0), new EventGroupSet(2, 70, "Prüfung", 1, 1)));
-        var identities = mock(MemberIdentityFactory.class);
+        identities = mock(MemberIdentityFactory.class);
         when(identities.local(anyInt(), anyInt())).thenReturn(new MemberIdentity(UUID.randomUUID(), UUID.randomUUID()));
-        var names = mock(MemberNameResolver.class);
+        names = mock(MemberNameResolver.class);
         when(names.called(12)).thenReturn("Anna Muster");
-        var stations = mock(StationService.class);
+        stations = mock(StationService.class);
         var station = mock(Station.class);
         when(station.locale()).thenReturn("de-DE");
         when(stations.findById(STATION_ID)).thenReturn(Optional.of(station));
         renderer = spy(new MemberTableRenderer(mock(StationLogoService.class), mock(Api.class)));
-        harness = RouteHarness.serving(
-                new EventGroupAttendanceRoutes(attendance, eventGroups, identities, names, stations, renderer));
+        serve(EventAuthorityStub.none());
+    }
+
+    private void serve(EventAuthority authority) {
+        harness = RouteHarness.serving(new EventGroupAttendanceRoutes(
+                attendance, eventGroups, identities, names, stations, renderer, authority));
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategoryReadTheAttendanceAndNobodyElse() {
+        serve(EventAuthorityStub.filedUnder(6, Set.of(7)));
+        var member = harness.as(TestSessions.member(STATION_ID, StationPermission.USER));
+        assertEquals(
+                EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE,
+                refusalOf(harness.request(client -> client.get(EVENT_GROUP + "/attendance", member))));
+        assertEquals(
+                EventRefusal.SIGN_UPS_NOT_YOURS_TO_HANDLE,
+                refusalOf(harness.request(client -> client.get(EVENT_GROUP + "/attendance/export.csv", member))));
+
+        serve(EventAuthorityStub.filedUnder(6, Set.of(6)));
+        var manager = harness.as(TestSessions.member(STATION_ID, StationPermission.USER));
+        assertEquals(
+                200,
+                harness.request(client -> client.get(EVENT_GROUP + "/attendance", manager))
+                        .code());
     }
 
     @Test

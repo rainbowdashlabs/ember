@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCancellationService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
+import dev.chojo.ember.feature.events.service.EventOwnership;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -121,9 +122,7 @@ public class EventCancellationRoutes implements Routes {
     private void cancelSeries(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        crudService
-                .findById(id)
-                .filter(event -> event.stationId() == session.stationId())
+        EventOwnership.findAtStation(crudService, session.stationId(), id)
                 .ifPresent(event -> authority.requireMayManage(session, event));
         var req = ctx.bodyAsClass(CancelRequest.class);
         cancellationService.cancelSeries(session.stationId(), id, req.reason());

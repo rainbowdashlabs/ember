@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.events.entity.AppointmentOwner;
 import dev.chojo.ember.feature.events.entity.EventAttachment;
 import dev.chojo.ember.feature.events.entity.EventGroup;
 import dev.chojo.ember.feature.events.service.EventAttachmentService;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventGroupGuards;
 import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
@@ -22,8 +23,10 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -43,12 +46,13 @@ class EventGroupAttachmentRoutesTest {
     private EventAttachmentService attachments;
     private EventGroupGuards readGuards;
     private RouteHarness harness;
+    private EventGroupService eventGroups;
 
     @BeforeEach
     void serve() {
         attachments = mock(EventAttachmentService.class);
         readGuards = mock(EventGroupGuards.class);
-        var eventGroups = mock(EventGroupService.class);
+        eventGroups = mock(EventGroupService.class);
         when(eventGroups.requireEventGroup(STATION_ID, EVENT_GROUP_ID)).thenReturn(GROUP);
         when(readGuards.requireOpen(any(), anyInt())).thenReturn(GROUP);
         var file = new EventAttachment(
@@ -69,8 +73,35 @@ class EventGroupAttachmentRoutesTest {
         when(attachments.detach(AppointmentOwner.EVENT_GROUP, 9)).thenReturn(true);
         when(attachments.attach(eq(AppointmentOwner.EVENT_GROUP), anyInt(), anyInt(), anyInt(), any(), anyBoolean()))
                 .thenReturn(file);
-        harness = RouteHarness.serving(
-                new EventGroupAttachmentRoutes(attachments, eventGroups, readGuards, mock(MediaLibraryService.class)));
+        serve(EventAuthorityStub.none());
+    }
+
+    private void serve(EventAuthority authority) {
+        harness = RouteHarness.serving(new EventGroupAttachmentRoutes(
+                attachments, eventGroups, readGuards, mock(MediaLibraryService.class), authority));
+    }
+
+    @Test
+    void theManagersOfTheGroupsCategoryAttachAndTakeOffAndNobodyElse() {
+        String attach = "{\"fileId\": 5, \"label\": null, \"internal\": false}";
+        serve(EventAuthorityStub.filedUnder(6, Set.of(7)));
+        assertEquals(
+                EventRefusal.EVENT_GROUP_NOT_YOURS_TO_MANAGE,
+                refusalOf(harness.call(STATION_ID, "POST", FILES, attach, StationPermission.USER)));
+        assertEquals(
+                EventRefusal.EVENT_GROUP_NOT_YOURS_TO_MANAGE,
+                refusalOf(harness.call(STATION_ID, "DELETE", FILES + "/9", null, StationPermission.USER)));
+        verify(attachments, never()).detach(any(), anyInt());
+
+        serve(EventAuthorityStub.filedUnder(6, Set.of(6)));
+        assertEquals(
+                201,
+                harness.call(STATION_ID, "POST", FILES, attach, StationPermission.USER)
+                        .code());
+        assertEquals(
+                204,
+                harness.call(STATION_ID, "DELETE", FILES + "/9", null, StationPermission.USER)
+                        .code());
     }
 
     @Test

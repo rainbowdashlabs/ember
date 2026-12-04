@@ -7,12 +7,19 @@ package dev.chojo.ember.feature.events.route;
 
 import dev.chojo.ember.feature.events.entity.DateSettingIds;
 import dev.chojo.ember.feature.events.entity.EventCategory;
+import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
+import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventGroupSettingsRepository;
 import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCategoryService;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -51,7 +58,7 @@ public final class EventAuthorityStub {
      * @param categoryIds     the categories the caller manages
      * @return the authority
      */
-    public static EventAuthority withGroupCategory(Integer groupCategoryId, Integer... categoryIds) {
+    public static EventAuthority withGroupCategory(@Nullable Integer groupCategoryId, Integer... categoryIds) {
         var categories = mock(EventCategoryService.class);
         when(categories.managedBy(anyInt(), anyInt())).thenReturn(new HashSet<>(Set.of(categoryIds)));
         when(categories.findAtStation(anyInt(), anyInt())).thenAnswer(invocation -> {
@@ -69,6 +76,65 @@ public final class EventAuthorityStub {
                         groupCategoryId == null
                                 ? Optional.empty()
                                 : Optional.of(new DateSettingIds(null, groupCategoryId)));
+        when(groupSettings.categoriesAt(anyInt())).thenReturn(everyGroupUnder(groupCategoryId));
         return new EventAuthority(categories, groupSettings, mock(RestrictionService.class));
+    }
+
+    /**
+     * @param groupCategoryId the category every event group is filed under, which every part follows, or
+     *                        null for none
+     * @param managed         the categories the caller manages
+     * @return the authority
+     */
+    public static EventAuthority filedUnder(@Nullable Integer groupCategoryId, Set<Integer> managed) {
+        return withGroupCategory(groupCategoryId, managed.toArray(Integer[]::new));
+    }
+
+    /**
+     * A one-time appointment as it is read, with its category as it takes effect.
+     *
+     * @param id         the appointment
+     * @param stationId  its station
+     * @param categoryId its category as it takes effect, or null for none
+     * @return the appointment
+     */
+    public static StationEvent event(int id, int stationId, @Nullable Integer categoryId) {
+        return new StationEvent(
+                id,
+                stationId,
+                "Übungsabend",
+                null,
+                StationEvent.EventType.ONE_TIME,
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                false,
+                RegistrationDeadline.none(),
+                false,
+                categoryId,
+                RestrictionMode.AND,
+                RestrictionMode.AND,
+                false,
+                null,
+                null,
+                false,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static Map<Integer, Integer> everyGroupUnder(@Nullable Integer groupCategoryId) {
+        if (groupCategoryId == null) return Map.of();
+        return new HashMap<>() {
+            @Override
+            public Integer get(Object key) {
+                return groupCategoryId;
+            }
+        };
     }
 }

@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.comment.service.NoteService;
 import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventGroupService;
+import dev.chojo.ember.feature.events.service.EventOwnership;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
@@ -75,8 +76,7 @@ public class NoteRoutes implements Routes {
         boolean managed =
                 switch (entityType) {
                     case EVENT ->
-                        events.findById(entityId)
-                                .filter(event -> event.stationId() == session.stationId())
+                        EventOwnership.findAtStation(events, session.stationId(), entityId)
                                 .map(event -> authority.mayManage(session, event))
                                 .orElse(false);
                     case EVENT_GROUP ->
