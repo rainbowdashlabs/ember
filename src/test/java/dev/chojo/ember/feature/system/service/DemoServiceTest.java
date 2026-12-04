@@ -76,6 +76,7 @@ import dev.chojo.ember.feature.form.entity.Form;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
+import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
@@ -170,6 +171,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -1130,6 +1132,38 @@ class DemoServiceTest extends RepositoryTestBase {
         assertNotNull(table.pictureKey(), "the table has its picture");
         assertNotNull(bench.pictureKey(), "the bench has its picture");
         assertNotNull(shelf.pictureKey(), "the shelf has its picture");
+    }
+
+    /**
+     * Everything the partner lends carries a description: each shelf, each kind, each set and each loose
+     * piece. The shelf of gear it borrowed itself is not lent on.
+     */
+    @Test
+    @Order(3)
+    void verifyEverythingThePartnerLendsIsDescribed() {
+        var partner = stationRepo.findAll().stream()
+                .filter(s -> "JF Partnerwache".equals(s.name()))
+                .findFirst()
+                .orElseThrow();
+        var shelves = inventoryRepo.findByStation(partner.id());
+
+        assertFalse(shelves.isEmpty());
+        for (var shelf : shelves) {
+            if (shelf.borrowed()) continue;
+            assertFalse(shelf.description().isBlank(), shelf.name() + " is described");
+            for (var kind : artRepo.findByInventory(shelf.id())) {
+                assertFalse(kind.description().isBlank(), kind.name() + " is described");
+            }
+            for (var set : new InventorySetRepository().findByInventory(shelf.id())) {
+                assertFalse(set.description().isBlank(), set.name() + " is described");
+            }
+            var presentations = inventoryRepo.findItemPresentations(shelf.id()).stream()
+                    .collect(Collectors.toMap(ItemPresentation::itemId, ItemPresentation::description));
+            for (var piece : inventoryRepo.findItems(shelf.id())) {
+                if (piece.artId() != null) continue;
+                assertFalse(presentations.getOrDefault(piece.id(), "").isBlank(), piece.name() + " is described");
+            }
+        }
     }
 
     /**

@@ -97,71 +97,148 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         var partnerFeuerloescher = partnerStock(
                 partnerStationId,
                 "Feuerlöscher",
+                "Geprüfte Feuerlöscher für Übungen und Veranstaltungen. Die **Prüfplakette** ist aktuell, "
+                        + "benutzte Löscher bitte als benutzt melden.",
                 new Glyph("fire-extinguisher", "#dc2626"),
                 List.of(
-                        new Kind("Feuerlöscher ABC 6 kg", "Pulverlöscher für fast alles", ids("FL-%03d", 1, 4)),
-                        new Kind("Feuerlöscher CO2 5 kg", "Für Elektrik und Küche", ids("FL-%03d", 5, 6))),
+                        new Kind(
+                                "Feuerlöscher ABC 6 kg",
+                                "Pulverlöscher für fast alles",
+                                "Pulverlöscher der Brandklassen **A, B und C**. Für die Löschübung mit dem "
+                                        + "Übungsfeuer geeignet.",
+                                ids("FL-%03d", 1, 4)),
+                        new Kind(
+                                "Feuerlöscher CO2 5 kg",
+                                "Für Elektrik und Küche",
+                                "Kohlendioxidlöscher für **elektrische Anlagen**. Hinterlässt keine Rückstände.",
+                                ids("FL-%03d", 5, 6))),
                 List.of());
 
         var partnerSchlaeuche = partnerStock(
                 partnerStationId,
                 "Schläuche",
+                "Gerollte Druckschläuche mit Storz-Kupplungen. Bitte **gereinigt und trocken** zurückgeben.",
                 Glyph.of("boxes-stacked", "#b91c1c"),
                 List.of(
-                        new Kind("B-Schlauch 20 m", "Für die Versorgung", ids("S-%03d", 1, 6)),
-                        new Kind("C-Schlauch 15 m", "Für den Angriff", ids("S-%03d", 7, 12))),
+                        new Kind(
+                                "B-Schlauch 20 m",
+                                "Für die Versorgung",
+                                "Für die **Wasserversorgung** vom Hydranten oder von der Pumpe.",
+                                ids("S-%03d", 1, 6)),
+                        new Kind(
+                                "C-Schlauch 15 m",
+                                "Für den Angriff",
+                                "Für den **Löschangriff**, leicht genug für die Jugend.",
+                                ids("S-%03d", 7, 12))),
                 List.of());
 
         var partnerZelte = partnerStock(
                 partnerStationId,
                 "Zelte",
+                "Zelte für Zeltlager und Feste. Heringe und Abspannleinen liegen in der Tasche bei.",
                 new Glyph("tent", "#15803d"),
                 List.of(
-                        new Kind("Mannschaftszelt 6x4 m", "Für acht Feldbetten", ids("Z-%03d", 1, 2)),
-                        new Kind("Faltzelt 3x3 m", "In zwei Minuten aufgebaut", ids("Z-%03d", 3, 5))),
+                        new Kind(
+                                "Mannschaftszelt 6x4 m",
+                                "Für acht Feldbetten",
+                                "Großes Schlafzelt für **acht Feldbetten**. Zum Aufbau braucht es vier Personen.",
+                                ids("Z-%03d", 1, 2)),
+                        new Kind(
+                                "Faltzelt 3x3 m",
+                                "In zwei Minuten aufgebaut",
+                                "Pavillon mit Scherengestell, in **zwei Minuten** aufgebaut. Seitenwände auf Anfrage.",
+                                ids("Z-%03d", 3, 5))),
                 List.of());
 
         var partnerFunk = partnerStock(
                 partnerStationId,
                 "Funkgeräte",
+                "Handfunkgeräte für Übungen und Veranstaltungen, **geladen** und mit Ladeschale.",
                 new Glyph("walkie-talkie", "#7c3aed"),
                 List.of(
-                        new Kind("Motorola DP4401", "Mit Display und Notruftaste", ids("FU-%02d", 1, 6)),
-                        new Kind("Hytera PD485", "Leicht und robust, für die Jugend", ids("FU-%02d", 7, 14)),
-                        new Kind("Mehrfachladestation", "Lädt sechs Geräte zugleich", ids("LS-%02d", 1, 3))),
-                List.of(new Stock("FK-01", "Funkkoffer mit Headsets")));
+                        new Kind(
+                                "Motorola DP4401",
+                                "Mit Display und Notruftaste",
+                                "Digitales Handfunkgerät mit **Display** und **Notruftaste**.",
+                                ids("FU-%02d", 1, 6)),
+                        new Kind(
+                                "Hytera PD485",
+                                "Leicht und robust, für die Jugend",
+                                "Leichtes und robustes Gerät, gut für die **Jugendfeuerwehr**.",
+                                ids("FU-%02d", 7, 14)),
+                        new Kind(
+                                "Mehrfachladestation",
+                                "Lädt sechs Geräte zugleich",
+                                "Lädt **sechs Geräte** zugleich. Netzteil liegt bei.",
+                                ids("LS-%02d", 1, 3))),
+                List.of(new Stock(
+                        "FK-01",
+                        "Funkkoffer mit Headsets",
+                        "Koffer mit **sechs Headsets** und Sprechtasten, passend zu den Motorola-Geräten.")));
 
         var partnerGarnituren = partnerStock(
                 partnerStationId,
                 "Bierzeltgarnituren",
+                "Tische und Bänke für Feste. Am einfachsten als **Garnitur** ausleihen: ein Tisch und zwei Bänke.",
                 new Glyph("chair", "#a16207"),
                 List.of(
-                        new Kind(BEER_TABLE, "220 x 50 cm", ids("BG-T%02d", 1, 6)),
-                        new Kind(BEER_BENCH, "220 cm, für drei Personen", ids("BG-B%02d", 1, 12))),
+                        new Kind(
+                                BEER_TABLE,
+                                "220 x 50 cm",
+                                "Klapptisch, **220 x 50 cm**, mit Holzplatte.",
+                                ids("BG-T%02d", 1, 6)),
+                        new Kind(
+                                BEER_BENCH,
+                                "220 cm, für drei Personen",
+                                "Klappbank, **220 cm** lang, für drei Personen.",
+                                ids("BG-B%02d", 1, 12))),
                 List.of());
         beerTentSets(partnerStationId, partnerGarnituren);
 
         var partnerStrom = partnerStock(
                 partnerStationId,
                 "Strom und Licht",
+                "Beleuchtung und Stromversorgung für Einsatzstellen und Feste.",
                 new Glyph("bolt", "#ca8a04"),
                 List.of(
-                        new Kind("LED-Flutlicht", "Auf Stativ, 50 W", ids("L-%02d", 1, 4)),
-                        new Kind("Kabeltrommel 25 m", "Mit drei Steckdosen", ids("KT-%02d", 1, 4))),
-                List.of(new Stock("SE-01", "Stromerzeuger 2,8 kVA")));
+                        new Kind(
+                                "LED-Flutlicht",
+                                "Auf Stativ, 50 W",
+                                "LED-Strahler mit **50 W** auf ausziehbarem Stativ.",
+                                ids("L-%02d", 1, 4)),
+                        new Kind(
+                                "Kabeltrommel 25 m",
+                                "Mit drei Steckdosen",
+                                "Kabeltrommel mit **25 m** Leitung und drei Schutzkontaktsteckdosen.",
+                                ids("KT-%02d", 1, 4))),
+                List.of(
+                        new Stock(
+                                "SE-01",
+                                "Stromerzeuger 2,8 kVA",
+                                "Tragbarer Stromerzeuger mit **2,8 kVA**. Wird **vollgetankt** übergeben und so zurückerwartet.")));
 
         var partnerSpiele = partnerStock(
                 partnerStationId,
                 "Spiele",
+                "Spiele für Zeltlager, Sommerfest und Jugendabend.",
                 new Glyph("dice", "#db2777"),
                 List.of(),
                 List.of(
-                        new Stock(null, "Kubb"),
-                        new Stock(null, "Riesen-Jenga"),
-                        new Stock(null, "Leitergolf"),
-                        new Stock(null, "Activity"),
-                        new Stock(null, "Tischkicker"),
-                        new Stock(null, "Wikingerschach")));
+                        new Stock(null, "Kubb", "Wurfspiel aus Holz für **zwei Mannschaften**, draußen auf Rasen."),
+                        new Stock(
+                                null,
+                                "Riesen-Jenga",
+                                "Holzturm aus **54 großen Klötzen**, wächst auf über einen Meter."),
+                        new Stock(null, "Leitergolf", "Zwei Leitern und sechs Bolas, für draußen."),
+                        new Stock(
+                                null,
+                                "Activity",
+                                "Brettspiel zum Erklären, Zeichnen und Vormachen, ab **vier Personen**."),
+                        new Stock(
+                                null,
+                                "Tischkicker",
+                                "Standkicker in Turniergröße. Zum Transport braucht es **zwei Personen**."),
+                        new Stock(null, "Wikingerschach", "Wurfspiel mit König und zehn Kubbs, im Stoffbeutel.")));
 
         for (var shelf : List.of(
                 partnerFeuerloescher,
@@ -221,6 +298,9 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
 
         var walkieTalkies = inventoryRepository.create(
                 stationId, "Funkgeräte", InventoryType.INTERNAL, false, false, Glyph.of("walkie-talkie", "#0f766e"));
+        inventoryRepository.setDescription(
+                walkieTalkies.id(),
+                "Handfunkgeräte der Wache, **geladen** und mit Ladeschale. Bitte vollständig zurückgeben.");
         var wt1 = inventoryRepository.createItem(walkieTalkies.id(), "FG-001", "Motorola DP1400", null, null);
         var wt2 = inventoryRepository.createItem(walkieTalkies.id(), "FG-002", "Motorola DP1400", null, null);
         var wt3 = inventoryRepository.createItem(walkieTalkies.id(), "FG-003", "Motorola DP1400", null, null);
@@ -234,6 +314,10 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         var goodRadios = artRepository.create(
                 walkieTalkies.id(), "Motorola DP3441e", "Die guten Geräte", 10, new Glyph("walkie-talkie", "#2563eb"));
         artRepository.setArt(goodRadios.id(), List.of(goodRadio.id(), otherGoodRadio.id()));
+        artRepository.setDescription(
+                goodRadios.id(), "Digitales Handfunkgerät mit **Display**, **GPS** und Notruftaste.");
+        inventoryRepository.setItemDescription(
+                goodRadio.id(), "Dieses Gerät leihen wir einzeln aus. Es kommt mit **Ersatzakku** und Gürtelclip.");
         var everydayRadios = artRepository.create(
                 walkieTalkies.id(),
                 "Motorola DP1400",
@@ -241,6 +325,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
                 20,
                 new Glyph("walkie-talkie", "#0f766e"));
         artRepository.setArt(everydayRadios.id(), List.of(wt1.id(), wt2.id(), wt3.id(), wt4.id(), wt7.id(), wt8.id()));
+        artRepository.setDescription(
+                everydayRadios.id(), "Einfaches Handfunkgerät ohne Display, **robust** und lange Akkulaufzeit.");
 
         offerToPartners(stationId, walkieTalkies.id());
         shareService.setArtShare(stationId, goodRadios.id(), ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD, List.of());
@@ -333,7 +419,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         var set = setService.create(
                 shelf,
                 "Bierzeltgarnitur",
-                "Ein Tisch und zwei Bänke, für acht Personen.",
+                "Ein **Biertisch** und zwei **Bierbänke**, Platz für sechs Personen. Aufgebaut in "
+                        + "wenigen Minuten.",
                 10,
                 List.of(InventorySetPart.kind(table.id(), 1), InventorySetPart.kind(bench.id(), 2)));
         try {
@@ -346,11 +433,24 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         }
     }
 
-    /** One piece on the partner's shelf without a kind: what it is called on the label, and what it is. */
-    private record Stock(@Nullable String internalId, String description) {}
+    /**
+     * One piece on the partner's shelf without a kind.
+     *
+     * @param internalId  what it is called on the label, or {@code null}
+     * @param name        what it is
+     * @param description what partner stations read about it, in Markdown
+     */
+    private record Stock(@Nullable String internalId, String name, String description) {}
 
-    /** A kind on the partner's shelf, with the labels of its pieces, which are all called after it. */
-    private record Kind(String name, String description, List<String> internalIds) {}
+    /**
+     * A kind on the partner's shelf, with the labels of its pieces, which are all called after it.
+     *
+     * @param name        what it is called
+     * @param note        the station's own short note
+     * @param description what partner stations read about it, in Markdown
+     * @param internalIds the labels of its pieces
+     */
+    private record Kind(String name, String note, String description, List<String> internalIds) {}
 
     /** The labels {@code pattern} gives the numbers {@code from} to {@code to}. */
     private static List<String> ids(String pattern, int from, int to) {
@@ -365,7 +465,7 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
      * and nobody meant. A shelf of several kinds or loose pieces is mixed, so its pieces are distinguished.
      */
     private Inventory partnerStock(
-            int partnerStationId, String name, Glyph glyph, List<Kind> kinds, List<Stock> loose) {
+            int partnerStationId, String name, String description, Glyph glyph, List<Kind> kinds, List<Stock> loose) {
         var existing = inventoryRepository.findByStation(partnerStationId).stream()
                 .filter(inventory -> name.equals(inventory.name()))
                 .findFirst();
@@ -374,9 +474,11 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         boolean homogeneous = kinds.size() <= 1 && loose.isEmpty();
         var inventory =
                 inventoryRepository.create(partnerStationId, name, InventoryType.INTERNAL, false, homogeneous, glyph);
+        inventoryRepository.setDescription(inventory.id(), description);
         int position = 10;
         for (Kind kind : kinds) {
-            var art = artRepository.create(inventory.id(), kind.name(), kind.description(), position, Glyph.NONE);
+            var art = artRepository.create(inventory.id(), kind.name(), kind.note(), position, Glyph.NONE);
+            artRepository.setDescription(art.id(), kind.description());
             position += 10;
             var pieces = kind.internalIds().stream()
                     .map(label -> inventoryRepository
@@ -386,7 +488,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
             artRepository.setArt(art.id(), pieces);
         }
         for (Stock item : loose) {
-            inventoryRepository.createItem(inventory.id(), item.internalId(), item.description(), null, null);
+            var piece = inventoryRepository.createItem(inventory.id(), item.internalId(), item.name(), null, null);
+            inventoryRepository.setItemDescription(piece.id(), item.description());
         }
         return inventory;
     }
