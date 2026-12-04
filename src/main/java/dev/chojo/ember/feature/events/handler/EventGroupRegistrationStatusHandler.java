@@ -5,10 +5,10 @@
  */
 package dev.chojo.ember.feature.events.handler;
 
-import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.event.DomainEventHandler;
 import dev.chojo.ember.event.events.EventGroupRegistrationStatusChanged;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
+import dev.chojo.ember.feature.events.service.EventRunners;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
 import dev.chojo.ember.feature.notifications.entity.NotificationLinks;
@@ -20,17 +20,19 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 /**
- * Notifies a member, and whoever runs events, that an event group sign-up changed: once for the event group, not
- * once for every part chosen with it. Moving up from the waiting list, being put on it, and being
- * accepted or denied are sent to the member only.
+ * Notifies a member, and whoever runs events or manages the event group's category, that an event group
+ * sign-up changed: once for the event group, not once for every part chosen with it. Moving up from the
+ * waiting list, being put on it, and being accepted or denied are sent to the member only.
  */
 @Singleton
 public class EventGroupRegistrationStatusHandler implements DomainEventHandler<EventGroupRegistrationStatusChanged> {
     private final Notifier notifier;
+    private final EventRunners runners;
 
     @Inject
-    public EventGroupRegistrationStatusHandler(Notifier notifier) {
+    public EventGroupRegistrationStatusHandler(Notifier notifier, EventRunners runners) {
         this.notifier = notifier;
+        this.runners = runners;
     }
 
     @Override
@@ -57,8 +59,7 @@ public class EventGroupRegistrationStatusHandler implements DomainEventHandler<E
                 Delivery.EVERY_TIME);
         if (event.movedUp() || event.decided() || event.newStatus() == RegistrationStatus.QUEUED) return;
         notifier.notify(
-                StationAudience.holders(event.stationId(), StationPermission.EVENT_MANAGER)
-                        .except(event.memberId()),
+                runners.ofEventGroup(event.stationId(), event.eventGroupId()).except(event.memberId()),
                 NotificationType.EVENT_REGISTRATION_STATUS,
                 data,
                 Delivery.ONCE_WHILE_UNREAD);

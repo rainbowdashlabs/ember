@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.system.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
+import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
@@ -24,6 +25,8 @@ import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.waitinglist.repository.WaitingListRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+
+import java.util.Set;
 
 @Singleton
 public class SidebarCountService {
@@ -42,6 +45,7 @@ public class SidebarCountService {
     private final ProcedureService procedureService;
     private final StationMemberService stationMemberService;
     private final GuardianPolicy guardians;
+    private final EventCategoryService eventCategories;
 
     @Inject
     public SidebarCountService(
@@ -59,7 +63,9 @@ public class SidebarCountService {
             ItemMovementService movementService,
             ProcedureService procedureService,
             StationMemberService stationMemberService,
-            GuardianPolicy guardians) {
+            GuardianPolicy guardians,
+            EventCategoryService eventCategories) {
+        this.eventCategories = eventCategories;
         this.notificationInbox = notificationInbox;
         this.requirementsService = requirementsService;
         this.profileFieldChangeRepository = profileFieldChangeRepository;
@@ -92,10 +98,7 @@ public class SidebarCountService {
             pendingChanges = profileFieldChangeRepository.countPendingChanges(stationId, memberId);
         }
 
-        int pendingRegistrations = 0;
-        if (roles.contains(StationPermission.EVENT_MANAGER)) {
-            pendingRegistrations = eventRegistrationRepository.countPendingByStation(stationId);
-        }
+        int pendingRegistrations = pendingRegistrations(stationId, memberId, roles);
 
         int lendingRequests = 0;
         if (roles.contains(StationPermission.INVENTORY_MANAGER)
@@ -187,4 +190,17 @@ public class SidebarCountService {
             /** The station's movements that are still walking a chain, whatever they are for. */
             int openMovements,
             int procedureCount) {}
+
+    /**
+     * The sign-ups waiting for the reader's decision: the whole station's for whoever runs events or handles
+     * every sign-up, those of the categories they manage for a category manager, none for anybody else.
+     */
+    private int pendingRegistrations(int stationId, int memberId, Set<StationPermission> roles) {
+        if (roles.contains(StationPermission.EVENT_MANAGER) || roles.contains(StationPermission.EVENT_REGISTRATION)) {
+            return eventRegistrationRepository.countPendingByStation(stationId);
+        }
+        var managed = eventCategories.managedBy(stationId, memberId);
+        if (managed.isEmpty()) return 0;
+        return eventRegistrationRepository.countPendingByStationInCategories(stationId, managed);
+    }
 }

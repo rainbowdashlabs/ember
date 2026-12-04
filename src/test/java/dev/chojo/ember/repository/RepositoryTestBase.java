@@ -121,6 +121,7 @@ import dev.chojo.ember.feature.events.service.EventOccurrenceService;
 import dev.chojo.ember.feature.events.service.EventRegistrationService;
 import dev.chojo.ember.feature.events.service.EventReminderService;
 import dev.chojo.ember.feature.events.service.EventRestrictionService;
+import dev.chojo.ember.feature.events.service.EventRunners;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.PartnerPlacesService;
 import dev.chojo.ember.feature.events.service.QueuePlacement;
@@ -1107,6 +1108,16 @@ public abstract class RepositoryTestBase {
     }
 
     /**
+     * Who hears about an appointment or event group as the people running it, over this class's
+     * repositories.
+     *
+     * @return the runners
+     */
+    protected static EventRunners newEventRunners() {
+        return new EventRunners(eventRepo, new EventGroupRepository(), newEventAuthority());
+    }
+
+    /**
      * The authority over who may run an event, over this class's repositories.
      */
     protected static EventAuthority newEventAuthority() {
@@ -1185,7 +1196,8 @@ public abstract class RepositoryTestBase {
         var eventGroups = newEventGroupService();
         return new EventGroupCommentTarget(
                 eventGroups,
-                new EventGroupGuards(eventGroups, new GuardianPolicy(stationMemberRepo), newEventAuthority()));
+                new EventGroupGuards(eventGroups, new GuardianPolicy(stationMemberRepo), newEventAuthority()),
+                newEventRunners());
     }
 
     /**
@@ -1201,7 +1213,7 @@ public abstract class RepositoryTestBase {
                 new EventVisibility(events.crud(), events.restriction(), new GuardianPolicy(stationMemberRepo));
         Map<CommentEntityType, CommentTarget> targets = Map.of(
                 CommentEntityType.EVENT,
-                new EventCommentTarget(events.crud(), visibility),
+                new EventCommentTarget(events.crud(), visibility, newEventRunners()),
                 CommentEntityType.KB,
                 new KbCommentTarget(knowledgeBaseRepo),
                 CommentEntityType.NEWS,

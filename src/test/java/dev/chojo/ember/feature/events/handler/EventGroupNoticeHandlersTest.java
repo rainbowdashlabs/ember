@@ -11,6 +11,7 @@ import dev.chojo.ember.event.events.EventRegistrationStatusChanged;
 import dev.chojo.ember.event.events.RegistrationDeadlineExpired;
 import dev.chojo.ember.feature.events.entity.CancellationCause;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
+import dev.chojo.ember.feature.events.service.TestEventRunners;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
 import dev.chojo.ember.feature.notifications.entity.NotificationLinks;
@@ -52,7 +53,7 @@ class EventGroupNoticeHandlersTest {
 
     @Test
     void aChangeReachesTheMemberAndWhoeverRunsEvents() {
-        new EventGroupRegistrationStatusHandler(notifier)
+        new EventGroupRegistrationStatusHandler(notifier, TestEventRunners.stationWide())
                 .handle(new EventGroupRegistrationStatusChanged(
                         3, 70, "Jugendflamme 1", 11, "Anna", RegistrationStatus.ACCEPTED));
 
@@ -89,7 +90,7 @@ class EventGroupNoticeHandlersTest {
 
     @Test
     void aPassedDeadlineIsToldToWhoeverRunsEvents() {
-        new RegistrationDeadlineExpiredHandler(notifier)
+        new RegistrationDeadlineExpiredHandler(notifier, TestEventRunners.stationWide())
                 .handle(new RegistrationDeadlineExpired(
                         3, "Jugendflamme 1", 2, null, NotificationLinks.eventGroup(70)));
 
@@ -102,7 +103,7 @@ class EventGroupNoticeHandlersTest {
 
     @Test
     void movingUpAndWaitingReachOnlyTheMember() {
-        new EventGroupRegistrationStatusHandler(notifier)
+        new EventGroupRegistrationStatusHandler(notifier, TestEventRunners.stationWide())
                 .handle(new EventGroupRegistrationStatusChanged(
                         3, 70, "Jugendflamme 1", 11, "Anna", RegistrationStatus.ACCEPTED, null, true, true, false));
         var movedUp = (NotificationParams.EventRegistrationStatus)
@@ -110,7 +111,7 @@ class EventGroupNoticeHandlersTest {
         assertTrue(movedUp.movedUp());
         assertTrue(movedUp.shortNotice());
 
-        new EventRegistrationStatusHandler(notifier)
+        new EventRegistrationStatusHandler(notifier, TestEventRunners.stationWide())
                 .handle(new EventRegistrationStatusChanged(
                         3, 9, "Atemschutz", 12, "Ben", RegistrationStatus.QUEUED, 2, false, false, false));
         var waiting = (NotificationParams.EventRegistrationStatus)
@@ -121,13 +122,13 @@ class EventGroupNoticeHandlersTest {
     /** Whoever accepted or denied a sign-up knows, so only the member hears of it. */
     @Test
     void aDecisionReachesOnlyTheMember() {
-        new EventGroupRegistrationStatusHandler(notifier)
+        new EventGroupRegistrationStatusHandler(notifier, TestEventRunners.stationWide())
                 .handle(EventGroupRegistrationStatusChanged.decision(
                         3, 70, "Jugendflamme 1", 11, "Anna", RegistrationStatus.ACCEPTED));
         sent(NotificationType.EVENT_REGISTRATION_STATUS, 1);
         verify(notifier).notify(eq(StationAudience.member(11)), any(), any(), any(Delivery.class));
 
-        new EventRegistrationStatusHandler(notifier)
+        new EventRegistrationStatusHandler(notifier, TestEventRunners.stationWide())
                 .handle(EventRegistrationStatusChanged.decision(
                         3, 9, "Atemschutz", 12, "Ben", RegistrationStatus.DENIED));
         sent(NotificationType.EVENT_REGISTRATION_STATUS, 2);

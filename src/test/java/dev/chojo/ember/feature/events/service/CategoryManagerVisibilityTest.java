@@ -185,5 +185,7 @@ class CategoryManagerVisibilityTest extends RepositoryTestBase {
         assertTrue(eventRegistrationRepo
                 .findPendingByStationInCategories(station.id(), Set.of())
                 .isEmpty());
+        assertEquals(1, eventRegistrationRepo.countPendingByStationInCategories(station.id(), Set.of(youth.id())));
+        assertEquals(0, eventRegistrationRepo.countPendingByStationInCategories(station.id(), Set.of()));
     }
 }
