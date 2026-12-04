@@ -7,6 +7,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 ### New Features
 
 - **Documents on inventories, kinds and pieces.** Files from the media library hang on an inventory, a kind or a single piece, each with a label, an order and an "Internal" switch. A piece's page lists its own documents, then those of its kind and its inventory, and the kinds of an inventory show how many documents they have. Internal documents are seen only by those who edit the inventory. A member sees the documents of a piece handed to them under My inventory, except internal ones. Documents of a kind or a piece switched to "Show in lending" appear for lending partners on the lending product page.
+- **Event categories have managers.** Each event category can be given managers: member groups, member types, tags or single members. They create, change, cancel and delete the appointments and event groups of that category and handle their sign-ups, without the station-wide rights for appointments. They move appointments only between categories they manage, while sharing with partner stations, templates and the categories themselves stay with the station-wide rights. Waiting sign-ups, passed deadlines and new comments on these appointments also reach the managers of the category, and the sidebar counts the waiting sign-ups of their categories.
 
 ### Improvements
 
@@ -15,6 +16,11 @@ Inventories, their kinds and their pieces carry documents from the media library
 ### Changes
 
 - **Kinds open in place.** On the edit page of an inventory, a click on a kind opens it in the list with its name, icon, photo, fields and documents, instead of a window. Deleting a kind sits in the actions menu next to it.
+
+### Fixes
+
+- **Missing buttons to edit appointments.** Members allowed to create appointments, but without full access to appointments, saw no buttons to edit, cancel or delete an appointment and none to create one. The buttons now follow the permission to create appointments.
+- **No count of waiting sign-ups for those who handle them.** Members who handle sign-ups without full access to appointments saw no count of waiting sign-ups in the sidebar. The count now shows for them.
 
 ## v26.27.3
 
