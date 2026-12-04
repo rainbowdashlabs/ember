@@ -1645,6 +1645,30 @@ public class InventoryRepository {
     }
 
     /**
+     * Writes a piece's field values and leaves everything else of it alone.
+     *
+     * @return {@code true} if the piece was found
+     */
+    public boolean updateItemMetadata(int id, InventoryItemMetadata metadata) {
+        return query("UPDATE inventory_item SET metadata = :metadata::JSONB WHERE id = :id;")
+                .single(call().bind("metadata", metadata.toJson()).bind("id", id))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Takes a piece's id away.
+     *
+     * @return {@code true} if the piece carried one
+     */
+    public boolean clearInternalId(int id) {
+        return query("UPDATE inventory_item SET internal_id = NULL WHERE id = :id AND internal_id IS NOT NULL;")
+                .single(call().bind("id", id))
+                .update()
+                .changed();
+    }
+
+    /**
      * The pieces of one kind, whatever state they are in.
      *
      * @param artId the kind

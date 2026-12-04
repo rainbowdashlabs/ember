@@ -391,7 +391,11 @@ export default {
     'I-339': 'Diese Beschaffung ist nicht mehr offen',
     'I-340': 'Ein anderes Stück trägt diese Kennung schon, es wurde nichts gespeichert',
     'I-341': 'Ein Stück einer anderen Wache trägt diese Kennung schon, es wurde nichts gespeichert',
+    'I-342': 'Ein ausgewähltes Stück gehört nicht zu diesem Inventar, es wurde nichts geändert',
     'I-343': 'Ein Feld, das Mitglieder nennt, wird Partnerwachen nie gezeigt, es wurde nichts gespeichert',
     'I-344': ITEM_KIND_NOT_HERE,
     'I-345': ITEM_KIND_NOT_HERE,
+    'I-360': 'Es ist kein Stück ausgewählt, es wurde nichts geändert',
+    'I-361': 'Nicht jedes ausgewählte Stück hat dieses Feld, es wurde nichts geändert',
+    'I-362': 'Dieses Feld muss ausgefüllt sein, es wurde nicht geleert',
 }

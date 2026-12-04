@@ -40,6 +40,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -845,6 +846,48 @@ public class InventoryService {
      */
     public List<Integer> piecesWithDuplicateIds(int inventoryId) {
         return inventoryRepository.findPiecesWithDuplicateIds(inventoryId);
+    }
+
+    /**
+     * Sets one field value of a piece, or empties it with {@code null}, and leaves its other values as
+     * they are. The value is checked as a single save checks it, and a required field is not emptied.
+     *
+     * @param itemId the piece
+     * @param key    the field, which the piece has to have after the three-level rule
+     * @param value  the value, or {@code null} or a blank value to empty the field
+     * @return {@code true} if the piece was found
+     * @throws RefusalResponse when the piece has no such field, the field is required and the value is
+     *                         empty, or the field does not take the value
+     */
+    public boolean setFieldValue(int itemId, String key, ItemFieldValues.@Nullable FieldValue value) {
+        InventoryItem before =
+                inventoryRepository.findItemById(itemId).orElseThrow(InventoryRefusal.ITEM_NOT_HERE::raise);
+        InventoryFieldDefinition definition = fieldService.resolveForItem(before).stream()
+                .filter(field -> field.key().equals(key))
+                .findFirst()
+                .orElseThrow(InventoryRefusal.BATCH_FIELD_NOT_ON_EVERY_PIECE::raise);
+        Map<String, ItemFieldValues.FieldValue> values =
+                new HashMap<>(before.metadata().fields().values());
+        if (value == null || value.asText().isBlank()) {
+            if (definition.required()) throw InventoryRefusal.BATCH_FIELD_REQUIRED.raise();
+            values.remove(key);
+        } else {
+            requireAnswerable(before, new InventoryItemMetadata(ItemFieldValues.fromMap(Map.of(key, value))));
+            values.put(key, value);
+        }
+        return inventoryRepository.updateItemMetadata(
+                itemId, new InventoryItemMetadata(ItemFieldValues.fromMap(values)));
+    }
+
+    /**
+     * Takes a piece's id away, which is how ids taken twice are cleared.
+     *
+     * @return {@code true} if the piece carried an id
+     */
+    public boolean clearInternalId(int itemId) {
+        boolean cleared = inventoryRepository.clearInternalId(itemId);
+        if (cleared) log.info("Cleared the id of item {}", itemId);
+        return cleared;
     }
 
     /**

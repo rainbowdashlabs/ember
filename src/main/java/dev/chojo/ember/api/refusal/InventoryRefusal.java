@@ -1270,6 +1270,10 @@ public enum InventoryRefusal implements Refusal {
     ITEM_ID_TAKEN_ELSEWHERE(
             341, HttpStatus.CONFLICT, "A piece of another station already carries this id, so nothing was saved"),
 
+    /** A piece named in a change to several pieces that is not of the inventory the change is made in. */
+    BATCH_PIECE_NOT_IN_INVENTORY(
+            342, HttpStatus.BAD_REQUEST, "A selected piece is not of this inventory, so nothing was changed"),
+
     /** A field naming members switched to be shown to partner stations in lending. */
     FIELD_NAMING_MEMBERS_NOT_SHARED(
             343,
@@ -1280,7 +1284,17 @@ public enum InventoryRefusal implements Refusal {
     FIELD_KIND_NOT_HERE_FOR_PIECE(344, HttpStatus.NOT_FOUND, Sentences.ITEM_KIND_NOT_HERE),
 
     /** A kind asked for to lay out the fields of a new piece that belongs to another inventory. */
-    FIELD_KIND_NOT_HERE_FOR_INVENTORY(345, HttpStatus.NOT_FOUND, Sentences.ITEM_KIND_NOT_HERE);
+    FIELD_KIND_NOT_HERE_FOR_INVENTORY(345, HttpStatus.NOT_FOUND, Sentences.ITEM_KIND_NOT_HERE),
+
+    /** A change to several pieces that names none. */
+    BATCH_NOTHING_SELECTED(360, HttpStatus.BAD_REQUEST, "No piece was selected, so nothing was changed"),
+
+    /** A field set for several pieces that not every one of them has. */
+    BATCH_FIELD_NOT_ON_EVERY_PIECE(
+            361, HttpStatus.BAD_REQUEST, "Not every selected piece has this field, so nothing was changed"),
+
+    /** A required field emptied for several pieces. */
+    BATCH_FIELD_REQUIRED(362, HttpStatus.BAD_REQUEST, "This field has to be filled in, so it was not emptied");
 
     private final Definition definition;
 
