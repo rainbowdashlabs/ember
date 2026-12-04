@@ -372,6 +372,154 @@ public class InventoryRepository {
                 .first();
     }
 
+    /** The instance setting that makes ids of pieces unique across all stations, read inside the id queries. */
+    public static final String UNIQUE_IDS_ACROSS_INSTANCE = "inventory_ids_unique_across_instance";
+
+    /**
+     * Whether ids have to be unique for pieces of the inventory, through its own switch or the instance
+     * setting.
+     */
+    public boolean idsMustBeUnique(int inventoryId) {
+        return query("""
+                        SELECT coalesce((SELECT unique_internal_ids FROM inventory WHERE id = :id), TRUE)
+                            OR coalesce((SELECT value FROM application_setting WHERE key = :setting), 'false') = 'true'
+                            AS must_be_unique;""")
+                .single(call().bind("id", inventoryId).bind("setting", UNIQUE_IDS_ACROSS_INSTANCE))
+                .map(row -> row.getBoolean("must_be_unique"))
+                .first()
+                .orElse(true);
+    }
+
+    /**
+     * Whether no two pieces of the inventory may carry the same id.
+     */
+    public boolean findUniqueInternalIds(int inventoryId) {
+        return query("SELECT unique_internal_ids FROM inventory WHERE id = :id;")
+                .single(call().bind("id", inventoryId))
+                .map(row -> row.getBoolean("unique_internal_ids"))
+                .first()
+                .orElse(true);
+    }
+
+    /**
+     * Switches whether no two pieces of the inventory may carry the same id.
+     *
+     * @return {@code true} if the inventory was found
+     */
+    public boolean setUniqueInternalIds(int inventoryId, boolean unique) {
+        return query("UPDATE inventory SET unique_internal_ids = :unique WHERE id = :id;")
+                .single(call().bind("unique", unique).bind("id", inventoryId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Another piece that carries an id where the rules want it unique: within the inventory when the
+     * inventory asks for it, anywhere on the instance when the instance setting asks for it. Ids are
+     * compared without case and surrounding spaces; a piece of the same inventory is named first.
+     *
+     * @param inventoryId the inventory the piece is or will be in
+     * @param selfId      the piece itself when it is being changed, {@code null} when it is new
+     * @param internalId  the id it is to carry
+     * @return the piece already carrying it, if any
+     */
+    public Optional<IdHolder> findIdHolder(int inventoryId, @Nullable Integer selfId, String internalId) {
+        return query("""
+                        SELECT o.id, o.name, o.internal_id, o.inventory_id, inv.station_id, inv.name AS inventory_name,
+                               (SELECT station_id FROM inventory WHERE id = :inventory_id) AS asking_station_id
+                          FROM inventory_item o
+                          JOIN inventory inv ON inv.id = o.inventory_id
+                         WHERE o.internal_id IS NOT NULL
+                           AND btrim(o.internal_id) <> ''
+                           AND lower(btrim(o.internal_id)) = lower(btrim(:internal_id))
+                           AND o.id IS DISTINCT FROM :self_id
+                           AND ((o.inventory_id = :inventory_id
+                                     AND (SELECT unique_internal_ids FROM inventory WHERE id = :inventory_id))
+                                OR coalesce((SELECT value FROM application_setting WHERE key = :setting), 'false')
+                                   = 'true')
+                         ORDER BY (o.inventory_id = :inventory_id) DESC, o.id
+                         LIMIT 1;""")
+                .single(call().bind("internal_id", internalId)
+                        .bind("self_id", selfId)
+                        .bind("inventory_id", inventoryId)
+                        .bind("setting", UNIQUE_IDS_ACROSS_INSTANCE))
+                .map(row -> new IdHolder(
+                        row.getInt("id"),
+                        row.getString("name"),
+                        row.getString("internal_id"),
+                        row.getInt("inventory_id"),
+                        row.getString("inventory_name"),
+                        row.getInt("station_id"),
+                        row.getInt("asking_station_id")))
+                .first();
+    }
+
+    /**
+     * The pieces of the inventory whose id another piece also carries where the rules want it unique:
+     * within the inventory when it asks for that, anywhere on the instance when the instance does.
+     */
+    public List<Integer> findPiecesWithDuplicateIds(int inventoryId) {
+        return query("""
+                        SELECT i.id
+                          FROM inventory_item i
+                         WHERE i.inventory_id = :inventory_id
+                           AND i.internal_id IS NOT NULL
+                           AND btrim(i.internal_id) <> ''
+                           AND EXISTS (SELECT 1
+                                         FROM inventory_item o
+                                        WHERE o.id <> i.id
+                                          AND o.internal_id IS NOT NULL
+                                          AND btrim(o.internal_id) <> ''
+                                          AND lower(btrim(o.internal_id)) = lower(btrim(i.internal_id))
+                                          AND ((o.inventory_id = i.inventory_id
+                                                    AND (SELECT unique_internal_ids FROM inventory WHERE id = :inventory_id))
+                                               OR coalesce((SELECT value FROM application_setting WHERE key = :setting),
+                                                           'false') = 'true'))
+                         ORDER BY i.id;""")
+                .single(call().bind("inventory_id", inventoryId).bind("setting", UNIQUE_IDS_ACROSS_INSTANCE))
+                .map(row -> row.getInt("id"))
+                .all();
+    }
+
+    /**
+     * How many ids, compared without case and surrounding spaces, more than one piece of the instance
+     * carries.
+     */
+    public int countIdsTakenTwice() {
+        return query("""
+                        SELECT count(*) AS taken_twice
+                          FROM (SELECT lower(btrim(internal_id))
+                                  FROM inventory_item
+                                 WHERE internal_id IS NOT NULL AND btrim(internal_id) <> ''
+                                 GROUP BY lower(btrim(internal_id))
+                                HAVING count(*) > 1) twice;""").single().map(row -> row.getInt("taken_twice")).first().orElse(0);
+    }
+
+    /**
+     * A piece already carrying an id.
+     *
+     * @param itemId        the piece
+     * @param name          what it is called
+     * @param internalId    the id as it carries it
+     * @param inventoryId   its inventory
+     * @param inventoryName what that inventory is called
+     * @param stationId     the station the inventory belongs to
+     * @param askingStationId the station of the inventory the id was asked for
+     */
+    public record IdHolder(
+            int itemId,
+            String name,
+            String internalId,
+            int inventoryId,
+            String inventoryName,
+            int stationId,
+            int askingStationId) {
+        /** Whether the piece belongs to another station than the one asking, so nothing of it may be named. */
+        public boolean elsewhere() {
+            return stationId != askingStationId;
+        }
+    }
+
     /**
      * Updates an existing inventory.
      *

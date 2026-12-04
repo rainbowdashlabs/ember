@@ -389,4 +389,6 @@ export default {
     'I-337': 'Ein Ersatz kommt in das Inventar des Stücks, das er ersetzt. Wähle dieses Inventar',
     'I-338': 'Für dieses Stück ist schon ein Ersatz geplant',
     'I-339': 'Diese Beschaffung ist nicht mehr offen',
+    'I-340': 'Ein anderes Stück trägt diese Kennung schon, es wurde nichts gespeichert',
+    'I-341': 'Ein Stück einer anderen Wache trägt diese Kennung schon, es wurde nichts gespeichert',
 }

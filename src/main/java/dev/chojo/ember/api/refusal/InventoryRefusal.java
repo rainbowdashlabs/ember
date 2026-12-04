@@ -1261,7 +1261,14 @@ public enum InventoryRefusal implements Refusal {
             338, HttpStatus.CONFLICT, "A replacement for this piece is already planned, so nothing was added"),
 
     /** A procurement marked ordered or planned after it was delivered or deleted. */
-    PROCUREMENT_NOT_OPEN_TO_ORDER(339, HttpStatus.NOT_FOUND, "That procurement is no longer open");
+    PROCUREMENT_NOT_OPEN_TO_ORDER(339, HttpStatus.NOT_FOUND, "That procurement is no longer open"),
+
+    /** An id another piece of the same station already carries, where ids have to be unique. */
+    ITEM_ID_TAKEN(340, HttpStatus.CONFLICT, "Another piece already carries this id, so nothing was saved"),
+
+    /** An id a piece of another station already carries, where the instance wants ids unique everywhere. */
+    ITEM_ID_TAKEN_ELSEWHERE(
+            341, HttpStatus.CONFLICT, "A piece of another station already carries this id, so nothing was saved");
 
     private final Definition definition;
 

@@ -158,4 +158,37 @@ class InventoryIntakeServiceTest extends RepositoryTestBase {
                         List.of(row(null, "ST-2", sizeId), row(null, "ST-2", sizeId))));
         assertEquals(InventoryRefusal.INTAKE_NUMBER_TWICE, twiceInOne.refusal());
     }
+
+    /** Ids are compared the way a single save compares them, and not at all where the inventory allows twins. */
+    @Test
+    void numbersCountWithoutCaseAndSpacesAndOnlyWhereTheyMustBeUnique() {
+        intake.takeStock(inventoryId, station.id(), "Helm", List.of(row(null, "HE-1", sizeId)));
+
+        var again = assertThrows(
+                RefusalResponse.class,
+                () -> intake.takeStock(
+                        inventoryId,
+                        station.id(),
+                        "Helm",
+                        List.of(row(null, "HE-2", sizeId), row(null, " he-1 ", sizeId))));
+        assertEquals(InventoryRefusal.INTAKE_NUMBER_TAKEN, again.refusal());
+        assertTrue(again.getMessage().contains("he-1"), again.getMessage());
+        var twiceInOne = assertThrows(
+                RefusalResponse.class,
+                () -> intake.takeStock(
+                        inventoryId,
+                        station.id(),
+                        "Helm",
+                        List.of(row(null, "HE-3", sizeId), row(null, "he-3", sizeId))));
+        assertEquals(InventoryRefusal.INTAKE_NUMBER_TWICE, twiceInOne.refusal());
+
+        inventoryRepo.setUniqueInternalIds(inventoryId, false);
+        try {
+            var written = intake.takeStock(
+                    inventoryId, station.id(), "Helm", List.of(row(null, "HE-1", sizeId), row(null, "he-1", sizeId)));
+            assertEquals(2, written.size());
+        } finally {
+            inventoryRepo.setUniqueInternalIds(inventoryId, true);
+        }
+    }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:7a68116a98ad32e8c451ce075924c33b0b6ff562e0215840c00f4a95b32e4022",
-  "generatedAt": "2026-12-03T17:05:06Z",
+  "schemaHash": "sha256:0053b4cf310710b547988c91f13d1505bb97a1570cfacab0c543aba3ad9c682a",
+  "generatedAt": "2026-12-04T02:02:42Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17629,7 +17629,7 @@
     "inventory": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:3e9e13f638d5365406cc41ecff6917da45f123b29c605f39309e92927c10ab24",
+      "tableHash": "sha256:19091e9de9e3277fb9d976ee1e7f19e289414c7b12e3e15fe4ce6ede6d2bedad",
       "columns": [
         {
           "name": "id",
@@ -17707,6 +17707,13 @@
           "nullable": false,
           "verified": true,
           "description": "What partner stations read about the inventory before they borrow from it, in Markdown; empty when nobody wrote one."
+        },
+        {
+          "name": "unique_internal_ids",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether no two pieces of this inventory may carry the same id, compared without case and surrounding spaces. Ids already taken twice stay as they are; only a new or changed id is checked."
         }
       ],
       "foreignKeys": [

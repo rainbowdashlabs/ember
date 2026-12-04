@@ -35,6 +35,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,10 +47,12 @@ import static dev.chojo.ember.api.TestSessions.MEMBER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -214,5 +217,53 @@ class InventoryRoutesTest {
         });
 
         verify(inventoryService).createAndHandOut(eq(INVENTORY), any(), eq(MEMBER_ID), any());
+    }
+
+    @Test
+    void thePiecesWithATakenIdAreListedOnlyForTheOwnStation() {
+        when(inventoryService.piecesWithDuplicateIds(INVENTORY)).thenReturn(List.of(ITEM));
+
+        harness.run((server, client) -> {
+            var own = client.get(
+                    PREFIX + "/inventories/" + INVENTORY + "/items/duplicate-ids",
+                    harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ)));
+            assertEquals(ITEM, json(own).path(0).asInt());
+            var foreign = client.get(
+                    PREFIX + "/inventories/" + INVENTORY + "/items/duplicate-ids",
+                    harness.as(TestSessions.member(4, StationPermission.INVENTORY_READ)));
+            assertEquals(GeneralRefusal.NOT_YOURS_TO_OPEN, refusalOf(foreign));
+        });
+    }
+
+    @Test
+    void theIdSwitchIsShownAndKeptWhenAChangeLeavesItOut() {
+        var jackets = new Inventory(
+                INVENTORY, STATION, "Jacken", InventoryType.INTERNAL, false, false, false, null, null, null, "");
+        when(inventoryService.uniqueInternalIds(INVENTORY)).thenReturn(true);
+        when(inventoryService.update(anyInt(), any(), any(), anyBoolean(), anyBoolean(), any()))
+                .thenReturn(Optional.of(jackets));
+        String change = "{\"name\": \"Jacken\", \"inventoryType\": \"INTERNAL\", \"hasSizes\": false%s}";
+
+        harness.run((server, client) -> {
+            var read = client.get(
+                    PREFIX + "/inventories/" + INVENTORY,
+                    harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ)));
+            assertTrue(json(read).path("uniqueInternalIds").asBoolean());
+            assertEquals(
+                    200,
+                    put(client, "/inventories/" + INVENTORY, change.formatted(""), StationPermission.INVENTORY_EDIT)
+                            .code());
+            verify(inventoryService, never()).setUniqueInternalIds(anyInt(), anyBoolean());
+            assertEquals(
+                    200,
+                    put(
+                                    client,
+                                    "/inventories/" + INVENTORY,
+                                    change.formatted(", \"uniqueInternalIds\": false"),
+                                    StationPermission.INVENTORY_EDIT)
+                            .code());
+        });
+
+        verify(inventoryService).setUniqueInternalIds(INVENTORY, false);
     }
 }

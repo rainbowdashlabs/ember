@@ -5238,6 +5238,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get whether ids of pieces are unique across the instance, with the ids already taken twice */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryIdSetting"];
+                    };
+                };
+            };
+        };
+        /** Set whether ids of pieces are unique across the instance */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryIdSettingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryIdSetting"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/legal/{type}": {
         parameters: {
             query?: never;
@@ -37726,6 +37786,53 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventories/{id}/items/duplicate-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the pieces of an inventory whose id another piece also carries where ids are to be unique */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": number[];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -79257,6 +79364,7 @@ export interface components {
             sizes: components["schemas"]["InventorySize"][];
             /** Format: uuid */
             stationId: string;
+            uniqueInternalIds: boolean;
         };
         InventoryFieldDefinition: {
             /** Format: int32 */
@@ -79274,6 +79382,14 @@ export interface components {
             required: boolean;
             /** Format: int32 */
             sortOrder: number;
+        };
+        InventoryIdSetting: {
+            /** Format: int32 */
+            idsTakenTwice: number;
+            uniqueAcrossInstance: boolean;
+        };
+        InventoryIdSettingRequest: {
+            uniqueAcrossInstance?: boolean;
         };
         InventoryIntakeRow: {
             askedFor?: boolean;
@@ -79334,6 +79450,7 @@ export interface components {
             icon?: string | null;
             inventoryType?: components["schemas"]["InventoryType"];
             name?: string;
+            uniqueInternalIds?: boolean | null;
         };
         InventoryRequirement: {
             /** Format: int32 */
@@ -88643,6 +88760,8 @@ export type InventoryContainerHistory = components['schemas']['InventoryContaine
 export type InventoryContainerKind = components['schemas']['InventoryContainerKind'];
 export type InventoryDetail = components['schemas']['InventoryDetail'];
 export type InventoryFieldDefinition = components['schemas']['InventoryFieldDefinition'];
+export type InventoryIdSetting = components['schemas']['InventoryIdSetting'];
+export type InventoryIdSettingRequest = components['schemas']['InventoryIdSettingRequest'];
 export type InventoryIntakeRow = components['schemas']['InventoryIntakeRow'];
 export type InventoryItem = components['schemas']['InventoryItem'];
 export type InventoryItemMetadata = components['schemas']['InventoryItemMetadata'];

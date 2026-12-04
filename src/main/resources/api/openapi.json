@@ -3663,6 +3663,49 @@
         }
       }
     },
+    "/api/v1/admin/inventory/ids" : {
+      "get" : {
+        "summary" : "Get whether ids of pieces are unique across the instance, with the ids already taken twice",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryIdSetting"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Set whether ids of pieces are unique across the instance",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventoryIdSetting"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InventoryIdSettingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/legal/placeholders" : {
       "get" : {
         "summary" : "List the placeholders used across the legal documents with their values",
@@ -31303,6 +31346,47 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/inventories/{id}/items/duplicate-ids" : {
+      "get" : {
+        "summary" : "List the pieces of an inventory whose id another piece also carries where ids are to be unique",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "integer",
+                    "format" : "int32"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/inventories/{inventoryId}/art-items/{artId}" : {
@@ -74077,9 +74161,12 @@
           },
           "description" : {
             "type" : "string"
+          },
+          "uniqueInternalIds" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "name", "inventoryType", "hasSizes", "homogeneous", "sizes", "icon", "color", "pictureKey", "description" ]
+        "required" : [ "id", "stationId", "name", "inventoryType", "hasSizes", "homogeneous", "sizes", "icon", "color", "pictureKey", "description", "uniqueInternalIds" ]
       },
       "InventoryFieldDefinition" : {
         "type" : "object",
@@ -74121,6 +74208,27 @@
           }
         },
         "required" : [ "id", "inventoryId", "artId", "itemId", "key", "label", "fieldType", "required", "sortOrder", "config" ]
+      },
+      "InventoryIdSetting" : {
+        "type" : "object",
+        "properties" : {
+          "uniqueAcrossInstance" : {
+            "type" : "boolean"
+          },
+          "idsTakenTwice" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "uniqueAcrossInstance", "idsTakenTwice" ]
+      },
+      "InventoryIdSettingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "uniqueAcrossInstance" : {
+            "type" : "boolean"
+          }
+        }
       },
       "InventoryIntakeRow" : {
         "type" : "object",
@@ -74281,6 +74389,9 @@
           },
           "color" : {
             "type" : [ "string", "null" ]
+          },
+          "uniqueInternalIds" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

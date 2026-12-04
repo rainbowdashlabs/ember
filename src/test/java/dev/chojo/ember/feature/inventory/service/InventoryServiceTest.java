@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
@@ -15,6 +16,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.VisibleRequirement;
+import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -258,6 +260,73 @@ class InventoryServiceTest extends RepositoryTestBase {
                 () -> service.update(
                         inv.id(), "Bunt", InventoryType.INTERNAL, false, true, Glyph.of("shirt", "#12345")));
         service.delete(inv.id());
+    }
+
+    @Test
+    @Order(58)
+    void anIdAnotherPieceCarriesIsRefusedUnlessTheInventoryAllowsIt() {
+        var inv = service.create(station.id(), "Kennungen", InventoryType.INTERNAL, false, true);
+        var first = service.createItem(inv.id(), "FW-1", "Funk 1", null, null);
+        var refused =
+                assertThrows(RefusalResponse.class, () -> service.createItem(inv.id(), " fw-1 ", "Funk 2", null, null));
+        assertEquals(InventoryRefusal.ITEM_ID_TAKEN, refused.refusal());
+
+        var second = service.createItem(inv.id(), "FW-2", "Funk 2", null, null);
+        assertThrows(RefusalResponse.class, () -> service.updateItem(second.id(), "FW-1", "Funk 2", null, null, null));
+        assertTrue(
+                service.updateItem(second.id(), "", "Funk 2", null, null, null).isPresent());
+        assertNotNull(service.createItem(inv.id(), "", "Funk 3", null, null));
+
+        service.setUniqueInternalIds(inv.id(), false);
+        var twin = service.createItem(inv.id(), "FW-1", "Funk 4", null, null);
+        service.setUniqueInternalIds(inv.id(), true);
+        assertEquals(List.of(first.id(), twin.id()), service.piecesWithDuplicateIds(inv.id()));
+        assertTrue(service.updateItem(twin.id(), "fw-1", "Funk 4 neu", null, null, null)
+                .isPresent());
+        service.delete(inv.id());
+    }
+
+    @Test
+    @Order(58)
+    void aTakenIdNamesThePieceOnlyAtTheSameStation() {
+        var inv = service.create(station.id(), "Kennungen hier", InventoryType.INTERNAL, false, true);
+        var other = stationRepo.create("Kennungen dort");
+        var theirs = service.create(other.id(), "Kennungen dort", InventoryType.INTERNAL, false, true);
+        service.createItem(inv.id(), "NM-1", "Funk hier", null, null);
+        service.createItem(theirs.id(), "NM-2", "Funk dort", null, null);
+        try {
+            var here =
+                    assertThrows(RefusalResponse.class, () -> service.createItem(inv.id(), "nm-1", "Neu", null, null));
+            assertTrue(here.getMessage().contains("Funk hier (Kennungen hier)"));
+
+            applicationSettingRepo.setBoolean(InventoryRepository.UNIQUE_IDS_ACROSS_INSTANCE, true);
+            var there =
+                    assertThrows(RefusalResponse.class, () -> service.createItem(inv.id(), "NM-2", "Neu", null, null));
+            assertEquals(InventoryRefusal.ITEM_ID_TAKEN_ELSEWHERE, there.refusal());
+            assertFalse(there.getMessage().contains("Funk dort"));
+            assertFalse(there.getMessage().contains("Kennungen dort"));
+        } finally {
+            applicationSettingRepo.setBoolean(InventoryRepository.UNIQUE_IDS_ACROSS_INSTANCE, false);
+            service.delete(inv.id());
+            stationRepo.delete(other.id());
+        }
+    }
+
+    @Test
+    @Order(58)
+    void aPieceDoesNotMoveIntoAnInventoryWhereItsIdIsTaken() {
+        var from = service.create(station.id(), "Umzug von", InventoryType.INTERNAL, false, true);
+        var to = service.create(station.id(), "Umzug nach", InventoryType.INTERNAL, false, true);
+        var moving = service.createItem(from.id(), "MV-1", "Wandert", null, null);
+        service.createItem(to.id(), "mv-1", "Steht", null, null);
+
+        var refused = assertThrows(RefusalResponse.class, () -> service.moveItem(moving.id(), to.id(), null));
+        assertEquals(InventoryRefusal.ITEM_ID_TAKEN, refused.refusal());
+
+        service.setUniqueInternalIds(to.id(), false);
+        assertTrue(service.moveItem(moving.id(), to.id(), null).isPresent());
+        service.delete(from.id());
+        service.delete(to.id());
     }
 
     @Test
