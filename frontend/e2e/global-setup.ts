@@ -51,6 +51,9 @@ async function saveSession(
     }
 }
 
+/** How often a failed reset is tried before the run gives up. */
+const RESET_ATTEMPTS = 2
+
 /**
  * Throws away whatever the run before this one left behind.
  *
@@ -59,13 +62,20 @@ async function saveSession(
  * picks "the first entry", starts answering about someone else's leftovers. Skipped when the
  * endpoint is absent, which is every instance that is not a dev one. Reseeding takes the better part
  * of a minute, so the wait is far longer than a request's.
+ *
+ * A reset that fails is tried once more, since it starts from a dropped schema every time, and its
+ * answer goes into the message: a refusal while seeding names the seeder's conflict, which the bare
+ * status never did.
  */
 async function resetData(baseURL: string) {
     const context = await request.newContext({baseURL})
     try {
-        const response = await context.post('/api/v1/dev/reset', {timeout: 180_000})
-        if (!response.ok() && response.status() !== 404) {
-            throw new Error(`The dev reset answered ${response.status()}`)
+        for (let attempt = 1; ; attempt++) {
+            const response = await context.post('/api/v1/dev/reset', {timeout: 180_000})
+            if (response.ok() || response.status() === 404) return
+            const answer = `The dev reset of ${baseURL} answered ${response.status()}: ${await response.text()}`
+            if (attempt >= RESET_ATTEMPTS) throw new Error(answer)
+            console.warn(`${answer}. Trying again.`)
         }
     } finally {
         await context.dispose()

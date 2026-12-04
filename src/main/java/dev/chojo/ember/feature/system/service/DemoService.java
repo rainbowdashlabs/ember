@@ -225,12 +225,27 @@ public class DemoService implements TaskSource {
         var bands = new TreeMap<>(seeders.stream().collect(Collectors.groupingBy(DemoSeeder::order)));
         for (var band : bands.entrySet()) {
             List<CompletableFuture<Void>> tasks = band.getValue().stream()
-                    .map(seeder -> CompletableFuture.runAsync(() -> seeder.seed(run), taskScheduler.executor()))
+                    .map(seeder -> CompletableFuture.runAsync(() -> seedLogged(seeder, run), taskScheduler.executor()))
                     .toList();
             CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
         }
         log.info("Demo: Created all user accounts (password: '{}')", DemoSeeder.PASSWORD);
         log.info("Demo: Admin login: admin@ember.local / {}", DemoSeeder.PASSWORD);
+    }
+
+    /**
+     * Runs one seeder and names it in the log when it fails. The failure travels on to the caller as it
+     * is, but only its message reaches the answer of a reset, and a refusal such as "this piece is
+     * already on another movement" alone does not show which of the seeders running side by side
+     * raised it.
+     */
+    private static void seedLogged(DemoSeeder seeder, DemoRunContext run) {
+        try {
+            seeder.seed(run);
+        } catch (RuntimeException e) {
+            log.error("Demo: Seeder {} failed", seeder.getClass().getSimpleName(), e);
+            throw e;
+        }
     }
 
     @Override
