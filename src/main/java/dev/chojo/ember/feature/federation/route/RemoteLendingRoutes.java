@@ -267,6 +267,8 @@ public class RemoteLendingRoutes implements Routes {
      * @param icon        the icon it is drawn with, or {@code null}
      * @param color       the colour of that icon, or {@code null}
      * @param free        how many are free in the days asked for, today's where none were
+     * @param fields      the values of the fields the station shows in lending, per field the distinct
+     *                    values of the pieces on offer; {@code null} from a station that sends none
      */
     public record RemoteKind(
             @Nullable Integer artId,
@@ -275,7 +277,30 @@ public class RemoteLendingRoutes implements Routes {
             @Nullable String pictureKey,
             @Nullable String icon,
             @Nullable String color,
-            int free) {}
+            int free,
+            @Nullable List<RemoteFieldValue> fields) {
+
+        /** A kind without shared values, as a station that shows none describes it. */
+        public RemoteKind(
+                @Nullable Integer artId,
+                String name,
+                String description,
+                @Nullable String pictureKey,
+                @Nullable String icon,
+                @Nullable String color,
+                int free) {
+            this(artId, name, description, pictureKey, icon, color, free, null);
+        }
+
+        /**
+         * The shared values, empty where none came.
+         *
+         * @return the values
+         */
+        public List<RemoteFieldValue> sharedFields() {
+            return fields == null ? List.of() : fields;
+        }
+    }
 
     /**
      * One single piece of a product: a piece without a kind in an inventory of different things.
@@ -286,13 +311,41 @@ public class RemoteLendingRoutes implements Routes {
      * @param pictureKey  the key of the photo it is shown with: its own or its inventory's, or
      *                    {@code null}
      * @param free        whether it is free in the days asked for, today where none were
+     * @param fields      the values of the fields the station shows in lending; {@code null} from a
+     *                    station that sends none
      */
     public record RemotePiece(
             int itemId,
             String name,
             String description,
             @Nullable String pictureKey,
-            boolean free) {}
+            boolean free,
+            @Nullable List<RemoteFieldValue> fields) {
+
+        /** A piece without shared values, as a station that shows none describes it. */
+        public RemotePiece(int itemId, String name, String description, @Nullable String pictureKey, boolean free) {
+            this(itemId, name, description, pictureKey, free, null);
+        }
+
+        /**
+         * The shared values, empty where none came.
+         *
+         * @return the values
+         */
+        public List<RemoteFieldValue> sharedFields() {
+            return fields == null ? List.of() : fields;
+        }
+    }
+
+    /**
+     * The value of one field a station shows partner stations in lending, written out by that station.
+     *
+     * @param label  the field's label
+     * @param values the value of a piece, or for a kind the distinct values of its pieces on offer, the
+     *               most frequent first
+     * @param more   whether a kind's pieces hold further values beyond those listed
+     */
+    public record RemoteFieldValue(String label, List<String> values, boolean more) {}
 
     /**
      * What is free of a product on each day of a month.

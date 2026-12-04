@@ -84479,6 +84479,11 @@ export interface components {
             setId: number | null;
             singles: boolean;
         };
+        RemoteFieldValue: {
+            label: string;
+            more: boolean;
+            values: string[];
+        };
         RemoteKbFile: {
             conversionStatus: components["schemas"]["ConversionStatus"] | null;
             createdAt: components["schemas"]["Instant"];
@@ -84501,6 +84506,7 @@ export interface components {
             artId: number | null;
             color: string | null;
             description: string;
+            fields: components["schemas"]["RemoteFieldValue"][] | null;
             /** Format: int32 */
             free: number;
             icon: string | null;
@@ -84525,6 +84531,7 @@ export interface components {
         };
         RemotePiece: {
             description: string;
+            fields: components["schemas"]["RemoteFieldValue"][] | null;
             free: boolean;
             /** Format: int32 */
             itemId: number;
@@ -89735,6 +89742,7 @@ export type RemoteCatalogDetail = components['schemas']['RemoteCatalogDetail'];
 export type RemoteDatePlaces = components['schemas']['RemoteDatePlaces'];
 export type RemoteDay = components['schemas']['RemoteDay'];
 export type RemoteDayCount = components['schemas']['RemoteDayCount'];
+export type RemoteFieldValue = components['schemas']['RemoteFieldValue'];
 export type RemoteKbFile = components['schemas']['RemoteKbFile'];
 export type RemoteKind = components['schemas']['RemoteKind'];
 export type RemoteMemberRegistration = components['schemas']['RemoteMemberRegistration'];

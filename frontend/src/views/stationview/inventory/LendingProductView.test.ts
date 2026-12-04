@@ -50,10 +50,10 @@ const DETAIL: ProductDetail = {
     product: {
         inventoryId: 7, name: 'Spiele', description: '', pictureKey: null, icon: null, color: null, address: null,
         kinds: [
-            {artId: null, name: '', description: '', pictureKey: null, icon: null, color: null, free: 2},
-            {artId: 3, name: 'Kartenspiele', description: '', pictureKey: null, icon: null, color: null, free: 4},
+            {artId: null, name: '', description: '', pictureKey: null, icon: null, color: null, free: 2, fields: null},
+            {artId: 3, name: 'Kartenspiele', description: '', pictureKey: null, icon: null, color: null, free: 4, fields: null},
         ],
-        pieces: [{itemId: 14, name: 'Siedler von Catan', description: '', pictureKey: null, free: true}],
+        pieces: [{itemId: 14, name: 'Siedler von Catan', description: '', pictureKey: null, free: true, fields: null}],
         sets: [],
     },
 }

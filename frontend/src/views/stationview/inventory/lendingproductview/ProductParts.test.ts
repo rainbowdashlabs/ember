@@ -71,7 +71,7 @@ describe('product page parts', () => {
 
     it('shows the row of an inventory of copies under the product name and mutes a count of none', () => {
         const kinds: RemoteKind[] = [
-            {artId: null, name: '', description: '', pictureKey: null, icon: null, color: null, free: 0},
+            {artId: null, name: '', description: '', pictureKey: null, icon: null, color: null, free: 0, fields: null},
         ]
         const rows = mount(KindRows, {props: {kinds, stationUid: 'b1', productName: 'Zelte'}, global})
 
@@ -79,11 +79,22 @@ describe('product page parts', () => {
         expect(rows.find('.text-success').exists()).toBe(false)
     })
 
+    it('shows the values a kind\'s pieces hold under the kind', () => {
+        const kinds: RemoteKind[] = [{
+            artId: 3, name: 'Steckleiter', description: '', pictureKey: null, icon: null, color: null, free: 3,
+            fields: [{label: 'Länge', values: ['2 m', '2,2 m'], more: false}],
+        }]
+        const rows = mount(KindRows, {props: {kinds, stationUid: 'b1', productName: 'Leitern'}, global})
+
+        expect(rows.text()).toContain('Länge:')
+        expect(rows.text()).toContain('2 m, 2,2 m')
+    })
+
     it('shows one piece with its own calendar and passes a pick on', async () => {
         const panel = shallowMount(PiecePanel, {
             props: {
                 modelValue: true, stationUid: 'b1', inventoryId: 7, dateFrom: '', dateTo: '',
-                piece: {itemId: 14, name: 'Catan', description: '', pictureKey: null, free: true},
+                piece: {itemId: 14, name: 'Catan', description: '', pictureKey: null, free: true, fields: null},
             },
             global,
         })

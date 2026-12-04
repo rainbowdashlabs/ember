@@ -12,8 +12,8 @@ const BENCHES = {setId: 5, name: 'Sitzgruppe', description: '', pictureKey: null
     parts: [{artId: 3, itemId: null, quantity: 2, name: 'Bierbank'}]}
 const PRODUCT = {
     inventoryId: 7, name: 'Fest', description: '', pictureKey: null, icon: null, color: null, address: null,
-    kinds: [{artId: 3, name: 'Bierbank', description: '', pictureKey: null, icon: null, color: null, free: 6}],
-    pieces: [{itemId: 14, name: 'Lampe', description: '', pictureKey: null, free: true}],
+    kinds: [{artId: 3, name: 'Bierbank', description: '', pictureKey: null, icon: null, color: null, free: 6, fields: null}],
+    pieces: [{itemId: 14, name: 'Lampe', description: '', pictureKey: null, free: true, fields: null}],
     sets: [BENCHES],
 } satisfies RemoteProduct
 

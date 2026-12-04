@@ -9,10 +9,11 @@ import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import type {RemoteKind} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
 import ProductDescription from './ProductDescription.vue'
+import SharedValues from './SharedValues.vue'
 
 /**
  * The count rows of a product: each kind on offer, or the one row of an inventory of copies, with what
- * is free of it. The slot after each row takes what is done with it, such as putting some in the cart.
+ * is free of it and the field values the station shows of its pieces. The slot after each row takes what is done with it, such as putting some in the cart.
  */
 defineProps<{
   kinds: RemoteKind[]
@@ -36,6 +37,7 @@ const {t} = useI18n()
       <div class="min-w-0 flex-1 space-y-1">
         <p class="font-medium">{{ kind.name || productName }}</p>
         <ProductDescription :text="kind.description" folded/>
+        <SharedValues :fields="kind.fields"/>
         <p class="text-sm font-medium" :class="kind.free > 0 ? 'text-success' : 'text-(--text-muted)'">
           {{ t('lendingCatalog.free', {count: kind.free}) }}
         </p>

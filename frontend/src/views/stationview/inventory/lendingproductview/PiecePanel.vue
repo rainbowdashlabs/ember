@@ -12,6 +12,7 @@ import type {RemotePiece} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
 import AvailabilityCalendar from './AvailabilityCalendar.vue'
 import ProductDescription from './ProductDescription.vue'
+import SharedValues from './SharedValues.vue'
 
 /** One single piece in detail: its photo, its whole description and its own calendar. */
 const open = defineModel<boolean>({required: true})
@@ -45,6 +46,7 @@ const rows = computed(() => [{key: 'piece', label: props.piece.name}])
       </div>
       <SectionHeader>{{ piece.name }}</SectionHeader>
       <ProductDescription :text="piece.description"/>
+      <SharedValues :fields="piece.fields"/>
       <AvailabilityCalendar
           :date-from="dateFrom"
           :date-to="dateTo"

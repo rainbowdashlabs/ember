@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteFieldValue;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
@@ -32,12 +33,16 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPar
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetTile;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.EmptyReason;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.inventory.entity.FieldConfig;
+import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
 import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.entity.ItemFieldValues;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
+import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -51,7 +56,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -135,7 +142,8 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 federation,
                 transport.transport(),
                 fanout,
-                new InventorySetRepository());
+                new InventorySetRepository(),
+                fieldDefinitionService);
         transport.serve(lending, catalog);
 
         lender = stationRepo.create("Catalog Lender " + UUID.randomUUID());
@@ -954,5 +962,94 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 .filter(row -> row.inventoryId() == inventoryId && Objects.equals(row.artId(), artId))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no row for " + inventoryId + "/" + artId));
+    }
+
+    /** A piece holding the given field values. */
+    private static int pieceWith(
+            int inventoryId, String id, String name, Map<String, ItemFieldValues.FieldValue> values) {
+        return inventoryRepo
+                .createItem(
+                        inventoryId,
+                        id,
+                        name,
+                        null,
+                        new InventoryItemMetadata(new ItemFieldValues(new LinkedHashMap<>(values))))
+                .id();
+    }
+
+    @Test
+    void aPartnerSeesOnlyTheFieldsShownInLendingWrittenByTheLender() {
+        int ladders = inventoryRepo
+                .create(lender.id(), "Leitern", InventoryType.INTERNAL, false, false)
+                .id();
+        try {
+            int plugIn = artRepo.create(ladders, "Steckleiter", "", 0).id();
+            fieldDefinitionService.create(
+                    ladders,
+                    null,
+                    null,
+                    "color",
+                    "Farbe",
+                    FieldType.CHOICE,
+                    false,
+                    0,
+                    new FieldConfig.EnumConfig(List.of(new FieldConfig.EnumConfig.EnumOption("red", "Rot"))),
+                    true);
+            fieldDefinitionService.create(
+                    ladders,
+                    plugIn,
+                    null,
+                    "length",
+                    "Länge",
+                    FieldType.NUMBER,
+                    false,
+                    1,
+                    new FieldConfig.NumberConfig(null, null, new BigDecimal("0.1"), "m"),
+                    true);
+            fieldDefinitionService.create(ladders, "note", "Notiz", FieldType.TEXT, false, 2, null);
+            int longOne = pieceWith(
+                    ladders,
+                    "L-1",
+                    "Leiter 1",
+                    Map.of(
+                            "length", new ItemFieldValues.ItemNumberValue(new BigDecimal("2.2")),
+                            "color", new ItemFieldValues.ItemEnumValue("red"),
+                            "note", new ItemFieldValues.ItemTextValue("innen")));
+            int shortOne = pieceWith(
+                    ladders,
+                    "L-2",
+                    "Leiter 2",
+                    Map.of("length", new ItemFieldValues.ItemNumberValue(new BigDecimal("2"))));
+            int shortTwo = pieceWith(
+                    ladders,
+                    "L-3",
+                    "Leiter 3",
+                    Map.of("length", new ItemFieldValues.ItemNumberValue(new BigDecimal("2.0"))));
+            artRepo.setArt(plugIn, List.of(longOne, shortOne, shortTwo));
+            pieceWith(
+                    ladders,
+                    "H-1",
+                    "Hocker",
+                    Map.of(
+                            "color", new ItemFieldValues.ItemEnumValue("red"),
+                            "note", new ItemFieldValues.ItemTextValue("wackelt")));
+            shares.setInventoryShare(lender.id(), ladders, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
+
+            var product = catalog.findProduct(borrower.id(), lender.uid(), ladders, null, null)
+                    .product();
+
+            var kind = kindOf(product.kinds(), plugIn);
+            assertEquals(
+                    List.of(
+                            new RemoteFieldValue("Farbe", List.of("Rot"), false),
+                            new RemoteFieldValue("Länge", List.of("2 m", "2,2 m"), false)),
+                    kind.sharedFields());
+            assertEquals(
+                    List.of(new RemoteFieldValue("Farbe", List.of("Rot"), false)),
+                    product.pieces().getFirst().sharedFields(),
+                    "a single piece carries its own shared values and never the internal note");
+        } finally {
+            inventoryRepo.delete(ladders);
+        }
     }
 }

@@ -184,11 +184,43 @@ public class InventoryFieldDefinitionService {
      * @return the fields, in display order, one entry per key
      */
     private List<InventoryFieldDefinition> resolve(int inventoryId, @Nullable Integer artId, @Nullable Integer itemId) {
-        Map<String, InventoryFieldDefinition> byKey = new LinkedHashMap<>();
         List<InventoryFieldDefinition> levels = new ArrayList<>(repository.findInventoryLevel(inventoryId));
         if (artId != null) levels.addAll(repository.findByArt(artId));
         if (itemId != null) levels.addAll(repository.findByItem(itemId));
-        for (InventoryFieldDefinition definition : levels) {
+        return narrowest(levels);
+    }
+
+    /**
+     * The fields that describe one piece, worked out from every field of its inventory read before,
+     * by the same rule as {@link #resolveForItem(InventoryItem)}. For answers about many pieces at
+     * once, which read the inventory's fields once rather than three times per piece.
+     *
+     * @param inventoryFields every field of the piece's inventory, at all three levels
+     * @param item            the piece
+     * @return its fields, in display order, one entry per key
+     */
+    public static List<InventoryFieldDefinition> describing(
+            List<InventoryFieldDefinition> inventoryFields, InventoryItem item) {
+        Integer artId = item.artId();
+        return narrowest(inventoryFields.stream()
+                .filter(definition -> {
+                    Integer forItem = definition.itemId();
+                    if (forItem != null) return forItem == item.id();
+                    Integer forArt = definition.artId();
+                    return forArt == null || forArt.equals(artId);
+                })
+                .toList());
+    }
+
+    /**
+     * One field per key, the narrowest of those given winning, in display order.
+     *
+     * @param candidates the fields that are defined for the piece
+     * @return the winners
+     */
+    private static List<InventoryFieldDefinition> narrowest(List<InventoryFieldDefinition> candidates) {
+        Map<String, InventoryFieldDefinition> byKey = new LinkedHashMap<>();
+        for (InventoryFieldDefinition definition : candidates) {
             InventoryFieldDefinition standing = byKey.get(definition.key());
             if (standing == null || definition.level().compareTo(standing.level()) >= 0) {
                 byKey.put(definition.key(), definition);

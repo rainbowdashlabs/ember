@@ -88405,6 +88405,24 @@
         },
         "required" : [ "artId", "itemId", "singles", "free", "offered", "setId" ]
       },
+      "RemoteFieldValue" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "label", "values", "more" ]
+      },
       "RemoteKbFile" : {
         "type" : "object",
         "properties" : {
@@ -88479,9 +88497,15 @@
           "free" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "fields" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteFieldValue"
+            }
           }
         },
-        "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free" ]
+        "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free", "fields" ]
       },
       "RemoteMemberRegistration" : {
         "type" : "object",
@@ -88543,9 +88567,15 @@
           },
           "free" : {
             "type" : "boolean"
+          },
+          "fields" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteFieldValue"
+            }
           }
         },
-        "required" : [ "itemId", "name", "description", "pictureKey", "free" ]
+        "required" : [ "itemId", "name", "description", "pictureKey", "free", "fields" ]
       },
       "RemotePlaces" : {
         "type" : "object",

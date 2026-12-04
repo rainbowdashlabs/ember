@@ -21,7 +21,7 @@ const i18n = createI18n({
 })
 
 function piece(itemId: number, name: string, free = true, description = ''): RemotePiece {
-    return {itemId, name, description, pictureKey: null, free}
+    return {itemId, name, description, pictureKey: null, free, fields: null}
 }
 
 const MANY = [

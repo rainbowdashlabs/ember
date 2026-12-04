@@ -13,6 +13,7 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {RemotePiece} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import SharedValues from './SharedValues.vue'
 
 /**
  * The single pieces of a product, each free or not, narrowed by a filter over name and description.
@@ -67,6 +68,7 @@ function freeLabel(piece: RemotePiece): string {
             <span class="block text-xs" :class="piece.free ? 'text-success' : 'text-(--text-muted)'">{{ freeLabel(piece) }}</span>
           </span>
         </BareButton>
+        <SharedValues :fields="piece.fields" class="basis-full"/>
         <slot name="action" :piece="piece"/>
       </li>
     </ul>

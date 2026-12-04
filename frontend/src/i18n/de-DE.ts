@@ -6721,6 +6721,7 @@ export default {
         notFreeToday: 'heute nicht frei',
         filterPieces: 'Einzelstücke filtern',
         noPieceMatches: 'Kein Einzelstück passt zum Filter.',
+        moreValues: 'und weitere',
         more: 'Mehr anzeigen',
         less: 'Weniger anzeigen',
         openMap: 'Karte öffnen',
