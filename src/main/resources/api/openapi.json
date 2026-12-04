@@ -80349,9 +80349,13 @@
           },
           "color" : {
             "type" : [ "string", "null" ]
+          },
+          "lastContainerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "inventoryId", "name", "internalId", "inventoryName", "inventoryHomogeneous", "sizeId", "sizeName", "lostAt", "custody", "movement", "ownerKind", "ownerClusterId", "lostNote", "lostNoteBy", "icon", "color" ]
+        "required" : [ "id", "inventoryId", "name", "internalId", "inventoryName", "inventoryHomogeneous", "sizeId", "sizeName", "lostAt", "custody", "movement", "ownerKind", "ownerClusterId", "lostNote", "lostNoteBy", "icon", "color", "lastContainerId" ]
       },
       "MyQuizAttempt" : {
         "oneOf" : [ {

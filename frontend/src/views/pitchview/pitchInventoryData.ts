@@ -32,7 +32,7 @@ const CLOTHING: RequiredInventoryItem = {
 function item(id: number, name: string, internalId: string, sizeId: number, assignedTo: number | null): InventoryItem {
     return {
         id, inventoryId: 1, internalId, name, sizeId, artId: null, metadata: {fields: {}}, assignedTo,
-        lostAt: null, lostNote: null, lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null, ownerKind: 'STATION', ownerClusterId: null,
+        lostAt: null, lostNote: null, lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null, lastContainerId: null, ownerKind: 'STATION', ownerClusterId: null,
         ownerStationId: null, loanRequestItemId: null, custody: assignedTo == null ? 'WITH_OWNER' : 'WITH_MEMBER',
         custodyStationId: null, custodyPartnerStationId: null, custodyMovementId: null, containerId: null,
     }

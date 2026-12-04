@@ -81542,6 +81542,8 @@ export interface components {
             /** Format: int32 */
             inventoryId: number;
             inventoryName: string;
+            /** Format: int32 */
+            lastContainerId: number | null;
             lostAt: components["schemas"]["Instant"] | null;
             lostNote: string | null;
             lostNoteBy: components["schemas"]["MemberIdentity"] | null;

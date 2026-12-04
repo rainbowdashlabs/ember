@@ -5,7 +5,7 @@
  */
 import {mount} from '@vue/test-utils'
 import {defineComponent, ref} from 'vue'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {
     ItemCustody,
     ItemOwner,
@@ -17,12 +17,24 @@ import {
 } from '@/api/generated/schema'
 import {useMemberCheck} from './useMemberCheck'
 
+const unassignItem = vi.hoisted(() => vi.fn())
+
+vi.mock('@/api', () => ({
+    inventoryCheck: {
+        unassignItem: (memberId: number, itemId: number, backToLastBox: boolean | null) =>
+            unassignItem(memberId, itemId, backToLastBox),
+    },
+    movements: {},
+    procurement: {},
+}))
+
 function piece(id: number): InventoryItem {
     return {
         id, inventoryId: 1, name: 'Jacke', internalId: `INV-${id}`, sizeId: null, artId: null, assignedTo: 1,
         containerId: null, custody: ItemCustody.WITH_MEMBER, custodyMovementId: null, custodyPartnerStationId: null,
         custodyStationId: null, loanRequestItemId: null, lostAt: null, lostNote: null, lostNoteBy: null, defectAt: null, defectNote: null, defectBy: null,
         metadata: {fields: {}}, ownerClusterId: null, ownerKind: ItemOwner.STATION, ownerStationId: null,
+        lastContainerId: null,
     }
 }
 
@@ -70,5 +82,21 @@ describe('useMemberCheck movementOf', () => {
 
     it('names no movement before the walk has loaded', () => {
         expect(checkOf(null).movementOf(1)).toBeNull()
+    })
+})
+
+describe('useMemberCheck unassignItem', () => {
+    it('sends whether the piece goes back into the box it remembers', async () => {
+        const state = walk({})
+        unassignItem.mockResolvedValue(state)
+        const check = checkOf(state)
+
+        await check.unassignItem(2, true)
+        await check.unassignItem(1)
+        await check.unassignItem(2, false)
+
+        expect(unassignItem).toHaveBeenNthCalledWith(1, 1, 2, true)
+        expect(unassignItem).toHaveBeenNthCalledWith(2, 1, 1, null)
+        expect(unassignItem).toHaveBeenNthCalledWith(3, 1, 2, false)
     })
 })

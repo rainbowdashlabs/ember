@@ -85,6 +85,7 @@ const {t} = useI18n()
     <HelpPermissionGuard :permissions="[StationPermission.INVENTORY_MANAGER]" :label="t('helpCenter.permissionLabel.inventoryManage')">
       <HelpSection :title="t('helpCenter.inventoryManage.assignTitle')">
         <p>{{ t('helpCenter.inventoryManage.assignText') }}</p>
+        <p>{{ t('helpCenter.inventoryManage.assignLastBoxText') }}</p>
       </HelpSection>
 
       <HelpSection :title="t('helpCenter.inventoryManage.lossTitle')">

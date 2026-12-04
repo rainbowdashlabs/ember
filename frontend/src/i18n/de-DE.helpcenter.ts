@@ -2960,6 +2960,7 @@ volumes:
             itemsExternal: 'Bei externen Inventaren werden Gegenstände automatisch erstellt, wenn sie einem Mitglied zugewiesen werden.',
             assignTitle: 'Gegenstände zuweisen',
             assignText: 'Du kannst einen Gegenstand einem Mitglied zuweisen, zurücknehmen oder umzuweisen. Der Verlauf jeder Zuweisung wird automatisch gespeichert.',
+            assignLastBoxText: 'Lag ein Gegenstand vor der Ausgabe in einem Behälter, ist beim Zurücknehmen „Zurück in" mit diesem Behälter schon angehakt, und ohne Haken bleibt er ohne Ort und der Behälter wird vergessen.',
             lossTitle: 'Vermisstes Material',
             lossText: 'Mitglieder melden Material, das ihnen zugewiesen ist, selbst als vermisst; eine Betreuung kann das für die betreute Person übernehmen. Du brauchst dafür nichts freizuschalten.',
             lossNoteText: 'Über den Schalter „Notiz beim Melden verlangen" entscheidest du, ob dabei eine kurze Erklärung Pflicht ist. Was geschrieben wurde, steht anschließend beim Gegenstand.',

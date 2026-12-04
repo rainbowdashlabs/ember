@@ -87,8 +87,9 @@ export function useMemberInventory(memberId: Ref<number>, failure: Ref<Failure |
     await write(() => inventory.handOutNewItem(memberId.value, inventoryId, sizeId))
   }
 
-  async function unassignItem(item: MyInventoryItem) {
-    await write(() => inventory.assignItem(item.id, { memberId: null }))
+  /** Takes a piece back from the member, answering what was asked about the box it remembers. */
+  async function unassignItem(item: MyInventoryItem, backToLastBox: boolean | null = null) {
+    await write(() => inventory.assignItem(item.id, { memberId: null, backToLastBox }))
   }
 
   async function reassignItem(itemId: number, targetMemberId: number) {

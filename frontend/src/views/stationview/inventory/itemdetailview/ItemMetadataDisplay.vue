@@ -22,6 +22,7 @@ import {
 } from '@/api/generated/schema'
 import type {PersonIdentity} from '@/util/personIdentity'
 import {formatDate} from '@/util/format'
+import {useLastBox} from '@/composables/useLastBox'
 
 const routes = useInventoryRoutes()
 
@@ -56,6 +57,12 @@ const custodyLabel = computed(() =>
  */
 const ownerLabel = computed(() =>
   props.item.ownerKind === ItemOwner.CLUSTER ? t('itemDetail.ownerCluster') : t('itemDetail.ownerStation'))
+
+/**
+ * The box the piece lay in before it was handed out, shown while it has no place of its own: in a
+ * member's hands, or back without a place, for example after a swap.
+ */
+const {path: lastBoxPath} = useLastBox(() => props.item.containerId == null ? props.item.lastContainerId : null)
 </script>
 
 <template>
@@ -101,6 +108,14 @@ const ownerLabel = computed(() =>
           <span v-if="i < props.location.pathSegments.length - 1" class="text-(--text-muted)"> / </span>
         </template>
       </span>
+    </div>
+    <div v-if="lastBoxPath" class="col-span-2 sm:col-span-4 text-sm" data-testid="item-last-box">
+      <router-link
+          :to="{name: routes.container, params: {id: String(props.item.lastContainerId)}}"
+          class="hover:underline"
+      >
+        {{ t('inventory.lastBox.lastIn', {path: lastBoxPath}) }}
+      </router-link>
     </div>
   </div>
 </template>

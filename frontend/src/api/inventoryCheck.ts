@@ -34,8 +34,8 @@ export async function assignItem(memberId: number, newItemId: number, oldItemId?
     return res.data
 }
 
-export async function unassignItem(memberId: number, itemId: number): Promise<MemberCheckState> {
-    const res = await client.put<MemberCheckState>(`/inventory-checks/${memberId}/unassign`, {itemId})
+export async function unassignItem(memberId: number, itemId: number, backToLastBox: boolean | null = null): Promise<MemberCheckState> {
+    const res = await client.put<MemberCheckState>(`/inventory-checks/${memberId}/unassign`, {itemId, backToLastBox})
     return res.data
 }
 

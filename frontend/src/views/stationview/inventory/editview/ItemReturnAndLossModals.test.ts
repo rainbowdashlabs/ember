@@ -22,6 +22,7 @@ vi.mock('@/api', () => ({
 }))
 
 const JACKET = {id: 7, name: 'Jacke'} as InventoryItem
+const BOXED = {id: 8, name: 'Funkgerät', lastContainerId: 30} as InventoryItem
 
 /** The component's own handle, as the inventory lists call it. */
 interface Handle {
@@ -86,9 +87,46 @@ describe('ItemReturnAndLossModals', () => {
 
         await handle(wrapper).unassign(JACKET)
 
-        expect(assignItem).toHaveBeenCalledWith(7, {memberId: null, memberName: ''})
+        expect(assignItem).toHaveBeenCalledWith(7, {memberId: null, memberName: '', backToLastBox: null})
         expect(deleteItem).not.toHaveBeenCalled()
         expect(wrapper.emitted('changed')).toHaveLength(1)
+    })
+
+    it('asks whether a piece that remembers its box goes back into it, and sends the answer', async () => {
+        const wrapper = modals(false)
+
+        await handle(wrapper).unassign(BOXED)
+        await wrapper.vm.$nextTick()
+
+        const ask = wrapper.findComponent({name: 'TakeBackModal'})
+        expect(ask.props('modelValue')).toBe(true)
+        expect(ask.props('piece')).toEqual(BOXED)
+        expect(assignItem).not.toHaveBeenCalled()
+
+        ask.vm.$emit('confirm', true)
+        await vi.waitFor(() => expect(wrapper.emitted('changed')).toHaveLength(1))
+        expect(assignItem).toHaveBeenCalledWith(8, {memberId: null, memberName: '', backToLastBox: true})
+    })
+
+    it('forgets the box where the answer is no', async () => {
+        const wrapper = modals(false)
+
+        await handle(wrapper).unassign(BOXED)
+        await wrapper.vm.$nextTick()
+        wrapper.findComponent({name: 'TakeBackModal'}).vm.$emit('confirm', false)
+
+        await vi.waitFor(() => expect(wrapper.emitted('changed')).toHaveLength(1))
+        expect(assignItem).toHaveBeenCalledWith(8, {memberId: null, memberName: '', backToLastBox: false})
+    })
+
+    it('puts a piece back into its box at once while shift is held', async () => {
+        const wrapper = modals(false)
+
+        holdShift(true)
+        await handle(wrapper).unassign(BOXED)
+
+        expect(assignItem).toHaveBeenCalledWith(8, {memberId: null, memberName: '', backToLastBox: true})
+        expect(wrapper.findComponent({name: 'TakeBackModal'}).props('modelValue')).toBe(false)
     })
 
     it('asks before marking a piece lost, and shift skips the question', async () => {

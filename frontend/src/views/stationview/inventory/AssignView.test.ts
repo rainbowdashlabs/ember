@@ -23,13 +23,14 @@ const ENTERED_SINCE = {
 
 const listMembers = vi.fn()
 const getMemberByUid = vi.fn()
+const assignItem = vi.fn()
 
 vi.mock('@/api', () => ({
     stationMembers: {
         listMembers: (...args: unknown[]) => listMembers(...args),
         getMemberByUid: (...args: unknown[]) => getMemberByUid(...args),
     },
-    inventory: {assignItem: vi.fn()},
+    inventory: {assignItem: (...args: unknown[]) => assignItem(...args)},
     movements: {planHandOut: vi.fn()},
 }))
 
@@ -54,6 +55,7 @@ describe('AssignView', () => {
     beforeEach(() => {
         listMembers.mockReset()
         getMemberByUid.mockReset()
+        assignItem.mockReset()
         listMembers.mockResolvedValue([ON_THE_LIST])
     })
 
@@ -84,5 +86,34 @@ describe('AssignView', () => {
 
         expect(pickerIsDisabled(wrapper)).toBe(true)
         expect(wrapper.text()).toContain('Mitglied konnte nicht zugeordnet werden')
+    })
+
+    it('takes a piece the member holds back into the box it remembers', async () => {
+        const held = {id: 5, name: 'Funkgerät', internalId: null, assignedTo: ON_THE_LIST.id}
+        assignItem.mockResolvedValue({...held, assignedTo: null})
+        const wrapper = await mountSuspended(AssignView)
+        await pick(wrapper, ON_THE_LIST.identity.memberUid)
+
+        wrapper.findComponent(ItemSearchPicker).vm.$emit('pick', held)
+        await vi.waitFor(() => expect(assignItem).toHaveBeenCalled())
+
+        expect(assignItem).toHaveBeenCalledWith(5, {memberId: null, backToLastBox: true})
+    })
+
+    it('puts a piece back into its box when its hand-out is undone', async () => {
+        const free = {id: 6, name: 'Helm', internalId: null, assignedTo: null}
+        assignItem.mockResolvedValue({...free, assignedTo: ON_THE_LIST.id})
+        const wrapper = await mountSuspended(AssignView)
+        await pick(wrapper, ON_THE_LIST.identity.memberUid)
+        wrapper.findComponent(ItemSearchPicker).vm.$emit('pick', free)
+        await vi.waitFor(() => expect(assignItem).toHaveBeenCalledTimes(1))
+        await new Promise(resolve => setTimeout(resolve, 0))
+        const undo = () => wrapper.findAll('button').find(button => button.text().includes('Letztes rückgängig'))
+        expect(undo()?.attributes('disabled')).toBeUndefined()
+
+        await undo()!.trigger('click')
+        await vi.waitFor(() => expect(assignItem).toHaveBeenCalledTimes(2))
+
+        expect(assignItem).toHaveBeenLastCalledWith(6, {memberId: null, backToLastBox: true})
     })
 })

@@ -223,11 +223,12 @@ export function useMemberCheck(
     )
   }
 
-  async function unassignItem(itemId: number) {
+  /** Takes a piece back from the member, answering what was asked about the box it remembers. */
+  async function unassignItem(itemId: number, backToLastBox: boolean | null = null) {
     forgetResult(itemId)
     itemNotes.value.delete(itemId)
     itemNotes.value = new Map(itemNotes.value)
-    await apply(() => inventoryCheck.unassignItem(memberId.value, itemId))
+    await apply(() => inventoryCheck.unassignItem(memberId.value, itemId, backToLastBox))
   }
 
   /**

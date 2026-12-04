@@ -140,7 +140,7 @@ async function onItemPicked(item: InventoryItem) {
   await runMutation(async () => {
     try {
       if (item.assignedTo === memberId.value) {
-        const returned = await inventory.assignItem(item.id, {memberId: null})
+        const returned = await inventory.assignItem(item.id, {memberId: null, backToLastBox: true})
         pushRecent('RETURN', returned, selectedMember.value)
         flashSuccess(t('inventory.assign.returned', {name: item.name ?? ''}))
         return
@@ -221,7 +221,7 @@ async function undoLast() {
   await runMutation(async () => {
     try {
       if (last.action === 'ASSIGN') {
-        await inventory.assignItem(last.itemId, {memberId: null})
+        await inventory.assignItem(last.itemId, {memberId: null, backToLastBox: true})
       } else {
         await inventory.assignItem(last.itemId, {
           memberId: last.memberId,

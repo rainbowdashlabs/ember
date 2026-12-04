@@ -5611,6 +5611,12 @@ export default {
             lentTo: 'Verliehen an',
             onMovement: 'Im Vorgang #{id}',
         },
+        lastBox: {
+            backInto: 'Zurück in {path}',
+            lastIn: 'Zuletzt in {path}',
+            returnTitle: 'Gegenstand zurücknehmen',
+            returnMessage: '"{name}" vom Mitglied zurücknehmen.',
+        },
         edit: {
             back: 'Zurück zur Übersicht',
             backToStock: 'Zum Bestand',

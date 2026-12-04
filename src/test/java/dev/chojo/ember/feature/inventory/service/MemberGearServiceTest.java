@@ -71,7 +71,7 @@ class MemberGearServiceTest {
                 null,
                 null,
                 null,
-                null);
+                12);
     }
 
     @BeforeEach
@@ -105,6 +105,7 @@ class MemberGearServiceTest {
         assertSame(standing, first.movement());
         assertEquals("shirt", first.icon());
         assertEquals("#dc2626", first.color());
+        assertEquals(12, first.lastContainerId());
         assertEquals(ItemCustody.WITH_MEMBER, first.custody());
         assertNull(first.lostNoteBy());
         assertNull(items.get(1).sizeName());

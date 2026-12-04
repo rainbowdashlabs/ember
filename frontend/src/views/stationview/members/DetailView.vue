@@ -14,6 +14,8 @@ import DetailHeader from './detailview/DetailHeader.vue'
 import DetailStatus from './detailview/DetailStatus.vue'
 import LoadedTabs from './detailview/LoadedTabs.vue'
 import MemberLinkPanel from './detailview/MemberLinkPanel.vue'
+import TakeBackModal from '@/components/inventory/TakeBackModal.vue'
+import { useTakeBack } from '@/composables/useTakeBack'
 import { useMemberProfileFields } from './detailview/useMemberProfileFields'
 import { useMemberManagers } from './relations/useMemberManagers'
 import { useManagedMembers } from './relations/useManagedMembers'
@@ -22,7 +24,7 @@ import { useMemberLifecycle } from './detailview/useMemberLifecycle'
 import { memberDisplayName } from './listview/useMemberData'
 import type { ChangeEntry } from '@/api/profileFieldChanges'
 import { canHaveGuardians, looksAfterMembers, relationsTabLabel } from './relations/relationSides'
-import {StationModule, StationPermission, type MemberGroup, type MemberWithName, type Permission, type UserTag} from '@/api/generated/schema'
+import {StationModule, StationPermission, type MemberGroup, type MemberWithName, type MyInventoryItem, type Permission, type UserTag} from '@/api/generated/schema'
 import { memberGroups, profileFieldChanges, profileFields, stationMembers, userTags } from '@/api'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
@@ -87,6 +89,8 @@ const {
   unassignItem,
   reassignItem,
 } = useMemberInventory(memberId, failure)
+const takeBack = useTakeBack<MyInventoryItem>((item, backToLastBox) => unassignItem(item, backToLastBox))
+const { show: confirmingTakeBack, target: takeBackTarget, confirm: confirmTakeBack } = takeBack
 
 const {
   formerSuccess,
@@ -286,7 +290,7 @@ const detailModalsProps = computed(() => ({
         @plan-hand-out="planHandOut"
         @hand-out-new="handOutNewItem"
         @request-exchange="modalsRef?.openExchangeModal($event)"
-        @unassign="unassignItem"
+        @unassign="takeBack.request"
         @reassign="modalsRef?.openReassignModal($event)"
         @inventory-changed="loadMemberInventory"
       />
@@ -302,6 +306,7 @@ const detailModalsProps = computed(() => ({
         @reassign-item="reassignItem"
         @exchange-started="loadMemberInventory"
       />
+      <TakeBackModal v-model="confirmingTakeBack" :piece="takeBackTarget" @confirm="confirmTakeBack"/>
     </div>
   </ViewContent>
 </template>
