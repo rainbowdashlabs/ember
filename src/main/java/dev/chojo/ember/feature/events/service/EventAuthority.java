@@ -61,6 +61,16 @@ public class EventAuthority {
     }
 
     /**
+     * Refuses somebody who neither edits every event nor manages a category, for what only those who run
+     * events need, such as the lookups of the event form.
+     *
+     * @param session the caller
+     */
+    public void requireCreatesEvents(StationSession session) {
+        if (!reachOf(session).createsEvents()) throw EventRefusal.EVENTS_NOT_YOURS_TO_RUN.raise();
+    }
+
+    /**
      * The category an event is filed under as it takes effect: its own, or for a part of an event group
      * without one its event group's. Events are read with it already in place.
      *

@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.entity.AppointmentOwner;
 import dev.chojo.ember.feature.events.entity.EventAttachment;
 import dev.chojo.ember.feature.events.service.EventAttachmentService;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.media.route.MediaResponses;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
@@ -56,13 +57,16 @@ public class EventAttachmentRoutes implements Routes {
     private final EventCrudService crudService;
     private final EventVisibility visibility;
     private final MediaLibraryService media;
+    private final EventAuthority authority;
 
     @Inject
     public EventAttachmentRoutes(
             EventAttachmentService attachmentService,
             EventCrudService crudService,
             EventVisibility visibility,
-            MediaLibraryService media) {
+            MediaLibraryService media,
+            EventAuthority authority) {
+        this.authority = authority;
         this.attachmentService = attachmentService;
         this.crudService = crudService;
         this.visibility = visibility;
@@ -83,20 +87,27 @@ public class EventAttachmentRoutes implements Routes {
                 StationPermission.USER,
                 StationModule.EVENTS);
         routes.post(
-                prefix + "/events/{id}/attachments", this::attach, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+                prefix + "/events/{id}/attachments",
+                this::attach,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.put(
                 prefix + "/events/{id}/attachments/order",
                 this::reorder,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.put(
                 prefix + "/events/{id}/attachments/{attachmentId}",
                 this::update,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.delete(
                 prefix + "/events/{id}/attachments/{attachmentId}",
                 this::detach,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
     }
@@ -194,7 +205,7 @@ public class EventAttachmentRoutes implements Routes {
     private void attach(Context ctx) {
         var session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, eventId, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, eventId, session));
         var request = ctx.bodyAsClass(AttachmentRequest.class);
         if (request.fileId() == null) throw EventRefusal.EVENT_FILE_NOT_CHOSEN.raise();
         ctx.status(HttpStatus.CREATED)
@@ -239,7 +250,7 @@ public class EventAttachmentRoutes implements Routes {
     private void reorder(Context ctx) {
         var session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, eventId, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, eventId, session));
         var request = ctx.bodyAsClass(AttachmentOrderRequest.class);
         attachmentService.reorder(
                 AppointmentOwner.EVENT, eventId, request.attachmentIds() != null ? request.attachmentIds() : List.of());
@@ -264,13 +275,13 @@ public class EventAttachmentRoutes implements Routes {
     }
 
     /**
-     * An attachment of an event of the caller's station, named by both ids so an attachment of one
+     * An attachment of an event of the caller's station the caller runs, named by both ids so an attachment of one
      * event cannot be written through the address of another.
      */
     private EventAttachment requireOwnedAttachment(Context ctx) {
         var session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, eventId, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, eventId, session));
         return attachmentService
                 .find(AppointmentOwner.EVENT, pathInt(ctx, "attachmentId"))
                 .filter(attachment -> attachment.eventId() == eventId)

@@ -106,7 +106,8 @@ class EventUpdateScopeRouteTest {
                 scopeService,
                 changeNotifier,
                 previewService,
-                mock(EventCopyService.class));
+                mock(EventCopyService.class),
+                EventAuthorityStub.none());
         harness = RouteHarness.serving(routes);
     }
 

@@ -14,6 +14,9 @@ import dev.chojo.ember.feature.comment.entity.EntityNote;
 import dev.chojo.ember.feature.comment.entity.NoteEntityType;
 import dev.chojo.ember.feature.comment.entity.NoteVersion;
 import dev.chojo.ember.feature.comment.service.NoteService;
+import dev.chojo.ember.feature.events.service.EventAuthority;
+import dev.chojo.ember.feature.events.service.EventCrudService;
+import dev.chojo.ember.feature.events.service.EventGroupService;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
@@ -35,17 +38,24 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
  * Provides endpoints for reading and updating notes with version history.
  *
  * <p>The routes serve several entity types with different permissions (notes on appointments and
- * event groups need {@code EVENT_EDIT}, item and member notes {@code MEMBER_NOTES}), so the route gate admits either
- * and each handler narrows it per entity type.
+ * event groups need {@code EVENT_EDIT} or the management of their category, item and member notes {@code
+ * MEMBER_NOTES}), so the route gate admits every member and each handler narrows it per entity type.
  */
 @SuppressWarnings("DefaultAnnotationParam")
 @Singleton
 public class NoteRoutes implements Routes {
     private final NoteService noteService;
+    private final EventCrudService events;
+    private final EventGroupService eventGroups;
+    private final EventAuthority authority;
 
     @Inject
-    public NoteRoutes(NoteService noteService) {
+    public NoteRoutes(
+            NoteService noteService, EventCrudService events, EventGroupService eventGroups, EventAuthority authority) {
         this.noteService = noteService;
+        this.events = events;
+        this.eventGroups = eventGroups;
+        this.authority = authority;
     }
 
     private static StationPermission requiredPermission(NoteEntityType entityType) {
@@ -55,18 +65,36 @@ public class NoteRoutes implements Routes {
         };
     }
 
-    private static void requireNoteAccess(StationSession session, NoteEntityType entityType) {
-        StationPermission required = requiredPermission(entityType);
-        if (!session.hasPermission(required)) {
-            throw CommentRefusal.NOTES_NOT_YOURS.raise();
-        }
+    /**
+     * Refuses a note the caller may not keep. A note on an appointment or event group of the caller's station
+     * is also kept by the managers of its category; one of another station or one that is gone is refused as
+     * not theirs, the same as a note they lack the right for.
+     */
+    private void requireNoteAccess(StationSession session, NoteEntityType entityType, int entityId) {
+        if (session.hasPermission(requiredPermission(entityType))) return;
+        boolean managed =
+                switch (entityType) {
+                    case EVENT ->
+                        events.findById(entityId)
+                                .filter(event -> event.stationId() == session.stationId())
+                                .map(event -> authority.mayManage(session, event))
+                                .orElse(false);
+                    case EVENT_GROUP ->
+                        eventGroups
+                                .findById(entityId)
+                                .filter(group -> group.stationId() == session.stationId())
+                                .map(group -> authority.mayManageGroup(session, group))
+                                .orElse(false);
+                    case ITEM, MEMBER -> false;
+                };
+        if (!managed) throw CommentRefusal.NOTES_NOT_YOURS.raise();
     }
 
     private NoteAccess resolveAccess(Context ctx) {
         var entityType = NoteEntityType.valueOf(ctx.pathParam("entityType").toUpperCase());
         int entityId = pathInt(ctx, "entityId");
         StationSession session = StationSession.from(ctx);
-        requireNoteAccess(session, entityType);
+        requireNoteAccess(session, entityType, entityId);
         return new NoteAccess(entityType, entityId, session);
     }
 
@@ -77,16 +105,19 @@ public class NoteRoutes implements Routes {
         routes.get(
                 prefix + "/notes/{entityType}/{entityId}",
                 this::getNote,
+                StationPermission.USER,
                 StationPermission.MEMBER_NOTES,
                 StationPermission.EVENT_EDIT);
         routes.put(
                 prefix + "/notes/{entityType}/{entityId}",
                 this::updateNote,
+                StationPermission.USER,
                 StationPermission.MEMBER_NOTES,
                 StationPermission.EVENT_EDIT);
         routes.get(
                 prefix + "/notes/{entityType}/{entityId}/versions",
                 this::listVersions,
+                StationPermission.USER,
                 StationPermission.MEMBER_NOTES,
                 StationPermission.EVENT_EDIT);
     }

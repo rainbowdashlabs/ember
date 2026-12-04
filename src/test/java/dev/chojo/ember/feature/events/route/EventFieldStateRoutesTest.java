@@ -84,7 +84,8 @@ class EventFieldStateRoutesTest {
                 mock(EventFieldDefaultService.class),
                 fields,
                 mock(OccurrenceCalendar.class),
-                visibility));
+                visibility,
+                EventAuthorityStub.none()));
     }
 
     @Test

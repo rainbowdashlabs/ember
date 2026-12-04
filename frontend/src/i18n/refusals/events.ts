@@ -278,4 +278,5 @@ export default {
     'E-249': 'Diese Terminreihe können nur die Verwalter ihrer Kategorie und wer alle Termine bearbeitet ändern',
     'E-250': 'Diese Anmeldungen können nur die Verwalter der Kategorie und wer alle Anmeldungen verwaltet bearbeiten',
     'E-251': 'Das geht nur unter einer der Kategorien, die du verwaltest',
+    'E-252': 'Das kann nur, wer alle Termine bearbeitet oder eine Terminkategorie verwaltet',
 }

@@ -12,6 +12,9 @@ import dev.chojo.ember.api.refusal.CommentRefusal;
 import dev.chojo.ember.feature.comment.entity.EntityNote;
 import dev.chojo.ember.feature.comment.entity.NoteEntityType;
 import dev.chojo.ember.feature.comment.service.NoteService;
+import dev.chojo.ember.feature.events.route.EventAuthorityStub;
+import dev.chojo.ember.feature.events.service.EventCrudService;
+import dev.chojo.ember.feature.events.service.EventGroupService;
 import io.javalin.testtools.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,7 +55,8 @@ class NoteRoutesTest {
         when(notes.updateNote(
                         eq(NoteEntityType.EVENT_GROUP), eq(EVENT_GROUP_ID), eq(STATION_ID), anyString(), anyInt()))
                 .thenAnswer(call -> note(call.getArgument(3)));
-        harness = RouteHarness.serving(new NoteRoutes(notes));
+        harness = RouteHarness.serving(new NoteRoutes(
+                notes, mock(EventCrudService.class), mock(EventGroupService.class), EventAuthorityStub.none()));
     }
 
     private static EntityNote note(String content) {
