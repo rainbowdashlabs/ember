@@ -5,10 +5,10 @@
  */
 package dev.chojo.ember.feature.events.handler;
 
-import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.event.DomainEventHandler;
 import dev.chojo.ember.event.events.EventRegistrationStatusChanged;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
+import dev.chojo.ember.feature.events.service.EventRunners;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
 import dev.chojo.ember.feature.notifications.entity.NotificationLinks;
@@ -28,10 +28,12 @@ import jakarta.inject.Singleton;
 @Singleton
 public class EventRegistrationStatusHandler implements DomainEventHandler<EventRegistrationStatusChanged> {
     private final Notifier notifier;
+    private final EventRunners runners;
 
     @Inject
-    public EventRegistrationStatusHandler(Notifier notifier) {
+    public EventRegistrationStatusHandler(Notifier notifier, EventRunners runners) {
         this.notifier = notifier;
+        this.runners = runners;
     }
 
     @Override
@@ -59,8 +61,7 @@ public class EventRegistrationStatusHandler implements DomainEventHandler<EventR
                 Delivery.EVERY_TIME);
         if (event.movedUp() || event.decided() || event.newStatus() == RegistrationStatus.QUEUED) return;
         notifier.notify(
-                StationAudience.holders(event.stationId(), StationPermission.EVENT_MANAGER)
-                        .except(event.memberId()),
+                runners.ofEvent(event.stationId(), event.eventId()).except(event.memberId()),
                 NotificationType.EVENT_REGISTRATION_STATUS,
                 data,
                 Delivery.ONCE_WHILE_UNREAD);

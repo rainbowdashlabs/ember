@@ -976,6 +976,39 @@ public class EventRegistrationRepository {
     }
 
     /**
+     * Counts the sign-ups waiting for a decision across the appointments and event groups of a station filed
+     * under some categories, counted as {@link #countPendingByStation} counts them.
+     *
+     * @param stationId   the station ID
+     * @param categoryIds the categories
+     * @return the number of sign-ups waiting for a decision
+     */
+    public int countPendingByStationInCategories(int stationId, Collection<Integer> categoryIds) {
+        if (categoryIds.isEmpty()) return 0;
+        return SqlSupport.count(
+                """
+                SELECT (SELECT count(*)
+                        FROM event_registration er
+                            JOIN station_event se ON er.event_id = se.id
+                        WHERE se.station_id = :station_id
+                          AND er.status = 'PENDING'
+                          AND se.event_group_set_id IS NULL
+                          AND se.category_id = ANY(:category_ids))
+                     + (SELECT count(*)
+                        FROM event_group_registration r
+                            JOIN event_group g ON g.id = r.event_group_id
+                        WHERE g.station_id = :station_id AND NOT g.cancelled AND r.status = 'PENDING'
+                          AND g.category_id = ANY(:category_ids))
+                     + (SELECT count(*)
+                        FROM event_group_partner_registration p
+                            JOIN event_group g ON g.id = p.event_group_id
+                        WHERE g.station_id = :station_id AND NOT g.cancelled AND p.status = 'PENDING'
+                          AND g.category_id = ANY(:category_ids)) AS cnt;""",
+                call().bind("station_id", stationId)
+                        .bind("category_ids", List.copyOf(categoryIds), PostgreSqlTypes.INTEGER));
+    }
+
+    /**
      * The registrations an appointment holds because a question of it names the member, on the
      * given dates.
      *
