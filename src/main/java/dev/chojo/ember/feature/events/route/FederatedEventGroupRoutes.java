@@ -125,7 +125,8 @@ public class FederatedEventGroupRoutes implements Routes {
                 List.of(),
                 Objects.requireNonNullElse(remote.fields(), List.of()),
                 standings,
-                remote.places()));
+                remote.places(),
+                null));
     }
 
     @OpenApi(

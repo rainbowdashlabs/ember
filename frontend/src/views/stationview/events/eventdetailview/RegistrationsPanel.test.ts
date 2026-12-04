@@ -9,7 +9,14 @@ import RegistrationsPanel from './RegistrationsPanel.vue'
 import {RegistrationStatus, type RegistrationResponse, type StationEvent} from '@/api/generated/schema'
 import type {QueueEntry} from '@/util/registrationQueue'
 
-vi.mock('@/composables/useSession', () => ({useSession: () => ({hasPermission: () => true})}))
+vi.mock('@/composables/useSession', () => ({
+  useSession: () => ({
+    hasPermission: () => true,
+    canManageEvent: () => true,
+    canHandleSignUps: () => true,
+    canSignUpOthers: () => true,
+  }),
+}))
 
 const event = {id: 4, name: 'Samstag', requiresRegistration: true, requiresConfirmation: true} as StationEvent
 

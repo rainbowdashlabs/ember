@@ -467,6 +467,7 @@ const bodyHandlers = {
             :pending="!isEdit"
             :station-uid="stationUid"
             :failure="attachments.failure.value"
+            :keeps-back="hasPermission(StationPermission.EVENT_INTERNAL)"
             @add="attachments.add"
             @save="attachments.save"
             @remove="attachments.remove"

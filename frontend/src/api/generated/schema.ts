@@ -83895,6 +83895,8 @@ export interface components {
             status?: components["schemas"]["RegistrationStatus"];
         };
         EventGroupDetail: {
+            /** Format: int32 */
+            categoryId: number | null;
             eventGroup: components["schemas"]["EventGroupSummary"];
             fields: components["schemas"]["AppointmentField"][];
             household: components["schemas"]["EventGroupSignUp"][];
@@ -92617,6 +92619,7 @@ export interface components {
             groupIds: number[];
             groups: components["schemas"]["MemberGroup"][];
             instanceUserType: components["schemas"]["InstanceUserType"];
+            managedEventCategoryIds: number[];
             managedMembers: components["schemas"]["ManagedMemberInfo"][];
             member: components["schemas"]["MemberInfo"] | null;
             messagesEnabled: boolean;

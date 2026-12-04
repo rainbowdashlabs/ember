@@ -40,7 +40,7 @@ const props = defineProps<{
   startFormatted: string
   endFormatted: string
   templateName: string
-  canManageEvents: boolean
+  canManageEvent: boolean
   canManageAttendance: boolean
   hasPermission: (perm: string) => boolean
 }>()
@@ -63,7 +63,14 @@ const keepsDocuments = computed(() => isModuleEnabled(StationModule.DOCUMENTS))
  * <p>What decides where the attendance is taken is a setting rather than a piece of information
  * about the appointment, so it is shown to the people who set it and to nobody else.
  */
-const canEditEvent = computed(() => props.canManageEvents || props.hasPermission(StationPermission.EVENT_EDIT))
+const canEditEvent = computed(() => props.canManageEvent)
+
+/**
+ * Whether the absences of the members are read for this appointment, which takes editing every
+ * appointment or keeping the attendance: the server answers nobody else, so a manager of a category
+ * would only be shown an empty list.
+ */
+const readsAbsences = computed(() => props.hasPermission(StationPermission.EVENT_EDIT) || props.canManageAttendance)
 </script>
 
 <template>
@@ -86,7 +93,7 @@ const canEditEvent = computed(() => props.canManageEvents || props.hasPermission
 
     <DocumentsToBringPanel v-if="keepsDocuments && effectiveDate" :event-id="eventId" :date="effectiveDate"/>
 
-    <NeutralContainer v-if="isRecurringEvent(event.eventType) && (canManageEvents || canManageAttendance)" class="space-y-3">
+    <NeutralContainer v-if="isRecurringEvent(event.eventType) && readsAbsences" class="space-y-3">
       <SubHeader>{{ t('eventDetail.absentMembers') }}</SubHeader>
       <div v-if="absentMembers.length > 0" class="flex flex-wrap gap-2">
         <ErrorBadge v-for="m in absentMembers" :key="m.memberId">{{ m.memberName }}<span v-if="m.reason" class="ml-1 opacity-75">– {{ m.reason }}</span></ErrorBadge>
@@ -94,7 +101,7 @@ const canEditEvent = computed(() => props.canManageEvents || props.hasPermission
       <p v-else class="text-sm text-(--text-muted)">{{ t('eventDetail.noAbsences') }}</p>
     </NeutralContainer>
 
-    <NeutralContainer v-if="hasPermission(StationPermission.EVENT_EDIT)">
+    <NeutralContainer v-if="canManageEvent">
       <NoteEditor entity-type="EVENT" :entity-id="eventId"/>
     </NeutralContainer>
 

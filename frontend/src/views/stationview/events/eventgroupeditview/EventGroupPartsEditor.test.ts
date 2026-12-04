@@ -41,6 +41,7 @@ const detail: EventGroupDetail = {
   fields: [],
   household: [],
   places: null,
+  categoryId: null,
 }
 
 /** Presses and releases shift the way a reader holding it down would. */

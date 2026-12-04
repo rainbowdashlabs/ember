@@ -16,7 +16,7 @@ import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import type {ColumnOption, TableColumn} from '@/components/table/tableColumn'
 import {memberTable as api} from '@/api'
-import {RegistrationStatus, StationPermission, type MemberTable, type MemberTableHeader, type RegistrationResponse} from '@/api/generated/schema'
+import {RegistrationStatus, type MemberTable, type MemberTableHeader, type RegistrationResponse} from '@/api/generated/schema'
 import type {ColumnChoice} from '@/api/memberTable'
 import {userTypeOptions} from '@/views/stationview/members/listview/memberColumns'
 import {emptyTableState, useDataTable} from '@/composables/useDataTable'
@@ -28,7 +28,7 @@ import RegistrationTableExport from './RegistrationTableExport.vue'
 import {columnOf, keyOf, readDrawnTable, tableColumnOf, type DrawnRow} from './registrationTableColumns'
 
 const {t} = useI18n()
-const {hasPermission, stationTimezone} = useSession()
+const {stationTimezone} = useSession()
 
 const props = defineProps<{
   eventId: number
@@ -38,6 +38,8 @@ const props = defineProps<{
   effectiveDate: string | null
   /** Every sign-up for that date, which is where a row's status and its accept button come from. */
   entries: RegistrationResponse[]
+  /** Whether the reader handles the sign-ups of this appointment, every sign-up or those of its category. */
+  handlesSignUps: boolean
 }>()
 
 /**
@@ -60,7 +62,7 @@ type Row = DrawnRow<RegistrationResponse | null>
  * <p>The server draws it only for whoever holds that permission, so nobody else is shown a menu
  * whose every entry would be refused. The row's accept button stands behind the same right.
  */
-const canDecide = computed(() => hasPermission(StationPermission.EVENT_REGISTRATION))
+const canDecide = computed(() => props.handlesSignUps)
 
 const NAME_KEY = 'b:name'
 const STATUS_KEY = 'b:registrationStatus'

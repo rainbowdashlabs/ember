@@ -24,6 +24,7 @@ import {
   type RegistrationResponse,
   type StationEvent,
   StationModule,
+  StationPermission,
 } from '@/api/generated/schema'
 import {attendance, events, managedMembers as managedMembersApi, stationMembers, eventGroups} from '@/api'
 import {useSession} from '@/composables/useSession'
@@ -41,7 +42,7 @@ import {formatTime, formatWeekdayDate, stationDayOf} from '@/util/format'
 const {t} = useI18n()
 const route = useRoute()
 const {
-  canManageEvents,
+  canManageEvent,
   canManageAttendance,
   isGuardian,
   sessionInfo,
@@ -60,6 +61,9 @@ const focusedDate = computed(() => {
 })
 
 const event = ref<StationEvent | null>(null)
+
+/** Whether the reader runs this appointment: they edit every one, or manage its category. */
+const managesEvent = computed(() => event.value !== null && canManageEvent(event.value))
 const categories = ref<EventCategory[]>([])
 const eventGroupPart = ref<EventGroupPartSummary | null>(null)
 const templates = ref<AttendanceTemplate[]>([])
@@ -214,7 +218,7 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   allMembers.value = completions
   try { reminders.value = await events.getEventReminders(eventId.value) } catch { reminders.value = [] }
   await reloadMyRegistrations()
-  if (canManageEvents() && isModuleEnabled(StationModule.ATTENDANCE)) {
+  if (hasPermission(StationPermission.EVENT_EDIT) && isModuleEnabled(StationModule.ATTENDANCE)) {
     templates.value = await attendance.listTemplates()
   }
   const [managed, elig] = await Promise.all([
@@ -223,7 +227,7 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   ])
   managedMembers.value = managed
   eligibleMembers.value = elig
-  if ((canManageEvents() || canManageAttendance()) && isRecurringEvent(ev.eventType) && ev.dayOfWeek) {
+  if ((hasPermission(StationPermission.EVENT_EDIT) || canManageAttendance()) && isRecurringEvent(ev.eventType) && ev.dayOfWeek) {
     await loadAbsences()
   }
 })
@@ -301,7 +305,7 @@ function onFieldUpdated(field: AppointmentField) {
         :current-member-id="currentMemberId"
         :registrable-members="registrableMembers"
         :has-managed-members="hasManagedMembers"
-        :can-manage-events="canManageEvents()"
+        :can-manage-event="managesEvent"
         :can-manage-attendance="canManageAttendance()"
         :has-permission="hasPermission"
         :my-registrations="myRegistrations"

@@ -192,7 +192,8 @@ public class EventGroupViewService {
                         asked,
                         signUps.standings(eventGroup.id(), household),
                         entry -> eventGroups.canSignUp(eventGroup.id(), entry.memberId(), permissions)),
-                null);
+                null,
+                authority.categoryOf(eventGroup));
     }
 
     /**

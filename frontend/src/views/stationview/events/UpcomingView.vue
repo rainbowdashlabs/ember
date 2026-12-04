@@ -27,7 +27,7 @@ import {answerableMembers, type AnswerablePerson} from '@/util/eventAnswers'
 const {t} = useI18n()
 const router = useRouter()
 const eventRoutes = useEventRoutes()
-const {sessionInfo, loaded, isGuardian, canManageAttendance, canManageEvents} = useSession()
+const {sessionInfo, loaded, isGuardian, canManageAttendance, canCreateEvents} = useSession()
 
 const currentMemberId = computed(() => sessionInfo.value?.member?.id ?? 0)
 
@@ -144,7 +144,7 @@ watch(loaded, (isLoaded) => {
           v-model:to="to"
           :view-mode="viewMode"
           :is-past="isPast"
-          :can-create="canManageEvents()"
+          :can-create="canCreateEvents()"
           :can-manage-attendance="canManageAttendance()"
           :categories="categories"
           :all-events="allEvents"
