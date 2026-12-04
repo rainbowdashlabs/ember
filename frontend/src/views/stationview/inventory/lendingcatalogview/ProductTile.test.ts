@@ -87,4 +87,11 @@ describe('ProductTile', () => {
         expect(tile(summary()).text()).toContain('4.2 km entfernt')
         expect(tile(summary({}, null)).text()).toContain('Entfernung unbekannt')
     })
+
+    it('reads as a card, not as underlined link text', () => {
+        const link = tile(summary()).find('[data-testid="lending-product-tile"]')
+
+        expect(link.classes()).toContain('row-link')
+        expect(link.classes()).toContain('hover:bg-(--bg-accent)')
+    })
 })
