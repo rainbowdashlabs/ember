@@ -77,10 +77,13 @@ import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
+import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryContainerService;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
+import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
+import dev.chojo.ember.feature.inventory.service.InventorySetService;
 import dev.chojo.ember.feature.inventory.service.ItemDefectService;
 import dev.chojo.ember.feature.inventory.service.ProcurementService;
 import dev.chojo.ember.feature.knowledgebase.service.KbAccessService;
@@ -595,11 +598,15 @@ class DemoServiceTest extends RepositoryTestBase {
                 apiConfig,
                 demoClock);
         var equipmentSeeder = new DemoEquipmentSeeder(equipmentNeedRepo, eventRepo, inventoryRepo, artRepo);
+        var inventoryPictures = new InventoryPictureService(
+                imageVariantWriter, inventoryRepo, artRepo, new InventorySetRepository(), stationRepo);
         var lendingSeeder = new DemoLendingSeeder(
                 lendingService,
                 new InventoryShareService(new InventoryShareRepository(), federationService, inventoryRepo, artRepo),
                 inventoryRepo,
                 artRepo,
+                new InventorySetService(new InventorySetRepository(), inventoryRepo, artRepo, inventoryPictures),
+                inventoryPictures,
                 demoClock);
         var boardSeeder = new DemoBoardSeeder(
                 boardRepo,
@@ -1090,6 +1097,39 @@ class DemoServiceTest extends RepositoryTestBase {
         assertTrue(
                 stations.stream().anyMatch(s -> "JF Partnerwache".equals(s.name())),
                 "Partner station 'JF Partnerwache' should exist");
+    }
+
+    /**
+     * The partner lends beer tent sets of one table and two benches, each drawn with a picture, and the
+     * second full station borrowing from the same partner does not make the set twice.
+     */
+    @Test
+    @Order(3)
+    void verifyThePartnerLendsBeerTentSetsWithPictures() {
+        var partner = stationRepo.findAll().stream()
+                .filter(s -> "JF Partnerwache".equals(s.name()))
+                .findFirst()
+                .orElseThrow();
+        var shelf = inventoryRepo.findByStation(partner.id()).stream()
+                .filter(inventory -> "Bierzeltgarnituren".equals(inventory.name()))
+                .findFirst()
+                .orElseThrow();
+        var table = artRepo.findByName(shelf.id(), "Biertisch").orElseThrow();
+        var bench = artRepo.findByName(shelf.id(), "Bierbank").orElseThrow();
+        var sets = new InventorySetRepository().findByInventory(shelf.id());
+
+        assertEquals(1, sets.size());
+        var set = sets.getFirst();
+        assertEquals("Bierzeltgarnitur", set.name());
+        assertEquals(2, set.parts().size());
+        assertTrue(set.parts().stream()
+                .anyMatch(part -> Integer.valueOf(table.id()).equals(part.artId()) && part.quantity() == 1));
+        assertTrue(set.parts().stream()
+                .anyMatch(part -> Integer.valueOf(bench.id()).equals(part.artId()) && part.quantity() == 2));
+        assertNotNull(set.pictureKey(), "the set has its picture");
+        assertNotNull(table.pictureKey(), "the table has its picture");
+        assertNotNull(bench.pictureKey(), "the bench has its picture");
+        assertNotNull(shelf.pictureKey(), "the shelf has its picture");
     }
 
     /**

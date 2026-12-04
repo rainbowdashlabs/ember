@@ -11,9 +11,12 @@ import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
+import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
+import dev.chojo.ember.feature.inventory.service.InventorySetService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -30,11 +33,15 @@ import java.util.stream.IntStream;
 @Singleton
 public class DemoLendingSeeder implements DemoPerStationSeeder {
     private static final Logger log = LoggerFactory.getLogger(DemoLendingSeeder.class);
+    private static final String BEER_TABLE = "Biertisch";
+    private static final String BEER_BENCH = "Bierbank";
 
     private final LendingService lendingService;
     private final InventoryShareService shareService;
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
+    private final InventorySetService setService;
+    private final InventoryPictureService pictureService;
     private final DemoClock clock;
 
     @Inject
@@ -43,8 +50,12 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
             InventoryShareService shareService,
             InventoryRepository inventoryRepository,
             InventoryArtRepository artRepository,
+            InventorySetService setService,
+            InventoryPictureService pictureService,
             DemoClock clock) {
         this.clock = clock;
+        this.setService = setService;
+        this.pictureService = pictureService;
         this.lendingService = lendingService;
         this.shareService = shareService;
         this.inventoryRepository = inventoryRepository;
@@ -122,12 +133,13 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
 
         var partnerGarnituren = partnerStock(
                 partnerStationId,
-                "Festzeltgarnituren",
+                "Bierzeltgarnituren",
                 new Glyph("chair", "#a16207"),
                 List.of(
-                        new Kind("Biertisch", "220 x 50 cm", ids("BG-T%02d", 1, 6)),
-                        new Kind("Bierbank", "220 cm, für drei Personen", ids("BG-B%02d", 1, 12))),
+                        new Kind(BEER_TABLE, "220 x 50 cm", ids("BG-T%02d", 1, 6)),
+                        new Kind(BEER_BENCH, "220 cm, für drei Personen", ids("BG-B%02d", 1, 12))),
                 List.of());
+        beerTentSets(partnerStationId, partnerGarnituren);
 
         var partnerStrom = partnerStock(
                 partnerStationId,
@@ -304,6 +316,34 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
      */
     private void offerToPartners(int stationId, int inventoryId) {
         shareService.setInventoryShare(stationId, inventoryId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
+    }
+
+    /**
+     * The partner's beer tent sets of one table and two benches, with a drawn picture of the table, the
+     * bench, the set and the shelf.
+     *
+     * <p>Made once, like the shelf: every full station borrows from the same partner, and the second
+     * station finds the set already there. A picture that cannot be stored leaves its row without one, which
+     * the catalog shows with the shelf's symbol instead.
+     */
+    private void beerTentSets(int partnerStationId, Inventory shelf) {
+        if (!setService.findByInventory(shelf.id()).isEmpty()) return;
+        var table = artRepository.findByName(shelf.id(), BEER_TABLE).orElseThrow();
+        var bench = artRepository.findByName(shelf.id(), BEER_BENCH).orElseThrow();
+        var set = setService.create(
+                shelf,
+                "Bierzeltgarnitur",
+                "Ein Tisch und zwei Bänke, für acht Personen.",
+                10,
+                List.of(InventorySetPart.kind(table.id(), 1), InventorySetPart.kind(bench.id(), 2)));
+        try {
+            pictureService.storeForInventory(partnerStationId, shelf.id(), DemoLendingPictures.set(), 0);
+            pictureService.storeForArt(partnerStationId, shelf.id(), table.id(), DemoLendingPictures.table(), 0);
+            pictureService.storeForArt(partnerStationId, shelf.id(), bench.id(), DemoLendingPictures.bench(), 0);
+            pictureService.storeForSet(partnerStationId, shelf.id(), set.id(), DemoLendingPictures.set(), 0);
+        } catch (Exception e) {
+            log.warn("Failed to store the pictures of the demo beer tent sets", e);
+        }
     }
 
     /** One piece on the partner's shelf without a kind: what it is called on the label, and what it is. */
