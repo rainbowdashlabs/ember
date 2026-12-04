@@ -5,13 +5,13 @@
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
-import {defineComponent} from 'vue'
+import {defineComponent, ref} from 'vue'
 import type {InventoryItem} from '@/api/generated/schema'
 import {useItemTable, type ItemTableApi} from './useItemTable'
 
 const fields = vi.hoisted(() => ({list: [] as unknown[]}))
 
-vi.mock('@/api/inventoryFields', () => ({listFields: async () => fields.list}))
+vi.mock('@/api/inventoryFields', () => ({listFields: async (inventoryId: number) => (inventoryId === 22 ? fields.list : [])}))
 vi.mock('@/api/inventoryTags', () => ({
     inventoryItemTags: async () => [{itemId: 2, tags: [{id: 1, name: 'Zeltlager'}]}],
 }))
@@ -28,12 +28,12 @@ const ITEMS = [
     {id: 3, inventoryId: 22, name: 'Teil C', artId: null},
 ] as unknown as InventoryItem[]
 
-async function itemTable(): Promise<ItemTableApi> {
+async function itemTable(inventoryId: () => number = () => 22): Promise<ItemTableApi> {
     let api: ItemTableApi | null = null
     mount(defineComponent({
         setup() {
             api = useItemTable({
-                inventoryId: () => 22,
+                inventoryId,
                 items: () => ITEMS,
                 sizes: () => [],
                 hasSizes: () => false,
@@ -110,6 +110,17 @@ describe('useItemTable kind field columns', () => {
 
         expect(table.pickerOptions.some(option => option.key === 'field:art:7:length')).toBe(true)
         expect(table.columns.find(candidate => candidate.key === 'field:art:7:length')!.defaultVisible).toBe(false)
+    })
+
+    it('reads the fields once the inventory is known, as a page that loads it after the list does', async () => {
+        const inventoryId = ref(0)
+        const {table} = await itemTable(() => inventoryId.value)
+        expect(table.columns.some(candidate => candidate.key === 'field:art:7:length')).toBe(false)
+
+        inventoryId.value = 22
+        await flushPromises()
+
+        expect(table.pickerOptions.some(option => option.key === 'field:art:7:length')).toBe(true)
     })
 
     it('makes no column of a field of one single piece', async () => {

@@ -3170,6 +3170,7 @@ volumes:
             howTo: 'Wie lege ich etwas in die Anfrageliste?',
             kindsText: 'Bei „Arten“ steht, wie viele Stück jeder Art frei sind. Wähle mit Minus und Plus die Anzahl und klicke auf „In die Anfrageliste“.',
             piecesText: 'Bei „Einzelstücke“ ist jedes Stück etwas anderes, zum Beispiel ein Spiel. Du legst es einzeln in die Anfrageliste. Ein Klick auf das Stück zeigt sein Foto, seine Beschreibung und einen eigenen Kalender.',
+            valuesText: 'Unter einer Art und einem Einzelstück stehen die Angaben, die die Wache teilt, etwa „Länge: 2 m, 2,2 m“. Bei einer Art sind es die Werte ihrer Stücke, die häufigsten zuerst. Unterscheiden sich die Stücke einer Art darin, stehen sie einzeln unter der Art, und du kannst genau eines in die Anfrageliste legen.',
             cartText: 'Liegt schon etwas dieser Wache in der Anfrageliste, zeigt ein Hinweis neben der Wache das an. So gehen mehrere Dinge in einer Anfrage an dieselbe Wache.',
             exampleTitle: 'So sieht die Seite aus',
             calendarTitle: 'Der Kalender',
@@ -6485,6 +6486,13 @@ volumes:
             fieldsText: 'Ein Feld wird dort angelegt, wo das Ding lebt, zu dem es gehört. Felder des ganzen '
                 + 'Inventars stehen auf dieser Seite, Felder einer Art im Fenster der Art, Felder eines einzelnen '
                 + 'Gegenstands im Fenster des Gegenstands. Einen Geltungsbereich musst du deshalb nicht mehr wählen.',
+            fieldsSharedText: 'Jedes Feld hat den Schalter „Im Verleih zeigen“. Ist er an, sehen Partnerwachen den Wert '
+                + 'des Felds im Verleih unter der Art oder dem Einzelstück. Er ist zunächst aus, so bleiben interne Angaben '
+                + 'wie eine Inventarnummer oder ein Prüfdatum intern. Felder, die Mitglieder nennen, werden nie geteilt.',
+            fieldsKindText: 'Wird beim Bearbeiten oder Anlegen eines Gegenstands eine Art gewählt, erscheinen ihre Felder '
+                + 'sofort. Was schon eingetragen war, bleibt bei Feldern mit gleichem Namen stehen. Werte einer früheren '
+                + 'Art bleiben am Gegenstand gespeichert, werden aber nicht mehr angezeigt. In der Gegenstandsliste lassen '
+                + 'sich die Felder der Arten als eigene Spalten über die Spaltenauswahl einblenden.',
             backTitle: 'Hin und zurück',
             backText: 'Über „Zum Bestand“ kommst du zur Bestandsliste desselben Inventars zurück, und von dort '
                 + 'führt „Inventar bearbeiten“ wieder hierher.',
@@ -6687,6 +6695,9 @@ volumes:
             metadataText: 'Oben siehst du Name, interne ID, Art, Tags, Größe, Status und Besitzer. Über '
                 + '„Bearbeiten“ änderst du sie, die Tags eingeschlossen. Symbol und Foto sind die der Art, sonst die '
                 + 'des Inventars.',
+            fieldValuesText: 'Darunter stehen die Werte der Felder, die den Gegenstand beschreiben: die des Inventars, '
+                + 'seiner Art und seine eigenen. Leere Felder fehlen. Hat der Gegenstand gerade keinen Ort, steht dort '
+                + 'außerdem die Kiste, in der er zuletzt lag.',
             dummyItemName: 'Helm',
             dummyLostItemName: 'Jacke',
             dummyLostSince: 'Verloren seit 01.05.2026',

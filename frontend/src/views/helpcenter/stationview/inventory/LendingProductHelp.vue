@@ -65,6 +65,7 @@ const sample = computed<ProductDetail>(() => ({
     <HelpSection :title="t('helpCenter.inventoryLendingProduct.howTo')">
       <p>{{ t('helpCenter.inventoryLendingProduct.kindsText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingProduct.piecesText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingProduct.valuesText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingProduct.cartText') }}</p>
     </HelpSection>
 

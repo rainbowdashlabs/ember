@@ -19,6 +19,7 @@ const {t} = useI18n()
 <template>
   <HelpSection :title="t('helpCenter.itemDetail.metadataTitle')">
     <p>{{ t('helpCenter.itemDetail.metadataText') }}</p>
+    <p>{{ t('helpCenter.itemDetail.fieldValuesText') }}</p>
 
     <NeutralContainer class="space-y-3">
       <div class="flex items-center justify-between">

@@ -2,11 +2,12 @@
 
 ## v26.27.1
 
-Mehrere Gegenstände eines Inventars bekommen in einem Schritt einen Ort, einen Feldwert oder verlieren ihre Kennung. Kennungen sind innerhalb eines Inventars eindeutig, auf Wunsch auch auf der ganzen Instanz. Ein Gegenstand merkt sich seine Kiste und kommt bei der Rückgabe wieder hinein.
+Mehrere Gegenstände eines Inventars bekommen in einem Schritt einen Ort, einen Feldwert oder verlieren ihre Kennung. Kennungen sind innerhalb eines Inventars eindeutig, auf Wunsch auch auf der ganzen Instanz. Die Felder einer Art erscheinen am Gegenstand, ausgewählte auch bei Partnerwachen im Verleih. Ein Gegenstand merkt sich seine Kiste und kommt bei der Rückgabe wieder hinein.
 
 ### Neue Funktionen
 
 - **Eindeutige Kennungen.** Zwei Gegenstände eines Inventars dürfen nicht dieselbe Kennung tragen, Groß- und Kleinschreibung und Leerzeichen am Rand zählen dabei nicht. Jedes Inventar kann das in seinen Einstellungen abschalten. Administratoren der Instanz können es unter Einstellungen für alle Wachen verlangen, vorher steht dort, wie viele Kennungen schon doppelt vergeben sind. Bestehende Doppelungen bleiben, sind in der Gegenstandsliste als „doppelt“ markiert, und eine abgelehnte Kennung steht direkt am Kennungsfeld.
+- **Feldwerte einer Art, am Gegenstand und im Verleih.** Wird beim Bearbeiten oder Anlegen eines Gegenstands eine Art gewählt, erscheinen ihre Felder sofort, und bereits Eingetragenes bleibt bei Feldern gleichen Namens stehen. Die Seite eines Gegenstands zeigt seine Feldwerte, und die Gegenstandsliste kann die Felder jeder Art als Spalten zeigen. Jedes Feld hat den Schalter „Im Verleih zeigen“. Partnerwachen sehen seine Werte dann unter der Art oder dem Einzelstück. Unterscheiden sich die Stücke einer Art darin, stehen sie einzeln da, und eine Partnerwache kann genau eines anfragen.
 - **Gegenstände merken sich ihre Kiste.** Ein Gegenstand, der an ein Mitglied geht, merkt sich die Kiste, in der er lag. Beim Zurücknehmen steht „Zurück in <Kiste>“ vorausgewählt, und seine Seite zeigt die Kiste, solange er keinen Ort hat. Ohne Häkchen wird die Kiste vergessen.
 
 ### Verbesserungen

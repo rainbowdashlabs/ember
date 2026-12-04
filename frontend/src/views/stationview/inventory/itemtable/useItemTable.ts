@@ -122,14 +122,27 @@ export function useItemTable(options: ItemTableOptions) {
     }
   }
 
-  onMounted(async () => {
-    try {
-      fieldDefs.value = await listFields(options.inventoryId())
-    } catch {
+  /**
+   * The field definitions of the inventory, read once it is known.
+   *
+   * <p>A page loads the inventory after the list is mounted, so a read at mount asked for no inventory
+   * at all and the field columns never appeared. The read follows the inventory instead, and of several
+   * reads only the latest is kept.
+   */
+  let latestFieldRead = 0
+
+  async function loadFields(inventoryId: number) {
+    const run = ++latestFieldRead
+    if (!inventoryId) {
       fieldDefs.value = []
+      return
     }
-    await loadTags()
-  })
+    const fields = await listFields(inventoryId).catch(() => [])
+    if (run === latestFieldRead) fieldDefs.value = fields
+  }
+
+  watch(() => options.inventoryId(), loadFields, {immediate: true})
+  onMounted(loadTags)
 
   watch(() => options.items(), loadTags)
 

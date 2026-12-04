@@ -2,11 +2,12 @@
 
 ## v26.27.1
 
-Several pieces of an inventory get a place, a field value or their ids taken away in one step. Ids of pieces are unique within an inventory, and optionally across the whole instance. A piece remembers the box it lay in and goes back there on return.
+Several pieces of an inventory get a place, a field value or their ids taken away in one step. Ids of pieces are unique within an inventory, and optionally across the whole instance. The fields of a kind show on the piece, and chosen ones reach partner stations in lending. A piece remembers the box it lay in and goes back there on return.
 
 ### New Features
 
 - **Unique ids for pieces.** No two pieces of an inventory may carry the same id, compared without case and surrounding spaces. Each inventory can switch this off in its settings. Instance administrators can require it across all stations under Settings, where the number of ids already taken twice is shown first. Ids taken twice before stay, are marked "duplicate" in the item list, and a refused id is shown right at the id field.
+- **Field values of a kind, on the piece and in lending.** Choosing a kind while editing or creating a piece shows that kind's fields at once, and values typed under a field of the same name stay. A piece's page lists its field values, and the item list can show the fields of each kind as columns. Every field has a switch "Show in lending". Partner stations then see its values under the kind or the single piece. Where the pieces of a kind differ in such a value, they are listed one by one, and a partner can ask for exactly one of them.
 - **Pieces remember their box.** A piece handed to a member remembers the box it lay in. Taking it back offers "Back into <box>", ticked by default, and the piece's page shows the box while it has no place. Unticking it forgets the box.
 
 ### Improvements
