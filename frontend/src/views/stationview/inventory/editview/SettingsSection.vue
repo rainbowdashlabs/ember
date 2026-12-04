@@ -100,7 +100,7 @@ async function saveSettings() {
 </script>
 
 <template>
-  <NeutralContainer class="space-y-4">
+  <NeutralContainer class="space-y-4" data-testid="inventory-settings">
     <SubHeader>{{ t('inventory.edit.settings') }}</SubHeader>
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="space-y-1">

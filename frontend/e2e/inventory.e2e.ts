@@ -1313,3 +1313,102 @@ test.describe('Damaged pieces', () => {
         await expect(panel.getByTestId('item-defect-note')).toHaveText(note)
     })
 })
+
+/** Where a piece lies and what it is called: ids that may not repeat and the box a piece came from. */
+test.describe('Ids and places', () => {
+    /**
+     * An id another piece of the inventory carries is refused at the id field of the new piece, however it
+     * is spelled, and nothing is written. Once the inventory lets ids repeat, the same save goes through.
+     */
+    test('a taken id is refused at its field until the inventory lets ids repeat', async ({managerPage: page}) => {
+        const headers = await apiHeaders(page)
+        const code = unique('KN')
+        const drawer = await page.request.post('/api/v1/inventories', {
+            headers,
+            data: {name: `Kennungen ${code}`, inventoryType: 'INTERNAL', hasSizes: false},
+        })
+        expect(drawer.ok(), `the story keeps an inventory of its own (${await drawer.text()})`).toBeTruthy()
+        const inventoryId: number = (await drawer.json()).id
+        const first = await page.request.post(`/api/v1/inventories/${inventoryId}/items`, {
+            headers,
+            data: {internalId: code, name: 'Helm', sizeId: null, metadata: null, ownerKind: 'STATION', ownerClusterId: null},
+        })
+        expect(first.ok(), `the first piece carries the id (${await first.text()})`).toBeTruthy()
+        const piecesHeld = async () => (await page.request.get(`/api/v1/inventories/${inventoryId}/items`, {headers})
+            .then(r => r.json())).length
+
+        async function addPieceCarrying(id: string) {
+            await page.getByRole('button', {name: 'Gegenstand hinzufügen'}).first().click()
+            const dialog = page.getByTestId('modal')
+            await dialog.getByPlaceholder('z.B. HLM-001').fill(id)
+            await dialog.getByPlaceholder('z.B. Helm').fill('Zweiter Helm')
+            await dialog.getByRole('button', {name: 'Speichern'}).click()
+            return dialog
+        }
+
+        await page.goto(`/station/inventory/edit/${inventoryId}`)
+        const respelled = ` ${code.toLowerCase()} `
+        const dialog = await addPieceCarrying(respelled)
+        await expect(dialog.getByTestId('item-id-error'), 'the refusal stands at the id field')
+            .toContainText('trägt diese Kennung schon')
+        await expect(dialog.getByPlaceholder('z.B. HLM-001'), 'the dialog stays open with what was typed')
+            .toHaveValue(respelled)
+        expect(await piecesHeld(), 'nothing was written').toBe(1)
+        await dialog.getByRole('button', {name: 'Abbrechen'}).click()
+
+        const settings = page.getByTestId('inventory-settings')
+        const uniqueSwitch = settings.getByTestId('inventory-unique-ids')
+        await expect(uniqueSwitch).toHaveAttribute('aria-checked', 'true')
+        await uniqueSwitch.click()
+        await settings.getByRole('button', {name: 'Speichern'}).click()
+        await expect(async () => {
+            const read = await page.request.get(`/api/v1/inventories/${inventoryId}`, {headers}).then(r => r.json())
+            expect(read.uniqueInternalIds, 'the inventory lets ids repeat').toBe(false)
+        }).toPass()
+
+        await page.reload()
+        await addPieceCarrying(respelled)
+        await expect(page.getByTestId('modal')).toHaveCount(0)
+        await expect.poll(piecesHeld, {message: 'the second piece is written'}).toBe(2)
+    })
+
+    /**
+     * A piece handed out of a box remembers it. Taking it back from the item list offers "back into" that
+     * box, ticked, and once confirmed the piece lies in the box again.
+     */
+    test('a piece taken back goes into the box it was handed out of', async ({managerPage: page}) => {
+        const headers = await apiHeaders(page)
+        const piece = await pieceOfItsOwn(page, headers)
+        const boxName = unique('Fach')
+        const box = await page.request.post('/api/v1/inventory-containers', {
+            headers,
+            data: {parentId: null, internalId: null, name: boxName, kindId: null, description: null},
+        })
+        expect(box.ok(), `the story keeps a box of its own (${await box.text()})`).toBeTruthy()
+        const boxId: number = (await box.json()).id
+        const placed = await page.request.put(`/api/v1/inventory-items/${piece.id}/container`,
+            {headers, data: {containerId: boxId}})
+        expect(placed.ok(), `the piece lies in the box (${await placed.text()})`).toBeTruthy()
+        const {memberId} = await ownMember(page, 'Letzter Behälter')
+        const handed = await page.request.put(`/api/v1/inventory-items/${piece.id}/assign`,
+            {headers, data: {memberId, memberName: ''}})
+        expect(handed.ok(), `the piece is handed out (${await handed.text()})`).toBeTruthy()
+
+        await page.goto(`/station/inventory/detail/${piece.inventoryId}`)
+        await page.getByTestId('actions-menu-trigger').first().click()
+        await page.getByTestId('actions-menu').getByText('Zurücknehmen').click()
+
+        const choice = page.getByTestId('last-box-choice')
+        await expect(choice, 'the take-back offers the box').toHaveText(`Zurück in ${boxName}`)
+        await expect(choice.getByRole('checkbox')).toBeChecked()
+        await page.locator('[data-confirm]').click()
+
+        await expect(async () => {
+            const location = await page.request.get(`/api/v1/inventory-items/${piece.id}/location`, {headers})
+                .then(r => r.json())
+            expect(location.containerId, 'the piece lies in the box again').toBe(boxId)
+        }).toPass()
+        await page.goto(`/station/inventory/storage/${boxId}`)
+        await expect(page.getByText(piece.code).first(), 'the box lists the piece').toBeVisible({timeout: 15000})
+    })
+})
