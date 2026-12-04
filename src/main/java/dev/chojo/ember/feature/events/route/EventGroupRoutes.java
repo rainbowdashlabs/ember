@@ -293,8 +293,9 @@ public class EventGroupRoutes implements Routes {
         var request = ctx.bodyAsClass(EventGroupCreateRequest.class);
         var reach = authority.reachOf(session);
         authority.requireMayFile(reach, session.stationId(), request.categoryId());
-        if (request.appointmentId() != null) {
-            EventOwnership.findAtStation(events, session.stationId(), request.appointmentId())
+        Integer appointmentId = request.appointmentId();
+        if (appointmentId != null) {
+            EventOwnership.findAtStation(events, session.stationId(), appointmentId)
                     .ifPresent(event -> authority.requireMayManage(reach, event));
         }
         var eventGroup = settings.createFiledUnder(
