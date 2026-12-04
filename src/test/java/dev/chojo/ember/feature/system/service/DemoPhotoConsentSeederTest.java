@@ -164,7 +164,8 @@ class DemoPhotoConsentSeederTest extends DemoTestBase {
                 clock,
                 new StationCalendarFeedService(
                         new StationCalendarFeedRepository(),
-                        new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo, restrictionService))));
+                        new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo, restrictionService))),
+                new EventCategoryService(eventCategoryRepo, restrictionService));
     }
 
     private static DemoPhotoConsentSeeder seeder() {

@@ -16,6 +16,7 @@ Stations keep their finances in Ember: accounts, bookings, invoices and budgets 
 - **Bank statement import.** CAMT.053 files and CSV exports of common banks are read per account, with a column picker for other layouts. Each line is suggested as paying an open invoice or dues, as matching an existing booking, or as a new booking, and is confirmed after review. Lines already imported are left out of later files.
 - **Year close and auditor export.** A bookkeeper closes a financial year per account after counting the balance; a closed year takes no more changes, and it can be reopened with a reason by those who set up the finances. The year report comes as a PDF and as an archive with a booking list and the invoice files for cash auditors.
 - **Accounts shared with partner stations.** An account can be shared with a partner station to read or to keep the books. The partner picks its own people and works on the account as on its own: bookings, invoices, dues and statements. A budget can be given to a partner station, which then divides it. Every change by a partner is listed on the account. Sharing is off until switched on for a partner, also within a cluster.
+- **Event categories have managers.** Each event category can be given managers: member groups, member types, tags or single members. They create, change, cancel and delete the appointments and event groups of that category and handle their sign-ups, without the station-wide rights for appointments. They move appointments only between categories they manage, while sharing with partner stations, templates and the categories themselves stay with the station-wide rights. Waiting sign-ups, passed deadlines and new comments on these appointments also reach the managers of the category, and the sidebar counts the waiting sign-ups of their categories.
 
 ### Improvements
 
@@ -23,6 +24,8 @@ Stations keep their finances in Ember: accounts, bookings, invoices and budgets 
 
 ### Fixes
 
+- **Missing buttons to edit appointments.** Members allowed to create appointments, but without full access to appointments, saw no buttons to edit, cancel or delete an appointment and none to create one. The buttons now follow the permission to create appointments.
+- **No count of waiting sign-ups for those who handle them.** Members who handle sign-ups without full access to appointments saw no count of waiting sign-ups in the sidebar. The count now shows for them.
 - **Large numbers moved with a station.** In some cases a station moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
 
 ## v26.27.1

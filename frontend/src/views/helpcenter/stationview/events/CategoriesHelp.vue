@@ -20,8 +20,21 @@ import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import AudienceField from '@/components/input/AudienceField.vue'
+import {toRestriction} from '@/components/input/restriction'
+import {RestrictionMode, type MemberGroup} from '@/api/generated/schema'
 
 const {t} = useI18n()
+
+const caretakers: MemberGroup = {
+  id: 1, stationId: '00000000-0000-0000-0000-000000000000', name: 'Betreuer', color: null, position: 1, groupSetId: null,
+  userTypes: [],
+}
+const choices = {groups: [caretakers], tags: [], members: []}
+const managedByCaretakers = toRestriction({
+  userTypes: [], groupIds: [caretakers.id], tagIds: [], memberIds: [], mode: RestrictionMode.AND,
+})
+const nobody = toRestriction()
 </script>
 
 <template>
@@ -60,6 +73,7 @@ const {t} = useI18n()
         <NeutralContainer class="flex items-center justify-between">
           <div>
             <span class="font-medium">{{ t('helpCenter.categories.dummyCatB') }}</span>
+            <MutedText tag="span" size="sm" class="ml-2">{{ t('categoryManage.managedBy', {audience: caretakers.name}) }}</MutedText>
           </div>
           <div class="flex items-center gap-1">
             <IconButton :icon="['fas', 'chevron-up']" :label="t('common.moveUp')"/>
@@ -99,6 +113,9 @@ const {t} = useI18n()
           <FieldLabel>{{ t('categoryManage.public') }}</FieldLabel>
           <ToggleInput :model-value="false"/>
         </div>
+        <AudienceField :model-value="nobody" :choices="choices" :label="t('categoryManage.managers')"
+                       :help="t('categoryManage.managersHelp')" :empty-text="t('categoryManage.managersNobody')"
+                       test-id="help-category-managers-empty"/>
         <ButtonRow pair align="end">
           <SecondaryButton>{{ t('common.cancel') }}</SecondaryButton>
           <PrimaryButton>{{ t('common.save') }}</PrimaryButton>
@@ -108,6 +125,17 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.categories.publicTitle')">
       <p>{{ t('helpCenter.categories.publicText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.categories.managersTitle')">
+      <p>{{ t('helpCenter.categories.managersText') }}</p>
+      <p>{{ t('helpCenter.categories.managersEmptyText') }}</p>
+      <p>{{ t('helpCenter.categories.managersExample') }}</p>
+      <NeutralContainer class="mt-3">
+        <AudienceField :model-value="managedByCaretakers" :choices="choices" :label="t('categoryManage.managers')"
+                       :help="t('categoryManage.managersHelp')" :empty-text="t('categoryManage.managersNobody')"
+                       test-id="help-category-managers"/>
+      </NeutralContainer>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.categories.tip') }}</HelpTip>

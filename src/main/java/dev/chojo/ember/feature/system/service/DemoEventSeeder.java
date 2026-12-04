@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.attendance.entity.AttendanceTemplate;
 import dev.chojo.ember.feature.attendance.entity.TemplateGroup;
 import dev.chojo.ember.feature.attendance.repository.AttendanceRepository;
 import dev.chojo.ember.feature.events.entity.AppointmentTemplateFieldDraft;
+import dev.chojo.ember.feature.events.entity.EventCategory;
 import dev.chojo.ember.feature.events.entity.EventQuestionSettings;
 import dev.chojo.ember.feature.events.entity.EventRegistrationField;
 import dev.chojo.ember.feature.events.entity.EventTemplateSettings;
@@ -21,6 +22,7 @@ import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventCategoryRepository;
 import dev.chojo.ember.feature.events.repository.EventFieldRepository;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
+import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventRegistrationFieldService;
 import dev.chojo.ember.feature.events.service.EventRegistrationService;
@@ -30,6 +32,7 @@ import dev.chojo.ember.feature.feed.entity.StationFeedLevel;
 import dev.chojo.ember.feature.feed.service.StationCalendarFeedService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.question.FieldType;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSelection;
 import jakarta.inject.Inject;
@@ -69,6 +72,7 @@ public class DemoEventSeeder implements DemoPerStationSeeder {
     private final EventRegistrationService registrationService;
     private final DemoClock clock;
     private final StationCalendarFeedService calendarFeeds;
+    private final EventCategoryService categories;
 
     @Inject
     public DemoEventSeeder(
@@ -82,7 +86,9 @@ public class DemoEventSeeder implements DemoPerStationSeeder {
             EventRegistrationFieldService registrationFieldService,
             EventRegistrationService registrationService,
             DemoClock clock,
-            StationCalendarFeedService calendarFeeds) {
+            StationCalendarFeedService calendarFeeds,
+            EventCategoryService categories) {
+        this.categories = categories;
         this.categoryRepository = categoryRepository;
         this.registrationRepository = registrationRepository;
         this.eventFieldRepository = eventFieldRepository;
@@ -109,6 +115,7 @@ public class DemoEventSeeder implements DemoPerStationSeeder {
                 station.stationId(),
                 members.groupAnfaenger().id(),
                 members.groupFortgeschritten().id(),
+                members.groupBetreuer().id(),
                 members.anfaenger(),
                 members.fortgeschritten()));
         seedTemplates(station.stationId());
@@ -159,6 +166,19 @@ public class DemoEventSeeder implements DemoPerStationSeeder {
         restrictionService.setViewRestrictions(eventId, audienceOf(userTypes));
     }
 
+    /**
+     * Hands a category to the managers of one member group. The demo needs one, or nothing in it shows that a
+     * member without the station-wide right to edit appointments can run the appointments of a category.
+     *
+     * @param category the category
+     * @param groupId  the member group that manages it
+     */
+    private void managedBy(EventCategory category, int groupId) {
+        categories.setManagers(
+                category,
+                new RestrictionAudience(List.of(), List.of(groupId), List.of(), List.of(), RestrictionMode.OR));
+    }
+
     private static RestrictionSelection audienceOf(StationUserType... userTypes) {
         return new RestrictionSelection(List.of(userTypes), List.of(), List.of(), List.of(), RestrictionMode.OR);
     }
@@ -174,6 +194,7 @@ public class DemoEventSeeder implements DemoPerStationSeeder {
             int stationId,
             int groupAnfaengerId,
             int groupFortgeschrittenId,
+            int groupBetreuerId,
             List<StationMember> anfaengerMembers,
             List<StationMember> fortgeschrittenMembers) {
         var templateUebung = attendanceRepository.createTemplate(stationId, "Übung");
@@ -195,6 +216,7 @@ public class DemoEventSeeder implements DemoPerStationSeeder {
         var catUebung = categoryRepository.create(stationId, "Übungen", 0, "#ff6421");
         var catVeranstaltung = categoryRepository.create(stationId, "Veranstaltungen", 1, "#73ceff");
         var catWettbewerb = categoryRepository.create(stationId, "Wettbewerbe", 2, "#ffdd1b");
+        managedBy(catWettbewerb, groupBetreuerId);
         categoryRepository.update(
                 catVeranstaltung.id(),
                 catVeranstaltung.name(),
