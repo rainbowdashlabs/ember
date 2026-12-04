@@ -25,7 +25,14 @@ import Modal from '@/components/feedback/Modal.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {EventCategory} from '@/api/generated/schema'
+import type {RestrictionSelection} from '@/api/types'
 import {events} from '@/api'
+import {listGroups} from '@/api/memberGroups'
+import {listChoosableTags} from '@/api/userTags'
+import {listCompletions} from '@/api/stationMembers'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
+import {audienceWords, emptyRestriction, namesSomebody, sameRestriction, toRestriction} from '@/components/input/restriction'
+import AudienceField from '@/components/input/AudienceField.vue'
 import {useSession} from '@/composables/useSession'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -35,6 +42,8 @@ const {t} = useI18n()
 const {loaded} = useSession()
 
 const categories = ref<EventCategory[]>([])
+const managers = ref<ReadonlyMap<number, RestrictionSelection>>(new Map())
+const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 
 const editOpen = ref(false)
 const editId = ref<number | null>(null)
@@ -43,10 +52,35 @@ const editMaxShown = ref<number | null>(null)
 const editPublic = ref(false)
 const editColor = ref<string>('')
 const editPosition = ref(0)
+const editManagers = ref<RestrictionSelection>(emptyRestriction())
 
+/**
+ * The categories, who manages each, and the groups, tags and members managers are picked from. Private
+ * tags are not offered: the server refuses them in an audience. The people to pick from are optional, so
+ * a station that cannot list them still sees its categories.
+ */
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  categories.value = await events.listCategories()
+  const [loadedCategories, loadedManagers, groups, tags, members] = await Promise.all([
+    events.listCategories(),
+    events.listCategoryManagers(),
+    listGroups().catch(() => []),
+    listChoosableTags().catch(() => []),
+    listCompletions().catch(() => []),
+  ])
+  categories.value = loadedCategories
+  managers.value = new Map(loadedManagers.map(entry => [entry.categoryId, toRestriction(entry.managers)]))
+  choices.value = {groups, tags, members}
 }, {autoLoad: loaded.value})
+
+function managersOf(categoryId: number): RestrictionSelection {
+  return managers.value.get(categoryId) ?? emptyRestriction()
+}
+
+function managedByText(categoryId: number): string {
+  const audience = managersOf(categoryId)
+  if (!namesSomebody(audience)) return ''
+  return t('categoryManage.managedBy', {audience: audienceWords(audience, choices.value.groups, choices.value.tags, t)})
+}
 
 const {
   show: deleteOpen,
@@ -68,6 +102,7 @@ function openCreate() {
   editPublic.value = false
   editColor.value = ''
   editPosition.value = categories.value.length
+  editManagers.value = emptyRestriction()
   editOpen.value = true
 }
 
@@ -78,6 +113,7 @@ function openEdit(cat: EventCategory) {
   editPublic.value = cat.isPublic ?? false
   editColor.value = cat.color ?? ''
   editPosition.value = cat.position
+  editManagers.value = managersOf(cat.id)
   editOpen.value = true
 }
 
@@ -88,6 +124,10 @@ function record(e: unknown) {
 /**
  * Storing the category and reading the list back are answered for separately, so a category that
  * was saved and a list that then failed to refresh does not read as a category that was refused.
+ * Its managers are stored after the category itself, and only where they changed, since a new
+ * category has no id before it is created. A new category keeps its id in the dialog once it exists,
+ * so saving again after its managers were refused changes it instead of creating it twice, and the
+ * list shows it already.
  */
 async function saveCategory() {
   const data = {
@@ -97,15 +137,23 @@ async function saveCategory() {
     isPublic: editPublic.value,
     color: editColor.value ? editColor.value : null,
   }
+  let categoryWritten = false
   try {
-    if (editId.value) {
-      await events.updateCategory(editId.value, data)
+    let categoryId = editId.value
+    if (categoryId) {
+      await events.updateCategory(categoryId, data)
     } else {
-      await events.createCategory(data)
+      categoryId = (await events.createCategory(data)).id
+      editId.value = categoryId
+    }
+    categoryWritten = true
+    if (!sameRestriction(editManagers.value, managersOf(categoryId))) {
+      await events.setCategoryManagers(categoryId, editManagers.value)
     }
     editOpen.value = false
   } catch (e) {
     record(e)
+    if (categoryWritten) await reload()
     throw e
   }
   await reload()
@@ -154,6 +202,10 @@ async function reorder(fromIndex: number, toIndex: number) {
             <MutedText v-if="cat.maxShownEvents" tag="span" size="sm" class="ml-2">
               ({{ t('categoryManage.maxShown', {count: cat.maxShownEvents}) }})
             </MutedText>
+            <MutedText v-if="managedByText(cat.id)" tag="span" size="sm" class="ml-2"
+                       data-testid="event-category-managed-by">
+              {{ managedByText(cat.id) }}
+            </MutedText>
           </div>
           <div class="flex items-center gap-1">
             <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" @click="openEdit(cat)"/>
@@ -190,6 +242,9 @@ async function reorder(fromIndex: number, toIndex: number) {
           </div>
           <MutedText tag="p" size="sm">{{ t('categoryManage.colorHint') }}</MutedText>
         </div>
+        <AudienceField v-model="editManagers" :choices="choices" :label="t('categoryManage.managers')"
+                     :help="t('categoryManage.managersHelp')" :empty-text="t('categoryManage.managersNobody')"
+                     test-id="event-category-managers"/>
 
         <div class="flex justify-end gap-3">
           <SecondaryButton @click="editOpen = false">{{ t('common.cancel') }}</SecondaryButton>

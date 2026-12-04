@@ -17,6 +17,7 @@ import type {
     BreakRequest,
     CancellationNotice,
     CancelledEventDate,
+    CategoryManagers,
     ChangeNotice,
     ChangePreview,
     CategoryRequest,
@@ -64,6 +65,7 @@ import type {
     PartnerEventDetail,
     RegistrationTemplateField,
     RemoteMemberRegistration,
+    RestrictionAudience,
     SetEventFieldsRequest,
     ShareScope,
     StationEvent,
@@ -319,6 +321,18 @@ export const deleteCategory = categories.remove
 
 export async function reorderCategories(orderedIds: number[]): Promise<EventCategory[]> {
     const res = await client.put<EventCategory[]>('/events/categories/reorder', {orderedIds})
+    return res.data
+}
+
+/** Who manages each category of the station, for whoever keeps the categories. */
+export async function listCategoryManagers(): Promise<CategoryManagers[]> {
+    const res = await client.get<CategoryManagers[]>('/events/categories/managers')
+    return res.data
+}
+
+/** Replaces who manages a category; an empty audience leaves it to those who edit every appointment. */
+export async function setCategoryManagers(categoryId: number, managers: RestrictionAudience): Promise<CategoryManagers> {
+    const res = await client.put<CategoryManagers>(`/events/categories/${categoryId}/managers`, managers)
     return res.data
 }
 

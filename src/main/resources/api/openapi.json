@@ -19163,6 +19163,27 @@
         }
       }
     },
+    "/api/v1/events/categories/managers" : {
+      "get" : {
+        "summary" : "List who manages each event category",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryManagers"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/categories/reorder" : {
       "put" : {
         "summary" : "Reorder the event categories",
@@ -19265,6 +19286,62 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/events/categories/{id}/managers" : {
+      "put" : {
+        "summary" : "Set who manages an event category",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryManagers"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RestrictionAudience"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/events/comments/{commentId}" : {
@@ -64131,6 +64208,19 @@
           }
         },
         "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source" ]
+      },
+      "CategoryManagers" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "managers" : {
+            "$ref" : "#/components/schemas/RestrictionAudience"
+          }
+        },
+        "required" : [ "categoryId", "managers" ]
       },
       "CategoryRequest" : {
         "type" : "object",
