@@ -17,7 +17,7 @@ import Modal from '@/components/feedback/Modal.vue'
 import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 import {emptyRestriction} from '@/components/input/restriction'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 

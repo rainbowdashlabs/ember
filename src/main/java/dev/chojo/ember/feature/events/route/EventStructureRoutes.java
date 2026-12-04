@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.events.service.EventFieldDefaultService;
 import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.question.FieldType;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -109,6 +110,16 @@ public class EventStructureRoutes implements Routes {
         routes.post(
                 prefix + "/events/categories",
                 this::createCategory,
+                StationPermission.EVENT_MANAGE_CATEGORY,
+                StationModule.EVENTS);
+        routes.get(
+                prefix + "/events/categories/managers",
+                this::listCategoryManagers,
+                StationPermission.EVENT_MANAGE_CATEGORY,
+                StationModule.EVENTS);
+        routes.put(
+                prefix + "/events/categories/{id}/managers",
+                this::setCategoryManagers,
                 StationPermission.EVENT_MANAGE_CATEGORY,
                 StationModule.EVENTS);
         routes.put(
@@ -227,6 +238,56 @@ public class EventStructureRoutes implements Routes {
         }
         ctx.status(HttpStatus.OK).json(new MessageResponse("Updated"));
     }
+
+    /**
+     * Who manages each category of the station. The managers are not part of the category list every member
+     * reads, since who runs a category is kept to those who set it.
+     */
+    @OpenApi(
+            path = "/api/v1/events/categories/managers",
+            methods = HttpMethod.GET,
+            summary = "List who manages each event category",
+            description = "Every category of the station, each with its managers; a category nobody manages "
+                    + "carries an empty audience and is run by those who edit every appointment only.",
+            tags = {"Events"},
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CategoryManagers[].class)))
+    private void listCategoryManagers(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        var managers = categoryService.managersAt(session.stationId());
+        ctx.json(categoryService.findByStation(session.stationId()).stream()
+                .map(category -> new CategoryManagers(
+                        category.id(), managers.getOrDefault(category.id(), RestrictionAudience.empty())))
+                .toList());
+    }
+
+    /** Replaces who manages a category; an empty audience leaves it to those who edit every appointment. */
+    @OpenApi(
+            path = "/api/v1/events/categories/{id}/managers",
+            methods = HttpMethod.PUT,
+            summary = "Set who manages an event category",
+            tags = {"Events"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RestrictionAudience.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = CategoryManagers.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void setCategoryManagers(Context ctx) {
+        int id = pathInt(ctx, "id");
+        var category = requireOwnedOrNotFound(ctx, id, categoryService::findById, EventCategory::stationId);
+        var managers = ctx.bodyAsClass(RestrictionAudience.class);
+        categoryService.setManagers(category, managers);
+        ctx.json(new CategoryManagers(id, categoryService.managersOf(id)));
+    }
+
+    /**
+     * Who manages a category.
+     *
+     * @param categoryId the category
+     * @param managers   its managers, empty where nobody beyond those who edit every appointment runs it
+     */
+    public record CategoryManagers(int categoryId, RestrictionAudience managers) {}
 
     @OpenApi(
             path = "/api/v1/events/categories/reorder",

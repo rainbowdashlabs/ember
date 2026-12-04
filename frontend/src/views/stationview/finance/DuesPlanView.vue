@@ -39,7 +39,7 @@ import {
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
-import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 import {formatCents} from '@/components/finance/money'
 import {duesLeft} from '@/components/finance/dues'
 import IssueDocumentDialog, {type IssueOptions} from '@/components/finance/IssueDocumentDialog.vue'

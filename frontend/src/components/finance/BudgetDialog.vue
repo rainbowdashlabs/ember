@@ -25,8 +25,8 @@ import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest, type B
 import {partsExceedFrame, type BudgetSpan} from './budgets'
 import {parseEuro} from './money'
 import BudgetPeriodFields from './BudgetPeriodFields.vue'
-import BudgetOwnersField from './BudgetOwnersField.vue'
-import type {AudienceChoices} from './audienceChoices'
+import AudienceField from '@/components/input/AudienceField.vue'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 
 /**
  * Sets a budget aside, splits a part off another, or changes one. A part takes its budget's category
@@ -151,7 +151,9 @@ watch(open, isOpen => {
         </LabelledField>
       </div>
       <BudgetPeriodFields v-model="draft"/>
-      <BudgetOwnersField v-if="store.names" v-model="draft.owners" :choices="choices"/>
+      <AudienceField v-if="store.names" v-model="draft.owners" :choices="choices" :label="t('finance.budgets.owners')"
+                     :help="t('finance.budgets.ownersHelp')" :empty-text="t('finance.setup.accounts.nobody')"
+                     test-id="finance-budget-owners"/>
       <BudgetPartnersField v-if="givable" v-model="givenTo" :budget-id="budget?.id ?? null"/>
       <p v-if="periodProblem" class="text-sm text-error" role="alert">{{ periodProblem }}</p>
       <Alert v-if="overdrawn" variant="error" data-testid="finance-budget-overdrawn">{{ t('finance.budgets.overdrawn') }}</Alert>

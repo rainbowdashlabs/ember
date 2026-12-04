@@ -20,7 +20,7 @@ import {createAccount, updateAccount} from '@/api/finance'
 import {ACCOUNT_KIND_ORDER} from '@/components/finance/accounts'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {accountDraft, accountRequest, type AccountDraft} from './accountDraft'
-import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 import AccountAudienceFields from './AccountAudienceFields.vue'
 import BankFields from './BankFields.vue'
 

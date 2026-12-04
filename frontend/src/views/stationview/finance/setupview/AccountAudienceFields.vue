@@ -8,11 +8,10 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import Alert from '@/components/feedback/Alert.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
-import LabelledField from '@/components/input/LabelledField.vue'
-import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
+import AudienceField from '@/components/input/AudienceField.vue'
 import type {RestrictionSelection} from '@/api/types'
 import {namesNobody} from './accountDraft'
-import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import type {AudienceChoices} from '@/components/input/audienceChoices'
 
 /**
  * Who keeps the books of an account and who only reads it. Holding the finance permission reaches
@@ -34,14 +33,12 @@ const nobody = computed(() => !openToMembers.value && namesNobody({bookkeepers: 
 
 <template>
   <div class="space-y-4">
-    <LabelledField :label="t('finance.setup.accounts.bookkeepers')" :help="t('finance.setup.accounts.bookkeepersHelp')">
-      <RestrictionPicker v-model="bookkeepers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
-                         show-members :empty-text="t('finance.setup.accounts.nobody')" data-testid="finance-account-bookkeepers"/>
-    </LabelledField>
-    <LabelledField :label="t('finance.setup.accounts.viewers')" :help="t('finance.setup.accounts.viewersHelp')">
-      <RestrictionPicker v-model="viewers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
-                         show-members :empty-text="t('finance.setup.accounts.nobody')" data-testid="finance-account-viewers"/>
-    </LabelledField>
+    <AudienceField v-model="bookkeepers" :choices="choices" :label="t('finance.setup.accounts.bookkeepers')"
+                   :help="t('finance.setup.accounts.bookkeepersHelp')" :empty-text="t('finance.setup.accounts.nobody')"
+                   test-id="finance-account-bookkeepers"/>
+    <AudienceField v-model="viewers" :choices="choices" :label="t('finance.setup.accounts.viewers')"
+                   :help="t('finance.setup.accounts.viewersHelp')" :empty-text="t('finance.setup.accounts.nobody')"
+                   test-id="finance-account-viewers"/>
     <ToggleSetting v-model="openToMembers" :label="t('finance.setup.accounts.openToMembers')"
                    :hint="t('finance.setup.accounts.openToMembersHint')" data-testid="finance-account-open"/>
     <Alert v-if="nobody" variant="error" data-testid="finance-account-nobody">{{ t('finance.setup.accounts.nobodyWarning') }}</Alert>
