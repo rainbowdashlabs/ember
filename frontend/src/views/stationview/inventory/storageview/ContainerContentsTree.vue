@@ -9,12 +9,16 @@ import {useI18n} from 'vue-i18n'
 import ContainerContentsTreeNode from './ContainerContentsTreeNode.vue'
 import TreeNodeButton from '@/components/button/TreeNodeButton.vue'
 import type {InventoryContainer, InventoryContainerKind, InventoryItem} from '@/api/generated/schema'
+import GearGlyph from '@/components/inventory/GearGlyph.vue'
+import {PIECE_FALLBACK, type Glyph} from '@/util/glyph'
 
 const props = defineProps<{
   rootContainerId: number
   containers: InventoryContainer[]
   items: InventoryItem[]
   kindById: Map<number, InventoryContainerKind>
+  /** What each piece is drawn with, by its id. */
+  glyphOf: ReadonlyMap<number, Glyph>
 }>()
 
 defineEmits<{
@@ -62,7 +66,7 @@ const {t} = useI18n()
           class="flex items-center gap-2 px-2 py-1.5 hover:bg-(--bg-accent)"
           @click="$emit('open-item', item.id)"
       >
-        <font-awesome-icon :icon="['fas', 'cube']" class="w-4 text-(--text-muted)" />
+        <GearGlyph :glyph="glyphOf.get(item.id) ?? PIECE_FALLBACK" class="w-4"/>
         <span class="font-medium">{{ item.name ?? '' }}</span>
         <span v-if="item.internalId" class="text-xs text-(--text-muted)">{{ item.internalId }}</span>
       </TreeNodeButton>
@@ -77,6 +81,7 @@ const {t} = useI18n()
         :children-by-parent="childrenByParent"
         :items-by-container="itemsByContainer"
         :kind-by-id="kindById"
+        :glyph-of="glyphOf"
         @open-container="$emit('open-container', $event)"
         @open-item="$emit('open-item', $event)"
     />

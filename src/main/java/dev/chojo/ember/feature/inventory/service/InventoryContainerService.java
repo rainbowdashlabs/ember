@@ -278,6 +278,14 @@ public class InventoryContainerService {
     }
 
     /**
+     * The symbols the given pieces are drawn with, taken from their kinds and inventories.
+     */
+    public List<InventoryContainerRepository.ItemGlyph> glyphsOf(List<InventoryItem> items) {
+        return containerRepository.findGlyphs(
+                items.stream().map(InventoryItem::id).toList());
+    }
+
+    /**
      * Lifecycle history for a single container.
      */
     public List<InventoryContainerHistory> findHistory(int containerId) {

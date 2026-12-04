@@ -9,6 +9,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.inventory.entity.ContainerEventKind;
 import dev.chojo.ember.feature.inventory.entity.ContainerHistoryDetails;
 import dev.chojo.ember.feature.inventory.entity.ContainerPath;
+import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryContainer;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -26,6 +27,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InventoryContainerRepositoryTest extends RepositoryTestBase {
@@ -158,5 +160,32 @@ class InventoryContainerRepositoryTest extends RepositoryTestBase {
 
         List<InventoryContainer> orphans = containerRepo.findRoots(station.id());
         assertTrue(orphans.stream().anyMatch(c -> c.id() == drawer1.id()));
+    }
+
+    /** A piece is drawn with its kind's symbol before its inventory's, as the inventory draws it. */
+    @Test
+    void glyphsComeFromKindAndInventory() {
+        var drawer = inventoryRepo.create(station.id(), "Drawer of things", InventoryType.INTERNAL, false);
+        var kind = artRepo.create(drawer.id(), "Zelt", null, 0, new Glyph("tent", "#ff0000"));
+        var tent = inventoryRepo.createItem(drawer.id(), "GLY-1", "Zelt 1", null, InventoryItemMetadata.empty());
+        var loose = inventoryRepo.createItem(drawer.id(), "GLY-2", "Kabel", null, InventoryItemMetadata.empty());
+        artRepo.mergeIntoArt(kind.id(), List.of(tent.id()), "Zelt 1");
+
+        var glyphs = containerRepo.findGlyphs(List.of(tent.id(), loose.id()));
+
+        var ofTent = glyphs.stream()
+                .filter(glyph -> glyph.itemId() == tent.id())
+                .findFirst()
+                .orElseThrow();
+        var ofLoose = glyphs.stream()
+                .filter(glyph -> glyph.itemId() == loose.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals("tent", ofTent.artIcon());
+        assertEquals("#ff0000", ofTent.artColor());
+        assertNull(ofLoose.artIcon());
+        assertNull(ofLoose.inventoryIcon());
+        assertEquals(drawer.homogeneous(), ofLoose.homogeneous());
+        assertEquals(List.of(), containerRepo.findGlyphs(List.of()));
     }
 }

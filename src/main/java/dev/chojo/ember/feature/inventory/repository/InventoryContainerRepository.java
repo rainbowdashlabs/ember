@@ -274,6 +274,48 @@ public class InventoryContainerRepository {
     }
 
     /**
+     * The symbols of the pieces' kinds and inventories, by piece, for drawing each piece the way its
+     * inventory draws it.
+     */
+    public List<ItemGlyph> findGlyphs(List<Integer> itemIds) {
+        if (itemIds.isEmpty()) return List.of();
+        return query("""
+                        SELECT i.id AS item_id, a.icon AS art_icon, a.color AS art_color,
+                               inv.icon AS inventory_icon, inv.color AS inventory_color, inv.homogeneous
+                          FROM inventory_item i
+                          JOIN inventory inv ON inv.id = i.inventory_id
+                          LEFT JOIN inventory_art a ON a.id = i.art_id
+                         WHERE i.id = ANY(:ids);""")
+                .single(call().bind("ids", itemIds, PostgreSqlTypes.INTEGER))
+                .map(row -> new ItemGlyph(
+                        row.getInt("item_id"),
+                        row.getString("art_icon"),
+                        row.getString("art_color"),
+                        row.getString("inventory_icon"),
+                        row.getString("inventory_color"),
+                        row.getBoolean("homogeneous")))
+                .all();
+    }
+
+    /**
+     * What a piece is drawn with, as its kind and its inventory set it.
+     *
+     * @param itemId         the piece
+     * @param artIcon        its kind's icon, or {@code null}
+     * @param artColor       its kind's colour, or {@code null}
+     * @param inventoryIcon  its inventory's icon, or {@code null}
+     * @param inventoryColor its inventory's colour, or {@code null}
+     * @param homogeneous    whether its inventory holds one thing in many copies
+     */
+    public record ItemGlyph(
+            int itemId,
+            @Nullable String artIcon,
+            @Nullable String artColor,
+            @Nullable String inventoryIcon,
+            @Nullable String inventoryColor,
+            boolean homogeneous) {}
+
+    /**
      * Returns every item in the subtree rooted at the given container, ordered
      * such that items appear next to their containing node in the depth-first
      * traversal.

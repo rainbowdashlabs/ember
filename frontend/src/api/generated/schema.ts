@@ -75853,6 +75853,7 @@ export interface components {
         };
         ContainerContents: {
             children: components["schemas"]["InventoryContainer"][];
+            glyphs: components["schemas"]["ItemGlyph"][];
             items: components["schemas"]["InventoryItem"][];
         };
         ContainerDetail: {
@@ -79580,6 +79581,15 @@ export interface components {
         };
         ItemFieldValues: {
             [key: string]: components["schemas"]["FieldValue"];
+        };
+        ItemGlyph: {
+            artColor: string | null;
+            artIcon: string | null;
+            homogeneous: boolean;
+            inventoryColor: string | null;
+            inventoryIcon: string | null;
+            /** Format: int32 */
+            itemId: number;
         };
         ItemLastCheck: {
             checkedAt: components["schemas"]["Instant"];
@@ -88667,6 +88677,7 @@ export type ItemCustody = components['schemas']['ItemCustody'];
 export type ItemDateValue = components['schemas']['ItemDateValue'];
 export type ItemEnumValue = components['schemas']['ItemEnumValue'];
 export type ItemFieldValues = components['schemas']['ItemFieldValues'];
+export type ItemGlyph = components['schemas']['ItemGlyph'];
 export type ItemLastCheck = components['schemas']['ItemLastCheck'];
 export type ItemLocationResponse = components['schemas']['ItemLocationResponse'];
 export type ItemLoss = components['schemas']['ItemLoss'];

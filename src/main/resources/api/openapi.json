@@ -63929,9 +63929,15 @@
             "items" : {
               "$ref" : "#/components/schemas/InventoryItem"
             }
+          },
+          "glyphs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ItemGlyph"
+            }
           }
         },
-        "required" : [ "children", "items" ]
+        "required" : [ "children", "items", "glyphs" ]
       },
       "ContainerDetail" : {
         "type" : "object",
@@ -74879,6 +74885,31 @@
         "additionalProperties" : {
           "$ref" : "#/components/schemas/FieldValue"
         }
+      },
+      "ItemGlyph" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "artIcon" : {
+            "type" : [ "string", "null" ]
+          },
+          "artColor" : {
+            "type" : [ "string", "null" ]
+          },
+          "inventoryIcon" : {
+            "type" : [ "string", "null" ]
+          },
+          "inventoryColor" : {
+            "type" : [ "string", "null" ]
+          },
+          "homogeneous" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "itemId", "artIcon", "artColor", "inventoryIcon", "inventoryColor", "homogeneous" ]
       },
       "ItemLastCheck" : {
         "type" : "object",
