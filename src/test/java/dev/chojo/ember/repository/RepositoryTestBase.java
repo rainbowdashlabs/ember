@@ -1328,7 +1328,7 @@ public abstract class RepositoryTestBase {
         return new EventServices(
                 crudService,
                 new EventOccurrenceService(crudService, calendar, new EventGroupRepository()),
-                new EventCategoryService(eventCategoryRepo),
+                new EventCategoryService(eventCategoryRepo, restrictionService),
                 breakService,
                 new EventRestrictionService(eventRepo, restrictionService),
                 new EventFieldDefaultService(

@@ -946,7 +946,11 @@ public enum EventRefusal implements Refusal {
 
     /** Fields of appointments created together where more than one place is the location the calendar shows. */
     BATCH_TWO_CALENDAR_LOCATIONS(
-            245, HttpStatus.BAD_REQUEST, "Only one place can be the location in the calendar, so none was created");
+            245, HttpStatus.BAD_REQUEST, "Only one place can be the location in the calendar, so none was created"),
+
+    /** Managers of a category that include a group, tag or member of another station. */
+    EVENT_CATEGORY_MANAGERS_ELSEWHERE(
+            246, HttpStatus.BAD_REQUEST, "The managers chosen for the category are not all of this station");
 
     private final Definition definition;
 

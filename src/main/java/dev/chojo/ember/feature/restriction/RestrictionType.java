@@ -143,6 +143,20 @@ public enum RestrictionType {
             "restriction_mode",
             StationPermission.MESSAGE_CHAT_EDIT,
             false,
+            true),
+    /**
+     * Who manages an event category: they run its events and their sign-ups without the station-wide right
+     * to edit events. Read without a bypass through {@code RestrictionService.restrictedTo}, so a category
+     * without managers is left to the holders of that right alone. It grants management and hides nothing.
+     */
+    EVENT_CATEGORY(
+            "event_category_restriction",
+            "category_id",
+            "event_category",
+            "id",
+            "restriction_mode",
+            StationPermission.EVENT_EDIT,
+            false,
             true);
 
     private final String table;

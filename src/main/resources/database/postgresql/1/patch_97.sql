@@ -34,3 +34,35 @@ COMMENT ON COLUMN ember_schema.inventory_attachment.internal IS 'Whether only th
 COMMENT ON COLUMN ember_schema.inventory_attachment.shared_in_lending IS 'Whether partner stations see the document of a kind or a piece they can borrow. Never set on an internal document.';
 COMMENT ON COLUMN ember_schema.inventory_attachment.sort_order IS 'The order the owner put its documents in.';
 COMMENT ON COLUMN ember_schema.inventory_attachment.created_at IS 'When the document was hung on its owner.';
+
+-- An event category has managers: they create and run the events of that category and handle their sign-ups without the station-wide right to edit events.
+
+ALTER TABLE ember_schema.event_category
+    ADD COLUMN restriction_mode TEXT NOT NULL DEFAULT 'AND' CHECK (restriction_mode IN ('AND', 'OR'));
+
+COMMENT ON COLUMN ember_schema.event_category.restriction_mode IS 'How the manager restrictions combine: AND or OR.';
+
+CREATE TABLE ember_schema.event_category_restriction
+(
+    id          SERIAL PRIMARY KEY,
+    category_id INT NOT NULL REFERENCES ember_schema.event_category (id) ON DELETE CASCADE,
+    user_type   TEXT,
+    group_id    INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id      INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id   INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_event_category_restriction_category
+    ON ember_schema.event_category_restriction (category_id);
+
+COMMENT ON TABLE ember_schema.event_category_restriction IS
+    'Who manages an event category: they create, change and cancel its events and handle their sign-ups without the station-wide right to edit events. Empty means nobody beyond the holders of that right.';
+COMMENT ON COLUMN ember_schema.event_category_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.event_category_restriction.category_id IS 'The category the managers look after.';
+COMMENT ON COLUMN ember_schema.event_category_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.event_category_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.event_category_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.event_category_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';

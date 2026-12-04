@@ -10056,7 +10056,7 @@
     "event_category": {
       "feature": "events",
       "scope": "STATION",
-      "tableHash": "sha256:64fb4b9a48976888f59b356c5eda6138e09ed42379c934e92c1bde07e4a6ac13",
+      "tableHash": "sha256:e87df2f892037893e0374a1d01f226d8d1bb05a4985588a9f031e4aa836893ec",
       "columns": [
         {
           "name": "id",
@@ -10106,6 +10106,13 @@
           "nullable": true,
           "verified": true,
           "description": "Optional display color for the category as a #RRGGBB hex string. Used as the calendar chip background; NULL falls back to the default primary tint."
+        },
+        {
+          "name": "restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the manager restrictions combine: AND or OR."
         }
       ],
       "foreignKeys": [
@@ -36839,6 +36846,104 @@
         "reason": "Station configuration, not per-member data; a member named in it goes with the member by cascade"
       },
       "description": "Whom the holders of DOCUMENT_SIGN_OTHERS at a station may collect signatures from in person, among its current members and trial users. Empty means all of them. Shaped like event_restriction."
+    },
+    "event_category_restriction": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:8b37958bfbcf0899264927d95e27449f4317ae41384b54e0a87a6b5df2f82316",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The category the managers look after."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "category_id",
+          "refTable": "event_category",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who manages an event category: they create, change and cancel its events and handle their sign-ups without the station-wide right to edit events. Empty means nobody beyond the holders of that right."
     }
   },
   "fileStores": {
