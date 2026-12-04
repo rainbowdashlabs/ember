@@ -993,7 +993,19 @@ public enum EventRefusal implements Refusal {
     PART_WOULD_LEAVE_YOUR_CATEGORIES(
             253,
             HttpStatus.FORBIDDEN,
-            "A part would be left without one of the categories you manage, so nothing was changed");
+            "A part would be left without one of the categories you manage, so nothing was changed"),
+
+    /**
+     * A file kept back from members attached, or an attachment made internal or open, by somebody who does
+     * not see what appointments keep back.
+     */
+    INTERNAL_FILES_NOT_YOURS(
+            254,
+            HttpStatus.FORBIDDEN,
+            "Only those who see what appointments keep back can attach this file or change whether a file is kept back"),
+
+    /** A sign-up made or declined for somebody who is no member of the appointment's station. */
+    SIGN_UP_MEMBER_NOT_HERE(255, HttpStatus.NOT_FOUND, Sentences.MEMBER_NOT_HERE);
 
     private final Definition definition;
 

@@ -150,6 +150,8 @@ class CategoryManagerEventPartsRoutesTest {
                 .thenReturn(file);
         when(attachments.find(AppointmentOwner.EVENT, 9)).thenReturn(Optional.of(file));
         when(attachments.detach(AppointmentOwner.EVENT, 9)).thenReturn(true);
+        when(attachments.update(eq(AppointmentOwner.EVENT), eq(9), any(), anyBoolean()))
+                .thenReturn(true);
         places = mock(EventPlaceService.class);
         when(places.find(eq(STATION_ID), any())).thenReturn(Optional.empty());
         eventGroups = mock(EventGroupService.class);
@@ -389,5 +391,22 @@ class CategoryManagerEventPartsRoutesTest {
         assertEquals(200, mine.code());
         assertEquals(CommentRefusal.NOTES_NOT_YOURS, refusalOf(other));
         verify(notes).findNote(any(), eq(EVENT_GROUP_ID), eq(STATION_ID));
+    }
+
+    @Test
+    void theManagerWithoutTheInternalRightNeitherKeepsBackNorOpensAFile() {
+        var kept = asManager("PUT", eventPath(YOUTH_EVENT, "/attachments/9"), "{\"label\": null, \"internal\": true}");
+        var relabelled = asManager("PUT", eventPath(YOUTH_EVENT, "/attachments/9"), "{\"label\": \"Plan\"}");
+
+        assertEquals(EventRefusal.INTERNAL_FILES_NOT_YOURS, refusalOf(kept));
+        assertEquals(204, relabelled.code());
+        verify(attachments, never()).update(eq(AppointmentOwner.EVENT), eq(9), any(), eq(true));
+    }
+
+    @Test
+    void attachingAsksWhetherTheFileIsKeptBackFromTheCaller() {
+        asManager("POST", eventPath(YOUTH_EVENT, "/attachments"), "{\"fileId\": 5}");
+
+        verify(attachments).requireMayAttach(eq(STATION_ID), eq(5), any());
     }
 }

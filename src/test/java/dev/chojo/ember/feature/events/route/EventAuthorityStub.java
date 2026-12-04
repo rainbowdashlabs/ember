@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.events.route;
 
+import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.events.entity.DateSettingIds;
 import dev.chojo.ember.feature.events.entity.EventCategory;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
@@ -12,29 +13,36 @@ import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventGroupSettingsRepository;
 import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCategoryService;
+import dev.chojo.ember.feature.restriction.RestrictionMember;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * A real {@link EventAuthority} over mocked lookups, for route tests: the caller manages the categories
- * given, every category id below {@link #FOREIGN_CATEGORY} belongs to the station asked about, and a part
+ * given, every category and member id below {@link #FOREIGN_CATEGORY} belongs to the station asked about, and a part
  * of an event group follows the category handed to {@link #withGroupCategory}.
  */
 public final class EventAuthorityStub {
     /** A category id that belongs to no station a route test asks about. */
     public static final int FOREIGN_CATEGORY = 9_000;
+
+    /** A member id that belongs to no station a route test asks about. */
+    public static final int FOREIGN_MEMBER = 9_000;
 
     private EventAuthorityStub() {}
 
@@ -77,7 +85,15 @@ public final class EventAuthorityStub {
                                 ? Optional.empty()
                                 : Optional.of(new DateSettingIds(null, groupCategoryId)));
         when(groupSettings.categoriesAt(anyInt())).thenReturn(everyGroupUnder(groupCategoryId));
-        return new EventAuthority(categories, groupSettings, mock(RestrictionService.class));
+        var restrictions = mock(RestrictionService.class);
+        when(restrictions.membersAt(anyInt(), any())).thenAnswer(invocation -> {
+            Collection<Integer> ids = invocation.getArgument(1);
+            return ids.stream()
+                    .filter(id -> id < FOREIGN_MEMBER)
+                    .map(id -> new RestrictionMember(id, StationUserType.MEMBER, List.of(), List.of()))
+                    .toList();
+        });
+        return new EventAuthority(categories, groupSettings, restrictions);
     }
 
     /**

@@ -156,6 +156,8 @@ public class EventGroupAttachmentRoutes implements Routes {
         int eventGroupId = managedEventGroup(ctx, session);
         var request = ctx.bodyAsClass(AttachmentRequest.class);
         if (request.fileId() == null) throw EventRefusal.EVENT_FILE_NOT_CHOSEN.raise();
+        attachments.requireMayAttach(
+                session.stationId(), request.fileId(), session.user().permissions());
         ctx.status(HttpStatus.CREATED)
                 .json(attachments.attach(
                         AppointmentOwner.EVENT_GROUP,
@@ -199,6 +201,10 @@ public class EventGroupAttachmentRoutes implements Routes {
     private void update(Context ctx) {
         var attachment = requireOwnedAttachment(ctx);
         var request = ctx.bodyAsClass(AttachmentRequest.class);
+        EventAttachmentService.requireMayKeepBack(
+                attachment.internal(),
+                request.internal(),
+                StationSession.from(ctx).user().permissions());
         boolean internal = Objects.requireNonNullElse(request.internal(), attachment.internal());
         if (!attachments.update(AppointmentOwner.EVENT_GROUP, attachment.id(), request.label(), internal)) {
             throw EventRefusal.EVENT_FILE_NOT_CHANGED.raise();

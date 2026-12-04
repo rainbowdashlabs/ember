@@ -280,4 +280,6 @@ export default {
     'E-251': 'Das geht nur unter einer der Kategorien, die du verwaltest',
     'E-252': 'Das kann nur, wer alle Termine bearbeitet oder eine Terminkategorie verwaltet',
     'E-253': 'Ein Teil stünde danach ohne eine deiner Kategorien da, es wurde nichts geändert',
+    'E-254': 'Diese Datei anhängen oder ändern, ob eine Datei zurückgehalten wird, kann nur, wer interne Termininhalte sieht',
+    'E-255': MEMBER_NOT_HERE,
 }

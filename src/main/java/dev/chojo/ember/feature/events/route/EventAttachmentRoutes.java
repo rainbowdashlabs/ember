@@ -237,6 +237,8 @@ public class EventAttachmentRoutes implements Routes {
         authority.requireMayManage(session, requireOwnedEvent(crudService, eventId, session));
         var request = ctx.bodyAsClass(AttachmentRequest.class);
         if (request.fileId() == null) throw EventRefusal.EVENT_FILE_NOT_CHOSEN.raise();
+        attachmentService.requireMayAttach(
+                session.stationId(), request.fileId(), session.user().permissions());
         ctx.status(HttpStatus.CREATED)
                 .json(attachmentService.attach(
                         AppointmentOwner.EVENT,
@@ -261,6 +263,10 @@ public class EventAttachmentRoutes implements Routes {
     private void update(Context ctx) {
         var attachment = requireOwnedAttachment(ctx);
         var request = ctx.bodyAsClass(AttachmentRequest.class);
+        EventAttachmentService.requireMayKeepBack(
+                attachment.internal(),
+                request.internal(),
+                StationSession.from(ctx).user().permissions());
         boolean internal = Objects.requireNonNullElse(request.internal(), attachment.internal());
         if (!attachmentService.update(AppointmentOwner.EVENT, attachment.id(), request.label(), internal)) {
             throw EventRefusal.EVENT_FILE_NOT_CHANGED.raise();
