@@ -118,7 +118,8 @@ class EventRouteLookupsTest {
                 mock(EventEditScopeService.class),
                 mock(EventChangeNotifier.class),
                 mock(EventChangePreviewService.class),
-                mock(EventCopyService.class));
+                mock(EventCopyService.class),
+                EventAuthorityStub.none());
         var harness = RouteHarness.serving(routes);
 
         harness.run((server, client) -> {
@@ -146,7 +147,8 @@ class EventRouteLookupsTest {
                 mock(EventFieldDefaultService.class),
                 fields,
                 mock(OccurrenceCalendar.class),
-                visibility);
+                visibility,
+                EventAuthorityStub.none());
         var harness = RouteHarness.serving(routes);
         var request = body("""
                 {"fields": [{"id": null, "name": "Größe", "fieldType": "TEXT", "config": null, "value": null,

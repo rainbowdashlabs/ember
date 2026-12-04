@@ -79,7 +79,8 @@ class EventBlockRoutesTest extends BlockReferenceTestBase {
                 mock(EventEditScopeService.class),
                 mock(EventChangeNotifier.class),
                 mock(EventChangePreviewService.class),
-                mock(EventCopyService.class));
+                mock(EventCopyService.class),
+                EventAuthorityStub.none());
         var editor = new UserSession(
                 account,
                 1,

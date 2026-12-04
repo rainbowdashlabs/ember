@@ -11,6 +11,7 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.MapRefusal;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.EventPlaceService;
 import dev.chojo.ember.feature.events.service.EventPlaceService.PlaceDraft;
@@ -45,13 +46,16 @@ public class EventPlaceRoutes implements Routes {
     private final EventFieldService fieldService;
     private final EventVisibility visibility;
     private final GeocodingRateLimiter rateLimiter;
+    private final EventAuthority authority;
 
     @Inject
     public EventPlaceRoutes(
             EventPlaceService placeService,
             EventFieldService fieldService,
             EventVisibility visibility,
-            GeocodingRateLimiter rateLimiter) {
+            GeocodingRateLimiter rateLimiter,
+            EventAuthority authority) {
+        this.authority = authority;
         this.placeService = placeService;
         this.fieldService = fieldService;
         this.visibility = visibility;
@@ -60,11 +64,20 @@ public class EventPlaceRoutes implements Routes {
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
-        routes.get(prefix + "/station/places", this::find, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.get(
+                prefix + "/station/places",
+                this::find,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.put(prefix + "/station/places", this::save, StationPermission.EVENT_EDIT, StationModule.EVENTS);
         routes.delete(prefix + "/station/places", this::remove, StationPermission.EVENT_EDIT, StationModule.EVENTS);
         routes.post(
-                prefix + "/station/places/geocode", this::geocode, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+                prefix + "/station/places/geocode",
+                this::geocode,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.get(prefix + "/events/{id}/places", this::pinsOfEvent, StationPermission.USER, StationModule.EVENTS);
     }
 
@@ -77,6 +90,7 @@ public class EventPlaceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = PlaceAnswer.class)))
     private void find(Context ctx) {
         var session = StationSession.from(ctx);
+        authority.requireCreatesEvents(session);
         ctx.json(new PlaceAnswer(
                 placeService.find(session.stationId(), ctx.queryParam("text")).orElse(null)));
     }
@@ -123,6 +137,7 @@ public class EventPlaceRoutes implements Routes {
             })
     private void geocode(Context ctx) {
         var session = StationSession.from(ctx);
+        authority.requireCreatesEvents(session);
         RateLimits.enforce(MapRefusal.GEOCODING_TOO_OFTEN, rateLimiter.tryAcquire(session.accountId()));
         var search = ctx.bodyAsClass(PlaceSearch.class);
         ctx.json(new GeocodeAnswer(

@@ -70,7 +70,8 @@ class EventPlaceRoutesTest {
         fields = mock(EventFieldService.class);
         visibility = mock(EventVisibility.class);
         var limiter = new GeocodingRateLimiter(Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
-        harness = RouteHarness.serving(new EventPlaceRoutes(places, fields, visibility, limiter));
+        harness = RouteHarness.serving(
+                new EventPlaceRoutes(places, fields, visibility, limiter, EventAuthorityStub.none()));
     }
 
     private Consumer<Request.Builder> editor() {

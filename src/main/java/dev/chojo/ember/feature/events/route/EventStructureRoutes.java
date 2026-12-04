@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.events.entity.EventFieldDefault;
 import dev.chojo.ember.feature.events.entity.EventFieldDraft;
 import dev.chojo.ember.feature.events.entity.EventQuestionSettings;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventBreakService;
 import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
@@ -68,6 +69,7 @@ public class EventStructureRoutes implements Routes {
     private final EventFieldService eventFieldService;
     private final OccurrenceCalendar occurrenceCalendar;
     private final EventVisibility visibility;
+    private final EventAuthority authority;
 
     @Inject
     public EventStructureRoutes(
@@ -77,7 +79,9 @@ public class EventStructureRoutes implements Routes {
             EventFieldDefaultService fieldDefaultService,
             EventFieldService eventFieldService,
             OccurrenceCalendar occurrenceCalendar,
-            EventVisibility visibility) {
+            EventVisibility visibility,
+            EventAuthority authority) {
+        this.authority = authority;
         this.crudService = crudService;
         this.visibility = visibility;
         this.categoryService = categoryService;
@@ -92,6 +96,7 @@ public class EventStructureRoutes implements Routes {
         routes.get(
                 prefix + "/events/field-names",
                 this::listFieldNames,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
         routes.get(
@@ -137,11 +142,17 @@ public class EventStructureRoutes implements Routes {
         routes.put(
                 prefix + "/events/{id}/field-defaults",
                 this::setFieldDefaults,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
 
         routes.get(prefix + "/events/{id}/fields", this::getFields, StationPermission.USER, StationModule.EVENTS);
-        routes.put(prefix + "/events/{id}/fields", this::setFields, StationPermission.EVENT_EDIT, StationModule.EVENTS);
+        routes.put(
+                prefix + "/events/{id}/fields",
+                this::setFields,
+                StationPermission.USER,
+                StationPermission.EVENT_EDIT,
+                StationModule.EVENTS);
         routes.post(
                 prefix + "/events/{eventId}/fields/{fieldId}/self-register",
                 this::selfRegisterField,
@@ -150,6 +161,7 @@ public class EventStructureRoutes implements Routes {
         routes.put(
                 prefix + "/events/{eventId}/fields/{fieldId}/value",
                 this::setFieldValueOnDate,
+                StationPermission.USER,
                 StationPermission.EVENT_EDIT,
                 StationModule.EVENTS);
     }
@@ -347,7 +359,7 @@ public class EventStructureRoutes implements Routes {
     private void setFieldDefaults(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         var req = ctx.bodyAsClass(FieldDefaultEntry[].class);
         var defaults = Arrays.stream(req)
                 .map(e -> new EventFieldDefault(id, e.fieldId(), e.source(), e.value()))
@@ -412,7 +424,7 @@ public class EventStructureRoutes implements Routes {
     private void setFields(Context ctx) {
         StationSession session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        requireOwnedEvent(crudService, id, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, id, session));
         var req = ctx.bodyAsClass(SetEventFieldsRequest.class);
         eventFieldService.replaceFields(
                 id, req.fields().stream().map(EventFieldEntry::toDraft).toList());
@@ -437,7 +449,7 @@ public class EventStructureRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int eventId = pathInt(ctx, "eventId");
         int fieldId = pathInt(ctx, "fieldId");
-        requireOwnedEvent(crudService, eventId, session);
+        authority.requireMayManage(session, requireOwnedEvent(crudService, eventId, session));
         var req = ctx.bodyAsClass(FieldDateValueRequest.class);
         if (req.date() == null) throw EventRefusal.EVENT_FIELD_VALUE_NEEDS_A_DAY.raise();
         ctx.json(eventFieldService.asSeenBy(
@@ -496,6 +508,7 @@ public class EventStructureRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = String[].class)))
     private void listFieldNames(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        authority.requireCreatesEvents(session);
         ctx.json(eventFieldService.findDistinctFieldNames(session.stationId()));
     }
 

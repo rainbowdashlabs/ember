@@ -975,7 +975,13 @@ public enum EventRefusal implements Refusal {
 
     /** An appointment or event group filed by a category manager under a category they do not manage, or none. */
     EVENT_CATEGORY_NOT_YOURS(
-            251, HttpStatus.FORBIDDEN, "This can only be filed under one of the categories you manage");
+            251, HttpStatus.FORBIDDEN, "This can only be filed under one of the categories you manage"),
+
+    /** Something only those who run appointments do, asked by somebody who neither edits every appointment nor manages a category. */
+    EVENTS_NOT_YOURS_TO_RUN(
+            252,
+            HttpStatus.FORBIDDEN,
+            "Only those who edit every appointment or manage a category of appointments can do this");
 
     private final Definition definition;
 
