@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {flushPromises, mount} from '@vue/test-utils'
+import {flushPromises, mount, RouterLinkStub} from '@vue/test-utils'
 import {defineComponent, h} from 'vue'
 import type {InventoryItem} from '@/api/generated/schema'
 import InventoryItemTable from './InventoryItemTable.vue'
@@ -63,5 +63,38 @@ describe('InventoryItemTable selection', () => {
         await wrapper.findAll('[data-testid="item-select"]')[2]?.setValue(true)
 
         expect(selection.selectedIds.value).toEqual([3])
+    })
+})
+
+/** A piece's place opens the box it lies in. */
+describe('InventoryItemTable place', () => {
+    beforeEach(() => localStorage.clear())
+
+    it('links the place to the box', async () => {
+        const placed = [{id: 9, inventoryId: 22, name: 'Zelt', containerId: 5}] as unknown as InventoryItem[]
+        const wrapper = mount(defineComponent({
+            setup() {
+                const table = useItemTable({
+                    inventoryId: () => 22,
+                    items: () => placed,
+                    sizes: () => [],
+                    hasSizes: () => false,
+                    isMixed: () => false,
+                    sizeLabel: () => '',
+                    assignedName: () => '',
+                })
+                return () => h(InventoryItemTable, {
+                    items: table,
+                    memberIdentity: () => null,
+                    containerPathById: new Map([[5, 'Lager / Kiste 3']]),
+                })
+            },
+        }), {global: {stubs: {'router-link': RouterLinkStub, ItemActions: true}}})
+        await flushPromises()
+
+        const place = wrapper.findAllComponents(RouterLinkStub)
+            .find(link => (link.props('to') as {name?: string}).name === 'inventory-container-detail')
+        expect(place?.props('to')).toEqual({name: 'inventory-container-detail', params: {id: '5'}})
+        expect(place?.text()).toContain('Lager / Kiste 3')
     })
 })
