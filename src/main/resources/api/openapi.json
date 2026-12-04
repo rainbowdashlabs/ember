@@ -59184,6 +59184,9 @@
           },
           "memberName" : {
             "type" : [ "string", "null" ]
+          },
+          "backToLastBox" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -74356,9 +74359,13 @@
           "defectBy" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "lastContainerId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "inventoryId", "internalId", "name", "sizeId", "artId", "metadata", "assignedTo", "lostAt", "lostNote", "lostNoteBy", "ownerKind", "ownerClusterId", "ownerStationId", "loanRequestItemId", "custody", "custodyStationId", "custodyPartnerStationId", "custodyMovementId", "containerId", "defectAt", "defectNote", "defectBy" ]
+        "required" : [ "id", "inventoryId", "internalId", "name", "sizeId", "artId", "metadata", "assignedTo", "lostAt", "lostNote", "lostNoteBy", "ownerKind", "ownerClusterId", "ownerStationId", "loanRequestItemId", "custody", "custodyStationId", "custodyPartnerStationId", "custodyMovementId", "containerId", "defectAt", "defectNote", "defectBy", "lastContainerId" ]
       },
       "InventoryItemMetadata" : {
         "type" : "object",
@@ -97173,6 +97180,9 @@
           "itemId" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "backToLastBox" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

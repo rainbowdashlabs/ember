@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.inventory.route;
 
+import dev.chojo.ember.api.MemberIdentity;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
@@ -20,6 +21,8 @@ import dev.chojo.ember.feature.members.service.StationMemberService;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -115,5 +118,44 @@ class InventoryCheckRoutesTest {
         });
 
         verify(inventory, never()).assignItem(anyInt(), any(), any());
+        verify(inventory, never()).assignItem(anyInt(), any(), any(), any());
+    }
+
+    @Test
+    void takingBackDuringACheckPassesTheAnswerAboutTheLastBox() {
+        var inventory = mock(InventoryService.class);
+        var checks = mock(InventoryCheckService.class);
+        var members = mock(StationMemberService.class);
+        when(members.findById(MEMBER_ID)).thenReturn(Optional.of(memberAt(MEMBER_ID, STATION)));
+        when(checks.startCheck(anyInt(), anyInt(), anyInt()))
+                .thenReturn(new InventoryCheckService.MemberCheckState(
+                        "Mara",
+                        new MemberIdentity(UUID.randomUUID(), UUID.randomUUID()),
+                        List.of(),
+                        List.of(),
+                        null,
+                        Map.of(),
+                        Map.of(),
+                        List.of()));
+        var harness = RouteHarness.serving(new InventoryCheckRoutes(
+                checks, inventory, mock(InventoryContainerService.class), members, mock(MemberIdentityFactory.class)));
+        var checker = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_CHECK));
+        String path = PREFIX + "/inventory-checks/" + MEMBER_ID + "/unassign";
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    200,
+                    client.put(path, body("{\"itemId\": 5, \"backToLastBox\": true}"), checker)
+                            .code());
+            assertEquals(
+                    200,
+                    client.put(path, body("{\"itemId\": 6, \"backToLastBox\": false}"), checker)
+                            .code());
+            assertEquals(200, client.put(path, body("{\"itemId\": 7}"), checker).code());
+        });
+
+        verify(inventory).assignItem(5, null, null, true);
+        verify(inventory).assignItem(6, null, null, false);
+        verify(inventory).assignItem(7, null, null, (Boolean) null);
     }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:0053b4cf310710b547988c91f13d1505bb97a1570cfacab0c543aba3ad9c682a",
-  "generatedAt": "2026-12-04T02:02:42Z",
+  "schemaHash": "sha256:5007af5a23145dccb3d56310f2f71bf9473abdc1229c423a344dc889469ce7f4",
+  "generatedAt": "2026-12-04T10:34:27Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18482,7 +18482,7 @@
     "inventory_item": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:b0a5c2fe09ef6818f0782b7cdf4a30ed38a230cd09c42bc0f0c9e36cd49c5094",
+      "tableHash": "sha256:96b6470dd0fd90c53b26f62b1eb3850081925135699d95d3ce7f26a171cf8122",
       "columns": [
         {
           "name": "id",
@@ -18665,6 +18665,13 @@
           "nullable": true,
           "verified": true,
           "description": "The member who marked the piece damaged; null once that member is gone or where nobody of the station did."
+        },
+        {
+          "name": "last_container_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The box the piece lay in when it was last handed to a member, so taking it back can put it there again. Cleared once the piece is put into any box, when a take-back that offered it was answered no, and when that box is deleted."
         }
       ],
       "foreignKeys": [
@@ -18715,6 +18722,12 @@
           "refTable": "inventory",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "last_container_id",
+          "refTable": "inventory_container",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
         },
         {
           "column": "loan_request_item_id",

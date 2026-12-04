@@ -393,7 +393,7 @@ public class InventoryCheckRoutes implements Routes {
         verifyMemberInStation(memberId, session);
         var request = ctx.bodyAsClass(UnassignItemRequest.class);
         inventoryService.requireOnStation(request.itemId(), session.stationId());
-        inventoryService.assignItem(request.itemId(), null, null);
+        inventoryService.assignItem(request.itemId(), null, null, request.backToLastBox());
         var state = checkService.startCheck(
                 session.stationId(), memberId, session.member().id());
         ctx.json(state);
@@ -508,7 +508,14 @@ public class InventoryCheckRoutes implements Routes {
 
     public record AssignItemRequest(int newItemId, @Nullable Integer oldItemId) {}
 
-    public record UnassignItemRequest(int itemId) {}
+    /**
+     * Takes a piece back from the member being checked.
+     *
+     * @param itemId        the piece
+     * @param backToLastBox what was answered about the box it lay in before it was handed out: yes puts
+     *                      it there, no forgets that box, left out means nothing was asked
+     */
+    public record UnassignItemRequest(int itemId, @Nullable Boolean backToLastBox) {}
 
     public record CreateAndAssignRequest(
             int inventoryId,

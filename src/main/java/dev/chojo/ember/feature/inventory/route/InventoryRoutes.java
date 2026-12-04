@@ -986,7 +986,7 @@ public class InventoryRoutes implements Routes {
         verifyItemOwnership(id, StationSession.from(ctx));
         var request = ctx.bodyAsClass(AssignRequest.class);
         inventoryService
-                .assignItem(id, request.memberId(), request.memberName())
+                .assignItem(id, request.memberId(), request.memberName(), request.backToLastBox())
                 .ifPresentOrElse(ctx::json, () -> {
                     throw InventoryRefusal.ITEM_NOT_ASSIGNED.raise();
                 });
@@ -1491,8 +1491,19 @@ public class InventoryRoutes implements Routes {
      */
     public record IntakeRequest(List<InventoryIntakeRow> rows) {}
 
+    /**
+     * Hands a piece to a member, or takes it back.
+     *
+     * @param memberId      the member receiving it, or {@code null} to take it back
+     * @param memberName    the member's display name for the history
+     * @param backToLastBox what a take-back that offered the box the piece lay in before it was handed
+     *                      out was answered: yes puts it there, no forgets that box, left out means
+     *                      nothing was asked and the box stays remembered
+     */
     public record AssignRequest(
-            @Nullable Integer memberId, @Nullable String memberName) {}
+            @Nullable Integer memberId,
+            @Nullable String memberName,
+            @Nullable Boolean backToLastBox) {}
 
     /** What was written when gear was reported missing. */
     /**

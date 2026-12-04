@@ -54,7 +54,7 @@ public class InventoryRepository {
             "id, station_id, name, inventory_type, has_sizes, homogeneous, borrowed, icon, color, picture_key, description";
     private static final String INVENTORY_SIZE_COLUMNS = "id, inventory_id, label, position, note";
     private static final String INVENTORY_ITEM_COLUMNS =
-            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id, defect_at, defect_note, defect_by";
+            "id, inventory_id, internal_id, name, size_id, art_id, metadata, assigned_to, lost_at, lost_note, lost_note_by, owner_kind, owner_cluster_id, owner_station_id, loan_request_item_id, custody, custody_station_id, custody_partner_station_id, custody_movement_id, container_id, defect_at, defect_note, defect_by, last_container_id";
     private static final String INVENTORY_ITEM_HISTORY_COLUMNS =
             "id, item_id, member_id, member_name, given_out, returned, corrected";
     private static final String INVENTORY_REQUIREMENT_COLUMNS =
@@ -1769,6 +1769,10 @@ public class InventoryRepository {
      * <p>A row carrying a loss is written only where the write records a loss or ends it; anything else
      * matches no row and reports that it changed nothing, rather than wiping the loss out.
      *
+     * <p>Handing a piece to a member clears the box it lay in. The same statement keeps that box as the
+     * piece's last box, so taking it back can put it there again; a piece that lay in no box keeps the
+     * last box it remembered.
+     *
      * @param foundAgain whether this write ends a loss, which is the only write that clears it
      */
     private boolean writeCustody(
@@ -1791,6 +1795,11 @@ public class InventoryRepository {
                                                      WHEN :mark_lost THEN coalesce(lost_at, now())
                                                      WHEN :found_again THEN NULL
                                                      ELSE lost_at
+                                                 END,
+                    last_container_id          = CASE
+                                                     WHEN :assigned_to::int IS NOT NULL AND container_id IS NOT NULL
+                                                         THEN container_id
+                                                     ELSE last_container_id
                                                  END,
                     container_id               = CASE WHEN :assigned_to::int IS NOT NULL THEN NULL ELSE container_id END
                 WHERE id = :id
@@ -1918,6 +1927,9 @@ public class InventoryRepository {
      * store an item is, not who has it, so this leaves the custody alone. An item a member holds
      * has to be taken back first, which the custody service does before it calls this.
      *
+     * <p>A piece put into a box forgets the last box it remembered from being handed out; clearing the
+     * place leaves that memory alone.
+     *
      * @param itemId      the item ID
      * @param containerId the container ID, or {@code null} to clear the location
      * @return {@code true} if the item row was updated
@@ -1925,11 +1937,42 @@ public class InventoryRepository {
     public boolean setItemContainer(int itemId, @Nullable Integer containerId) {
         return query("""
                 UPDATE inventory_item
-                SET container_id = :container_id
+                SET container_id = :container_id,
+                    last_container_id = CASE WHEN :container_id::int IS NULL THEN last_container_id ELSE NULL END
                 WHERE id = :id;""")
                 .single(call().bind("container_id", containerId).bind("id", itemId))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Puts a piece that nobody holds back into the box it remembers from being handed out, and forgets
+     * that box. A piece holding no memory, held by a member, or already lying in a box is left as it is.
+     *
+     * @param itemId the piece
+     * @return {@code true} when the piece was put back into its last box
+     */
+    public boolean returnToLastContainer(int itemId) {
+        return query("""
+                UPDATE inventory_item
+                SET container_id = last_container_id,
+                    last_container_id = NULL
+                WHERE id = :id
+                  AND last_container_id IS NOT NULL
+                  AND assigned_to IS NULL
+                  AND container_id IS NULL;""").single(call().bind("id", itemId)).update().changed();
+    }
+
+    /**
+     * Forgets the box a piece remembers from being handed out, for a take-back that offered it and was
+     * answered no.
+     *
+     * @param itemId the piece
+     * @return {@code true} if the piece row was updated
+     */
+    public boolean forgetLastContainer(int itemId) {
+        return query("""
+                UPDATE inventory_item SET last_container_id = NULL WHERE id = :id;""").single(call().bind("id", itemId)).update().changed();
     }
 
     /**

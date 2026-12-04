@@ -86,6 +86,7 @@ class InventoryRoutesTest {
             null,
             null,
             null,
+            null,
             null);
 
     private InventoryService inventoryService;
@@ -160,6 +161,33 @@ class InventoryRoutesTest {
 
         verify(lossService).markLost(any(), eq(ITEM), eq("weg"), eq(8));
         verify(lossService).markLost(any(), eq(ITEM), eq(null), eq(null));
+    }
+
+    @Test
+    void takingBackPassesTheChoiceOfTheLastBox() {
+        when(inventoryService.assignItem(eq(ITEM), eq(null), any(), any())).thenReturn(Optional.of(PIECE));
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    200,
+                    put(
+                                    client,
+                                    "/inventory-items/" + ITEM + "/assign",
+                                    "{\"memberId\": null, \"backToLastBox\": true}",
+                                    StationPermission.INVENTORY_ASSIGN)
+                            .code());
+            assertEquals(
+                    200,
+                    put(
+                                    client,
+                                    "/inventory-items/" + ITEM + "/assign",
+                                    "{\"memberId\": null}",
+                                    StationPermission.INVENTORY_ASSIGN)
+                            .code());
+        });
+
+        verify(inventoryService).assignItem(ITEM, null, null, true);
+        verify(inventoryService).assignItem(ITEM, null, null, (Boolean) null);
     }
 
     @Test

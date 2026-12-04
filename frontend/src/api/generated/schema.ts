@@ -74328,6 +74328,7 @@ export interface components {
             widthOverride?: string | null;
         };
         AssignRequest: {
+            backToLastBox?: boolean | null;
             /** Format: int32 */
             memberId?: number | null;
             memberName?: string | null;
@@ -79424,6 +79425,8 @@ export interface components {
             internalId: string | null;
             /** Format: int32 */
             inventoryId: number;
+            /** Format: int32 */
+            lastContainerId: number | null;
             /** Format: int32 */
             loanRequestItemId: number | null;
             lostAt: components["schemas"]["Instant"] | null;
@@ -87328,6 +87331,7 @@ export interface components {
             webauthnAvailable: boolean;
         };
         UnassignItemRequest: {
+            backToLastBox?: boolean | null;
             /** Format: int32 */
             itemId?: number;
         };

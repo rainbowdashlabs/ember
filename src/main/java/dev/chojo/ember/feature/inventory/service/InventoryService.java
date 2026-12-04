@@ -1001,7 +1001,8 @@ public class InventoryService {
                 before.containerId(),
                 before.defectAt(),
                 before.defectNote(),
-                before.defectBy());
+                before.defectBy(),
+                before.lastContainerId());
     }
 
     private InventoryItemMetadata keepUndescribedValues(
@@ -1109,9 +1110,25 @@ public class InventoryService {
      * @return the updated item, or empty if the item was not found
      */
     public Optional<InventoryItem> assignItem(int itemId, @Nullable Integer memberId, @Nullable String memberName) {
+        return assignItem(itemId, memberId, memberName, null);
+    }
+
+    /**
+     * Assigns an item to a member, or takes it back and answers what was asked about the box it lay in
+     * before it was handed out.
+     *
+     * @param itemId        the item ID
+     * @param memberId      the member to assign to, or {@code null} to take it back
+     * @param memberName    the member's display name for history
+     * @param backToLastBox for a take-back: {@code true} puts it into its last box, {@code false} forgets
+     *                      that box, {@code null} means nothing was asked; ignored when assigning
+     * @return the updated item, or empty if the item was not found
+     */
+    public Optional<InventoryItem> assignItem(
+            int itemId, @Nullable Integer memberId, @Nullable String memberName, @Nullable Boolean backToLastBox) {
         return memberId != null
                 ? custodyService.assignToMember(itemId, memberId, memberName)
-                : custodyService.takeBack(itemId);
+                : custodyService.takeBack(itemId, backToLastBox);
     }
 
     /**
