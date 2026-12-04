@@ -15,7 +15,7 @@ import {
   type MemberWithName,
   type MovementResponse,
 } from '@/api/generated/schema'
-import {inventoryArts, inventoryContainers, movements} from '@/api'
+import {inventory, inventoryArts, inventoryContainers, movements} from '@/api'
 import {getLentOutByInventory} from '@/api/lending'
 import {useSession} from '@/composables/useSession'
 import {containerPathFor} from '@/util/containerPath'
@@ -29,8 +29,8 @@ import {useItemSelection} from './useItemSelection'
 /**
  * What an inventory's item list needs beside the pieces themselves, read and worked out once for any
  * page that shows the list: the kinds, the places with their paths, which pieces a loan or an open
- * movement holds, the table with its kind, size and holder columns, and the selection for batch
- * changes.
+ * movement holds, which pieces carry an id another piece also carries, the table with its kind, size
+ * and holder columns, and the selection for batch changes.
  *
  * <p>Every extra read is optional: a module that is off, or a read that fails, leaves its part empty
  * and the list shows the pieces all the same.
@@ -45,6 +45,7 @@ export function useItemListData(
   const containers = ref<InventoryContainer[]>([])
   const lentOutItems = ref<LentOutItem[]>([])
   const openMovements = ref<MovementResponse[]>([])
+  const duplicateIds = ref<ReadonlySet<number>>(new Set())
 
   const containerPathById = computed(() => {
     const byId = new Map<number, InventoryContainer>()
@@ -73,6 +74,7 @@ export function useItemListData(
       return member ? memberDisplayName(member) : `#${item.assignedTo}`
     },
     artName: item => (item.artId ? arts.value.find(art => art.id === item.artId)?.name ?? '' : ''),
+    hasDuplicateId: item => duplicateIds.value.has(item.id),
   })
 
   let latest = 0
@@ -87,7 +89,7 @@ export function useItemListData(
     const inventoryId = current.id
     const homogeneous = current.homogeneous !== false
     const run = ++latest
-    const [allContainers, allArts, lent, moving] = await Promise.all([
+    const [allContainers, allArts, lent, moving, twice] = await Promise.all([
       inventoryContainers.listContainers().catch(() => [] as InventoryContainer[]),
       homogeneous ? Promise.resolve([]) : inventoryArts.listArts(inventoryId).catch(() => [] as InventoryArt[]),
       isModuleEnabled(StationModule.INVENTORY_LENDING)
@@ -96,12 +98,14 @@ export function useItemListData(
       isModuleEnabled(StationModule.INVENTORY_MOVEMENTS)
           ? movements.listOpenMovements().catch(() => [] as MovementResponse[])
           : Promise.resolve([]),
+      inventory.listDuplicateIdItems(inventoryId).catch(() => [] as number[]),
     ])
     if (run !== latest) return
     containers.value = allContainers
     arts.value = allArts
     lentOutItems.value = lent
     openMovements.value = moving
+    duplicateIds.value = new Set(twice)
   }
 
   return {

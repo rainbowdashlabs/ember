@@ -113,4 +113,83 @@ describe('ItemModals creating a piece of a kind', () => {
 
         expect(calls.createItem).toHaveBeenCalledTimes(1)
     })
+
+})
+
+/** A refused id stays at the id field of the dialog, and several pieces never share one where ids are unique. */
+describe('ItemModals ids of new pieces', () => {
+    beforeEach(() => {
+        calls.listNewPieceFields.mockReset().mockResolvedValue([field('note')])
+        calls.createItem.mockReset().mockResolvedValue({id: 9})
+    })
+
+    function fields(wrapper: Awaited<ReturnType<typeof openAdd>>) {
+        return wrapper.findComponent({name: 'AddItemFields'})
+    }
+
+    it('shows a refused id at the field and keeps it from the page until the dialog opens again', async () => {
+        calls.createItem.mockRejectedValueOnce(Object.assign(new Error('taken'), {
+            isAxiosError: true,
+            response: {status: 409, data: {code: 'I-340', message: 'Another piece already carries this id'}},
+        }))
+        const wrapper = await openAdd()
+        fields(wrapper).vm.$emit('update:internalId', 'FW-1')
+        await flushPromises()
+
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(fields(wrapper).props('idError')).toBeTruthy()
+        expect(wrapper.emitted('error')).toBeUndefined()
+        ;(wrapper.vm as unknown as {openAdd: () => void}).openAdd()
+        await flushPromises()
+        expect(fields(wrapper).props('idError')).toBeNull()
+    })
+
+    it('does not add several pieces under one id', async () => {
+        const wrapper = await openAdd()
+        fields(wrapper).vm.$emit('update:internalId', 'FW-1')
+        fields(wrapper).vm.$emit('update:quantity', 3)
+        await flushPromises()
+
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(calls.createItem).not.toHaveBeenCalled()
+        expect(fields(wrapper).props('idError')).toBeTruthy()
+    })
+
+    it('sends a refusal after pieces were written to the page', async () => {
+        calls.createItem.mockResolvedValueOnce({id: 9}).mockRejectedValueOnce(Object.assign(new Error('taken'), {
+            isAxiosError: true,
+            response: {status: 409, data: {code: 'I-340', message: 'Another piece already carries this id'}},
+        }))
+        const wrapper = await shallowMount(ItemModals, {
+            props: {detail: {...DRAWER, uniqueInternalIds: false} as unknown as InventoryDetail, members: []},
+            global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
+        })
+        ;(wrapper.vm as unknown as {openAdd: () => void}).openAdd()
+        await flushPromises()
+        fields(wrapper).vm.$emit('update:internalId', 'FW-1')
+        fields(wrapper).vm.$emit('update:quantity', 2)
+        await flushPromises()
+
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.emitted('itemsChanged')).toHaveLength(1)
+        expect(wrapper.emitted('error')).toHaveLength(1)
+    })
+
+    it('keeps the dialog open when nothing was written', async () => {
+        calls.createItem.mockRejectedValueOnce(new Error('offline'))
+        const wrapper = await openAdd()
+
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.emitted('itemsChanged')).toBeUndefined()
+        expect(wrapper.emitted('error')).toHaveLength(1)
+        expect(wrapper.findAll('[modelvalue]')[0]!.attributes('modelvalue')).toBe('true')
+    })
 })

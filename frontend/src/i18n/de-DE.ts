@@ -5065,6 +5065,13 @@ export default {
         deleteConfirmDetail: 'Soll der Tag "{name}" wirklich gelöscht werden?',
     },
     inventory: {
+        ids: {
+            duplicate: 'doppelt',
+            duplicateHint: 'Ein anderes Stück trägt dieselbe Kennung. Beim nächsten Speichern braucht dieses Stück eine andere.',
+            oneIdForMany: 'Eine Kennung passt nur zu einem Stück. Lass sie leer, um mehrere anzulegen, oder lege eines an.',
+            uniqueLabel: 'Kennungen eindeutig',
+            uniqueHint: 'Kein Stück dieses Inventars darf die Kennung eines anderen tragen. Groß- und Kleinschreibung und Leerzeichen am Rand zählen nicht. Bestehende Doppelungen bleiben und werden in der Liste markiert.',
+        },
         storage: {
             title: 'Lager',
             searchPlaceholder: 'Behälter suchen…',
@@ -7137,6 +7144,14 @@ export default {
             lockFeelHint: 'Verhindert, dass Wachen und Nutzer den Stil ändern.',
         },
         auth: {
+        },
+        inventoryIds: {
+            title: 'Kennungen von Gegenständen',
+            hint: 'Innerhalb eines Inventars sind Kennungen eindeutig, solange das Inventar es nicht abschaltet. Hier lässt sich zusätzlich festlegen, dass keine Kennung auf der ganzen Instanz zweimal vorkommt, über alle Wachen und Inventare hinweg.',
+            unique: 'Kennungen auf der ganzen Instanz eindeutig',
+            takenTwice: 'Kennungen, die mehr als ein Stück trägt: {count}. Sie bleiben bestehen und werden in den Listen markiert.',
+            noneTwice: 'Derzeit trägt keine Kennung mehr als ein Stück.',
+            saved: 'Einstellung gespeichert.',
         },
         logging: {
             title: 'Log',

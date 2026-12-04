@@ -14,6 +14,7 @@ import SaveStatus from '@/components/feedback/SaveStatus.vue'
 import GeneralPanel from '@/views/adminview/adminsettingsview/GeneralPanel.vue'
 import ThemePanel from '@/views/adminview/adminsettingsview/ThemePanel.vue'
 import LoggingPanel from '@/views/adminview/adminsettingsview/LoggingPanel.vue'
+import InventoryIdsPanel from '@/views/adminview/adminsettingsview/InventoryIdsPanel.vue'
 import {adminSettings} from '@/api'
 import {useTheme} from '@/composables/useTheme'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -174,6 +175,7 @@ async function saveInstanceTheme() {
             v-model:lock-feel="instanceLockFeel"
             :save="saveInstanceTheme"
         />
+        <InventoryIdsPanel/>
         <LoggingPanel/>
       </template>
     </div>

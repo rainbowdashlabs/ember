@@ -20,7 +20,7 @@ const ITEMS = [
     {id: 3, inventoryId: 22, name: 'Biertisch'},
 ] as unknown as InventoryItem[]
 
-async function tableWithSelection() {
+async function tableWithSelection(duplicates: ReadonlySet<number> = new Set()) {
     let table: ItemTableApi | null = null
     let selection: ItemSelection | null = null
     const wrapper = mount(defineComponent({
@@ -33,6 +33,7 @@ async function tableWithSelection() {
                 isMixed: () => false,
                 sizeLabel: () => '',
                 assignedName: () => '',
+                hasDuplicateId: item => duplicates.has(item.id),
             })
             selection = useItemSelection()
             selection.setActive(true)
@@ -96,5 +97,17 @@ describe('InventoryItemTable place', () => {
             .find(link => (link.props('to') as {name?: string}).name === 'inventory-container-detail')
         expect(place?.props('to')).toEqual({name: 'inventory-container-detail', params: {id: '5'}})
         expect(place?.text()).toContain('Lager / Kiste 3')
+    })
+})
+
+/** A piece whose id another piece carries too is marked where its id stands. */
+describe('InventoryItemTable duplicate ids', () => {
+    beforeEach(() => localStorage.clear())
+
+    it('marks only the pieces with a taken id', async () => {
+        const {wrapper} = await tableWithSelection(new Set([2]))
+
+        expect(wrapper.find('[data-testid="item-duplicate-id-2"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="item-duplicate-id-1"]').exists()).toBe(false)
     })
 })

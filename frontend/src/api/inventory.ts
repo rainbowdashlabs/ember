@@ -8,6 +8,7 @@ import {createCrudResource, type NoContent} from './crud'
 import {uploadFile} from './upload'
 import {InventoryType, ItemCustody} from './generated/schema'
 import type {
+    InventoryIdSetting,
     DamagedPiece,
     Marked,
     AssignRequest,
@@ -193,6 +194,23 @@ export async function listAllItems(): Promise<InventoryItem[]> {
 
 export async function listAllSizes(): Promise<InventorySize[]> {
     const res = await client.get<InventorySize[]>('/inventories/all-sizes')
+    return res.data
+}
+
+/** The pieces of an inventory whose id another piece also carries where ids are to be unique. */
+export async function listDuplicateIdItems(inventoryId: number): Promise<number[]> {
+    const res = await client.get<number[]>(`/inventories/${inventoryId}/items/duplicate-ids`)
+    return res.data
+}
+
+/** Whether ids of pieces are unique across the instance, with how many are already taken twice. */
+export async function getIdSetting(): Promise<InventoryIdSetting> {
+    const res = await client.get<InventoryIdSetting>('/admin/inventory/ids')
+    return res.data
+}
+
+export async function setIdSetting(uniqueAcrossInstance: boolean): Promise<InventoryIdSetting> {
+    const res = await client.put<InventoryIdSetting>('/admin/inventory/ids', {uniqueAcrossInstance})
     return res.data
 }
 

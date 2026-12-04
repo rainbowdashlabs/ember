@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:e6cd97cefaa22cf1b85ba442f3ef7a3f939172e29ef92aa4c2363a24e9ec790a",
-  "generatedAt": "2026-12-04T10:42:27Z",
+  "generatedAt": "2026-12-04T10:46:26Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17713,7 +17713,7 @@
           "type": "bool",
           "nullable": false,
           "verified": true,
-          "description": "Whether no two pieces of this inventory may carry the same id, compared without case and surrounding spaces. Ids already taken twice stay as they are; only a new or changed id is checked."
+          "description": "Whether no two pieces of this inventory may carry the same id, compared without case and surrounding spaces. Ids already taken twice stay until such a piece is saved, which then needs another id."
         }
       ],
       "foreignKeys": [

@@ -7,7 +7,7 @@
 import {describe, expect, it} from 'vitest'
 import {createI18n} from 'vue-i18n'
 import de from '@/i18n/de-DE'
-import {describeFailure, FailureKind, formatRefusalDetail, refusalSentence, technicalSummary} from './failure'
+import {describeFailure, FailureKind, formatRefusalDetail, idFailureOf, refusalSentence, technicalSummary} from './failure'
 
 /** Returns the key, so a test can see which message was chosen without depending on its wording. */
 const t = (key: string) => key
@@ -332,3 +332,18 @@ function oneOfEach(): Record<string, unknown> {
         [FailureKind.UNKNOWN]: {},
     }
 }
+
+describe('idFailureOf', () => {
+    const base = {kind: FailureKind.CONFLICT, message: 'x', guidance: '', reportable: false}
+
+    it('picks out a refused id, of this station or another', () => {
+        expect(idFailureOf({...base, code: 'I-340'})).not.toBeNull()
+        expect(idFailureOf({...base, code: 'I-341'})).not.toBeNull()
+    })
+
+    it('leaves every other failure where it is', () => {
+        expect(idFailureOf({...base, code: 'I-339'})).toBeNull()
+        expect(idFailureOf({...base})).toBeNull()
+        expect(idFailureOf(null)).toBeNull()
+    })
+})

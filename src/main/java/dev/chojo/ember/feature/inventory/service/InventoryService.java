@@ -850,7 +850,8 @@ public class InventoryService {
     /**
      * Refuses an id another piece already carries where the rules want it unique: within the inventory
      * unless it switched that off, and across the instance when the instance asks for it. An empty id is
-     * never taken. A piece of the same station is named; one of another station is not.
+     * never taken. A piece that already carries a taken id is refused on its next save too, so it gets
+     * another one. A piece of the same station is named; one of another station is not.
      *
      * @param inventoryId the inventory the piece is or will be in
      * @param selfId      the piece itself when it is being changed, {@code null} when it is new
@@ -864,14 +865,6 @@ public class InventoryService {
         if (holder == null) return;
         if (holder.elsewhere()) throw InventoryRefusal.ITEM_ID_TAKEN_ELSEWHERE.raise();
         throw InventoryRefusal.ITEM_ID_TAKEN.raise(holder.name() + " (" + holder.inventoryName() + ")");
-    }
-
-    /**
-     * Whether two ids are the same as the uniqueness rules compare them, so a piece saved with its own,
-     * unchanged id is never refused, even where an older duplicate of it stands.
-     */
-    private static boolean sameId(@Nullable String before, @Nullable String after) {
-        return comparableId(before).equals(comparableId(after));
     }
 
     /**
@@ -928,7 +921,7 @@ public class InventoryService {
         requireArtOfInventory(before.inventoryId(), artId, InventoryRefusal.INVENTORY_ITEM_KIND_ELSEWHERE_ON_CHANGE);
         requireAnswerable(asItWillBe(before, artId, metadata), metadata);
         InventoryItemMetadata kept = keepUndescribedValues(before, artId, metadata);
-        if (!sameId(before.internalId(), internalId)) requireFreeId(before.inventoryId(), id, internalId);
+        requireFreeId(before.inventoryId(), id, internalId);
         if (inventoryRepository.updateItem(id, internalId, name, sizeId, artId, kept)) {
             log.info(
                     "Updated item {} (name='{}', internalId='{}', sizeId={}, artId={})",

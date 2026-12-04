@@ -25,6 +25,7 @@ import SwitchRefusalAlert from './SwitchRefusalAlert.vue'
 
 const {t} = useI18n()
 const hasSizesLabelId = useId()
+const uniqueIdsLabelId = useId()
 
 const props = defineProps<{
   detail: InventoryDetail
@@ -39,6 +40,7 @@ const editName = ref(props.detail.name ?? '')
 const editType = ref<string>(props.detail.inventoryType ?? InventoryType.INTERNAL)
 const editHomogeneous = ref(props.detail.homogeneous)
 const editHasSizes = ref(props.detail.hasSizes ?? false)
+const editUniqueIds = ref(props.detail.uniqueInternalIds ?? true)
 const editIcon = ref<string | null>(props.detail.icon ?? null)
 const editColor = ref<string | null>(props.detail.color ?? null)
 const editDescription = ref(props.detail.description ?? '')
@@ -76,6 +78,7 @@ async function saveSettings() {
       inventoryType: editType.value as InventoryType,
       hasSizes: editHasSizes.value,
       homogeneous: editHomogeneous.value,
+      uniqueInternalIds: editUniqueIds.value,
       icon: editIcon.value,
       color: editColor.value,
     })
@@ -135,6 +138,14 @@ async function saveSettings() {
         <p class="text-xs text-(--text-muted)">{{ t('inventory.manage.hasSizesHint') }}</p>
       </div>
       <ToggleInput v-model="editHasSizes" :aria-labelledby="hasSizesLabelId" data-testid="inventory-has-sizes"/>
+    </div>
+
+    <div class="flex items-center justify-between gap-4">
+      <div>
+        <span :id="uniqueIdsLabelId" class="text-sm font-medium">{{ t('inventory.ids.uniqueLabel') }}</span>
+        <p class="text-xs text-(--text-muted)">{{ t('inventory.ids.uniqueHint') }}</p>
+      </div>
+      <ToggleInput v-model="editUniqueIds" :aria-labelledby="uniqueIdsLabelId" data-testid="inventory-unique-ids"/>
     </div>
 
     <SwitchRefusalAlert :message="refusalMessage" :blockers="blockers"/>

@@ -22,6 +22,8 @@ defineProps<{
   req: RequiredInventoryItem
   fields: InventoryFieldDefinition[]
   asksOwner: boolean
+  /** Why the id was refused, shown below it. */
+  idError?: string | null
 }>()
 
 const owner = defineModel<ItemOwner>('owner', {required: true})
@@ -60,6 +62,7 @@ function setField(key: string, value: unknown) {
           :placeholder="t('inventory.check.correct.numberPlaceholder')"
           data-testid="correct-number"
       />
+      <p v-if="idError" class="text-sm text-error" role="alert" data-testid="item-id-error">{{ idError }}</p>
     </div>
     <div v-for="field in fields" :key="field.id" class="space-y-1">
       <FieldLabel>{{ field.label }}</FieldLabel>

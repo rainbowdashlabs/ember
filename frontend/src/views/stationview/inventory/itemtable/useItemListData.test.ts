@@ -13,17 +13,19 @@ const api = vi.hoisted(() => ({
     listContainers: vi.fn(),
     listArts: vi.fn(),
     listOpenMovements: vi.fn(),
+    listDuplicateIdItems: vi.fn(),
     getLentOutByInventory: vi.fn(),
     enabled: new Set<string>(),
 }))
 
 vi.mock('@/api', () => ({
+    inventory: {listDuplicateIdItems: api.listDuplicateIdItems},
     inventoryContainers: {listContainers: api.listContainers},
     inventoryArts: {listArts: api.listArts},
     movements: {listOpenMovements: api.listOpenMovements},
 }))
 vi.mock('@/api/lending', () => ({getLentOutByInventory: api.getLentOutByInventory}))
-vi.mock('./useItemTable', () => ({useItemTable: () => ({})}))
+vi.mock('./useItemTable', () => ({useItemTable: (options: unknown) => ({options})}))
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({isModuleEnabled: (module: string) => api.enabled.has(module)}),
 }))
@@ -42,6 +44,7 @@ beforeEach(() => {
     api.listArts.mockResolvedValue([{id: 3, name: 'Zelt'}])
     api.listOpenMovements.mockResolvedValue([])
     api.getLentOutByInventory.mockResolvedValue([])
+    api.listDuplicateIdItems.mockResolvedValue([])
 })
 
 /** What the item list needs beside its pieces, read once for both pages that show it. */
@@ -102,5 +105,16 @@ describe('useItemListData', () => {
         await nextTick()
 
         expect(data.selection.selectedIds.value).toEqual([2])
+    })
+
+    it('tells the table which pieces carry a taken id', async () => {
+        api.listDuplicateIdItems.mockResolvedValue([2])
+        const {data} = setUp(false)
+
+        await data.load()
+
+        const options = (data.itemTable as unknown as {options: {hasDuplicateId: (item: InventoryItem) => boolean}}).options
+        expect(options.hasDuplicateId({id: 2} as InventoryItem)).toBe(true)
+        expect(options.hasDuplicateId({id: 1} as InventoryItem)).toBe(false)
     })
 })

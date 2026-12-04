@@ -109,6 +109,11 @@ function dimmedWhenLost(item: InventoryItem): string {
       </InfoBadge>
       <MovementPieceBadge :movement-id="movementItemMap.get(row.id)" class="ml-2"/>
     </template>
+    <template #cell-internalId="{row, text}">
+      <span>{{ text }}</span>
+      <ErrorBadge v-if="items.hasDuplicateId(row)" class="ml-2" :data-testid="`item-duplicate-id-${row.id}`"
+                  :title="t('inventory.ids.duplicateHint')">{{ t('inventory.ids.duplicate') }}</ErrorBadge>
+    </template>
     <template #cell-size="{row, text}">
       <SizeBadge v-if="text" :lost="!!row.lostAt">{{ text }}</SizeBadge>
     </template>

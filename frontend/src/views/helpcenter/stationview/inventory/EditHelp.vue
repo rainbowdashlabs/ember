@@ -48,6 +48,7 @@ const samplePieces = computed(() => [{id: 1, name: t('helpCenter.inventoryEdit.s
 
     <HelpSection :title="t('helpCenter.inventoryEdit.settingsTitle')">
       <p>{{ t('helpCenter.inventoryEdit.settingsText') }}</p>
+      <p>{{ t('helpCenter.inventoryEdit.uniqueIdsText') }}</p>
 
       <NeutralContainer class="space-y-3">
         <SubHeader>{{ t('helpCenter.inventoryEdit.dummySettings') }}</SubHeader>

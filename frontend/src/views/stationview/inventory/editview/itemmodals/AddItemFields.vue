@@ -25,6 +25,8 @@ defineProps<{
   detail: InventoryDetail
   arts: InventoryArt[]
   heterogeneous: boolean
+  /** Why the id was refused, shown below it. */
+  idError?: string | null
 }>()
 
 const internalId = defineModel<string>('internalId', {default: ''})
@@ -50,6 +52,7 @@ onMounted(() => internalIdInput.value?.$el?.focus())
                    :placeholder="t('inventory.edit.itemInternalIdPlaceholder')"/>
         <ScanButton @decoded="internalId = $event"/>
       </div>
+      <p v-if="idError" class="text-sm text-error" role="alert" data-testid="item-id-error">{{ idError }}</p>
     </div>
     <div class="space-y-1">
       <FieldLabel>{{ t('inventory.edit.itemName') }}</FieldLabel>

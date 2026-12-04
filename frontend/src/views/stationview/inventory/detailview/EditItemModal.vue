@@ -26,7 +26,7 @@ import ItemOwnerField from '../ItemOwnerField.vue'
 import {useItemOwnerChoice} from '../useItemOwnerChoice'
 import {buildItemMetadata, storedFieldValues} from './itemMetadata'
 import {useKindFields} from '../useKindFields'
-import {describeFailure, type Failure} from '@/util/failure'
+import {describeFailure, idFailureOf, type Failure} from '@/util/failure'
 
 const props = withDefaults(
     defineProps<{
@@ -162,13 +162,16 @@ async function save() {
     throw e
   }
 }
+
+/** A refused id, shown at the id field instead of above the form. */
+const idFailure = computed(() => idFailureOf(failure.value))
 </script>
 
 <template>
   <Modal v-model="show">
     <div class="space-y-4">
       <SubHeader>{{ t('inventory.edit.editItem') }}</SubHeader>
-      <FailureAlert :failure="failure"/>
+      <FailureAlert :failure="idFailure ? null : failure"/>
       <EditItemFields
           v-model:item-name="itemName"
           v-model:internal-id="internalId"
@@ -177,6 +180,7 @@ async function save() {
           v-model:art-id="artId"
           v-model:art-draft="artDraft"
           v-model:tag-names="tagNames"
+          :id-error="idFailure?.message"
           :has-sizes="props.hasSizes"
           :sizes="props.sizes"
           :containers="sortedContainers"

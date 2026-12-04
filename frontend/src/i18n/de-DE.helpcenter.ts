@@ -5419,6 +5419,13 @@ volumes:
                 + 'Sprache. Sie greift sofort und rückwirkend, weil die Sprache bei jedem Versand '
                 + 'neu bestimmt wird. Zur Auswahl steht, wofür diese Instanz Vorlagen mitbringt; '
                 + 'die Sprache einer Wache änderst du in deren Verwaltung.',
+            inventoryIdsTitle: 'Kennungen von Gegenständen',
+            inventoryIdsText: 'Innerhalb eines Inventars sind Kennungen eindeutig, solange das Inventar es nicht '
+                + 'abschaltet. Hier legst du zusätzlich fest, dass keine Kennung auf der ganzen Instanz zweimal '
+                + 'vorkommt, über alle Wachen hinweg. Vor dem Einschalten zeigt die Seite, wie viele Kennungen schon '
+                + 'mehr als einen Gegenstand tragen; sie bleiben bestehen und sind in den Listen markiert. Trifft '
+                + 'eine Kennung auf einen Gegenstand einer anderen Wache, stehen in der Ablehnung weder der Gegenstand '
+                + 'noch die Wache.',
             themeTitle: 'Erscheinungsbild',
             themeText: 'Hier legst du das Standard-Farbschema und den Standard-Stil fest. Diese gelten für alle Nutzer, die kein eigenes Farbschema gewählt haben. Du kannst auch den Stil sperren und die Pride-Flagge ganzjährig anzeigen lassen.',
             exampleTitle: 'So sieht die Seite aus',
@@ -6450,6 +6457,12 @@ volumes:
             whatShownText: 'Hier verwaltest du die Gegenstände und Größen innerhalb eines einzelnen Inventars.',
             settingsTitle: 'Einstellungen',
             settingsText: 'Ändere den Namen, den Typ und ob das Inventar einheitlich oder eine Sammlung ist.',
+            uniqueIdsText: 'Mit „Kennungen eindeutig“ darf kein Gegenstand des Inventars die Kennung eines anderen tragen. '
+                + 'Groß- und Kleinschreibung und Leerzeichen am Rand zählen dabei nicht, „AB-12“ und „ab-12“ sind '
+                + 'dieselbe Kennung. Der Schalter ist bei jedem Inventar zunächst an. Kennungen, die schon doppelt '
+                + 'vergeben waren, bleiben stehen und sind in der Gegenstandsliste als „doppelt“ markiert. Wer einen '
+                + 'solchen Gegenstand speichert, gibt ihm dabei eine andere Kennung. Auch ein Gegenstand, der in dieses Inventar umzieht, braucht eine '
+                + 'freie Kennung.',
             pictureTitle: 'Foto',
             pictureText: 'Ein Foto zeigt, wie das Inventar aussieht: auf der Bestandsseite, bei jedem Gegenstand und in '
                 + 'der Ausleihe, auch bei Partnerwachen. Ein neues Foto ersetzt das alte, „Foto entfernen“ nimmt es '

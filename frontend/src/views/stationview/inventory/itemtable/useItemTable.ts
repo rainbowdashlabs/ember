@@ -28,6 +28,8 @@ export interface ItemTableOptions {
   assignedName: (item: InventoryItem) => string
   /** The name of the kind a piece is sorted into, empty where it has none. */
   artName?: (item: InventoryItem) => string
+  /** Whether another piece carries the same id where ids are to be unique, which the list marks. */
+  hasDuplicateId?: (item: InventoryItem) => boolean
 }
 
 export const FIELD_PREFIX = 'field:'
@@ -180,7 +182,9 @@ export function useItemTable(options: ItemTableOptions) {
     sort: {key: 'name'},
   })
 
-  return {table, itemTagNames}
+  const hasDuplicateId = (item: InventoryItem) => options.hasDuplicateId?.(item) ?? false
+
+  return {table, itemTagNames, hasDuplicateId}
 }
 
 export type ItemTableApi = ReturnType<typeof useItemTable>

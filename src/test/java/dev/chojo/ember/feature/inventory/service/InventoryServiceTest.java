@@ -281,7 +281,9 @@ class InventoryServiceTest extends RepositoryTestBase {
         var twin = service.createItem(inv.id(), "FW-1", "Funk 4", null, null);
         service.setUniqueInternalIds(inv.id(), true);
         assertEquals(List.of(first.id(), twin.id()), service.piecesWithDuplicateIds(inv.id()));
-        assertTrue(service.updateItem(twin.id(), "fw-1", "Funk 4 neu", null, null, null)
+        assertThrows(
+                RefusalResponse.class, () -> service.updateItem(twin.id(), "fw-1", "Funk 4 neu", null, null, null));
+        assertTrue(service.updateItem(twin.id(), "FW-4", "Funk 4 neu", null, null, null)
                 .isPresent());
         service.delete(inv.id());
     }

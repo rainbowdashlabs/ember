@@ -140,4 +140,18 @@ describe('EditItemModal fields of a kind', () => {
         expect(wrapper.findComponent({name: 'EditItemFooter'}).props('saveDisabled')).toBe(false)
         expect(customFields(wrapper).props('modelValue')).toEqual({note: 'alt', length: '2 m'})
     })
+
+    it('shows a refused id at the id field instead of above the form', async () => {
+        calls.updateItem.mockRejectedValueOnce(Object.assign(new Error('taken'), {
+            isAxiosError: true,
+            response: {status: 409, data: {code: 'I-340', message: 'Another piece already carries this id'}},
+        }))
+        const wrapper = await openOn(RADIO)
+
+        await (wrapper.findComponent({name: 'EditItemFooter'}).props('save') as () => Promise<void>)().catch(() => undefined)
+        await flushPromises()
+
+        expect(wrapper.findComponent({name: 'EditItemFields'}).props('idError')).toBeTruthy()
+        expect(wrapper.findComponent({name: 'FailureAlert'}).props('failure')).toBeNull()
+    })
 })

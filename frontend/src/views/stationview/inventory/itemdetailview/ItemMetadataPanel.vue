@@ -31,7 +31,7 @@ import {useItemOwnerChoice} from '../useItemOwnerChoice'
 import {buildItemMetadata, storedFieldValues} from '../detailview/itemMetadata'
 import EditItemCustomFields from '../detailview/edititemmodal/EditItemCustomFields.vue'
 import {useKindFields} from '../useKindFields'
-import {describeFailure, type Failure} from '@/util/failure'
+import {describeFailure, idFailureOf, type Failure} from '@/util/failure'
 
 const props = defineProps<{
   item: InventoryItem
@@ -153,8 +153,12 @@ function startEdit() {
   kindFields.reset()
   void kindFields.layOut()
   void loadStationTags()
+  editIdError.value = null
   editing.value = true
 }
+
+/** Why the id was refused, shown at the id field while the form stays open. */
+const editIdError = ref<string | null>(null)
 
 /**
  * Writes the piece's description back.
@@ -165,6 +169,7 @@ function startEdit() {
  */
 async function saveEdit() {
   if (!canSave.value) return
+  editIdError.value = null
   try {
     const resolvedArt = editArtDraft.value
         ? await inventoryArts.ensureArt(props.item.inventoryId, arts.value, editArtDraft.value)
@@ -182,7 +187,9 @@ async function saveEdit() {
     if (editArtDraft.value) await loadArts()
     emit('updated', reowned ?? updated)
   } catch (e) {
-    emit('error', describeFailure(e, t))
+    const failure = describeFailure(e, t)
+    if (idFailureOf(failure)) editIdError.value = failure.message
+    else emit('error', failure)
     throw e
   }
 }
@@ -218,6 +225,7 @@ const assignedMemberIdentity = computed(() => {
       v-model:art-id="editArtId"
       v-model:art-draft="editArtDraft"
       v-model:tag-names="editTagNames"
+      :id-error="editIdError"
       :tags="stationTags"
       :sizes="props.sizes"
       :arts="arts"

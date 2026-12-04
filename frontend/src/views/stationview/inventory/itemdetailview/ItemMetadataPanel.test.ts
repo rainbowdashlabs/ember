@@ -172,6 +172,21 @@ describe('ItemMetadataPanel fields of a kind', () => {
         }))
     })
 
+    it('shows a refused id at the id field and not on the page', async () => {
+        calls.updateItem.mockReset().mockRejectedValueOnce(Object.assign(new Error('taken'), {
+            isAxiosError: true,
+            response: {status: 409, data: {code: 'I-340', message: 'Another piece already carries this id'}},
+        }))
+        calls.setItemTags.mockResolvedValue([])
+        const wrapper = await editing()
+
+        await wrapper.find('[data-testid="item-edit-save"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="item-id-error"]').exists()).toBe(true)
+        expect(wrapper.emitted('error')).toBeUndefined()
+    })
+
     it('cannot save while the fields could not be read, and recovers with a retry', async () => {
         calls.updateItem.mockReset().mockResolvedValue(radio)
         const wrapper = await editing(true)

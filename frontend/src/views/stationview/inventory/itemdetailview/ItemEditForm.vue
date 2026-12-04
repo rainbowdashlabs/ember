@@ -32,8 +32,10 @@ const props = withDefaults(
       tags?: TagResponse[]
       /** Whether saving is held back, while the custom fields are not there or not acceptable. */
       saveDisabled?: boolean
+      /** Why the id was refused, shown below it. */
+      idError?: string | null
     }>(),
-    {arts: () => [], showArt: false, tags: () => [], saveDisabled: false},
+    {arts: () => [], showArt: false, tags: () => [], saveDisabled: false, idError: null},
 )
 
 const emit = defineEmits<{
@@ -52,6 +54,7 @@ const {t} = useI18n()
     <div class="space-y-1">
       <FieldLabel>{{ t('itemDetail.internalId') }}</FieldLabel>
       <TextInput v-model="internalId"/>
+      <p v-if="idError" class="text-sm text-error" role="alert" data-testid="item-id-error">{{ idError }}</p>
     </div>
     <div v-if="props.showArt" class="space-y-1">
       <FieldLabel>{{ t('inventory.art.field') }}</FieldLabel>

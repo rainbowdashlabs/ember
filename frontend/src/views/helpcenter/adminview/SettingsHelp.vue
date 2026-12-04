@@ -39,6 +39,10 @@ async function noSave() {}
       <p>{{ t('helpCenter.adminSettings.mailLocaleText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.adminSettings.inventoryIdsTitle')">
+      <p>{{ t('helpCenter.adminSettings.inventoryIdsText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.adminSettings.themeTitle')">
       <p>{{ t('helpCenter.adminSettings.themeText') }}</p>
     </HelpSection>
