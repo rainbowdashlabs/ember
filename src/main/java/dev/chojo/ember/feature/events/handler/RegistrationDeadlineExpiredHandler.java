@@ -48,8 +48,10 @@ public class RegistrationDeadlineExpiredHandler implements DomainEventHandler<Re
 
     /** Whoever runs every event, with the managers of the category of the appointment or event group that closed. */
     private StationAudience runnersOf(RegistrationDeadlineExpired event) {
-        if (event.eventId() != null) return runners.ofEvent(event.stationId(), event.eventId());
-        if (event.eventGroupId() != null) return runners.ofEventGroup(event.stationId(), event.eventGroupId());
+        Integer eventId = event.eventId();
+        if (eventId != null) return runners.ofEvent(event.stationId(), eventId);
+        Integer eventGroupId = event.eventGroupId();
+        if (eventGroupId != null) return runners.ofEventGroup(event.stationId(), eventGroupId);
         return StationAudience.holders(event.stationId(), StationPermission.EVENT_MANAGER);
     }
 }
