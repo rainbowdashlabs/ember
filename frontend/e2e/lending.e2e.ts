@@ -11,6 +11,14 @@ import {must} from './fixtures/must'
 import {demoSignIn, sessionHeaders} from './fixtures/session'
 import {stationDay} from './fixtures/stationDay'
 
+/** A small red PNG, a real picture for a set's photo. */
+const SET_PICTURE = 'iVBORw0KGgoAAAANSUhEUgAAAPAAAAB4CAIAAABD1OhwAAABW0lEQVR4nO3SQQkAMAzAwAqrfyZrJgaDcHAC8'
+    + 'sicXciY7wXwkKFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiq'
+    + 'FJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQ'
+    + 'YmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxN'
+    + 'iqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk2JoUgxNiqFJMTQphibF0'
+    + 'KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk3IBEKuoNezOBt0AAAAASUVORK5CYII='
+
 interface OfferedEntry {
     inventoryId: number
     inventoryName: string
@@ -398,6 +406,42 @@ test.describe('Lending offer', () => {
             await expect(offered).toContainText('Als Ganzes angeboten')
             await expect(offered).not.toContainText('Nicht als Ganzes angeboten')
         })
+
+    /**
+     * A set's photo is given in the set's dialog on the inventory page, and the dialog shows it at once,
+     * and again when the set is opened anew.
+     */
+    test('a photo given to a set shows in its dialog right after the upload', async ({managerPage: page}) => {
+        const name = unique('Setfoto')
+        const {inventoryId, artId} = await stockedInventory(page, name)
+        await offerToEveryPartner(page, inventoryId)
+        const setName = `${name} Paket`
+        const made = await page.request.post(`/api/v1/inventories/${inventoryId}/sets`, {
+            headers: await apiHeaders(page),
+            data: {name: setName, description: '', position: 10, parts: [{artId, itemId: null, quantity: 1}]},
+        })
+        expect(made.ok(), await made.text()).toBe(true)
+
+        await page.goto(`/station/inventory/edit/${inventoryId}`)
+        const sets = page.getByTestId('inventory-sets')
+        await sets.getByTestId(`set-row-${setName}`).getByRole('button', {name: `Set „${setName}“ bearbeiten`}).click()
+        const field = page.getByTestId('set-editor').getByTestId('inventory-picture-field')
+        await expect(field.locator('img')).toHaveCount(0)
+
+        await field.locator('input[type="file"]').setInputFiles({
+            name: 'set.png',
+            mimeType: 'image/png',
+            buffer: Buffer.from(SET_PICTURE, 'base64'),
+        })
+
+        const shown = field.locator('img')
+        await expect(shown).toBeVisible()
+        await expect.poll(() => shown.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+
+        await page.getByTestId('set-editor').getByRole('button', {name: 'Abbrechen'}).click()
+        await sets.getByTestId(`set-row-${setName}`).getByRole('button', {name: `Set „${setName}“ bearbeiten`}).click()
+        await expect(page.getByTestId('set-editor').getByTestId('inventory-picture-field').locator('img')).toBeVisible()
+    })
 
     /**
      * A station gathering gear for an appointment finds a partner's set beside the kinds on the gear page.

@@ -11,11 +11,15 @@ import {prepareImageUpload} from '@/util/imageUpload'
 /**
  * The address of a photo with its key in it. Every photo is kept under a key that changes with each
  * upload, so a browser never shows a cached older photo after a new one was sent.
+ *
+ * <p>Every address here is relative to the API client, because the photos are fetched through it with the
+ * session (`AuthImage`), and the client puts its own base path in front. An address that carried the base
+ * path already reached the server with it twice and was not found.
  */
 function withKey(path: string, pictureKey: string, size?: number): string {
     const params = new URLSearchParams({v: pictureKey})
     if (size) params.set('size', String(size))
-    return `${client.defaults.baseURL}${path}?${params.toString()}`
+    return `${path}?${params.toString()}`
 }
 
 /** Sends a new photo for an inventory, shrunk in the browser first, and answers with its key. */
@@ -68,7 +72,7 @@ export function itemPictureUrl(itemId: number, pictureKey: string, size?: number
 
 /** A photo of one of this station's inventories or kinds by its key alone, for lists that carry only the key. */
 export function pictureUrl(pictureKey: string, size?: number): string {
-    const base = `${client.defaults.baseURL}/inventory-pictures/${encodeURIComponent(pictureKey)}`
+    const base = `/inventory-pictures/${encodeURIComponent(pictureKey)}`
     return size ? `${base}?size=${size}` : base
 }
 
@@ -77,6 +81,6 @@ export function pictureUrl(pictureKey: string, size?: number): string {
  * partner's key is part of the address, so a new photo there is a new address here.
  */
 export function partnerPictureUrl(stationUid: string, pictureKey: string, size?: number): string {
-    const base = `${client.defaults.baseURL}/federated/lending/pictures/${stationUid}/${encodeURIComponent(pictureKey)}`
+    const base = `/federated/lending/pictures/${stationUid}/${encodeURIComponent(pictureKey)}`
     return size ? `${base}?size=${size}` : base
 }
