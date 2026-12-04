@@ -75,6 +75,10 @@ const {t} = useI18n()
         {{ t('helpCenter.inventoryIntake.title') }}
       </SidebarLink>
     </SidebarExpandableLink>
+    <SidebarLink :icon="['fas', 'warehouse']" name="help-inventory-storage"
+                 to="/helpcenter/station/inventory/storage" @navigate="close">
+      {{ t('sidebar.inventoryStorage') }}
+    </SidebarLink>
     <SidebarLink :icon="['fas', 'clipboard-list']" name="help-inventory-requirements"
                  to="/helpcenter/station/inventory/requirements" @navigate="close">
       {{ t('sidebar.inventoryRequirements') }}
