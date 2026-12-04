@@ -42,7 +42,7 @@ class StationCalendarFeedServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        var categoryFilter = new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo));
+        var categoryFilter = new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo, restrictionService));
         service = new StationCalendarFeedService(new StationCalendarFeedRepository(), categoryFilter);
         personalFilter = new PersonalFeedFilterService(new PersonalFeedFilterRepository(), categoryFilter);
         station = stationRepo.create("CalendarFeedStation");

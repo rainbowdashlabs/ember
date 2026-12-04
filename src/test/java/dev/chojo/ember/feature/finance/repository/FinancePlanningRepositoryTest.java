@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -117,8 +118,12 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
         assertEquals("", part.name());
         assertTrue(budgets.partsHangOn(category.id(), category.id()));
         assertFalse(budgets.partsHangOn(category.id(), Integer.MAX_VALUE));
-        assertTrue(budgets.ownedBy(station.id(), Integer.MAX_VALUE).isEmpty());
-        assertTrue(budgets.ownersAt(station.id()).isEmpty());
+        assertTrue(restrictionService
+                .admittingAt(RestrictionType.FINANCE_BUDGET_OWNERS, station.id(), Integer.MAX_VALUE)
+                .isEmpty());
+        assertTrue(restrictionService
+                .audiencesAt(RestrictionType.FINANCE_BUDGET_OWNERS, station.id())
+                .isEmpty());
         var changed = budgets.update(
                         part.id(),
                         new BudgetDraft(

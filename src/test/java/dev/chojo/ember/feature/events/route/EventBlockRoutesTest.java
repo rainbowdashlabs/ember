@@ -62,7 +62,8 @@ class EventBlockRoutesTest extends BlockReferenceTestBase {
                 new EventGroupRepository());
         var visibility =
                 new EventVisibility(crudService, mock(EventRestrictionService.class), mock(GuardianPolicy.class));
-        var embedRoutes = new EventEmbedRoutes(crudService, new EventCategoryService(eventCategoryRepo), visibility);
+        var embedRoutes = new EventEmbedRoutes(
+                crudService, new EventCategoryService(eventCategoryRepo, restrictionService), visibility);
         var eventRoutes = new EventRoutes(
                 crudService,
                 mock(EventOccurrenceService.class),

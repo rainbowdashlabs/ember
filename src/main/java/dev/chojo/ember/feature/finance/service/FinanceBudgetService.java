@@ -118,7 +118,7 @@ public class FinanceBudgetService {
         boolean manager = reader.manager();
         var owned = reader.owned();
         var visible = visibleTo(reader, tree);
-        var owners = budgets.ownersAt(stationId);
+        var owners = restrictions.audiencesAt(RestrictionType.FINANCE_BUDGET_OWNERS, stationId);
         var accountNames = new HashMap<Integer, String>();
         accounts.findByStation(stationId).forEach(account -> accountNames.put(account.id(), account.name()));
         var shown = tree.all().stream()
@@ -367,7 +367,10 @@ public class FinanceBudgetService {
         return new BudgetReader(
                 session.stationId(),
                 isManager(session),
-                budgets.ownedBy(session.stationId(), session.member().id()),
+                restrictions.admittingAt(
+                        RestrictionType.FINANCE_BUDGET_OWNERS,
+                        session.stationId(),
+                        session.member().id()),
                 readable,
                 false);
     }

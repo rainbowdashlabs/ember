@@ -272,4 +272,5 @@ export default {
     'E-243': 'Nur ein Ort kann der Ort im Kalender sein, die Vorlage wurde nicht gespeichert',
     'E-244': 'Nur ein Ort kann der Ort im Kalender sein, die Terminreihe wurde nicht gespeichert',
     'E-245': 'Nur ein Ort kann der Ort im Kalender sein, es wurde kein Termin angelegt',
+    'E-246': 'Die gewählten Verwalter der Kategorie gehören nicht alle zu dieser Wache',
 }

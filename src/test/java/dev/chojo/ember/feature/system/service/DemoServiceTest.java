@@ -482,7 +482,7 @@ class DemoServiceTest extends DemoTestBase {
                 demoClock,
                 new StationCalendarFeedService(
                         new StationCalendarFeedRepository(),
-                        new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo))));
+                        new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo, restrictionService))));
         var attendanceSeeder = new DemoAttendanceSeeder(attendanceRepo, stationMemberRepo, demoClock);
         var eventGroupQuestions =
                 new EventGroupQuestionService(new EventRegistrationFieldRepository(), memberEligibility);
