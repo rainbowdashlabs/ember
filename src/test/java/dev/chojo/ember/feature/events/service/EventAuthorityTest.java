@@ -302,4 +302,18 @@ class EventAuthorityTest extends RepositoryTestBase {
                 assertThrows(RefusalResponse.class, () -> authority.requireMayRefile(reach, mine, foreign.id()));
         assertEquals(EventRefusal.EVENT_CATEGORY_NOT_HERE_FOR_EVENT, foreignCategory.refusal());
     }
+
+    @Test
+    void theCategoriesOfTheEventGroupsAreReadAtOnceAndAPlainAppointmentFollowsNoGroup() {
+        var filed = group("Herbstlager", youth.id());
+        var unfiled = group("Ohne Ablage", null);
+        var plain = event("Einzeltermin", null);
+
+        var categories = authority.groupCategoriesAt(station.id());
+
+        assertEquals(youth.id(), categories.get(filed.id()));
+        assertFalse(categories.containsKey(unfiled.id()));
+        assertTrue(GROUP_SETTINGS.findOfEventGroupOfPart(plain.id()).isEmpty());
+        assertTrue(authority.groupCategoriesAt(elsewhere.id()).isEmpty());
+    }
 }
