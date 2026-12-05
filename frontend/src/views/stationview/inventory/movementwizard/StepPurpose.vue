@@ -4,10 +4,10 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
-import BareButton from '@/components/button/BareButton.vue'
+import ChoiceCards from '@/components/input/ChoiceCards.vue'
 import type {MovementPurpose} from '@/api/generated/schema'
 
 /**
@@ -28,27 +28,17 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-function pick(chosen: MovementPurpose) {
-  purpose.value = chosen
-  emit('picked')
-}
+const options = computed(() => props.purposes.map(option => ({
+  value: option,
+  label: t(`movements.wizard.purpose.${option}`),
+  hint: t(`movements.wizard.purpose.${option}Hint`),
+  testId: `wizard-purpose-${option}`,
+})))
 </script>
 
 <template>
   <div class="space-y-3">
     <SubHeader>{{ t('movements.wizard.purpose.title') }}</SubHeader>
-    <BareButton
-        v-for="option in props.purposes"
-        :key="option"
-        :class="[
-          'w-full rounded-theme border px-3 py-2 text-left transition-colors',
-          purpose === option ? 'border-primary bg-primary/10' : 'border-(--border) hover:border-primary',
-        ]"
-        :data-testid="`wizard-purpose-${option}`"
-        @click="pick(option)"
-    >
-      <span class="block text-sm font-medium">{{ t(`movements.wizard.purpose.${option}`) }}</span>
-      <MutedText size="sm">{{ t(`movements.wizard.purpose.${option}Hint`) }}</MutedText>
-    </BareButton>
+    <ChoiceCards v-model="purpose" :options="options" @picked="emit('picked')"/>
   </div>
 </template>

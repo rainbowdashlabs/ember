@@ -12,7 +12,6 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import type { Inventory, MemberGroup, RequirementResponse, StationGroupResponse } from '@/api/generated/schema'
-import { userTypesOf } from '@/util/stationUserTypes'
 import { inventory, memberGroups, clusterStationGroups  } from '@/api'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useAsyncAction } from '@/composables/useAsyncAction'
@@ -21,7 +20,7 @@ import { useConfirmDelete } from '@/composables/useConfirmDelete'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import RequirementGroupCard from './requirementsview/RequirementGroupCard.vue'
 import RequirementAddModal from './requirementsview/RequirementAddModal.vue'
-import { userTypeFriendlyNames, type RequirementGroup } from './requirementsview/types'
+import { groupName, requirementRequest, targetChosen, userTypeName, type RequirementGroup } from './requirementsview/types'
 import { moveWithin } from '@/util/reorder'
 import { describeFailure } from '@/util/failure'
 
@@ -52,15 +51,6 @@ const addGroupId = ref('')
 const addInventoryId = ref('')
 const addStationGroupId = ref('')
 const addQuantity = ref(1)
-
-function userTypeName(userType: string): string {
-  const labels: Record<string, string> = userTypeFriendlyNames
-  return labels[userType] ?? userType
-}
-
-function groupName(groupId: number): string {
-  return allGroups.value.find(g => g.id === groupId)?.name ?? `#${groupId}`
-}
 
 function inventoryName(invId: number): string {
   return inventories.value.find(i => i.id === invId)?.name ?? `#${invId}`
@@ -96,7 +86,7 @@ const grouped = computed((): RequirementGroup[] => {
     .sort((a, b) => a.label.localeCompare(b.label))
 
   const memberGroupGroups: RequirementGroup[] = [...groupMap.entries()]
-    .map(([id, items]) => ({ type: 'group' as const, key: String(id), label: groupName(id), items: items.sort((a, b) => a.position - b.position) }))
+    .map(([id, items]) => ({ type: 'group' as const, key: String(id), label: groupName(id, allGroups.value), items: items.sort((a, b) => a.position - b.position) }))
     .sort((a, b) => a.label.localeCompare(b.label))
 
   return [...userTypeGroups, ...memberGroupGroups]
@@ -131,18 +121,16 @@ function openAdd(preselect?: { type: 'userType' | 'group'; key: string }) {
 }
 
 const {running: saving, failure: addFailure, run: submitAdd} = useAsyncAction(async () => {
-  if (!addInventoryId.value) return
-  if (addTargetType.value === 'userType' && !addUserType.value) return
-  if (addTargetType.value === 'group' && !addGroupId.value) return
+  const target = {
+    targetType: addTargetType.value,
+    userType: addUserType.value,
+    groupId: addGroupId.value,
+    stationGroupId: addStationGroupId.value,
+  }
+  if (!addInventoryId.value || !targetChosen(target)) return
 
   failure.value = null
-  await inventory.createRequirement({
-    inventoryId: Number(addInventoryId.value),
-    userType: addTargetType.value === 'userType' ? userTypesOf([addUserType.value])[0] : undefined,
-    groupId: addTargetType.value === 'group' ? Number(addGroupId.value) : undefined,
-    stationGroupId: addStationGroupId.value ? Number(addStationGroupId.value) : undefined,
-    quantity: addQuantity.value,
-  })
+  await inventory.createRequirement(requirementRequest(target, Number(addInventoryId.value), addQuantity.value))
   showAddModal.value = false
   await refreshAfterWrite()
 })

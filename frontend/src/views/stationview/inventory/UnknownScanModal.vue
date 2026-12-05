@@ -196,17 +196,16 @@ const {running: submitting, failure: submitFailure, run: runSubmit} = useAsyncAc
   let inventoryId: number
   let sizes: InventorySize[]
   if (isCreatingInventory.value) {
-    const created = await inventory.createInventory({
-      name: newInventoryName.value.trim(),
-      inventoryType: newInventoryType.value,
+    const created = await inventory.createInventory(inventory.inventoryCreateRequest({
+      name: newInventoryName.value,
+      owner: newInventoryType.value,
+      homogeneous: true,
       hasSizes: newInventoryHasSizes.value,
-    })
+    }))
     inventoryId = created.id
     inventoryMade = true
     if (newInventoryHasSizes.value) {
-      for (let i = 0; i < cleanedNewSizes.value.length; i++) {
-        await inventory.createSize(inventoryId, {label: cleanedNewSizes.value[i], position: i, note: ''})
-      }
+      await inventory.createSizes(inventoryId, cleanedNewSizes.value)
       sizes = await inventory.listSizes(inventoryId)
     } else {
       sizes = []

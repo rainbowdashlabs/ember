@@ -180,6 +180,37 @@ export async function createSize(inventoryId: number, data: SizeRequest): Promis
     return res.data
 }
 
+/** What a new inventory is set up with, wherever it is created: the dialog, the wizard or an unknown scan. */
+export interface NewInventory {
+    name: string
+    owner: InventoryType
+    /** Whether it holds one thing in many copies rather than different things. */
+    homogeneous: boolean
+    /** Whether it keeps sizes, which only one thing in many copies can. */
+    hasSizes: boolean
+    icon?: string | null
+    color?: string | null
+}
+
+/** What creating the inventory sends: the name trimmed, and sizes only for one thing in many copies. */
+export function inventoryCreateRequest(created: NewInventory): InventoryRequest {
+    return {
+        name: created.name.trim(),
+        inventoryType: created.owner,
+        homogeneous: created.homogeneous,
+        hasSizes: created.homogeneous && created.hasSizes,
+        icon: created.icon ?? null,
+        color: created.color ?? null,
+    }
+}
+
+/** Adds the sizes of a new inventory in the order given, one request each. */
+export async function createSizes(inventoryId: number, labels: string[]): Promise<void> {
+    for (const [position, label] of labels.entries()) {
+        await createSize(inventoryId, {label, position, note: ''})
+    }
+}
+
 export async function updateSize(inventoryId: number, sizeId: number, data: SizeRequest): Promise<InventorySize[]> {
     const res = await client.put<InventorySize[]>(`/inventories/${inventoryId}/sizes/${sizeId}`, data)
     return res.data

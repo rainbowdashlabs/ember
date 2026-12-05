@@ -38,7 +38,7 @@ export interface WizardOptions<A> {
      */
     initial: () => A
     /**
-     * Where unfinished answers are kept in this browser, or null to keep none. The key names the wizard and the
+     * Where unfinished answers are kept in this browser, or null to keep none. The key holds the wizard and the
      * station, so a draft is offered again only for the same kind of thing in the same station.
      */
     draftKey?: string | null

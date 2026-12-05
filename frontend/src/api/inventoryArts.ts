@@ -11,6 +11,32 @@ const arts = createScopedCrudResource<InventoryArt, ArtRequest, ArtRequest>(
     (inventoryId: number) => `/inventories/${inventoryId}/arts`,
 )
 
+/** The gap left between two kinds' positions, so one can later be put between them. */
+const ART_POSITION_STEP = 10
+
+/** What a kind is written down with, in the art dialog and the creation wizard alike. */
+export interface ArtFields {
+    name: string
+    note: string
+    icon: string | null
+    color: string | null
+}
+
+/**
+ * What saving a kind sends, with the name trimmed.
+ *
+ * @param index where it stands among the inventory's kinds, counted from zero
+ */
+export function artRequest(art: ArtFields, index: number): ArtRequest {
+    return {
+        name: art.name.trim(),
+        note: art.note,
+        icon: art.icon,
+        color: art.color,
+        position: index * ART_POSITION_STEP,
+    }
+}
+
 export const listArts = arts.list
 export const createArt = arts.create
 export const updateArt = arts.update

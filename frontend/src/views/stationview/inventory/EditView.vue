@@ -10,6 +10,7 @@ import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
@@ -18,6 +19,7 @@ import type {InventoryDetail, InventoryItem, MemberWithName} from '@/api/generat
 import {inventory, stationMembers} from '@/api'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure, type Failure} from '@/util/failure'
+import {withoutKey} from '@/util/record'
 import SettingsSection from './editview/SettingsSection.vue'
 import SizesSection from './editview/SizesSection.vue'
 import ItemListSection from './editview/ItemListSection.vue'
@@ -34,6 +36,13 @@ const route = useRoute()
 const router = useRouter()
 
 const inventoryId = computed(() => Number(route.params.id))
+
+/**
+ * Whether the inventory was just made with the wizard, which then offers taking stock as the next step.
+ * The mark is taken off the address at once, so a reload or a later save does not show the notice again.
+ */
+const justCreated = ref(route.query.created === '1')
+if (justCreated.value) void router.replace({query: withoutKey(route.query, 'created')})
 
 const detail = ref<InventoryDetail | null>(null)
 const items = ref<InventoryItem[]>([])
@@ -134,6 +143,19 @@ function onError(reported: Failure) {
       <Spinner v-if="loading" size="lg"/>
       <FailureAlert :failure="shownFailure"/>
       <Alert v-if="success" variant="success">{{ success }}</Alert>
+      <Alert v-if="justCreated" variant="success" data-testid="inventory-created-notice">
+        <div class="space-y-3">
+          <p>{{ t('inventory.createWizard.created') }}</p>
+          <PrimaryButton
+              v-if="routes.intake"
+              :icon="['fas', 'table-columns']"
+              data-testid="inventory-created-intake"
+              @click="router.push({name: routes.intake, params: {id: inventoryId}})"
+          >
+            {{ t('inventory.intake.open') }}
+          </PrimaryButton>
+        </div>
+      </Alert>
 
       <template v-if="!loading && detail">
         <SettingsSection :detail="detail" @saved="onSettingsSaved" @error="onError"/>
