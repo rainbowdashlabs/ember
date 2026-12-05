@@ -3486,6 +3486,15 @@ export default {
             copyYearHint: 'Übernimmt die Budgets aus {previous} mit ihren Teilen, Beträgen und Verantwortlichen. Danach lassen sie sich hier anpassen.',
             copyYearEmpty: '{previous} hat keine Budgets, der Plan beginnt leer.',
             totals: 'Zusammen',
+            deviation: {
+                planned: 'Soll',
+                actual: 'Ist',
+                deviation: 'Abw.',
+            },
+            views: {
+                plan: 'Plan',
+                deviation: 'Soll-Ist',
+            },
             removeConfirm: 'Budget {budget} löschen? Alle Teile, die davon abgespalten sind, werden mitgelöscht.',
             problem: {
                 amount: 'Das ist kein gültiger Betrag.',

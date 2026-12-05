@@ -11,13 +11,14 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import BudgetPlan from '@/components/finance/BudgetPlan.vue'
 import BudgetTree from '@/components/finance/BudgetTree.vue'
+import BudgetDeviationTable from '@/components/finance/BudgetDeviationTable.vue'
 import {SAMPLE_BUDGETS, SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_OWNER_BUDGETS, SAMPLE_SETUPS, SAMPLE_TAGS, SAMPLE_YEAR} from './sampleFinance'
 
 /**
  * The budget plan of a financial year: which budgets it shows and why, how a row, its spending, income and
  * balance, its use, its parts and the sums read, how an owner works on the budget they own, and how the finance
  * managers keep the plan and start a year from the one before. The samples show the plan as an owner and as a
- * finance manager sees it and sit in inert blocks.
+ * finance manager sees it and sit in inert blocks; a third sets Soll against Ist.
  */
 const {t} = useI18n()
 
@@ -43,6 +44,13 @@ function keepSample() {
       <p>{{ t('helpCenter.financeBudgets.usageIncomeText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.usageHiddenText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.totalsText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeBudgets.deviationTitle')">
+      <p>{{ t('helpCenter.financeBudgets.deviationText') }}</p>
+      <div inert>
+        <BudgetDeviationTable :budgets="SAMPLE_BUDGETS" :categories="SAMPLE_CATEGORIES" :year-label="String(SAMPLE_YEAR)"/>
+      </div>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeBudgets.ownersTitle')">

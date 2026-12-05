@@ -7,7 +7,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {BudgetVisibility, StationPermission} from '@/api/generated/schema'
-import {createBudgetView, createFinanceCategory, createSessionInfo} from '@/test/mocks/factories'
+import {createBudgetSide, createBudgetView, createFinanceCategory, createSessionInfo} from '@/test/mocks/factories'
 import {sessionWriter} from '@/util/sessionState'
 import BudgetsView from './BudgetsView.vue'
 
@@ -116,6 +116,22 @@ describe('BudgetsView', () => {
         sessionWriter().setInfo(null)
     })
 
+    it('sets the plan against what happened at the switch to Soll-Ist', async () => {
+        api.listBudgets.mockResolvedValue([createBudgetView({id: 7, categoryId: 1, spendingCents: 100000}, {
+            spending: createBudgetSide(100000, {usedCents: 125000, leftCents: -25000}),
+        })])
+        const view = await mountSuspended(BudgetsView)
+        await flushPromises()
+
+        expect(view.find('[data-testid="finance-budget-deviation"]').exists()).toBe(false)
+        await view.get('[data-testid="finance-budget-view"] button[role="switch"]').trigger('click')
+
+        const deviation = view.get('[data-testid="finance-budget-deviation-7-spending-deviation"]')
+        expect(deviation.text()).toBe('-250,00\u00a0€')
+        expect(deviation.classes()).toContain('text-error')
+        expect(view.find('[data-testid="finance-budget-7"]').exists()).toBe(false)
+    })
+
     it('shows of a partner station only the budgets of the year shown', async () => {
         api.listBudgets.mockResolvedValue([])
         federation.listFederatedBudgets.mockResolvedValue([{
@@ -129,5 +145,7 @@ describe('BudgetsView', () => {
         const partner = view.get('[data-testid="finance-partner-budgets-partner"]')
         expect(partner.find('[data-testid="finance-budget-40"]').exists()).toBe(true)
         expect(partner.find('[data-testid="finance-budget-41"]').exists()).toBe(false)
+        await view.get('[data-testid="finance-budget-view"] button[role="switch"]').trigger('click')
+        expect(view.find('[data-testid="finance-partner-budgets-partner"]').exists()).toBe(false)
     })
 })

@@ -14,6 +14,7 @@ import type {BudgetView, FinanceCategory} from '@/api/generated/schema'
 import {audienceWords, namesSomebody, toRestriction} from '@/components/input/restriction'
 import type {AudienceChoices} from './audienceChoices'
 import BudgetAmounts from './BudgetAmounts.vue'
+import BudgetDepthMarks from './BudgetDepthMarks.vue'
 import BudgetProgress from './BudgetProgress.vue'
 import BudgetRow from './BudgetRow.vue'
 import {budgetUsage, ownBudgetName, type BudgetNode} from './budgets'
@@ -45,9 +46,6 @@ const emit = defineEmits<{
   remove: [view: BudgetView]
 }>()
 
-/** The tints of the blocks marking how deep a part sits, one per level, darker the deeper. */
-const LEVEL_TINTS = ['bg-primary/15', 'bg-primary/30', 'bg-primary/45']
-
 const {t} = useI18n()
 const budget = computed(() => props.node.view.budget)
 const category = computed(() => props.categories.find(candidate => candidate.id === budget.value.categoryId))
@@ -66,8 +64,7 @@ const ownName = computed(() => ownBudgetName(budget.value.name, category.value?.
   <TRow :data-testid="`finance-budget-${budget.id}`" class="align-top">
     <Td>
       <div class="flex items-stretch gap-1">
-        <span v-for="level in depth" :key="level" class="w-3 shrink-0 rounded-sm" :class="LEVEL_TINTS[(level - 1) % LEVEL_TINTS.length]"
-              data-testid="finance-budget-indent"/>
+        <BudgetDepthMarks :depth="depth"/>
         <div class="min-w-0" :class="depth > 0 ? 'pl-1' : ''">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="font-semibold">{{ category?.name ?? t('finance.budgets.unknownCategory') }}</span>

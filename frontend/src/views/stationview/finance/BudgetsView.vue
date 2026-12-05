@@ -13,6 +13,8 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import BudgetPlan from '@/components/finance/BudgetPlan.vue'
 import BudgetYearSwitcher from '@/components/finance/BudgetYearSwitcher.vue'
+import BudgetDeviationTable from '@/components/finance/BudgetDeviationTable.vue'
+import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {partnerBudgetStore} from '@/components/finance/budgetStore'
 import {listFederatedBudgets} from '@/api/financeFederation'
@@ -39,7 +41,8 @@ import {usePermissions} from '@/composables/usePermissions'
  * heading of their own. What each budget lets the reader do is offered on its row. A finance manager plans budgets
  * here on any account of the station, gives them to partner stations, and is offered to start a year without
  * budgets as a copy of the year before; where that year has none either, the plan starts empty and a hint shows
- * so. The owned heading stays away for them, since they may change everything.
+ * so. The owned heading stays away for them, since they may change everything. A switch sets the plan against what
+ * actually happened: per budget Soll, Ist and the deviation of either side.
  *
  * <p>Below come the budgets partner stations show the station for the same year, one plan per partner: those on an
  * account they share and those they give to the station. Whoever this station names as owner of a given budget
@@ -54,6 +57,7 @@ const accounts = ref<FinanceAccount[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const partners = ref<FederatedFinanceBudgets[]>([])
 const copiedNothing = ref(false)
+const shownAs = ref<'PLAN' | 'DEVIATION'>('PLAN')
 
 const {settings, year, startMonth, yearLabel, previousLabel, loading, failure, reload} = useBudgetYear(async (shown, isCurrent) => {
   const [loadedBudgets, loadedCategories, readable, groups, tags, members, loadedPartners] = await Promise.all([
@@ -93,7 +97,11 @@ const copying = useAsyncAction(async () => {
   <ViewContent :title="t('pages.finance-budgets.title')" :subtitle="t('pages.finance-budgets.subtitle')">
     <AsyncSection :loading="loading && !settings" :failure="failure">
       <div class="space-y-6">
-        <BudgetYearSwitcher v-if="settings" v-model="year" :current="settings.currentYear" :start-month="startMonth"/>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <BudgetYearSwitcher v-if="settings" v-model="year" :current="settings.currentYear" :start-month="startMonth"/>
+          <ToggleSwitch v-model="shownAs" option-a="PLAN" option-b="DEVIATION" :label-a="t('finance.budgets.views.plan')"
+                        :label-b="t('finance.budgets.views.deviation')" data-testid="finance-budget-view"/>
+        </div>
         <div v-if="managesFinances && budgets.length === 0 && !loading" class="space-y-2" data-testid="finance-budget-copy-year">
           <MutedText tag="p" size="sm">{{ t('finance.budgets.copyYearHint', {previous: previousLabel}) }}</MutedText>
           <SecondaryButton :icon="['fas', 'copy']" :disabled="copying.running.value" data-testid="finance-budget-copy-year-button" @click="copying.run">
@@ -104,9 +112,10 @@ const copying = useAsyncAction(async () => {
           </MutedText>
           <FailureAlert :failure="copying.failure.value"/>
         </div>
-        <BudgetPlan :budgets="budgets" :categories="categories" :accounts="accounts" :choices="choices" :year="year" :year-label="yearLabel"
+        <BudgetDeviationTable v-if="shownAs === 'DEVIATION'" :budgets="budgets" :categories="categories" :year-label="yearLabel"/>
+        <BudgetPlan v-else :budgets="budgets" :categories="categories" :accounts="accounts" :choices="choices" :year="year" :year-label="yearLabel"
                     :can-create="managesFinances" :givable="managesFinances" :owned-first="!managesFinances" :on-changed="reload"/>
-        <section v-for="partner in partnersOfYear" :key="partner.stationUid" class="space-y-4" :data-testid="`finance-partner-budgets-${partner.stationUid}`">
+        <section v-for="partner in shownAs === 'PLAN' ? partnersOfYear : []" :key="partner.stationUid" class="space-y-4" :data-testid="`finance-partner-budgets-${partner.stationUid}`">
           <SubHeader>{{ t('finance.federation.partnerBudgetsTitle', {station: partner.stationName}) }}</SubHeader>
           <BudgetPlan :budgets="partner.budgets" :categories="partner.categories" :accounts="[]" :choices="choices" :year="year"
                       :year-label="yearLabel" owned-first :store="partnerBudgetStore(partner.stationUid)" :on-changed="reload"/>

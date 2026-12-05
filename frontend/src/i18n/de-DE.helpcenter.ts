@@ -3143,6 +3143,11 @@ volumes:
                 + 'darfst. Öffnet die Wache den Plan für Mitglieder, sieht ihn jeder mit dem Recht „Haushaltsplan einsehen“.',
             totalsText: 'Am Ende der Tabelle stehen die Summen des Jahres: Ausgaben, Einnahmen und der Saldo. Teile zählen '
                 + 'nicht mit, weil sie schon im Budget darüber stecken.',
+            deviationTitle: 'Soll und Ist vergleichen',
+            deviationText: 'Mit dem Umschalter oben wechselst du von Plan zu Soll-Ist. Dort steht je Budget, was geplant war '
+                + '(Soll), was tatsächlich ausgegeben oder eingenommen wurde (Ist) und die Abweichung. Grün heißt besser als '
+                + 'geplant, also weniger ausgegeben oder mehr eingenommen, rot heißt schlechter. So siehst du auf einen Blick, '
+                + 'wo zum Beispiel mehr Spenden eingegangen sind oder Ausgaben über ihr Budget gingen.',
             ownersTitle: 'Wenn du für ein Budget verantwortlich bist',
             ownersText: 'Bist du für ein Budget verantwortlich, steht es oben unter „Meine Budgets“, mit allem '
                 + 'darunter. Dort spaltest du Teile ab, änderst oder löschst sie und wählst, wer für einen Teil '
