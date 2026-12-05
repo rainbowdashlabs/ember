@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
     listMissingDues: vi.fn(async (): Promise<unknown[]> => []),
     confirmStatement: vi.fn(),
     removeStatement: vi.fn(async () => {}),
+    undoDuesPayment: vi.fn(async () => {}),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -45,12 +46,13 @@ function line(id: number, amountCents: number, action: StatementAction, parts: P
     return {
         line: {
             id, statementId: 3, accountId: 1, position: id, bookedOn: '2026-03-01', amountCents, purpose: `Zweck ${id}`, counterpartyName: `Name ${id}`,
-            counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null,
+            counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null, byReference: false,
         },
         suggestion: outcome ? null : {
             action, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, ...parts,
+            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, byReference: false, ...parts,
         },
+        duesEntryId: null,
     }
 }
 
@@ -144,5 +146,19 @@ describe('StatementView', () => {
         expect(wrapper.find('[data-testid="finance-statement-done"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-statement-confirm"]').exists()).toBe(false)
         expect(wrapper.get('[data-testid="finance-statement-known"]').text()).toContain('4')
+    })
+
+    it('marks a line booked by reference and takes its payment back, reading the statement again', async () => {
+        const booked = line(4, 3000, StatementAction.DUES, {}, StatementOutcome.DUES)
+        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9}
+        const wrapper = await page(statement([byReference], StatementStatus.DONE, 0))
+        api.getStatement.mockResolvedValue(statement([line(4, 3000, StatementAction.DUES, {duesEntryId: 9, byReference: true})], StatementStatus.OPEN, 0))
+
+        expect(wrapper.get('[data-testid="finance-statement-by-reference-4"]').text()).toBe('Per Kürzel gebucht')
+        await wrapper.get('[data-testid="finance-statement-undo-4"]').trigger('click')
+        await flushPromises()
+
+        expect(api.undoDuesPayment).toHaveBeenCalledWith(9, 41)
+        expect(wrapper.find('[data-testid="finance-statement-undo-4"]').exists()).toBe(false)
     })
 })

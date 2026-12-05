@@ -111,7 +111,7 @@ public class StatementSuggestions {
             var referenced = duesByReference(line, duesOnAccount, takenDues, assignedByReference);
             if (referenced.isPresent()) {
                 assignedByReference.merge(referenced.get().id(), line.amountCents(), Long::sum);
-                suggested.put(line.id(), FinanceStatementSuggestion.dues(referenced.get()));
+                suggested.put(line.id(), FinanceStatementSuggestion.duesByReference(referenced.get()));
                 continue;
             }
             var invoice = openInvoices.stream()

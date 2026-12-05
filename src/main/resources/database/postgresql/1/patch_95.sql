@@ -701,6 +701,7 @@ CREATE TABLE ember_schema.finance_statement_line
     fingerprint       TEXT    NOT NULL,
     outcome           TEXT CHECK (outcome IN ('BOOKED', 'LINKED', 'PAID', 'DUES', 'IGNORED')),
     booking_id        INTEGER REFERENCES ember_schema.finance_booking (id) ON DELETE SET NULL,
+    by_reference      BOOLEAN NOT NULL DEFAULT FALSE,
     UNIQUE (statement_id, position),
     CHECK (outcome IS NOT NULL OR booking_id IS NULL)
 );
@@ -725,12 +726,14 @@ COMMENT ON COLUMN ember_schema.finance_statement_line.bank_reference IS 'The ref
 COMMENT ON COLUMN ember_schema.finance_statement_line.fingerprint IS 'The day, amount, purpose, bank reference and other party (IBAN, or name without one) of the line together with how often the same came before it in its file, which recognises the line in a later file.';
 COMMENT ON COLUMN ember_schema.finance_statement_line.outcome IS 'NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, PAID when it paid an invoice, DUES when it paid dues, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again.';
 COMMENT ON COLUMN ember_schema.finance_statement_line.booking_id IS 'References the booking the line was booked as, matched to or paid an invoice or dues with; NULL while it waits or when it was ignored.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.by_reference IS 'Whether the line was booked on import because it carries the reference of the dues it paid; cleared when its booking is removed and the line is open again.';
 
 CREATE OR REPLACE FUNCTION ember_schema.finance_statement_line_reopen() RETURNS TRIGGER AS
 $$
 BEGIN
     IF OLD.booking_id IS NOT NULL AND NEW.booking_id IS NULL AND NEW.outcome IS DISTINCT FROM 'IGNORED' THEN
         NEW.outcome := NULL;
+        NEW.by_reference := FALSE;
         UPDATE ember_schema.finance_statement
         SET status       = 'OPEN',
             completed_at = NULL

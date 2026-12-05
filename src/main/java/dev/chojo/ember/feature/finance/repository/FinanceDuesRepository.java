@@ -574,6 +574,24 @@ public class FinanceDuesRepository {
     }
 
     /**
+     * The dues several bookings paid, read at once.
+     *
+     * @param bookingIds the bookings
+     * @return the entry each booking paid, by booking; bookings that paid no dues are left out
+     */
+    public Map<Integer, Integer> entriesPaidBy(Collection<Integer> bookingIds) {
+        if (bookingIds.isEmpty()) return Map.of();
+        var paid = new HashMap<Integer, Integer>();
+        query("""
+                SELECT booking_id, entry_id FROM finance_dues_payment WHERE booking_id = ANY(:ids::INT[]);""")
+                .single(call().bind("ids", List.copyOf(bookingIds), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("booking_id"), row.getInt("entry_id")))
+                .all()
+                .forEach(entry -> paid.put(entry.getKey(), entry.getValue()));
+        return paid;
+    }
+
+    /**
      * The entry a booking paid.
      *
      * @param bookingId the booking

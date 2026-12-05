@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -16,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementSuggestion;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -221,7 +223,9 @@ public class FinanceStatementService {
                     fresh);
         });
         log.info("Read statement {} with {} lines for finance account {}", statement.id(), fresh.size(), kept.id());
-        return viewAs(keeper, statement);
+        bookByReference(keeper, statement);
+        var current = statements.findById(statement.id()).orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
+        return viewAs(keeper, current);
     }
 
     /**
@@ -246,20 +250,84 @@ public class FinanceStatementService {
      */
     public FinanceStatementView viewAs(StatementKeeper keeper, FinanceStatement statement) {
         requireOf(keeper, statement);
-        int stationId = keeper.account().account().stationId();
         var lines = statements.lines(statement.id());
-        var suggested = suggestions.suggest(
+        var suggested = suggestionsOf(keeper, statement, lines);
+        var duesBookings = lines.stream()
+                .filter(line -> line.outcome() == StatementOutcome.DUES)
+                .map(FinanceStatementLine::bookingId)
+                .filter(Objects::nonNull)
+                .toList();
+        var paidEntries = dues.entriesPaidBy(duesBookings);
+        return new FinanceStatementView(
+                statement,
+                lines.stream()
+                        .map(line -> new FinanceStatementView.FinanceStatementLineView(
+                                line,
+                                line.open() ? suggested.get(line.id()) : null,
+                                line.outcome() == StatementOutcome.DUES && line.bookingId() != null
+                                        ? paidEntries.get(line.bookingId())
+                                        : null))
+                        .toList());
+    }
+
+    private Map<Integer, FinanceStatementSuggestion> suggestionsOf(
+            StatementKeeper keeper, FinanceStatement statement, List<FinanceStatementLine> lines) {
+        int stationId = keeper.account().account().stationId();
+        return suggestions.suggest(
                 stationId,
                 statement.accountId(),
                 lines,
                 payable(keeper),
                 dues.findOpenOn(stationId, List.of(statement.accountId())));
-        return new FinanceStatementView(
-                statement,
-                lines.stream()
-                        .map(line -> new FinanceStatementView.FinanceStatementLineView(
-                                line, line.open() ? suggested.get(line.id()) : null))
-                        .toList());
+    }
+
+    /**
+     * Books the lines of a statement just read that carry the reference of open dues, as a person confirming them
+     * would, and marks them as booked by reference. A line that cannot be booked stays open for review.
+     */
+    private void bookByReference(StatementKeeper keeper, FinanceStatement statement) {
+        var lines = statements.lines(statement.id());
+        var suggested = suggestionsOf(keeper, statement, lines);
+        var referenced = lines.stream()
+                .filter(FinanceStatementLine::open)
+                .filter(line -> {
+                    var suggestion = suggested.get(line.id());
+                    return suggestion != null && suggestion.byReference();
+                })
+                .toList();
+        if (referenced.isEmpty()) return;
+        int booked = 0;
+        for (var line : referenced) {
+            if (bookOneByReference(keeper, line, Objects.requireNonNull(suggested.get(line.id())))) booked++;
+        }
+        Transactions.run(() -> statements.completeIfSettled(statement.id()));
+        log.info("Booked {} of {} lines of statement {} by their reference", booked, referenced.size(), statement.id());
+    }
+
+    /**
+     * Books one line by the reference it carries, on its own, so a line refused for its day (a closed year, a day
+     * before the account's opening) leaves the others booked. A line some other statement confirmed meanwhile, as a
+     * second upload of the same file does, is left alone.
+     */
+    private boolean bookOneByReference(
+            StatementKeeper keeper, FinanceStatementLine line, FinanceStatementSuggestion suggestion) {
+        try {
+            return Transactions.call(() -> {
+                bookings.lockAccount(line.accountId());
+                if (statements.confirmedElsewhere(line)) return false;
+                var decision =
+                        FinanceStatementDecision.dues(line.id(), Objects.requireNonNull(suggestion.duesEntryId()));
+                apply(keeper, line, decision);
+                statements.markByReference(line.id());
+                return true;
+            });
+        } catch (RefusalResponse e) {
+            log.info("Left line {} with a reference for review: {}", line.id(), e.getMessage());
+            return false;
+        } catch (RuntimeException e) {
+            log.warn("Could not book line {} by its reference; it waits for review", line.id(), e);
+            return false;
+        }
     }
 
     /**

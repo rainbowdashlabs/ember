@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:b069c8d861fe030b218f6cc610e96573180b5f53583f373b2939099aafa1815a",
-  "generatedAt": "2026-12-05T14:00:32Z",
+  "schemaHash": "sha256:3c641ccd0baf998549cfdb13b377a84507b4a3dedd87b2618a4d7a24d511c706",
+  "generatedAt": "2026-12-05T14:22:35Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -19948,7 +19948,7 @@
     "finance_statement_line": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:aaee7db4ef170e833696212a076a720f65564eb6b18687d930014d4a2d17bcdc",
+      "tableHash": "sha256:d091c636b5e8503774a9c2a00567a66dbed014f07365b0cdd8ab694fe19752ab",
       "columns": [
         {
           "name": "id",
@@ -20040,6 +20040,13 @@
           "nullable": true,
           "verified": true,
           "description": "References the booking the line was booked as, matched to or paid an invoice or dues with; NULL while it waits or when it was ignored."
+        },
+        {
+          "name": "by_reference",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the line was booked on import because it carries the reference of the dues it paid; cleared when its booking is removed and the line is open again."
         }
       ],
       "foreignKeys": [

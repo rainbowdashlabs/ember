@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  * @param counterpartyName the name to book it with
  * @param duesEntryId      the dues it pays, for {@link StatementAction#DUES}
  * @param duesPlanName     the plan of those dues
+ * @param byReference      whether the line carries the reference of those dues, which books it on import
  */
 public record FinanceStatementSuggestion(
         StatementAction action,
@@ -37,7 +38,8 @@ public record FinanceStatementSuggestion(
         @Nullable Integer memberId,
         String counterpartyName,
         @Nullable Integer duesEntryId,
-        @Nullable String duesPlanName) {
+        @Nullable String duesPlanName,
+        boolean byReference) {
 
     /**
      * Paying an open invoice.
@@ -58,7 +60,8 @@ public record FinanceStatementSuggestion(
                 invoice.memberId(),
                 invoice.counterpartyName(),
                 null,
-                null);
+                null,
+                false);
     }
 
     /**
@@ -80,7 +83,8 @@ public record FinanceStatementSuggestion(
                 booking.memberId(),
                 booking.counterpartyName(),
                 null,
-                null);
+                null,
+                false);
     }
 
     /**
@@ -109,7 +113,8 @@ public record FinanceStatementSuggestion(
                 memberId,
                 counterpartyName,
                 null,
-                null);
+                null,
+                false);
     }
 
     /**
@@ -119,6 +124,20 @@ public record FinanceStatementSuggestion(
      * @return the suggestion
      */
     public static FinanceStatementSuggestion dues(FinanceDuesEntry entry) {
+        return dues(entry, false);
+    }
+
+    /**
+     * Paying open dues whose reference the line carries, which is booked on import.
+     *
+     * @param entry the dues
+     * @return the suggestion
+     */
+    public static FinanceStatementSuggestion duesByReference(FinanceDuesEntry entry) {
+        return dues(entry, true);
+    }
+
+    private static FinanceStatementSuggestion dues(FinanceDuesEntry entry, boolean byReference) {
         return new FinanceStatementSuggestion(
                 StatementAction.DUES,
                 null,
@@ -131,6 +150,7 @@ public record FinanceStatementSuggestion(
                 entry.memberId(),
                 entry.memberName(),
                 entry.id(),
-                entry.planName());
+                entry.planName(),
+                byReference);
     }
 }

@@ -85646,6 +85646,7 @@ export interface components {
             bookedOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             bookingId: number | null;
+            byReference: boolean;
             counterpartyIban: string | null;
             counterpartyName: string;
             fingerprint: string;
@@ -85659,6 +85660,8 @@ export interface components {
             statementId: number;
         };
         FinanceStatementLineView: {
+            /** Format: int32 */
+            duesEntryId: number | null;
             line: components["schemas"]["FinanceStatementLine"];
             suggestion: components["schemas"]["FinanceStatementSuggestion"] | null;
         };
@@ -85670,6 +85673,7 @@ export interface components {
             bookingNumber: number | null;
             /** Format: int32 */
             bookingYear: number | null;
+            byReference: boolean;
             /** Format: int32 */
             categoryId: number | null;
             /** Format: int32 */

@@ -35,7 +35,7 @@ public class FinanceStatementRepository {
             id, station_id, account_id, file_name, format, status, known_lines, created_by, created_at, completed_at""";
     private static final String LINE_COLUMNS = """
             id, statement_id, account_id, position, booked_on, amount_cents, purpose, counterparty_name,
-            counterparty_iban, bank_reference, fingerprint, outcome, booking_id""";
+            counterparty_iban, bank_reference, fingerprint, outcome, booking_id, by_reference""";
     private static final String BOOKING_COLUMNS = """
             b.id, b.station_id, b.account_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
             b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id, b.created_by, b.created_at,
@@ -278,6 +278,17 @@ public class FinanceStatementRepository {
                 .single(call().bind("id", lineId).bind("outcome", outcome).bind("booking_id", bookingId))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Marks a confirmed line as booked on import because it carries the reference of the dues it paid.
+     *
+     * @param lineId the line
+     */
+    public void markByReference(int lineId) {
+        query("UPDATE finance_statement_line SET by_reference = TRUE WHERE id = :id;")
+                .single(call().bind("id", lineId))
+                .update();
     }
 
     /**

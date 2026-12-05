@@ -2915,8 +2915,10 @@ volumes:
                 + 'Zahlungspartner steht in der Zeile. Bestätigt wird die Rechnung bezahlt, wie auf der Seite der Rechnung. '
                 + 'Eine freigegebene Erstattung wird so auch vorgeschlagen, erkannt am Namen oder an der IBAN des Mitglieds. '
                 + 'Die eigene Erstattung zahlt eine andere Person aus, deshalb wird sie dir nicht vorgeschlagen.',
-            duesText: 'Beitrag bezahlen: Steht das Kürzel eines offenen Beitrags im Verwendungszweck, wird die Zeile diesem '
-                + 'Beitrag zugeordnet, gleich von wem und auch als Teilzahlung; mehr als offen ist, bleibt zur Durchsicht. '
+            duesText: 'Beitrag bezahlen: Steht das Kürzel eines offenen Beitrags im Verwendungszweck, wird die Zeile schon beim '
+                + 'Einlesen als Zahlung dieses Beitrags gebucht, gleich von wem und auch als Teilzahlung, und trägt den '
+                + 'Hinweis „Per Kürzel gebucht“. Mit „Rückgängig“ nimmst du die Zahlung zurück, die Zeile wartet dann auf '
+                + 'Durchsicht. Mehr als offen ist, bleibt zur Durchsicht. '
                 + 'Sonst passt ein offener Beitrag des Kontos zum Betrag, der noch offen ist, und in der '
                 + 'Zeile stehen der Name oder die IBAN des Mitglieds, der Verwendungszweck des Beitrags oder der Name des '
                 + 'Beitragsplans. Bestätigt wird der Beitrag mit dem Betrag der Zeile bezahlt. Ist er kleiner, bleibt der '

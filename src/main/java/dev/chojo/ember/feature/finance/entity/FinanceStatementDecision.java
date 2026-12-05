@@ -31,4 +31,17 @@ public record FinanceStatementDecision(
         @Nullable String purpose,
         @Nullable Integer bookingId,
         @Nullable Integer invoiceId,
-        @Nullable Integer duesEntryId) {}
+        @Nullable Integer duesEntryId) {
+
+    /**
+     * Paying dues with a line, with the line's amount and purpose and the plan's category.
+     *
+     * @param lineId      the line
+     * @param duesEntryId the dues
+     * @return the decision
+     */
+    public static FinanceStatementDecision dues(int lineId, int duesEntryId) {
+        return new FinanceStatementDecision(
+                lineId, StatementAction.DUES, null, null, null, null, null, null, null, duesEntryId);
+    }
+}

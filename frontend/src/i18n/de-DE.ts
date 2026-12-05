@@ -2949,6 +2949,8 @@ export default {
             closed: 'abgeschlossen',
         },
         statements: {
+            byReference: 'Per Kürzel gebucht',
+            undo: 'Rückgängig',
             uploadTitle: 'Kontoauszug einlesen',
             uploadHint: 'Lade den Kontoauszug als CAMT.053-Datei oder als CSV-Datei aus dem Onlinebanking herunter und wähle ihn hier. Gebucht wird erst, wenn du die Zeilen bestätigst. Zeilen, die schon einmal eingelesen wurden, werden ausgelassen.',
             uploadPick: 'Datei wählen oder hierher ziehen',

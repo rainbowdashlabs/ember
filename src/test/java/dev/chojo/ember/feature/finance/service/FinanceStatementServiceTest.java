@@ -63,9 +63,11 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -344,9 +346,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A line carrying the reference of dues is suggested for them whatever its name, also as a part payment and
+     * A line carrying the reference of dues pays them on import whatever its name, also as a part payment and
      * written with spaces, and several lines pay one entry in parts; a line over more than is left after the lines
-     * before it, or with a mistyped reference, is not.
+     * before it, or with a mistyped reference, waits for review. Undoing such a payment opens the line again.
      */
     @Test
     void aReferenceMatchesDuesWhateverTheName() {
@@ -371,13 +373,65 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 """.formatted(spaced.toLowerCase(), reference, typo, reference, reference));
         var lines = read.lines();
 
-        assertEquals(StatementAction.DUES, lines.get(0).suggestion().action());
-        assertEquals(entry.id(), lines.get(0).suggestion().duesEntryId());
+        assertEquals(StatementOutcome.DUES, lines.get(0).line().outcome());
+        assertTrue(lines.get(0).line().byReference());
+        assertEquals(entry.id(), lines.get(0).duesEntryId());
         assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
         assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
-        assertEquals(entry.id(), lines.get(3).suggestion().duesEntryId());
+        assertEquals(StatementOutcome.DUES, lines.get(3).line().outcome());
         assertEquals(StatementAction.BOOK, lines.get(4).suggestion().action());
+        var paid = duesRepo.findEntry(station.id(), entry.id()).orElseThrow();
+        assertEquals(3_500, paid.paidCents());
+        assertEquals(DuesStatus.OPEN, paid.status());
         assertTrue(FinanceDuesService.purposeOf(entry).startsWith(reference + " Zeltlager 2026"));
+
+        duesService.undoPayment(
+                session(), paid, Objects.requireNonNull(lines.get(0).line().bookingId()));
+        var again = statements.view(
+                session(), guards.requireStatement(session(), read.statement().id()));
+        var reopened = again.lines().getFirst();
+        assertTrue(reopened.line().open());
+        assertFalse(reopened.line().byReference());
+        assertTrue(reopened.suggestion().byReference());
+        assertEquals(
+                2_000,
+                duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
+    }
+
+    /**
+     * Each line carrying a reference is booked on its own, also for the people of a partner station keeping the
+     * books: a line before the account's opening stays for review and does not hold back the later one.
+     */
+    @Test
+    void aRefusedReferenceLineLeavesTheOthersBooked() {
+        var account = newAccount("Giro reference partner");
+        bookingService.setOpening(readable(account), day(4, 1), 0);
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Kurs 2026", 2026, 5_000L, day(5, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        String csv = """
+                Tag;Betrag;Zweck;Name;IBAN
+                20.03.2026;10,00;%s;Erika Mustermann;
+                10.04.2026;20,00;%s;Erika Mustermann;
+                """.formatted(entry.reference(), entry.reference());
+
+        var read = statements.uploadAs(
+                FinanceStatementService.StatementKeeper.partner(readable(account)),
+                csv.getBytes(StandardCharsets.UTF_8),
+                "auszug.csv",
+                null,
+                MAPPING,
+                false);
+
+        assertTrue(read.lines().get(0).line().open());
+        assertEquals(StatementOutcome.DUES, read.lines().get(1).line().outcome());
+        assertTrue(read.lines().get(1).line().byReference());
+        assertEquals(
+                2_000,
+                duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
     }
 
     /** Paying more than is left of dues is refused, and the confirmation then books none of its lines. */

@@ -11,11 +11,13 @@ import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
+import dev.chojo.ember.feature.finance.entity.StatementOutcome;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
@@ -234,9 +236,11 @@ class DemoFinanceSeederTest extends DemoTestBase {
             var statement = statements.findOpen(giro.id()).getFirst();
             var lines = statements.lines(statement.id());
             assertEquals(
-                    3, lines.stream().filter(line -> line.outcome() == null).count());
+                    2, lines.stream().filter(line -> line.outcome() == null).count());
             assertEquals(
-                    1, lines.stream().filter(line -> line.outcome() != null).count());
+                    2, lines.stream().filter(line -> line.outcome() != null).count());
+            assertTrue(
+                    lines.stream().anyMatch(FinanceStatementLine::byReference), "the dues line is booked by reference");
             var treasurer = new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver)
                     .of(
                             station.station(),
@@ -251,9 +255,10 @@ class DemoFinanceSeederTest extends DemoTestBase {
                     "a line of the statement pays the open invoice");
             assertTrue(
                     statementService.view(treasurer, statement).lines().stream()
-                            .anyMatch(line -> line.suggestion() != null
-                                    && line.suggestion().action() == StatementAction.DUES),
-                    "a line of the statement pays the dues still owed");
+                            .anyMatch(line -> line.line().outcome() == StatementOutcome.DUES
+                                    && line.line().byReference()
+                                    && line.duesEntryId() != null),
+                    "the line of the dues still owed was booked on import by its reference");
         }
         verify(mail, never()).sendFinanceDocument(anyInt(), anyString(), any(), any(), any(), any(), any(), any());
     }

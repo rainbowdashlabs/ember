@@ -53,9 +53,9 @@ class DemoFinanceSeederJanuaryTest extends DemoTestBase {
             var statement = statements.findOpen(giro.id()).getFirst();
             var lines = statements.lines(statement.id());
             assertEquals(
-                    1, lines.stream().filter(line -> line.outcome() != null).count());
+                    2, lines.stream().filter(line -> line.outcome() != null).count());
             assertEquals(
-                    3, lines.stream().filter(line -> line.outcome() == null).count());
+                    2, lines.stream().filter(line -> line.outcome() == null).count());
             assertTrue(new FinanceYearRepository()
                     .findClosing(giro.id(), EARLY_JANUARY.getYear() - 1)
                     .isPresent());

@@ -79,6 +79,8 @@ export interface FinanceSource {
     setInvoiceCancelled(invoiceId: number, cancelled: boolean): Promise<InvoiceView>
     removeInvoice(invoiceId: number): Promise<void>
     payInvoice(invoiceId: number, request: InvoicePaymentRequest): Promise<FinanceBooking>
+    /** Takes a payment of dues back, which opens the statement line that paid them again. */
+    undoDuesPayment(entryId: number, bookingId: number): Promise<void>
     undoInvoicePayment(invoiceId: number): Promise<void>
     /** Where the payment code for an address book entry or a member is drawn. */
     paymentCodePath(payee: {counterpartyId?: number, memberId?: number}): string
@@ -137,6 +139,7 @@ export function localFinanceSource(): FinanceSource {
         setInvoiceCancelled: (invoiceId, cancelled) => local.setInvoiceCancelled(invoiceId, cancelled),
         removeInvoice: invoiceId => local.removeInvoice(invoiceId),
         payInvoice: (invoiceId, request) => local.payInvoice(invoiceId, request),
+        undoDuesPayment: (entryId, bookingId) => local.undoDuesPayment(entryId, bookingId),
         undoInvoicePayment: invoiceId => local.undoInvoicePayment(invoiceId),
         paymentCodePath: payee => payee.counterpartyId !== undefined
             ? local.counterpartyPaymentCodePath(payee.counterpartyId)
@@ -195,6 +198,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         setInvoiceCancelled: (invoiceId, cancelled) => partner.setFederatedInvoiceCancelled(stationUid, accountUid, invoiceId, cancelled),
         removeInvoice: invoiceId => partner.removeFederatedInvoice(stationUid, accountUid, invoiceId),
         payInvoice: (invoiceId, request) => partner.payFederatedInvoice(stationUid, accountUid, invoiceId, request),
+        undoDuesPayment: (entryId, bookingId) => partner.undoFederatedDuesPayment(stationUid, accountUid, entryId, bookingId),
         undoInvoicePayment: invoiceId => partner.undoFederatedInvoicePayment(stationUid, accountUid, invoiceId),
         paymentCodePath: payee => partner.federatedPaymentCodePath(stationUid, accountUid, payee),
         statementHref: statementId => `${base}/statements/${statementId}`,

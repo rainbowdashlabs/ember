@@ -79403,9 +79403,12 @@
           "bookingId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "byReference" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "statementId", "accountId", "position", "bookedOn", "amountCents", "purpose", "counterpartyName", "counterpartyIban", "bankReference", "fingerprint", "outcome", "bookingId" ]
+        "required" : [ "id", "statementId", "accountId", "position", "bookedOn", "amountCents", "purpose", "counterpartyName", "counterpartyIban", "bankReference", "fingerprint", "outcome", "bookingId", "byReference" ]
       },
       "FinanceStatementLineView" : {
         "type" : "object",
@@ -79419,9 +79422,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "duesEntryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "line", "suggestion" ]
+        "required" : [ "line", "suggestion", "duesEntryId" ]
       },
       "FinanceStatementSuggestion" : {
         "type" : "object",
@@ -79469,9 +79476,12 @@
           },
           "duesPlanName" : {
             "type" : [ "string", "null" ]
+          },
+          "byReference" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName" ]
+        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName", "byReference" ]
       },
       "FinanceStatementView" : {
         "type" : "object",

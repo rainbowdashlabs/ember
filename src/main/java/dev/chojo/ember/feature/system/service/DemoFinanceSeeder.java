@@ -604,9 +604,9 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * A bank statement read for the giro account: the bank's fee of the latest month matched to its booking,
-         * and three lines still waiting for review: the outfitter's open invoice, the dues of the member still
-         * owing them in full, and a donation.
+         * A bank statement read for the giro account: the dues of the member still owing them in full, booked on
+         * import by the reference in their purpose, the bank's fee of the latest month matched to its booking, and
+         * two lines still waiting for review: the outfitter's open invoice and a donation.
          */
         private void statement() {
             var csv = new StringBuilder("Buchungstag;Betrag;Verwendungszweck;Name;IBAN\n");

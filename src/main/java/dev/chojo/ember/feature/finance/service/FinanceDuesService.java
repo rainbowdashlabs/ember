@@ -751,10 +751,12 @@ public class FinanceDuesService {
         announcePaid(session.stationId(), entry);
     }
 
+    /** Tells the member their dues are paid once what paid them is stored, never for a payment rolled back. */
     private void announcePaid(int stationId, FinanceDuesEntry entry) {
         Integer memberId = entry.memberId();
         if (entry.status() != DuesStatus.PAID || memberId == null) return;
-        eventBus.publish(new DuesPaid(stationId, entry.id(), memberId, entry.planName()));
+        Transactions.afterCommit(
+                () -> eventBus.publish(new DuesPaid(stationId, entry.id(), memberId, entry.planName())));
     }
 
     /** The entries as a reader sees them: why dues were let go only for the books' keepers and the member. */

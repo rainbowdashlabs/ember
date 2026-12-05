@@ -12,12 +12,13 @@ function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineVi
     return {
         line: {
             id, statementId: 1, accountId: 1, position: id, bookedOn: '2026-03-01', amountCents: -500, purpose: 'Porto', counterpartyName: 'Post',
-            counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null,
+            counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null, byReference: false,
         },
         suggestion: suggestion === null ? null : {
             action: StatementAction.BOOK, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null,
-            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', duesEntryId: null, duesPlanName: null, ...suggestion,
+            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', duesEntryId: null, duesPlanName: null, byReference: false, ...suggestion,
         },
+        duesEntryId: null,
     }
 }
 

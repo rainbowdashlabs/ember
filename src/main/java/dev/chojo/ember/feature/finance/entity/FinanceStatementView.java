@@ -19,8 +19,11 @@ public record FinanceStatementView(FinanceStatement statement, List<FinanceState
     /**
      * One line of the statement.
      *
-     * @param suggestion what the line most likely is, null once it is confirmed
+     * @param suggestion  what the line most likely is, null once it is confirmed
+     * @param duesEntryId the dues a confirmed line paid, so the payment can be undone there, null otherwise
      */
     public record FinanceStatementLineView(
-            FinanceStatementLine line, @Nullable FinanceStatementSuggestion suggestion) {}
+            FinanceStatementLine line,
+            @Nullable FinanceStatementSuggestion suggestion,
+            @Nullable Integer duesEntryId) {}
 }

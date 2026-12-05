@@ -19,6 +19,7 @@ import {
     type FinanceDuesEntry,
     type FinanceInvoice,
     type FinanceStatementView,
+    type FinanceStatementLineView,
 } from '@/api/generated/schema'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {choiceOf, decisionsOf, type StatementChoice} from '@/components/finance/statements'
@@ -80,6 +81,12 @@ const {running, failure: confirmFailure, run: confirm} = useAsyncAction(async ()
   take(await source.value.confirmStatement(statementId.value, decisions.value))
 })
 
+const {running: undoing, failure: undoFailure, run: undo} = useAsyncAction(async (line: FinanceStatementLineView) => {
+  if (line.duesEntryId === null || line.line.bookingId === null) return
+  await source.value.undoDuesPayment(line.duesEntryId, line.line.bookingId)
+  take(await source.value.statement(statementId.value))
+})
+
 const {show: discardOpen, requestDelete, confirm: confirmDiscard, failure: discardFailure} = useConfirmDelete<number>({
   onDelete: id => source.value.removeStatement(id),
   onSuccess: async () => { await router.push(source.value.accountHref(view.value?.statement.accountId ?? 0)) },
@@ -103,9 +110,10 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
         <Alert v-if="done" variant="success" data-testid="finance-statement-done">{{ t('finance.statements.done') }}</Alert>
         <StatementActions v-else :account-id="view.statement.accountId" :account-href="source.accountHref(view.statement.accountId)" :count="decisions.length" :running="running"
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
-        <FailureAlert :failure="confirmFailure ?? discardFailure"/>
+        <FailureAlert :failure="confirmFailure ?? undoFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"
-                           :categories="categories" :invoices="invoices" :dues="dues" @update:model-value="next => setChoice(line.line.id, next)"/>
+                           :categories="categories" :invoices="invoices" :dues="dues" :undoing="undoing"
+                           @update:model-value="next => setChoice(line.line.id, next)" @undo="undo"/>
       </div>
     </AsyncSection>
     <ConfirmDeleteModal v-model="discardOpen" :message="t('finance.statements.discardConfirm')" confirm-test-id="finance-statement-discard-confirm"
