@@ -10,9 +10,9 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import type {Failure} from '@/util/failure'
 
 /**
- * What the wizard shows once the inventory exists but a part of it could not be created: what failed,
- * and the way to the settings where the rest is added. Creating again is not offered, since the
- * inventory is already there.
+ * What a creation wizard shows once the thing exists but a part of it could not be created: what failed,
+ * and the way to the editor where the rest is added. Creating again is not offered, since the thing is
+ * already there.
  */
 defineProps<{
   /** What failed, with the part in its message and the server's reason kept below it. */
@@ -20,17 +20,17 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  openSettings: []
+  openEditor: []
 }>()
 
 const {t} = useI18n()
 </script>
 
 <template>
-  <div class="space-y-4" data-testid="inventory-wizard-partly">
+  <div class="space-y-4" data-testid="wizard-partly-created">
     <FailureAlert :failure="failure"/>
-    <PrimaryButton data-testid="inventory-wizard-open-settings" @click="emit('openSettings')">
-      {{ t('inventory.createWizard.openSettings') }}
+    <PrimaryButton data-testid="wizard-open-editor" @click="emit('openEditor')">
+      {{ t('wizard.openEditor') }}
     </PrimaryButton>
   </div>
 </template>

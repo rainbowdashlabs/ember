@@ -20,14 +20,15 @@ import {usePermissions} from '@/composables/usePermissions'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {useStations} from '@/composables/useStations'
-import {describeFailure, type Failure} from '@/util/failure'
+import {describeFailure, saying, type Failure} from '@/util/failure'
 import SizeListEditor from './manageview/SizeListEditor.vue'
 import {requirementTargetName} from './requirementsview/types'
 import HoldsStep from './createwizardview/HoldsStep.vue'
 import ArtsStep from './createwizardview/ArtsStep.vue'
 import RequirementsStep from './createwizardview/RequirementsStep.vue'
 import {createInventoryFromAnswers, type PartlyCreatedInventory} from './createwizardview/createInventory'
-import PartlyCreatedNotice from './createwizardview/PartlyCreatedNotice.vue'
+import PartlyCreatedNotice from '@/components/wizard/PartlyCreatedNotice.vue'
+import {justCreatedLocation} from '@/components/wizard/useJustCreated'
 import InventoryIdentityFields from '@/components/inventory/InventoryIdentityFields.vue'
 import {
   applyExample,
@@ -155,10 +156,10 @@ async function create() {
     wizard.finish()
     if (result.failedPart) {
       partlyCreated.value = {inventoryId: result.inventoryId, part: result.failedPart}
-      failure.value = {
-        ...describeFailure(result.error, t),
-        message: t('inventory.createWizard.createdPartly', {part: t(`inventory.createWizard.parts.${result.failedPart}`)}),
-      }
+      failure.value = saying(
+        describeFailure(result.error, t),
+        t('inventory.createWizard.createdPartly', {part: t(`inventory.createWizard.parts.${result.failedPart}`)}),
+      )
       return
     }
     await openSettings(result.inventoryId)
@@ -170,7 +171,7 @@ async function create() {
 }
 
 async function openSettings(inventoryId: number) {
-  await router.push({name: routes.edit, params: {id: inventoryId}, query: {created: '1'}})
+  await router.push(justCreatedLocation(routes.edit, inventoryId))
 }
 
 async function cancel() {
@@ -186,7 +187,7 @@ async function cancel() {
       <PartlyCreatedNotice
           v-if="partlyCreated"
           :failure="failure"
-          @open-settings="openSettings(partlyCreated.inventoryId)"
+          @open-editor="openSettings(partlyCreated.inventoryId)"
       />
 
       <CreationWizardFrame

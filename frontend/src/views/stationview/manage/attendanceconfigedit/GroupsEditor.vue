@@ -14,6 +14,7 @@ import EmptyState from '@/components/feedback/EmptyState.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import type {MemberGroup, TemplateGroupEntry} from '@/api/generated/schema'
+import {templateGroupName} from './templateGroups'
 
 const props = defineProps<{
   groups: TemplateGroupEntry[]
@@ -29,7 +30,7 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 function groupName(groupId: number): string {
-  return props.availableGroups.find(g => g.id === groupId)?.name ?? `#${groupId}`
+  return templateGroupName(props.availableGroups, groupId)
 }
 
 const unselectedGroups = computed(() => {

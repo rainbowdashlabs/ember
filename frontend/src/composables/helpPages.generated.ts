@@ -106,6 +106,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-attendance-module-overview', path: '/helpcenter/station/attendance', i18nPrefix: 'helpCenter.attendanceOverview'},
     {route: 'help-station-attendance-config', path: '/helpcenter/station/attendance/config', i18nPrefix: 'helpCenter.attendanceConfig'},
     {route: 'help-station-attendance-config-edit', path: '/helpcenter/station/attendance/config/edit', i18nPrefix: ['helpCenter.attendanceConfigEdit', 'helpCenter.exampleFields']},
+    {route: 'help-station-attendance-config-wizard', path: '/helpcenter/station/attendance/config/wizard', i18nPrefix: 'helpCenter.attendanceTemplateWizard'},
     {route: 'help-attendance-new', path: '/helpcenter/station/attendance/new', i18nPrefix: 'helpCenter.attendanceNew'},
     {route: 'help-attendance-past', path: '/helpcenter/station/attendance/past', i18nPrefix: 'helpCenter.attendancePast'},
     {route: 'help-attendance-report', path: '/helpcenter/station/attendance/report', i18nPrefix: ['helpCenter.attendanceReport', 'helpCenter.sample.attendance']},

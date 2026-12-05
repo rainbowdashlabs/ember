@@ -8,15 +8,13 @@ import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
-import TimeRulesEditor from '@/components/attendance/timerules/TimeRulesEditor.vue'
+import TemplateTimeRulesFields from './TemplateTimeRulesFields.vue'
 import {draftOf, inputOf, savable, type TimeRuleDraft} from '@/components/attendance/timerules/timeRuleDraft'
-import {audienceLists} from '@/components/documents/generation'
-import {attendance, stationMembers} from '@/api'
-import type {MemberGroup, MemberWithName, UserTag} from '@/api/generated/schema'
+import {loadTimeRuleChoices, type TimeRuleChoices} from '@/components/attendance/timerules/timeRuleChoices'
+import {attendance} from '@/api'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure, type Failure} from '@/util/failure'
 
@@ -35,21 +33,16 @@ const {t} = useI18n()
 
 const rules = ref<TimeRuleDraft[]>([])
 const loaded = ref(false)
-const groups = ref<MemberGroup[]>([])
-const tags = ref<UserTag[]>([])
-const members = ref<MemberWithName[]>([])
+const choices = ref<TimeRuleChoices>({groups: [], tags: [], members: []})
 const saveFailure = ref<Failure | null>(null)
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [stored, lists, memberList] = await Promise.all([
+  const [stored, loadedChoices] = await Promise.all([
     attendance.listTemplateTimeRules(props.templateId),
-    audienceLists(),
-    stationMembers.listMembers().catch(() => []),
+    loadTimeRuleChoices(),
   ])
   rules.value = stored.map(draftOf)
-  groups.value = lists.groups
-  tags.value = lists.tags
-  members.value = memberList.filter(member => !member.formerAt)
+  choices.value = loadedChoices
   loaded.value = true
 })
 
@@ -68,12 +61,11 @@ async function save() {
 <template>
   <NeutralContainer class="space-y-4" data-testid="template-time-rules">
     <SectionHeader>{{ t('attendanceTimeRules.title') }}</SectionHeader>
-    <MutedText tag="p" size="sm">{{ t('attendanceTimeRules.templateHint') }}</MutedText>
     <Spinner v-if="loading" size="lg"/>
     <FailureAlert v-else-if="!loaded" :failure="failure"/>
     <template v-else>
       <FailureAlert :failure="saveFailure"/>
-      <TimeRulesEditor v-model="rules" :groups="groups" :tags="tags" :members="members"/>
+      <TemplateTimeRulesFields v-model="rules" :choices="choices"/>
       <SaveButton :disabled="!savable(rules)" :action="save" data-testid="time-rules-save">{{ t('attendanceTimeRules.save') }}</SaveButton>
     </template>
   </NeutralContainer>

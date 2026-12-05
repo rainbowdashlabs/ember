@@ -72,7 +72,7 @@ test.describe('Creating an inventory with the wizard', () => {
             await expect(page.getByTestId('wizard-summary-owner')).toContainText('Extern')
             await page.getByTestId('wizard-finish').click()
 
-            await expect(page.getByTestId('inventory-created-notice')).toBeVisible()
+            await expect(page.getByTestId('wizard-created-notice')).toBeVisible()
             await expect(page).toHaveURL(/\/station\/inventory\/edit\/\d+/)
             await expect(page, 'the mark is taken off the address, so a reload shows the notice no more')
                 .not.toHaveURL(/created=1/)
@@ -152,7 +152,7 @@ test.describe('Creating an inventory with the wizard', () => {
         await page.getByTestId('wizard-finish').click()
 
         await expect(page).toHaveURL(/\/cluster\/inventory\/edit\/\d+/)
-        await expect(page.getByTestId('inventory-created-notice')).toBeVisible()
+        await expect(page.getByTestId('wizard-created-notice')).toBeVisible()
         await expect(page.getByTestId('inventory-created-intake')).toHaveCount(0)
         await page.context().close()
     })

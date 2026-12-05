@@ -544,5 +544,7 @@ export default {
             editStep: 'Change {step}',
             empty: 'Not given',
         },
+        created: 'Created. Everything the wizard asked can be changed here.',
+        openEditor: 'Open to edit',
     },
 }
