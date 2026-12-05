@@ -27,7 +27,6 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
@@ -830,16 +829,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
         var frame = budgets.create(
                 stationSession(treasurer, StationPermission.FINANCE_MANAGER),
-                new BudgetDraft(
-                        gear.id(),
-                        youthAccount.id(),
-                        null,
-                        "Gegeben",
-                        10_000,
-                        DAY.minusMonths(1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        null));
+                new BudgetDraft(gear.id(), youthAccount.id(), null, "Gegeben", DAY.getYear(), 10_000, 0, null));
         shares.give(frame, List.of(associationSide().id()));
         var asking = new ServingPartner(associationSide(), youth.uid());
 
@@ -854,10 +844,9 @@ class FinanceFederationTest extends RepositoryTestBase {
                                 youthAccount.id(),
                                 null,
                                 "Gegeben",
+                                DAY.getYear(),
                                 99_000,
-                                DAY.minusMonths(1),
-                                null,
-                                BudgetInterval.YEARLY)));
+                                0)));
     }
 
     /**
@@ -875,10 +864,9 @@ class FinanceFederationTest extends RepositoryTestBase {
                         youthAccount.id(),
                         null,
                         "Mit Verantwortlichen",
+                        DAY.getYear(),
                         10_000,
-                        DAY.minusMonths(1),
-                        null,
-                        BudgetInterval.YEARLY,
+                        0,
                         only(treasurer)));
         shares.give(frame, List.of(associationSide().id()));
         var asking = new ServingPartner(associationSide(), youth.uid());
@@ -919,16 +907,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 only(warden));
         var frame = budgets.create(
                 stationSession(treasurer, StationPermission.FINANCE_MANAGER),
-                new BudgetDraft(
-                        gear.id(),
-                        youthAccount.id(),
-                        null,
-                        "Jugend",
-                        10_000,
-                        DAY.minusMonths(1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        null));
+                new BudgetDraft(gear.id(), youthAccount.id(), null, "Jugend", DAY.getYear(), 10_000, 0, null));
         shares.give(frame, List.of(associationSide().id()));
         var given = partnerService.givenBudgets(youth.id());
         assertEquals(1, given.size());
@@ -938,21 +917,12 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertEquals(1, seen.size());
         var view = seen.getFirst().budgets().getFirst();
         assertTrue(view.maySplit());
-        assertEquals(1500L, view.usedCents());
+        assertEquals(1500L, view.spending().usedCents());
 
         var part = federated.createPart(
                 stationSession(warden),
                 association.uid(),
-                new BudgetDraft(
-                        gear.id(),
-                        youthAccount.id(),
-                        frame.id(),
-                        "Zeltlager",
-                        4_000,
-                        DAY.minusMonths(1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        null));
+                new BudgetDraft(gear.id(), youthAccount.id(), frame.id(), "Zeltlager", DAY.getYear(), 4_000, 0, null));
         assertEquals(frame.id(), part.parentId());
         assertRefused(
                 FinanceRefusal.BUDGET_NOT_YOURS,
@@ -963,15 +933,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         stationSession(warden),
                         association.uid(),
                         new BudgetDraft(
-                                gear.id(),
-                                youthAccount.id(),
-                                frame.id(),
-                                "Zu viel",
-                                7_000,
-                                DAY.minusMonths(1),
-                                null,
-                                BudgetInterval.YEARLY,
-                                null)));
+                                gear.id(), youthAccount.id(), frame.id(), "Zu viel", DAY.getYear(), 7_000, 0, null)));
         federated.removePart(stationSession(warden), association.uid(), part.id());
         assertTrue(shares.budgetActivity(association.id()).stream()
                 .anyMatch(entry -> entry.action() == FinancePartnerAction.BUDGET_PART_REMOVED));

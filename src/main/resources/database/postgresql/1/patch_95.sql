@@ -170,31 +170,28 @@ CREATE TABLE ember_schema.finance_budget
     account_id             INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
     parent_id              INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
     name                   TEXT        NOT NULL DEFAULT '',
-    amount_cents           BIGINT      NOT NULL CHECK (amount_cents >= 0),
-    starts_on              DATE        NOT NULL,
-    ends_on                DATE,
-    repeat_interval        TEXT CHECK (repeat_interval IN ('MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY')),
+    year                   INTEGER     NOT NULL,
+    spending_cents         BIGINT      NOT NULL DEFAULT 0 CHECK (spending_cents >= 0),
+    income_cents           BIGINT      NOT NULL DEFAULT 0 CHECK (income_cents >= 0),
     owner_restriction_mode TEXT NOT NULL DEFAULT 'AND' CHECK (owner_restriction_mode IN ('AND', 'OR')),
     created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK (repeat_interval IS NOT NULL OR ends_on IS NOT NULL),
-    CHECK (ends_on IS NULL OR ends_on >= starts_on)
+    CHECK (spending_cents > 0 OR income_cents > 0)
 );
 
-CREATE INDEX idx_finance_budget_station ON ember_schema.finance_budget (station_id);
+CREATE INDEX idx_finance_budget_station ON ember_schema.finance_budget (station_id, year);
 CREATE INDEX idx_finance_budget_parent ON ember_schema.finance_budget (parent_id) WHERE parent_id IS NOT NULL;
 
 COMMENT ON TABLE ember_schema.finance_budget IS
-    'An amount a station sets aside for a category, for the whole station or one account. Either a one-time pot from its start to its use-by date, or recurring: topped back up to its amount every interval counted from its start. A budget with a parent is a part of it: while the part runs, its amount is set aside from the parent.';
+    'What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants'' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent''s spending and its income from the parent''s income.';
 COMMENT ON COLUMN ember_schema.finance_budget.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_budget.station_id IS 'References the station that sets the budget aside.';
 COMMENT ON COLUMN ember_schema.finance_budget.category_id IS 'References the category the money is for. A part takes its parent''s category or one of its children.';
 COMMENT ON COLUMN ember_schema.finance_budget.account_id IS 'References the account the budget is for, or NULL for the whole station. A part of a budget with an account takes the same account.';
 COMMENT ON COLUMN ember_schema.finance_budget.parent_id IS 'References the budget this one is a part of, or NULL for a budget of its own. Removing a budget removes its parts.';
 COMMENT ON COLUMN ember_schema.finance_budget.name IS 'What the budget is for beyond its category, such as a grant, empty when nothing is added.';
-COMMENT ON COLUMN ember_schema.finance_budget.amount_cents IS 'The amount in euro cents, never negative; for a recurring budget the amount of every period.';
-COMMENT ON COLUMN ember_schema.finance_budget.starts_on IS 'The first day of the budget, and of the first period of a recurring one.';
-COMMENT ON COLUMN ember_schema.finance_budget.ends_on IS 'The last day of the budget: the use-by date of a one-time budget, after which its leftover lapses, or the day a recurring budget stops. NULL for a recurring budget without end.';
-COMMENT ON COLUMN ember_schema.finance_budget.repeat_interval IS 'How often a recurring budget is topped back up to its amount: MONTHLY, QUARTERLY, HALF_YEARLY or YEARLY, counted from its start. NULL for a one-time budget.';
+COMMENT ON COLUMN ember_schema.finance_budget.year IS 'The financial year the budget is for, named after the calendar year it starts in; which days it covers follows the station''s financial year start. A part has its parent''s year.';
+COMMENT ON COLUMN ember_schema.finance_budget.spending_cents IS 'The money planned to go out, in euro cents, never negative; zero where the budget plans income only. Only a category taking money out, or both ways, plans spending.';
+COMMENT ON COLUMN ember_schema.finance_budget.income_cents IS 'The income expected, in euro cents, never negative; zero where the budget plans spending only. Only a category taking money in, or both ways, expects income. With spending as well, the difference is what the station carries itself.';
 COMMENT ON COLUMN ember_schema.finance_budget.owner_restriction_mode IS 'How the owner restrictions combine: AND or OR.';
 COMMENT ON COLUMN ember_schema.finance_budget.created_at IS 'When the budget was set aside.';
 

@@ -12,7 +12,6 @@ import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
@@ -196,42 +195,11 @@ record FinanceTransferData(
                 giro.id(),
                 new RestrictionAudience(List.of(), List.of(), List.of(tag), List.of(), RestrictionMode.OR));
         var budgets = new FinanceBudgetRepository();
-        var frame = budgets.create(
-                stationId,
-                new BudgetDraft(
-                        gear.id(),
-                        giro.id(),
-                        null,
-                        FRAME,
-                        100_000,
-                        LocalDate.of(YEAR, 1, 1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        null));
+        var frame =
+                budgets.create(stationId, new BudgetDraft(gear.id(), giro.id(), null, FRAME, YEAR, 100_000, 0, null));
+        budgets.create(stationId, new BudgetDraft(gear.id(), giro.id(), frame.id(), PART, YEAR, 20_000, 0, null));
         budgets.create(
-                stationId,
-                new BudgetDraft(
-                        gear.id(),
-                        giro.id(),
-                        frame.id(),
-                        PART,
-                        20_000,
-                        LocalDate.of(YEAR, 1, 1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        null));
-        budgets.create(
-                stationId,
-                new BudgetDraft(
-                        gear.id(),
-                        giro.id(),
-                        null,
-                        BIG_BUDGET,
-                        BIG_BUDGET_CENTS,
-                        LocalDate.of(YEAR, 1, 1),
-                        LocalDate.of(YEAR + 2, 12, 31),
-                        null,
-                        null));
+                stationId, new BudgetDraft(gear.id(), giro.id(), null, BIG_BUDGET, YEAR, BIG_BUDGET_CENTS, 0, null));
         restrictions.setAudience(
                 RestrictionType.FINANCE_BUDGET_OWNERS,
                 frame.id(),

@@ -12,7 +12,6 @@ import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
@@ -36,7 +35,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -135,16 +133,7 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 categories.create(station.id(), new CategoryDraft(null, "Roles Camp", CategoryDirection.EXPENSE));
         budgets.create(
                 stationSession(manager, StationPermission.FINANCE_MANAGER),
-                new BudgetDraft(
-                        category.id(),
-                        null,
-                        null,
-                        null,
-                        1000,
-                        LocalDate.of(2026, 1, 1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        only(owner)));
+                new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(owner)));
 
         assertEquals(new FinanceRoles(false, false, false, true, true), roles.rolesOf(stationSession(owner)));
     }

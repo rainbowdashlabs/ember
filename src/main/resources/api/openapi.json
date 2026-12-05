@@ -31610,7 +31610,7 @@
         }
       },
       "get" : {
-        "summary" : "List the budgets the caller reads, each with what it holds today",
+        "summary" : "List the budgets the caller reads in a financial year, each with what it holds and used",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -31626,7 +31626,45 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "year",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/budgets/years/{year}/copy" : {
+      "post" : {
+        "summary" : "Start a financial year's plan as a copy of the previous year's budgets",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceBudget"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "year",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/finance/budgets/{id}" : {
@@ -67195,22 +67233,6 @@
         },
         "required" : [ "currentFolder", "folders", "files", "currentLevel", "folderLevels", "fileLevels", "folderReach", "fileReach" ]
       },
-      "BudgetInterval" : {
-        "type" : "string",
-        "enum" : [ "MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY" ]
-      },
-      "BudgetPeriod" : {
-        "type" : "object",
-        "properties" : {
-          "start" : {
-            "$ref" : "#/components/schemas/LocalDate"
-          },
-          "end" : {
-            "$ref" : "#/components/schemas/LocalDate"
-          }
-        },
-        "required" : [ "start", "end" ]
-      },
       "BudgetRequest" : {
         "type" : "object",
         "properties" : {
@@ -67229,30 +67251,17 @@
           "name" : {
             "type" : [ "string", "null" ]
           },
-          "amountCents" : {
+          "year" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "spendingCents" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "startsOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "endsOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "repeatInterval" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/BudgetInterval"
-            }, {
-              "type" : "null"
-            } ]
+          "incomeCents" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "owners" : {
             "anyOf" : [ {
@@ -67263,21 +67272,12 @@
           }
         }
       },
-      "BudgetView" : {
+      "BudgetSide" : {
         "type" : "object",
         "properties" : {
-          "budget" : {
-            "$ref" : "#/components/schemas/FinanceBudget"
-          },
-          "accountName" : {
-            "type" : [ "string", "null" ]
-          },
-          "period" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/BudgetPeriod"
-            }, {
-              "type" : "null"
-            } ]
+          "plannedCents" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "reservedCents" : {
             "type" : "integer",
@@ -67294,6 +67294,27 @@
           "leftCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          }
+        },
+        "required" : [ "plannedCents", "reservedCents", "freeCents", "usedCents", "leftCents" ]
+      },
+      "BudgetView" : {
+        "type" : "object",
+        "properties" : {
+          "budget" : {
+            "$ref" : "#/components/schemas/FinanceBudget"
+          },
+          "accountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "year" : {
+            "$ref" : "#/components/schemas/FinancialYear"
+          },
+          "spending" : {
+            "$ref" : "#/components/schemas/BudgetSide"
+          },
+          "income" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
           "owners" : {
             "$ref" : "#/components/schemas/RestrictionAudience"
@@ -67305,7 +67326,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "budget", "accountName", "period", "reservedCents", "freeCents", "usedCents", "leftCents", "owners", "mayChange", "maySplit" ]
+        "required" : [ "budget", "accountName", "year", "spending", "income", "owners", "mayChange", "maySplit" ]
       },
       "BudgetVisibility" : {
         "type" : "string",
@@ -77401,29 +77422,20 @@
           "name" : {
             "type" : "string"
           },
-          "amountCents" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spendingCents" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "startsOn" : {
-            "$ref" : "#/components/schemas/LocalDate"
-          },
-          "endsOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "repeatInterval" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/BudgetInterval"
-            }, {
-              "type" : "null"
-            } ]
+          "incomeCents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "amountCents", "startsOn", "endsOn", "repeatInterval" ]
+        "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "year", "spendingCents", "incomeCents" ]
       },
       "FinanceBudgetsConfig" : {
         "type" : "object",
@@ -78486,29 +78498,20 @@
           "accountName" : {
             "type" : [ "string", "null" ]
           },
-          "takesIncome" : {
-            "type" : "boolean"
+          "spending" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
+          "income" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "usedCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "leftCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "periodStart" : {
+          "yearStart" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
-          "periodEnd" : {
+          "yearEnd" : {
             "$ref" : "#/components/schemas/LocalDate"
           }
         },
-        "required" : [ "id", "categoryId", "categoryName", "name", "accountName", "takesIncome", "amountCents", "usedCents", "leftCents", "periodStart", "periodEnd" ]
+        "required" : [ "id", "categoryId", "categoryName", "name", "accountName", "spending", "income", "yearStart", "yearEnd" ]
       },
       "FinanceOverviewCategory" : {
         "type" : "object",
@@ -78704,29 +78707,20 @@
           "name" : {
             "type" : "string"
           },
-          "takesIncome" : {
-            "type" : "boolean"
+          "spending" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
+          "income" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "usedCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "leftCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "periodStart" : {
+          "yearStart" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
-          "periodEnd" : {
+          "yearEnd" : {
             "$ref" : "#/components/schemas/LocalDate"
           }
         },
-        "required" : [ "categoryName", "name", "takesIncome", "amountCents", "usedCents", "leftCents", "periodStart", "periodEnd" ]
+        "required" : [ "categoryName", "name", "spending", "income", "yearStart", "yearEnd" ]
       },
       "FinanceReceiptHolder" : {
         "type" : "object",
@@ -79349,6 +79343,22 @@
           }
         },
         "required" : [ "year", "start", "end", "over", "closed", "closedAt", "closedBy", "countedCents", "closingCents", "inboxInvoices", "earlierOpenYear", "laterClosed", "reopenings" ]
+      },
+      "FinancialYear" : {
+        "type" : "object",
+        "properties" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "start" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "end" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "year", "start", "end" ]
       },
       "Findable" : {
         "type" : "object",

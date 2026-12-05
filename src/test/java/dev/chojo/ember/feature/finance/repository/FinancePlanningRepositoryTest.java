@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.finance.repository;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
@@ -20,7 +19,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,23 +93,10 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
                 .create(station.id(), new HolderDraft("Station", null, null, null, null, null, null, null));
         var account = new FinanceAccountRepository()
                 .create(station.id(), new AccountDraft(holder.id(), "Cash", AccountKind.CASH, null, null, null, false));
-        var start = LocalDate.of(2026, 1, 1);
-
-        var frame = budgets.create(
-                station.id(),
-                new BudgetDraft(category.id(), null, null, "Jahr", 1000, start, null, BudgetInterval.YEARLY, null));
+        var frame =
+                budgets.create(station.id(), new BudgetDraft(category.id(), null, null, "Jahr", 2026, 1000, 0, null));
         var part = budgets.create(
-                station.id(),
-                new BudgetDraft(
-                        category.id(),
-                        account.id(),
-                        frame.id(),
-                        null,
-                        300,
-                        start,
-                        LocalDate.of(2026, 6, 30),
-                        null,
-                        null));
+                station.id(), new BudgetDraft(category.id(), account.id(), frame.id(), null, 2026, 300, 0, null));
 
         assertEquals(frame.id(), part.parentId());
         assertEquals("", part.name());
@@ -120,23 +105,13 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
         assertTrue(budgets.ownedBy(station.id(), Integer.MAX_VALUE).isEmpty());
         assertTrue(budgets.ownersAt(station.id()).isEmpty());
         var changed = budgets.update(
-                        part.id(),
-                        new BudgetDraft(
-                                category.id(),
-                                account.id(),
-                                null,
-                                "Zuschuss",
-                                400,
-                                start,
-                                LocalDate.of(2026, 7, 31),
-                                null,
-                                null))
+                        part.id(), new BudgetDraft(category.id(), account.id(), null, "Zuschuss", 2026, 400, 250, null))
                 .orElseThrow();
         assertEquals(frame.id(), changed.parentId());
-        assertEquals(400, changed.amountCents());
-        assertTrue(budgets.update(
-                        Integer.MAX_VALUE,
-                        new BudgetDraft(category.id(), null, null, null, 1, start, null, BudgetInterval.MONTHLY, null))
+        assertEquals(400, changed.spendingCents());
+        assertEquals(250, changed.incomeCents());
+        assertEquals(2026, changed.year());
+        assertTrue(budgets.update(Integer.MAX_VALUE, new BudgetDraft(category.id(), null, null, null, 2026, 1, 0, null))
                 .isEmpty());
         assertEquals(
                 List.of(frame.id(), part.id()),
@@ -153,30 +128,8 @@ class FinancePlanningRepositoryTest extends RepositoryTestBase {
         var doomed = stationRepo.create("Finance Doomed Station");
         var parent = categories.create(doomed.id(), new CategoryDraft(null, "Parent", CategoryDirection.EXPENSE));
         var child = categories.create(doomed.id(), new CategoryDraft(parent.id(), "Child", CategoryDirection.EXPENSE));
-        var frame = budgets.create(
-                doomed.id(),
-                new BudgetDraft(
-                        parent.id(),
-                        null,
-                        null,
-                        null,
-                        100,
-                        LocalDate.of(2026, 1, 1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        null));
-        budgets.create(
-                doomed.id(),
-                new BudgetDraft(
-                        child.id(),
-                        null,
-                        frame.id(),
-                        null,
-                        50,
-                        LocalDate.of(2026, 1, 1),
-                        null,
-                        BudgetInterval.YEARLY,
-                        null));
+        var frame = budgets.create(doomed.id(), new BudgetDraft(parent.id(), null, null, null, 2026, 100, 0, null));
+        budgets.create(doomed.id(), new BudgetDraft(child.id(), null, frame.id(), null, 2026, 50, 0, null));
 
         stationRepo.delete(doomed.id());
 

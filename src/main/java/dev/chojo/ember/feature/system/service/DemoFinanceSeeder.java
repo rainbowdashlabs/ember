@@ -10,7 +10,6 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
@@ -361,8 +360,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             fees = category("Mitgliedsbeiträge", CategoryDirection.INCOME, null, false);
             donations = category("Spenden", CategoryDirection.INCOME, null, true);
             events = category("Veranstaltungen", CategoryDirection.BOTH, null, false);
-            youthWork = category("Jugendarbeit", CategoryDirection.EXPENSE, null, false);
-            camp = category("Zeltlager", CategoryDirection.EXPENSE, youthWork.id(), false);
+            youthWork = category("Jugendarbeit", CategoryDirection.BOTH, null, false);
+            camp = category("Zeltlager", CategoryDirection.BOTH, youthWork.id(), false);
             training = category("Ausbildung", CategoryDirection.EXPENSE, youthWork.id(), false);
             gear = category("Ausrüstung", CategoryDirection.EXPENSE, null, false);
             bankFees = category("Kontoführung", CategoryDirection.EXPENSE, null, false);
@@ -403,47 +402,42 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * A yearly frame for the youth work on the giro account, split into the summer camp, which the youth
-         * warden owns, and a first aid course that has ended.
+         * Last year's plan, copied into this year: a frame for the youth work on the giro account, split into the
+         * summer camp, which the youth warden owns and whose participants pay part of it back, and a first aid
+         * course; and the income expected from dues and donations. This year's dues follow what every child pays.
          */
         private void budgets() {
-            var start = LocalDate.of(lastYear, 1, 1);
             var frame = budgets.create(
                     manager,
-                    new BudgetDraft(
-                            youthWork.id(),
-                            giro.id(),
-                            null,
-                            "Jugendarbeit",
-                            240000,
-                            start,
-                            null,
-                            BudgetInterval.YEARLY,
-                            null));
+                    new BudgetDraft(youthWork.id(), giro.id(), null, "Jugendarbeit", lastYear, 240000, 80000, null));
             budgets.create(
                     manager,
                     new BudgetDraft(
-                            camp.id(),
-                            giro.id(),
-                            frame.id(),
-                            "Zeltlager",
-                            120000,
-                            start,
-                            null,
-                            BudgetInterval.YEARLY,
-                            members(warden)));
+                            camp.id(), giro.id(), frame.id(), "Zeltlager", lastYear, 120000, 80000, members(warden)));
             budgets.create(
                     manager,
                     new BudgetDraft(
-                            training.id(),
-                            giro.id(),
-                            frame.id(),
-                            "Erste-Hilfe-Kurs",
-                            30000,
-                            LocalDate.of(lastYear, 3, 1),
-                            LocalDate.of(lastYear, 10, 31),
-                            null,
-                            null));
+                            training.id(), giro.id(), frame.id(), "Erste-Hilfe-Kurs", lastYear, 30000, 0, null));
+            budgets.create(
+                    manager, new BudgetDraft(fees.id(), giro.id(), null, "Jahresbeiträge", lastYear, 0, 148000, null));
+            budgets.create(manager, new BudgetDraft(donations.id(), null, null, "Spenden", lastYear, 0, 50000, null));
+            var copied = budgets.copyPreviousYear(manager, year);
+            var children = station.members().anfaenger().size()
+                    + station.members().fortgeschritten().size();
+            copied.stream()
+                    .filter(budget -> budget.categoryId() == fees.id())
+                    .forEach(budget -> budgets.update(
+                            manager,
+                            budget,
+                            new BudgetDraft(
+                                    fees.id(),
+                                    giro.id(),
+                                    null,
+                                    budget.name(),
+                                    year,
+                                    0,
+                                    DUES_PER_CHILD_CENTS * children,
+                                    null)));
         }
 
         /**

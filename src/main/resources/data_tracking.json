@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:dffa0381c770ed9b38b03e275607a44ba198ed94cb87d31bd8d296ffb388ab28",
-  "generatedAt": "2026-12-05T00:29:10Z",
+  "schemaHash": "sha256:428ec69b3c29f05a0509a29e5cf2c59a1bb6c2557d343f42caeb128c352b669f",
+  "generatedAt": "2026-12-05T00:58:49Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17234,7 +17234,7 @@
     "finance_budget": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:54e00d05c8c9cd26cf216296c99543eb7f6500261e42a3f014d24645b53c721c",
+      "tableHash": "sha256:0795e2091257cea9bc1d16c8336dfbb0f5717f4e3344320a13f9e47ec514f95f",
       "columns": [
         {
           "name": "id",
@@ -17279,32 +17279,25 @@
           "description": "What the budget is for beyond its category, such as a grant, empty when nothing is added."
         },
         {
-          "name": "amount_cents",
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The financial year the budget is for, named after the calendar year it starts in; which days it covers follows the station's financial year start. A part has its parent's year."
+        },
+        {
+          "name": "spending_cents",
           "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "The amount in euro cents, never negative; for a recurring budget the amount of every period."
+          "description": "The money planned to go out, in euro cents, never negative; zero where the budget plans income only. Only a category taking money out, or both ways, plans spending."
         },
         {
-          "name": "starts_on",
-          "type": "date",
+          "name": "income_cents",
+          "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "The first day of the budget, and of the first period of a recurring one."
-        },
-        {
-          "name": "ends_on",
-          "type": "date",
-          "nullable": true,
-          "verified": true,
-          "description": "The last day of the budget: the use-by date of a one-time budget, after which its leftover lapses, or the day a recurring budget stops. NULL for a recurring budget without end."
-        },
-        {
-          "name": "repeat_interval",
-          "type": "text",
-          "nullable": true,
-          "verified": true,
-          "description": "How often a recurring budget is topped back up to its amount: MONTHLY, QUARTERLY, HALF_YEARLY or YEARLY, counted from its start. NULL for a one-time budget."
+          "description": "The income expected, in euro cents, never negative; zero where the budget plans spending only. Only a category taking money in, or both ways, expects income. With spending as well, the difference is what the station carries itself."
         },
         {
           "name": "owner_restriction_mode",
@@ -17361,7 +17354,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "An amount a station sets aside for a category, for the whole station or one account. Either a one-time pot from its start to its use-by date, or recurring: topped back up to its amount every interval counted from its start. A budget with a parent is a part of it: while the part runs, its amount is set aside from the parent."
+      "description": "What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent's spending and its income from the parent's income."
     },
     "finance_budget_owner_restriction": {
       "feature": "finance",

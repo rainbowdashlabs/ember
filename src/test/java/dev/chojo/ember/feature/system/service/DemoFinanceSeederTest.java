@@ -109,10 +109,15 @@ class DemoFinanceSeederTest extends DemoTestBase {
             assertTrue(new FinanceCategoryRepository()
                     .findByStation(station.stationId()).stream().anyMatch(category -> category.donation()));
             var budgets = new FinanceBudgetRepository().findByStation(station.stationId());
-            assertEquals(3, budgets.size());
-            assertTrue(budgets.stream()
-                    .anyMatch(
-                            budget -> budget.endsOn() != null && budget.endsOn().isBefore(today())));
+            assertEquals(10, budgets.size());
+            assertEquals(
+                    budgets.stream()
+                            .filter(budget -> budget.year() == lastYear())
+                            .count(),
+                    budgets.stream()
+                            .filter(budget -> budget.year() == lastYear() + 1)
+                            .count());
+            assertTrue(budgets.stream().anyMatch(budget -> budget.spendingCents() > 0 && budget.incomeCents() > 0));
         }
     }
 

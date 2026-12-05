@@ -5,7 +5,6 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
@@ -37,62 +36,57 @@ class YearBudgetsTest {
     private static final Map<Integer, FinanceCategory> CATEGORIES = Map.of(1, GEAR, 2, BOOTS, 3, DUES);
 
     /**
-     * A monthly budget plans twelve amounts for a year it runs through, and counts the spending of its category and
-     * the categories below it, net of refunds; transfers and other accounts' budgets stay out.
+     * A frame of the account and the year counts the spending of its category and the categories below it, its
+     * parts included, net of refunds; transfers, other accounts' frames and other years stay out.
      */
     @Test
-    void aMonthlyBudgetPlansTwelveAmountsAndCountsItsCategoryAndBelow() {
-        var monthly = budget(1, GEAR, ACCOUNT, null, 1_000, LocalDate.of(2024, 7, 1), null, BudgetInterval.MONTHLY);
-        var elsewhere = budget(2, GEAR, 99, null, 1_000, LocalDate.of(2024, 7, 1), null, BudgetInterval.MONTHLY);
-        var part = budget(3, BOOTS, ACCOUNT, 1, 200, LocalDate.of(2025, 1, 1), null, BudgetInterval.MONTHLY);
+    void aFrameCountsItsCategoryAndBelow() {
+        var frame = budget(1, GEAR, ACCOUNT, null, 2025, 12_000, 0);
+        var elsewhere = budget(2, GEAR, 99, null, 2025, 1_000, 0);
+        var part = budget(3, BOOTS, ACCOUNT, 1, 2025, 2_400, 0);
+        var nextYear = budget(5, GEAR, ACCOUNT, null, 2026, 5_000, 0);
         var bookings = List.of(
                 booking(GEAR, -3_000, LocalDate.of(2025, 3, 1), null),
                 booking(BOOTS, -500, LocalDate.of(2025, 4, 1), null),
                 booking(GEAR, 400, LocalDate.of(2025, 5, 1), null),
                 booking(null, -9_000, LocalDate.of(2025, 6, 1), UUID.randomUUID()));
 
-        var lines = YearBudgets.of(ACCOUNT, YEAR, List.of(monthly, elsewhere, part), CATEGORIES, bookings);
+        var lines = YearBudgets.of(ACCOUNT, YEAR, List.of(frame, elsewhere, part, nextYear), CATEGORIES, bookings);
 
         assertEquals(1, lines.size());
-        assertEquals(12_000, lines.getFirst().plannedCents());
-        assertEquals(3_100, lines.getFirst().usedCents());
+        assertEquals(12_000, lines.getFirst().budget().spendingCents());
+        assertEquals(new BudgetUsage.Use(3_100, 0), lines.getFirst().used());
     }
 
-    /**
-     * A one-time budget counts in the year it starts in, an income budget counts what came in, and a budget that
-     * starts no period within the year has no line.
-     */
+    /** An income frame counts what came in. */
     @Test
-    void aOneTimeBudgetCountsInTheYearItStarts() {
-        var once = budget(1, DUES, ACCOUNT, null, 5_000, LocalDate.of(2025, 3, 1), LocalDate.of(2026, 2, 28), null);
-        var later = budget(2, GEAR, ACCOUNT, null, 5_000, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 12, 31), null);
+    void anIncomeFrameCountsWhatCameIn() {
+        var dues = budget(1, DUES, ACCOUNT, null, 2025, 0, 5_000);
         var bookings = List.of(booking(DUES, 4_200, LocalDate.of(2025, 4, 1), null));
 
-        var lines = YearBudgets.of(ACCOUNT, YEAR, List.of(once, later), CATEGORIES, bookings);
+        var lines = YearBudgets.of(ACCOUNT, YEAR, List.of(dues), CATEGORIES, bookings);
 
-        assertEquals(1, lines.size());
-        assertEquals(5_000, lines.getFirst().plannedCents());
-        assertEquals(4_200, lines.getFirst().usedCents());
+        assertEquals(new BudgetUsage.Use(0, 4_200), lines.getFirst().used());
     }
 
-    /** Of two overlapping frames on the account a booking counts for one only, the one set aside first. */
+    /** Of two frames on the account a booking counts for one only, the one set aside first. */
     @Test
-    void aBookingCountsForOneOfTwoOverlappingFrames() {
-        var first = budget(1, GEAR, ACCOUNT, null, 10_000, LocalDate.of(2025, 1, 1), null, BudgetInterval.YEARLY);
-        var second = budget(4, GEAR, ACCOUNT, null, 3_000, LocalDate.of(2025, 1, 1), null, BudgetInterval.YEARLY);
+    void aBookingCountsForOneOfTwoFrames() {
+        var first = budget(1, GEAR, ACCOUNT, null, 2025, 10_000, 0);
+        var second = budget(4, GEAR, ACCOUNT, null, 2025, 3_000, 0);
         var bookings = List.of(booking(GEAR, -2_500, LocalDate.of(2025, 5, 1), null));
 
         var lines = YearBudgets.of(ACCOUNT, YEAR, List.of(first, second), CATEGORIES, bookings);
 
         assertEquals(2, lines.size());
-        assertEquals(2_500, lines.get(0).usedCents());
-        assertEquals(0, lines.get(1).usedCents());
+        assertEquals(new BudgetUsage.Use(2_500, 0), lines.get(0).used());
+        assertEquals(BudgetUsage.Use.NONE, lines.get(1).used());
     }
 
     /** A budget for the whole station has no line in the report of one account. */
     @Test
     void aStationWideBudgetStaysOut() {
-        var station = budget(1, GEAR, null, null, 10_000, LocalDate.of(2025, 1, 1), null, BudgetInterval.YEARLY);
+        var station = budget(1, GEAR, null, null, 2025, 10_000, 0);
         var bookings = List.of(booking(GEAR, -2_500, LocalDate.of(2025, 5, 1), null));
 
         assertTrue(YearBudgets.of(ACCOUNT, YEAR, List.of(station), CATEGORIES, bookings)
@@ -104,11 +98,10 @@ class YearBudgetsTest {
             FinanceCategory category,
             @Nullable Integer accountId,
             @Nullable Integer parentId,
-            long amount,
-            LocalDate startsOn,
-            @Nullable LocalDate endsOn,
-            @Nullable BudgetInterval interval) {
-        return new FinanceBudget(id, 1, category.id(), accountId, parentId, "", amount, startsOn, endsOn, interval);
+            int year,
+            long spending,
+            long income) {
+        return new FinanceBudget(id, 1, category.id(), accountId, parentId, "", year, spending, income);
     }
 
     private static FinanceBooking booking(

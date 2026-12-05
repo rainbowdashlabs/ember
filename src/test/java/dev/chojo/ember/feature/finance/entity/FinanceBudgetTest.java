@@ -10,54 +10,33 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Which period of a budget a day falls in. */
+/** Which days a budget covers, and what it plans on either side. */
 class FinanceBudgetTest {
 
-    /** A one-time budget runs from its start to its use-by date, both included. */
+    /** A budget covers its financial year, placed by the month the station's year starts in. */
     @Test
-    void aOneTimeBudgetRunsUntilItsUseByDate() {
-        var budget = budget(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 6, 30), null);
+    void aBudgetCoversItsFinancialYear() {
+        var budget = budget(2026, 1000, 400);
 
-        assertTrue(budget.periodOn(LocalDate.of(2026, 2, 28)).isEmpty());
         assertEquals(
-                new BudgetPeriod(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 7, 1)),
-                budget.periodOn(LocalDate.of(2026, 6, 30)).orElseThrow());
-        assertTrue(budget.periodOn(LocalDate.of(2026, 7, 1)).isEmpty());
+                new FinancialYear(2026, LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1)),
+                budget.yearIn(new FinanceSettings(1, BudgetVisibility.ACCOUNT_READERS)));
+        assertEquals(
+                new FinancialYear(2026, LocalDate.of(2026, 9, 1), LocalDate.of(2027, 9, 1)),
+                budget.yearIn(new FinanceSettings(9, BudgetVisibility.ACCOUNT_READERS)));
     }
 
-    /** A quarterly budget is topped up every three months from its start, and its last period stops at its end. */
+    /** Spending and income are planned apart. */
     @Test
-    void aRecurringBudgetIsToppedUpEveryPeriod() {
-        var budget = budget(LocalDate.of(2026, 1, 15), LocalDate.of(2026, 8, 31), BudgetInterval.QUARTERLY);
+    void aBudgetPlansEitherSide() {
+        var budget = budget(2026, 1200, 800);
 
-        assertEquals(
-                new BudgetPeriod(LocalDate.of(2026, 1, 15), LocalDate.of(2026, 4, 15)),
-                budget.periodOn(LocalDate.of(2026, 4, 14)).orElseThrow());
-        assertEquals(
-                new BudgetPeriod(LocalDate.of(2026, 4, 15), LocalDate.of(2026, 7, 15)),
-                budget.periodOn(LocalDate.of(2026, 4, 15)).orElseThrow());
-        assertEquals(
-                new BudgetPeriod(LocalDate.of(2026, 7, 15), LocalDate.of(2026, 9, 1)),
-                budget.periodOn(LocalDate.of(2026, 8, 1)).orElseThrow());
-        assertTrue(budget.periodOn(LocalDate.of(2026, 9, 1)).isEmpty());
+        assertEquals(1200, budget.plannedOn(BudgetSide.Kind.SPENDING));
+        assertEquals(800, budget.plannedOn(BudgetSide.Kind.INCOME));
     }
 
-    /** A monthly budget starting on the 31st keeps counting from its start, not from the shortened month. */
-    @Test
-    void aMonthlyBudgetFromTheEndOfAMonthKeepsItsDay() {
-        var budget = budget(LocalDate.of(2026, 1, 31), null, BudgetInterval.MONTHLY);
-
-        assertEquals(
-                new BudgetPeriod(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31)),
-                budget.periodOn(LocalDate.of(2026, 3, 1)).orElseThrow());
-        assertEquals(
-                LocalDate.of(2026, 3, 31),
-                budget.periodOn(LocalDate.of(2026, 3, 31)).orElseThrow().start());
-    }
-
-    private static FinanceBudget budget(LocalDate start, LocalDate end, BudgetInterval interval) {
-        return new FinanceBudget(1, 1, 1, null, null, "", 100, start, end, interval);
+    private static FinanceBudget budget(int year, long spending, long income) {
+        return new FinanceBudget(1, 1, 1, null, null, "", year, spending, income);
     }
 }

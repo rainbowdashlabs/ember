@@ -14,7 +14,6 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -355,10 +354,9 @@ public class RemoteFinanceRoutes implements Routes {
             @Nullable Integer accountId,
             @Nullable Integer parentId,
             @Nullable String name,
-            long amountCents,
-            @Nullable LocalDate startsOn,
-            @Nullable LocalDate endsOn,
-            @Nullable BudgetInterval repeatInterval) {}
+            @Nullable Integer year,
+            long spendingCents,
+            long incomeCents) {}
 
     /**
      * Dues paid by a partner's bookkeeper.

@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
+import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
@@ -365,12 +366,19 @@ public class FinanceYearReportService {
         for (var line : content.budgets()) {
             var budget = line.budget();
             String category = nameOf(content.categories(), budget.categoryId());
-            var row = new LinkedHashMap<String, Object>();
-            row.put("name", budget.name().isBlank() ? category : category + " · " + budget.name());
-            row.put("planned", money.format(BigDecimal.valueOf(line.plannedCents(), 2)));
-            row.put("used", money.format(BigDecimal.valueOf(line.usedCents(), 2)));
-            row.put("left", money.format(BigDecimal.valueOf((line.plannedCents() - line.usedCents()), 2)));
-            rows.add(row);
+            String name = budget.name().isBlank() ? category : category + " · " + budget.name();
+            for (var side : BudgetSide.Kind.values()) {
+                long planned = budget.plannedOn(side);
+                long used = line.used().on(side);
+                if (planned == 0 && used == 0) continue;
+                var row = new LinkedHashMap<String, Object>();
+                row.put("name", name);
+                row.put("side", side.name());
+                row.put("planned", money.format(BigDecimal.valueOf(planned, 2)));
+                row.put("used", money.format(BigDecimal.valueOf(used, 2)));
+                row.put("left", money.format(BigDecimal.valueOf(planned - used, 2)));
+                rows.add(row);
+            }
         }
         return rows;
     }

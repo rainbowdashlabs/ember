@@ -69,11 +69,8 @@ public enum FinanceRefusal implements Refusal {
     /** A budget that is not at this station, or not at all. */
     BUDGET_NOT_HERE(18, HttpStatus.NOT_FOUND, "That budget is not here"),
 
-    /** A budget without a start, a one-time budget without a use-by date, or an end before the start. */
-    BUDGET_PERIOD_INVALID(
-            19,
-            HttpStatus.BAD_REQUEST,
-            "A budget needs a start, and a one-time budget a use-by date that is not before it"),
+    /** A budget without the financial year it is for, or with one before 2000 or more than ten years ahead. */
+    BUDGET_YEAR_INVALID(19, HttpStatus.BAD_REQUEST, "A budget needs a financial year from 2000 up to ten years ahead"),
 
     /** A budget planned with a negative amount. */
     BUDGET_AMOUNT_NEGATIVE(20, HttpStatus.BAD_REQUEST, "A budget cannot be below zero"),
@@ -93,9 +90,11 @@ public enum FinanceRefusal implements Refusal {
             HttpStatus.BAD_REQUEST,
             "A part takes the category of its budget or one below it, and the account of its budget if it has one"),
 
-    /** A budget split into parts moved to another category or account. */
+    /** A budget split into parts moved to another category, account or year. */
     BUDGET_HAS_PARTS(
-            25, HttpStatus.CONFLICT, "This budget is split into parts, so its category and account stay as they are"),
+            25,
+            HttpStatus.CONFLICT,
+            "This budget is split into parts, so its category, account and year stay as they are"),
 
     /** A budget changed by somebody who neither manages finances nor owns a budget above it. */
     BUDGET_NOT_YOURS(26, HttpStatus.FORBIDDEN, "This budget is not yours to change"),
@@ -544,7 +543,24 @@ public enum FinanceRefusal implements Refusal {
     INVOICE_NOT_LINKABLE(
             179,
             HttpStatus.CONFLICT,
-            "A procurement can name only an incoming invoice that is open or paid and is no reimbursement receipt");
+            "A procurement can name only an incoming invoice that is open or paid and is no reimbursement receipt"),
+
+    /** A budget planning neither spending nor income. */
+    BUDGET_AMOUNT_EMPTY(180, HttpStatus.BAD_REQUEST, "A budget plans spending, income or both"),
+
+    /** Spending planned on a category that only takes money in, or income on one that only pays out. */
+    BUDGET_SIDE_NOT_FOR_CATEGORY(
+            181, HttpStatus.BAD_REQUEST, "The category takes money one way only, so the budget plans only that side"),
+
+    /** Budgets copied into a financial year that already has some. */
+    BUDGET_YEAR_NOT_EMPTY(
+            182, HttpStatus.CONFLICT, "This financial year already has budgets, so nothing is copied into it"),
+
+    /** A category turned to take money one way only while budgets on it plan the other way. */
+    CATEGORY_SIDE_USED_BY_BUDGETS(
+            183,
+            HttpStatus.CONFLICT,
+            "Budgets on this category plan money the other way, so it keeps taking money that way");
 
     private final Definition definition;
 

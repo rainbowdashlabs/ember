@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.restriction.Restriction;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -35,8 +36,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceBudgetRepository {
     private static final String COLUMNS = """
-            id, station_id, category_id, account_id, parent_id, name, amount_cents, starts_on, ends_on,
-            repeat_interval""";
+            id, station_id, category_id, account_id, parent_id, name, year, spending_cents, income_cents""";
 
     /**
      * Every budget of a station, parts included.
@@ -51,7 +51,7 @@ public class FinanceBudgetRepository {
                 FROM
                     finance_budget
                 WHERE station_id = :station_id
-                ORDER BY starts_on, id;""", COLUMNS)
+                ORDER BY year, id;""", COLUMNS)
                 .single(call().bind("station_id", stationId))
                 .map(FinanceBudget.map())
                 .all();
@@ -134,6 +134,20 @@ public class FinanceBudgetRepository {
     }
 
     /**
+     * Whether budgets on a category plan money on a side.
+     *
+     * @param categoryId the category
+     * @param side       spending or income
+     * @return true when at least one budget on the category plans more than nothing on that side
+     */
+    public boolean plansOn(int categoryId, BudgetSide.Kind side) {
+        String column = side == BudgetSide.Kind.SPENDING ? "spending_cents" : "income_cents";
+        return exists(
+                "SELECT 1 FROM finance_budget WHERE category_id = :category_id AND %s > 0;".formatted(column),
+                call().bind("category_id", categoryId));
+    }
+
+    /**
      * Whether a part of a budget uses a category while its parent budget is kept for another one, the
      * category above it.
      *
@@ -165,11 +179,11 @@ public class FinanceBudgetRepository {
                 """
                 INSERT
                 INTO
-                    finance_budget(station_id, category_id, account_id, parent_id, name, amount_cents, starts_on,
-                                   ends_on, repeat_interval)
+                    finance_budget(station_id, category_id, account_id, parent_id, name, year, spending_cents,
+                                   income_cents)
                 VALUES
-                    (:station_id, :category_id, :account_id, :parent_id, :name, :amount_cents, :starts_on,
-                     :ends_on, :repeat_interval)
+                    (:station_id, :category_id, :account_id, :parent_id, :name, :year, :spending_cents,
+                     :income_cents)
                 RETURNING %s;""",
                 bindDraft(call().bind("station_id", stationId).bind("parent_id", draft.parentId()), draft),
                 FinanceBudget.map(),
@@ -189,10 +203,9 @@ public class FinanceBudgetRepository {
                 SET category_id = :category_id,
                     account_id = :account_id,
                     name = :name,
-                    amount_cents = :amount_cents,
-                    starts_on = :starts_on,
-                    ends_on = :ends_on,
-                    repeat_interval = :repeat_interval
+                    year = :year,
+                    spending_cents = :spending_cents,
+                    income_cents = :income_cents
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(bindDraft(call().bind("id", id), draft))
@@ -215,9 +228,8 @@ public class FinanceBudgetRepository {
         return call.bind("category_id", draft.categoryId())
                 .bind("account_id", draft.accountId())
                 .bind("name", Objects.requireNonNullElse(draft.name(), ""))
-                .bind("amount_cents", draft.amountCents())
-                .bind("starts_on", draft.startsOn())
-                .bind("ends_on", draft.endsOn())
-                .bind("repeat_interval", draft.repeatInterval());
+                .bind("year", Objects.requireNonNull(draft.year(), "a checked draft has a year"))
+                .bind("spending_cents", draft.spendingCents())
+                .bind("income_cents", draft.incomeCents());
     }
 }

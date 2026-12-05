@@ -37944,10 +37944,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the budgets the caller reads, each with what it holds today */
+        /** List the budgets the caller reads in a financial year, each with what it holds and used */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    year?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -38117,6 +38119,44 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets/years/{year}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a financial year's plan as a copy of the previous year's budgets */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceBudget"][];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -81332,42 +81372,43 @@ export interface components {
             folderReach: components["schemas"]["Reach"];
             folders: components["schemas"]["KbFolder"][];
         };
-        /** @enum {string} */
-        BudgetInterval: "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY";
-        BudgetPeriod: {
-            end: components["schemas"]["LocalDate"];
-            start: components["schemas"]["LocalDate"];
-        };
         BudgetRequest: {
             /** Format: int32 */
             accountId?: number | null;
-            /** Format: int64 */
-            amountCents?: number;
             /** Format: int32 */
             categoryId?: number;
-            endsOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int64 */
+            incomeCents?: number;
             name?: string | null;
             owners?: components["schemas"]["RestrictionAudience"] | null;
             /** Format: int32 */
             parentId?: number | null;
-            repeatInterval?: components["schemas"]["BudgetInterval"] | null;
-            startsOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int64 */
+            spendingCents?: number;
+            /** Format: int32 */
+            year?: number | null;
         };
-        BudgetView: {
-            accountName: string | null;
-            budget: components["schemas"]["FinanceBudget"];
+        BudgetSide: {
             /** Format: int64 */
             freeCents: number;
             /** Format: int64 */
             leftCents: number | null;
-            mayChange: boolean;
-            maySplit: boolean;
-            owners: components["schemas"]["RestrictionAudience"];
-            period: components["schemas"]["BudgetPeriod"] | null;
+            /** Format: int64 */
+            plannedCents: number;
             /** Format: int64 */
             reservedCents: number;
             /** Format: int64 */
             usedCents: number | null;
+        };
+        BudgetView: {
+            accountName: string | null;
+            budget: components["schemas"]["FinanceBudget"];
+            income: components["schemas"]["BudgetSide"];
+            mayChange: boolean;
+            maySplit: boolean;
+            owners: components["schemas"]["RestrictionAudience"];
+            spending: components["schemas"]["BudgetSide"];
+            year: components["schemas"]["FinancialYear"];
         };
         /** @enum {string} */
         BudgetVisibility: "ACCOUNT_READERS" | "MEMBERS" | "PUBLIC";
@@ -84767,20 +84808,21 @@ export interface components {
         FinanceBudget: {
             /** Format: int32 */
             accountId: number | null;
-            /** Format: int64 */
-            amountCents: number;
             /** Format: int32 */
             categoryId: number;
-            endsOn: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             id: number;
+            /** Format: int64 */
+            incomeCents: number;
             name: string;
             /** Format: int32 */
             parentId: number | null;
-            repeatInterval: components["schemas"]["BudgetInterval"] | null;
-            startsOn: components["schemas"]["LocalDate"];
+            /** Format: int64 */
+            spendingCents: number;
             /** Format: uuid */
             stationId: string;
+            /** Format: int32 */
+            year: number;
         };
         FinanceBudgetsConfig: {
             title?: string;
@@ -85163,21 +85205,16 @@ export interface components {
         };
         FinanceOverviewBudget: {
             accountName: string | null;
-            /** Format: int64 */
-            amountCents: number;
             /** Format: int32 */
             categoryId: number;
             categoryName: string;
             /** Format: int32 */
             id: number;
-            /** Format: int64 */
-            leftCents: number | null;
+            income: components["schemas"]["BudgetSide"];
             name: string;
-            periodEnd: components["schemas"]["LocalDate"];
-            periodStart: components["schemas"]["LocalDate"];
-            takesIncome: boolean;
-            /** Format: int64 */
-            usedCents: number | null;
+            spending: components["schemas"]["BudgetSide"];
+            yearEnd: components["schemas"]["LocalDate"];
+            yearStart: components["schemas"]["LocalDate"];
         };
         FinanceOverviewCategory: {
             /** Format: int32 */
@@ -85250,17 +85287,12 @@ export interface components {
             subject: string;
         };
         FinancePublicBudget: {
-            /** Format: int64 */
-            amountCents: number;
             categoryName: string;
-            /** Format: int64 */
-            leftCents: number;
+            income: components["schemas"]["BudgetSide"];
             name: string;
-            periodEnd: components["schemas"]["LocalDate"];
-            periodStart: components["schemas"]["LocalDate"];
-            takesIncome: boolean;
-            /** Format: int64 */
-            usedCents: number;
+            spending: components["schemas"]["BudgetSide"];
+            yearEnd: components["schemas"]["LocalDate"];
+            yearStart: components["schemas"]["LocalDate"];
         };
         FinanceReceiptHolder: {
             /** Format: int32 */
@@ -85492,6 +85524,12 @@ export interface components {
             laterClosed: boolean;
             over: boolean;
             reopenings: components["schemas"]["FinanceYearReopening"][];
+            start: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            year: number;
+        };
+        FinancialYear: {
+            end: components["schemas"]["LocalDate"];
             start: components["schemas"]["LocalDate"];
             /** Format: int32 */
             year: number;
@@ -95508,9 +95546,8 @@ export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
-export type BudgetInterval = components['schemas']['BudgetInterval'];
-export type BudgetPeriod = components['schemas']['BudgetPeriod'];
 export type BudgetRequest = components['schemas']['BudgetRequest'];
+export type BudgetSide = components['schemas']['BudgetSide'];
 export type BudgetView = components['schemas']['BudgetView'];
 export type BudgetVisibility = components['schemas']['BudgetVisibility'];
 export type BulkDeleteRequest = components['schemas']['BulkDeleteRequest'];
@@ -96047,6 +96084,7 @@ export type FinanceStatementView = components['schemas']['FinanceStatementView']
 export type FinanceTemplateChoice = components['schemas']['FinanceTemplateChoice'];
 export type FinanceYearReopening = components['schemas']['FinanceYearReopening'];
 export type FinanceYearState = components['schemas']['FinanceYearState'];
+export type FinancialYear = components['schemas']['FinancialYear'];
 export type Findable = components['schemas']['Findable'];
 export type FindableBecause = components['schemas']['FindableBecause'];
 export type FindablePreference = components['schemas']['FindablePreference'];
@@ -97526,13 +97564,6 @@ export const BoardTicketHistoryAction = {
     LINK_REMOVED: "LINK_REMOVED",
     PRIORITY_CHANGED: "PRIORITY_CHANGED",
     TITLE_CHANGED: "TITLE_CHANGED",
-} as const;
-
-export const BudgetInterval = {
-    HALF_YEARLY: "HALF_YEARLY",
-    MONTHLY: "MONTHLY",
-    QUARTERLY: "QUARTERLY",
-    YEARLY: "YEARLY",
 } as const;
 
 export const BudgetVisibility = {

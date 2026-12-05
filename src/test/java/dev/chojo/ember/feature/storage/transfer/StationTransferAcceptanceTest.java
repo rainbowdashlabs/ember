@@ -1035,7 +1035,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                         .filter(found -> found.name().equals(FinanceTransferData.BIG_BUDGET))
                         .findFirst()
                         .orElseThrow()
-                        .amountCents());
+                        .spendingCents());
         assertEquals(
                 List.of(member),
                 restrictionService
