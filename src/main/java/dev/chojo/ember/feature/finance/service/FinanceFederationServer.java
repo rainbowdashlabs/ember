@@ -308,7 +308,7 @@ public class FinanceFederationServer implements FederationServer {
 
     List<BudgetView> budgetViews(ServingPartner partner) {
         requireSharing(partner);
-        return budgets.budgetsAs(budgetReader(partner));
+        return budgets.budgetsAs(budgetReader(partner), null);
     }
 
     List<RemoteGivenBudget> givenBudgets(ServingPartner partner) {
@@ -318,10 +318,11 @@ public class FinanceFederationServer implements FederationServer {
         categories
                 .categories(partner.servingStationId())
                 .forEach(category -> names.put(category.id(), category.name()));
-        return budgets.budgetsAs(budgetReader(partner)).stream()
-                .map(BudgetView::budget)
+        int startMonth = categories.settings(partner.servingStationId()).yearStartMonth();
+        return budgets.readableAs(budgetReader(partner)).stream()
                 .filter(budget -> given.contains(budget.id()))
-                .map(budget -> new RemoteGivenBudget(budget.id(), budgetName(names.get(budget.categoryId()), budget)))
+                .map(budget -> new RemoteGivenBudget(
+                        budget.id(), budgetName(names.get(budget.categoryId()), budget, startMonth)))
                 .toList();
     }
 
@@ -836,10 +837,9 @@ public class FinanceFederationServer implements FederationServer {
                 request.accountId(),
                 request.parentId(),
                 request.name(),
-                request.amountCents(),
-                request.startsOn(),
-                request.endsOn(),
-                request.repeatInterval(),
+                request.year(),
+                request.spendingCents(),
+                request.incomeCents(),
                 null);
     }
 
@@ -886,8 +886,10 @@ public class FinanceFederationServer implements FederationServer {
         return invoice.invoiceNumber().isBlank() ? view.title() : invoice.invoiceNumber();
     }
 
-    private static String budgetName(@Nullable String category, FinanceBudget budget) {
+    /** A given budget's name for the partner: its category, its own name, and the financial year it is for. */
+    private static String budgetName(@Nullable String category, FinanceBudget budget, int startMonth) {
         String name = Objects.requireNonNullElse(category, "");
-        return budget.name().isBlank() ? name : name + ", " + budget.name();
+        String named = budget.name().isBlank() ? name : name + ", " + budget.name();
+        return named + " (" + FinanceInvoicePaymentService.yearLabel(startMonth, budget.year()) + ")";
     }
 }

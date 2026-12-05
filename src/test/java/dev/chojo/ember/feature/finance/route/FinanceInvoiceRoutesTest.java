@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
+import dev.chojo.ember.feature.finance.service.InvoicePaymentCodes;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -44,7 +45,9 @@ class FinanceInvoiceRoutesTest {
     private final FinanceInvoiceService invoices = mock(FinanceInvoiceService.class);
     private final FinanceInvoicePaymentService payments = mock(FinanceInvoicePaymentService.class);
     private final FinanceInvoiceGuards guards = mock(FinanceInvoiceGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceInvoiceRoutes(invoices, payments, guards));
+    private final InvoicePaymentCodes codes = mock(InvoicePaymentCodes.class);
+    private final RouteHarness harness =
+            RouteHarness.serving(new FinanceInvoiceRoutes(invoices, payments, guards, codes));
 
     /** An upload without a direction is an incoming invoice; one with an unknown direction is refused. */
     @Test
@@ -62,6 +65,33 @@ class FinanceInvoiceRoutesTest {
 
         assertEquals(201, created.code());
         assertEquals(FinanceRefusal.INVOICE_DIRECTION_INVALID, refusalOf(refused));
+    }
+
+    /** The payment code goes through the checked invoice and takes the amount and purpose asked for. */
+    @Test
+    void thePaymentCodeIsDrawnForTheCheckedInvoice() {
+        var view = view();
+        when(guards.requireInvoice(any(), eq(4))).thenReturn(view);
+        when(codes.codeFor(any(), eq(view), eq(500L), eq("Rechnung"))).thenReturn(new byte[] {1});
+        var session = harness.as(TestSessions.member(STATION));
+
+        var response = harness.request(client ->
+                client.get(PREFIX + "/finance/invoices/4/payment-code?amountCents=500&text=Rechnung", session));
+
+        assertTrue(header(response, "Content-Type").startsWith("image/png"));
+        verify(codes).codeFor(any(), eq(view), eq(500L), eq("Rechnung"));
+    }
+
+    /** An amount that is no number is refused before any code is drawn. */
+    @Test
+    void aPaymentCodeNeedsANumberAsAmount() {
+        when(guards.requireInvoice(any(), eq(4))).thenReturn(view());
+        var session = harness.as(TestSessions.member(STATION));
+
+        var refused = harness.request(
+                client -> client.get(PREFIX + "/finance/invoices/4/payment-code?amountCents=viel", session));
+
+        assertEquals(FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE, refusalOf(refused));
     }
 
     /** The file of an invoice is served with its type. */

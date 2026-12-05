@@ -16,6 +16,7 @@ import type {
     BookingLine,
     BookingRequest,
     BudgetRequest,
+    BudgetMatchResponse,
     BudgetView,
     Counterparty,
     FinanceBooking,
@@ -42,6 +43,7 @@ import type {
     FinanceInvoiceRequest,
     FinanceOverview,
     FinanceOwnDues,
+    FinanceReceiptDonor,
     FinanceReceiptHolder,
     FinanceReceiptIssue,
     FinanceReimbursement,
@@ -128,8 +130,25 @@ export async function setCategoryArchived(id: number, archived: boolean): Promis
 
 const budgets = createCrudResource<BudgetView, BudgetRequest, BudgetRequest, BudgetView, FinanceBudget, FinanceBudget>('/finance/budgets')
 
-/** The budgets the reader sees, the earliest first, each with what it holds today. */
-export const listBudgets = budgets.list
+/**
+ * The budgets the reader sees in a financial year, each with what it holds and used on either side.
+ *
+ * @param year the financial year, every year when left out
+ */
+export async function listBudgets(year?: number): Promise<BudgetView[]> {
+    const res = await client.get<BudgetView[]>('/finance/budgets', {params: year === undefined ? {} : {year}})
+    return res.data
+}
+
+/**
+ * Starts a financial year's plan as a copy of the previous year's budgets, for whoever sets up the finances.
+ *
+ * @param year the financial year to fill, which has no budgets yet
+ */
+export async function copyPreviousBudgetYear(year: number): Promise<FinanceBudget[]> {
+    const res = await client.post<FinanceBudget[]>(`/finance/budgets/years/${year}/copy`)
+    return res.data
+}
 /** Sets a budget aside, on its own or as a part of another. */
 export const createBudget = budgets.create
 /** Changes a budget; its parent stays whatever is sent. */
@@ -173,6 +192,23 @@ export interface PaymentCodeQuery {
 export async function getPaymentCode(path: string, query: PaymentCodeQuery): Promise<Blob> {
     const params = queryParams({amountCents: query.amountCents, text: query.text || null})
     const res = await withReadableRefusal(client.get<Blob>(path, {params, responseType: 'blob'}))
+    return res.data
+}
+
+/** Where the payment code of an open incoming invoice is drawn. */
+export function invoicePaymentCodePath(id: number): string {
+    return `/finance/invoices/${id}/payment-code`
+}
+
+/**
+ * The budget money on a category and an account on a day counts against, where the reader may read it.
+ *
+ * @param accountId  the account
+ * @param categoryId the category
+ * @param day        the day as an ISO date, which decides the financial year
+ */
+export async function matchBudget(accountId: number, categoryId: number, day: string): Promise<BudgetMatchResponse> {
+    const res = await client.get<BudgetMatchResponse>('/finance/budgets/match', {params: {accountId, categoryId, day}})
     return res.data
 }
 
@@ -481,6 +517,17 @@ export async function listOwnDues(): Promise<FinanceOwnDues[]> {
     return res.data
 }
 
+/**
+ * Sets the amount of the reader's own open dues, where their plan lets members choose.
+ *
+ * @param entryId     the dues
+ * @param amountCents what the member means to pay, never below what the plan asks of them
+ */
+export async function setOwnDuesAmount(entryId: number, amountCents: number): Promise<FinanceOwnDues> {
+    const res = await client.put<FinanceOwnDues>(`/finance/dues/mine/${entryId}/amount`, {amountCents})
+    return res.data
+}
+
 /** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
 export function ownDuesPaymentCodePath(entryId: number): string {
     return `/finance/dues/entries/${entryId}/payment-code`
@@ -652,6 +699,12 @@ export async function listFinanceDocumentMails(id: number): Promise<FinanceDocum
 /** Mails an issued document with its PDF, to the address given or the recipient's known one. */
 export async function sendFinanceDocument(id: number, email: string | null): Promise<FinanceDocument> {
     const res = await client.post<FinanceDocument>(`/finance/documents/${id}/send`, {email})
+    return res.data
+}
+
+/** The guardians a donation receipt for a member can name as donor in the member's place. */
+export async function listReceiptGuardians(memberId: number): Promise<FinanceReceiptDonor[]> {
+    const res = await client.get<FinanceReceiptDonor[]>(`/finance/documents/donors/${memberId}/guardians`)
     return res.data
 }
 

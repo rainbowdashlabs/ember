@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.entity;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * What was read from an invoice's file as it arrived: the values of an e-invoice, or of the payment code on its
@@ -26,6 +27,8 @@ import java.time.LocalDate;
  * @param partyName       whoever the invoice is from (incoming) or to (outgoing), or null
  * @param iban            the IBAN the money goes to, for an incoming invoice only, or null
  * @param bic             the BIC belonging to that IBAN, or null
+ * @param lines           the positions of an e-invoice, empty for a payment code or a reading kept before they
+ *                        were read
  */
 public record InvoiceReading(
         ReadingSource source,
@@ -37,7 +40,39 @@ public record InvoiceReading(
         @Nullable Integer vatRatePermille,
         @Nullable String partyName,
         @Nullable String iban,
-        @Nullable String bic) {
+        @Nullable String bic,
+        List<InvoiceLine> lines) {
+
+    /** Takes a reading kept before positions were read, which arrives without them, as one without positions. */
+    public InvoiceReading {
+        lines = lines == null ? List.of() : List.copyOf(lines);
+    }
+
+    /** A reading without positions, such as that of a payment code. */
+    public InvoiceReading(
+            ReadingSource source,
+            @Nullable String invoiceNumber,
+            @Nullable LocalDate invoiceDate,
+            @Nullable LocalDate dueDate,
+            @Nullable Long amountCents,
+            @Nullable Long vatCents,
+            @Nullable Integer vatRatePermille,
+            @Nullable String partyName,
+            @Nullable String iban,
+            @Nullable String bic) {
+        this(
+                source,
+                invoiceNumber,
+                invoiceDate,
+                dueDate,
+                amountCents,
+                vatCents,
+                vatRatePermille,
+                partyName,
+                iban,
+                bic,
+                List.of());
+    }
 
     /**
      * Whether nothing at all could be read, which is kept as no reading.

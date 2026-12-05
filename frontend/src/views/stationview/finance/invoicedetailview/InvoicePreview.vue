@@ -12,17 +12,18 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
-import type {InvoiceView} from '@/api/generated/schema'
+import {ReadingSource, type InvoiceView} from '@/api/generated/schema'
+import EInvoiceDocument from './EInvoiceDocument.vue'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAuthImage} from '@/composables/useAuthImage'
 import {saveBlob} from '@/util/saveBlob'
 
 /**
- * The file of an invoice. A PDF or a picture shows right here, fetched with the reader's session and
- * shown from a local address that is given back when the page goes; any other file is offered for
- * saving. Saving is offered for every file. A paid invoice with a stamped copy shows that copy, and
- * the file as it arrived one switch away.
+ * The file of an invoice. A PDF or a picture shows right here, fetched with the reader's session and shown from a
+ * local address that is given back when the page goes. An e-invoice that arrived as XML is drawn from what was read
+ * of it; any other file is offered for saving. Saving is offered for every file. A paid invoice with a stamped copy
+ * shows that copy, and the file as it arrived one switch away.
  */
 const props = withDefaults(defineProps<{
   view: InvoiceView
@@ -42,6 +43,8 @@ const noPreviewText = computed(() => {
   return props.view.mimeType.endsWith('xml') ? t('finance.invoices.xmlPreview') : t('finance.invoices.noPreview')
 })
 
+const drawsEInvoice = computed(() => !inline.value && props.view.reading?.source === ReadingSource.E_INVOICE)
+
 const {running: saving, failure, run: save} = useAsyncAction(async () => {
   await saveBlob(await props.source.invoiceFile(props.view.invoice.id, original.value), props.view.fileName)
 })
@@ -53,6 +56,7 @@ const {running: saving, failure, run: save} = useAsyncAction(async () => {
     <iframe v-else-if="src && pdf" :src="src" :title="view.title" class="h-[70vh] w-full rounded border-0"
             data-testid="finance-invoice-pdf"/>
     <img v-else-if="src" :src="src" :alt="view.title" class="max-h-[70vh] w-full object-contain" data-testid="finance-invoice-image"/>
+    <EInvoiceDocument v-else-if="drawsEInvoice && view.reading" :reading="view.reading" :direction="view.invoice.direction"/>
     <MutedText v-else tag="p" data-testid="finance-invoice-no-preview">{{ noPreviewText }}</MutedText>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <MutedText tag="span" size="sm">{{ stamped ? t('finance.payment.stampedCopy') : view.fileName }}</MutedText>

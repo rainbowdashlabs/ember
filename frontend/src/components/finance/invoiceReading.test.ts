@@ -11,7 +11,7 @@ import {groupedIban, offersAddressBookEntry, readingEntry, readingFacts} from '.
 
 const READING: InvoiceReading = {
     source: ReadingSource.E_INVOICE, invoiceNumber: 'RE-1', invoiceDate: '2026-11-15', dueDate: null, amountCents: 11900,
-    vatCents: 1900, vatRatePermille: 190, partyName: 'Müller GmbH', iban: 'DE89370400440532013000', bic: null,
+    vatCents: 1900, vatRatePermille: 190, partyName: 'Müller GmbH', iban: 'DE89370400440532013000', bic: null, lines: [],
 }
 
 /** The values read from an invoice's file, and which of them the invoice still carries. */

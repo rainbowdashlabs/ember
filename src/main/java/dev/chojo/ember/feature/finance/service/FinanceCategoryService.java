@@ -6,12 +6,14 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinancialYear;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
@@ -141,7 +143,8 @@ public class FinanceCategoryService {
     }
 
     /**
-     * Changes a category.
+     * Changes a category. Its direction keeps every side its budgets plan: a category budgets plan income on
+     * keeps taking money in.
      *
      * @param category the category, already known to be at the caller's station
      * @param draft    the values entered
@@ -161,6 +164,11 @@ public class FinanceCategoryService {
                     && budgets.partsHangOn(category.id(), oldParent)) {
                 throw FinanceRefusal.CATEGORY_USED_BY_PARTS.raise();
             }
+            boolean dropsSpending = checked.direction() == CategoryDirection.INCOME
+                    && budgets.plansOn(category.id(), BudgetSide.Kind.SPENDING);
+            boolean dropsIncome = checked.direction() == CategoryDirection.EXPENSE
+                    && budgets.plansOn(category.id(), BudgetSide.Kind.INCOME);
+            if (dropsSpending || dropsIncome) throw FinanceRefusal.CATEGORY_SIDE_USED_BY_BUDGETS.raise();
             return categories.update(category.id(), checked).orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
         });
     }
@@ -214,6 +222,9 @@ public class FinanceCategoryService {
         if (draft.donation() && direction == CategoryDirection.EXPENSE) {
             throw FinanceRefusal.CATEGORY_DONATION_EXPENSE.raise();
         }
-        return new CategoryDraft(parentId, name, direction, draft.donation());
+        var receiptKind = draft.donation()
+                ? Objects.requireNonNullElse(draft.receiptKind(), ReceiptKind.DONATION)
+                : ReceiptKind.DONATION;
+        return new CategoryDraft(parentId, name, direction, draft.donation(), receiptKind);
     }
 }

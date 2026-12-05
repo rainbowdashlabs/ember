@@ -5,56 +5,64 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {BudgetInterval} from '@/api/generated/schema'
+import {CategoryDirection} from '@/api/generated/schema'
 import {createAudience, createFinanceBudget, createFinanceCategory} from '@/test/mocks/factories'
-import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest} from './budgetDraft'
+import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest, plannableSides} from './budgetDraft'
 
-const TODAY = '2026-06-15'
-const filled = {...budgetDraft(null, null, TODAY), categoryId: 2, amount: '2.500,00', endsOn: '2026-12-31'}
+const YEAR = 2026
+const filled = {...budgetDraft(null, null, YEAR), categoryId: 2, spending: '1.200,00', income: '800'}
 
 describe('budgetProblem', () => {
-    it('lets a complete one-time budget through', () => {
+    it('lets a budget with spending, income or both through', () => {
         expect(budgetProblem(filled)).toBeNull()
+        expect(budgetProblem({...filled, income: ''})).toBeNull()
+        expect(budgetProblem({...filled, spending: ''})).toBeNull()
     })
 
-    it('mirrors what the server refuses about the period', () => {
-        expect(budgetProblem({...filled, startsOn: ''})).toBe('start')
-        expect(budgetProblem({...filled, endsOn: ''})).toBe('useBy')
-        expect(budgetProblem({...filled, endsOn: '2026-06-14'})).toBe('endBeforeStart')
-        expect(budgetProblem({...filled, endsOn: TODAY})).toBeNull()
-    })
-
-    it('needs no end for a recurring budget, but refuses one before its start', () => {
-        expect(budgetProblem({...filled, kind: 'REPEAT', endsOn: ''})).toBeNull()
-        expect(budgetProblem({...filled, kind: 'REPEAT', endsOn: '2026-01-01'})).toBe('endBeforeStart')
-    })
-
-    it('needs a category and an amount it can read', () => {
+    it('needs a category, a year from 2000 on, amounts it can read and something planned', () => {
         expect(budgetProblem({...filled, categoryId: null})).toBe('category')
-        expect(budgetProblem({...filled, amount: '12,345'})).toBe('amount')
-        expect(budgetProblem({...filled, amount: '-5'})).toBe('amount')
+        expect(budgetProblem({...filled, spending: '12,345'})).toBe('spending')
+        expect(budgetProblem({...filled, income: '-5'})).toBe('income')
+        expect(budgetProblem({...filled, year: 1999})).toBe('year')
+        expect(budgetProblem({...filled, year: Number.NaN})).toBe('year')
+        expect(budgetProblem({...filled, spending: '', income: '0'})).toBe('empty')
+    })
+
+    it('counts a side the category does not take as empty', () => {
+        expect(budgetProblem({...filled, spending: ''}, {spending: true, income: false})).toBe('empty')
+    })
+})
+
+describe('plannableSides', () => {
+    it('lets a category plan the sides it takes money on', () => {
+        expect(plannableSides(createFinanceCategory({direction: CategoryDirection.EXPENSE}))).toEqual({spending: true, income: false})
+        expect(plannableSides(createFinanceCategory({direction: CategoryDirection.INCOME}))).toEqual({spending: false, income: true})
+        expect(plannableSides(createFinanceCategory({direction: CategoryDirection.BOTH}))).toEqual({spending: true, income: true})
     })
 })
 
 describe('budgetRequest', () => {
-    it('sends a recurring budget with its interval, in cents, and no empty name', () => {
-        expect(budgetRequest({...filled, kind: 'REPEAT', interval: BudgetInterval.MONTHLY, endsOn: ''}, 4)).toEqual({
-            categoryId: 2, accountId: null, parentId: 4, name: null, amountCents: 250000,
-            startsOn: TODAY, endsOn: null, repeatInterval: BudgetInterval.MONTHLY,
+    it('sends both sides in cents with the year, and no empty name', () => {
+        expect(budgetRequest(filled, 4)).toEqual({
+            categoryId: 2, accountId: null, parentId: 4, name: null, year: YEAR, spendingCents: 120000, incomeCents: 80000,
             owners: {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: 'AND'},
         })
     })
 
-    it('opens a budget with its owners and sends them along', () => {
-        const draft = budgetDraft(createFinanceBudget({endsOn: '2026-12-31'}), null, TODAY, createAudience({memberIds: [5]}))
+    it('sends nothing on a side the category does not take', () => {
+        expect(budgetRequest(filled, null, {spending: true, income: false})).toMatchObject({spendingCents: 120000, incomeCents: 0})
+    })
 
+    it('opens a budget with its amounts and owners and sends the owners along', () => {
+        const draft = budgetDraft(createFinanceBudget({spendingCents: 5000, incomeCents: 0}), null, YEAR, createAudience({memberIds: [5]}))
+
+        expect(draft).toMatchObject({spending: '50,00', income: ''})
         expect(budgetRequest(draft, null).owners?.memberIds).toEqual([5])
     })
 
-    it('opens a new part with the category, the account and the end of its budget', () => {
-        expect(budgetDraft(null, createFinanceBudget({categoryId: 2, accountId: 7}), TODAY)).toMatchObject({categoryId: 2, accountId: 7, startsOn: TODAY})
-        expect(budgetDraft(null, createFinanceBudget({endsOn: '2026-12-31'}), TODAY).endsOn).toBe('2026-12-31')
-        expect(budgetDraft(null, createFinanceBudget({endsOn: null}), TODAY).endsOn).toBe('')
+    it('opens a new part with the category, the account and the year of its budget', () => {
+        expect(budgetDraft(null, createFinanceBudget({categoryId: 2, accountId: 7, year: 2027}), YEAR)).toMatchObject({categoryId: 2, accountId: 7, year: 2027})
+        expect(budgetDraft(null, null, YEAR).year).toBe(YEAR)
     })
 })
 

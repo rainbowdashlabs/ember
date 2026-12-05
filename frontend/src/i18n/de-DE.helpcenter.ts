@@ -2610,7 +2610,7 @@ volumes:
                 + 'der Wache mit dir zu tun haben.',
             overviewText: 'Führst du bei einem Konto die Bücher oder darfst es einsehen, steht oben der Überblick: '
                 + 'jedes deiner Konten mit dem Stand von heute und den Einnahmen und Ausgaben im Geschäftsjahr, die '
-                + 'offenen Rechnungen mit den nächsten fälligen, die laufenden Budgets mit Verbrauch und Rest und die '
+                + 'offenen Rechnungen mit den nächsten fälligen, die Budgets des laufenden Geschäftsjahres mit Ausgaben, Einnahmen und Stand und die '
                 + 'Einnahmen und Ausgaben je Kategorie. Bearbeitest du Erstattungen, stehen dort auch die offenen: wie '
                 + 'viele auf Freigabe oder Auszahlung warten, was sie zusammen ausmachen und die fünf ältesten. Liest du '
                 + 'ein Konto, auf das Beiträge gezahlt werden, stehen dort auch die offenen Beiträge mit den zuerst '
@@ -2620,8 +2620,14 @@ volumes:
             duesText: 'Oben stehen deine Mitgliedsbeiträge: was du zahlst, bis wann und was schon bezahlt ist. Bei '
                 + 'einem offenen Beitrag stehen Empfänger, IBAN und Verwendungszweck, und der Zahlcode füllt die '
                 + 'Überweisung in deiner Banking-App aus.',
+            raiseOwnText: 'Erlaubt der Beitragsplan, dass Mitglieder mehr zahlen, legst du mit dem Stift deinen Beitrag selbst '
+                + 'fest. Weniger als der Plan verlangt geht nicht. Gibt es für den Beitrag schon eine Rechnung, bleibt '
+                + 'er beim Betrag der Rechnung.',
+            wardsDuesText: 'Betreust du Kinder oder andere Mitglieder, stehen ihre Beiträge mit ihrem Namen bei deinen. '
+                + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo der Plan das erlaubt.',
             reimbursementText: 'Hast du Geld für die Wache ausgelegt, reichst du unter Erstattungen den Beleg ein. Gib an, '
-                + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird.',
+                + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird. Dafür brauchst du das '
+                + 'Recht „Auslagen einreichen“; was du schon eingereicht hast, siehst du auch ohne es.',
             reimbursementStepsText: 'Solange die Erstattung eingereicht ist, kannst du sie ändern oder zurückziehen. Wer die '
                 + 'Bücher führt, gibt sie frei und zahlt sie aus. Du bekommst jedes Mal eine Benachrichtigung. Wird sie '
                 + 'abgelehnt, steht der Grund dabei.',
@@ -2643,11 +2649,13 @@ volumes:
             pageAccounts: 'Die Konten, deren Bücher du führst oder die du einsehen darfst.',
             pageAddressBook: 'An wen die Wache zahlt, mit Bankverbindung und Zahlcode. Nur für alle, die Bücher führen.',
             pageInvoices: 'Erhaltene und gestellte Rechnungen, vom Eingang bis zur Zahlung.',
-            pageBudgets: 'Wofür die Wache Geld zurückgelegt hat, soweit die Wache es dir zeigt.',
-            pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, und die '
-                + 'Budgets planen.',
-            tip: 'Die Einrichtung siehst du nur mit dem Recht, die Finanzen einzurichten. Die Konten siehst du, '
-                + 'sobald du bei einem Konto eingetragen bist.',
+            pageBudgets: 'Was die Wache in einem Geschäftsjahr ausgeben will und einzunehmen erwartet, soweit sie es dir zeigt. Hier plant auch die Finanzverwaltung die Budgets.',
+            pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, wann das '
+                + 'Geschäftsjahr beginnt und wer die Budgets sieht.',
+            tip: 'Du siehst nur die Seiten, auf denen es für dich etwas gibt. Die Einrichtung siehst du nur mit dem '
+                + 'Recht, die Finanzen einzurichten. Die Konten siehst du, sobald du bei einem Konto eingetragen bist. '
+                + 'Den Haushaltsplan siehst du, sobald du ein Budget verantwortest oder ein Konto einsiehst, oder mit dem '
+                + 'Recht „Haushaltsplan einsehen“, wenn die Wache ihn für Mitglieder öffnet.',
         },
         financeAccounts: {
             title: 'Konten',
@@ -2712,34 +2720,22 @@ volumes:
                 + 'Ausrüstung. Eine Kategorie kann unter einer anderen stehen, aber nur eine Ebene tief.',
             directionText: 'Jede Kategorie hat eine Richtung: Einnahmen, Ausgaben oder beides. Das farbige '
                 + 'Abzeichen zeigt sie an. Ein Sommerfest bringt zum Beispiel Geld und kostet Geld.',
-            donationText: 'Bei einer Kategorie für Einnahmen schaltest du „Spenden“ ein, wenn darunter Spenden gebucht werden. '
-                + 'Für solche Buchungen lassen sich Zuwendungsbestätigungen ausstellen.',
+            donationText: 'Bei einer Kategorie für Einnahmen schaltest du „Zuwendungsbestätigungen“ ein, wenn für ihre '
+                + 'Buchungen Bestätigungen ausgestellt werden, etwa für Spenden oder Mitgliedsbeiträge.',
+            receiptKindText: 'Unter „Bestätigt als“ legst du fest, ob die Bestätigung eine Geldzuwendung oder einen '
+                + 'Mitgliedsbeitrag bestätigt. Beiträge an einen gemeinnützigen Verein stellst du so als Mitgliedsbeitrag '
+                + 'aus. In der Vorlage setzt der Platzhalter „Art der Zuwendung“ den passenden Begriff ein.',
             categoryArchiveText: 'Eine Kategorie, die du nicht mehr brauchst, archivierst du mit dem Kistensymbol. '
                 + 'Mit dem Papierkorb löschst du sie mit ihren geplanten Beträgen. Stehen noch andere darunter, '
                 + 'geht das nicht.',
             settingsTitle: 'Einstellungen',
-            yearStartText: 'Im Reiter Haushaltsplan legst du oben fest, in welchem Monat euer Geschäftsjahr beginnt. '
-                + 'Wählst du später einen anderen Monat, verschiebt sich, welche Tage jedes Geschäftsjahr umfasst.',
-            visibilityText: 'Daneben wählst du, wer die Budgets sieht: nur wer ein Konto einsieht, alle Mitglieder '
-                + 'oder die Öffentlichkeit. Öffentlich zeigst du sie mit dem Baustein „Budgets“, den du im Seiteneditor '
+            yearStartText: 'Im Reiter Haushalt legst du fest, in welchem Monat euer Geschäftsjahr beginnt. Sobald '
+                + 'gebucht ist, bleibt der Monat, wie er ist.',
+            visibilityText: 'Daneben wählst du, wer die Budgets sieht: nur wer ein Konto einsieht, Mitglieder mit dem Recht '
+                + '„Haushaltsplan einsehen“ oder die Öffentlichkeit. Öffentlich zeigst du sie mit dem Baustein „Budgets“, den du im Seiteneditor '
                 + 'einer öffentlichen Seite hinzufügst.',
-            budgetTitle: 'Budgets',
-            budgetText: 'Ein Budget legt Geld für eine Kategorie zurück, für die ganze Wache oder für ein Konto. '
-                + 'Ein einmaliges Budget gilt bis zu einem Datum. Was danach übrig ist, verfällt.',
-            repeatText: 'Ein wiederkehrendes Budget wird jeden Monat, jedes Vierteljahr, jedes Halbjahr oder jedes '
-                + 'Jahr wieder auf den vollen Betrag aufgefüllt. Ein Ende kannst du offen lassen.',
-            partsText: 'Mit dem Verzweigungssymbol spaltest du einen Teil von einem Budget ab. Der Teil hat seinen '
-                + 'eigenen Zeitraum und nimmt die Kategorie des Budgets oder eine darunter. Ein Teil kann wieder '
-                + 'aufgeteilt werden.',
-            reservedText: 'Solange ein Teil läuft, ist sein Betrag im Budget darüber verteilt. Ist er abgelaufen, wird '
-                + 'der Betrag dort wieder frei. Nehmen die Teile mehr, als da ist, steht das rot an der Karte.',
-            totalsText: 'Am Ende der Tabelle stehen die Summen der laufenden Budgets. Teile zählen nicht mit, weil sie schon im '
-                + 'Budget darüber stecken. Abgelaufene Budgets klappst du mit dem Knopf darunter auf.',
-            deleteBudgetText: 'Mit dem Papierkorb löschst du ein Budget mit allen Teilen, die davon abgespalten sind. '
-                + 'Vorher erscheint eine Rückfrage.',
-            ownersText: 'Unter „Verantwortlich“ wählst du, wer sich um ein Budget kümmert, zum Beispiel der '
-                + 'Vorstand für die Ausrüstung. Verantwortliche sehen das Budget mit allem darunter, spalten Teile ab '
-                + 'und verteilen das Geld darin. Das Budget selbst ändern sie nicht.',
+            budgetPlanText: 'Die Budgets selbst legst du im Haushaltsplan an, für jedes Geschäftsjahr. Im Reiter Haushalt '
+                + 'stehen nur der Beginn des Geschäftsjahres und wer die Budgets sieht.',
             openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Wache das Konto einsehen. '
                 + 'Buchen dürfen sie nicht, und öffentlich wird das Konto dadurch nie.',
             shareTitle: 'Konten mit Partnerwachen teilen',
@@ -2752,7 +2748,7 @@ volumes:
             shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
                 + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen durch Partnerwachen“, mit '
                 + 'Wache und Person.',
-            giveText: 'Ein Budget gibst du im Budget-Dialog unter „An Partnerwachen geben“ weiter. Wer dort '
+            giveText: 'Ein Budget gibst du im Haushaltsplan im Budget-Dialog unter „An Partnerwachen geben“ weiter. Wer dort '
                 + 'verantwortlich ist, spaltet Teile davon ab. Ein Budget der ganzen Wache sieht eine Partnerwache nur, '
                 + 'wenn du es ihr gibst.',
             partnersTitle: 'Was Partnerwachen mit euch teilen',
@@ -2994,6 +2990,12 @@ volumes:
             payText: 'Ist eine Rechnung offen und führst du die Bücher ihres Kontos, bezahlst du sie mit „Bezahlen“. '
                 + 'Wähle den Tag und prüfe den Verwendungszweck. Die Zahlung wird mit Kategorie und Zahlungspartner der '
                 + 'Rechnung auf dem Konto gebucht.',
+            payCodeText: 'Ist die IBAN des Empfängers bekannt, aus dem Adressbuch oder aus der E-Rechnung, zeigt der '
+                + 'Dialog einen Zahlcode über den Betrag mit der Rechnungsnummer als Verwendungszweck. Deine Banking-App '
+                + 'füllt damit die Überweisung aus.',
+            budgetText: 'Unter den Angaben steht, auf welches Budget die Zahlung zählt: das passende Budget für Konto, '
+                + 'Kategorie und Geschäftsjahr, wie es der Haushaltsplan rechnet. Siehst du dieses Budget nicht, steht '
+                + 'dort das nächste darüber, das du siehst. Passt keins, steht auch das dort.',
             stampText: 'Ein PDF bekommt dabei einen Stempel mit Tag, Konto und Buchung. Die Seite zeigt dann die '
                 + 'gestempelte Kopie, mit „Original zeigen“ siehst du die Datei, wie sie ankam. Auf dem Konto führt die '
                 + 'Buchung mit „Rechnung“ zurück zur Rechnung.',
@@ -3004,6 +3006,9 @@ volumes:
             readingText: 'Wurde beim Eingang etwas aus der Datei gelesen, steht es oben im Kasten „Aus der E-Rechnung gelesen“ '
                 + 'oder „Aus dem Zahlungscode gelesen“. Hat jemand einen Wert seitdem geändert, steht „seitdem geändert“ '
                 + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',
+            eInvoiceDocumentText: 'Kam eine E-Rechnung nur als XML-Datei, zeigt die Seite an der Stelle der Vorschau die '
+                + 'Rechnung so, wie sie gedruckt aussähe: Absender, Nummer und Daten, die einzelnen Positionen mit Menge, '
+                + 'Einzelpreis und Steuersatz, die Summen und die Bankverbindung.',
             procurementsTitle: 'Beschaffungen auf der Rechnung',
             procurementsText: 'Wurde auf der Rechnung Ausrüstung beschafft, sind die Beschaffungen darunter aufgelistet, '
                 + 'jede mit ihrem Preis. Die Liste sehen alle, die auch die Beschaffungen sehen. '
@@ -3036,9 +3041,10 @@ volumes:
                 + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
                 + 'ist er danach wieder offen, stellst du eine neue aus.',
             receiptsTitle: 'Zuwendungsbestätigungen',
-            receiptsText: 'Spenden sind Einnahmen in einer Kategorie, bei der in der Einrichtung „Spenden“ eingeschaltet ist. '
-                + 'Für eine solche Buchung stellst du auf der Seite des Kontos eine Zuwendungsbestätigung aus, sofern '
-                + 'beim Kontoinhaber ein Freistellungsbescheid eingetragen ist. Jede Spende wird nur einmal bestätigt, '
+            receiptsText: 'Zuwendungen sind Einnahmen in einer Kategorie, bei der in der Einrichtung „Zuwendungsbestätigungen“ '
+                + 'eingeschaltet ist. Für eine solche Buchung stellst du auf der Seite des Kontos eine '
+                + 'Zuwendungsbestätigung aus, sofern beim Kontoinhaber ein Freistellungsbescheid eingetragen ist. Hat eine '
+                + 'erziehungsberechtigte Person für ein Mitglied gezahlt, wählst du sie als Zuwendenden. Jede Zuwendung wird nur einmal bestätigt, '
                 + 'und eine bestätigte Buchung bleibt, wie sie ist: Die Buchungsliste zeigt statt Ändern und Löschen die '
                 + 'Nummer der Bestätigung.',
             collectiveText: 'Eine Sammelbestätigung fasst alle noch nicht bestätigten Spenden eines Mitglieds oder Eintrags '
@@ -3087,17 +3093,23 @@ volumes:
             payTitle: 'Zahlungen und Erlass',
             payText: 'Mit dem Geldschein buchst du eine Zahlung. Der Betrag steht schon auf dem, was noch offen ist; zahlt '
                 + 'jemand in Teilen, werden die Zahlungen zusammengezählt. Jede Zahlung ist eine Buchung auf dem Konto. '
-                + 'Unter „Zahlungen“ nimmst du eine zurück, die Buchung wird dabei gelöscht.',
-            waiveText: 'Mit der Hand erlässt du einen Beitrag, etwa für ein Ehrenmitglied; das lässt sich zurücknehmen. '
-                + 'Den Grund sehen nur, wer die Bücher führt, und das Mitglied selbst. Mit dem Stift änderst du, was '
+                + 'Alles Weitere zu einem Beitrag steht im Menü mit den drei Punkten am Ende der Zeile. Unter „Zahlungen“ '
+                + 'nimmst du dort eine Zahlung zurück, die Buchung wird dabei gelöscht.',
+            waiveText: 'Im Menü erlässt du einen Beitrag, etwa für ein Ehrenmitglied; das lässt sich zurücknehmen. '
+                + 'Den Grund sehen nur, wer die Bücher führt, und das Mitglied selbst. Mit „Betrag ändern“ änderst du, was '
                 + 'ein einzelnes Mitglied zahlt, nie aber auf weniger, als schon gezahlt ist.',
-            invoiceText: 'Für einen offenen Beitrag stellst du mit dem Beleg-Symbol eine Rechnung aus. Sie gilt als bezahlt, '
-                + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus derselben Zeile.',
+            invoiceText: 'Für einen offenen Beitrag stellst du im Menü eine Rechnung aus. Sie gilt als bezahlt, '
+                + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus demselben Menü.',
             changeTitle: 'Den Plan ändern',
             changeText: 'Änderst du den Betrag oder die Ermäßigungen, übernehmen ihn alle Beiträge ohne Zahlung, die '
-                + 'weder erlassen noch mit dem Stift geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
-                + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Einen Beitrag oder einen '
-                + 'ganzen Plan, auf den noch nichts gezahlt wurde, kannst du entfernen.',
+                + 'weder erlassen noch einzeln geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
+                + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
+                + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '
+                + 'kannst du entfernen.',
+            raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag unter Meine Finanzen selbst fest, '
+                + 'mindestens den Betrag, den der Plan für sie vorsieht oder den die Kasse von Hand gesetzt hat. So zahlt '
+                + 'etwa jemand freiwillig mehr für den Verein. Was noch fehlt, rechnet der Plan nur mit diesem '
+                + 'Mindestbetrag; was jemand freiwillig mehr zahlt, ist ein Plus.',
             tip: 'Eine Zahlung lässt sich nur hier zurücknehmen, nicht auf der Seite des Kontos.',
         },
         financeReimbursements: {
@@ -3132,44 +3144,69 @@ volumes:
         },
         financeBudgets: {
             title: 'Haushaltsplan',
-            subtitle: 'Wofür die Wache Geld zurückgelegt hat',
+            subtitle: 'Was die Wache in einem Geschäftsjahr ausgeben will und einzunehmen erwartet',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Hier siehst du die Budgets der Wache: wofür Geld zurückgelegt ist, wie viel, und bis wann '
-                + 'oder wie oft es aufgefüllt wird. Ändern kannst du hier nichts.',
+            whatIsText: 'Hier siehst du die Budgets der Wache für ein Geschäftsjahr: was sie für eine Kategorie ausgeben will, '
+                + 'welche Einnahmen sie dafür erwartet und was die Wache selbst trägt. Mit den Pfeilen oben wechselst du das Jahr. '
+                + 'Die Seite öffnet im laufenden Geschäftsjahr.',
             whoText: 'Welche Budgets du siehst, legt die Wache fest. Oft sind es nur die Budgets der Konten, die du '
-                + 'einsehen darfst. Siehst du keines, bleibt die Seite leer.',
+                + 'einsehen darfst. Öffnet die Wache den Plan für Mitglieder, siehst du ihn mit dem Recht „Haushaltsplan einsehen“.',
             howTo: 'So liest du den Plan',
-            cardText: 'Jede Zeile der Tabelle ist ein Budget mit seiner Kategorie, dem Konto, der Laufzeit und dem Betrag. Unter dem Namen steht, '
-                + 'wer verantwortlich ist, unter der Laufzeit der Zeitraum, der gerade läuft. Geplante Einnahmen stehen grün mit Plus, Ausgaben rot mit Minus. '
-                + 'Eingerückt darunter stehen die Teile, die davon abgespalten sind.',
-            usageText: 'Bei einem laufenden Budget steht, wie viel die Buchungen im aktuellen Zeitraum verbraucht '
-                + 'haben und wie viel übrig ist. Ist mehr ausgegeben als übrig war, ist der Rest rot. Jede Buchung zählt '
-                + 'bei genau einem Budget, dem genauesten, das zu ihrer Kategorie und ihrem Konto passt. Was ein Teil '
-                + 'verbraucht, zählt deshalb beim Teil und nicht noch einmal beim Budget darüber. Ist ein Teil abgelaufen '
-                + 'oder in einen neuen Zeitraum gegangen, zählt sein früherer Verbrauch wieder beim Budget darüber.',
-            usageIncomeText: 'Bei einem Budget für Einnahmen steht stattdessen, was eingegangen ist und was noch offen ist. '
-                + 'Geld, das zurückkommt, wird verrechnet, wo die Kategorie beide Richtungen zulässt: Eine Erstattung senkt den Verbrauch, eine Rückzahlung die Einnahmen. '
-                + 'Die Buchungen selbst siehst du nur bei den Konten, die du einsehen darfst.',
-            usageHiddenText: 'Den Verbrauch siehst du nur mit Zugang zu den Konten: bei einem Budget für ein Konto, wenn du '
+            cardText: 'Jede Zeile ist ein Budget mit seiner Kategorie und seinem Konto. Ausgaben stehen rot mit Minus, '
+                + 'Einnahmen grün mit Plus. Plant ein Budget beides, etwa ein Zeltlager mit Teilnehmerbeiträgen, steht daneben '
+                + 'der Saldo: Einnahmen minus Ausgaben. Ein rotes Minus trägt die Kasse selbst, ein grünes Plus bleibt übrig. '
+                + 'Darunter steht, wer verantwortlich ist. Die Teile, die davon abgespalten sind, folgen darunter, mit '
+                + 'einem farbigen Block je Ebene davor.',
+            usageText: 'Unter Stand zeigt je ein Balken, wie viel schon ausgegeben und eingenommen ist, gemessen am Plan. '
+                + 'Ist mehr ausgegeben als geplant, wird der Balken rot. Jede Buchung zählt bei dem genauesten Budget ihres '
+                + 'Geschäftsjahres, das zu ihrer Kategorie und ihrem Konto passt. Ein Budget zeigt dazu alles, was bei seinen '
+                + 'Teilen gebucht ist, so siehst du am obersten Budget, wie weit der ganze Plan ist.',
+            usageIncomeText: 'Bei einer Kategorie für beide Richtungen zählt Geld, das hinausgeht, als Ausgabe und Geld, das '
+                + 'hereinkommt, als Einnahme. Bei einer Kategorie für nur eine Richtung wird verrechnet: Eine Erstattung senkt '
+                + 'die Ausgaben, eine Rückzahlung die Einnahmen. Die Buchungen selbst siehst du nur bei den Konten, die du '
+                + 'einsehen darfst.',
+            usageHiddenText: 'Den Stand siehst du nur mit Zugang zu den Konten: bei einem Budget für ein Konto, wenn du '
                 + 'dieses Konto einsehen darfst, bei einem Budget für die ganze Wache, wenn du irgendein Konto einsehen '
-                + 'darfst. Zeigt die Wache ihre Budgets allen Mitgliedern, sieht jedes Mitglied den Verbrauch.',
-            totalsText: 'Am Ende der Tabelle stehen die Summen der laufenden Budgets. Abgelaufene Budgets klappst du mit dem Knopf '
-                + 'darunter auf.',
+                + 'darfst. Öffnet die Wache den Plan für Mitglieder, sieht ihn jeder mit dem Recht „Haushaltsplan einsehen“.',
+            totalsText: 'Am Ende der Tabelle stehen die Summen des Jahres: Ausgaben, Einnahmen und der Saldo. Teile zählen '
+                + 'nicht mit, weil sie schon im Budget darüber stecken.',
+            deviationTitle: 'Soll und Ist vergleichen',
+            deviationText: 'Mit dem Umschalter oben wechselst du von Plan zu Soll-Ist. Dort steht je Budget, was geplant war '
+                + '(Soll), was tatsächlich ausgegeben oder eingenommen wurde (Ist) und die Abweichung. Grün heißt besser als '
+                + 'geplant, also weniger ausgegeben oder mehr eingenommen, rot heißt schlechter. So siehst du auf einen Blick, '
+                + 'wo zum Beispiel mehr Spenden eingegangen sind oder Ausgaben über ihr Budget gingen.',
             ownersTitle: 'Wenn du für ein Budget verantwortlich bist',
             ownersText: 'Bist du für ein Budget verantwortlich, steht es oben unter „Meine Budgets“, mit allem '
                 + 'darunter. Dort spaltest du Teile ab, änderst oder löschst sie und wählst, wer für einen Teil '
                 + 'verantwortlich ist.',
-            ownersLimitText: 'Das Budget selbst änderst du nicht. Deine Teile dürfen zusammen nie mehr beiseitelegen, '
-                + 'als das Budget hält.',
+            ownersLimitText: 'Das Budget selbst änderst du nicht. Deine Teile dürfen zusammen nie mehr Ausgaben oder '
+                + 'Einnahmen planen als das Budget.',
+            managersTitle: 'Für die Finanzverwaltung',
+            managersText: 'Mit „Budget anlegen“ planst du ein Budget für das gezeigte Jahr: die Kategorie, das Konto oder die '
+                + 'ganze Wache, die Ausgaben und die Einnahmen, die sie gegenfinanzieren. Welche Seite du ausfüllen kannst, '
+                + 'hängt von der Kategorie ab. Beim Tippen siehst du gleich den Saldo.',
+            partsText: 'Mit dem Verzweigungssymbol spaltest du einen Teil ab. Ein Teil gehört zum Jahr seines Budgets und nimmt '
+                + 'dessen Kategorie oder eine darunter. Seine Ausgaben und Einnahmen kommen aus dem Budget darüber. Planen die '
+                + 'Teile mehr als das Budget, steht das rot unter dem Balken.',
+            copyText: 'Hat ein Jahr noch keine Budgets, übernimmst du mit „Plan aus … übernehmen“ die Budgets des Vorjahres '
+                + 'mit ihren Teilen, Beträgen und Verantwortlichen. Danach passt du sie an. Budgets auf archivierten Kategorien '
+                + 'oder Konten bleiben zurück.',
+            ownersManagedText: 'Unter „Verantwortlich“ wählst du, wer sich um ein Budget kümmert, zum Beispiel der Vorstand '
+                + 'für die Ausrüstung. Verantwortliche sehen das Budget mit allem darunter, spalten Teile ab und verteilen das '
+                + 'Geld darin. Das Budget selbst ändern sie nicht.',
+            giveText: 'Unter „An Partnerwachen geben“ gibst du ein Budget einer Partnerwache weiter. Wer dort verantwortlich '
+                + 'ist, spaltet Teile davon ab.',
+            deleteText: 'Mit dem Papierkorb löschst du ein Budget mit allen Teilen, die davon abgespalten sind. Vorher '
+                + 'erscheint eine Rückfrage.',
             exampleTitle: 'So sieht der Plan aus',
-            tip: 'Ein Budget ist kein Kontostand. Es zeigt, was für etwas zurückgelegt ist und wie viel davon im '
-                + 'laufenden Zeitraum verbraucht ist, nicht wie viel auf einem Konto liegt.',
+            tip: 'Ein Budget ist kein Kontostand. Es zeigt, was für ein Jahr geplant ist und wie viel davon schon '
+                + 'ausgegeben oder eingenommen ist, nicht wie viel auf einem Konto liegt.',
             partnersTitle: 'Budgets von Partnerwachen',
-            partnersText: 'Teilt eine Partnerwache ein Konto mit euch, stehen ihre Budgets an diesem Konto unter einer eigenen '
-                + 'Überschrift. Es gelten dieselben Regeln wie bei euren Budgets: Wer das Konto einsieht, sieht sie.',
+            partnersText: 'Teilt eine Partnerwache ein Konto mit euch, stehen ihre Budgets des Jahres an diesem Konto unter einer '
+                + 'eigenen Überschrift. Es gelten dieselben Regeln wie bei euren Budgets: Wer das Konto einsieht, sieht sie.',
             givenText: 'Eine Partnerwache kann euch auch ein Budget geben. Wer bei euch dafür verantwortlich ist, legst du '
                 + 'in der Einrichtung im Reiter Partnerwachen fest. Die Verantwortlichen spalten dort Teile ab, wie bei '
-                + 'einem eigenen Budget, und bleiben dabei im Betrag des Budgets.',
+                + 'einem eigenen Budget, und bleiben dabei im Rahmen des Budgets.',
         },
         documentsOverview: {
             title: 'Dokumente',
@@ -7564,7 +7601,7 @@ volumes:
             contentTypeVideo: 'Ein YouTube-Video oder eine andere Video-URL.',
             contentTypeNewsTeaser: 'Verweist auf eine Neuigkeit der Wache und zeigt sie immer mit ihrem aktuellen Titel, Datum und Anfang. Gesucht wird nach dem Titel, die neuesten zuerst, mit „Mehr anzeigen" kommen ältere dazu. Der Block zeigt allen Lesern dasselbe, deshalb stehen auf einer Seite nur Neuigkeiten aus dem öffentlichen Blog zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle veröffentlichten Neuigkeiten, die alle Mitglieder lesen dürfen, auch interne. Neuigkeiten nur für einen Teil der Wache lassen sich nicht wählen und nicht speichern. Ist eine Neuigkeit hier nicht mehr verfügbar, zeigt der Block einen Hinweis.',
             contentTypeFeaturedEvent: 'Zeigt einen Termin immer mit seinem aktuellen Namen, seiner Zeit und einem Link. Auf einer Seite stehen nur Termine aus dem öffentlichen Kalender zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle Termine, die alle Mitglieder sehen dürfen, auch interne. Termine nur für einen Teil der Wache lassen sich nicht wählen und nicht speichern.',
-            contentTypeFinanceBudgets: 'Zeigt die laufenden Budgets der Wache mit Kategorie, Betrag, Verbrauch, Rest und Zeitraum. Buchungen und Namen zeigt der Block nie. Er zeigt die Budgets nur, solange in den Finanzeinstellungen die Budgets öffentlich sind, sonst steht dort ein Hinweis. Den Baustein gibt es nur für Seiten.',
+            contentTypeFinanceBudgets: 'Zeigt die Budgets des laufenden Geschäftsjahres mit Kategorie, Ausgaben, Einnahmen, dem Stand und den Tagen des Jahres. Buchungen und Namen zeigt der Block nie. Er zeigt die Budgets nur, solange in den Finanzeinstellungen die Budgets öffentlich sind, sonst steht dort ein Hinweis. Den Baustein gibt es nur für Seiten.',
             previewTitle: 'Vorschau',
             previewText: 'Klicke auf den Vorschau-Button oben rechts, um zu sehen, wie die Seite für Besucher aussieht.',
             saveTitle: 'Speichern',

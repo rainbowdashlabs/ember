@@ -10,7 +10,7 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
+import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
@@ -20,7 +20,6 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
-import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -28,6 +27,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
 import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
@@ -86,7 +86,8 @@ import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
  * <p>The association holds a giro account and a cash box. Lisa Weber keeps the books of both and Thomas Müller
  * reads both as cash auditor. The station's administrator sets up the finances but holds no role on an account,
  * so the setup shows them the accounts without their money. The
- * association has its exemption notice on record, so it issues donation receipts. Last year is closed on both
+ * association has its exemption notice on record, so it issues donation receipts, which confirm its dues as
+ * membership fees. The budget plan is open to the members who may read it. Last year is closed on both
  * accounts with the balance the bookings show. The current year holds what a treasurer has on the desk: an
  * invoice waiting in the inbox and one read from an e-invoice, an approved one not yet paid and a paid one with
  * its stamped copy, three reimbursements of Michael Wagner at each step, the year's dues of the young members
@@ -142,6 +143,9 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     /** The entry still owed in full, whose payment the bank statement carries. */
     static final int OWING_PLACE = BILLED_PLACE + 1;
 
+    /** What every child pays a year, in cents. */
+    private static final long DUES_PER_CHILD_CENTS = 3000;
+
     private static final String BERGER_ADDRESS = "Lindenweg 4\n12345 Musterstadt";
     private static final String PARENT_ADDRESS = "Gartenstraße 9\n12345 Musterstadt";
 
@@ -160,12 +164,14 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             {{finance.holderName}}""";
 
     private static final String RECEIPT_TEXT = """
-            **Bestätigung über Geldzuwendungen {{finance.number}}**
+            **Bestätigung über Zuwendungen {{finance.number}}**
 
             im Sinne des § 10b des Einkommensteuergesetzes an eine der in § 5 Abs. 1 Nr. 9 des \
             Körperschaftsteuergesetzes bezeichneten Körperschaften
 
             Name und Anschrift des Zuwendenden: {{finance.recipientName}}, {{finance.recipientAddress}}
+
+            Art der Zuwendung: {{finance.receiptKind}}
 
             Betrag der Zuwendung: {{finance.amount}} ({{finance.amountInWords}}), Tag der Zuwendung: \
             {{finance.donationDate}}
@@ -177,9 +183,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             {{finance.signatory}}""";
 
     private static final String COLLECTIVE_TEXT = """
-            **Sammelbestätigung über Geldzuwendungen {{finance.number}}**
+            **Sammelbestätigung über Zuwendungen {{finance.number}}**
 
             Name und Anschrift des Zuwendenden: {{finance.recipientName}}, {{finance.recipientAddress}}
+
+            Art der Zuwendungen: {{finance.receiptKind}}
 
             Gesamtbetrag der Zuwendungen im Jahr {{finance.year}}: {{finance.amount}} ({{finance.amountInWords}})
 
@@ -356,11 +364,15 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             members(treasurer),
                             readers)
                     .account();
-            fees = category("Mitgliedsbeiträge", CategoryDirection.INCOME, null, false);
+            categories.saveSettings(stationId, 1, BudgetVisibility.MEMBERS);
+            fees = categories.create(
+                    station.stationId(),
+                    new CategoryDraft(
+                            null, "Mitgliedsbeiträge", CategoryDirection.INCOME, true, ReceiptKind.MEMBERSHIP_FEE));
             donations = category("Spenden", CategoryDirection.INCOME, null, true);
             events = category("Veranstaltungen", CategoryDirection.BOTH, null, false);
-            youthWork = category("Jugendarbeit", CategoryDirection.EXPENSE, null, false);
-            camp = category("Zeltlager", CategoryDirection.EXPENSE, youthWork.id(), false);
+            youthWork = category("Jugendarbeit", CategoryDirection.BOTH, null, false);
+            camp = category("Zeltlager", CategoryDirection.BOTH, youthWork.id(), false);
             training = category("Ausbildung", CategoryDirection.EXPENSE, youthWork.id(), false);
             gear = category("Ausrüstung", CategoryDirection.EXPENSE, null, false);
             bankFees = category("Kontoführung", CategoryDirection.EXPENSE, null, false);
@@ -401,47 +413,40 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * A yearly frame for the youth work on the giro account, split into the summer camp, which the youth
-         * warden owns, and a first aid course that has ended.
+         * Last year's plan, copied into this year: a frame for the youth work on the giro account, split into the
+         * summer camp, which the youth warden owns and whose participants pay part of it back, and a first aid
+         * course; and the income expected from dues and donations. This year's dues follow what every child pays.
          */
         private void budgets() {
-            var start = LocalDate.of(lastYear, 1, 1);
             var frame = budgets.create(
+                    manager, new BudgetDraft(youthWork.id(), giro.id(), null, null, lastYear, 240000, 80000, null));
+            budgets.create(
                     manager,
-                    new BudgetDraft(
-                            youthWork.id(),
-                            giro.id(),
-                            null,
-                            "Jugendarbeit",
-                            240000,
-                            start,
-                            null,
-                            BudgetInterval.YEARLY,
-                            null));
+                    new BudgetDraft(camp.id(), giro.id(), frame.id(), null, lastYear, 120000, 80000, members(warden)));
             budgets.create(
                     manager,
                     new BudgetDraft(
-                            camp.id(),
-                            giro.id(),
-                            frame.id(),
-                            "Zeltlager",
-                            120000,
-                            start,
-                            null,
-                            BudgetInterval.YEARLY,
-                            members(warden)));
+                            training.id(), giro.id(), frame.id(), "Erste-Hilfe-Kurs", lastYear, 30000, 0, null));
             budgets.create(
-                    manager,
-                    new BudgetDraft(
-                            training.id(),
-                            giro.id(),
-                            frame.id(),
-                            "Erste-Hilfe-Kurs",
-                            30000,
-                            LocalDate.of(lastYear, 3, 1),
-                            LocalDate.of(lastYear, 10, 31),
-                            null,
-                            null));
+                    manager, new BudgetDraft(fees.id(), giro.id(), null, "Jahresbeiträge", lastYear, 0, 148000, null));
+            budgets.create(manager, new BudgetDraft(donations.id(), null, null, null, lastYear, 0, 50000, null));
+            var copied = budgets.copyPreviousYear(manager, year);
+            var children = station.members().anfaenger().size()
+                    + station.members().fortgeschritten().size();
+            copied.stream()
+                    .filter(budget -> budget.categoryId() == fees.id())
+                    .forEach(budget -> budgets.update(
+                            manager,
+                            budget,
+                            new BudgetDraft(
+                                    fees.id(),
+                                    giro.id(),
+                                    null,
+                                    budget.name(),
+                                    year,
+                                    0,
+                                    DUES_PER_CHILD_CENTS * children,
+                                    null)));
         }
 
         /**
@@ -522,8 +527,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * This year's dues of the young members at their groups' rates, due at the end of the first quarter:
-         * most paid in full, one in part, one waived, and one billed with an invoice.
+         * This year's dues of the young members, the same for every child and open to paying more, due at the end of
+         * the first quarter: most paid in full, one in part, one waived, and one billed with an invoice.
          */
         private void dues() {
             var members = station.members();
@@ -534,12 +539,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             fees.id(),
                             "Jahresbeitrag " + year,
                             year,
-                            4000,
+                            DUES_PER_CHILD_CENTS,
                             LocalDate.of(year, 3, 31),
-                            List.of(
-                                    new FinanceDuesRate(members.groupAnfaenger().id(), 2400),
-                                    new FinanceDuesRate(
-                                            members.groupFortgeschritten().id(), 3600))),
+                            List.of(),
+                            true),
                     new RestrictionAudience(
                             List.of(),
                             List.of(

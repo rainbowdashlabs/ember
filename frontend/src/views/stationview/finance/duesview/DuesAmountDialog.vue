@@ -16,25 +16,41 @@ import Modal from '@/components/feedback/Modal.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import {centsAsInput, parseEuro} from '@/components/finance/money'
+import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
-/** Changes what one member owes under a plan. */
+/**
+ * Changes what one member owes under a plan: whoever keeps the books sets the least the member owes, which a higher
+ * amount the member chose keeps; a member sets their own amount where the plan lets them choose, never below that
+ * least, which the field then shows.
+ */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   entry: FinanceDuesEntry | null
   onChanged: () => Promise<void> | void
-}>()
+  /** The least the amount may be, in cents; any amount above zero where left out. */
+  minimumCents?: number
+  /** How the amount is stored, the bookkeepers' change of the least owed where left out. */
+  save?: (entryId: number, amountCents: number) => Promise<unknown>
+  /** Whether the member's own amount is set rather than the least they owe. */
+  own?: boolean
+}>(), {minimumCents: 1, save: changeDuesAmount, own: false})
 
 const {t} = useI18n()
 const amount = ref('')
 const cents = computed(() => parseEuro(amount.value))
-const valid = computed(() => cents.value !== null && cents.value > 0)
+/** The least the member may pay where they set their own amount, or what they chose above the least set here. */
+const hint = computed(() => {
+  if (props.own) return t('finance.dues.atLeast', {amount: formatCents(props.minimumCents)})
+  const entry = props.entry
+  return entry && entry.amountCents > entry.minimumCents ? t('finance.dues.chosenMore', {amount: formatCents(entry.amountCents)}) : undefined
+})
+const valid = computed(() => cents.value !== null && cents.value > 0 && cents.value >= props.minimumCents)
 
 const {running, failure, run: save, clearError} = useAsyncAction(async () => {
   if (!props.entry || cents.value === null) return
-  await changeDuesAmount(props.entry.id, cents.value)
+  await props.save(props.entry.id, cents.value)
   open.value = false
   await props.onChanged()
 })
@@ -42,7 +58,7 @@ const {running, failure, run: save, clearError} = useAsyncAction(async () => {
 watch(open, isOpen => {
   if (!isOpen) return
   clearError()
-  amount.value = props.entry ? centsAsInput(props.entry.amountCents) : ''
+  amount.value = props.entry ? centsAsInput(props.own ? props.entry.amountCents : props.entry.minimumCents) : ''
 }, {immediate: true})
 </script>
 
@@ -50,7 +66,7 @@ watch(open, isOpen => {
   <Modal v-model="open" size="sm">
     <div v-if="entry" class="space-y-4">
       <SubHeader>{{ t('finance.dues.changeAmount') }}</SubHeader>
-      <LabelledField :label="entry.memberName">
+      <LabelledField :label="entry.memberName" :help="hint">
         <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-amount"/>
       </LabelledField>
       <FailureAlert :failure="failure"/>

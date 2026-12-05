@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
-import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
@@ -29,6 +28,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.feature.finance.route.PaymentCodeQuery.amountOf;
 
 /**
  * The finance address book, members' own bank details and the payment codes built from them.
@@ -293,16 +293,6 @@ public class FinanceAddressBookRoutes implements Routes {
         var session = StationSession.from(ctx);
         book.deleteMemberBank(guards.requireMember(session, pathInt(ctx, "memberId")));
         ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    private static @Nullable Long amountOf(Context ctx) {
-        String amount = ctx.queryParam("amountCents");
-        if (amount == null || amount.isBlank()) return null;
-        try {
-            return Long.parseLong(amount);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-        }
     }
 
     /**

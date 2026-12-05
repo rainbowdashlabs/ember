@@ -117,7 +117,8 @@ public class InvoiceFileReader {
                 reading.vatRatePermille(),
                 reading.partyName(),
                 reading.iban(),
-                reading.bic());
+                reading.bic(),
+                reading.lines());
     }
 
     private static Optional<InvoiceReading> fromPdf(byte[] data, InvoiceDirection direction) {

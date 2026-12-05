@@ -6,6 +6,7 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
+import {createBudgetSide} from '@/test/mocks/factories'
 import FinanceBudgetsCell from './FinanceBudgetsCell.vue'
 
 const api = vi.hoisted(() => ({listPublicFinanceBudgets: vi.fn()}))
@@ -18,14 +19,14 @@ async function shown(stationUid = 'station-a') {
     return view
 }
 
-/** The budget block on a public page shows the station's running budgets, or a hint where there are none. */
+/** The budget block on a public page shows the budgets of the station's current financial year, or a hint where there are none. */
 describe('FinanceBudgetsCell', () => {
     beforeEach(() => vi.clearAllMocks())
 
     it('shows each budget with its use and an overspent one as a warning', async () => {
         api.listPublicFinanceBudgets.mockResolvedValue([
-            {categoryName: 'Ausrüstung', name: 'Stiefel', takesIncome: false, amountCents: 60000, usedCents: 72000, leftCents: -12000,
-                periodStart: '2026-03-01', periodEnd: '2026-10-01'},
+            {categoryName: 'Ausrüstung', name: 'Stiefel', spending: createBudgetSide(60000, {usedCents: 72000, leftCents: -12000}),
+                income: createBudgetSide(0), yearStart: '2025-10-01', yearEnd: '2026-10-01'},
         ])
 
         const view = await shown()
@@ -41,14 +42,17 @@ describe('FinanceBudgetsCell', () => {
 
     it('shows what an income budget took in, without a warning beyond its plan', async () => {
         api.listPublicFinanceBudgets.mockResolvedValue([
-            {categoryName: 'Beiträge', name: '', takesIncome: true, amountCents: 100000, usedCents: 130000, leftCents: -30000,
-                periodStart: '2026-01-01', periodEnd: '2027-01-01'},
+            {categoryName: 'Beiträge', name: '', spending: createBudgetSide(0), income: createBudgetSide(100000, {usedCents: 130000, leftCents: -30000}),
+                yearStart: '2026-01-01', yearEnd: '2027-01-01'},
         ])
 
-        const usage = (await shown()).get('[data-testid="finance-budgets-cell-usage"]')
+        const view = await shown()
+        const usage = view.get('[data-testid="finance-budgets-cell-usage"]')
 
-        expect(usage.text()).toContain('eingegangen')
-        expect(usage.classes()).not.toContain('text-error')
+        expect(usage.text()).toContain('Einnahmen')
+        expect(usage.find('.bg-success').exists()).toBe(true)
+        expect(usage.find('.text-error').exists()).toBe(false)
+        expect(view.get('[data-testid="finance-budgets-cell-budget"] .text-success').text()).toContain('+1.000,00')
     })
 
     it('shows the empty hint when the station shows no budgets', async () => {

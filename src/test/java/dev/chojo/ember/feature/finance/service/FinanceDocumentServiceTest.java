@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
 import dev.chojo.ember.feature.finance.entity.StatementOutcome;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -44,6 +45,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceCollectiveReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDuesInvoiceIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInvoiceIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptDonor;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
@@ -51,6 +53,7 @@ import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import org.junit.jupiter.api.AfterAll;
@@ -144,6 +147,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 restrictionService,
                 privateTags,
                 new PaymentCodeService(),
+                new GuardianPolicy(stationMemberRepo),
                 bus);
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
@@ -376,6 +380,27 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertEquals(
                 InvoiceStatus.PAID,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
+    }
+
+    /** Invoiced dues keep the amount of their invoice: the member no longer sets them, even where the plan allows. */
+    @Test
+    void invoicedDuesAreNotSetByTheMember() {
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag frei", 2029, 6000L, ISSUED, List.of(), true),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
+        var invoiced = duesService.requireEntry(session(keeper), entry.id());
+
+        assertFalse(duesService.own(session(donor)).stream()
+                .filter(own -> own.entry().id() == entry.id())
+                .findFirst()
+                .orElseThrow()
+                .mayRaise());
+        assertRefused(FinanceRefusal.DUES_INVOICED, () -> duesService.setOwnAmount(session(donor), invoiced, 9000L));
     }
 
     /**
@@ -814,6 +839,117 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 FinanceRefusal.CATEGORY_DONATION_EXPENSE,
                 () -> categoryService.create(
                         stationId, new CategoryDraft(null, "Spendenausgaben", CategoryDirection.EXPENSE, true)));
+    }
+
+    /**
+     * A category of dues marked for receipts confirms membership fees, and its receipt states the kind.
+     */
+    @Test
+    void aReceiptForDuesConfirmsAMembershipFee() {
+        int stationId = wiring.station().id();
+        var dues = categoryService.create(
+                stationId,
+                new CategoryDraft(
+                        null, "Beiträge Förderung", CategoryDirection.INCOME, true, ReceiptKind.MEMBERSHIP_FEE));
+        var plainIncome = categoryService.create(
+                stationId,
+                new CategoryDraft(null, "Verkauf Kuchen", CategoryDirection.INCOME, false, ReceiptKind.MEMBERSHIP_FEE));
+        var kindTemplate = template("Art", TemplateFinanceKind.DONATION_RECEIPT, "Art: {{finance.receiptKind}}");
+
+        var issued = documents.issueDonationReceipt(
+                session(keeper), book(giro, 3000, dues), new FinanceReceiptIssue(kindTemplate, ISSUED, null, null));
+
+        assertEquals(ReceiptKind.MEMBERSHIP_FEE, dues.receiptKind());
+        assertTrue(wiring.textOf(issued.documentId()).contains("Art: Mitgliedsbeitrag"));
+    }
+
+    /**
+     * A receipt for a member's donation can name one of their guardians as donor, who usually paid; somebody who
+     * does not look after the member is refused, and the booking stays open for a receipt.
+     */
+    @Test
+    void aReceiptNamesAGuardianOfTheMemberAsDonor() {
+        int stationId = wiring.station().id();
+        var guardian = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("doc-guardian@test.com", "Gerda", "Guardian").id());
+        stationMemberRepo.addManager(guardian.id(), donor.id());
+        try {
+            var gift = book(giro, 4000, donations);
+
+            assertEquals(
+                    List.of(guardian.id()),
+                    documents.receiptGuardians(session(keeper), donor.id()).stream()
+                            .map(FinanceReceiptDonor::memberId)
+                            .toList());
+            assertRefused(
+                    FinanceRefusal.RECEIPT_DONOR_NOT_GUARDIAN,
+                    () -> documents.issueDonationReceipt(
+                            session(keeper),
+                            gift,
+                            new FinanceReceiptIssue(receiptTemplate, ISSUED, null, null, other.id())));
+            var issued = documents.issueDonationReceipt(
+                    session(keeper), gift, new FinanceReceiptIssue(receiptTemplate, ISSUED, null, null, guardian.id()));
+
+            assertTrue(issued.recipientName().contains("Guardian"), issued.recipientName());
+        } finally {
+            stationMemberRepo.removeManager(guardian.id(), donor.id());
+        }
+    }
+
+    /**
+     * A collective receipt for a child's donations of a year names their guardian as donor and confirms the
+     * child's donations only; the guardians of a member of another station are not listed.
+     */
+    @Test
+    void aCollectiveReceiptNamesTheGuardianOfAChild() {
+        int stationId = wiring.station().id();
+        var child = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("doc-child@test.com", "Kim", "Child").id());
+        var parent = stationMemberRepo.create(
+                stationId,
+                accountRepo.create("doc-parent@test.com", "Pia", "Parent").id());
+        stationMemberRepo.addManager(parent.id(), child.id());
+        var readable = new FinanceAccessService(new FinanceAccountRepository(), restrictionService)
+                .requireReadable(session(keeper), giro.id());
+        int year = ISSUED.getYear() - 1;
+        bookingService.create(
+                session(keeper),
+                readable,
+                new BookingDraft(LocalDate.of(year, 3, 1), 3000, donations.id(), null, child.id(), null, "Beitrag"));
+
+        var collective = documents.issueCollectiveReceipt(
+                session(keeper),
+                new FinanceCollectiveReceiptIssue(
+                        collectiveTemplate, giro.holderId(), child.id(), null, year, ISSUED, null, null, parent.id()));
+
+        assertEquals(3000L, collective.amountCents());
+        assertTrue(collective.recipientName().contains("Parent"), collective.recipientName());
+        var stranger = stationMemberRepo.create(
+                stationRepo.create("Finance Document Elsewhere").id(),
+                accountRepo.create("doc-stranger@test.com", "Sam", "Stranger").id());
+        assertRefused(
+                FinanceRefusal.FINANCE_RECIPIENT_MISSING,
+                () -> documents.receiptGuardians(session(keeper), stranger.id()));
+    }
+
+    /** Turning donations off on a category of membership fees sets its kind back to a gift of money. */
+    @Test
+    void aCategoryWithoutDonationsFallsBackToGiftsOfMoney() {
+        int stationId = wiring.station().id();
+        var fees = categoryService.create(
+                stationId,
+                new CategoryDraft(
+                        null, "Beiträge Wechsel", CategoryDirection.INCOME, true, ReceiptKind.MEMBERSHIP_FEE));
+
+        var plain = categoryService.update(
+                fees,
+                new CategoryDraft(
+                        null, "Beiträge Wechsel", CategoryDirection.INCOME, false, ReceiptKind.MEMBERSHIP_FEE));
+
+        assertEquals(ReceiptKind.MEMBERSHIP_FEE, fees.receiptKind());
+        assertEquals(ReceiptKind.DONATION, plain.receiptKind());
     }
 
     /** A recipient's address written with Windows line ends is printed on lines of its own. */

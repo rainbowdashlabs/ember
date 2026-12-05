@@ -47,10 +47,11 @@ public record FinanceFacts(
     /**
      * One donation a receipt confirms.
      *
-     * @param day         the day the money came in
-     * @param amountCents what came in, in euro cents
+     * @param day           the day the money came in
+     * @param amountCents   what came in, in euro cents
+     * @param membershipFee whether it is a membership fee rather than a gift of money
      */
-    public record Donation(LocalDate day, long amountCents) {}
+    public record Donation(LocalDate day, long amountCents, boolean membershipFee) {}
 
     /**
      * The holder that issues a document, with what a donation receipt has to state of it.

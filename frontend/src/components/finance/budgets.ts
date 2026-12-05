@@ -3,20 +3,14 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {BudgetInterval, CategoryDirection, type BudgetView, type FinanceBudget, type FinanceCategory} from '@/api/generated/schema'
-import {formatDate, shiftIsoDate} from '@/util/format'
+import type {BudgetSide, BudgetView, FinanceBudget} from '@/api/generated/schema'
 import {formatCents} from './money'
 
 /**
- * Budgets as the plan shows them. A budget is money set aside for a category, once until a use-by
- * date or again every period. It can be split into parts, each a budget of its own that can be
- * split again; a running part sets its amount aside from the budget above it.
+ * Budgets as the plan shows them. A budget is what a station plans for a category in one financial year: money to
+ * spend, income it expects, or both, the balance of the two showing what the station carries or keeps. It can be split into
+ * parts, each a budget of its own that can be split again; a part sets its amounts aside from the budget above it.
  */
-
-/** The intervals in the order every choice offers them, the shortest first. */
-export const BUDGET_INTERVAL_ORDER: readonly BudgetInterval[] = [
-    BudgetInterval.MONTHLY, BudgetInterval.QUARTERLY, BudgetInterval.HALF_YEARLY, BudgetInterval.YEARLY,
-]
 
 /** One budget in the tree, with the parts it is split into, each again with its own. */
 export interface BudgetNode {
@@ -40,91 +34,6 @@ export function budgetTree(views: readonly BudgetView[]): BudgetNode[] {
     return views.filter(view => view.budget.parentId === null || !known.has(view.budget.parentId)).map(nodeOf)
 }
 
-/** Where a budget stands today: in a period, not started yet, or over for good. */
-export type BudgetState = 'running' | 'upcoming' | 'expired'
-
-/**
- * Where a budget stands on a given day. One with a period running is running; one whose start is
- * still ahead is upcoming; anything else has ended.
- *
- * @param view  the budget with what it holds today
- * @param today the day to judge it on, as an ISO date
- */
-export function budgetState(view: BudgetView, today: string): BudgetState {
-    if (view.period) return 'running'
-    return view.budget.startsOn > today ? 'upcoming' : 'expired'
-}
-
-/** The slice of vue-i18n's translate the labels need. */
-type Translate = (key: string, named?: Record<string, unknown>) => string
-
-/**
- * How a budget runs, in words: `bis 31.12.2026` for a one-time budget, `monatlich ab 01.01.2026`
- * for a recurring one, with `bis …` added where it ends.
- *
- * @param budget the budget
- * @param t      the translator
- */
-export function budgetSchedule(budget: FinanceBudget, t: Translate): string {
-    if (!budget.repeatInterval) return t('finance.budgets.until', {date: formatDate(budget.endsOn)})
-    const from = t('finance.budgets.repeatsFrom', {interval: t(`finance.budgets.interval.${budget.repeatInterval}`), date: formatDate(budget.startsOn)})
-    return budget.endsOn ? `${from} ${t('finance.budgets.until', {date: formatDate(budget.endsOn)})}` : from
-}
-
-/**
- * The period running today in words, its first and its last day, or that the budget has not started
- * or has run out.
- *
- * @param view  the budget with what it holds today
- * @param today the day to judge it on, as an ISO date
- * @param t     the translator
- */
-export function budgetPeriodText(view: BudgetView, today: string, t: Translate): string {
-    if (view.period) {
-        return t('finance.budgets.currentPeriod', {first: formatDate(view.period.start), last: formatDate(shiftIsoDate(view.period.end, -1))})
-    }
-    return budgetState(view, today) === 'upcoming' ? t('finance.budgets.notYet') : t('finance.budgets.expired')
-}
-
-/** What the running budgets set aside, in cents, by the direction of their category. */
-export interface BudgetTotals {
-    income: number
-    expense: number
-}
-
-/**
- * The sums of the top-level budgets running today by the direction of their category. Parts are
- * never counted, since they are carved out of a budget already counted, not even a part whose budget
- * the reader does not see and that therefore stands at the top of their tree. A category taking money both
- * ways budgets what it pays out, so it counts as spending.
- *
- * @param nodes      the budget tree
- * @param categories the station's categories
- */
-export function runningTotals(nodes: readonly BudgetNode[], categories: readonly FinanceCategory[]): BudgetTotals {
-    const totals: BudgetTotals = {income: 0, expense: 0}
-    for (const {view} of nodes) {
-        if (!view.period || view.budget.parentId !== null) continue
-        const direction = categories.find(category => category.id === view.budget.categoryId)?.direction
-        if (direction === CategoryDirection.INCOME) totals.income += view.budget.amountCents
-        else totals.expense += view.budget.amountCents
-    }
-    return totals
-}
-
-/**
- * The top-level budgets split into those still to come or running, and those that have run out.
- *
- * @param nodes the budget tree
- * @param today the day to judge them on, as an ISO date
- */
-export function splitByState(nodes: readonly BudgetNode[], today: string): {current: BudgetNode[], expired: BudgetNode[]} {
-    return {
-        current: nodes.filter(node => budgetState(node.view, today) !== 'expired'),
-        expired: nodes.filter(node => budgetState(node.view, today) === 'expired'),
-    }
-}
-
 /**
  * The budgets the reader owns, each with everything below it: every budget they may split whose own
  * budget they may not split, so a budget they own inside another they own is shown within that one.
@@ -135,32 +44,61 @@ export function ownedTrees(nodes: readonly BudgetNode[]): BudgetNode[] {
     return nodes.flatMap(node => node.view.maySplit ? [node] : ownedTrees(node.parts))
 }
 
-/** What decides on which days a budget runs and how much it sets aside. */
-export type BudgetSpan = Pick<FinanceBudget, 'amountCents' | 'startsOn' | 'endsOn'>
-
 /**
- * Whether a budget runs on a day: from its start through its use-by date or end, or with no end
- * for as long as it repeats.
+ * The name a budget carries beyond its category, empty where it has none or only repeats the category.
  *
- * @param budget the budget
- * @param day    the day, as an ISO date
+ * @param name         the budget's own name
+ * @param categoryName the name of its category, where known
  */
-export function runsOn(budget: BudgetSpan, day: string): boolean {
-    return budget.startsOn <= day && (budget.endsOn === null || day <= budget.endsOn)
+export function ownBudgetName(name: string, categoryName: string | undefined): string {
+    return name === categoryName ? '' : name
+}
+
+/** What the top-level budgets of a year plan together, in cents. */
+export interface BudgetTotals {
+    spending: number
+    income: number
 }
 
 /**
- * Whether parts would set aside more than their budget holds on some day it runs. Only the days a
- * period could change on are looked at: the start of the budget and the start of every part. A
- * recurring part is counted at its amount per period against the budget's amount per period, which
- * is what a period holds.
+ * What the top-level budgets of the tree plan together. Parts are never counted, since they are carved out of a
+ * budget already counted, not even a part whose budget the reader does not see and that therefore stands at the
+ * top of their tree.
+ *
+ * @param nodes the budget tree of one year
+ */
+export function planTotals(nodes: readonly BudgetNode[]): BudgetTotals {
+    return nodes
+        .filter(node => node.view.budget.parentId === null)
+        .reduce((sum, node) => ({
+            spending: sum.spending + node.view.budget.spendingCents,
+            income: sum.income + node.view.budget.incomeCents,
+        }), {spending: 0, income: 0})
+}
+
+/**
+ * What a budget or a sum leaves to the station: its income less its spending, below zero where the station
+ * carries the difference itself.
+ *
+ * @param planned what is planned on either side
+ */
+export function balanceOf(planned: BudgetTotals): number {
+    return planned.income - planned.spending
+}
+
+/** What decides whether parts fit into their budget. */
+export type BudgetAmounts = Pick<FinanceBudget, 'spendingCents' | 'incomeCents'>
+
+/**
+ * Whether parts would set aside more than their budget plans on a side.
  *
  * @param frame the budget the parts are split from
  * @param parts the parts, with the one being edited as it would be saved
  */
-export function partsExceedFrame(frame: BudgetSpan, parts: readonly BudgetSpan[]): boolean {
-    const days = [frame.startsOn, ...parts.map(part => part.startsOn)].filter(day => runsOn(frame, day))
-    return days.some(day => parts.filter(part => runsOn(part, day)).reduce((sum, part) => sum + part.amountCents, 0) > frame.amountCents)
+export function partsExceedFrame(frame: BudgetAmounts, parts: readonly BudgetAmounts[]): boolean {
+    const spending = parts.reduce((sum, part) => sum + part.spendingCents, 0)
+    const income = parts.reduce((sum, part) => sum + part.incomeCents, 0)
+    return spending > frame.spendingCents || income > frame.incomeCents
 }
 
 /** The translation keys a budget's use is written with, one for spending and one for income. */
@@ -172,34 +110,45 @@ export interface BudgetUsageKeys {
 /** How the budget plan writes a budget's use. */
 export const PLAN_USAGE_KEYS: BudgetUsageKeys = {spending: 'finance.budgets.usage', income: 'finance.budgets.usageIncome'}
 
-/** A budget's use in its running period, written out, and whether it calls for a warning. */
+/** One side's use, written out and as the amounts a bar is drawn from, and whether it calls for a warning. */
 export interface BudgetUsageLine {
+    side: 'spending' | 'income'
+    /** What was spent or came in, in cents, the parts' bookings included. */
+    used: number
+    /** What the side plans, in cents. */
+    planned: number
     text: string
-    /** Whether an expense budget is overspent. An income budget beyond its plan is no warning. */
+    /** Whether the spending went beyond what is planned. Income beyond its plan is no warning. */
     warning: boolean
 }
 
+/** The slice of vue-i18n's translate the labels need. */
+type Translate = (key: string, named?: Record<string, unknown>) => string
+
 /**
- * How a running budget's use reads: what an expense budget used and has left, or what an income budget
- * took in and still has open. An overspent expense budget calls for a warning.
+ * How far a budget has come per side: what was spent of the spending planned and what came in of the income
+ * expected, the bookings of its parts included. A side with nothing planned and nothing used is left out, and so is
+ * a side whose use is withheld. Spending beyond the plan calls for a warning.
  *
- * @param usedCents   what the bookings used, or null where the reader may not see it
- * @param leftCents   what is left, below zero when used beyond the amount, or null where withheld
- * @param takesIncome whether the budget plans income
- * @param t           the translator
- * @param keys        the keys to write it with, the budget plan's where none are given
- * @return the line, or null where the use is withheld
+ * @param spending its spending side
+ * @param income   its income side
+ * @param t        the translator
+ * @param keys     the keys to write it with, the budget plan's where none are given
  */
-export function budgetUsage(
-    usedCents: number | null | undefined,
-    leftCents: number | null | undefined,
-    takesIncome: boolean,
-    t: Translate,
-    keys: BudgetUsageKeys = PLAN_USAGE_KEYS,
-): BudgetUsageLine | null {
-    if (usedCents === null || usedCents === undefined || leftCents === null || leftCents === undefined) return null
-    return {
-        text: t(takesIncome ? keys.income : keys.spending, {used: formatCents(usedCents), left: formatCents(leftCents)}),
-        warning: !takesIncome && leftCents < 0,
+export function budgetUsage(spending: BudgetSide, income: BudgetSide, t: Translate, keys: BudgetUsageKeys = PLAN_USAGE_KEYS): BudgetUsageLine[] {
+    const lines: BudgetUsageLine[] = []
+    const add = (side: 'spending' | 'income', of: BudgetSide) => {
+        const used = of.usedCents
+        if (used === null || used === undefined || (of.plannedCents === 0 && used === 0)) return
+        lines.push({
+            side,
+            used,
+            planned: of.plannedCents,
+            text: t(keys[side], {used: formatCents(used), planned: formatCents(of.plannedCents)}),
+            warning: side === 'spending' && (of.leftCents ?? 0) < 0,
+        })
     }
+    add('spending', spending)
+    add('income', income)
+    return lines
 }

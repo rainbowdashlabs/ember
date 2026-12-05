@@ -48,11 +48,13 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
 
     <HelpSection :title="t('helpCenter.financeInvoice.formTitle')">
       <p>{{ t('helpCenter.financeInvoice.readingText') }}</p>
+      <p>{{ t('helpCenter.financeInvoice.eInvoiceDocumentText') }}</p>
       <div v-if="sample" inert>
         <InvoiceReadingPanel :reading="SAMPLE_READING" :invoice="sample.invoice"/>
       </div>
       <p>{{ t('helpCenter.financeInvoice.formText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.vatText') }}</p>
+      <p>{{ t('helpCenter.financeInvoice.budgetText') }}</p>
       <div v-if="draft" inert>
         <InvoiceForm :model-value="draft" :accounts="accounts" :categories="SAMPLE_CATEGORIES" :members="[]" :counterparties="SAMPLE_COUNTERPARTIES"
                      :current-category="null"/>
@@ -69,6 +71,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
 
     <HelpSection :title="t('helpCenter.financeInvoice.payTitle')">
       <p>{{ t('helpCenter.financeInvoice.payText') }}</p>
+      <p>{{ t('helpCenter.financeInvoice.payCodeText') }}</p>
       <div inert>
         <InvoiceActions :status="InvoiceStatus.OPEN" :busy="false" savable approvable payable/>
       </div>

@@ -9,10 +9,14 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetPeriod;
+import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
@@ -30,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -37,17 +42,18 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Predicate;
 
 /**
- * The budgets a station sets aside, and the parts they are split into.
+ * The budgets a station plans per financial year, and the parts they are split into. A budget plans spending,
+ * income or both: spending partly covered by income leaves the station to carry the difference.
  *
  * <p>Every budget can be split into parts, and every part is a budget that can be split again. A part
- * stays within its parent: its category is the parent's or one of that category's children, and a parent
- * kept for one account passes that account on. While a part runs, its amount is set aside from the parent;
- * after it ended, the parent has it free again. The parent of a budget is chosen when it is set aside and
- * never changes, so no budget can end up below itself.
+ * stays within its parent: its year is the parent's, its category is the parent's or one of that category's
+ * children, and a parent kept for one account passes that account on. A part's spending is set aside from the
+ * parent's spending and its income from the parent's income. The parent of a budget is chosen when it is set
+ * aside and never changes, so no budget can end up below itself. A year's plan can start as a copy of the
+ * previous year's.
  *
  * <p>Finance managers set budgets aside and change any of them. A budget can have owners, who look after
  * everything below it: they split it into parts, shift money between the parts, change and remove them and
@@ -56,16 +62,19 @@ import java.util.function.Predicate;
  *
  * <p>Who else reads budgets is the station's choice. By default a budget of one account is read by whoever
  * reads that account, and a budget of the whole station by everybody who reads at least one account. A
- * station that opens its budgets shows all of them to every member.
+ * station that opens its budgets shows all of them to every member allowed to read the budget plan.
  *
- * <p>How much of a budget's running period is used and left is shown, as sums, to everybody who sees it
- * once the station opens its budgets to members or the public. Otherwise it is shown only to readers of at
- * least one account, and for a budget kept for one account only to the readers of that account. Which
- * bookings make up that use is shown only to the readers of their accounts. How a booking is counted
- * against a budget is set out in {@code BudgetUsage}.
+ * <p>How much of a budget, its parts included, is used and left within its year is shown, as sums, to every member
+ * allowed to read the budget plan once the station opens its budgets to members or the public. Otherwise it is
+ * shown only to readers of at least one account, and for a budget kept for one account only to the readers of that
+ * account. Which bookings make up that use is shown only to the readers of their accounts. How a booking is
+ * counted against a budget is set out in {@code BudgetUsage}.
  */
 @Singleton
 public class FinanceBudgetService {
+    private static final int FIRST_PLANNABLE_YEAR = 2000;
+    private static final int YEARS_AHEAD = 10;
+
     private final FinanceBudgetRepository budgets;
     private final FinanceCategoryRepository categories;
     private final FinanceAccountRepository accounts;
@@ -93,28 +102,30 @@ public class FinanceBudgetService {
     }
 
     /**
-     * The budgets the caller may read, each with what it holds and used today and what the caller may do
-     * with it.
+     * The budgets the caller may read, each with what it holds and used in its year and what the caller may do
+     * with it. Only the bookings of the years asked for are read.
      *
      * @param session the caller
-     * @return the budgets, the earliest first
+     * @param year    the financial year, null for every year
+     * @return the budgets, the earliest year first
      */
-    public List<BudgetView> budgets(StationSession session) {
-        return budgetsAs(readerOf(session));
+    public List<BudgetView> budgets(StationSession session, @Nullable Integer year) {
+        return budgetsAs(readerOf(session), year);
     }
 
     /**
      * The budgets a reader may read, a member of the station or the people of a partner station, each with what it
-     * holds and used today and what the reader may do with it. The people of a partner station never get the
+     * holds and used in its year and what the reader may do with it. The people of a partner station never get the
      * owners, since those name the station's own members, groups and tags.
      *
      * @param reader who reads
-     * @return the budgets, the earliest first
+     * @param year   the financial year, null for every year
+     * @return the budgets, the earliest year first
      */
-    public List<BudgetView> budgetsAs(BudgetReader reader) {
+    public List<BudgetView> budgetsAs(BudgetReader reader, @Nullable Integer year) {
         int stationId = reader.stationId();
         var tree = new Tree(budgets.findByStation(stationId));
-        var today = todayAt(stationId);
+        var settings = categories.settings(stationId);
         boolean manager = reader.manager();
         var owned = reader.owned();
         var visible = visibleTo(reader, tree);
@@ -123,8 +134,9 @@ public class FinanceBudgetService {
         accounts.findByStation(stationId).forEach(account -> accountNames.put(account.id(), account.name()));
         var shown = tree.all().stream()
                 .filter(budget -> visible.contains(budget.id()))
+                .filter(budget -> year == null || budget.year() == year)
                 .toList();
-        var used = usedToday(stationId, tree, shown, today);
+        var used = usedIn(stationId, tree, shown, settings);
         var showsUse = usageShownTo(reader);
         return shown.stream()
                 .map(budget -> viewOf(
@@ -132,7 +144,7 @@ public class FinanceBudgetService {
                         accountNames,
                         reader.partner() ? Map.of() : owners,
                         tree,
-                        today,
+                        settings,
                         used,
                         showsUse.test(budget),
                         manager,
@@ -141,14 +153,83 @@ public class FinanceBudgetService {
     }
 
     /**
-     * Which budgets the caller sees the use of. A station that opens its budgets to every member shows the use
-     * of every budget to everybody who sees it. Otherwise the use sums up the money of accounts, so it stays
-     * with their readers: the use of a budget kept for one account with that account's readers, the use of a
-     * budget of the whole station with everybody who reads at least one account. Seeing a budget as a finance
-     * manager or as an owner shows its plan, not the money.
+     * The budget money booked on a category and an account on a day would count against, by the rule the plan
+     * counts bookings with. Where the caller may not read that budget, the nearest one above it they read is named
+     * instead, since the money counts towards it too. An invoice shows it next to its category.
+     *
+     * @param session    the caller
+     * @param accountId  the account
+     * @param categoryId the category
+     * @param day        the day the money is or would be booked, which decides the financial year
+     * @return the budget with its name and year, empty when none fits or the caller may not read it
+     */
+    public Optional<BudgetMatch> budgetFor(StationSession session, int accountId, int categoryId, LocalDate day) {
+        int stationId = session.stationId();
+        var settings = categories.settings(stationId);
+        int year = settings.yearOf(day).year();
+        var byId = new HashMap<Integer, FinanceCategory>();
+        categories.findByStation(stationId).forEach(category -> byId.put(category.id(), category));
+        var tree = new Tree(budgets.findByStation(stationId));
+        var readable = visibleTo(readerOf(session), tree);
+        return new BudgetUsage(tree.all(), byId)
+                .budgetOf(categoryId, accountId, year)
+                .flatMap(budget -> nearestReadable(tree, budget, readable))
+                .map(budget -> new BudgetMatch(
+                        budget.id(),
+                        budget.name(),
+                        Optional.ofNullable(byId.get(budget.categoryId()))
+                                .map(FinanceCategory::name)
+                                .orElse(""),
+                        year));
+    }
+
+    /**
+     * The budget itself where the reader reads it, else the nearest one above it they read: money taken by a part
+     * also counts towards the budgets above it.
+     */
+    private static Optional<FinanceBudget> nearestReadable(Tree tree, FinanceBudget budget, Set<Integer> readable) {
+        Optional<FinanceBudget> current = Optional.of(budget);
+        for (int depth = 0; current.isPresent() && depth <= tree.all().size(); depth++) {
+            if (readable.contains(current.get().id())) return current;
+            current = tree.parentOf(current.get());
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * A budget some money counts against.
+     *
+     * @param budgetId     the budget
+     * @param name         its own name, or null where it goes by its category
+     * @param categoryName the name of its category
+     * @param year         its financial year
+     */
+    public record BudgetMatch(int budgetId, @Nullable String name, String categoryName, int year) {}
+
+    /**
+     * The budgets a reader may read, without what they hold, for a caller that only needs to know which they are.
+     *
+     * @param reader who reads
+     * @return the budgets, the earliest year first
+     */
+    public List<FinanceBudget> readableAs(BudgetReader reader) {
+        var tree = new Tree(budgets.findByStation(reader.stationId()));
+        var visible = visibleTo(reader, tree);
+        return tree.all().stream()
+                .filter(budget -> visible.contains(budget.id()))
+                .toList();
+    }
+
+    /**
+     * Which budgets the caller sees the use of. A station that opens its budgets to its members shows the use
+     * of every budget to every member allowed to read the plan. Otherwise the use sums up the money of
+     * accounts, so it stays with their readers: the use of a budget kept for one account with that account's
+     * readers, the use of a budget of the whole station with everybody who reads at least one account. Seeing a
+     * budget as a finance manager or as an owner shows its plan, not the money.
      */
     private Predicate<FinanceBudget> usageShownTo(BudgetReader reader) {
         if (!reader.partner()
+                && reader.readsPlan()
                 && categories.settings(reader.stationId()).budgetVisibility().openToMembers()) {
             return budget -> true;
         }
@@ -158,66 +239,77 @@ public class FinanceBudgetService {
     }
 
     /**
-     * The budgets of a station that run today and are no part of another, with what they hold and used, for a
-     * station that opens its budgets to the public. Nothing about who owns them or which accounts they are for
-     * is included.
+     * The budgets of a station in the financial year running today that are no part of another, with what they
+     * hold and used, for a station that opens its budgets to the public. Nothing about who owns them or which
+     * accounts they are for is included.
      *
      * @param stationId the station, already known to show its budgets in public
      * @return the budgets, the earliest first
      */
     public List<RunningBudget> runningFrames(int stationId) {
         var tree = new Tree(budgets.findByStation(stationId));
-        var today = todayAt(stationId);
+        var settings = categories.settings(stationId);
+        var year = settings.yearOf(todayAt(stationId));
         var frames = tree.all().stream()
-                .filter(budget -> budget.parentId() == null)
-                .filter(budget -> budget.periodOn(today).isPresent())
+                .filter(budget -> budget.parentId() == null && budget.year() == year.year())
                 .toList();
-        var used = usedToday(stationId, tree, frames, today);
+        var used = usedIn(stationId, tree, frames, settings);
         return frames.stream()
-                .map(budget -> {
-                    var period = budget.periodOn(today).orElseThrow();
-                    long reserved = reservedOn(budget, tree, today);
-                    long spent = used.getOrDefault(budget.id(), 0L);
-                    return new RunningBudget(budget, period, reserved, spent, budget.amountCents() - reserved - spent);
-                })
+                .map(budget -> new RunningBudget(
+                        budget,
+                        year,
+                        sideOf(budget, tree, used, true, BudgetSide.Kind.SPENDING),
+                        sideOf(budget, tree, used, true, BudgetSide.Kind.INCOME)))
                 .toList();
     }
 
     /**
-     * A budget running today, with what it holds and used.
+     * A budget of the financial year running today, with what it holds and used.
      *
-     * @param budget        the budget
-     * @param period        the period running today
-     * @param reservedCents what its parts running today set aside from it
-     * @param usedCents     what the bookings counted against it took in the period: spending for an expense budget,
-     *                      income for an income budget, each net of what went the other way
-     * @param leftCents     its amount less what its parts set aside and what it used, below zero when used beyond
+     * @param budget   the budget
+     * @param year     its financial year
+     * @param spending its spending side
+     * @param income   its income side
      */
-    public record RunningBudget(
-            FinanceBudget budget, BudgetPeriod period, long reservedCents, long usedCents, long leftCents) {}
-
-    private LocalDate todayAt(int stationId) {
-        return StationFormat.today(stations.findById(stationId).orElse(null));
-    }
+    public record RunningBudget(FinanceBudget budget, FinancialYear year, BudgetSide spending, BudgetSide income) {}
 
     /**
-     * What some budgets used in their periods running today, counting every booking of the station once against
-     * the budget it belongs to. Only the days those periods reach are read.
+     * What some budgets used in their years, counting every booking of the station once against the budget it
+     * belongs to. Only the days those years reach are read.
      */
-    private Map<Integer, Long> usedToday(int stationId, Tree tree, List<FinanceBudget> asked, LocalDate today) {
-        var span = BudgetUsage.spanOf(asked, today).orElse(null);
+    private Map<Integer, BudgetUsage.Use> usedIn(
+            int stationId, Tree tree, List<FinanceBudget> asked, FinanceSettings settings) {
+        var span = BudgetUsage.spanOf(asked, settings).orElse(null);
         if (span == null) return Map.of();
         var byId = new HashMap<Integer, FinanceCategory>();
         categories.findByStation(stationId).forEach(category -> byId.put(category.id(), category));
         var counted = bookings.findCountable(stationId, span.start(), span.end());
-        return new BudgetUsage(tree.all(), byId).usedOn(counted, today);
+        return new BudgetUsage(tree.all(), byId).used(counted);
     }
 
-    private static long reservedOn(FinanceBudget budget, Tree tree, LocalDate today) {
-        return tree.partsOf(budget.id()).stream()
-                .filter(part -> part.periodOn(today).isPresent())
-                .mapToLong(FinanceBudget::amountCents)
+    /**
+     * One side of a budget: what it plans, what its parts set aside, and where shown what the bookings of the budget
+     * and of every part below it took, so a budget shows how far its whole plan has come.
+     */
+    private static BudgetSide sideOf(
+            FinanceBudget budget,
+            Tree tree,
+            Map<Integer, BudgetUsage.Use> used,
+            boolean showsUse,
+            BudgetSide.Kind side) {
+        long planned = budget.plannedOn(side);
+        long reserved = tree.partsOf(budget.id()).stream()
+                .mapToLong(part -> part.plannedOn(side))
                 .sum();
+        long free = planned - reserved;
+        Long spent = showsUse
+                ? tree.subtreeOf(budget.id()).stream()
+                        .mapToLong(id ->
+                                used.getOrDefault(id, BudgetUsage.Use.NONE).on(side))
+                        .sum()
+                : null;
+        Long left = spent == null ? null : planned - spent;
+        return new BudgetSide(planned, reserved, free, spent, left);
     }
 
     /**
@@ -281,7 +373,7 @@ public class FinanceBudgetService {
 
     /**
      * Changes a budget: by a finance manager, or by an owner of a budget above it. Its parent stays; a budget
-     * split into parts keeps its category and account, so its parts stay within it.
+     * split into parts keeps its category, account and year, so its parts stay within it.
      *
      * @param session the caller
      * @param budget  the budget, already known to be at the caller's station
@@ -312,7 +404,8 @@ public class FinanceBudgetService {
             var kept = restrictions.audienceOf(RestrictionType.FINANCE_BUDGET_OWNERS, budget.id());
             var owners = reader.partner() ? kept : ownersOf(budget.stationId(), draft.owners(), kept);
             boolean moves = checked.categoryId() != budget.categoryId()
-                    || !Objects.equals(checked.accountId(), budget.accountId());
+                    || !Objects.equals(checked.accountId(), budget.accountId())
+                    || !Objects.equals(checked.year(), budget.year());
             if (moves && tree.hasParts(budget.id())) throw FinanceRefusal.BUDGET_HAS_PARTS.raise();
             if (!manager) {
                 var splitFrom = Objects.requireNonNull(parent, "an owner changes a part");
@@ -356,6 +449,86 @@ public class FinanceBudgetService {
         });
     }
 
+    /**
+     * Takes the previous financial year's budgets into a year that has none yet, as the starting point of its plan:
+     * every budget with its parts, category, account, name, amounts and owners. A budget on an archived category or
+     * account stays behind with everything below it, and whom a budget is given to at partner stations is not
+     * taken along; both are decided for each year anew. The amounts were checked against their categories when
+     * they were saved, and a category keeps every side its budgets plan, so the copies need no check of their own.
+     *
+     * @param session the caller, who sets up the station's finances
+     * @param year    the financial year to fill
+     * @return the budgets set aside, parents before their parts; none when the previous year has none
+     */
+    public List<FinanceBudget> copyPreviousYear(StationSession session, int year) {
+        if (!isManager(session)) throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
+        int stationId = session.stationId();
+        requirePlannableYear(stationId, year);
+        return Transactions.call(() -> {
+            budgets.lockStation(stationId);
+            var all = budgets.findByStation(stationId);
+            if (all.stream().anyMatch(budget -> budget.year() == year)) {
+                throw FinanceRefusal.BUDGET_YEAR_NOT_EMPTY.raise();
+            }
+            var owners = budgets.ownersAt(stationId);
+            var retired = retiredAt(stationId);
+            var copies = new HashMap<Integer, Integer>();
+            var created = new ArrayList<FinanceBudget>();
+            all.stream()
+                    .filter(budget -> budget.year() == year - 1)
+                    .sorted(Comparator.comparingInt(FinanceBudget::id))
+                    .filter(budget -> !retired.test(budget))
+                    .filter(budget -> budget.parentId() == null || copies.containsKey(budget.parentId()))
+                    .forEach(budget -> {
+                        Integer parentId = budget.parentId();
+                        var copy = budgets.create(
+                                stationId,
+                                new BudgetDraft(
+                                        budget.categoryId(),
+                                        budget.accountId(),
+                                        parentId == null ? null : copies.get(parentId),
+                                        budget.name(),
+                                        year,
+                                        budget.spendingCents(),
+                                        budget.incomeCents(),
+                                        null));
+                        restrictions.setAudience(
+                                RestrictionType.FINANCE_BUDGET_OWNERS,
+                                copy.id(),
+                                owners.getOrDefault(budget.id(), RestrictionAudience.empty()));
+                        copies.put(budget.id(), copy.id());
+                        created.add(copy);
+                    });
+            return created;
+        });
+    }
+
+    /** Whether a budget is on an archived category or account, which a new year leaves behind. */
+    private Predicate<FinanceBudget> retiredAt(int stationId) {
+        var archivedCategories = new HashSet<Integer>();
+        categories.findByStation(stationId).stream()
+                .filter(FinanceCategory::archived)
+                .forEach(category -> archivedCategories.add(category.id()));
+        var archivedAccounts = new HashSet<Integer>();
+        accounts.findByStation(stationId).stream()
+                .filter(FinanceAccount::archived)
+                .forEach(account -> archivedAccounts.add(account.id()));
+        return budget -> archivedCategories.contains(budget.categoryId())
+                || (budget.accountId() != null && archivedAccounts.contains(budget.accountId()));
+    }
+
+    /** Refuses a year before 2000 or more than ten years after the financial year running at the station. */
+    private void requirePlannableYear(int stationId, int year) {
+        int current = categories.settings(stationId).yearOf(todayAt(stationId)).year();
+        if (year < FIRST_PLANNABLE_YEAR || year > current + YEARS_AHEAD) {
+            throw FinanceRefusal.BUDGET_YEAR_INVALID.raise();
+        }
+    }
+
+    private LocalDate todayAt(int stationId) {
+        return StationFormat.today(stations.findById(stationId).orElse(null));
+    }
+
     private static boolean isManager(StationSession session) {
         return session.hasPermission(StationPermission.FINANCE_MANAGER);
     }
@@ -369,7 +542,8 @@ public class FinanceBudgetService {
                 isManager(session),
                 budgets.ownedBy(session.stationId(), session.member().id()),
                 readable,
-                false);
+                false,
+                session.hasPermission(StationPermission.FINANCE_BUDGET_READ));
     }
 
     /**
@@ -381,9 +555,15 @@ public class FinanceBudgetService {
      * @param readableAccounts the accounts they read: a member's, or those shared with a partner station
      * @param partner          whether they are the people of a partner station, who see only the budgets of
      *                         shared accounts and those given to them
+     * @param readsPlan        whether they may read the plan where the station opens it to its members
      */
     public record BudgetReader(
-            int stationId, boolean manager, Set<Integer> owned, Set<Integer> readableAccounts, boolean partner) {
+            int stationId,
+            boolean manager,
+            Set<Integer> owned,
+            Set<Integer> readableAccounts,
+            boolean partner,
+            boolean readsPlan) {
 
         /**
          * The people of a partner station.
@@ -394,13 +574,14 @@ public class FinanceBudgetService {
          * @return the reader
          */
         public static BudgetReader partner(int stationId, Set<Integer> given, Set<Integer> sharedAccounts) {
-            return new BudgetReader(stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true);
+            return new BudgetReader(stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true, false);
         }
     }
 
     /**
-     * The budgets a reader sees. A member sees them as the station opens them; the people of a partner station see
-     * the budgets of the accounts shared with it, with everything below them, and the budgets given to it.
+     * The budgets a reader sees. A member sees them as the station opens them, all of them only where they may
+     * read the plan; the people of a partner station see the budgets of the accounts shared with it, with
+     * everything below them, and the budgets given to it.
      */
     private Set<Integer> visibleTo(BudgetReader reader, Tree tree) {
         var visible = new HashSet<Integer>();
@@ -410,7 +591,11 @@ public class FinanceBudgetService {
                             && reader.readableAccounts().contains(budget.accountId()))
                     .forEach(budget -> visible.addAll(tree.subtreeOf(budget.id())));
         } else if (reader.manager()
-                || categories.settings(reader.stationId()).budgetVisibility().openToMembers()) {
+                || (reader.readsPlan()
+                        && categories
+                                .settings(reader.stationId())
+                                .budgetVisibility()
+                                .openToMembers())) {
             tree.all().forEach(budget -> visible.add(budget.id()));
         } else {
             readableByAccount(reader, tree.all()).forEach(budget -> visible.add(budget.id()));
@@ -449,68 +634,31 @@ public class FinanceBudgetService {
         if (!reader.readableAccounts().contains(accountId)) throw FinanceRefusal.BUDGET_ACCOUNT_NOT_YOURS.raise();
     }
 
-    /** Refuses a change that leaves the budget's own parts setting aside more than it then holds. */
+    /** Refuses a change that leaves the budget's own parts setting aside more than it then plans on a side. */
     private static void requirePartsStillFit(FinanceBudget budget, BudgetDraft changed, Tree tree) {
-        var start = Objects.requireNonNull(changed.startsOn(), "a checked draft has a start");
-        var reshaped = new FinanceBudget(
-                budget.id(),
-                budget.stationId(),
-                changed.categoryId(),
-                changed.accountId(),
-                budget.parentId(),
-                "",
-                changed.amountCents(),
-                start,
-                changed.endsOn(),
-                changed.repeatInterval());
         var parts = tree.partsOf(budget.id());
-        for (var part : parts) {
-            var others = parts.stream().filter(other -> other.id() != part.id()).toList();
-            requireRoom(reshaped, others, part);
+        for (var side : BudgetSide.Kind.values()) {
+            long taken = parts.stream().mapToLong(part -> part.plannedOn(side)).sum();
+            if (taken > plannedOn(changed, side)) throw FinanceRefusal.BUDGET_PARTS_EXCEED.raise();
         }
     }
 
-    /**
-     * Refuses a part that would at some day, together with its siblings, set aside more than its parent holds.
-     */
+    /** Refuses a part that would, together with its siblings, set aside more than its parent plans on a side. */
     private static void requireRoomIn(FinanceBudget parent, Tree tree, @Nullable Integer replacedId, BudgetDraft part) {
-        var start = Objects.requireNonNull(part.startsOn(), "a checked draft has a start");
-        var candidate = new FinanceBudget(
-                replacedId == null ? -1 : replacedId,
-                parent.stationId(),
-                part.categoryId(),
-                part.accountId(),
-                parent.id(),
-                "",
-                part.amountCents(),
-                start,
-                part.endsOn(),
-                part.repeatInterval());
         var siblings = tree.partsOf(parent.id()).stream()
                 .filter(sibling -> !Integer.valueOf(sibling.id()).equals(replacedId))
                 .toList();
-        requireRoom(parent, siblings, candidate);
+        for (var side : BudgetSide.Kind.values()) {
+            long taken = plannedOn(part, side)
+                    + siblings.stream()
+                            .mapToLong(sibling -> sibling.plannedOn(side))
+                            .sum();
+            if (taken > parent.plannedOn(side)) throw FinanceRefusal.BUDGET_PARTS_EXCEED.raise();
+        }
     }
 
-    /**
-     * Refuses parts that would at some day take more than their parent holds. What the parts take only
-     * changes where one of them or the parent starts, so the largest sum is reached on one of those days.
-     */
-    private static void requireRoom(FinanceBudget parent, List<FinanceBudget> siblings, FinanceBudget part) {
-        var days = new TreeSet<LocalDate>();
-        days.add(part.startsOn());
-        days.add(parent.startsOn());
-        siblings.forEach(sibling -> days.add(sibling.startsOn()));
-        for (var day : days) {
-            var running = parent.periodOn(day).orElse(null);
-            if (running == null || part.periodOn(day).isEmpty()) continue;
-            long taken = part.amountCents()
-                    + siblings.stream()
-                            .filter(sibling -> sibling.periodOn(day).isPresent())
-                            .mapToLong(FinanceBudget::amountCents)
-                            .sum();
-            if (taken > parent.amountCents()) throw FinanceRefusal.BUDGET_PARTS_EXCEED.raise();
-        }
+    private static long plannedOn(BudgetDraft draft, BudgetSide.Kind side) {
+        return side == BudgetSide.Kind.SPENDING ? draft.spendingCents() : draft.incomeCents();
     }
 
     private RestrictionAudience ownersOf(int stationId, @Nullable RestrictionAudience given, RestrictionAudience kept) {
@@ -520,18 +668,18 @@ public class FinanceBudgetService {
     }
 
     private BudgetDraft checked(int stationId, BudgetDraft draft, @Nullable FinanceBudget parent) {
-        if (draft.amountCents() < 0) throw FinanceRefusal.BUDGET_AMOUNT_NEGATIVE.raise();
-        LocalDate startsOn = draft.startsOn();
-        LocalDate endsOn = draft.endsOn();
-        if (startsOn == null
-                || (draft.repeatInterval() == null && endsOn == null)
-                || (endsOn != null && endsOn.isBefore(startsOn))) {
-            throw FinanceRefusal.BUDGET_PERIOD_INVALID.raise();
-        }
+        if (draft.spendingCents() < 0 || draft.incomeCents() < 0) throw FinanceRefusal.BUDGET_AMOUNT_NEGATIVE.raise();
+        if (draft.spendingCents() == 0 && draft.incomeCents() == 0) throw FinanceRefusal.BUDGET_AMOUNT_EMPTY.raise();
+        Integer year = parent == null ? draft.year() : Integer.valueOf(parent.year());
+        if (year == null) throw FinanceRefusal.BUDGET_YEAR_INVALID.raise();
+        requirePlannableYear(stationId, year);
         var category = categories
                 .findById(draft.categoryId())
                 .filter(found -> found.stationId() == stationId)
                 .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
+        boolean spendsWrongWay = draft.spendingCents() > 0 && category.direction() == CategoryDirection.INCOME;
+        boolean receivesWrongWay = draft.incomeCents() > 0 && category.direction() == CategoryDirection.EXPENSE;
+        if (spendsWrongWay || receivesWrongWay) throw FinanceRefusal.BUDGET_SIDE_NOT_FOR_CATEGORY.raise();
         Integer accountId = draft.accountId();
         if (accountId != null) {
             accounts.findById(accountId)
@@ -547,10 +695,9 @@ public class FinanceBudgetService {
                 accountId,
                 parent == null ? null : parent.id(),
                 name,
-                draft.amountCents(),
-                startsOn,
-                endsOn,
-                draft.repeatInterval(),
+                year,
+                draft.spendingCents(),
+                draft.incomeCents(),
                 draft.owners());
     }
 
@@ -575,8 +722,8 @@ public class FinanceBudgetService {
             Map<Integer, String> accountNames,
             Map<Integer, RestrictionAudience> ownersById,
             Tree tree,
-            LocalDate today,
-            Map<Integer, Long> used,
+            FinanceSettings settings,
+            Map<Integer, BudgetUsage.Use> used,
             boolean showsUse,
             boolean manager,
             Set<Integer> owned) {
@@ -587,21 +734,14 @@ public class FinanceBudgetService {
         var owners = manager || ownsHere
                 ? ownersById.getOrDefault(budget.id(), RestrictionAudience.empty())
                 : RestrictionAudience.empty();
-        var period = budget.periodOn(today).orElse(null);
-        long reserved = period == null ? 0 : reservedOn(budget, tree, today);
-        long free = period == null ? 0 : budget.amountCents() - reserved;
-        Long spent = !showsUse ? null : period == null ? 0L : used.getOrDefault(budget.id(), 0L);
-        Long left = spent == null ? null : period == null ? 0L : free - spent;
         Integer accountId = budget.accountId();
         String accountName = accountId == null ? null : accountNames.get(accountId);
         return new BudgetView(
                 budget,
                 accountName,
-                period,
-                reserved,
-                free,
-                spent,
-                left,
+                budget.yearIn(settings),
+                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.SPENDING),
+                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.INCOME),
                 owners,
                 manager || ownsAbove,
                 manager || ownsHere);

@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -32,7 +33,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Reimbursement routes: filing with a receipt, the member's own list before an id, and checking the reimbursement first. */
+/**
+ * Reimbursement routes: filing with a receipt and only with the permission, the member's own list before an id,
+ * and checking the reimbursement first.
+ */
 class FinanceReimbursementRoutesTest {
     private static final int STATION = 17;
 
@@ -45,7 +49,7 @@ class FinanceReimbursementRoutesTest {
     void aReimbursementIsFiledWithItsReceipt() {
         when(reimbursements.submit(any(), any(), eq("Stiefel"), eq(4590L), eq(3)))
                 .thenReturn(reimbursement());
-        var session = harness.as(TestSessions.member(STATION));
+        var session = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_REIMBURSE));
 
         var created = harness.request(client -> client.request(
                 PREFIX + "/finance/reimbursements",
@@ -60,6 +64,23 @@ class FinanceReimbursementRoutesTest {
 
         assertEquals(201, created.code());
         assertEquals(FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE, refusalOf(refused));
+    }
+
+    /** Without the permission to file reimbursements a member files none, and still reads the ones they filed. */
+    @Test
+    void filingTakesThePermission() {
+        when(reimbursements.own(any())).thenReturn(List.of(reimbursement()));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var filed = harness.request(client -> client.request(
+                PREFIX + "/finance/reimbursements",
+                session.andThen(TestUploads.multipart(
+                        "beleg.pdf", new byte[] {1}, Map.of("description", "Stiefel", "amountCents", "4590")))));
+        var own = harness.request(client -> client.get(PREFIX + "/finance/reimbursements/mine", session));
+
+        assertEquals(403, filed.code());
+        verify(reimbursements, never()).submit(any(), any(), any(), any(Long.class), any());
+        assertEquals(200, own.code());
     }
 
     /** The member's own list is its own address, not read as an id. */

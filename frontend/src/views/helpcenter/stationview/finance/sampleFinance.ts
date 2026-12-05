@@ -6,8 +6,8 @@
 import {
     AccountAccess,
     AccountKind,
-    BudgetInterval,
     CategoryDirection,
+    ReceiptKind,
     DuesStatus,
     FinanceDocumentKind,
     InvoiceDirection,
@@ -21,7 +21,7 @@ import {
     type AccountSetup,
     type AccountSummary,
     type BookingLine,
-    type BudgetPeriod,
+    type BudgetSide,
     type BudgetView,
     type Counterparty,
     type FinanceAccount,
@@ -99,7 +99,7 @@ export const SAMPLE_SETUPS: readonly AccountSetup[] = [
 ]
 
 function category(id: number, name: string, direction: CategoryDirection, parentId: number | null = null): FinanceCategory {
-    return {id, stationId: STATION, parentId, name, direction, archived: false, donation: false}
+    return {id, stationId: STATION, parentId, name, direction, archived: false, donation: false, receiptKind: ReceiptKind.DONATION}
 }
 
 /** Dues coming in, gear and its boots going out, and the summer festival taking money both ways. */
@@ -110,63 +110,63 @@ export const SAMPLE_CATEGORIES: readonly FinanceCategory[] = [
     category(4, 'Sommerfest', CategoryDirection.BOTH),
 ]
 
-/** The day the budget samples are shown on, so their periods read the same whenever the help is opened. */
+/** The day the samples are shown on, so their dates read the same whenever the help is opened. */
 export const SAMPLE_TODAY = '2026-06-15'
+
+/** The financial year the budget samples are planned for. */
+export const SAMPLE_YEAR = 2026
 
 interface SampleBudget {
     id: number
     categoryId: number
-    amountCents: number
-    startsOn: string
-    endsOn?: string | null
-    repeatInterval?: BudgetInterval | null
+    spendingCents?: number
+    incomeCents?: number
     parentId?: number | null
     accountId?: number | null
     name?: string
 }
 
 interface SampleView {
-    period: BudgetPeriod | null
-    reservedCents?: number
-    usedCents?: number
+    reservedSpending?: number
+    reservedIncome?: number
+    spent?: number
+    received?: number
     accountName?: string | null
     owners?: RestrictionAudience
     mayChange?: boolean
     maySplit?: boolean
 }
 
-function budget(sample: SampleBudget, view: SampleView): BudgetView {
+function side(planned: number, reserved: number, used: number): BudgetSide {
+    return {plannedCents: planned, reservedCents: reserved, freeCents: planned - reserved, usedCents: used, leftCents: planned - used}
+}
+
+function budget(sample: SampleBudget, view: SampleView = {}): BudgetView {
     const planned: FinanceBudget = {
-        stationId: STATION, endsOn: null, repeatInterval: null, parentId: null, accountId: null, name: '', ...sample,
+        stationId: STATION, parentId: null, accountId: null, name: '', year: SAMPLE_YEAR, spendingCents: 0, incomeCents: 0, ...sample,
     }
-    const reservedCents = view.reservedCents ?? 0
-    const usedCents = view.period ? view.usedCents ?? 0 : 0
-    const freeCents = planned.amountCents - reservedCents
+    const {reservedSpending = 0, reservedIncome = 0, spent = 0, received = 0, ...rest} = view
     return {
-        budget: planned, reservedCents, freeCents, usedCents, leftCents: view.period ? freeCents - usedCents : 0,
-        accountName: null, owners: audience(), mayChange: true, maySplit: true, ...view,
+        budget: planned,
+        year: {year: SAMPLE_YEAR, start: `${SAMPLE_YEAR}-01-01`, end: `${SAMPLE_YEAR + 1}-01-01`},
+        spending: side(planned.spendingCents, reservedSpending, spent),
+        income: side(planned.incomeCents, reservedIncome, received),
+        accountName: null, owners: audience(), mayChange: true, maySplit: true, ...rest,
     }
 }
 
 /**
- * A plan as a station keeps it: the dues coming in every year, a yearly frame for gear owned by the
- * board with the boots split off until autumn and already overspent, a monthly part for the cash box, this summer's
- * festival, and last summer's that has run out. Every budget may be changed and split, as a finance
- * manager sees them.
+ * A year's plan as a station keeps it: the dues expected, a frame for gear owned by the board with the boots split
+ * off and already overspent and a part for the cash box, and the summer festival, whose ticket sales cover part of
+ * what it costs. Every budget may be changed and split, as a finance manager sees them.
  */
 export const SAMPLE_BUDGETS: readonly BudgetView[] = [
-    budget({id: 1, categoryId: 1, amountCents: 420000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.YEARLY},
-        {period: {start: '2026-01-01', end: '2027-01-01'}, usedCents: 310000}),
-    budget({id: 2, categoryId: 2, amountCents: 250000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.YEARLY},
-        {period: {start: '2026-01-01', end: '2027-01-01'}, reservedCents: 65000, usedCents: 140000, owners: audience({groupIds: [1]})}),
-    budget({id: 3, categoryId: 3, amountCents: 60000, startsOn: '2026-03-01', endsOn: '2026-09-30', parentId: 2, name: 'Neue Stiefel'},
-        {period: {start: '2026-03-01', end: '2026-10-01'}, usedCents: 72000}),
-    budget({id: 4, categoryId: 2, amountCents: 5000, startsOn: '2026-01-01', repeatInterval: BudgetInterval.MONTHLY, parentId: 2, accountId: 2},
-        {period: {start: '2026-06-01', end: '2026-07-01'}, usedCents: 3200, accountName: 'Kasse Getränke'}),
-    budget({id: 5, categoryId: 4, amountCents: 150000, startsOn: '2026-04-01', endsOn: '2026-08-31', accountId: 1, name: 'Sommerfest 2026'},
-        {period: {start: '2026-04-01', end: '2026-09-01'}, usedCents: 48000, accountName: 'Girokonto Förderverein'}),
-    budget({id: 6, categoryId: 4, amountCents: 120000, startsOn: '2025-04-01', endsOn: '2025-08-31', accountId: 1, name: 'Sommerfest 2025'},
-        {period: null, accountName: 'Girokonto Förderverein'}),
+    budget({id: 1, categoryId: 1, incomeCents: 420000}, {received: 310000}),
+    budget({id: 2, categoryId: 2, spendingCents: 250000}, {reservedSpending: 65000, spent: 215200, owners: audience({groupIds: [1]})}),
+    budget({id: 3, categoryId: 3, spendingCents: 60000, parentId: 2, name: 'Neue Stiefel'}, {spent: 72000}),
+    budget({id: 4, categoryId: 2, spendingCents: 5000, parentId: 2, accountId: 2}, {spent: 3200, accountName: 'Kasse Getränke'}),
+    budget({id: 5, categoryId: 4, spendingCents: 150000, incomeCents: 90000, accountId: 1, name: 'Sommerfest'},
+        {spent: 48000, received: 30000, accountName: 'Girokonto Förderverein'}),
 ]
 
 /**
@@ -243,6 +243,10 @@ export const SAMPLE_READING: InvoiceReading = {
     source: ReadingSource.E_INVOICE, invoiceNumber: '2026-117', invoiceDate: '2026-05-20', dueDate: '2026-06-03',
     amountCents: 61990, vatCents: 9578, vatRatePermille: 190, partyName: 'Feuerwehrbedarf Müller GmbH',
     iban: 'DE89370400440532013000', bic: 'COBADEFFXXX',
+    lines: [
+        {name: 'Feuerwehrhelm F1', quantity: '2', unit: 'C62', unitPriceCents: 21900, netCents: 43800, vatRatePermille: 190},
+        {name: 'Helmlampe', quantity: '2', unit: 'C62', unitPriceCents: 3806, netCents: 7612, vatRatePermille: 190},
+    ],
 }
 
 /** A fresh scan in the inbox, the outfitter's invoice for boots waiting and overdue, and the town hall's paid. */
@@ -303,10 +307,10 @@ export const SAMPLE_OVERVIEW: FinanceOverview = {
         {categoryId: 4, parentId: null, name: 'Sommerfest', incomeCents: 112000, expenseCents: 48000},
     ],
     budgets: [
-        {id: 2, categoryId: 2, categoryName: 'Ausrüstung', name: '', accountName: null, takesIncome: false, amountCents: 250000,
-            usedCents: 140000, leftCents: 45000, periodStart: '2026-01-01', periodEnd: '2027-01-01'},
-        {id: 5, categoryId: 4, categoryName: 'Sommerfest', name: 'Sommerfest 2026', accountName: 'Girokonto Förderverein', takesIncome: false,
-            amountCents: 150000, usedCents: 48000, leftCents: 102000, periodStart: '2026-04-01', periodEnd: '2026-09-01'},
+        {id: 2, categoryId: 2, categoryName: 'Ausrüstung', name: '', accountName: null, spending: side(250000, 65000, 140000),
+            income: side(0, 0, 0), yearStart: '2026-01-01', yearEnd: '2027-01-01'},
+        {id: 5, categoryId: 4, categoryName: 'Sommerfest', name: 'Sommerfest', accountName: 'Girokonto Förderverein',
+            spending: side(150000, 0, 48000), income: side(90000, 0, 30000), yearStart: '2026-01-01', yearEnd: '2027-01-01'},
     ],
 }
 
@@ -329,7 +333,7 @@ export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
 /** The membership fee of the year, paid into the current account, with a lower rate for the members of one group. */
 export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
-        id: 1, stationId: STATION, accountId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31',
+        id: 1, stationId: STATION, accountId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true,
         rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, missingCents: 10000, paidCents: 10400,
         createdAt: CREATED, updatedAt: CREATED,
     },
@@ -337,7 +341,7 @@ export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
 
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
-        id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, paidCents, status, waiveReason: '', amountSet: false,
+        id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, paidCents, status, waiveReason: '', amountSet: false,
         planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null, createdAt: CREATED, updatedAt: CREATED, ...parts,
     }
 }
@@ -354,9 +358,10 @@ export const SAMPLE_DUES_ENTRIES: readonly FinanceDuesEntry[] = [
 /** A member's dues as they read them: this year's still partly open, last year's paid. */
 export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
     {entry: dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000), payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null,
-        purpose: 'Mitgliedsbeitrag 2026, Paul Becker'},
+        purpose: 'Mitgliedsbeitrag 2026, Paul Becker', minimumCents: 6000, mayRaise: true, ward: false},
     {entry: dues(6, 'Paul Becker', DuesStatus.PAID, 6000, 6000, {planName: 'Mitgliedsbeitrag 2025', year: 2025, dueOn: '2025-03-31'}),
-        payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker'},
+        payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker',
+        minimumCents: 6000, mayRaise: false, ward: false},
 ]
 
 /** Last year of the sample account, over and ready to be closed. */

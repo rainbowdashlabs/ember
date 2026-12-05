@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.generator.entity.DateFormat;
 import dev.chojo.ember.feature.generator.entity.DatePreset;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.SubjectRole;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
@@ -97,6 +98,50 @@ class PlaceholderResolverTest extends RepositoryTestBase {
         profileFieldRepo.setValue(anna.id(), phoneField, StringNode.valueOf("030 1234"));
         profileFieldRepo.setValue(anna.id(), genderField, StringNode.valueOf("divers"));
         profileFieldRepo.setValue(max.id(), genderField, StringNode.valueOf("männlich"));
+    }
+
+    /**
+     * A receipt states what it confirms as the official form names it: a membership fee, a gift of money, or both
+     * where a collective receipt holds both; the list of donations names the kind on each line.
+     */
+    @Test
+    void aReceiptNamesTheKindOfWhatItConfirms() {
+        var fee = new FinanceFacts.Donation(LocalDate.of(2026, 3, 1), 3000, true);
+        var gift = new FinanceFacts.Donation(LocalDate.of(2026, 5, 2), 5000, false);
+
+        assertEquals(
+                "Mitgliedsbeitrag", receipt(DocumentLanguage.DE, List.of(fee)).get("finance.receiptKind"));
+        var both = receipt(DocumentLanguage.DE, List.of(fee, gift));
+        assertEquals("Geldzuwendung/Mitgliedsbeitrag", both.get("finance.receiptKind"));
+        assertTrue(both.get("finance.donations").contains("Mitgliedsbeitrag"));
+        assertTrue(both.get("finance.donations").contains("Geldzuwendung"));
+        assertEquals(
+                "Monetary donation", receipt(DocumentLanguage.EN, List.of(gift)).get("finance.receiptKind"));
+        assertEquals(
+                "Monetary donation/Membership fee",
+                receipt(DocumentLanguage.EN, List.of(fee, gift)).get("finance.receiptKind"));
+    }
+
+    private static Map<String, String> receipt(DocumentLanguage language, List<FinanceFacts.Donation> donations) {
+        var facts = new FinanceFacts(
+                "ZB-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                null,
+                donations.stream().mapToLong(FinanceFacts.Donation::amountCents).sum(),
+                "Spende",
+                "Max Muster",
+                "",
+                2026,
+                donations,
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null),
+                null,
+                null);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of("finance.receiptKind", "finance.donations"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values();
     }
 
     private static StationMember member(String email, String first, String last) {

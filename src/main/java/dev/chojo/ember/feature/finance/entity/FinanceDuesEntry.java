@@ -16,17 +16,19 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
 /**
  * What one member owes under a dues plan, with what the plan sets for it.
  *
- * @param memberId    the member who owes it, null once the member is gone
- * @param memberName  the member's official name as it was when the entry was made
- * @param amountCents what the member owes, in euro cents
- * @param paidCents   what the payments on it add up to
- * @param waiveReason why the dues were let go, empty otherwise and for a reader who does not keep the books
- * @param amountSet   whether the amount was set by hand, which a change of the plan's amounts leaves alone
- * @param planName    what the plan is called
- * @param year        the year the dues are for
- * @param dueOn       the day the dues are due
- * @param accountId   the account the dues are paid into
- * @param documentId  the invoice issued for the dues, null while none was
+ * @param memberId     the member who owes it, null once the member is gone
+ * @param memberName   the member's official name as it was when the entry was made
+ * @param amountCents  what the member owes, in euro cents: the least they owe or more where they chose to pay more
+ * @param minimumCents the least the member owes, which the planning counts: the plan's amount for them or what was
+ *                     set by hand
+ * @param paidCents    what the payments on it add up to
+ * @param waiveReason  why the dues were let go, empty otherwise and for a reader who does not keep the books
+ * @param amountSet    whether the amount was set by hand, which a change of the plan's amounts leaves alone
+ * @param planName     what the plan is called
+ * @param year         the year the dues are for
+ * @param dueOn        the day the dues are due
+ * @param accountId    the account the dues are paid into
+ * @param documentId   the invoice issued for the dues, null while none was
  */
 public record FinanceDuesEntry(
         int id,
@@ -35,6 +37,7 @@ public record FinanceDuesEntry(
         @Nullable Integer memberId,
         String memberName,
         long amountCents,
+        long minimumCents,
         long paidCents,
         DuesStatus status,
         String waiveReason,
@@ -59,6 +62,7 @@ public record FinanceDuesEntry(
                     row.getObject("member_id", Integer.class),
                     row.getString("member_name"),
                     amount,
+                    row.getLong("minimum_cents"),
                     paid,
                     DuesStatus.of(row.getBoolean("waived"), amount, paid),
                     row.getString("waive_reason"),
@@ -86,6 +90,7 @@ public record FinanceDuesEntry(
                 memberId,
                 memberName,
                 amountCents,
+                minimumCents,
                 paidCents,
                 status,
                 "",
@@ -97,6 +102,15 @@ public record FinanceDuesEntry(
                 documentId,
                 createdAt,
                 updatedAt);
+    }
+
+    /**
+     * What is still missing of the least the member owes, which the planning counts.
+     *
+     * @return the least owed less the payments, never below zero; zero for waived dues
+     */
+    public long missingCents() {
+        return status == DuesStatus.WAIVED ? 0 : Math.max(0, minimumCents - paidCents);
     }
 
     /**

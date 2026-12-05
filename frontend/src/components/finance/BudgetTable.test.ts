@@ -9,61 +9,93 @@ import {mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
 import {CategoryDirection, type BudgetView} from '@/api/generated/schema'
-import {createBudgetView, createFinanceCategory} from '@/test/mocks/factories'
+import {createBudgetSide, createBudgetView, createFinanceCategory} from '@/test/mocks/factories'
 import BudgetTable from './BudgetTable.vue'
 
+const NBSP = ' '
 const GEAR = createFinanceCategory({id: 1, name: 'Ausrüstung'})
 const DUES = createFinanceCategory({id: 2, name: 'Beiträge', direction: CategoryDirection.INCOME})
+const CAMP = createFinanceCategory({id: 3, name: 'Zeltlager', direction: CategoryDirection.BOTH})
 
-function table(view: BudgetView) {
+function table(view: BudgetView, totals?: {spending: number, income: number}) {
     return mount(BudgetTable, {
-        props: {nodes: [{view, parts: []}], categories: [GEAR, DUES], choices: {groups: [], tags: [], members: []}, today: '2026-06-15'},
+        props: {nodes: [{view, parts: []}], categories: [GEAR, DUES, CAMP], choices: {groups: [], tags: [], members: []}, totals},
         global: {plugins: [createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})]},
     })
 }
 
-function usage(view: BudgetView) {
-    return table(view).find(`[data-testid="finance-budget-usage-${view.budget.id}"]`)
+function cell(view: BudgetView, testId: string) {
+    return table(view).find(`[data-testid="${testId}"]`)
 }
 
-/** A running budget shows what its bookings used and what is left, and warns when it is overspent. */
+/** A budget shows per side a bar of what was spent and what came in, red where its spending is overspent. */
 describe('the use of a budget', () => {
-    it('shows what is used and left of a running budget', () => {
-        const shown = usage(createBudgetView({id: 3, categoryId: 1, amountCents: 100000}, {usedCents: 40000, leftCents: 60000}))
+    it('shows what was spent of the spending planned as a bar', () => {
+        const view = createBudgetView({id: 3, categoryId: 1, spendingCents: 100000}, {spending: createBudgetSide(100000, {usedCents: 40000, leftCents: 60000})})
+        const shown = cell(view, 'finance-budget-usage-spending-3')
 
-        expect(shown.text().replace(/\s/g, ' ')).toContain('verbraucht 400,00 €, übrig 600,00 €')
-        expect(shown.classes()).not.toContain('text-error')
+        expect(shown.get('[data-testid="finance-budget-usage-spending-3-amounts"]').text()).toBe(`400,00${NBSP}€ / 1.000,00${NBSP}€`)
+        expect(shown.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('40')
+        expect(shown.find('.bg-error').exists()).toBe(false)
     })
 
-    it('marks an overspent budget as a warning', () => {
-        const shown = usage(createBudgetView({id: 4, categoryId: 1, amountCents: 100000}, {usedCents: 125000, leftCents: -25000}))
+    it('marks overspending red', () => {
+        const view = createBudgetView({id: 4, categoryId: 1, spendingCents: 100000}, {spending: createBudgetSide(100000, {usedCents: 125000, leftCents: -25000})})
+        const shown = cell(view, 'finance-budget-usage-spending-4')
 
-        expect(shown.text()).toContain('-250,00')
-        expect(shown.classes()).toContain('text-error')
+        expect(shown.find('.bg-error').exists()).toBe(true)
+        expect(shown.get('[data-testid="finance-budget-usage-spending-4-amounts"]').classes()).toContain('text-error')
     })
 
-    it('shows what came in for an income budget, without a warning once it is exceeded', () => {
-        const shown = usage(createBudgetView({id: 5, categoryId: 2, amountCents: 100000}, {usedCents: 130000, leftCents: -30000}))
+    it('shows what came in of the income expected, without a warning once it is exceeded', () => {
+        const view = createBudgetView(
+            {id: 5, categoryId: 2, spendingCents: 0, incomeCents: 100000},
+            {income: createBudgetSide(100000, {usedCents: 130000, leftCents: -30000})},
+        )
+        const shown = cell(view, 'finance-budget-usage-income-5')
 
-        expect(shown.text()).toContain('eingegangen')
-        expect(shown.classes()).not.toContain('text-error')
+        expect(shown.text()).toContain('Einnahmen')
+        expect(shown.find('.bg-success').exists()).toBe(true)
+        expect(shown.find('.text-error').exists()).toBe(false)
+        expect(cell(view, 'finance-budget-usage-spending-5').exists()).toBe(false)
     })
 
     it('leaves the use out where the reader may not see it', () => {
-        expect(usage(createBudgetView({id: 7, categoryId: 1, accountId: 9}, {usedCents: null, leftCents: null})).exists()).toBe(false)
+        const view = createBudgetView({id: 7, categoryId: 1, accountId: 9}, {spending: createBudgetSide(10000, {usedCents: null, leftCents: null})})
+
+        expect(cell(view, 'finance-budget-usage-spending-7').exists()).toBe(false)
+    })
+})
+
+/** Spending shows red with a minus, income green with a plus, and their balance beside them. */
+describe('the amounts of a budget', () => {
+    it('shows a camp of 1.200 euros covered by 800 euros of contributions, leaving 400 euros to the station', () => {
+        const view = createBudgetView({id: 6, categoryId: 3, spendingCents: 120000, incomeCents: 80000})
+
+        expect(cell(view, 'finance-budget-amount-6-spending').text()).toBe(`-1.200,00${NBSP}€`)
+        expect(cell(view, 'finance-budget-amount-6-spending').classes()).toContain('text-error')
+        expect(cell(view, 'finance-budget-amount-6-income').text()).toBe(`+800,00${NBSP}€`)
+        expect(cell(view, 'finance-budget-amount-6-income').classes()).toContain('text-success')
+        expect(cell(view, 'finance-budget-amount-6-balance').text()).toBe(`-400,00${NBSP}€`)
+        expect(cell(view, 'finance-budget-amount-6-balance').classes()).toContain('text-error')
     })
 
-    it('shows no use for a budget that does not run', () => {
-        expect(usage(createBudgetView({id: 6, categoryId: 1}, {period: null, usedCents: 0, leftCents: 0})).exists()).toBe(false)
+    it('leaves a side without an amount and the balance of a one-sided budget empty', () => {
+        const view = createBudgetView({id: 8, categoryId: 2, spendingCents: 0, incomeCents: 50000})
+
+        expect(cell(view, 'finance-budget-amount-8-spending').text()).toBe('')
+        expect(cell(view, 'finance-budget-amount-8-balance').text()).toBe('')
     })
 
-    it('shows an income amount green with a plus and a spending amount red with a minus', () => {
-        const income = table(createBudgetView({id: 6, categoryId: 2, amountCents: 50000})).get('[data-testid="finance-budget-amount-6"]')
-        const spending = table(createBudgetView({id: 7, categoryId: 1, amountCents: 50000})).get('[data-testid="finance-budget-amount-7"]')
+    it('sums the plan at the bottom', () => {
+        const wrapper = table(createBudgetView({id: 9, categoryId: 1}), {spending: 300000, income: 450000})
 
-        expect(income.text()).toBe(`+500,00${'\u00a0'}€`)
-        expect(income.classes()).toContain('text-success')
-        expect(spending.text()).toBe(`-500,00${'\u00a0'}€`)
-        expect(spending.classes()).toContain('text-error')
+        expect(wrapper.get('[data-testid="finance-budget-total-spending"]').text()).toBe(`-3.000,00${NBSP}€`)
+        expect(wrapper.get('[data-testid="finance-budget-total-balance"]').text()).toBe(`+1.500,00${NBSP}€`)
+    })
+
+    it('leaves out a name that only repeats the category, and shows one that adds something', () => {
+        expect(table(createBudgetView({id: 10, categoryId: 3, name: 'Zeltlager'})).find('[data-testid="finance-budget-name-10"]').exists()).toBe(false)
+        expect(table(createBudgetView({id: 11, categoryId: 3, name: 'Pfingsten'})).get('[data-testid="finance-budget-name-11"]').text()).toBe('Pfingsten')
     })
 })

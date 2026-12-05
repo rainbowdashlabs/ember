@@ -87,9 +87,9 @@
   #text(fill: luma(100))[Für dieses Konto sind in diesem Jahr keine Budgets geplant.]
 ] else [
   #money-table(
-    (1fr, auto, auto, auto),
-    ("Budget", "Geplant", "Verbraucht", "Übrig"),
-    data.budgets.map(row => ([#row.name], [#row.planned], [#row.used], [#row.left])),
+    (1fr, auto, auto, auto, auto),
+    ("Budget", "Art", "Geplant", "Ist", "Offen"),
+    data.budgets.map(row => ([#row.name], [#if row.side == "INCOME" [Einnahmen] else [Ausgaben]], [#row.planned], [#row.used], [#row.left])),
   )
 ]
 

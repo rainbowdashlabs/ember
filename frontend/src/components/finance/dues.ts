@@ -33,6 +33,8 @@ export interface DuesPlanDraft {
     dueOn: string
     rates: DuesRateDraft[]
     payers: RestrictionSelection
+    /** Whether a member may set their own dues higher than the plan asks of them. */
+    membersRaise: boolean
 }
 
 /** What keeps a plan from being saved, one problem at a time. */
@@ -56,6 +58,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
             dueOn: plan.dueOn,
             rates: plan.rates.map(rate => ({groupId: rate.groupId, amount: centsAsInput(rate.amountCents)})),
             payers: emptyRestriction(),
+            membersRaise: plan.membersRaise,
         }
     }
     const year = Number(today.slice(0, 4))
@@ -68,6 +71,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
         dueOn: `${year}-03-31`,
         rates: [],
         payers: emptyRestriction(),
+        membersRaise: false,
     }
 }
 
@@ -108,7 +112,18 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
         amountCents: parseEuro(draft.amount) ?? 0,
         dueOn: draft.dueOn,
         rates: draft.rates.map(rate => ({groupId: rate.groupId ?? 0, amountCents: parseEuro(rate.amount) ?? 0})),
+        membersRaise: draft.membersRaise,
     }
+}
+
+/**
+ * What is still missing of the least a member owes, which the planning counts: nothing on waived or paid dues.
+ *
+ * @param entry the dues
+ */
+export function duesMissing(entry: Pick<FinanceDuesEntry, 'status' | 'minimumCents' | 'paidCents'>): number {
+    if (entry.status !== DuesStatus.OPEN) return 0
+    return Math.max(0, entry.minimumCents - entry.paidCents)
 }
 
 /**

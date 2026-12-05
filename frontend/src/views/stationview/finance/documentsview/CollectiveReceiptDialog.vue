@@ -20,13 +20,15 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FinanceTemplateSelect from '@/components/finance/FinanceTemplateSelect.vue'
+import ReceiptDonorSelect from '@/components/finance/ReceiptDonorSelect.vue'
 import RecipientFields from '@/components/finance/RecipientFields.vue'
 import {emptyRecipient, recipientRequest, type RecipientDraft} from '@/components/finance/financeDocuments'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
 /**
  * Writes a collective donation receipt: every donation of one donor, a member or an address book entry, to a
- * holder in a year that no receipt confirms yet. Only a holder with an exemption notice is offered.
+ * holder in a year that no receipt confirms yet. Only a holder with an exemption notice is offered. For a member,
+ * one of their guardians can be named as donor instead.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -45,6 +47,12 @@ const holderId = ref<number | null>(null)
 const donor = ref<RecipientDraft>(emptyRecipient())
 const year = ref(0)
 const issuedOn = ref('')
+const guardianId = ref<number | null>(null)
+const donorMember = computed(() => {
+  const memberId = donor.value.payeeKind === 'MEMBER' ? donor.value.memberId : null
+  if (memberId === null) return null
+  return {id: memberId, name: props.members.find(member => member.id === memberId)?.name ?? ''}
+})
 
 const donorChosen = computed(() => (donor.value.payeeKind === 'MEMBER' && donor.value.memberId !== null)
   || (donor.value.payeeKind === 'COUNTERPARTY' && donor.value.counterpartyId !== null))
@@ -66,6 +74,7 @@ const {running, failure, run: issue, clearError} = useAsyncAction(async () => {
     issuedOn: issuedOn.value,
     address: request.address,
     email: request.email,
+    guardianId: donorMember.value ? guardianId.value : null,
   })
   open.value = false
   await props.onIssued()
@@ -79,6 +88,7 @@ watch(open, isOpen => {
   donor.value = emptyRecipient()
   year.value = Number(props.today.slice(0, 4)) - 1
   issuedOn.value = props.today
+  guardianId.value = null
 }, {immediate: true})
 </script>
 
@@ -100,6 +110,7 @@ watch(open, isOpen => {
         </LabelledField>
       </div>
       <RecipientFields v-model="donor" :members="members" :counterparties="counterparties"/>
+      <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
       <LabelledField :label="t('finance.documents.issuedOn')">
         <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
       </LabelledField>

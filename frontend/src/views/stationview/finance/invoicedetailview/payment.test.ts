@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
     payInvoice: vi.fn(async () => ({})),
     undoInvoicePayment: vi.fn(async () => {}),
     getInvoiceFile: vi.fn(),
+    getPaymentCode: vi.fn(async (): Promise<Blob> => new Blob(['png'])),
     invoiceFilePath: (id: number, original = false) => original ? `/finance/invoices/${id}/file?original=true` : `/finance/invoices/${id}/file`,
 }))
 const shown = vi.hoisted(() => ({paths: [] as (string | null | undefined)[]}))
@@ -57,6 +58,30 @@ describe('paying an invoice', () => {
 
         expect(api.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-12', purpose: 'R-17'})
         expect(onPaid).toHaveBeenCalled()
+    })
+})
+
+describe('the payment code of an invoice', () => {
+    it('shows the code over the invoice number where a path is given, and none without', async () => {
+        URL.createObjectURL = vi.fn(() => 'blob:code')
+        URL.revokeObjectURL = vi.fn()
+        const invoice = createFinanceInvoice({id: 7, status: InvoiceStatus.OPEN, invoiceNumber: 'R-17'})
+        const withCode = mount(PayInvoiceDialog, {
+            props: {modelValue: true, invoice, today: '2026-06-15', onPaid: vi.fn(), codePath: '/finance/invoices/7/payment-code'},
+            global: {plugins: [i18n()], stubs},
+        })
+        await flushPromises()
+
+        expect(api.getPaymentCode).toHaveBeenCalledWith('/finance/invoices/7/payment-code', {amountCents: null, text: 'R-17'})
+        expect(withCode.find('[data-testid="finance-payment-code"]').exists()).toBe(true)
+
+        api.getPaymentCode.mockRejectedValueOnce(new Error('no IBAN'))
+        const unknown = mount(PayInvoiceDialog, {
+            props: {modelValue: true, invoice, today: '2026-06-15', onPaid: vi.fn(), codePath: '/finance/invoices/7/payment-code'},
+            global: {plugins: [i18n()], stubs},
+        })
+        await flushPromises()
+        expect(unknown.find('[data-testid="finance-payment-code"]').exists()).toBe(false)
     })
 })
 

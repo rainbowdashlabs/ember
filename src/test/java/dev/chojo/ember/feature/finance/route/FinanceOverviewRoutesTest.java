@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.refusal.PageRefusal;
+import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewInvoices;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinancePublicBudget;
@@ -64,12 +65,17 @@ class FinanceOverviewRoutesTest {
         when(site.openStation("closed")).thenThrow(PageRefusal.PUBLIC_PAGES_SWITCHED_OFF.raise());
         when(overview.publicBudgets(3))
                 .thenReturn(List.of(new FinancePublicBudget(
-                        "Ausrüstung", "", false, 1000, 400, 600, LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1))));
+                        "Ausrüstung",
+                        "",
+                        new BudgetSide(1000, 0, 1000, 400L, 600L),
+                        new BudgetSide(0, 0, 0, 0L, 0L),
+                        LocalDate.of(2026, 1, 1),
+                        LocalDate.of(2027, 1, 1))));
 
         harness.run((server, client) -> {
             var listed = json(client.get(PREFIX + "/public/pages/wache/finance-budgets"));
             assertEquals("Ausrüstung", listed.get(0).path("categoryName").asString());
-            assertEquals(600, listed.get(0).path("leftCents").asLong());
+            assertEquals(600, listed.get(0).path("spending").path("leftCents").asLong());
             assertEquals(
                     PageRefusal.PUBLIC_PAGES_SWITCHED_OFF,
                     refusalOf(client.get(PREFIX + "/public/pages/closed/finance-budgets")));

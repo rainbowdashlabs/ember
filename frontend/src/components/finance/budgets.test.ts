@@ -7,51 +7,16 @@
 import {describe, expect, it} from 'vitest'
 import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
-import {BudgetInterval, CategoryDirection} from '@/api/generated/schema'
-import {createBudgetView, createFinanceBudget, createFinanceCategory} from '@/test/mocks/factories'
-import {budgetPeriodText, budgetSchedule, budgetState, budgetUsage, budgetTree, ownedTrees, partsExceedFrame, runningTotals, splitByState} from './budgets'
+import {createBudgetSide, createBudgetView} from '@/test/mocks/factories'
+import {balanceOf, budgetTree, budgetUsage, ownedTrees, partsExceedFrame, planTotals} from './budgets'
 
 const t = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}}).global.t
-const TODAY = '2026-06-15'
 
-describe('budgetSchedule', () => {
-    it('names the use-by date of a one-time budget', () => {
-        expect(budgetSchedule(createFinanceBudget({endsOn: '2026-12-31'}), t)).toBe('bis 31.12.2026')
-    })
-
-    it('names the interval and the start of a recurring budget, and its end where it has one', () => {
-        const monthly = createFinanceBudget({repeatInterval: BudgetInterval.MONTHLY, startsOn: '2026-01-01', endsOn: null})
-        expect(budgetSchedule(monthly, t)).toBe('monatlich ab 01.01.2026')
-        expect(budgetSchedule({...monthly, repeatInterval: BudgetInterval.HALF_YEARLY, endsOn: '2027-06-30'}, t))
-            .toBe('halbjährlich ab 01.01.2026 bis 30.06.2027')
-    })
-})
-
-describe('budgetState and budgetPeriodText', () => {
-    it('shows the running period with its last day', () => {
-        const view = createBudgetView({}, {period: {start: '2026-06-01', end: '2026-07-01'}})
-
-        expect(budgetState(view, TODAY)).toBe('running')
-        expect(budgetPeriodText(view, TODAY, t)).toBe('Aktuell 01.06.2026 bis 30.06.2026')
-    })
-
-    it('distinguishes a budget not started yet from one that has run out', () => {
-        const upcoming = createBudgetView({startsOn: '2026-09-01'}, {period: null})
-        const expired = createBudgetView({startsOn: '2025-01-01', endsOn: '2025-12-31'}, {period: null})
-
-        expect(budgetPeriodText(upcoming, TODAY, t)).toBe('läuft noch nicht')
-        expect(budgetPeriodText(expired, TODAY, t)).toBe('abgelaufen')
-        expect(splitByState(budgetTree([upcoming, expired]), TODAY).expired.map(node => node.view)).toEqual([expired])
-    })
-})
-
-describe('budgetTree and runningTotals', () => {
-    const frame = createBudgetView({id: 1, categoryId: 2, amountCents: 250000}, {reservedCents: 60000, freeCents: 190000})
-    const boots = createBudgetView({id: 2, categoryId: 2, parentId: 1, amountCents: 60000})
-    const socks = createBudgetView({id: 3, categoryId: 2, parentId: 2, amountCents: 5000})
-    const dues = createBudgetView({id: 4, categoryId: 1, amountCents: 300000})
-    const later = createBudgetView({id: 5, categoryId: 2, amountCents: 99900}, {period: null})
-    const categories = [createFinanceCategory({id: 1, direction: CategoryDirection.INCOME}), createFinanceCategory({id: 2})]
+describe('budgetTree and planTotals', () => {
+    const frame = createBudgetView({id: 1, categoryId: 2, spendingCents: 250000, incomeCents: 80000})
+    const boots = createBudgetView({id: 2, categoryId: 2, parentId: 1, spendingCents: 60000})
+    const socks = createBudgetView({id: 3, categoryId: 2, parentId: 2, spendingCents: 5000})
+    const dues = createBudgetView({id: 4, categoryId: 1, spendingCents: 0, incomeCents: 300000})
 
     it('puts every part below its budget, to any depth', () => {
         const tree = budgetTree([frame, boots, socks, dues])
@@ -66,11 +31,18 @@ describe('budgetTree and runningTotals', () => {
     })
 
     it('never counts a part whose budget the reader does not see', () => {
-        expect(runningTotals(budgetTree([boots, dues]), categories)).toEqual({income: 300000, expense: 0})
+        expect(planTotals(budgetTree([boots, dues]))).toEqual({spending: 0, income: 300000})
     })
 
-    it('sums the running top-level budgets by direction and never their parts', () => {
-        expect(runningTotals(budgetTree([frame, boots, socks, dues, later]), categories)).toEqual({income: 300000, expense: 250000})
+    it('sums the top-level budgets per side and never their parts', () => {
+        expect(planTotals(budgetTree([frame, boots, socks, dues]))).toEqual({spending: 250000, income: 380000})
+    })
+})
+
+describe('balanceOf', () => {
+    it('leaves the station to carry what its income does not cover', () => {
+        expect(balanceOf({spending: 120000, income: 80000})).toBe(-40000)
+        expect(balanceOf({spending: 0, income: 30000})).toBe(30000)
     })
 })
 
@@ -89,40 +61,54 @@ describe('ownedTrees', () => {
 })
 
 describe('partsExceedFrame', () => {
-    const frame = {amountCents: 250000, startsOn: '2026-01-01', endsOn: '2026-12-31'}
-    const spring = {amountCents: 150000, startsOn: '2026-01-01', endsOn: '2026-05-31'}
+    const frame = {spendingCents: 120000, incomeCents: 80000}
 
-    it('lets parts through that fit the budget on every day they meet', () => {
-        expect(partsExceedFrame(frame, [spring, {amountCents: 200000, startsOn: '2026-06-01', endsOn: null}])).toBe(false)
+    it('lets parts through that fit the budget on both sides', () => {
+        expect(partsExceedFrame(frame, [{spendingCents: 70000, incomeCents: 80000}, {spendingCents: 50000, incomeCents: 0}])).toBe(false)
     })
 
-    it('finds a day the running parts take more than the budget holds', () => {
-        expect(partsExceedFrame(frame, [spring, {amountCents: 110000, startsOn: '2026-03-01', endsOn: '2026-03-31'}])).toBe(true)
-    })
-
-    it('ignores what a part takes on days its budget does not run', () => {
-        expect(partsExceedFrame(frame, [{amountCents: 900000, startsOn: '2027-01-01', endsOn: null}])).toBe(false)
+    it('finds a side the parts take more of than the budget plans', () => {
+        expect(partsExceedFrame(frame, [{spendingCents: 10000, incomeCents: 90000}])).toBe(true)
+        expect(partsExceedFrame(frame, [{spendingCents: 130000, incomeCents: 0}])).toBe(true)
     })
 })
 
 describe('budgetUsage', () => {
-    it('writes what an expense budget used and has left, and warns once it is overspent', () => {
-        expect(budgetUsage(40000, 60000, false, t)).toEqual({text: 'verbraucht 400,00\u00a0€, übrig 600,00\u00a0€', warning: false})
-        expect(budgetUsage(125000, -25000, false, t)?.warning).toBe(true)
+    it('writes what was spent of the spending and warns once it is overspent', () => {
+        expect(budgetUsage(createBudgetSide(100000, {usedCents: 40000, leftCents: 60000}), createBudgetSide(0), t))
+            .toEqual([{side: 'spending', used: 40000, planned: 100000, text: 'ausgegeben 400,00\u00a0€ von 1.000,00\u00a0€', warning: false}])
+        expect(budgetUsage(createBudgetSide(100000, {usedCents: 125000, leftCents: -25000}), createBudgetSide(0), t)[0]?.warning).toBe(true)
     })
 
-    it('writes what an income budget took in and has open, without a warning beyond its plan', () => {
-        const usage = budgetUsage(130000, -30000, true, t)
-        expect(usage?.text).toContain('eingegangen')
-        expect(usage?.warning).toBe(false)
+    it('writes what came in of the income, without a warning beyond its plan', () => {
+        const lines = budgetUsage(createBudgetSide(0), createBudgetSide(100000, {usedCents: 130000, leftCents: -30000}), t)
+
+        expect(lines.map(line => line.side)).toEqual(['income'])
+        expect(lines[0]?.text).toContain('eingenommen')
+        expect(lines[0]?.warning).toBe(false)
+    })
+
+    it('writes both sides of a budget planning both', () => {
+        const lines = budgetUsage(createBudgetSide(120000, {usedCents: 70000}), createBudgetSide(80000, {usedCents: 50000}), t)
+
+        expect(lines.map(line => line.side)).toEqual(['spending', 'income'])
+    })
+
+    it('measures a budget split into parts, whose use includes the parts, against its whole plan', () => {
+        const frame = createBudgetSide(250000, {reservedCents: 65000, freeCents: 185000, usedCents: 200000, leftCents: 50000})
+        const [line] = budgetUsage(frame, createBudgetSide(0), t)
+
+        expect(line).toMatchObject({used: 200000, planned: 250000, warning: false})
+        expect(line?.text).toBe('ausgegeben 2.000,00\u00a0€ von 2.500,00\u00a0€')
     })
 
     it('writes it with the keys it is given', () => {
         const keys = {spending: 'stationPages.cells.financeUsage', income: 'stationPages.cells.financeUsageIncome'}
-        expect(budgetUsage(0, 100, true, t, keys)?.text).toContain('offen')
+
+        expect(budgetUsage(createBudgetSide(0), createBudgetSide(100, {usedCents: 0}), t, keys)[0]?.text).toContain('eingenommen')
     })
 
     it('leaves out a use that is withheld', () => {
-        expect(budgetUsage(null, null, false, t)).toBeNull()
+        expect(budgetUsage(createBudgetSide(100, {usedCents: null}), createBudgetSide(0, {usedCents: null}), t)).toEqual([])
     })
 })

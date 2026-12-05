@@ -6,7 +6,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, InvoiceStatus, ReadingSource, type Counterparty, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
 import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView} from '@/test/mocks/factories'
 import InvoiceDetailView from './InvoiceDetailView.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1})),
     createCounterparty: vi.fn(),
     updateCounterparty: vi.fn(),
+    invoicePaymentCodePath: (id: number) => `/finance/invoices/${id}/payment-code`,
+    matchBudget: vi.fn(async () => ({budget: {budgetId: 4, name: null, categoryName: 'Ausrüstung', year: 2026}})),
+    getPaymentCode: vi.fn(async () => new Blob()),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -44,9 +47,16 @@ const GEAR = createFinanceCategory({id: 2, name: 'Ausrüstung', direction: Categ
 let view: VueWrapper | null = null
 
 afterEach(() => {
+    vi.useRealTimers()
     view?.unmount()
     view = null
 })
+
+/** Sets the clock to a day at noon, leaving every timer real. */
+function onTheDay(day: string) {
+    vi.useFakeTimers({toFake: ['Date']})
+    vi.setSystemTime(new Date(`${day}T12:00:00Z`))
+}
 
 async function page(invoice: InvoiceView, access: AccountAccess): Promise<VueWrapper> {
     api.getInvoice.mockResolvedValue(invoice)
@@ -68,7 +78,7 @@ describe('the invoice page', () => {
         const reading = {
             source: ReadingSource.E_INVOICE, invoiceNumber: 'RE-2026-0815', invoiceDate: '2026-11-15', dueDate: null,
             amountCents: 11900, vatCents: 1900, vatRatePermille: 190, partyName: 'Müller GmbH',
-            iban: 'DE89370400440532013000', bic: null,
+            iban: 'DE89370400440532013000', bic: null, lines: [],
         }
         const wrapper = await page(
             createInvoiceView({id: 7, invoiceNumber: 'RE-2026-0815', amountCents: 9900, counterpartyName: 'Müller GmbH'}, {reading}),
@@ -81,10 +91,47 @@ describe('the invoice page', () => {
         expect(wrapper.get('[data-testid="finance-invoice-read-amountCents"]').text()).toContain('seitdem geändert')
     })
 
+    it('draws an e-invoice that arrived as XML from its data, its positions included', async () => {
+        const reading = {
+            source: ReadingSource.E_INVOICE, invoiceNumber: '4711', invoiceDate: '2026-11-20', dueDate: '2026-12-04',
+            amountCents: 5350, vatCents: 350, vatRatePermille: 70, partyName: 'Schlauchwerk Nord GmbH',
+            iban: 'DE89370400440532013000', bic: null,
+            lines: [
+                {name: 'C-Schlauch 20 m', quantity: '20', unit: 'MTR', unitPriceCents: 275, netCents: 5500, vatRatePermille: 70},
+                {name: 'Treuerabatt', quantity: '1', unit: 'XYZ', unitPriceCents: -500, netCents: -500, vatRatePermille: 70},
+            ],
+        }
+        const wrapper = await page(
+            createInvoiceView({id: 7}, {reading, mimeType: 'application/xml', fileName: 'rechnung.xml'}), AccountAccess.VIEWER)
+
+        const drawn = wrapper.get('[data-testid="finance-einvoice-document"]')
+        expect(drawn.text()).toContain('Schlauchwerk Nord GmbH')
+        expect(drawn.text()).toContain('Rechnung 4711')
+        const rows = wrapper.get('[data-testid="finance-einvoice-lines"]').findAll('tbody tr').map(row => row.text())
+        expect(rows[0]).toContain('20 m')
+        expect(rows[1]).toContain('1 XYZ')
+        expect(wrapper.get('[data-testid="finance-einvoice-totals"]').text()).toContain('50,00')
+        expect(wrapper.find('[data-testid="finance-invoice-no-preview"]').exists()).toBe(false)
+    })
+
+    it('names the recipient of an invoice the station issued, not as its sender', async () => {
+        const reading = {
+            source: ReadingSource.E_INVOICE, invoiceNumber: null, invoiceDate: null, dueDate: null, amountCents: 11900,
+            vatCents: 1900, vatRatePermille: 190, partyName: 'Gemeinde Musterstadt', iban: null, bic: null, lines: [],
+        }
+        const wrapper = await page(
+            createInvoiceView({id: 7, direction: InvoiceDirection.OUTGOING}, {reading, mimeType: 'application/xml', fileName: 'rechnung.xml'}),
+            AccountAccess.VIEWER)
+
+        const drawn = wrapper.get('[data-testid="finance-einvoice-document"]')
+        expect(drawn.text()).toContain('An Gemeinde Musterstadt')
+        expect(drawn.text()).not.toContain('Rechnung null')
+    })
+
     it('offers a bookkeeper to take an unknown IBAN into the address book, and makes the new entry the payee', async () => {
         const reading = {
             source: ReadingSource.PAYMENT_CODE, invoiceNumber: null, invoiceDate: null, dueDate: null, amountCents: 11900,
-            vatCents: null, vatRatePermille: null, partyName: 'Müller GmbH', iban: 'DE89370400440532013000', bic: 'COBADEFFXXX',
+            vatCents: null, vatRatePermille: null, partyName: 'Müller GmbH', iban: 'DE89370400440532013000', bic: 'COBADEFFXXX', lines: [],
         }
         const wrapper = await page(createInvoiceView({id: 7, counterpartyName: 'Müller GmbH'}, {reading}), AccountAccess.BOOKKEEPER)
 
@@ -197,5 +244,32 @@ describe('the invoice page', () => {
         expect(api.getInvoice).toHaveBeenCalledTimes(2)
         expect(wrapper.find('[data-testid="finance-invoice-facts"]').exists()).toBe(true)
         expect(wrapper.text()).toContain('Bezahlt')
+    })
+
+    it('names the budget the payment counts against next to the category', async () => {
+        onTheDay('2026-12-05')
+        const wrapper = await page(createInvoiceView({id: 7, accountId: 1, categoryId: 1, invoiceDate: '2026-05-02'}), AccountAccess.VIEWER)
+
+        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2026-05-02')
+        expect(wrapper.get('[data-testid="finance-invoice-budget"]').text()).toContain('Ausrüstung (2026)')
+    })
+
+    it('follows the category a bookkeeper picks in the form', async () => {
+        onTheDay('2026-12-05')
+        const wrapper = await page(createInvoiceView({id: 7, accountId: ACCOUNT.id, categoryId: null, invoiceDate: '2026-11-02'}), AccountAccess.BOOKKEEPER)
+        expect(api.matchBudget).not.toHaveBeenCalled()
+
+        await wrapper.get('[data-testid="finance-invoice-category"]').setValue(String(GEAR.id))
+        await flushPromises()
+
+        expect(api.matchBudget).toHaveBeenLastCalledWith(ACCOUNT.id, GEAR.id, '2026-11-02')
+        expect(wrapper.get('[data-testid="finance-invoice-budget"]').text()).toContain('Ausrüstung')
+    })
+
+    it('counts an unpaid invoice of a passed financial year on today', async () => {
+        onTheDay('2027-01-10')
+        await page(createInvoiceView({id: 7, accountId: 1, categoryId: 1, invoiceDate: '2026-12-20'}), AccountAccess.VIEWER)
+
+        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2027-01-10')
     })
 })

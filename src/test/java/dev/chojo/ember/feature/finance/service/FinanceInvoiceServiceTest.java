@@ -65,6 +65,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -193,6 +194,130 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         accountRepo.delete(viewerAccount.id());
         accountRepo.delete(managerAccount.id());
         accountRepo.delete(memberAccount.id());
+    }
+
+    /**
+     * An open incoming invoice draws a payment code from the IBAN read from its e-invoice, for its bookkeepers only;
+     * an invoice still in the inbox draws none.
+     */
+    @Test
+    void anOpenInvoiceDrawsAPaymentCodeForItsBookkeepers() {
+        var codes = new InvoicePaymentCodes(
+                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAddressBookRepository(),
+                new PaymentCodeService());
+        var arrived = invoices.upload(
+                stationSession(keeper),
+                TestUploads.of(
+                        "code.xml", "application/xml", InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8)),
+                null,
+                InvoiceDirection.INCOMING);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE, () -> codes.codeFor(stationSession(keeper), arrived, null, null));
+
+        var filled = invoices.update(stationSession(keeper), arrived, draft(account.id(), gear.id(), 5_350L));
+        var open = invoices.approve(stationSession(keeper), filled);
+
+        assertTrue(codes.codeFor(stationSession(keeper), open, null, null).length > 0);
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> codes.codeFor(stationSession(viewer), open, null, null));
+    }
+
+    /**
+     * The address book entry set as payee pays before what was read from its file, and a member set as payee is paid
+     * to their bank details; an amount asked for is checked; an invoice without a known IBAN draws no code, and an
+     * outgoing one none either.
+     */
+    @Test
+    void thePaymentCodeTakesTheAddressBookFirst() {
+        var codes = new InvoicePaymentCodes(
+                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAddressBookRepository(),
+                new PaymentCodeService());
+        var keeperSession = stationSession(keeper);
+        var entry = new FinanceAddressBookRepository()
+                .create(
+                        station.id(),
+                        new CounterpartyDraft(
+                                "Code Lieferant", "DE02120300000000202051", "BYLADEM1001", null, null, null));
+        var arrived = invoices.upload(
+                keeperSession,
+                TestUploads.of(
+                        "entry.xml", "application/xml", InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8)),
+                null,
+                InvoiceDirection.INCOMING);
+        var named = invoices.update(
+                keeperSession,
+                arrived,
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        account.id(),
+                        gear.id(),
+                        entry.id(),
+                        null,
+                        null,
+                        "4712",
+                        null,
+                        null,
+                        5_350L,
+                        null,
+                        null,
+                        null));
+        var open = invoices.approve(keeperSession, named);
+
+        assertEquals("DE02120300000000202051", codes.payeeOf(open).iban());
+        assertTrue(codes.codeFor(keeperSession, open, 1_000L, "Teilzahlung").length > 0);
+        assertRefused(FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE, () -> codes.codeFor(keeperSession, open, 0L, null));
+
+        var unknown = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 900L)));
+        assertRefused(FinanceRefusal.PAYEE_WITHOUT_IBAN, () -> codes.codeFor(keeperSession, unknown, null, null));
+
+        var sent = upload(keeperSession);
+        var outgoing = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        sent,
+                        new InvoiceDraft(
+                                InvoiceDirection.OUTGOING,
+                                account.id(),
+                                dues.id(),
+                                null,
+                                null,
+                                "Kunde",
+                                "A-1",
+                                null,
+                                null,
+                                700L,
+                                null,
+                                null,
+                                null)));
+        assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> codes.codeFor(keeperSession, outgoing, null, null));
+
+        new FinanceAddressBookRepository().saveBank(member.id(), "Mia Mitglied", "DE75512108001245126199", null);
+        var toMember = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                account.id(),
+                                gear.id(),
+                                null,
+                                member.id(),
+                                null,
+                                "A-2",
+                                null,
+                                null,
+                                800L,
+                                null,
+                                null,
+                                null)));
+        assertEquals("DE75512108001245126199", codes.payeeOf(toMember).iban());
     }
 
     /** An invoice goes into the inbox, is checked onto an account and waits for payment; its file is kept. */
@@ -654,11 +779,22 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 TestUploads.of(
                         "rechnung.pdf",
                         "application/pdf",
-                        InvoiceSamples.facturX(InvoiceSamples.crossIndustry("EUR", "19"))),
+                        InvoiceSamples.facturX(InvoiceSamples.crossIndustryWithLines())),
                 null,
                 InvoiceDirection.INCOMING);
 
         var invoice = arrived.invoice();
+        assertEquals(
+                2,
+                invoices.requireReadable(keeperSession, invoice.id())
+                        .reading()
+                        .lines()
+                        .size());
+        var listed = invoices.invoices(keeperSession).stream()
+                .filter(entry -> entry.invoice().id() == invoice.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(Objects.requireNonNull(listed.reading()).lines().isEmpty());
         assertEquals("RE-2026-0815", invoice.invoiceNumber());
         assertEquals(LocalDate.of(2026, 11, 15), invoice.invoiceDate());
         assertEquals(LocalDate.of(2026, 12, 15), invoice.dueDate());

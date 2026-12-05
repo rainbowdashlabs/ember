@@ -17,11 +17,11 @@ import type {AudienceChoices} from './audienceChoices'
 import BudgetTable from './BudgetTable.vue'
 import BudgetDialog from './BudgetDialog.vue'
 import BudgetTree from './BudgetTree.vue'
-import {budgetTree, ownedTrees} from './budgets'
+import {budgetTree, ownBudgetName, ownedTrees} from './budgets'
 import {formatCents} from './money'
 
 /**
- * The budget plan with what its reader may do on it: setting a top-level budget aside where `canCreate`
+ * The budget plan of one financial year with what its reader may do on it: setting a top-level budget aside where `canCreate`
  * allows it, and changing, splitting and deleting budgets where each budget allows it. With
  * `ownedFirst` the budgets the reader owns come first, under a heading of their own, which is where an
  * owner works; a finance manager may split everything and keeps the plan as it is. Deleting a budget
@@ -33,8 +33,10 @@ const props = withDefaults(defineProps<{
   /** The accounts the reader can pick for a budget. */
   accounts: readonly FinanceAccount[]
   choices: AudienceChoices
-  /** The day the periods are judged on, as an ISO date. */
-  today: string
+  /** The financial year shown, which a new budget is for. */
+  year: number
+  /** The year's name as the station writes it, such as 2026 or 2026/27. */
+  yearLabel: string
   canCreate?: boolean
   ownedFirst?: boolean
   /** Whether a budget can be given to partner stations from its dialog. */
@@ -62,11 +64,12 @@ function openDialog(view: BudgetView | null, splitFrom: BudgetView | null) {
   dialogOpen.value = true
 }
 
-/** The budget about to be deleted as the question names it: its category, its name where it has one, its amount. */
+/** The budget about to be deleted as the question shows it: its category, its name where it has one, its amounts. */
 function removalLabel(view: BudgetView | null): string {
   if (!view) return ''
   const category = props.categories.find(candidate => candidate.id === view.budget.categoryId)?.name ?? ''
-  return [category, view.budget.name, formatCents(view.budget.amountCents)].filter(part => part).join(', ')
+  const amounts = [view.budget.spendingCents > 0 ? `-${formatCents(view.budget.spendingCents)}` : '', view.budget.incomeCents > 0 ? `+${formatCents(view.budget.incomeCents)}` : '']
+  return [category, ownBudgetName(view.budget.name, category), ...amounts].filter(part => part).join(', ')
 }
 
 const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove, failure} = useConfirmDelete<BudgetView>({
@@ -84,13 +87,13 @@ const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove
     <FailureAlert :failure="failure"/>
     <section v-if="owned.length > 0" class="space-y-4" data-testid="finance-budgets-owned">
       <SubHeader>{{ t('finance.budgets.owned') }}</SubHeader>
-      <BudgetTable :nodes="owned" :categories="categories" :choices="choices" :today="today"
+      <BudgetTable :nodes="owned" :categories="categories" :choices="choices"
                    @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
     </section>
-    <BudgetTree :budgets="budgets" :categories="categories" :choices="choices" :today="today"
+    <BudgetTree :budgets="budgets" :categories="categories" :choices="choices" :year-label="yearLabel"
                 @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
     <BudgetDialog v-model="dialogOpen" :view="editing" :parent="parent" :has-parts="hasParts" :categories="categories"
-                  :accounts="accounts" :choices="choices" :budgets="budgets" :today="today" :on-saved="onChanged"
+                  :accounts="accounts" :choices="choices" :budgets="budgets" :year="year" :on-saved="onChanged"
                   :store="store" :givable="givable"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.budgets.removeConfirm', {budget: removalLabel(removing)})"
                         confirm-test-id="finance-budget-remove-confirm" @confirm="confirmRemove"/>

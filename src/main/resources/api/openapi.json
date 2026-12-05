@@ -31610,7 +31610,7 @@
         }
       },
       "get" : {
-        "summary" : "List the budgets the caller reads, each with what it holds today",
+        "summary" : "List the budgets the caller reads in a financial year, each with what it holds and used",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -31626,7 +31626,87 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "year",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/budgets/match" : {
+      "get" : {
+        "summary" : "The budget money on a category and an account on a day counts against, where the caller reads it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BudgetMatchResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "accountId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "categoryId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "day",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/budgets/years/{year}/copy" : {
+      "post" : {
+        "summary" : "Start a financial year's plan as a copy of the previous year's budgets",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceBudget"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "year",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/finance/budgets/{id}" : {
@@ -32112,6 +32192,36 @@
         }
       }
     },
+    "/api/v1/finance/documents/donors/{memberId}/guardians" : {
+      "get" : {
+        "summary" : "The guardians a donation receipt for a member can name as donor in the member's place",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceReceiptDonor"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/documents/holders" : {
       "get" : {
         "summary" : "The holders that issue donation receipts and have an account the caller keeps the books of",
@@ -32401,7 +32511,7 @@
     },
     "/api/v1/finance/dues/entries/{id}/payment-code" : {
       "get" : {
-        "summary" : "A payment code a banking app scans to pay what the caller still owes",
+        "summary" : "A payment code a banking app scans to pay what the caller or a member in their care still owes",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -32594,7 +32704,7 @@
     },
     "/api/v1/finance/dues/mine" : {
       "get" : {
-        "summary" : "The dues the caller owes or owed, with where to pay them",
+        "summary" : "The dues the caller and the members in their care owe or owed, with where to pay them",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -32607,6 +32717,42 @@
                     "$ref" : "#/components/schemas/FinanceOwnDues"
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/dues/mine/{id}/amount" : {
+      "put" : {
+        "summary" : "Set the amount of open dues of the caller or a member in their care, where the plan lets members choose",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceOwnDues"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OwnDuesAmount"
               }
             }
           }
@@ -33197,6 +33343,46 @@
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/payment-code" : {
+      "get" : {
+        "summary" : "A payment code a banking app scans to pay an open incoming invoice",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "amountCents",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "text",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
           }
         } ]
       }
@@ -67195,21 +67381,38 @@
         },
         "required" : [ "currentFolder", "folders", "files", "currentLevel", "folderLevels", "fileLevels", "folderReach", "fileReach" ]
       },
-      "BudgetInterval" : {
-        "type" : "string",
-        "enum" : [ "MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY" ]
-      },
-      "BudgetPeriod" : {
+      "BudgetMatch" : {
         "type" : "object",
         "properties" : {
-          "start" : {
-            "$ref" : "#/components/schemas/LocalDate"
+          "budgetId" : {
+            "type" : "integer",
+            "format" : "int32"
           },
-          "end" : {
-            "$ref" : "#/components/schemas/LocalDate"
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "start", "end" ]
+        "required" : [ "budgetId", "name", "categoryName", "year" ]
+      },
+      "BudgetMatchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "budget" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetMatch"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "budget" ]
       },
       "BudgetRequest" : {
         "type" : "object",
@@ -67229,30 +67432,17 @@
           "name" : {
             "type" : [ "string", "null" ]
           },
-          "amountCents" : {
+          "year" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "spendingCents" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "startsOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "endsOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "repeatInterval" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/BudgetInterval"
-            }, {
-              "type" : "null"
-            } ]
+          "incomeCents" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "owners" : {
             "anyOf" : [ {
@@ -67263,21 +67453,12 @@
           }
         }
       },
-      "BudgetView" : {
+      "BudgetSide" : {
         "type" : "object",
         "properties" : {
-          "budget" : {
-            "$ref" : "#/components/schemas/FinanceBudget"
-          },
-          "accountName" : {
-            "type" : [ "string", "null" ]
-          },
-          "period" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/BudgetPeriod"
-            }, {
-              "type" : "null"
-            } ]
+          "plannedCents" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "reservedCents" : {
             "type" : "integer",
@@ -67294,6 +67475,27 @@
           "leftCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          }
+        },
+        "required" : [ "plannedCents", "reservedCents", "freeCents", "usedCents", "leftCents" ]
+      },
+      "BudgetView" : {
+        "type" : "object",
+        "properties" : {
+          "budget" : {
+            "$ref" : "#/components/schemas/FinanceBudget"
+          },
+          "accountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "year" : {
+            "$ref" : "#/components/schemas/FinancialYear"
+          },
+          "spending" : {
+            "$ref" : "#/components/schemas/BudgetSide"
+          },
+          "income" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
           "owners" : {
             "$ref" : "#/components/schemas/RestrictionAudience"
@@ -67305,7 +67507,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "budget", "accountName", "period", "reservedCents", "freeCents", "usedCents", "leftCents", "owners", "mayChange", "maySplit" ]
+        "required" : [ "budget", "accountName", "year", "spending", "income", "owners", "mayChange", "maySplit" ]
       },
       "BudgetVisibility" : {
         "type" : "string",
@@ -77401,29 +77603,20 @@
           "name" : {
             "type" : "string"
           },
-          "amountCents" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spendingCents" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "startsOn" : {
-            "$ref" : "#/components/schemas/LocalDate"
-          },
-          "endsOn" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "repeatInterval" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/BudgetInterval"
-            }, {
-              "type" : "null"
-            } ]
+          "incomeCents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "amountCents", "startsOn", "endsOn", "repeatInterval" ]
+        "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "year", "spendingCents", "incomeCents" ]
       },
       "FinanceBudgetsConfig" : {
         "type" : "object",
@@ -77459,9 +77652,12 @@
           },
           "donation" : {
             "type" : "boolean"
+          },
+          "receiptKind" : {
+            "$ref" : "#/components/schemas/ReceiptKind"
           }
         },
-        "required" : [ "id", "stationId", "parentId", "name", "direction", "archived", "donation" ]
+        "required" : [ "id", "stationId", "parentId", "name", "direction", "archived", "donation", "receiptKind" ]
       },
       "FinanceCategoryRequest" : {
         "type" : "object",
@@ -77482,6 +77678,13 @@
           },
           "donation" : {
             "type" : "boolean"
+          },
+          "receiptKind" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReceiptKind"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -77545,6 +77748,10 @@
           },
           "email" : {
             "type" : [ "string", "null" ]
+          },
+          "guardianId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -77815,6 +78022,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "minimumCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "paidCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -77853,7 +78064,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
       },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
@@ -77965,6 +78176,9 @@
           "dueOn" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
+          "membersRaise" : {
+            "type" : "boolean"
+          },
           "rates" : {
             "type" : "array",
             "items" : {
@@ -77994,7 +78208,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -78026,6 +78240,9 @@
             "items" : {
               "$ref" : "#/components/schemas/FinanceDuesRate"
             }
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -78070,6 +78287,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -78486,29 +78706,20 @@
           "accountName" : {
             "type" : [ "string", "null" ]
           },
-          "takesIncome" : {
-            "type" : "boolean"
+          "spending" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
+          "income" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "usedCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "leftCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "periodStart" : {
+          "yearStart" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
-          "periodEnd" : {
+          "yearEnd" : {
             "$ref" : "#/components/schemas/LocalDate"
           }
         },
-        "required" : [ "id", "categoryId", "categoryName", "name", "accountName", "takesIncome", "amountCents", "usedCents", "leftCents", "periodStart", "periodEnd" ]
+        "required" : [ "id", "categoryId", "categoryName", "name", "accountName", "spending", "income", "yearStart", "yearEnd" ]
       },
       "FinanceOverviewCategory" : {
         "type" : "object",
@@ -78650,9 +78861,19 @@
           },
           "purpose" : {
             "type" : "string"
+          },
+          "minimumCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mayRaise" : {
+            "type" : "boolean"
+          },
+          "ward" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "entry", "payee", "iban", "bic", "purpose" ]
+        "required" : [ "entry", "payee", "iban", "bic", "purpose", "minimumCents", "mayRaise", "ward" ]
       },
       "FinancePartnerAction" : {
         "type" : "string",
@@ -78704,29 +78925,33 @@
           "name" : {
             "type" : "string"
           },
-          "takesIncome" : {
-            "type" : "boolean"
+          "spending" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
+          "income" : {
+            "$ref" : "#/components/schemas/BudgetSide"
           },
-          "usedCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "leftCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "periodStart" : {
+          "yearStart" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
-          "periodEnd" : {
+          "yearEnd" : {
             "$ref" : "#/components/schemas/LocalDate"
           }
         },
-        "required" : [ "categoryName", "name", "takesIncome", "amountCents", "usedCents", "leftCents", "periodStart", "periodEnd" ]
+        "required" : [ "categoryName", "name", "spending", "income", "yearStart", "yearEnd" ]
+      },
+      "FinanceReceiptDonor" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "memberId", "name" ]
       },
       "FinanceReceiptHolder" : {
         "type" : "object",
@@ -78760,6 +78985,10 @@
           },
           "email" : {
             "type" : [ "string", "null" ]
+          },
+          "guardianId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78891,6 +79120,27 @@
             "format" : "int32"
           }
         }
+      },
+      "FinanceRoles" : {
+        "type" : "object",
+        "properties" : {
+          "readsAccount" : {
+            "type" : "boolean"
+          },
+          "readsStationAccount" : {
+            "type" : "boolean"
+          },
+          "keepsBooks" : {
+            "type" : "boolean"
+          },
+          "ownsBudget" : {
+            "type" : "boolean"
+          },
+          "readsBudgetPlan" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan" ]
       },
       "FinanceSettingsRequest" : {
         "type" : "object",
@@ -79328,6 +79578,22 @@
           }
         },
         "required" : [ "year", "start", "end", "over", "closed", "closedAt", "closedBy", "countedCents", "closingCents", "inboxInvoices", "earlierOpenYear", "laterClosed", "reopenings" ]
+      },
+      "FinancialYear" : {
+        "type" : "object",
+        "properties" : {
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "start" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "end" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "year", "start", "end" ]
       },
       "Findable" : {
         "type" : "object",
@@ -83074,6 +83340,33 @@
         "type" : "string",
         "enum" : [ "INCOMING", "OUTGOING" ]
       },
+      "InvoiceLine" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "unitPriceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "netCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "vatRatePermille" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "quantity", "unit", "unitPriceCents", "netCents", "vatRatePermille" ]
+      },
       "InvoicePaymentRequest" : {
         "type" : "object",
         "properties" : {
@@ -83154,9 +83447,15 @@
           },
           "bic" : {
             "type" : [ "string", "null" ]
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLine"
+            }
           }
         },
-        "required" : [ "source", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatCents", "vatRatePermille", "partyName", "iban", "bic" ]
+        "required" : [ "source", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatCents", "vatRatePermille", "partyName", "iban", "bic", "lines" ]
       },
       "InvoiceStatus" : {
         "type" : "string",
@@ -90251,6 +90550,15 @@
         },
         "required" : [ "poolBytes", "handedOut", "defaults", "presets", "stations" ]
       },
+      "OwnDuesAmount" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "OwnNameChange" : {
         "type" : "object",
         "properties" : {
@@ -95759,6 +96067,10 @@
         "type" : "string",
         "enum" : [ "E_INVOICE", "PAYMENT_CODE" ]
       },
+      "ReceiptKind" : {
+        "type" : "string",
+        "enum" : [ "DONATION", "MEMBERSHIP_FEE" ]
+      },
       "RecentApplication" : {
         "type" : "object",
         "properties" : {
@@ -100033,9 +100345,16 @@
           },
           "messagesEnabled" : {
             "type" : "boolean"
+          },
+          "finance" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceRoles"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled" ]
+        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled", "finance" ]
       },
       "SessionMemberEntry" : {
         "type" : "object",
@@ -103042,7 +103361,7 @@
       },
       "StationPermission" : {
         "type" : "string",
-        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_EDIT", "EVENT_REGISTRATION", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "TEST_CATALOG_EDIT", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
+        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_EDIT", "EVENT_REGISTRATION", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "TEST_CATALOG_EDIT", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_REIMBURSE", "FINANCE_BUDGET_READ", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
       },
       "StationPermissionsRequest" : {
         "type" : "object",

@@ -51,6 +51,7 @@ export function duesEntryColumns(t: Translate, withPlan: boolean): TableColumn<F
         {key: 'member', label: t('finance.dues.member'), type: ColumnTypes.TEXT, value: entry => entry.memberName, pinned: true},
         ...plan,
         money('amount', t('finance.dues.amount'), entry => entry.amountCents),
+        money('minimum', t('finance.dues.minimum'), entry => entry.minimumCents),
         money('paid', t('finance.dues.paid'), entry => entry.paidCents),
         money('left', t('finance.dues.left'), duesLeft),
         {

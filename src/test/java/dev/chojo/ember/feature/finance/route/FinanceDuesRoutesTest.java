@@ -11,6 +11,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
 import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import org.junit.jupiter.api.Test;
@@ -100,6 +101,22 @@ class FinanceDuesRoutesTest {
                 Instant.EPOCH);
     }
 
+    /** A member sets their own dues through the dues of the path, checked first, with the amount in cents. */
+    @Test
+    void ownDuesAreSetThroughTheCheckedDues() {
+        var entry = entry();
+        when(guards.requireEntry(any(), eq(5))).thenReturn(entry);
+        when(dues.setOwnAmount(any(), eq(entry), eq(3000L)))
+                .thenReturn(new FinanceOwnDues(entry, "Verein", null, null, "Beitrag", 2400L, true, false));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var set = harness.request(client -> client.put(
+                PREFIX + "/finance/dues/mine/5/amount", RouteHarness.body("{\"amountCents\":3000}"), session));
+
+        assertEquals(200, set.code());
+        verify(dues).setOwnAmount(any(), eq(entry), eq(3000L));
+    }
+
     private static FinanceDuesEntry entry() {
         return new FinanceDuesEntry(
                 5,
@@ -107,6 +124,7 @@ class FinanceDuesRoutesTest {
                 STATION,
                 11,
                 "Dieter Adult",
+                6000,
                 6000,
                 0,
                 DuesStatus.OPEN,

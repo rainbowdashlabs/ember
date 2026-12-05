@@ -110,17 +110,14 @@ public record FinanceOverview(
             int categoryId, @Nullable Integer parentId, String name, long incomeCents, long expenseCents) {}
 
     /**
-     * A budget running today.
+     * A budget of the financial year running today.
      *
      * @param name        what it is for beyond its category, empty when nothing is added
      * @param accountName the account it is for, null for the whole station
-     * @param takesIncome whether it plans income, so its use is what came in, rather than spending
-     * @param usedCents   what the bookings counted against it took in its period, net of what went the other
-     *                    way; null when the member may not see it, as on the budget plan
-     * @param leftCents   its amount less what its parts set aside and what it used, below zero when used beyond it;
-     *                    null whenever the use is withheld
-     * @param periodStart the first day of its period running today
-     * @param periodEnd   the first day after that period
+     * @param spending    its spending side; the use is null when the member may not see it, as on the budget plan
+     * @param income      its income side, the use withheld alike
+     * @param yearStart   the first day of its financial year
+     * @param yearEnd     the first day after that year
      */
     public record FinanceOverviewBudget(
             int id,
@@ -128,30 +125,25 @@ public record FinanceOverview(
             String categoryName,
             String name,
             @Nullable String accountName,
-            boolean takesIncome,
-            long amountCents,
-            @Nullable Long usedCents,
-            @Nullable Long leftCents,
-            LocalDate periodStart,
-            LocalDate periodEnd) {}
+            BudgetSide spending,
+            BudgetSide income,
+            LocalDate yearStart,
+            LocalDate yearEnd) {}
 
     /**
-     * A budget a station shows on its public pages: amounts and period only.
+     * A budget a station shows on its public pages: amounts and year only.
      *
-     * @param name        what it is for beyond its category, empty when nothing is added
-     * @param takesIncome whether it plans income, so its use is what came in, rather than spending
-     * @param usedCents   what the bookings counted against it took in its period, net of what went the other way
-     * @param leftCents   its amount less what its parts set aside and what it used, below zero when used beyond it
-     * @param periodStart the first day of its period running today
-     * @param periodEnd   the first day after that period
+     * @param name      what it is for beyond its category, empty when nothing is added
+     * @param spending  its spending side with what was spent
+     * @param income    its income side with what came in
+     * @param yearStart the first day of its financial year
+     * @param yearEnd   the first day after that year
      */
     public record FinancePublicBudget(
             String categoryName,
             String name,
-            boolean takesIncome,
-            long amountCents,
-            long usedCents,
-            long leftCents,
-            LocalDate periodStart,
-            LocalDate periodEnd) {}
+            BudgetSide spending,
+            BudgetSide income,
+            LocalDate yearStart,
+            LocalDate yearEnd) {}
 }

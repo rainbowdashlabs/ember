@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:dffa0381c770ed9b38b03e275607a44ba198ed94cb87d31bd8d296ffb388ab28",
-  "generatedAt": "2026-12-04T17:11:16Z",
+  "schemaHash": "sha256:17a52eb7080081b1c895dd61f2dc0e1eefc54bc900f80ff454bef25cd53ca9f7",
+  "generatedAt": "2026-12-05T12:59:24Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17234,7 +17234,7 @@
     "finance_budget": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:54e00d05c8c9cd26cf216296c99543eb7f6500261e42a3f014d24645b53c721c",
+      "tableHash": "sha256:0795e2091257cea9bc1d16c8336dfbb0f5717f4e3344320a13f9e47ec514f95f",
       "columns": [
         {
           "name": "id",
@@ -17279,32 +17279,25 @@
           "description": "What the budget is for beyond its category, such as a grant, empty when nothing is added."
         },
         {
-          "name": "amount_cents",
+          "name": "year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The financial year the budget is for, named after the calendar year it starts in; which days it covers follows the station's financial year start. A part has its parent's year."
+        },
+        {
+          "name": "spending_cents",
           "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "The amount in euro cents, never negative; for a recurring budget the amount of every period."
+          "description": "The money planned to go out, in euro cents, never negative; zero where the budget plans income only. Only a category taking money out, or both ways, plans spending."
         },
         {
-          "name": "starts_on",
-          "type": "date",
+          "name": "income_cents",
+          "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "The first day of the budget, and of the first period of a recurring one."
-        },
-        {
-          "name": "ends_on",
-          "type": "date",
-          "nullable": true,
-          "verified": true,
-          "description": "The last day of the budget: the use-by date of a one-time budget, after which its leftover lapses, or the day a recurring budget stops. NULL for a recurring budget without end."
-        },
-        {
-          "name": "repeat_interval",
-          "type": "text",
-          "nullable": true,
-          "verified": true,
-          "description": "How often a recurring budget is topped back up to its amount: MONTHLY, QUARTERLY, HALF_YEARLY or YEARLY, counted from its start. NULL for a one-time budget."
+          "description": "The income expected, in euro cents, never negative; zero where the budget plans spending only. Only a category taking money in, or both ways, expects income. With spending as well, the difference is what the station carries itself."
         },
         {
           "name": "owner_restriction_mode",
@@ -17361,7 +17354,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "An amount a station sets aside for a category, for the whole station or one account. Either a one-time pot from its start to its use-by date, or recurring: topped back up to its amount every interval counted from its start. A budget with a parent is a part of it: while the part runs, its amount is set aside from the parent."
+      "description": "What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent's spending and its income from the parent's income."
     },
     "finance_budget_owner_restriction": {
       "feature": "finance",
@@ -17519,7 +17512,7 @@
     "finance_category": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:31e568ee428e9bac3bfb078ebcfdbe5b062661b76e4a34d3afb04cf7c8360d12",
+      "tableHash": "sha256:c55771472ed4e276ca990ba615408d810d735c8f4d10acd196dfa28d0ed777df",
       "columns": [
         {
           "name": "id",
@@ -17569,6 +17562,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether income in the category is donations, for which a donation receipt is offered. Never set on a category of spending."
+        },
+        {
+          "name": "receipt_kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What a donation receipt confirms for income in the category: DONATION for a gift of money or MEMBERSHIP_FEE for dues to a charitable association. Read only where donation is set."
         },
         {
           "name": "created_at",
@@ -18190,7 +18190,7 @@
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:0a9142ea63fb154dbb644a2af741f64a0dbb076e4630638a2dfff120999814cb",
+      "tableHash": "sha256:808d821e7fa54e07d4fcf8db696dc6a567b4626ef4967a7c82b81c253b17be66",
       "columns": [
         {
           "name": "id",
@@ -18225,7 +18225,14 @@
           "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "What the member owes in euro cents."
+          "description": "What the member owes in euro cents: the least they owe, or more where they chose to pay more."
+        },
+        {
+          "name": "minimum_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The least the member owes, in euro cents: the plan's amount for them or what was set by hand. The planning counts this amount; a member may choose to pay more where the plan allows it."
         },
         {
           "name": "waived",
@@ -18365,7 +18372,7 @@
     "finance_dues_plan": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:91ed7333d3204e664490dbb208952f2ae2ec71d01f9bc022369bd078d61b5b4a",
+      "tableHash": "sha256:d45299023a90bf86568b4919cd44b66817c8bba7d7d544b4d911e742d08d4468",
       "columns": [
         {
           "name": "id",
@@ -18422,6 +18429,13 @@
           "nullable": false,
           "verified": true,
           "description": "The day the dues are due."
+        },
+        {
+          "name": "members_raise",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a member may set the amount of their own open dues higher, never below what the plan asks of them."
         },
         {
           "name": "created_by",
@@ -18825,7 +18839,7 @@
           "type": "jsonb",
           "nullable": true,
           "verified": true,
-          "description": "What was read from the invoice's file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, and for an incoming invoice the IBAN and BIC. NULL when nothing could be read. Prefills empty fields only and is never changed afterwards."
+          "description": "What was read from the invoice's file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, for an incoming invoice the IBAN and BIC, and the positions of an e-invoice (name, quantity, unit, unit price, net amount, VAT rate). NULL when nothing could be read. Prefills empty fields only and is never changed afterwards."
         }
       ],
       "foreignKeys": [
@@ -19724,7 +19738,7 @@
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "Who sees the station's budgets: ACCOUNT_READERS for the people who read an account (each account's budgets to its readers), MEMBERS for every member, PUBLIC also for anybody on the station's public pages. Open budgets show amounts and use, never bookings or names."
+          "description": "Who sees the station's budgets: ACCOUNT_READERS for the people who read an account (each account's budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station's public pages. Open budgets show amounts and use, never bookings or names."
         }
       ],
       "foreignKeys": [

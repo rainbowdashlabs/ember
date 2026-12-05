@@ -8,28 +8,21 @@ package dev.chojo.ember.feature.finance.entity;
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.Objects;
-import java.util.Optional;
-
 /**
- * An amount set aside for a category, for the whole station or one account.
+ * What a station plans for a category in one financial year, for the whole station or one account: the money it
+ * means to spend and the income it expects. A budget with both is spending partly covered by income, such as a
+ * camp its participants pay part of; the difference is what the station carries itself.
  *
- * <p>Every budget can be split into parts, and every part is a budget of its own that can be split again.
- * A part always depends on its parent: while it runs, its amount is set aside from the parent, and once
- * it has ended the parent has that amount free again.
+ * <p>Every budget can be split into parts, and every part is a budget of its own that can be split again. A part
+ * belongs to its parent's year; its spending is set aside from the parent's spending and its income from the
+ * parent's income.
  *
- * <p>A budget without a repeat interval is one-time: available from its start to its use-by date, after
- * which its leftover lapses. A recurring budget is topped back up to its amount at the start of every
- * period, counted from its own start, until its end date if it has one.
- *
- * @param accountId      the account it is for, null for the whole station
- * @param parentId       the budget it is a part of, null for one of its own
- * @param name           what it is for beyond its category, empty when nothing is added
- * @param amountCents    the amount in euro cents, per period for a recurring budget
- * @param endsOn         the last day: the use-by date of a one-time budget, the end of a recurring one, or null
- * @param repeatInterval how often it is topped up, null for a one-time budget
+ * @param accountId     the account it is for, null for the whole station
+ * @param parentId      the budget it is a part of, null for one of its own
+ * @param name          what it is for beyond its category, empty when nothing is added
+ * @param year          the financial year, named after the calendar year it starts in
+ * @param spendingCents the money planned to go out, in euro cents, zero for income only
+ * @param incomeCents   the income expected, in euro cents, zero for spending only
  */
 public record FinanceBudget(
         int id,
@@ -38,10 +31,9 @@ public record FinanceBudget(
         @Nullable Integer accountId,
         @Nullable Integer parentId,
         String name,
-        long amountCents,
-        LocalDate startsOn,
-        @Nullable LocalDate endsOn,
-        @Nullable BudgetInterval repeatInterval) {
+        int year,
+        long spendingCents,
+        long incomeCents) {
 
     /** Reads a budget row. */
     public static RowMapping<FinanceBudget> map() {
@@ -52,31 +44,28 @@ public record FinanceBudget(
                 row.getObject("account_id", Integer.class),
                 row.getObject("parent_id", Integer.class),
                 row.getString("name"),
-                row.getLong("amount_cents"),
-                row.getObject("starts_on", LocalDate.class),
-                row.getObject("ends_on", LocalDate.class),
-                row.getEnum("repeat_interval", BudgetInterval.class));
+                row.getInt("year"),
+                row.getLong("spending_cents"),
+                row.getLong("income_cents"));
     }
 
     /**
-     * The period a day falls in.
+     * The days the budget covers.
      *
-     * @param day the day
-     * @return the period the budget's amount is available in on that day, empty before its start and after its end
+     * @param settings the station's finance settings, whose year start places the year
+     * @return its financial year
      */
-    public Optional<BudgetPeriod> periodOn(LocalDate day) {
-        if (day.isBefore(startsOn) || (endsOn != null && day.isAfter(endsOn))) return Optional.empty();
-        LocalDate afterEnd = endsOn == null ? null : endsOn.plusDays(1);
-        if (repeatInterval == null)
-            return Optional.of(new BudgetPeriod(
-                    startsOn, Objects.requireNonNull(afterEnd, "a one-time budget has a use-by date")));
-        int step = repeatInterval.months();
-        long index = ChronoUnit.MONTHS.between(startsOn, day) / step;
-        while (!startsOn.plusMonths((index + 1) * step).isAfter(day)) index++;
-        while (startsOn.plusMonths(index * step).isAfter(day)) index--;
-        LocalDate start = startsOn.plusMonths(index * step);
-        LocalDate next = startsOn.plusMonths((index + 1) * step);
-        LocalDate end = afterEnd != null && afterEnd.isBefore(next) ? afterEnd : next;
-        return Optional.of(new BudgetPeriod(start, end));
+    public FinancialYear yearIn(FinanceSettings settings) {
+        return settings.yearNamed(year);
+    }
+
+    /**
+     * What it plans on one side.
+     *
+     * @param side spending or income
+     * @return the amount in euro cents
+     */
+    public long plannedOn(BudgetSide.Kind side) {
+        return side == BudgetSide.Kind.SPENDING ? spendingCents : incomeCents;
     }
 }

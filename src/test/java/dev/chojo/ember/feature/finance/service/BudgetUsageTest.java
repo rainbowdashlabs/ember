@@ -5,12 +5,13 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
-import dev.chojo.ember.feature.finance.entity.BudgetPeriod;
+import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -23,10 +24,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Which budget a booking counts against, and what a budget used in its running period. */
+/** Which budget a booking counts against, on which side, and what a budget used in its year. */
 class BudgetUsageTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
-    private static final LocalDate YEAR_START = LocalDate.of(2026, 1, 1);
+    private static final int YEAR = 2026;
     private static final int ACCOUNT = 7;
     private static final int OTHER_ACCOUNT = 8;
     private static final FinanceCategory GEAR =
@@ -35,90 +36,108 @@ class BudgetUsageTest {
             new FinanceCategory(2, 1, 1, "Boots", CategoryDirection.EXPENSE, false);
     private static final FinanceCategory DUES =
             new FinanceCategory(3, 1, null, "Dues", CategoryDirection.INCOME, false);
-    private static final FinanceCategory FESTIVAL =
-            new FinanceCategory(4, 1, null, "Festival", CategoryDirection.BOTH, false);
-    private static final Map<Integer, FinanceCategory> CATEGORIES = Map.of(1, GEAR, 2, BOOTS, 3, DUES, 4, FESTIVAL);
+    private static final FinanceCategory CAMP = new FinanceCategory(4, 1, null, "Camp", CategoryDirection.BOTH, false);
+    private static final Map<Integer, FinanceCategory> CATEGORIES = Map.of(1, GEAR, 2, BOOTS, 3, DUES, 4, CAMP);
 
     /** A booking on a child category counts against a part on that child, not against the frame. */
     @Test
     void aPartOnTheChildCategoryTakesTheBooking() {
-        var frame = yearly(10, GEAR, null, null, 1000);
-        var part = yearly(11, BOOTS, null, frame.id(), 300);
+        var frame = budget(10, GEAR, null, null, YEAR);
+        var part = budget(11, BOOTS, null, frame.id(), YEAR);
         var usage = new BudgetUsage(List.of(frame, part), CATEGORIES);
 
-        var used = usage.usedOn(List.of(booking(BOOTS, -120, TODAY), booking(GEAR, -50, TODAY)), TODAY);
+        var used = usage.used(List.of(booking(BOOTS, -120, TODAY), booking(GEAR, -50, TODAY)));
 
-        assertEquals(120L, used.get(part.id()));
-        assertEquals(50L, used.get(frame.id()));
+        assertEquals(spent(120), used.get(part.id()));
+        assertEquals(spent(50), used.get(frame.id()));
     }
 
     /** Without a part on the child category, the frame on its parent takes the booking. */
     @Test
     void theFrameOnTheParentCategoryTakesWhatNoPartFits() {
-        var frame = yearly(10, GEAR, null, null, 1000);
+        var frame = budget(10, GEAR, null, null, YEAR);
         var usage = new BudgetUsage(List.of(frame), CATEGORIES);
 
-        assertEquals(
-                80L, usage.usedOn(List.of(booking(BOOTS, -80, TODAY)), TODAY).get(frame.id()));
+        assertEquals(spent(80), usage.used(List.of(booking(BOOTS, -80, TODAY))).get(frame.id()));
     }
 
     /** A budget kept for the booking's account wins over a budget of the whole station at the same depth. */
     @Test
     void anAccountBudgetWinsOverAStationWideOne() {
-        var stationWide = yearly(10, GEAR, null, null, 1000);
-        var forAccount = yearly(11, GEAR, ACCOUNT, null, 500);
-        var forOther = yearly(12, GEAR, OTHER_ACCOUNT, null, 500);
+        var stationWide = budget(10, GEAR, null, null, YEAR);
+        var forAccount = budget(11, GEAR, ACCOUNT, null, YEAR);
+        var forOther = budget(12, GEAR, OTHER_ACCOUNT, null, YEAR);
         var usage = new BudgetUsage(List.of(stationWide, forAccount, forOther), CATEGORIES);
 
-        var used = usage.usedOn(List.of(booking(GEAR, -40, TODAY)), TODAY);
-
-        assertEquals(Map.of(forAccount.id(), 40L), used);
+        assertEquals(Map.of(forAccount.id(), spent(40)), usage.used(List.of(booking(GEAR, -40, TODAY))));
     }
 
     /** Two equal budgets fitting alike: the one set aside first takes the booking. */
     @Test
     void theLowestIdBreaksATie() {
-        var first = yearly(10, GEAR, null, null, 1000);
-        var second = yearly(11, GEAR, null, null, 1000);
+        var first = budget(10, GEAR, null, null, YEAR);
+        var second = budget(11, GEAR, null, null, YEAR);
         var usage = new BudgetUsage(List.of(second, first), CATEGORIES);
 
-        assertEquals(Map.of(first.id(), 40L), usage.usedOn(List.of(booking(GEAR, -40, TODAY)), TODAY));
+        assertEquals(Map.of(first.id(), spent(40)), usage.used(List.of(booking(GEAR, -40, TODAY))));
     }
 
     /**
-     * Money going the other way nets: a refund lowers what an expense budget used, money paid back lowers what an
-     * income budget took in, and a budget on a category for both directions counts its net spending.
+     * On a category taking money one way, money going the other way nets: a refund lowers the spending, money paid
+     * back lowers the income. On a category taking money both ways, money going out is spending and money coming
+     * in is income, as with a camp its participants pay part of.
      */
     @Test
-    void moneyGoingTheOtherWayNets() {
-        var gear = yearly(10, GEAR, null, null, 1000);
-        var dues = yearly(11, DUES, null, null, 1000);
-        var festival = yearly(12, FESTIVAL, null, null, 1000);
-        var usage = new BudgetUsage(List.of(gear, dues, festival), CATEGORIES);
+    void eachSideCountsItsOwnMoney() {
+        var gear = budget(10, GEAR, null, null, YEAR);
+        var dues = budget(11, DUES, null, null, YEAR);
+        var camp = budget(12, CAMP, null, null, YEAR);
+        var usage = new BudgetUsage(List.of(gear, dues, camp), CATEGORIES);
 
-        var used = usage.usedOn(
-                List.of(
-                        booking(GEAR, -100, TODAY),
-                        booking(GEAR, 30, TODAY),
-                        booking(DUES, 300, TODAY),
-                        booking(DUES, -20, TODAY),
-                        booking(FESTIVAL, -500, TODAY),
-                        booking(FESTIVAL, 120, TODAY)),
-                TODAY);
+        var used = usage.used(List.of(
+                booking(GEAR, -100, TODAY),
+                booking(GEAR, 30, TODAY),
+                booking(DUES, 300, TODAY),
+                booking(DUES, -20, TODAY),
+                booking(CAMP, -500, TODAY),
+                booking(CAMP, 120, TODAY)));
 
-        assertEquals(Map.of(gear.id(), 70L, dues.id(), 280L, festival.id(), 380L), used);
+        assertEquals(
+                Map.of(
+                        gear.id(),
+                        spent(70),
+                        dues.id(),
+                        new BudgetUsage.Use(0, 280),
+                        camp.id(),
+                        new BudgetUsage.Use(500, 120)),
+                used);
+    }
+
+    /** A booking counts against the budget of its own financial year only. */
+    @Test
+    void aBookingCountsInItsOwnYear() {
+        var lastYear = budget(10, GEAR, null, null, YEAR - 1);
+        var thisYear = budget(11, GEAR, null, null, YEAR);
+        var usage = new BudgetUsage(List.of(lastYear, thisYear), CATEGORIES);
+
+        var used = usage.used(List.of(
+                booking(GEAR, -10, LocalDate.of(2025, 12, 31)),
+                booking(GEAR, -20, TODAY),
+                booking(GEAR, -40, LocalDate.of(2027, 1, 2))));
+
+        assertEquals(Map.of(lastYear.id(), spent(10), thisYear.id(), spent(20)), used);
     }
 
     /** Transfers count against no budget. */
     @Test
     void transfersAreNotCounted() {
-        var frame = yearly(10, GEAR, null, null, 1000);
+        var frame = budget(10, GEAR, null, null, YEAR);
         var usage = new BudgetUsage(List.of(frame), CATEGORIES);
         var transfer = new FinanceBooking(
                 1,
                 1,
                 ACCOUNT,
-                2026,
+                YEAR,
                 1,
                 TODAY,
                 -100,
@@ -132,84 +151,31 @@ class BudgetUsageTest {
                 Instant.EPOCH,
                 Instant.EPOCH);
 
-        assertTrue(usage.usedOn(List.of(transfer), TODAY).isEmpty());
+        assertTrue(usage.used(List.of(transfer)).isEmpty());
         assertTrue(usage.budgetOf(transfer).isEmpty());
     }
 
-    /**
-     * Only bookings within the period running today are counted; one from an earlier period, or from before
-     * the budget started, is not.
-     */
+    /** The bookings to read reach from the start of the earliest year to the end of the latest. */
     @Test
-    void bookingsOutsideThePeriodAreIgnored() {
-        var monthly =
-                new FinanceBudget(10, 1, GEAR.id(), null, null, "", 100, YEAR_START, null, BudgetInterval.MONTHLY);
-        var usage = new BudgetUsage(List.of(monthly), CATEGORIES);
-
-        var used = usage.usedOn(
-                List.of(
-                        booking(GEAR, -10, LocalDate.of(2026, 6, 1)),
-                        booking(GEAR, -20, LocalDate.of(2026, 5, 31)),
-                        booking(GEAR, -40, LocalDate.of(2025, 12, 31))),
-                TODAY);
-
-        assertEquals(Map.of(monthly.id(), 10L), used);
-    }
-
-    /**
-     * A booking of a part that has ended since is charged to the frame, whose period still holds its day: the
-     * frame shows its own spending and the part's.
-     */
-    @Test
-    void anEndedPartLeavesItsSpendingToItsFrame() {
-        var frame = yearly(10, GEAR, null, null, 1000);
-        var ended = new FinanceBudget(
-                11, 1, GEAR.id(), null, frame.id(), "", 200, YEAR_START, LocalDate.of(2026, 3, 31), null);
-        var usage = new BudgetUsage(List.of(frame, ended), CATEGORIES);
-
-        var used =
-                usage.usedOn(List.of(booking(GEAR, -60, LocalDate.of(2026, 2, 1)), booking(GEAR, -30, TODAY)), TODAY);
-
-        assertEquals(Map.of(frame.id(), 90L), used);
-    }
-
-    /**
-     * A booking from an earlier period of a recurring part is charged to the frame; one from the part's running
-     * period stays with the part.
-     */
-    @Test
-    void anEarlierPeriodOfARecurringPartGoesToItsFrame() {
-        var frame = yearly(10, GEAR, null, null, 1000);
-        var monthly = new FinanceBudget(
-                11, 1, GEAR.id(), null, frame.id(), "", 100, YEAR_START, null, BudgetInterval.MONTHLY);
-        var usage = new BudgetUsage(List.of(frame, monthly), CATEGORIES);
-
-        var used = usage.usedOn(
-                List.of(booking(GEAR, -40, LocalDate.of(2026, 5, 20)), booking(GEAR, -10, LocalDate.of(2026, 6, 2))),
-                TODAY);
-
-        assertEquals(Map.of(frame.id(), 40L, monthly.id(), 10L), used);
-    }
-
-    /** The bookings to read reach from the earliest start to the latest end of the periods running today. */
-    @Test
-    void theSpanCoversTheRunningPeriods() {
-        var yearly = yearly(10, GEAR, null, null, 1000);
-        var monthly =
-                new FinanceBudget(11, 1, GEAR.id(), null, null, "", 100, YEAR_START, null, BudgetInterval.MONTHLY);
-        var ended = new FinanceBudget(
-                12, 1, GEAR.id(), null, null, "", 100, LocalDate.of(2020, 1, 1), LocalDate.of(2020, 2, 1), null);
+    void theSpanCoversTheYears() {
+        var settings = new FinanceSettings(9, BudgetVisibility.ACCOUNT_READERS);
 
         assertEquals(
-                new BudgetPeriod(YEAR_START, LocalDate.of(2027, 1, 1)),
-                BudgetUsage.spanOf(List.of(yearly, monthly, ended), TODAY).orElseThrow());
-        assertTrue(BudgetUsage.spanOf(List.of(ended), TODAY).isEmpty());
+                new FinancialYear(2024, LocalDate.of(2024, 9, 1), LocalDate.of(2027, 9, 1)),
+                BudgetUsage.spanOf(
+                                List.of(budget(10, GEAR, null, null, 2026), budget(11, GEAR, null, null, 2024)),
+                                settings)
+                        .orElseThrow());
+        assertTrue(BudgetUsage.spanOf(List.of(), settings).isEmpty());
     }
 
-    private static FinanceBudget yearly(
-            int id, FinanceCategory category, @Nullable Integer accountId, @Nullable Integer parentId, long amount) {
-        return new FinanceBudget(
-                id, 1, category.id(), accountId, parentId, "", amount, YEAR_START, null, BudgetInterval.YEARLY);
+    private static BudgetUsage.Use spent(long cents) {
+        return new BudgetUsage.Use(cents, 0);
+    }
+
+    private static FinanceBudget budget(
+            int id, FinanceCategory category, @Nullable Integer accountId, @Nullable Integer parentId, int year) {
+        return new FinanceBudget(id, 1, category.id(), accountId, parentId, "", year, 1000, 1000);
     }
 
     private static FinanceBooking booking(FinanceCategory category, long amount, LocalDate day) {

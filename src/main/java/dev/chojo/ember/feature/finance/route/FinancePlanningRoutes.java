@@ -8,8 +8,8 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
-import dev.chojo.ember.feature.finance.entity.BudgetInterval;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
@@ -17,7 +17,9 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
+import dev.chojo.ember.feature.finance.service.FinanceBudgetService.BudgetMatch;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -35,6 +37,8 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
@@ -87,11 +91,18 @@ public class FinancePlanningRoutes implements Routes {
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
         routes.get(prefix + "/finance/budgets", this::listBudgets, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/budgets/match", this::matchBudget, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(prefix + "/finance/budgets", this::createBudget, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(
                 prefix + "/finance/budgets/{id}", this::updateBudget, StationPermission.LOGIN, StationModule.FINANCE);
         routes.delete(
                 prefix + "/finance/budgets/{id}", this::deleteBudget, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(
+                prefix + "/finance/budgets/years/{year}/copy",
+                this::copyPreviousYear,
+                StationPermission.FINANCE_MANAGER,
+                StationModule.FINANCE);
     }
 
     @OpenApi(
@@ -189,11 +200,60 @@ public class FinancePlanningRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/budgets",
             methods = HttpMethod.GET,
-            summary = "List the budgets the caller reads, each with what it holds today",
+            summary = "List the budgets the caller reads in a financial year, each with what it holds and used",
             tags = {"Finance"},
+            queryParams =
+                    @OpenApiParam(
+                            name = "year",
+                            type = Integer.class,
+                            description = "The financial year, every year when left out"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BudgetView[].class)))
     private void listBudgets(Context ctx) {
-        ctx.json(budgets.budgets(StationSession.from(ctx)));
+        ctx.json(budgets.budgets(StationSession.from(ctx), yearOf(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/budgets/match",
+            methods = HttpMethod.GET,
+            summary =
+                    "The budget money on a category and an account on a day counts against, where the caller reads it",
+            tags = {"Finance"},
+            queryParams = {
+                @OpenApiParam(name = "accountId", type = Integer.class, required = true),
+                @OpenApiParam(name = "categoryId", type = Integer.class, required = true),
+                @OpenApiParam(name = "day", type = LocalDate.class, required = true, description = "An ISO date")
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BudgetMatchResponse.class)))
+    private void matchBudget(Context ctx) {
+        int accountId = ctx.queryParamAsClass("accountId", Integer.class).get();
+        int categoryId = ctx.queryParamAsClass("categoryId", Integer.class).get();
+        var match = budgets.budgetFor(StationSession.from(ctx), accountId, categoryId, dayOf(ctx));
+        ctx.json(new BudgetMatchResponse(match.orElse(null)));
+    }
+
+    private static LocalDate dayOf(Context ctx) {
+        try {
+            return LocalDate.parse(Objects.requireNonNullElse(ctx.queryParam("day"), ""));
+        } catch (DateTimeParseException e) {
+            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
+        }
+    }
+
+    /**
+     * The budget some money counts against.
+     *
+     * @param budget the budget, null where none fits or the caller may not read it
+     */
+    public record BudgetMatchResponse(@Nullable BudgetMatch budget) {}
+
+    private static @Nullable Integer yearOf(Context ctx) {
+        String year = ctx.queryParam("year");
+        if (year == null || year.isBlank()) return null;
+        try {
+            return Integer.parseInt(year);
+        } catch (NumberFormatException e) {
+            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
+        }
     }
 
     @OpenApi(
@@ -237,6 +297,17 @@ public class FinancePlanningRoutes implements Routes {
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
+    @OpenApi(
+            path = "/api/v1/finance/budgets/years/{year}/copy",
+            methods = HttpMethod.POST,
+            summary = "Start a financial year's plan as a copy of the previous year's budgets",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "year", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBudget[].class)))
+    private void copyPreviousYear(Context ctx) {
+        ctx.status(HttpStatus.CREATED).json(budgets.copyPreviousYear(StationSession.from(ctx), pathInt(ctx, "year")));
+    }
+
     private FinanceSettingsResponse settingsOf(int stationId, FinanceSettings settings) {
         var year = categories.currentYear(stationId, settings);
         return new FinanceSettingsResponse(
@@ -275,41 +346,41 @@ public class FinancePlanningRoutes implements Routes {
     /**
      * A category as entered.
      *
-     * @param donation whether its income is donations, for which a donation receipt is offered
+     * @param donation    whether its income is donations, for which a donation receipt is offered
+     * @param receiptKind what such a receipt confirms, a gift of money when left out
      */
     public record FinanceCategoryRequest(
             @Nullable Integer parentId,
             @Nullable String name,
             @Nullable CategoryDirection direction,
-            boolean donation) {
+            boolean donation,
+            @Nullable ReceiptKind receiptKind) {
         CategoryDraft draft() {
-            return new CategoryDraft(parentId, name, direction, donation);
+            return new CategoryDraft(parentId, name, direction, donation, receiptKind);
         }
     }
 
     /**
      * A budget as entered.
      *
-     * @param accountId      the account it is for, null for the whole station
-     * @param parentId       the budget it is a part of, null for one of its own; ignored when a budget is changed
-     * @param amountCents    the amount in euro cents, per period for a recurring budget
-     * @param endsOn         the use-by date of a one-time budget, or the end of a recurring one
-     * @param repeatInterval how often it is topped up, null for a one-time budget
-     * @param owners         who owns it; nobody on a new budget and unchanged on a changed one when left out
+     * @param accountId     the account it is for, null for the whole station
+     * @param parentId      the budget it is a part of, null for one of its own; ignored when a budget is changed
+     * @param year          the financial year it is for; a part takes its parent's
+     * @param spendingCents the money planned to go out, in euro cents, zero for income only
+     * @param incomeCents   the income expected, in euro cents, zero for spending only
+     * @param owners        who owns it; nobody on a new budget and unchanged on a changed one when left out
      */
     public record BudgetRequest(
             int categoryId,
             @Nullable Integer accountId,
             @Nullable Integer parentId,
             @Nullable String name,
-            long amountCents,
-            @Nullable LocalDate startsOn,
-            @Nullable LocalDate endsOn,
-            @Nullable BudgetInterval repeatInterval,
+            @Nullable Integer year,
+            long spendingCents,
+            long incomeCents,
             @Nullable RestrictionAudience owners) {
         BudgetDraft draft() {
-            return new BudgetDraft(
-                    categoryId, accountId, parentId, name, amountCents, startsOn, endsOn, repeatInterval, owners);
+            return new BudgetDraft(categoryId, accountId, parentId, name, year, spendingCents, incomeCents, owners);
         }
     }
 }

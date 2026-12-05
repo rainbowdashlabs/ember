@@ -34,8 +34,9 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 
 /**
  * Reimbursements: a member asks for money they laid out back, and the people who keep the books approve, reject
- * and pay it. Open to every signed-in member at the route; {@link FinanceReimbursementGuards} and the service
- * decide who reads and handles which reimbursement.
+ * and pay it. Filing one takes {@link StationPermission#FINANCE_REIMBURSE}; everything else is open to every
+ * signed-in member at the route, so a member keeps their own reimbursements after the permission is taken away,
+ * and {@link FinanceReimbursementGuards} and the service decide who reads and handles which reimbursement.
  */
 @Singleton
 public class FinanceReimbursementRoutes implements Routes {
@@ -52,7 +53,7 @@ public class FinanceReimbursementRoutes implements Routes {
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         String base = prefix + "/finance/reimbursements";
         routes.get(base, this::handled, StationPermission.LOGIN, StationModule.FINANCE);
-        routes.post(base, this::submit, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(base, this::submit, StationPermission.FINANCE_REIMBURSE, StationModule.FINANCE);
         routes.get(base + "/mine", this::own, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}", this::get, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);

@@ -13,12 +13,13 @@ import java.util.List;
 /**
  * A dues plan as somebody enters it.
  *
- * @param categoryId  the category of income the payments are booked on
- * @param name        what the plan is called
- * @param year        the year the dues are for
- * @param amountCents what a member owes, in euro cents
- * @param dueOn       the day the dues are due
- * @param rates       lower amounts for the members of some groups
+ * @param categoryId   the category of income the payments are booked on
+ * @param name         what the plan is called
+ * @param year         the year the dues are for
+ * @param amountCents  what a member owes, in euro cents
+ * @param dueOn        the day the dues are due
+ * @param rates        lower amounts for the members of some groups
+ * @param membersRaise whether a member may set their own open dues higher than the plan asks of them
  */
 public record DuesPlanDraft(
         @Nullable Integer categoryId,
@@ -26,4 +27,26 @@ public record DuesPlanDraft(
         int year,
         long amountCents,
         @Nullable LocalDate dueOn,
-        @Nullable List<FinanceDuesRate> rates) {}
+        @Nullable List<FinanceDuesRate> rates,
+        boolean membersRaise) {
+
+    /**
+     * A plan whose members pay what it asks of them and no more by their own choice.
+     *
+     * @param categoryId  the category of income the payments are booked on
+     * @param name        what the plan is called
+     * @param year        the year the dues are for
+     * @param amountCents what a member owes, in euro cents
+     * @param dueOn       the day the dues are due
+     * @param rates       lower amounts for the members of some groups
+     */
+    public DuesPlanDraft(
+            @Nullable Integer categoryId,
+            @Nullable String name,
+            int year,
+            long amountCents,
+            @Nullable LocalDate dueOn,
+            @Nullable List<FinanceDuesRate> rates) {
+        this(categoryId, name, year, amountCents, dueOn, rates, false);
+    }
+}

@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.AccountSummary;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.FederatedFinanceAccount;
@@ -683,17 +684,19 @@ public class FederatedFinanceService {
             shown.add(new BudgetView(
                     view.budget(),
                     view.accountName(),
-                    view.period(),
-                    view.reservedCents(),
-                    view.freeCents(),
-                    showsUse ? view.usedCents() : null,
-                    showsUse ? view.leftCents() : null,
+                    view.year(),
+                    showsUse ? view.spending() : withoutUse(view.spending()),
+                    showsUse ? view.income() : withoutUse(view.income()),
                     RestrictionAudience.empty(),
                     ownsAbove,
                     ownsAtOrAbove));
         }
         return new FederatedFinanceBudgets(
                 partner.partnerStationId(), partners.nameOf(partner), shown, settings.categories());
+    }
+
+    private static BudgetSide withoutUse(BudgetSide side) {
+        return new BudgetSide(side.plannedCents(), side.reservedCents(), side.freeCents(), null, null);
     }
 
     private void requireOwnsAtOrAbove(StationSession session, FederationPartner partner, int budgetId) {
@@ -806,10 +809,9 @@ public class FederatedFinanceService {
                 draft.accountId(),
                 draft.parentId(),
                 draft.name(),
-                draft.amountCents(),
-                draft.startsOn(),
-                draft.endsOn(),
-                draft.repeatInterval());
+                draft.year(),
+                draft.spendingCents(),
+                draft.incomeCents());
     }
 
     private void deliver(FinancePartnerService.Reached reached, FederationRequest request, Object body) {

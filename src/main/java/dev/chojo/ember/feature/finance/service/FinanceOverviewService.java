@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
-import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
@@ -119,7 +118,7 @@ public class FinanceOverviewService {
                 reimbursements.open(session),
                 duesOf(dues.missing(session)),
                 categoriesOf(readable, year, categoryById),
-                headBudgets(budgets.budgets(session)).stream()
+                headBudgets(budgets.budgets(session, year.year()), year.year()).stream()
                         .map(view -> budgetOf(view, categoryById))
                         .toList(),
                 addressBook.ownBank(session).isPresent());
@@ -141,24 +140,22 @@ public class FinanceOverviewService {
                 .map(running -> new FinancePublicBudget(
                         nameOf(categoryById.get(running.budget().categoryId())),
                         running.budget().name(),
-                        takesIncome(categoryById.get(running.budget().categoryId())),
-                        running.budget().amountCents(),
-                        running.usedCents(),
-                        running.leftCents(),
-                        running.period().start(),
-                        running.period().end()))
+                        running.spending(),
+                        running.income(),
+                        running.year().start(),
+                        running.year().end()))
                 .toList();
     }
 
     /**
-     * The running budgets at the top of what the reader sees: those of their own, and those whose parent the
-     * reader does not see, which an owner of a part meets.
+     * The budgets of the financial year running today at the top of what the reader sees: those of their own, and
+     * those whose parent the reader does not see, which an owner of a part meets.
      */
-    private static List<BudgetView> headBudgets(List<BudgetView> visible) {
+    private static List<BudgetView> headBudgets(List<BudgetView> visible, int year) {
         var ids = new HashSet<Integer>();
         visible.forEach(view -> ids.add(view.budget().id()));
         return visible.stream()
-                .filter(view -> view.period() != null)
+                .filter(view -> view.budget().year() == year)
                 .filter(view -> {
                     Integer parentId = view.budget().parentId();
                     return parentId == null || !ids.contains(parentId);
@@ -168,10 +165,6 @@ public class FinanceOverviewService {
 
     private static String nameOf(@Nullable FinanceCategory category) {
         return category == null ? "" : category.name();
-    }
-
-    private static boolean takesIncome(@Nullable FinanceCategory category) {
-        return category != null && category.direction() == CategoryDirection.INCOME;
     }
 
     private FinanceOverviewAccount accountOf(ReadableAccount readable, FinancialYear year) {
@@ -188,14 +181,18 @@ public class FinanceOverviewService {
                 summary.expenseCents());
     }
 
-    /** The dues not yet paid, the ones due first ahead, as far as the caller reads their plans' accounts. */
-    private static FinanceOverviewDues duesOf(List<FinanceDuesEntry> missing) {
+    /**
+     * The dues whose least amount is not yet paid, the ones due first ahead, as far as the caller reads their plans'
+     * accounts. What a member chose to pay above the least is not counted as missing.
+     */
+    private static FinanceOverviewDues duesOf(List<FinanceDuesEntry> open) {
+        var missing = open.stream().filter(entry -> entry.missingCents() > 0).toList();
         var first = missing.stream()
                 .sorted(Comparator.comparing(FinanceDuesEntry::dueOn)
                         .thenComparing(entry -> entry.memberName().toLowerCase(Locale.ROOT)))
                 .limit(FIRST_DUES)
                 .toList();
-        long left = missing.stream().mapToLong(FinanceDuesEntry::leftCents).sum();
+        long left = missing.stream().mapToLong(FinanceDuesEntry::missingCents).sum();
         return new FinanceOverviewDues(missing.size(), left, first);
     }
 
@@ -240,7 +237,6 @@ public class FinanceOverviewService {
 
     private static FinanceOverviewBudget budgetOf(BudgetView view, Map<Integer, FinanceCategory> categoryById) {
         var budget = view.budget();
-        var period = Objects.requireNonNull(view.period(), "only running budgets are shown");
         var category = categoryById.get(budget.categoryId());
         return new FinanceOverviewBudget(
                 budget.id(),
@@ -248,11 +244,9 @@ public class FinanceOverviewService {
                 nameOf(category),
                 budget.name(),
                 view.accountName(),
-                takesIncome(category),
-                budget.amountCents(),
-                view.usedCents(),
-                view.leftCents(),
-                period.start(),
-                period.end());
+                view.spending(),
+                view.income(),
+                view.year().start(),
+                view.year().end());
     }
 }

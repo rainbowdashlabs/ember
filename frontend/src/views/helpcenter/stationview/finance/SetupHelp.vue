@@ -30,7 +30,7 @@ import {SAMPLE_GROUPS, SAMPLE_HOLDERS, SAMPLE_SETUPS, SAMPLE_TAGS} from './sampl
  * The finance setup: the holders the money belongs to, the accounts with their kind and bank details,
  * who keeps the books of an account and who reads it, archiving and deleting. It shows that an account
  * naming nobody is seen by nobody, the person setting it up included. The categories, the start of the
- * financial year and the budgets follow in {@link PlanningHelp}.
+ * financial year and who sees the budgets follow in {@link PlanningHelp}.
  */
 const {t} = useI18n()
 

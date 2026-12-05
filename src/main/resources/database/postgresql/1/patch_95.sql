@@ -132,18 +132,19 @@ COMMENT ON COLUMN ember_schema.finance_settings.station_id IS 'References the st
 COMMENT ON COLUMN ember_schema.finance_settings.year_start_month IS
     'The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in.';
 COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
-    'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
+    'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
 
 CREATE TABLE ember_schema.finance_category
 (
-    id         SERIAL PRIMARY KEY,
-    station_id INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
-    parent_id  INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
-    name       TEXT        NOT NULL,
-    direction  TEXT        NOT NULL CHECK (direction IN ('INCOME', 'EXPENSE', 'BOTH')),
-    archived   BOOLEAN     NOT NULL DEFAULT FALSE,
-    donation   BOOLEAN     NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    id           SERIAL PRIMARY KEY,
+    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    parent_id    INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    name         TEXT        NOT NULL,
+    direction    TEXT        NOT NULL CHECK (direction IN ('INCOME', 'EXPENSE', 'BOTH')),
+    archived     BOOLEAN     NOT NULL DEFAULT FALSE,
+    donation     BOOLEAN     NOT NULL DEFAULT FALSE,
+    receipt_kind TEXT        NOT NULL DEFAULT 'DONATION' CHECK (receipt_kind IN ('DONATION', 'MEMBERSHIP_FEE')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (NOT donation OR direction <> 'EXPENSE')
 );
 
@@ -160,6 +161,7 @@ COMMENT ON COLUMN ember_schema.finance_category.name IS 'The category''s name, u
 COMMENT ON COLUMN ember_schema.finance_category.direction IS 'Which money the category takes: INCOME, EXPENSE or BOTH.';
 COMMENT ON COLUMN ember_schema.finance_category.archived IS 'Whether the category is no longer offered for new bookings. It keeps its history.';
 COMMENT ON COLUMN ember_schema.finance_category.donation IS 'Whether income in the category is donations, for which a donation receipt is offered. Never set on a category of spending.';
+COMMENT ON COLUMN ember_schema.finance_category.receipt_kind IS 'What a donation receipt confirms for income in the category: DONATION for a gift of money or MEMBERSHIP_FEE for dues to a charitable association. Read only where donation is set.';
 COMMENT ON COLUMN ember_schema.finance_category.created_at IS 'When the category was added.';
 
 CREATE TABLE ember_schema.finance_budget
@@ -170,31 +172,28 @@ CREATE TABLE ember_schema.finance_budget
     account_id             INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
     parent_id              INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
     name                   TEXT        NOT NULL DEFAULT '',
-    amount_cents           BIGINT      NOT NULL CHECK (amount_cents >= 0),
-    starts_on              DATE        NOT NULL,
-    ends_on                DATE,
-    repeat_interval        TEXT CHECK (repeat_interval IN ('MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY')),
+    year                   INTEGER     NOT NULL,
+    spending_cents         BIGINT      NOT NULL DEFAULT 0 CHECK (spending_cents >= 0),
+    income_cents           BIGINT      NOT NULL DEFAULT 0 CHECK (income_cents >= 0),
     owner_restriction_mode TEXT NOT NULL DEFAULT 'AND' CHECK (owner_restriction_mode IN ('AND', 'OR')),
     created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK (repeat_interval IS NOT NULL OR ends_on IS NOT NULL),
-    CHECK (ends_on IS NULL OR ends_on >= starts_on)
+    CHECK (spending_cents > 0 OR income_cents > 0)
 );
 
-CREATE INDEX idx_finance_budget_station ON ember_schema.finance_budget (station_id);
+CREATE INDEX idx_finance_budget_station ON ember_schema.finance_budget (station_id, year);
 CREATE INDEX idx_finance_budget_parent ON ember_schema.finance_budget (parent_id) WHERE parent_id IS NOT NULL;
 
 COMMENT ON TABLE ember_schema.finance_budget IS
-    'An amount a station sets aside for a category, for the whole station or one account. Either a one-time pot from its start to its use-by date, or recurring: topped back up to its amount every interval counted from its start. A budget with a parent is a part of it: while the part runs, its amount is set aside from the parent.';
+    'What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants'' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent''s spending and its income from the parent''s income.';
 COMMENT ON COLUMN ember_schema.finance_budget.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_budget.station_id IS 'References the station that sets the budget aside.';
 COMMENT ON COLUMN ember_schema.finance_budget.category_id IS 'References the category the money is for. A part takes its parent''s category or one of its children.';
 COMMENT ON COLUMN ember_schema.finance_budget.account_id IS 'References the account the budget is for, or NULL for the whole station. A part of a budget with an account takes the same account.';
 COMMENT ON COLUMN ember_schema.finance_budget.parent_id IS 'References the budget this one is a part of, or NULL for a budget of its own. Removing a budget removes its parts.';
 COMMENT ON COLUMN ember_schema.finance_budget.name IS 'What the budget is for beyond its category, such as a grant, empty when nothing is added.';
-COMMENT ON COLUMN ember_schema.finance_budget.amount_cents IS 'The amount in euro cents, never negative; for a recurring budget the amount of every period.';
-COMMENT ON COLUMN ember_schema.finance_budget.starts_on IS 'The first day of the budget, and of the first period of a recurring one.';
-COMMENT ON COLUMN ember_schema.finance_budget.ends_on IS 'The last day of the budget: the use-by date of a one-time budget, after which its leftover lapses, or the day a recurring budget stops. NULL for a recurring budget without end.';
-COMMENT ON COLUMN ember_schema.finance_budget.repeat_interval IS 'How often a recurring budget is topped back up to its amount: MONTHLY, QUARTERLY, HALF_YEARLY or YEARLY, counted from its start. NULL for a one-time budget.';
+COMMENT ON COLUMN ember_schema.finance_budget.year IS 'The financial year the budget is for, named after the calendar year it starts in; which days it covers follows the station''s financial year start. A part has its parent''s year.';
+COMMENT ON COLUMN ember_schema.finance_budget.spending_cents IS 'The money planned to go out, in euro cents, never negative; zero where the budget plans income only. Only a category taking money out, or both ways, plans spending.';
+COMMENT ON COLUMN ember_schema.finance_budget.income_cents IS 'The income expected, in euro cents, never negative; zero where the budget plans spending only. Only a category taking money in, or both ways, expects income. With spending as well, the difference is what the station carries itself.';
 COMMENT ON COLUMN ember_schema.finance_budget.owner_restriction_mode IS 'How the owner restrictions combine: AND or OR.';
 COMMENT ON COLUMN ember_schema.finance_budget.created_at IS 'When the budget was set aside.';
 
@@ -468,7 +467,7 @@ ALTER TABLE ember_schema.finance_invoice
     ADD COLUMN reading JSONB;
 
 COMMENT ON COLUMN ember_schema.finance_invoice.reading IS
-    'What was read from the invoice''s file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, and for an incoming invoice the IBAN and BIC. NULL when nothing could be read. Prefills empty fields only and is never changed afterwards.';
+    'What was read from the invoice''s file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, for an incoming invoice the IBAN and BIC, and the positions of an e-invoice (name, quantity, unit, unit price, net amount, VAT rate). NULL when nothing could be read. Prefills empty fields only and is never changed afterwards.';
 
 -- A member asks for money they laid out back: the receipt is an incoming invoice, and paying the reimbursement is paying that invoice.
 
@@ -508,17 +507,18 @@ COMMENT ON COLUMN ember_schema.finance_reimbursement.updated_at IS 'When it was 
 
 CREATE TABLE ember_schema.finance_dues_plan
 (
-    id           SERIAL PRIMARY KEY,
-    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
-    account_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
-    category_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
-    name         TEXT        NOT NULL,
-    year         INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
-    amount_cents BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
-    due_on       DATE        NOT NULL,
-    created_by   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    id            SERIAL PRIMARY KEY,
+    station_id    INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id    INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
+    category_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
+    name          TEXT        NOT NULL,
+    year          INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
+    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    due_on        DATE        NOT NULL,
+    members_raise BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_by    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX idx_finance_dues_plan_station ON ember_schema.finance_dues_plan (station_id);
@@ -535,6 +535,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.name IS 'What the plan is calle
 COMMENT ON COLUMN ember_schema.finance_dues_plan.year IS 'The year the dues are for.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents, unless a rate of one of their groups is lower.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.due_on IS 'The day the dues are due.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the plan asks of them.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_by IS 'References the member who set the plan up, NULL when unknown.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_at IS 'When the plan was set up.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.updated_at IS 'When the plan was last changed.';
@@ -561,13 +562,15 @@ CREATE TABLE ember_schema.finance_dues_entry
     plan_id      INTEGER     NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
     member_id    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
     member_name  TEXT        NOT NULL,
-    amount_cents BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
-    waived       BOOLEAN     NOT NULL DEFAULT FALSE,
-    waive_reason TEXT        NOT NULL DEFAULT '',
-    amount_set   BOOLEAN     NOT NULL DEFAULT FALSE,
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (plan_id, member_id)
+    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    minimum_cents BIGINT      NOT NULL CHECK (minimum_cents BETWEEN 1 AND 99999999999),
+    waived        BOOLEAN     NOT NULL DEFAULT FALSE,
+    waive_reason  TEXT        NOT NULL DEFAULT '',
+    amount_set    BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (plan_id, member_id),
+    CHECK (amount_cents >= minimum_cents)
 );
 
 CREATE INDEX idx_finance_dues_entry_member ON ember_schema.finance_dues_entry (member_id) WHERE member_id IS NOT NULL;
@@ -578,7 +581,8 @@ COMMENT ON COLUMN ember_schema.finance_dues_entry.id IS 'Auto-generated primary 
 COMMENT ON COLUMN ember_schema.finance_dues_entry.plan_id IS 'References the plan the dues are owed under. A plan with payments cannot be removed.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.member_id IS 'References the member who owes the dues, NULL once the member is gone; the entry is kept with the payments booked on it.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.member_name IS 'The member''s official name as it was when the entry was made, so the entry stays readable once the member is gone.';
-COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_cents IS 'What the member owes in euro cents.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_cents IS 'What the member owes in euro cents: the least they owe, or more where they chose to pay more.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.minimum_cents IS 'The least the member owes, in euro cents: the plan''s amount for them or what was set by hand. The planning counts this amount; a member may choose to pay more where the plan allows it.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waived IS 'Whether the dues were let go, whatever was paid on them so far.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waive_reason IS 'Why the dues were let go, shown to the bookkeepers and the member; empty otherwise.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_set IS 'Whether the amount was set by hand for this member, which a change of the plan''s amounts leaves as it is.';
@@ -1066,5 +1070,5 @@ COMMENT ON COLUMN ember_schema.equipment_procurement.price_set IS
     'Whether the price was set by hand. A price set by hand is kept when the invoice''s amount is shared out again; the other procurements of the invoice share what is left.';
 
 INSERT INTO ember_schema.station_permission (name)
-VALUES ('FINANCE_MANAGER')
+VALUES ('FINANCE_MANAGER'), ('FINANCE_REIMBURSE'), ('FINANCE_BUDGET_READ')
 ON CONFLICT (name) DO NOTHING;

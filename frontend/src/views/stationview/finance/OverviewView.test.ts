@@ -7,7 +7,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, AccountKind, InvoiceDirection, InvoiceStatus, type FinanceOverview} from '@/api/generated/schema'
-import {createFinanceCategory, createFinanceDuesEntry, createFinanceReimbursement} from '@/test/mocks/factories'
+import {createBudgetSide, createFinanceCategory, createFinanceDuesEntry, createFinanceReimbursement} from '@/test/mocks/factories'
 import OverviewView from './OverviewView.vue'
 
 const api = vi.hoisted(() => ({
@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
     getOwnBank: vi.fn(async () => null),
     saveOwnBank: vi.fn(),
     removeOwnBank: vi.fn(),
+    changeDuesAmount: vi.fn(),
+    setOwnDuesAmount: vi.fn(),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -82,9 +84,10 @@ describe('OverviewView', () => {
                     dueDate: '2026-06-20', amountCents: 59500, accountId: 7},
             ]},
             openReimbursements: {count: 1, totalCents: 4590, first: [createFinanceReimbursement({id: 21, amountCents: 4590})]},
-            missingDues: {count: 1, leftCents: 4000, first: [createFinanceDuesEntry({id: 31, planId: 5, paidCents: 2000})]},
-            budgets: [{id: 3, categoryId: 2, categoryName: 'Ausrüstung', name: '', accountName: null, takesIncome: false, amountCents: 100000,
-                usedCents: 120000, leftCents: -20000, periodStart: '2026-01-01', periodEnd: '2027-01-01'}],
+            missingDues: {count: 1, leftCents: 4000, first: [createFinanceDuesEntry({id: 31, planId: 5, amountCents: 9000, minimumCents: 6000, paidCents: 2000})]},
+            budgets: [{id: 3, categoryId: 2, categoryName: 'Ausrüstung', name: '', accountName: null,
+                spending: createBudgetSide(100000, {usedCents: 120000, leftCents: -20000}), income: createBudgetSide(0),
+                yearStart: '2026-01-01', yearEnd: '2027-01-01'}],
             categories: [{categoryId: 4, parentId: 2, name: 'Stiefel', incomeCents: 0, expenseCents: 20000}],
         }))
         api.listCategories.mockResolvedValue([createFinanceCategory({id: 2, name: 'Ausrüstung'})])
@@ -98,7 +101,8 @@ describe('OverviewView', () => {
         expect(view.get('[data-testid="finance-overview-reimbursement-21"] a').attributes('href')).toBe('/station/finance/reimbursements')
         expect(view.get('[data-testid="finance-overview-dues-sums"]').text()).toContain('40,00')
         expect(view.get('[data-testid="finance-overview-dues-31"] a').attributes('href')).toBe('/station/finance/dues/5')
-        expect(view.get('[data-testid="finance-overview-budget-usage-3"]').classes()).toContain('text-error')
+        expect(view.get('[data-testid="finance-overview-dues-31"]').text()).toContain('40,00')
+        expect(view.get('[data-testid="finance-overview-budget-usage-spending-3-amounts"]').classes()).toContain('text-error')
         expect(view.get('[data-testid="finance-overview-category-2"]').text()).toContain('Ausrüstung')
         expect(view.get('[data-testid="finance-overview-category-2"]').text()).toContain('Stiefel')
         expect(view.find('[data-testid="finance-own-bank"]').exists()).toBe(true)
