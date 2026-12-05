@@ -23,6 +23,7 @@
     "equipment-needs",
     "inventory",
     "inventory-kinds",
+    "inventory-wizard",
     "item-custody",
     "item-movements",
     "item-ownership",

@@ -1049,6 +1049,10 @@ export default {
             title: 'Inventar verwalten',
             subtitle: 'Inventare anlegen und bearbeiten',
         },
+        'inventory-create-wizard': {
+            title: 'Inventar mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
+        },
         'inventory-storage': {
             title: 'Lager',
             subtitle: 'Räume, Schränke, Schubladen und Kisten als verschachtelte Behälter verwalten.',
@@ -5414,6 +5418,11 @@ export default {
             backToOverview: 'Zur Übersicht',
         },
         fields: {
+            presets: {
+                serial: 'Seriennummer',
+                inspection: 'Prüfdatum',
+                note: 'Bemerkung',
+            },
             title: 'Benutzerdefinierte Felder',
             intro: 'Zusätzliche Datenfelder für alle Gegenstände dieses Inventars (Datum, Auswahl, Text, Zahl, Ja/Nein). '
                 + 'Felder einer Art stehen an der Art, Felder eines einzelnen Gegenstands am Gegenstand.',
@@ -5493,6 +5502,114 @@ export default {
             colNotes: 'Notizen',
             colType: 'Typ',
             colRequested: 'Angefragt',
+        },
+        createWizard: {
+            open: 'Mit Assistent erstellen',
+            emptyHint: 'Der Assistent fragt Schritt für Schritt, was das Inventar enthält, und zeigt, was jede Antwort bedeutet.',
+            create: 'Inventar erstellen',
+            steps: {
+                start: {
+                    label: 'Beginnen',
+                    title: 'Womit beginnen?',
+                    explanation: 'Ein Beispiel füllt die Antworten der nächsten Schritte vor. Jede lässt sich danach noch ändern.',
+                },
+                name: {
+                    label: 'Name',
+                    title: 'Wie heißt das Inventar?',
+                    explanation: 'Name und Symbol stehen überall, wo das Inventar aufgeführt ist.',
+                },
+                holds: {
+                    label: 'Inhalt',
+                    title: 'Was liegt in diesem Inventar?',
+                    explanation: 'Aus drei Fragen ergibt sich, welche Art Inventar passt.',
+                },
+                owner: {
+                    label: 'Eigentum',
+                    title: 'Wem gehören die Stücke?',
+                    explanation: 'Der Eigentümer gilt für jedes Stück, das in dieses Inventar kommt.',
+                },
+                sizes: {
+                    label: 'Größen',
+                    title: 'Welche Größen gibt es?',
+                    explanation: 'Die Größen, in denen Stücke dieses Inventars vorkommen. Weitere lassen sich später ergänzen.',
+                },
+                arts: {
+                    label: 'Arten',
+                    title: 'Welche Dinge liegen in der Sammlung?',
+                    explanation: 'Eine Art fasst gleiche Stücke zusammen, etwa „Funkgerät“ oder „Ladestation“. '
+                        + 'Stücke können auch ohne Art lose in der Sammlung liegen.',
+                },
+                fields: {
+                    label: 'Felder',
+                    title: 'Was wird zu jedem Stück festgehalten?',
+                    explanation: 'Eigene Felder wie eine Seriennummer oder ein Prüfdatum bekommt jedes Stück dieses Inventars.',
+                },
+                requirements: {
+                    label: 'Vorgaben',
+                    title: 'Wer soll wie viele davon haben?',
+                    explanation: 'Eine Vorgabe legt fest, wie viele Stücke eine Mitgliedsart oder Gruppe haben soll. '
+                        + 'Die Vorgabenübersicht zeigt dann, wem etwas fehlt.',
+                },
+                summary: {
+                    label: 'Übersicht',
+                    title: 'Alles richtig?',
+                    explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
+                },
+            },
+            examples: {
+                CLOTHING: 'Kleidung, die Mitglieder tragen',
+                CLOTHINGHint: 'Jedes Stück ist dasselbe Ding in einer Größe, und jedes Mitglied bekommt eines. Zum Beispiel Einsatzjacken.',
+                SET: 'Ein Satz zusammengehöriger Geräte',
+                SETHint: 'Verschiedene Dinge, die zusammengehören. Zum Beispiel eine Kiste mit Funkgeräten und Ladestationen.',
+                EMPTY: 'Leer beginnen',
+                EMPTYHint: 'Alle Fragen werden ohne Vorauswahl gestellt.',
+            },
+            holds: {
+                sameThing: 'Ist jedes Stück dasselbe Ding, nur ein weiteres Exemplar?',
+                eachMember: 'Bekommt jedes Mitglied eines davon?',
+                sized: 'Gibt es das in Größen?',
+                yes: 'Ja',
+                no: 'Nein',
+                proposalStock: 'Passend ist ein einheitliches Inventar, weil jedes Stück dasselbe Ding ist.',
+                proposalCollection: 'Passend ist eine Sammlung, weil die Stücke verschiedene Dinge sind.',
+                conflict: 'Verschiedene Dinge, von denen jedes Mitglied eines bekommt, sind meist zwei Inventare: '
+                    + 'eines für das, was Mitglieder bekommen, und eines für den Rest.',
+                later: 'Ein späterer Wechsel zwischen einheitlich und Sammlung wird abgelehnt, solange Größen, Vorgaben, '
+                    + 'Beschaffungen oder Tausche bestehen.',
+            },
+            owner: {
+                hint: 'Intern: Eigentum der Wache, etwa selbst gekaufte Geräte. Extern: Eigentum des Trägers, etwa die '
+                    + 'Einsatzkleidung der Gemeinde. Gemischt: beides in einem Inventar. Ein späterer Wechsel ändert den '
+                    + 'Eigentümer aller Stücke, die dann schon da sind.',
+            },
+            arts: {
+                add: 'Art hinzufügen',
+                remove: 'Art entfernen',
+                none: 'Noch keine Art. Die Sammlung lässt sich auch ohne Arten anlegen.',
+                fieldsOf: 'Felder dieser Art',
+            },
+            fields: {
+                none: 'Noch kein Feld.',
+            },
+            requirements: {
+                add: 'Vorgabe hinzufügen',
+                remove: 'Vorgabe entfernen',
+                none: 'Noch keine Vorgabe.',
+            },
+            summary: {
+                kind: 'Art des Inventars',
+                requirement: '{who}: {quantity}',
+            },
+            parts: {
+                sizes: 'die Größen',
+                arts: 'die Arten',
+                fields: 'die Felder',
+                requirements: 'die Vorgaben',
+            },
+            createdPartly: 'Das Inventar wurde angelegt, aber {part} konnten nicht alle gespeichert werden. Trage die '
+                + 'fehlenden in den Einstellungen des Inventars nach, statt es noch einmal anzulegen.',
+            openSettings: 'Einstellungen öffnen',
+            created: 'Das Inventar ist angelegt. Hier lässt sich alles ändern, was der Assistent gefragt hat.',
         },
         manage: {
             title: 'Inventarverwaltung',

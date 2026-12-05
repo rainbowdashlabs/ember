@@ -33,7 +33,7 @@ type Stored<T> = Record<string, StoredDraft<T>>
 
 /**
  * Drafts kept in this browser only, all of one kind under a single storage key, so the disclosure
- * names one key per kind.
+ * lists one key per kind.
  *
  * <p>Everything here is best effort: a browser refusing storage, or a visitor who has not allowed
  * storage for features, leaves the page working as before, just without a way back to the draft.

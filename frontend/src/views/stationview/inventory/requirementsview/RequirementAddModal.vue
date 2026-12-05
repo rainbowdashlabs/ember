@@ -12,6 +12,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import type { Inventory, MemberGroup, StationGroupResponse } from '@/api/generated/schema'
 import RequirementAddForm from './RequirementAddForm.vue'
+import { targetChosen } from './types'
 
 const show = defineModel<boolean>('show', { default: false })
 const targetType = defineModel<'userType' | 'group'>('targetType', { default: 'userType' })
@@ -56,7 +57,7 @@ const { t } = useI18n()
       <ButtonRow pair align="end">
         <SecondaryButton @click="show = false">{{ t('common.cancel') }}</SecondaryButton>
         <PrimaryButton
-          :disabled="saving || !inventoryId || (targetType === 'userType' && !userType) || (targetType === 'group' && !groupId)"
+          :disabled="saving || !inventoryId || !targetChosen({targetType, userType, groupId, stationGroupId})"
           @click="emit('submit')"
         >
           {{ saving ? t('common.loading') : t('common.save') }}

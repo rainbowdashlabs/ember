@@ -7721,6 +7721,43 @@ volumes:
         eventDetailDate: {},
         eventNew: {},
         formsListRow: {},
+        inventoryCreateWizard: {
+            title: 'Inventar mit Assistent erstellen',
+            subtitle: 'Ein neues Inventar Frage für Frage anlegen, mit dem, was jede Antwort bedeutet.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Inventar zu erstellen. Vorgaben schreibt nur, wer sie '
+                + 'auch auf der Vorgabenseite schreiben darf.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Assistent ist ein zweiter Weg zum Dialog „Inventar erstellen“. Er stellt eine Frage je '
+                + 'Schritt und zeigt bei jeder Antwort, was daraus folgt. Größen, Arten, Felder und Vorgaben, die sonst '
+                + 'erst in den Einstellungen und auf eigenen Seiten warten, werden unterwegs gleich mit eingetragen.',
+            startTitle: 'Mit einem Beispiel beginnen',
+            startText: '„Kleidung, die Mitglieder tragen“ und „Ein Satz zusammengehöriger Geräte“ füllen die Antworten '
+                + 'der nächsten Schritte vor. Jede Antwort lässt sich danach noch ändern. „Leer beginnen“ stellt alle '
+                + 'Fragen ohne Vorauswahl.',
+            holdsTitle: 'Was im Inventar liegt',
+            holdsText: 'Statt „Einheitlich“ oder „Sammlung“ zu wählen, beantwortest du drei Fragen. Ist jedes Stück '
+                + 'dasselbe Ding, passt ein einheitliches Inventar, sonst eine Sammlung. Nur ein einheitliches Inventar '
+                + 'kennt Größen, Vorgaben, Beschaffungen und Tausche. Ein späterer Wechsel wird abgelehnt, solange '
+                + 'davon etwas besteht, deshalb lohnt es sich, hier genau hinzusehen.',
+            ownerTitle: 'Wem die Stücke gehören',
+            ownerText: 'Intern gehört der Wache, extern dem Träger, gemischt ist beides. Der Eigentümer gilt für jedes '
+                + 'Stück im Inventar. Wird er später geändert, ändert sich der Eigentümer aller Stücke, die dann schon '
+                + 'da sind.',
+            partsTitle: 'Größen, Arten, Felder und Vorgaben',
+            partsText: 'Bei einem einheitlichen Inventar mit Größen folgen die Größen, bei einer Sammlung ihre Arten, '
+                + 'jede mit eigenen Feldern. Felder wie eine Seriennummer oder ein Prüfdatum bekommt jedes Stück. '
+                + 'Vorgaben legen fest, wer wie viele Stücke haben soll. Felder und Vorgaben sind freiwillig.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Antworten, jede mit einem Weg zurück zu ihrem Schritt. Erst der Knopf '
+                + '„Inventar erstellen“ legt das Inventar an, danach seine Größen, Arten, Felder und Vorgaben. Klappt '
+                + 'ein Teil davon nicht, steht das Inventar trotzdem, und der Assistent führt zu seinen Einstellungen, '
+                + 'damit du den Rest dort nachträgst. Danach öffnen sich die Einstellungen des neuen Inventars, mit '
+                + '„Bestand aufnehmen“ als nächstem Schritt.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt. Beim '
+                + 'nächsten Öffnen kannst du weitermachen oder neu beginnen. Nach dem Anlegen wird der Entwurf gelöscht.',
+            tip: 'Der Assistent fragt nicht nach Verleih, Abläufen und Schlagworten. Die betreffen ein Inventar, das '
+                + 'schon Stücke hat, und stehen in seinen Einstellungen.',
+        },
         inventoryIntake: {
             title: 'Bestand aufnehmen',
             subtitle: 'Vorhandene Ausrüstung in einem Durchgang eintragen und zuweisen.',
