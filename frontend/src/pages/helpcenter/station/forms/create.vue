@@ -13,5 +13,5 @@ definePageMeta({
 </script>
 
 <template>
-  <BuilderHelp />
+  <BuilderHelp wizard-help="help-forms-wizard"/>
 </template>

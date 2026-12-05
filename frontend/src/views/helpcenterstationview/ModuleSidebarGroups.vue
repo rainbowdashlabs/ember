@@ -47,6 +47,10 @@ const {t} = useI18n()
                    to="/helpcenter/station/attendance/config/edit" @navigate="close">
         {{ t('sidebar.attendanceConfigEdit') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'wand-magic-sparkles']" name="help-station-attendance-config-wizard"
+                   to="/helpcenter/station/attendance/config/wizard" @navigate="close">
+        {{ t('sidebar.attendanceConfigWizard') }}
+      </SidebarLink>
     </SidebarExpandableLink>
   </SidebarGroup>
 
@@ -60,6 +64,10 @@ const {t} = useI18n()
                  to="/helpcenter/station/events/groups/0" @navigate="close">
       {{ t('sidebar.eventGroups') }}
     </SidebarLink>
+    <SidebarLink :icon="['fas', 'wand-magic-sparkles']" name="help-event-group-wizard"
+                 to="/helpcenter/station/events/groups/wizard" @navigate="close">
+      {{ t('sidebar.eventGroupWizard') }}
+    </SidebarLink>
     <SidebarLink :icon="['fas', 'clipboard-list']" name="help-events-registrations"
                  to="/helpcenter/station/events/registrations" @navigate="close">
       {{ t('sidebar.pendingRegistrations') }}
@@ -71,6 +79,10 @@ const {t} = useI18n()
     <SidebarLink :icon="['fas', 'pen']" name="help-event-new"
                  to="/helpcenter/station/events/new" @navigate="close">
       {{ t('sidebar.eventEdit') }}
+    </SidebarLink>
+    <SidebarLink :icon="['fas', 'wand-magic-sparkles']" name="help-event-wizard"
+                 to="/helpcenter/station/events/wizard" @navigate="close">
+      {{ t('sidebar.eventWizard') }}
     </SidebarLink>
     <SidebarLink :icon="['fas', 'eye']" name="help-event-detail"
                  to="/helpcenter/station/events/0" @navigate="close">
@@ -100,6 +112,10 @@ const {t} = useI18n()
     <SidebarLink :icon="['fas', 'plus']" name="help-forms-create"
                  to="/helpcenter/station/forms/create" @navigate="close">
       {{ t('sidebar.formsCreate') }}
+    </SidebarLink>
+    <SidebarLink :icon="['fas', 'wand-magic-sparkles']" name="help-forms-wizard"
+                 to="/helpcenter/station/forms/wizard" @navigate="close">
+      {{ t('sidebar.formsWizard') }}
     </SidebarLink>
     <SidebarLink :icon="['fas', 'pen']" name="help-forms-edit"
                  to="/helpcenter/station/forms/0/edit" @navigate="close">

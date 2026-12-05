@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import HelpWizardTip from '@/components/helpcenter/HelpWizardTip.vue'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
@@ -24,6 +25,7 @@ const templates = computed(() => [{id: 1, name: t('helpCenter.eventGroupNew.exam
 
 <template>
   <HelpArticle :title="t('helpCenter.eventGroupNew.title')" :subtitle="t('helpCenter.eventGroupNew.subtitle')">
+    <HelpWizardTip wizard-help="help-event-group-wizard"/>
     <HelpSection :title="t('helpCenter.eventGroupNew.whatIs')">
       <p>{{ t('helpCenter.eventGroupNew.whatIsText') }}</p>
     </HelpSection>

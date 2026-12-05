@@ -13,5 +13,5 @@ definePageMeta({
 </script>
 
 <template>
-  <EventNewHelp />
+  <EventNewHelp wizard-help="help-cluster-event-wizard"/>
 </template>
