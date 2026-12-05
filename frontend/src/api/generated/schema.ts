@@ -38989,7 +38989,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A payment code a banking app scans to pay what the caller still owes */
+        /** A payment code a banking app scans to pay what the caller or a member in their care still owes */
         get: {
             parameters: {
                 query?: {
@@ -39195,7 +39195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The dues the caller owes or owed, with where to pay them */
+        /** The dues the caller and the members in their care owe or owed, with where to pay them */
         get: {
             parameters: {
                 query?: never;
@@ -39232,7 +39232,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the amount of one's own open dues, where the plan lets members choose */
+        /** Set the amount of open dues of the caller or a member in their care, where the plan lets members choose */
         put: {
             parameters: {
                 query?: never;
@@ -85316,6 +85316,7 @@ export interface components {
             minimumCents: number;
             payee: string;
             purpose: string;
+            ward: boolean;
         };
         /** @enum {string} */
         FinancePartnerAction: "BOOKING_CREATED" | "BOOKING_CHANGED" | "BOOKING_REMOVED" | "OPENING_SET" | "INVOICE_UPLOADED" | "INVOICE_CHANGED" | "INVOICE_APPROVED" | "INVOICE_CANCELLED" | "INVOICE_REOPENED" | "INVOICE_REMOVED" | "INVOICE_PAID" | "INVOICE_PAYMENT_UNDONE" | "BUDGET_PART_CREATED" | "BUDGET_PART_CHANGED" | "BUDGET_PART_REMOVED" | "DUES_PAID" | "DUES_PAYMENT_UNDONE" | "STATEMENT_READ" | "STATEMENT_CONFIRMED" | "STATEMENT_DISCARDED";

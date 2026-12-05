@@ -353,10 +353,10 @@ export const SAMPLE_DUES_ENTRIES: readonly FinanceDuesEntry[] = [
 /** A member's dues as they read them: this year's still partly open, last year's paid. */
 export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
     {entry: dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000), payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null,
-        purpose: 'Mitgliedsbeitrag 2026, Paul Becker', minimumCents: 6000, mayRaise: true},
+        purpose: 'Mitgliedsbeitrag 2026, Paul Becker', minimumCents: 6000, mayRaise: true, ward: false},
     {entry: dues(6, 'Paul Becker', DuesStatus.PAID, 6000, 6000, {planName: 'Mitgliedsbeitrag 2025', year: 2025, dueOn: '2025-03-31'}),
         payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker',
-        minimumCents: 6000, mayRaise: false},
+        minimumCents: 6000, mayRaise: false, ward: false},
 ]
 
 /** Last year of the sample account, over and ready to be closed. */

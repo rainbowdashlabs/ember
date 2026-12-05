@@ -3257,7 +3257,7 @@ export default {
             },
             overdue: 'Überfällig',
             ownTitle: 'Beiträge',
-            ownHint: 'Deine Mitgliedsbeiträge. Mit dem Zahlcode füllt deine Banking-App die Überweisung aus.',
+            ownHint: 'Deine Mitgliedsbeiträge und die der Mitglieder, die du betreust. Mit dem Zahlcode füllt deine Banking-App die Überweisung aus.',
             ownEmpty: 'Für dich ist kein Beitrag hinterlegt.',
             dueOn: 'Fällig am {date}',
             paidOf: '{paid} von {amount} bezahlt',

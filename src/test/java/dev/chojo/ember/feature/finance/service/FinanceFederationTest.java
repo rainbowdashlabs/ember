@@ -67,6 +67,7 @@ import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAc
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemotePaymentRequest;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -218,6 +219,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 restrictionService,
                 privateTags,
                 new PaymentCodeService(),
+                new GuardianPolicy(stationMemberRepo),
                 eventBus);
         var statementRepo = new FinanceStatementRepository();
         var statementService = new FinanceStatementService(

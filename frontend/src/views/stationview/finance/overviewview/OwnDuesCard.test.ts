@@ -28,8 +28,8 @@ afterEach(() => {
     view = null
 })
 
-function own(entry: Parameters<typeof createFinanceDuesEntry>[0], iban: string | null = 'DE89370400440532013000', mayRaise = false): FinanceOwnDues {
-    return {entry: createFinanceDuesEntry(entry), payee: 'Förderverein', iban, bic: null, purpose: 'Beitrag 2026, Paul Becker', minimumCents: 6000, mayRaise}
+function own(entry: Parameters<typeof createFinanceDuesEntry>[0], iban: string | null = 'DE89370400440532013000', mayRaise = false, ward = false): FinanceOwnDues {
+    return {entry: createFinanceDuesEntry(entry), payee: 'Förderverein', iban, bic: null, purpose: 'Beitrag 2026, Paul Becker', minimumCents: 6000, mayRaise, ward}
 }
 
 async function card(): Promise<VueWrapper> {
@@ -84,5 +84,13 @@ describe('the dues of a member', () => {
 
         expect(api.setOwnDuesAmount).toHaveBeenCalledWith(3, 7500)
         expect(api.changeDuesAmount).not.toHaveBeenCalled()
+    })
+
+    it('marks the dues of a member in the reader\'s care with that member\'s name', async () => {
+        api.listOwnDues.mockResolvedValue([own({id: 7, memberName: 'Mia Becker'}, 'DE89370400440532013000', false, true), own({id: 8})])
+        const wrapper = await card()
+
+        expect(wrapper.get('[data-testid="finance-own-dues-ward-7"]').text()).toBe('Mia Becker')
+        expect(wrapper.find('[data-testid="finance-own-dues-ward-8"]').exists()).toBe(false)
     })
 })

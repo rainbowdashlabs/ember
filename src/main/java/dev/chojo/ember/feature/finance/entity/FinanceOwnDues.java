@@ -8,7 +8,7 @@ package dev.chojo.ember.feature.finance.entity;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Dues a member owes, with where to pay them and whether they may set the amount themselves.
+ * Dues a member owes, or a member in their care owes, with where to pay them and whether the amount may be set.
  *
  * @param entry        the dues
  * @param payee        the holder of the account the dues are paid into
@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param minimumCents what the plan asks of the member, the least they may set their dues to
  * @param mayRaise     whether the member may set the amount of these dues themselves: the plan allows it and the
  *                     dues are open
+ * @param ward         whether a member the reader looks after owes the dues, not the reader
  */
 public record FinanceOwnDues(
         FinanceDuesEntry entry,
@@ -26,4 +27,5 @@ public record FinanceOwnDues(
         @Nullable String bic,
         String purpose,
         long minimumCents,
-        boolean mayRaise) {}
+        boolean mayRaise,
+        boolean ward) {}

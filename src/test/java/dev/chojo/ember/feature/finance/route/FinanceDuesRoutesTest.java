@@ -107,7 +107,7 @@ class FinanceDuesRoutesTest {
         var entry = entry();
         when(guards.requireEntry(any(), eq(5))).thenReturn(entry);
         when(dues.setOwnAmount(any(), eq(entry), eq(3000L)))
-                .thenReturn(new FinanceOwnDues(entry, "Verein", null, null, "Beitrag", 2400L, true));
+                .thenReturn(new FinanceOwnDues(entry, "Verein", null, null, "Beitrag", 2400L, true, false));
         var session = harness.as(TestSessions.member(STATION));
 
         var set = harness.request(client -> client.put(

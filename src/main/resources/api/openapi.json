@@ -32439,7 +32439,7 @@
     },
     "/api/v1/finance/dues/entries/{id}/payment-code" : {
       "get" : {
-        "summary" : "A payment code a banking app scans to pay what the caller still owes",
+        "summary" : "A payment code a banking app scans to pay what the caller or a member in their care still owes",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -32632,7 +32632,7 @@
     },
     "/api/v1/finance/dues/mine" : {
       "get" : {
-        "summary" : "The dues the caller owes or owed, with where to pay them",
+        "summary" : "The dues the caller and the members in their care owe or owed, with where to pay them",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -32653,7 +32653,7 @@
     },
     "/api/v1/finance/dues/mine/{id}/amount" : {
       "put" : {
-        "summary" : "Set the amount of one's own open dues, where the plan lets members choose",
+        "summary" : "Set the amount of open dues of the caller or a member in their care, where the plan lets members choose",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -78705,9 +78705,12 @@
           },
           "mayRaise" : {
             "type" : "boolean"
+          },
+          "ward" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "entry", "payee", "iban", "bic", "purpose", "minimumCents", "mayRaise" ]
+        "required" : [ "entry", "payee", "iban", "bic", "purpose", "minimumCents", "mayRaise", "ward" ]
       },
       "FinancePartnerAction" : {
         "type" : "string",

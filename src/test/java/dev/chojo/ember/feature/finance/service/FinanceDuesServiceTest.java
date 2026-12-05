@@ -40,6 +40,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.TagVisibility;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -122,6 +123,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 restrictionService,
                 privateTags,
                 new PaymentCodeService(),
+                new GuardianPolicy(stationMemberRepo),
                 eventBus);
         setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
         categories = new FinanceCategoryService(
@@ -582,6 +584,92 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(DuesStatus.PAID, paid.entry().status());
         assertFalse(paid.mayRaise());
         assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.setOwnAmount(session(adult), entry, 4000L));
+    }
+
+    /**
+     * A guardian finds the dues of the member in their care among their own, marked as the ward's, draws their
+     * payment code and sets their amount on the ward's rate; somebody else reaches none of it.
+     */
+    @Test
+    void aGuardianActsForTheDuesOfTheirWard() {
+        var guardianAccount = accountRepo.create("dues-guardian@test.com", "Greta", "Guardian");
+        try {
+            var guardian = stationMemberRepo.create(station.id(), guardianAccount.id());
+            stationMemberRepo.addManager(guardian.id(), youth.id());
+            var plan = dues.create(
+                    session(keeper),
+                    account.id(),
+                    new DuesPlanDraft(
+                            fees.id(),
+                            "Kinder 2043",
+                            2043,
+                            6000L,
+                            DUE,
+                            List.of(new FinanceDuesRate(youthGroup.id(), 2400L)),
+                            true),
+                    payers(youth));
+            var entry = entryOf(dues.entries(session(keeper), plan), youth);
+
+            var own = ownOf(guardian, plan);
+            assertTrue(own.ward());
+            assertEquals(2400L, own.minimumCents());
+            assertFalse(ownOf(youth, plan).ward());
+            assertEquals(
+                    entry.id(), dues.requireEntry(session(guardian), entry.id()).id());
+            assertTrue(dues.ownCode(session(guardian), entry, null, null).length > 0);
+            var raised = dues.setOwnAmount(session(guardian), entry, 3000L);
+            assertEquals(3000L, raised.entry().amountCents());
+            assertTrue(raised.ward());
+            assertRefused(FinanceRefusal.DUES_BELOW_PLAN, () -> dues.setOwnAmount(session(guardian), entry, 2000L));
+            assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(session(adult), entry.id()));
+            assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.ownCode(session(adult), entry, null, null));
+            assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.setOwnAmount(session(adult), entry, 9000L));
+        } finally {
+            accountRepo.delete(guardianAccount.id());
+        }
+    }
+
+    /**
+     * A guardian's own dues stand next to their ward's, open dues first; a ward who left the station drops out, and
+     * their dues are no longer reached.
+     */
+    @Test
+    void aGuardianListsOwnAndWardDuesUntilTheWardLeaves() {
+        var guardianAccount = accountRepo.create("dues-parent@test.com", "Paula", "Parent");
+        var childAccount = accountRepo.create("dues-child@test.com", "Karl", "Child");
+        try {
+            var guardian = stationMemberRepo.create(station.id(), guardianAccount.id());
+            var child = stationMemberRepo.create(station.id(), childAccount.id());
+            stationMemberRepo.addManager(guardian.id(), child.id());
+            var plan = dues.create(
+                    session(keeper),
+                    account.id(),
+                    new DuesPlanDraft(fees.id(), "Familie 2044", 2044, 3000L, DUE, List.of()),
+                    payers(guardian, child));
+            var entries = dues.entries(session(keeper), plan);
+            var guardianEntry = entryOf(entries, guardian);
+            var childEntry = entryOf(entries, child);
+            dues.pay(session(keeper), guardianEntry, DUE, null, null);
+
+            var listed = dues.own(session(guardian)).stream()
+                    .filter(own -> own.entry().planId() == plan.id())
+                    .toList();
+            assertEquals(
+                    List.of(childEntry.id(), guardianEntry.id()),
+                    listed.stream().map(own -> own.entry().id()).toList());
+            assertEquals(
+                    List.of(true, false),
+                    listed.stream().map(FinanceOwnDues::ward).toList());
+
+            stationMemberRepo.setFormer(child.id(), true);
+            assertTrue(dues.own(session(guardian)).stream()
+                    .noneMatch(own -> own.entry().id() == childEntry.id()));
+            assertRefused(
+                    FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(session(guardian), childEntry.id()));
+        } finally {
+            accountRepo.delete(guardianAccount.id());
+            accountRepo.delete(childAccount.id());
+        }
     }
 
     /** Changing a plan turns members setting their own dues on and off; a change that leaves it out turns it off. */

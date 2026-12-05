@@ -51,6 +51,7 @@ import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import org.junit.jupiter.api.AfterAll;
@@ -144,6 +145,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 restrictionService,
                 privateTags,
                 new PaymentCodeService(),
+                new GuardianPolicy(stationMemberRepo),
                 bus);
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,

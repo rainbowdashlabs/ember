@@ -8,6 +8,7 @@ import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import IconButton from '@/components/button/IconButton.vue'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
 import {DuesStatus, type FinanceOwnDues} from '@/api/generated/schema'
 import {formatIban} from '@/components/finance/accounts'
@@ -18,7 +19,8 @@ import {formatDate} from '@/util/format'
 /**
  * A member's dues, each with what it asks, when it is due and what was paid. Open dues show where to pay
  * them and offer the payment code; where the account keeps no IBAN, a hint takes its place. Dues let go show
- * why. Where the plan lets members choose, open dues offer to set what the member pays.
+ * why. Where the plan lets members choose, open dues offer to set what the member pays. Dues of a member the
+ * reader looks after carry that member's name.
  */
 defineProps<{
   dues: readonly FinanceOwnDues[]
@@ -39,6 +41,7 @@ const {t} = useI18n()
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <span class="font-medium">{{ own.entry.planName }}</span>
+          <InfoBadge v-if="own.ward" :data-testid="`finance-own-dues-ward-${own.entry.id}`">{{ own.entry.memberName }}</InfoBadge>
           <DuesStatusBadge :status="own.entry.status" :overdue="duesOverdue(own.entry, today)"/>
         </div>
         <div class="flex items-center gap-2">

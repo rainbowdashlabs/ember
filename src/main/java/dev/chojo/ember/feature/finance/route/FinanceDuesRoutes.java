@@ -185,7 +185,7 @@ public class FinanceDuesRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/dues/mine",
             methods = HttpMethod.GET,
-            summary = "The dues the caller owes or owed, with where to pay them",
+            summary = "The dues the caller and the members in their care owe or owed, with where to pay them",
             tags = {"Finance"},
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceOwnDues[].class)))
     private void own(Context ctx) {
@@ -250,7 +250,8 @@ public class FinanceDuesRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/dues/mine/{id}/amount",
             methods = HttpMethod.PUT,
-            summary = "Set the amount of one's own open dues, where the plan lets members choose",
+            summary =
+                    "Set the amount of open dues of the caller or a member in their care, where the plan lets members choose",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = OwnDuesAmount.class)),
@@ -265,7 +266,7 @@ public class FinanceDuesRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/dues/entries/{id}/payment-code",
             methods = HttpMethod.GET,
-            summary = "A payment code a banking app scans to pay what the caller still owes",
+            summary = "A payment code a banking app scans to pay what the caller or a member in their care still owes",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             queryParams = {

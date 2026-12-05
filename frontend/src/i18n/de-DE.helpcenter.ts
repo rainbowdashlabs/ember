@@ -2623,6 +2623,8 @@ volumes:
             raiseOwnText: 'Erlaubt der Beitragsplan, dass Mitglieder mehr zahlen, legst du mit dem Stift deinen Beitrag selbst '
                 + 'fest. Weniger als der Plan verlangt geht nicht. Gibt es für den Beitrag schon eine Rechnung, bleibt '
                 + 'er beim Betrag der Rechnung.',
+            wardsDuesText: 'Betreust du Kinder oder andere Mitglieder, stehen ihre Beiträge mit ihrem Namen bei deinen. '
+                + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo der Plan das erlaubt.',
             reimbursementText: 'Hast du Geld für die Wache ausgelegt, reichst du unter Erstattungen den Beleg ein. Gib an, '
                 + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird.',
             reimbursementStepsText: 'Solange die Erstattung eingereicht ist, kannst du sie ändern oder zurückziehen. Wer die '

@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.PrivateTags;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMember;
@@ -45,6 +46,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -88,6 +90,13 @@ public class FinanceDuesService {
     private final RestrictionService restrictions;
     private final PrivateTags privateTags;
     private final PaymentCodeService codes;
+    private final GuardianPolicy guardians;
+
+    private static final Comparator<FinanceOwnDues> OPEN_FIRST_THEN_NEWEST = Comparator.<FinanceOwnDues>comparingInt(
+                    own -> own.entry().status() == DuesStatus.OPEN ? 0 : 1)
+            .thenComparing(own -> own.entry().year(), Comparator.reverseOrder())
+            .thenComparing(own -> own.entry().dueOn(), Comparator.reverseOrder())
+            .thenComparing(own -> own.entry().id(), Comparator.reverseOrder());
     private final DomainEventBus eventBus;
 
     @Inject
@@ -103,6 +112,7 @@ public class FinanceDuesService {
             RestrictionService restrictions,
             PrivateTags privateTags,
             PaymentCodeService codes,
+            GuardianPolicy guardians,
             DomainEventBus eventBus) {
         this.dues = dues;
         this.invoices = invoices;
@@ -115,6 +125,7 @@ public class FinanceDuesService {
         this.restrictions = restrictions;
         this.privateTags = privateTags;
         this.codes = codes;
+        this.guardians = guardians;
         this.eventBus = eventBus;
     }
 
@@ -142,7 +153,7 @@ public class FinanceDuesService {
     }
 
     /**
-     * Dues the caller owes, or owed under a plan they read.
+     * Dues the caller or a member in their care owes or owed, or dues under a plan the caller reads.
      *
      * @param session the caller
      * @param entryId the entry
@@ -150,7 +161,7 @@ public class FinanceDuesService {
      */
     public FinanceDuesEntry requireEntry(StationSession session, int entryId) {
         var entry = dues.findEntry(session.stationId(), entryId).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
-        if (Objects.equals(entry.memberId(), session.member().id())) return entry;
+        if (actsFor(session, entry)) return entry;
         if (!readableAccountIds(session).contains(entry.accountId())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         return entry;
     }
@@ -560,29 +571,38 @@ public class FinanceDuesService {
      */
     public List<FinanceOwnDues> own(StationSession session) {
         int stationId = session.stationId();
+        int me = session.member().id();
         var payees = new Payees(stationId);
-        var groups = ownGroups(session);
+        var household = guardians.household(session.user());
+        var members = restrictions.membersOf(household);
         var plans = new HashMap<Integer, FinanceDuesPlan>();
-        return dues.findByMember(stationId, session.member().id()).stream()
-                .map(entry -> payees.of(
-                        entry, plans.computeIfAbsent(entry.planId(), id -> requireStored(stationId, id)), groups))
+        return household.stream()
+                .flatMap(memberId -> dues.findByMember(stationId, memberId).stream()
+                        .map(entry -> payees.of(
+                                entry,
+                                plans.computeIfAbsent(entry.planId(), id -> requireStored(stationId, id)),
+                                groupsOf(members.get(memberId)),
+                                memberId != me)))
+                .sorted(OPEN_FIRST_THEN_NEWEST)
                 .toList();
     }
 
     /**
-     * Sets the amount of the caller's own open dues, where their plan lets members choose: never below what the plan
-     * asks of them, nor below what they already paid, and not while an invoice issued for them is open, since the
-     * invoice keeps its amount. Where the new amount is what was paid, the dues are paid in full.
+     * Sets the amount of open dues the caller owes or owes for a member in their care, where the plan lets members
+     * choose: never below what the plan asks of that member, nor below what was already paid, and not while an
+     * invoice issued for the dues is open, since the invoice keeps its amount. Where the new amount is what was paid,
+     * the dues are paid in full.
      *
-     * @param session     the caller, who owes the dues
+     * @param session     the caller, who owes the dues or looks after the member who does
      * @param entry       the entry, already checked by {@link FinanceDuesGuards}
      * @param amountCents what the member means to pay
      * @return their dues with where to pay them
      */
     public FinanceOwnDues setOwnAmount(StationSession session, FinanceDuesEntry entry, long amountCents) {
-        if (!Objects.equals(entry.memberId(), session.member().id())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        if (!actsFor(session, entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        int memberId = Objects.requireNonNull(entry.memberId());
         long amount = checkedAmount(amountCents);
-        var groups = ownGroups(session);
+        var groups = groupsOfMember(memberId);
         var changed = Transactions.call(() -> {
             var current = lockedOpen(session, entry);
             var plan = requireStored(session.stationId(), current.planId());
@@ -593,12 +613,20 @@ public class FinanceDuesService {
         });
         announcePaid(session, changed);
         return new Payees(session.stationId())
-                .of(changed, requireStored(session.stationId(), changed.planId()), groups);
+                .of(
+                        changed,
+                        requireStored(session.stationId(), changed.planId()),
+                        groups,
+                        memberId != session.member().id());
     }
 
-    private List<Integer> ownGroups(StationSession session) {
-        int me = session.member().id();
-        return groupsOf(restrictions.membersOf(List.of(me)).get(me));
+    private List<Integer> groupsOfMember(int memberId) {
+        return groupsOf(restrictions.membersOf(List.of(memberId)).get(memberId));
+    }
+
+    /** Whether the caller owes these dues or looks after the member who does. */
+    private boolean actsFor(StationSession session, FinanceDuesEntry entry) {
+        return entry.memberId() != null && guardians.mayActFor(session.user(), entry.memberId());
     }
 
     /**
@@ -613,7 +641,7 @@ public class FinanceDuesService {
      */
     public byte[] ownCode(
             StationSession session, FinanceDuesEntry entry, @Nullable Long amountCents, @Nullable String text) {
-        if (!Objects.equals(entry.memberId(), session.member().id())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        if (!actsFor(session, entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         if (entry.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
         var own = new Payees(session.stationId()).of(entry);
         String iban = own.iban();
@@ -655,21 +683,22 @@ public class FinanceDuesService {
         }
 
         FinanceOwnDues of(FinanceDuesEntry entry) {
-            return of(entry, entry.amountCents(), false);
+            return of(entry, entry.amountCents(), false, false);
         }
 
-        FinanceOwnDues of(FinanceDuesEntry entry, FinanceDuesPlan plan, List<Integer> groups) {
+        FinanceOwnDues of(FinanceDuesEntry entry, FinanceDuesPlan plan, List<Integer> groups, boolean ward) {
             boolean mayRaise = plan.membersRaise() && entry.status() == DuesStatus.OPEN && entry.documentId() == null;
-            return of(entry, plan.amountFor(groups), mayRaise);
+            return of(entry, plan.amountFor(groups), mayRaise, ward);
         }
 
-        private FinanceOwnDues of(FinanceDuesEntry entry, long minimum, boolean mayRaise) {
+        private FinanceOwnDues of(FinanceDuesEntry entry, long minimum, boolean mayRaise, boolean ward) {
             var account = accountsById.get(entry.accountId());
             if (account == null) {
-                return new FinanceOwnDues(entry, "", null, null, purposeOf(entry), minimum, mayRaise);
+                return new FinanceOwnDues(entry, "", null, null, purposeOf(entry), minimum, mayRaise, ward);
             }
             String payee = holderNames.getOrDefault(account.holderId(), account.name());
-            return new FinanceOwnDues(entry, payee, account.iban(), account.bic(), purposeOf(entry), minimum, mayRaise);
+            return new FinanceOwnDues(
+                    entry, payee, account.iban(), account.bic(), purposeOf(entry), minimum, mayRaise, ward);
         }
     }
 

@@ -36,7 +36,7 @@ public class FinanceDuesGuards {
     }
 
     /**
-     * The dues of the path, the caller's own or under a plan they read.
+     * The dues of the path: owed by the caller or a member in their care, or under a plan the caller reads.
      *
      * @param session the caller
      * @param entryId the entry
