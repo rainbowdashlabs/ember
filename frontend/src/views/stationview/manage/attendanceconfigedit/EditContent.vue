@@ -6,10 +6,10 @@
 <script lang="ts" setup>
 import {useI18n} from 'vue-i18n'
 import SaveButton from '@/components/button/SaveButton.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
-import FieldLabel from '@/components/typography/FieldLabel.vue'
+import TemplateNameField from './TemplateNameField.vue'
+import {templateNameGiven} from './createTemplate'
 import GroupsEditor from './GroupsEditor.vue'
 import UserTypesEditor from './UserTypesEditor.vue'
 import FieldsList from './FieldsList.vue'
@@ -49,15 +49,8 @@ const {t} = useI18n()
       <SectionHeader>
         {{ props.isEdit ? t('attendanceConfig.editTitle') : t('attendanceConfig.createTitle') }}
       </SectionHeader>
-      <div class="space-y-1">
-        <FieldLabel>{{ t('attendanceConfig.name') }}</FieldLabel>
-        <TextInput
-            :model-value="props.name"
-            :placeholder="t('attendanceConfig.namePlaceholder')"
-            @update:model-value="(v: string | undefined) => emit('update:name', v ?? '')"
-        />
-      </div>
-      <SaveButton :disabled="!props.name" :action="props.saveTemplate">
+      <TemplateNameField :model-value="props.name" @update:model-value="(value: string) => emit('update:name', value)"/>
+      <SaveButton :disabled="!templateNameGiven(props.name)" :action="props.saveTemplate">
         {{ props.isEdit ? t('attendanceConfig.save') : t('attendanceConfig.createSubmit') }}
       </SaveButton>
     </NeutralContainer>

@@ -247,6 +247,7 @@ export default {
             procedureManager: 'Nur für Ablauf-Verwalter',
             memberExport: 'Nur mit Exportberechtigung',
             inventoryCreate: 'Nur mit Inventar-Erstellungsrecht',
+            attendanceConfigure: 'Nur mit dem Recht, Anwesenheit einzurichten',
             inventoryEdit: 'Nur mit Inventar-Bearbeitungsrecht',
             inventoryManage: 'Nur für Inventarverwalter',
             inventoryLending: 'Nur für Ausleih-Verwalter',
@@ -6366,6 +6367,33 @@ volumes:
             copyText: 'Über „Kopieren" auf der Terminseite oder in der Terminliste öffnet sich dieses Formular mit allem, was der kopierte Termin einstellt: Felder, Fragen, wer den Termin sieht und wer sich anmelden darf, Anmeldung, Erinnerungen, Freigabe und mitzubringende Dokumente. Ein Hinweis oben nennt das Original und führt zu ihm zurück. Dateien und Materialbedarf kommen beim Speichern mit. Anmeldungen, Antworten, Anwesenheit, Kommentare und Notizen bleiben beim Original, ebenso Werte von Feldern, die Personen nennen.',
             copyDatesText: 'Ein einmaliger Termin startet ohne Datum, damit die Kopie nicht aus Versehen auf dem Tag des Originals landet. Gib zuerst den Beginn ein, das Ende folgt mit der Dauer des Originals. Eine Terminreihe behält Wiederholung, Uhrzeiten und Ende und beginnt am nächsten passenden Tag ab heute. Ein Ende, das schon vorbei ist, entfällt; trag dann ein neues ein. Ein Anmeldeschluss als Zeitspanne vor Beginn kommt mit. Ein fester Zeitpunkt gehört zu den Terminen des Originals und entfällt.',
             tip: 'Wiederkehrende Termine werden automatisch während Pausen/Ferien ausgeblendet.',
+        },
+        attendanceTemplateWizard: {
+            title: 'Anwesenheitsvorlage mit Assistent erstellen',
+            subtitle: 'Eine neue Vorlage Frage für Frage anlegen, mit allem, was sonst erst nach dem Speichern erscheint.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Anwesenheit einzurichten.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Editor einer Vorlage fragt zuerst nur nach dem Namen und zeigt alles Weitere erst nach dem '
+                + 'Speichern. Der Assistent fragt alles nacheinander, mit denselben Feldern wie der Editor, und legt die '
+                + 'Vorlage am Ende in einem Zug an.',
+            whoTitle: 'Wer auf der Liste steht',
+            whoText: 'Mitgliedstypen und Gruppen legen fest, wer auf einer neuen Liste schon eingetragen ist. Wer fehlt, '
+                + 'lässt sich auf jeder Liste noch ergänzen. Ohne Typ und Gruppe startet eine Liste leer.',
+            fieldsTitle: 'Felder',
+            fieldsText: 'Felder stehen oben auf jeder Liste. „Thema“, „Leitung“ und „Bemerkung“ lassen sich mit einem Klick '
+                + 'hinzufügen. Die Leitung ist ein Mitgliedsfeld, das die genannten Personen gleich als anwesend einträgt.',
+            timeTitle: 'Vor- und Nachbereitung',
+            timeText: 'Eine Regel rechnet bestimmten Personen Zeit zu ihrer Anwesenheit dazu, etwa 30 Minuten Vorbereitung '
+                + 'für die Ausbilder. Jede neue Liste übernimmt die Regeln der Vorlage.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Antworten, jede mit einem Weg zurück zu ihrem Schritt. Erst der Knopf '
+                + '„Vorlage erstellen“ legt die Vorlage an, danach Mitgliedstypen, Gruppen, Felder und Regeln. Klappt ein '
+                + 'Teil davon nicht, steht die Vorlage trotzdem, und der Assistent führt zum Editor, damit du den Rest '
+                + 'dort nachträgst. Sonst öffnet sich danach der Editor der neuen Vorlage.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt. Beim '
+                + 'nächsten Öffnen kannst du weitermachen oder neu beginnen.',
+            tip: 'Eine bestehende Vorlage lässt sich in der Liste auch kopieren. Die Kopie übernimmt Mitgliedstypen, '
+                + 'Gruppen, Felder und Regeln.',
         },
         attendanceConfigEdit: {
             title: 'Anwesenheitsvorlage bearbeiten',

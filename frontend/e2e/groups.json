@@ -43,6 +43,7 @@
   "station": [
     "appointment-news",
     "attendance",
+    "attendance-wizard",
     "board",
     "checklist",
     "document-templates",

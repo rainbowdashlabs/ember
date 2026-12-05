@@ -1186,6 +1186,10 @@ export default {
             title: 'Anwesenheits Vorlage',
             subtitle: 'Vorlage bearbeiten',
         },
+        'station-attendance-config-wizard': {
+            title: 'Anwesenheitsvorlage mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
+        },
         'admin-overview': {
             title: 'Übersicht',
             subtitle: 'Administration auf einen Blick',
@@ -2148,6 +2152,57 @@ export default {
         addField: 'Feld hinzufügen',
         saveFields: 'Felder speichern',
         noFields: 'Noch keine Felder vorhanden.',
+        wizard: {
+            open: 'Mit Assistent erstellen',
+            emptyHint: 'Der Assistent fragt Schritt für Schritt, wen eine Liste aufführt und was auf ihr festgehalten wird.',
+            create: 'Vorlage erstellen',
+            steps: {
+                name: {
+                    label: 'Name',
+                    title: 'Wie heißt die Vorlage?',
+                    explanation: 'Unter diesem Namen wird die Vorlage beim Anlegen einer Anwesenheitsliste gewählt, '
+                        + 'etwa „Übungsdienst“ oder „Jugendfeuerwehr“.',
+                },
+                who: {
+                    label: 'Wer',
+                    title: 'Wer steht auf der Liste?',
+                    explanation: 'Mitgliedstypen und Gruppen legen fest, wer auf einer neuen Liste schon eingetragen '
+                        + 'ist. Wer fehlt, lässt sich auf jeder Liste noch ergänzen.',
+                },
+                fields: {
+                    label: 'Felder',
+                    title: 'Was wird auf der Liste festgehalten?',
+                    explanation: 'Felder stehen oben auf jeder Liste, etwa das Thema des Dienstes oder wer ihn geleitet '
+                        + 'hat. Ein Mitgliedsfeld kann die genannten Personen gleich als anwesend eintragen.',
+                },
+                time: {
+                    label: 'Vor- und Nachbereitung',
+                    title: 'Wer bekommt Zeit für Vor- und Nachbereitung?',
+                    explanation: 'Zum Beispiel 30 Minuten Vorbereitung für die Ausbilder: Wer zu einer Regel passt, '
+                        + 'bekommt die Zeit zu seiner Anwesenheit dazugerechnet.',
+                },
+                summary: {
+                    label: 'Übersicht',
+                    title: 'Alles richtig?',
+                    explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
+                },
+            },
+            parts: {
+                userTypes: 'die Mitgliedstypen',
+                groups: 'die Gruppen',
+                fields: 'die Felder',
+                timeRules: 'die Regeln für Vor- und Nachbereitung',
+            },
+            createdPartly: 'Die Vorlage wurde angelegt, aber {part} konnten nicht alle gespeichert werden. Trage die '
+                + 'fehlenden in der Vorlage nach, statt sie noch einmal anzulegen.',
+        },
+        presets: {
+            topic: 'Thema',
+            lead: 'Leitung',
+            note: 'Bemerkung',
+        },
+        copiedPartly: 'Die Kopie wurde angelegt, aber nicht alles aus der Vorlage kam mit. Ergänze das Fehlende in der '
+            + 'Kopie, statt die Vorlage noch einmal zu kopieren.',
         fieldName: 'Feldname',
         fieldNamePlaceholder: 'Name des Feldes',
         groups: 'Gruppen',
@@ -5608,8 +5663,6 @@ export default {
             },
             createdPartly: 'Das Inventar wurde angelegt, aber {part} konnten nicht alle gespeichert werden. Trage die '
                 + 'fehlenden in den Einstellungen des Inventars nach, statt es noch einmal anzulegen.',
-            openSettings: 'Einstellungen öffnen',
-            created: 'Das Inventar ist angelegt. Hier lässt sich alles ändern, was der Assistent gefragt hat.',
         },
         manage: {
             title: 'Inventarverwaltung',
@@ -14437,5 +14490,7 @@ export default {
             editStep: '{step} ändern',
             empty: 'Nicht angegeben',
         },
+        created: 'Angelegt. Hier lässt sich alles ändern, was der Assistent gefragt hat.',
+        openEditor: 'Zum Bearbeiten öffnen',
     },
 }

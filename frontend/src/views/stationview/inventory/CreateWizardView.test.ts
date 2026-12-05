@@ -137,8 +137,8 @@ describe('CreateWizardView', () => {
         await flushPromises()
 
         expect(wrapper.find('[data-testid="creation-wizard"]').exists()).toBe(false)
-        expect(wrapper.get('[data-testid="inventory-wizard-partly"]').text()).toContain('die Größen')
-        await wrapper.get('[data-testid="inventory-wizard-open-settings"]').trigger('click')
+        expect(wrapper.get('[data-testid="wizard-partly-created"]').text()).toContain('die Größen')
+        await wrapper.get('[data-testid="wizard-open-editor"]').trigger('click')
         expect(calls.push).toHaveBeenCalledWith({name: 'inventory-edit', params: {id: 9}, query: {created: '1'}})
     })
 

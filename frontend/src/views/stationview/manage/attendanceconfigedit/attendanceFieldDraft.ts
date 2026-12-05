@@ -38,6 +38,35 @@ export function blankDraft(): AttendanceFieldDraft {
     return {id: null, name: '', fieldType: FieldType.TEXT, settings: {}, autoAttend: false, width: FieldWidths.FULL}
 }
 
+/**
+ * Whether the fields may be saved as they stand: each has a name. The template editor and the creation
+ * wizard both hold fields back by this.
+ */
+export function fieldsSavable(drafts: readonly AttendanceFieldDraft[]): boolean {
+    return drafts.every(draft => draft.name.trim() !== '')
+}
+
+/** A field most sheets want, offered to be added with one click. */
+export interface AttendanceFieldPreset {
+    /** The translation key of its name. */
+    nameKey: string
+    fieldType: FieldType
+    /** Whether the members it names are counted as present. */
+    autoAttend: boolean
+}
+
+/** What a sheet is about, who led it, and a note on how it went. */
+export const ATTENDANCE_FIELD_PRESETS: AttendanceFieldPreset[] = [
+    {nameKey: 'attendanceConfig.presets.topic', fieldType: FieldType.TEXT, autoAttend: false},
+    {nameKey: 'attendanceConfig.presets.lead', fieldType: FieldType.MEMBER, autoAttend: true},
+    {nameKey: 'attendanceConfig.presets.note', fieldType: FieldType.LONG_TEXT, autoAttend: false},
+]
+
+/** A field from a preset, under the given name. */
+export function presetDraft(preset: AttendanceFieldPreset, name: string): AttendanceFieldDraft {
+    return {...blankDraft(), name, fieldType: preset.fieldType, autoAttend: preset.autoAttend}
+}
+
 /** A saved field, read into the shape it is edited in. */
 export function draftOf(field: AttendanceTemplateField): AttendanceFieldDraft {
     return {

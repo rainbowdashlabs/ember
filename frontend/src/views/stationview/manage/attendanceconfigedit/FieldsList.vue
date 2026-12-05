@@ -17,7 +17,16 @@ import type {FieldWidthName, PreviewField} from '@/components/profilefields/fiel
 import type {MemberGroup} from '@/api/generated/schema'
 import {moveWithin} from '@/util/reorder'
 import AttendanceFieldLine from './AttendanceFieldLine.vue'
-import {blankDraft, previewOf, type AttendanceFieldDraft} from './attendanceFieldDraft'
+import ButtonRow from '@/components/button/ButtonRow.vue'
+import {
+  ATTENDANCE_FIELD_PRESETS,
+  blankDraft,
+  fieldsSavable,
+  presetDraft,
+  previewOf,
+  type AttendanceFieldDraft,
+  type AttendanceFieldPreset,
+} from './attendanceFieldDraft'
 
 /**
  * The fields of an attendance sheet, each edited where it stands, as the questions of an appointment
@@ -33,8 +42,13 @@ const fields = defineModel<AttendanceFieldDraft[]>('fields', {required: true})
 
 const props = defineProps<{
   availableGroups: MemberGroup[]
-  /** Writes every field as it stands; the button shows saving and saved. */
-  saveFields: () => Promise<void>
+  /**
+   * Writes every field as it stands; the button shows saving and saved. Left out where the fields are
+   * written together with the template, as the creation wizard does.
+   */
+  saveFields?: () => Promise<void>
+  /** Whether common fields are offered to be added with one click, for a sheet that is being set up. */
+  offerPresets?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -43,7 +57,14 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-const canSave = computed(() => fields.value.every(field => field.name.trim() !== ''))
+const canSave = computed(() => fieldsSavable(fields.value))
+
+const presets = computed(() => (props.offerPresets ? ATTENDANCE_FIELD_PRESETS : [])
+    .filter(preset => !fields.value.some(field => field.name === t(preset.nameKey))))
+
+function addPreset(preset: AttendanceFieldPreset) {
+  fields.value = [...fields.value, presetDraft(preset, t(preset.nameKey))]
+}
 
 function addField() {
   fields.value = [...fields.value, blankDraft()]
@@ -72,10 +93,21 @@ function resizeField(shown: PreviewField, width: FieldWidthName) {
   <NeutralContainer class="space-y-4" data-testid="attendance-fields">
     <div class="flex items-center justify-between">
       <SectionHeader>{{ t('attendanceConfig.fields') }}</SectionHeader>
-      <SecondaryButton :icon="['fas', 'plus']" @click="addField">
+      <SecondaryButton :icon="['fas', 'plus']" data-testid="attendance-field-add" @click="addField">
         {{ t('attendanceConfig.addField') }}
       </SecondaryButton>
     </div>
+
+    <ButtonRow v-if="presets.length > 0">
+      <SecondaryButton
+          v-for="preset in presets"
+          :key="preset.nameKey"
+          :data-testid="`attendance-field-preset-${preset.fieldType}`"
+          @click="addPreset(preset)"
+      >
+        {{ t(preset.nameKey) }}
+      </SecondaryButton>
+    </ButtonRow>
 
     <EmptyState v-if="fields.length === 0">{{ t('attendanceConfig.noFields') }}</EmptyState>
 
@@ -99,7 +131,7 @@ function resizeField(shown: PreviewField, width: FieldWidthName) {
         @resize="resizeField"
     />
 
-    <SaveButton :action="props.saveFields" :disabled="!canSave">
+    <SaveButton v-if="props.saveFields" :action="props.saveFields" :disabled="!canSave">
       {{ t('attendanceConfig.saveFields') }}
     </SaveButton>
   </NeutralContainer>
