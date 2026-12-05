@@ -857,6 +857,10 @@ export default {
             title: 'Umfrage erstellen',
             subtitle: 'Neue Umfrage anlegen',
         },
+        'forms-wizard': {
+            title: 'Formular mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
+        },
         'forms-edit': {
             title: 'Umfrage bearbeiten',
             subtitle: 'Umfrage anpassen',
@@ -14645,6 +14649,58 @@ export default {
                 firstSteps: 'Erste Schritte beginnen',
                 goDashboard: 'Zur Übersicht',
                 mailReminder: 'Hinweis: Die Mailing-Anbindung der Wache ist noch nicht eingerichtet - Benachrichtigungen werden bis dahin nicht versendet.',
+            },
+        },
+    },
+    formWizard: {
+        open: 'Mit Assistent erstellen',
+        create: 'Formular erstellen',
+        createdPartly: 'Das Formular wurde angelegt, aber nicht alles dazu konnte gespeichert werden. Ergänze das '
+            + 'Fehlende im Formular, statt es noch einmal anzulegen.',
+        purposes: {
+            INTERNAL: 'Formular für Mitglieder',
+            INTERNALHint: 'Mitglieder füllen es angemeldet aus, etwa eine Abfrage zur Kleidergröße. Wer antworten darf, lässt sich eingrenzen.',
+            CONTACT: 'Öffentliches Formular',
+            CONTACTHint: 'Für die Webseite der Wache, etwa eine Kontaktanfrage. Wer den Link hat, kann es ausfüllen.',
+            POLL: 'Umfrage',
+            POLLHint: 'Eine kurze Abstimmung für die Webseite der Wache, mit Ergebnissen auf einen Blick.',
+        },
+        unfitting: 'Diese Fragen passen nicht zum gewählten Zweck und werden dort nicht angenommen: {questions}. '
+            + 'Entferne sie oder wähle einen anderen Zweck.',
+        untitled: 'Frage ohne Titel',
+        summary: {
+            title: 'Titel',
+            who: 'Wer antwortet',
+            allMembers: 'Alle Mitglieder',
+            restricted: 'Nur die gewählten Mitglieder, Gruppen und Tags',
+            questions: '{count} Fragen',
+            questionsOne: 'Eine Frage',
+        },
+        steps: {
+            purpose: {
+                label: 'Zweck',
+                title: 'Wofür ist das Formular?',
+                explanation: 'Der Zweck legt fest, wer antworten kann und welche Fragearten es gibt.',
+            },
+            basics: {
+                label: 'Titel und Zeitraum',
+                title: 'Wie heißt es, und wann wird geantwortet?',
+                explanation: 'Titel und Beschreibung stehen über den Fragen. Ein Zeitraum ist freiwillig.',
+            },
+            questions: {
+                label: 'Fragen',
+                title: 'Was wird gefragt?',
+                explanation: 'Die Fragen stehen auf einer Seite. Weitere Seiten und Verzweigungen kommen im Editor dazu.',
+            },
+            after: {
+                label: 'Nach dem Absenden',
+                title: 'Was sehen alle nach dem Absenden?',
+                explanation: 'Eine Nachricht und ein Link nach dem Absenden sind freiwillig.',
+            },
+            summary: {
+                label: 'Übersicht',
+                title: 'Alles richtig?',
+                explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
             },
         },
     },

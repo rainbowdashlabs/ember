@@ -248,6 +248,7 @@ export default {
             memberExport: 'Nur mit Exportberechtigung',
             inventoryCreate: 'Nur mit Inventar-Erstellungsrecht',
             attendanceConfigure: 'Nur mit dem Recht, Anwesenheit einzurichten',
+            pollCreate: 'Nur mit dem Recht, Umfragen und Formulare zu erstellen',
             inventoryEdit: 'Nur mit Inventar-Bearbeitungsrecht',
             inventoryManage: 'Nur für Inventarverwalter',
             inventoryLending: 'Nur für Ausleih-Verwalter',
@@ -6491,6 +6492,27 @@ volumes:
             copyText: 'Über „Kopieren" auf der Terminseite oder in der Terminliste öffnet sich dieses Formular mit allem, was der kopierte Termin einstellt: Felder, Fragen, wer den Termin sieht und wer sich anmelden darf, Anmeldung, Erinnerungen, Freigabe und mitzubringende Dokumente. Ein Hinweis oben nennt das Original und führt zu ihm zurück. Dateien und Materialbedarf kommen beim Speichern mit. Anmeldungen, Antworten, Anwesenheit, Kommentare und Notizen bleiben beim Original, ebenso Werte von Feldern, die Personen nennen.',
             copyDatesText: 'Ein einmaliger Termin startet ohne Datum, damit die Kopie nicht aus Versehen auf dem Tag des Originals landet. Gib zuerst den Beginn ein, das Ende folgt mit der Dauer des Originals. Eine Terminreihe behält Wiederholung, Uhrzeiten und Ende und beginnt am nächsten passenden Tag ab heute. Ein Ende, das schon vorbei ist, entfällt; trag dann ein neues ein. Ein Anmeldeschluss als Zeitspanne vor Beginn kommt mit. Ein fester Zeitpunkt gehört zu den Terminen des Originals und entfällt.',
             tip: 'Wiederkehrende Termine werden automatisch während Pausen/Ferien ausgeblendet.',
+        },
+        formWizard: {
+            title: 'Formular mit Assistent erstellen',
+            subtitle: 'Ein Formular oder eine Umfrage Frage für Frage anlegen.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Umfragen und Formulare zu erstellen.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Editor zeigt alle Einstellungen, Seiten und Verzweigungen auf einer Seite. Der Assistent '
+                + 'fragt das Wichtigste nacheinander, mit denselben Feldern wie der Editor, und legt das Formular am '
+                + 'Ende an. Danach öffnet sich der Editor.',
+            purposeTitle: 'Der Zweck',
+            purposeText: 'Ein Formular für Mitglieder füllen angemeldete Mitglieder aus, und wer antworten darf, lässt '
+                + 'sich eingrenzen. Ein öffentliches Formular und eine Umfrage stehen auf der Webseite der Wache und '
+                + 'sind für alle mit dem Link offen. Der Zweck legt auch fest, welche Fragearten es gibt.',
+            questionsTitle: 'Fragen',
+            questionsText: 'Die Fragen stehen im Assistenten auf einer Seite. Weitere Seiten und Verzweigungen, die je '
+                + 'nach Antwort eine andere Seite zeigen, kommen danach im Editor dazu.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
+                + 'Anlegen ein Teil nicht, steht das Formular trotzdem, und der Assistent führt zum Editor.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt.',
+            tip: 'Ein neues Formular ist ein Entwurf, bis es im Editor veröffentlicht wird.',
         },
         eventGroupWizard: {
             title: 'Terminreihe mit Assistent erstellen',
