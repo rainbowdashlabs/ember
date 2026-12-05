@@ -3128,8 +3128,8 @@ volumes:
             cardText: 'Jede Zeile ist ein Budget mit seiner Kategorie und seinem Konto. Ausgaben stehen rot mit Minus, '
                 + 'Einnahmen grün mit Plus. Plant ein Budget beides, etwa ein Zeltlager mit Teilnehmerbeiträgen, steht daneben '
                 + 'der Saldo: Einnahmen minus Ausgaben. Ein rotes Minus trägt die Kasse selbst, ein grünes Plus bleibt übrig. '
-                + 'Unter dem Namen steht, wer verantwortlich ist. Eingerückt '
-                + 'darunter stehen die Teile, die davon abgespalten sind.',
+                + 'Darunter steht, wer verantwortlich ist. Die Teile, die davon abgespalten sind, folgen darunter, mit '
+                + 'einem farbigen Block je Ebene davor.',
             usageText: 'Unter Stand zeigt je ein Balken, wie viel schon ausgegeben und eingenommen ist, gemessen am Plan. '
                 + 'Ist mehr ausgegeben als geplant, wird der Balken rot. Jede Buchung zählt bei dem genauesten Budget ihres '
                 + 'Geschäftsjahres, das zu ihrer Kategorie und ihrem Konto passt. Ein Budget zeigt dazu alles, was bei seinen '

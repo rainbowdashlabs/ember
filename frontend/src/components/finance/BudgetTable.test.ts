@@ -93,4 +93,9 @@ describe('the amounts of a budget', () => {
         expect(wrapper.get('[data-testid="finance-budget-total-spending"]').text()).toBe(`-3.000,00${NBSP}€`)
         expect(wrapper.get('[data-testid="finance-budget-total-balance"]').text()).toBe(`+1.500,00${NBSP}€`)
     })
+
+    it('leaves out a name that only repeats the category, and shows one that adds something', () => {
+        expect(table(createBudgetView({id: 10, categoryId: 3, name: 'Zeltlager'})).find('[data-testid="finance-budget-name-10"]').exists()).toBe(false)
+        expect(table(createBudgetView({id: 11, categoryId: 3, name: 'Pfingsten'})).get('[data-testid="finance-budget-name-11"]').text()).toBe('Pfingsten')
+    })
 })

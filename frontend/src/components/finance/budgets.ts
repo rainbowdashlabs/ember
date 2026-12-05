@@ -44,6 +44,16 @@ export function ownedTrees(nodes: readonly BudgetNode[]): BudgetNode[] {
     return nodes.flatMap(node => node.view.maySplit ? [node] : ownedTrees(node.parts))
 }
 
+/**
+ * The name a budget carries beyond its category, empty where it has none or only repeats the category.
+ *
+ * @param name         the budget's own name
+ * @param categoryName the name of its category, where known
+ */
+export function ownBudgetName(name: string, categoryName: string | undefined): string {
+    return name === categoryName ? '' : name
+}
+
 /** What the top-level budgets of a year plan together, in cents. */
 export interface BudgetTotals {
     spending: number

@@ -9,7 +9,7 @@ import {useI18n} from 'vue-i18n'
 import * as publicPages from '@/api/publicPages'
 import EmptyHint from '@/components/typography/EmptyHint.vue'
 import {formatCents} from '@/components/finance/money'
-import {budgetUsage, type BudgetUsageKeys} from '@/components/finance/budgets'
+import {budgetUsage, ownBudgetName, type BudgetUsageKeys} from '@/components/finance/budgets'
 import BudgetProgress from '@/components/finance/BudgetProgress.vue'
 import {formatDate, shiftIsoDate} from '@/util/format'
 import type {FinanceBudgetsConfig, FinancePublicBudget} from '@/api/generated/schema'
@@ -56,7 +56,7 @@ watch(() => props.stationUid, resolve)
             <li v-for="(budget, index) in budgets" :key="index" class="space-y-1 rounded-theme border border-(--border) px-3 py-2"
                 data-testid="finance-budgets-cell-budget">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <span class="font-medium">{{ budget.categoryName }}<template v-if="budget.name">, {{ budget.name }}</template></span>
+                    <span class="font-medium">{{ budget.categoryName }}<template v-if="ownBudgetName(budget.name, budget.categoryName)">, {{ budget.name }}</template></span>
                     <span class="space-x-2 font-mono">
                         <span v-if="budget.spending.plannedCents > 0" class="text-error">-{{ formatCents(budget.spending.plannedCents) }}</span>
                         <span v-if="budget.income.plannedCents > 0" class="text-success">+{{ formatCents(budget.income.plannedCents) }}</span>

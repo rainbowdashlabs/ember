@@ -17,7 +17,7 @@ import type {AudienceChoices} from './audienceChoices'
 import BudgetTable from './BudgetTable.vue'
 import BudgetDialog from './BudgetDialog.vue'
 import BudgetTree from './BudgetTree.vue'
-import {budgetTree, ownedTrees} from './budgets'
+import {budgetTree, ownBudgetName, ownedTrees} from './budgets'
 import {formatCents} from './money'
 
 /**
@@ -69,7 +69,7 @@ function removalLabel(view: BudgetView | null): string {
   if (!view) return ''
   const category = props.categories.find(candidate => candidate.id === view.budget.categoryId)?.name ?? ''
   const amounts = [view.budget.spendingCents > 0 ? `-${formatCents(view.budget.spendingCents)}` : '', view.budget.incomeCents > 0 ? `+${formatCents(view.budget.incomeCents)}` : '']
-  return [category, view.budget.name, ...amounts].filter(part => part).join(', ')
+  return [category, ownBudgetName(view.budget.name, category), ...amounts].filter(part => part).join(', ')
 }
 
 const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove, failure} = useConfirmDelete<BudgetView>({

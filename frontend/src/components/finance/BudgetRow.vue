@@ -16,15 +16,16 @@ import type {AudienceChoices} from './audienceChoices'
 import BudgetAmounts from './BudgetAmounts.vue'
 import BudgetProgress from './BudgetProgress.vue'
 import BudgetRow from './BudgetRow.vue'
-import {budgetUsage, type BudgetNode} from './budgets'
+import {budgetUsage, ownBudgetName, type BudgetNode} from './budgets'
 import {formatCents} from './money'
 
 /**
- * One budget as a row of the budget plan, followed by the rows of its parts, each indented one step further: the
- * category and the name with its owners, the account, the spending planned in red with a minus, the income
- * expected in green with a plus, their balance, and where it stands: a bar per side
- * with what was spent or came in of the plan, the bookings of its parts included, spending beyond the plan in red.
- * Only where its parts plan more than the budget does a warning line appear. The use is left out where the server withholds it:
+ * One budget as a row of the budget plan, followed by the rows of its parts, each marked by one more tinted block
+ * in front for every level it sits below: the category and its own name where that adds something, its owners,
+ * the account, the spending planned in red with a minus, the income expected in green with a plus, their balance,
+ * and where it stands: a bar per side with what was spent or came in of the plan, the bookings of its parts
+ * included, spending beyond the plan in red. Only where its parts plan more than the budget does a warning line
+ * appear. The use is left out where the server withholds it:
  * from a reader of no account while budgets stay with account readers, and on a budget kept for an account they do
  * not read. Each row offers what its reader may do with it: to change and delete it where the budget allows it, to
  * split a part off where they may split it.
@@ -44,6 +45,9 @@ const emit = defineEmits<{
   remove: [view: BudgetView]
 }>()
 
+/** The tints of the blocks marking how deep a part sits, one per level, darker the deeper. */
+const LEVEL_TINTS = ['bg-primary/15', 'bg-primary/30', 'bg-primary/45']
+
 const {t} = useI18n()
 const budget = computed(() => props.node.view.budget)
 const category = computed(() => props.categories.find(candidate => candidate.id === budget.value.categoryId))
@@ -55,17 +59,19 @@ const overplanned = computed(() => [
 const owners = computed(() => namesSomebody(toRestriction(props.node.view.owners))
   ? audienceWords(props.node.view.owners, props.choices.groups, props.choices.tags, t)
   : '')
-const indent = computed(() => ({paddingLeft: `${props.depth * 1.25}rem`}))
+const ownName = computed(() => ownBudgetName(budget.value.name, category.value?.name))
 </script>
 
 <template>
   <TRow :data-testid="`finance-budget-${budget.id}`" class="align-top">
     <Td>
-      <div :style="indent">
-        <div class="min-w-0" :class="depth > 0 ? 'border-l-2 border-(--border) pl-2' : ''">
+      <div class="flex items-stretch gap-1">
+        <span v-for="level in depth" :key="level" class="w-3 shrink-0 rounded-sm" :class="LEVEL_TINTS[(level - 1) % LEVEL_TINTS.length]"
+              data-testid="finance-budget-indent"/>
+        <div class="min-w-0" :class="depth > 0 ? 'pl-1' : ''">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="font-semibold">{{ category?.name ?? t('finance.budgets.unknownCategory') }}</span>
-            <span v-if="budget.name">{{ budget.name }}</span>
+            <span v-if="ownName" :data-testid="`finance-budget-name-${budget.id}`">{{ ownName }}</span>
           </div>
           <p v-if="owners" class="text-xs text-(--text-muted)" :data-testid="`finance-budget-owners-${budget.id}`">
             {{ t('finance.budgets.ownersLine', {owners}) }}

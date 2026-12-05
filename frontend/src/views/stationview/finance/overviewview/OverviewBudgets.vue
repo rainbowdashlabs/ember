@@ -10,7 +10,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import {formatCents} from '@/components/finance/money'
-import {budgetUsage} from '@/components/finance/budgets'
+import {budgetUsage, ownBudgetName} from '@/components/finance/budgets'
 import BudgetProgress from '@/components/finance/BudgetProgress.vue'
 import {formatDate, shiftIsoDate} from '@/util/format'
 import type {FinanceOverviewBudget} from '@/api/generated/schema'
@@ -41,7 +41,7 @@ function usageOf(budget: FinanceOverviewBudget) {
     <div class="grid gap-3 sm:grid-cols-2">
       <NeutralContainer v-for="budget in budgets" :key="budget.id" class="space-y-1" :data-testid="`finance-overview-budget-${budget.id}`">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-semibold">{{ budget.categoryName }}<template v-if="budget.name">, {{ budget.name }}</template></span>
+          <span class="font-semibold">{{ budget.categoryName }}<template v-if="ownBudgetName(budget.name, budget.categoryName)">, {{ budget.name }}</template></span>
           <span class="space-x-2 font-mono">
             <span v-if="budget.spending.plannedCents > 0" class="text-error">-{{ formatCents(budget.spending.plannedCents) }}</span>
             <span v-if="budget.income.plannedCents > 0" class="text-success">+{{ formatCents(budget.income.plannedCents) }}</span>

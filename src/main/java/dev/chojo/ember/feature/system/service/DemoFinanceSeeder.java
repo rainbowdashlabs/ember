@@ -409,18 +409,18 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         private void budgets() {
             var frame = budgets.create(
                     manager,
-                    new BudgetDraft(youthWork.id(), giro.id(), null, "Jugendarbeit", lastYear, 240000, 80000, null));
+                    new BudgetDraft(youthWork.id(), giro.id(), null, null, lastYear, 240000, 80000, null));
             budgets.create(
                     manager,
                     new BudgetDraft(
-                            camp.id(), giro.id(), frame.id(), "Zeltlager", lastYear, 120000, 80000, members(warden)));
+                            camp.id(), giro.id(), frame.id(), null, lastYear, 120000, 80000, members(warden)));
             budgets.create(
                     manager,
                     new BudgetDraft(
                             training.id(), giro.id(), frame.id(), "Erste-Hilfe-Kurs", lastYear, 30000, 0, null));
             budgets.create(
                     manager, new BudgetDraft(fees.id(), giro.id(), null, "Jahresbeiträge", lastYear, 0, 148000, null));
-            budgets.create(manager, new BudgetDraft(donations.id(), null, null, "Spenden", lastYear, 0, 50000, null));
+            budgets.create(manager, new BudgetDraft(donations.id(), null, null, null, lastYear, 0, 50000, null));
             var copied = budgets.copyPreviousYear(manager, year);
             var children = station.members().anfaenger().size()
                     + station.members().fortgeschritten().size();
