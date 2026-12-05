@@ -9,13 +9,16 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAccountShare;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.FundSetup;
 import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
+import dev.chojo.ember.feature.finance.service.FinanceShareService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -46,12 +49,18 @@ public class FinanceFundRoutes implements Routes {
     private final FinanceFundService funds;
     private final FinanceSetupService setup;
     private final FinanceAccessService access;
+    private final FinanceShareService shares;
 
     @Inject
-    public FinanceFundRoutes(FinanceFundService funds, FinanceSetupService setup, FinanceAccessService access) {
+    public FinanceFundRoutes(
+            FinanceFundService funds,
+            FinanceSetupService setup,
+            FinanceAccessService access,
+            FinanceShareService shares) {
         this.funds = funds;
         this.setup = setup;
         this.access = access;
+        this.shares = shares;
     }
 
     @Override
@@ -93,6 +102,64 @@ public class FinanceFundRoutes implements Routes {
                 this::delete,
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/setup/funds/{id}/shares",
+                this::sharesOf,
+                StationPermission.FINANCE_MANAGER,
+                StationModule.FINANCE);
+        routes.put(
+                prefix + "/finance/setup/funds/{id}/shares/{partnerId}",
+                this::share,
+                StationPermission.FINANCE_MANAGER,
+                StationModule.FINANCE);
+        routes.delete(
+                prefix + "/finance/setup/funds/{id}/shares/{partnerId}",
+                this::unshare,
+                StationPermission.FINANCE_MANAGER,
+                StationModule.FINANCE);
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/setup/funds/{id}/shares",
+            methods = HttpMethod.GET,
+            summary = "The partner stations a fund is shared with on its own",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceAccountShare[].class)))
+    private void sharesOf(Context ctx) {
+        ctx.json(shares.sharesOfFund(fund(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/setup/funds/{id}/shares/{partnerId}",
+            methods = HttpMethod.PUT,
+            summary = "Share a fund with a partner station, or change how far",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "partnerId", type = Integer.class, required = true)
+            },
+            requestBody =
+                    @OpenApiRequestBody(content = @OpenApiContent(from = FinanceShareRoutes.FinanceShareRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceAccountShare[].class)))
+    private void share(Context ctx) {
+        var request = ctx.bodyAsClass(FinanceShareRoutes.FinanceShareRequest.class);
+        var level = Objects.requireNonNullElse(request.level(), FinanceShareLevel.VIEWER);
+        ctx.json(shares.shareFund(StationSession.from(ctx).stationId(), fund(ctx), pathInt(ctx, "partnerId"), level));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/setup/funds/{id}/shares/{partnerId}",
+            methods = HttpMethod.DELETE,
+            summary = "Stop sharing a fund with a partner station",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "id", type = Integer.class, required = true),
+                @OpenApiParam(name = "partnerId", type = Integer.class, required = true)
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceAccountShare[].class)))
+    private void unshare(Context ctx) {
+        ctx.json(shares.unshareFund(fund(ctx), pathInt(ctx, "partnerId")));
     }
 
     @OpenApi(

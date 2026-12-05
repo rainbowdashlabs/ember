@@ -3041,6 +3041,7 @@ export default {
                 STATEMENT_DISCARDED: 'Kontoauszug {subject} verworfen',
             },
             sharesTitle: 'Mit Partnerwachen teilen',
+            fundSharesHint: 'Eine Partnerwache, mit der du einen Topf teilst, sieht nur diesen Topf: seinen Stand, seine Buchungen, Rechnungen, Beiträge und Budgets, nie den Rest des Kontos. Sie legt selbst fest, wer von ihren Leuten ihn einsieht oder die Bücher führt.',
             sharesHint: 'Eine Partnerwache, mit der du das Konto teilst, legt selbst fest, wer von ihren Leuten es einsieht oder die Bücher führt. Du siehst, welche Wache Zugriff hat, nicht welche Personen.',
             noShares: 'Das Konto ist mit keiner Partnerwache geteilt.',
             noPartners: 'Mit keiner Partnerwache ist das Teilen der Finanzen eingeschaltet. Das schaltest du bei der Partnerwache unter Verwalten ein.',
@@ -3287,6 +3288,7 @@ export default {
             noBank: 'Das Mitglied hat noch keine Bankverbindung eingetragen. Es kann sie unter Meine Finanzen eintragen, oder du trägst sie im Adressbuch unter Mitglieder ein.',
         },
         funds: {
+            share: 'Mit Partnerwachen teilen',
             fund: 'Topf',
             whole: 'Ganzes Konto',
             archivedName: '{name} (archiviert)',

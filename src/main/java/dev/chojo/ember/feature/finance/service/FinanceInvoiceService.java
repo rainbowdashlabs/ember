@@ -314,6 +314,7 @@ public class FinanceInvoiceService {
      *
      * @param keeper    who handles it
      * @param accountId the account, whose books the keeper keeps
+     * @param fundId    the fund of the account it goes to where the keeper keeps that fund only, or null
      * @param upload    the file
      * @param title     what to call it, or null to call it after its file
      * @param direction which way its money goes
@@ -322,10 +323,11 @@ public class FinanceInvoiceService {
     public InvoiceView uploadAs(
             InvoiceKeeper keeper,
             int accountId,
+            @Nullable Integer fundId,
             DocumentIntake.Upload upload,
             @Nullable String title,
             InvoiceDirection direction) {
-        keeper.requireKept(accountId, null);
+        keeper.requireKept(accountId, fundId);
         int stationId = keeper.stationId();
         String type = intake.take(stationId, StorageCategory.MEMBER_DOCUMENTS, upload, DocumentDoor.STATION.intake());
         var invoice = inbox.receive(
@@ -339,6 +341,7 @@ public class FinanceInvoiceService {
                         direction,
                         accountId,
                         null));
+        if (fundId != null) invoices.setFund(invoice.id(), fundId);
         return requireView(stationId, invoice.id());
     }
 
@@ -684,7 +687,7 @@ public class FinanceInvoiceService {
             List<ReadableFund> funds) {
 
         /**
-         * A keeper of whole accounts only, as the people of a partner station are.
+         * A keeper of whole accounts only, as the people of a partner station an account is shared with whole are.
          *
          * @param stationId the station the invoices belong to
          * @param readable  the accounts the keeper reaches

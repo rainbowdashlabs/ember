@@ -241,6 +241,7 @@ public class RemoteFinanceRoutes implements Routes {
      * @param bic      its BIC, or null
      * @param bankName its bank, or null
      * @param level    how far it is shared
+     * @param fundId   the fund at the serving station where only one fund of the account is shared, or null
      */
     public record RemoteFinanceAccount(
             int id,
@@ -251,7 +252,8 @@ public class RemoteFinanceRoutes implements Routes {
             @Nullable String bic,
             @Nullable String bankName,
             boolean archived,
-            FinanceShareLevel level) {}
+            FinanceShareLevel level,
+            @Nullable Integer fundId) {}
 
     /**
      * How the serving station keeps its finances, as far as reading a shared account takes it.

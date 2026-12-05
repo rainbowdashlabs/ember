@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {FinanceAccount, FinanceHolder, FundRequest, FundSetup} from '@/api/generated/schema'
+import type {FinanceAccount, FinanceFund, FinanceHolder, FundRequest, FundSetup} from '@/api/generated/schema'
 import {createFund, listFundSetups, removeFund, setFundArchived, splitAccount, updateFund} from '@/api/finance'
 import Modal from '@/components/feedback/Modal.vue'
 import Alert from '@/components/feedback/Alert.vue'
@@ -24,12 +24,13 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FundForm from './FundForm.vue'
+import AccountSharesDialog from './AccountSharesDialog.vue'
 
 /**
  * The funds of one account, for whoever sets up the finances. An account that is not split offers to split it: its
  * first fund then belongs to the account's holder and takes every booking and the opening balance. A split account
  * lists its funds with their holder and share of the opening balance; funds are added, changed, archived and removed
- * here, the first fund staying in use.
+ * here, the first fund staying in use. A fund is shared with partner stations on its own from its row.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -43,6 +44,13 @@ const {t} = useI18n()
 const funds = ref<FundSetup[]>([])
 const editing = ref<FundSetup | null>(null)
 const adding = ref(false)
+const sharing = ref<FinanceFund | null>(null)
+const sharesOpen = ref(false)
+
+function openShares(fund: FinanceFund) {
+  sharing.value = fund
+  sharesOpen.value = true
+}
 
 function holderName(id: number): string {
   return props.holders.find(holder => holder.id === id)?.name ?? ''
@@ -98,6 +106,7 @@ watch(open, isOpen => {
               <MutedText tag="span" size="sm">{{ holderName(setup.fund.holderId) }} · {{ t('finance.funds.openingShort', {amount: formatCents(setup.fund.openingBalanceCents)}) }}</MutedText>
             </span>
             <span class="flex items-center gap-1">
+              <IconButton :icon="['fas', 'share-nodes']" :label="t('finance.funds.share')" :data-testid="`finance-fund-share-${setup.fund.id}`" @click="openShares(setup.fund)"/>
               <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-fund-edit-${setup.fund.id}`" @click="editing = setup; adding = false"/>
               <IconButton v-if="index > 0" :icon="['fas', setup.fund.archived ? 'box-open' : 'box-archive']"
                           :label="setup.fund.archived ? t('finance.funds.unarchive') : t('finance.funds.archive')" :data-testid="`finance-fund-archive-${setup.fund.id}`"
@@ -113,6 +122,7 @@ watch(open, isOpen => {
       </template>
     </div>
   </Modal>
+  <AccountSharesDialog v-if="sharing" v-model="sharesOpen" :account="account" :fund="sharing"/>
   <ConfirmDeleteModal v-model="confirmingSplit" :title="t('finance.funds.split')" :message="t('finance.funds.splitConfirm', {account: account.name})"
                       :confirm-label="t('finance.funds.split')" confirm-test-id="finance-fund-split-confirm" @confirm="confirmSplit"/>
 </template>

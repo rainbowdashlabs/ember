@@ -33,6 +33,7 @@ import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
@@ -83,6 +84,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -476,6 +478,164 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.FINANCE_NOT_SHARED,
                 () -> federated.bookings(stationSession(auditor), stationUid, uid, null));
+    }
+
+    /**
+     * A fund shared on its own reaches the partner as one account under the account's and the fund's name. Its
+     * bookkeepers book onto that fund and see only its bookings; a booking of another fund, the statements and the
+     * documents of the whole account stay out of reach, and unsharing the fund ends the access.
+     */
+    @Test
+    void aFundSharedOnItsOwnReachesOnlyThatFund() {
+        switchOn();
+        var fundRepo = new FinanceFundRepository();
+        var first = fundRepo.create(youthAccount.id(), holder.id(), "Förderverein", 0);
+        fundRepo.assignUnassigned(youthAccount.id(), first.id());
+        var camp = fundRepo.create(youthAccount.id(), holder.id(), "Zeltlager", 0);
+        var elsewhere = bookingService.create(
+                stationSession(treasurer),
+                new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER),
+                new BookingDraft(DAY, -800, gear.id(), null, null, "Händler", "Werkzeug"));
+        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        assertEquals(1, shared.size());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
+        var uid = shared.getFirst().accountUid();
+        var stationUid = association.uid();
+        var session = stationSession(warden);
+
+        var seen = federated.accounts(session).getFirst();
+        assertEquals(
+                youthAccount.name() + " · Zeltlager", seen.readable().account().name());
+        assertEquals(camp.id(), seen.readable().fundId());
+        assertEquals(0, federated.summary(session, stationUid, uid, null).balanceCents());
+
+        var booked = federated.book(session, stationUid, uid, booking(-250));
+        assertEquals(camp.id(), booked.fundId());
+        assertEquals(
+                List.of(booked.id()),
+                federated.bookings(session, stationUid, uid, null).stream()
+                        .map(line -> line.booking().id())
+                        .toList());
+        assertEquals(-250, federated.summary(session, stationUid, uid, null).balanceCents());
+        var invoice = federated.upload(
+                session,
+                stationUid,
+                uid,
+                TestUploads.of("lager.pdf", "application/pdf", PDF),
+                null,
+                InvoiceDirection.INCOMING);
+        assertEquals(camp.id(), invoice.invoice().fundId());
+        var filled = federated.changeInvoice(
+                session,
+                stationUid,
+                uid,
+                invoice.invoice().id(),
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        null,
+                        gear.id(),
+                        null,
+                        null,
+                        "Zeltverleih",
+                        "Z-2",
+                        null,
+                        null,
+                        4000L,
+                        null,
+                        null,
+                        null));
+        assertEquals(camp.id(), filled.invoice().fundId());
+        assertEquals(1, federated.invoices(session, stationUid, uid).size());
+        assertRefused(
+                FinanceRefusal.BOOKING_NOT_HERE, () -> federated.unbook(session, stationUid, uid, elsewhere.id()));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> records.statements(session, stationUid, uid));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> records.documents(session, stationUid, uid));
+        assertRefused(
+                FinanceRefusal.BOOKING_NOT_HERE,
+                () -> federated.rebook(session, stationUid, uid, elsewhere.id(), booking(-900)));
+        assertRefused(
+                FinanceRefusal.SHARED_FUND_ONLY, () -> records.yearState(session, stationUid, uid, DAY.getYear()));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> federated.opening(session, stationUid, uid, DAY, 0));
+
+        int otherInvoice = openInvoice(3_300);
+        assertTrue(federated.invoices(session, stationUid, uid).stream()
+                .noneMatch(view -> view.invoice().id() == otherInvoice));
+        assertRefused(FinanceRefusal.INVOICE_NOT_HERE, () -> federated.invoice(session, stationUid, uid, otherInvoice));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> federated.pay(session, stationUid, uid, otherInvoice, DAY, null));
+
+        var keeper = stationSession(treasurer);
+        var otherPlan = duesService.create(
+                keeper,
+                youthAccount.id(),
+                new DuesPlanDraft(
+                        income.id(), "Vereinsbeitrag", DAY.getYear(), 3_000L, DAY, List.of(), false, first.id()),
+                only(treasurer));
+        var campPlan = duesService.create(
+                keeper,
+                youthAccount.id(),
+                new DuesPlanDraft(income.id(), "Lagerbeitrag", DAY.getYear(), 1_200L, DAY, List.of(), false, camp.id()),
+                only(treasurer));
+        assertEquals(
+                List.of(campPlan.id()),
+                records.duesPlans(session, stationUid, uid).stream()
+                        .map(FinanceDuesPlan::id)
+                        .toList());
+        assertRefused(
+                FinanceRefusal.DUES_PLAN_NOT_HERE, () -> records.duesEntries(session, stationUid, uid, otherPlan.id()));
+
+        var manager = stationSession(treasurer, StationPermission.FINANCE_MANAGER);
+        var campBudget = budgets.create(
+                manager,
+                new BudgetDraft(gear.id(), youthAccount.id(), null, "Lager", DAY.getYear(), 5_000, 0, null, camp.id()));
+        var otherBudget = budgets.create(
+                manager,
+                new BudgetDraft(
+                        gear.id(), youthAccount.id(), null, "Verein", DAY.getYear(), 5_000, 0, null, first.id()));
+        var asking = new ServingPartner(associationSide(), youth.uid());
+        var seenBudgets = server.budgetViews(asking).stream()
+                .map(view -> view.budget().id())
+                .toList();
+        assertTrue(seenBudgets.contains(campBudget.id()), seenBudgets::toString);
+        assertFalse(seenBudgets.contains(otherBudget.id()), seenBudgets::toString);
+        var archive = server.yearFile(
+                asking,
+                new PathParams(
+                        Map.of("accountUid", uid.toString(), "year", String.valueOf(DAY.getYear())),
+                        Map.of("books", "true")),
+                true);
+        assertFalse(entriesOf(Base64.getDecoder().decode(archive.data())).isEmpty());
+        budgets.delete(manager, campBudget);
+        budgets.delete(manager, otherBudget);
+
+        shares.unshareFund(camp, associationSide().id());
+        assertRefused(FinanceRefusal.SHARED_ACCOUNT_NOT_HERE, () -> federated.bookings(session, stationUid, uid, null));
+    }
+
+    /** A fund shared to read only is read by the partner's people and takes no booking from them. */
+    @Test
+    void aFundSharedToReadTakesNoBookings() {
+        switchOn();
+        var fundRepo = new FinanceFundRepository();
+        var first = fundRepo.create(youthAccount.id(), holder.id(), "Förderverein", 0);
+        fundRepo.assignUnassigned(youthAccount.id(), first.id());
+        var camp = fundRepo.create(youthAccount.id(), holder.id(), "Zeltlager", 0);
+        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.VIEWER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
+        var uid = shared.getFirst().accountUid();
+
+        assertTrue(federated
+                .bookings(stationSession(auditor), association.uid(), uid, null)
+                .isEmpty());
+        assertRefused(
+                FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
+                () -> server.book(
+                        new ServingPartner(associationSide(), youth.uid()),
+                        new PathParams(Map.of("accountUid", uid.toString()), Map.of()),
+                        bookingRequest(DAY)));
     }
 
     /**

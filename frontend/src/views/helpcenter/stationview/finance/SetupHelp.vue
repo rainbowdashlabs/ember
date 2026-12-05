@@ -115,6 +115,7 @@ const table = useDataTable<AccountSetup>({
         <Alert variant="info">{{ t('finance.federation.managerNotice') }}</Alert>
       </div>
       <p>{{ t('helpCenter.financeSetup.shareWhoText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.shareFundText') }}</p>
       <p>{{ t('helpCenter.financeSetup.giveText') }}</p>
     </HelpSection>
 

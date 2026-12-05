@@ -175,4 +175,5 @@ export default {
     'FI-195': 'Buchungen zwischen Töpfen verschiebt nur, wer die Bücher des ganzen Kontos führt, und nur in offenen Jahren',
     'FI-196': 'Dieses Konto ist schon in Töpfe aufgeteilt',
     'FI-197': 'Teile das Konto zuerst auf, dann lassen sich Töpfe hinzufügen',
+    'FI-198': 'Geteilt ist nur ein Topf dieses Kontos, und das gehört zum ganzen Konto',
 }

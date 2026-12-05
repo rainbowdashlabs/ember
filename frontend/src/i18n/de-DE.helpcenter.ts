@@ -2758,6 +2758,10 @@ volumes:
             shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
                 + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen durch Partnerwachen“, mit '
                 + 'Wache und Person.',
+            shareFundText: 'Ist ein Konto in Töpfe aufgeteilt, teilst du auch einen einzelnen Topf: mit dem Teilen-Symbol '
+                + 'beim Topf im Topf-Dialog. Die Partnerwache sieht dann nur diesen Topf, unter dem Namen von Konto und Topf, '
+                + 'und bucht nur darauf. Kontoauszüge, Anfangsbestand, Jahresabschluss und die ausgestellten Dokumente '
+                + 'bleiben beim ganzen Konto.',
             giveText: 'Ein Budget gibst du im Haushaltsplan im Budget-Dialog unter „An Partnerwachen geben“ weiter. Wer dort '
                 + 'verantwortlich ist, spaltet Teile davon ab. Ein Budget der ganzen Wache sieht eine Partnerwache nur, '
                 + 'wenn du es ihr gibst.',

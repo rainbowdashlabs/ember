@@ -17,20 +17,40 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import {FinanceShareLevel, type FinanceAccount, type FinanceAccountShare, type FinanceSharePartner} from '@/api/generated/schema'
-import {listAccountShares, listSharePartners, shareAccount, unshareAccount} from '@/api/financeFederation'
+import {FinanceShareLevel, type FinanceAccount, type FinanceAccountShare, type FinanceFund, type FinanceSharePartner} from '@/api/generated/schema'
+import {listAccountShares, listFundShares, listSharePartners, shareAccount, shareFund, unshareAccount, unshareFund} from '@/api/financeFederation'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
 /**
- * Who an account is shared with among the partner stations, and how far: to read it or to keep its books. Only
- * partners with the finances switched on are offered. Sharing to keep the books takes the address book, the
+ * Who an account, or one fund of a split account, is shared with among the partner stations, and how far: to read it
+ * or to keep its books. A partner a fund is shared with reaches that fund only. Only partners with the finances
+ * switched on are offered. Sharing to keep the books takes the address book, the
  * members' names and their bank details along, which the dialog points out before anything is shared.
  */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   account: FinanceAccount
-}>()
+  fund?: FinanceFund | null
+}>(), {fund: null})
+
+function sharesOfFund(fund: FinanceFund) {
+  return {
+    name: `${props.account.name} · ${fund.name}`,
+    list: () => listFundShares(fund.id),
+    share: (partnerId: number, level: FinanceShareLevel) => shareFund(fund.id, partnerId, level),
+    unshare: (partnerId: number) => unshareFund(fund.id, partnerId),
+  }
+}
+
+const target = computed(() => props.fund === null
+  ? {
+      name: props.account.name,
+      list: () => listAccountShares(props.account.id),
+      share: (partnerId: number, level: FinanceShareLevel) => shareAccount(props.account.id, partnerId, level),
+      unshare: (partnerId: number) => unshareAccount(props.account.id, partnerId),
+    }
+  : sharesOfFund(props.fund))
 
 const {t} = useI18n()
 const LEVELS = [FinanceShareLevel.VIEWER, FinanceShareLevel.MANAGER]
@@ -50,22 +70,22 @@ const levelValue = computed({
 })
 
 const loading = useAsyncAction(async () => {
-  const [loadedShares, loadedPartners] = await Promise.all([listAccountShares(props.account.id), listSharePartners()])
+  const [loadedShares, loadedPartners] = await Promise.all([target.value.list(), listSharePartners()])
   shares.value = loadedShares
   partners.value = loadedPartners
 })
 
 const sharing = useAsyncAction(async () => {
   if (partnerId.value === null) return
-  shares.value = await shareAccount(props.account.id, partnerId.value, level.value)
+  shares.value = await target.value.share(partnerId.value, level.value)
   partnerId.value = null
   level.value = FinanceShareLevel.VIEWER
 })
 
 const changing = useAsyncAction(async (share: FinanceAccountShare, next: FinanceShareLevel | null) => {
   shares.value = next === null
-    ? await unshareAccount(props.account.id, share.partnerId)
-    : await shareAccount(props.account.id, share.partnerId, next)
+    ? await target.value.unshare(share.partnerId)
+    : await target.value.share(share.partnerId, next)
 })
 
 watch(open, isOpen => { if (isOpen) void loading.run() }, {immediate: true})
@@ -74,8 +94,8 @@ watch(open, isOpen => { if (isOpen) void loading.run() }, {immediate: true})
 <template>
   <Modal v-model="open" size="lg">
     <div class="space-y-4" data-testid="finance-account-shares">
-      <SubHeader>{{ t('finance.federation.sharesTitle') }}: {{ account.name }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.federation.sharesHint') }}</MutedText>
+      <SubHeader>{{ t('finance.federation.sharesTitle') }}: {{ target.name }}</SubHeader>
+      <MutedText tag="p" size="sm">{{ fund === null ? t('finance.federation.sharesHint') : t('finance.federation.fundSharesHint') }}</MutedText>
       <FailureAlert :failure="loading.failure.value ?? sharing.failure.value ?? changing.failure.value"/>
       <MutedText v-if="shares.length === 0" tag="p" size="sm" data-testid="finance-account-shares-none">{{ t('finance.federation.noShares') }}</MutedText>
       <ul v-else class="divide-y divide-(--border)">

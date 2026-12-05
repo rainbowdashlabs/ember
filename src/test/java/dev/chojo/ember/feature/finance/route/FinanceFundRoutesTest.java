@@ -12,10 +12,12 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FundSetup;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
+import dev.chojo.ember.feature.finance.service.FinanceShareService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +47,8 @@ class FinanceFundRoutesTest {
     private final FinanceFundService funds = mock(FinanceFundService.class);
     private final FinanceSetupService setup = mock(FinanceSetupService.class);
     private final FinanceAccessService access = mock(FinanceAccessService.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceFundRoutes(funds, setup, access));
+    private final FinanceShareService shares = mock(FinanceShareService.class);
+    private final RouteHarness harness = RouteHarness.serving(new FinanceFundRoutes(funds, setup, access, shares));
 
     /** Splitting needs the finance manager's permission, and an account of another station is not found. */
     @Test
@@ -93,6 +96,37 @@ class FinanceFundRoutesTest {
                 client.put(PREFIX + "/finance/accounts/4/funds/9/bookings", body("{\"bookingIds\": [1, 2]}"), member));
 
         assertEquals(2, json(moved).path("moved").asInt());
+    }
+
+    /**
+     * Sharing a fund needs the finance manager's permission and a fund of the station; the station, the fund, the
+     * partner and the level reach the service.
+     */
+    @Test
+    void sharingAFundTakesThePermissionAndAFundHere() {
+        var own = fund(9, 4);
+        when(funds.requireFund(STATION, 9)).thenReturn(own);
+        when(funds.requireFund(STATION, 77)).thenThrow(FinanceRefusal.FUND_NOT_HERE.raise());
+        var member = harness.as(TestSessions.member(STATION));
+        var manager = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_MANAGER));
+
+        var refused = harness.request(client ->
+                client.put(PREFIX + "/finance/setup/funds/9/shares/3", body("{\"level\":\"MANAGER\"}"), member));
+        var elsewhere = harness.request(client ->
+                client.put(PREFIX + "/finance/setup/funds/77/shares/3", body("{\"level\":\"MANAGER\"}"), manager));
+        var listed = harness.request(client -> client.get(PREFIX + "/finance/setup/funds/77/shares", manager));
+        var removed =
+                harness.request(client -> client.delete(PREFIX + "/finance/setup/funds/77/shares/3", null, manager));
+        var shared = harness.request(client ->
+                client.put(PREFIX + "/finance/setup/funds/9/shares/3", body("{\"level\":\"MANAGER\"}"), manager));
+
+        assertEquals(403, refused.code());
+        assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(elsewhere));
+        assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(listed));
+        assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(removed));
+        assertEquals(200, shared.code());
+        verify(shares).shareFund(STATION, own, 3, FinanceShareLevel.MANAGER);
+        verify(shares, never()).unshareFund(any(), eq(3));
     }
 
     private static FinanceAccount account(int id, int stationId) {

@@ -619,11 +619,19 @@ public class FinanceBudgetService {
          * @param stationId      the station keeping the budgets
          * @param given          the budgets given to the partner station
          * @param sharedAccounts the accounts shared with it
+         * @param sharedFunds    the funds shared with it on their own
          * @return the reader
          */
-        public static BudgetReader partner(int stationId, Set<Integer> given, Set<Integer> sharedAccounts) {
+        public static BudgetReader partner(
+                int stationId, Set<Integer> given, Set<Integer> sharedAccounts, Set<Integer> sharedFunds) {
             return new BudgetReader(
-                    stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true, false, Set.of());
+                    stationId,
+                    false,
+                    Set.copyOf(given),
+                    Set.copyOf(sharedAccounts),
+                    true,
+                    false,
+                    Set.copyOf(sharedFunds));
         }
     }
 
@@ -636,8 +644,7 @@ public class FinanceBudgetService {
         var visible = new HashSet<Integer>();
         if (reader.partner()) {
             tree.all().stream()
-                    .filter(budget -> budget.accountId() != null
-                            && reader.readableAccounts().contains(budget.accountId()))
+                    .filter(budget -> budget.accountId() != null && reader.readsMoneyOf(budget))
                     .forEach(budget -> visible.addAll(tree.subtreeOf(budget.id())));
         } else if (reader.manager()
                 || (reader.readsPlan()

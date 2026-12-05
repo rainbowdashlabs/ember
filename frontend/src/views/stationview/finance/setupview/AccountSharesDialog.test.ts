@@ -7,7 +7,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {FinanceShareLevel} from '@/api/generated/schema'
-import {createFinanceAccount} from '@/test/mocks/factories'
+import {createFinanceAccount, createFinanceFund} from '@/test/mocks/factories'
 import AccountSharesDialog from './AccountSharesDialog.vue'
 
 const api = vi.hoisted(() => ({
@@ -15,15 +15,20 @@ const api = vi.hoisted(() => ({
     listSharePartners: vi.fn(),
     shareAccount: vi.fn(),
     unshareAccount: vi.fn(async () => []),
+    listFundShares: vi.fn(),
+    shareFund: vi.fn(),
+    unshareFund: vi.fn(async () => []),
 }))
 
 vi.mock('@/api/financeFederation', () => api)
 
 const ACCOUNT = createFinanceAccount({id: 4, name: 'Girokonto'})
 
-async function dialog() {
+const FUND = createFinanceFund({id: 9, accountId: 4, name: 'Jugendfeuerwehr'})
+
+async function dialog(fund: typeof FUND | null = null) {
     const view = await mountSuspended(AccountSharesDialog, {
-        props: {modelValue: true, account: ACCOUNT},
+        props: {modelValue: true, account: ACCOUNT, fund},
         global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
     })
     await flushPromises()
@@ -35,6 +40,7 @@ describe('AccountSharesDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         api.listAccountShares.mockResolvedValue([])
+        api.listFundShares.mockResolvedValue([])
         api.listSharePartners.mockResolvedValue([{partnerId: 2, stationUid: 'st-2', name: 'Wache Nord'}])
         api.shareAccount.mockResolvedValue([{partnerId: 2, partnerStationUid: 'st-2', partnerName: 'Wache Nord', level: FinanceShareLevel.MANAGER}])
     })
@@ -60,5 +66,20 @@ describe('AccountSharesDialog', () => {
 
         expect(view.find('[data-testid="finance-account-shares-no-partners"]').exists()).toBe(true)
         expect(view.get('[data-testid="finance-account-share-submit"]').attributes('disabled')).toBeDefined()
+    })
+
+    it('shares one fund on its own, under the account and fund name', async () => {
+        api.shareFund.mockResolvedValue([{partnerId: 2, partnerStationUid: 'st-2', partnerName: 'Wache Nord', level: FinanceShareLevel.VIEWER}])
+        const view = await dialog(FUND)
+
+        expect(view.text()).toContain('Girokonto · Jugendfeuerwehr')
+        expect(api.listFundShares).toHaveBeenCalledWith(9)
+        expect(api.listAccountShares).not.toHaveBeenCalled()
+        await view.get('[data-testid="finance-account-share-partner"]').setValue('2')
+        await view.get('[data-testid="finance-account-share-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.shareFund).toHaveBeenCalledWith(9, 2, FinanceShareLevel.VIEWER)
+        expect(api.shareAccount).not.toHaveBeenCalled()
     })
 })

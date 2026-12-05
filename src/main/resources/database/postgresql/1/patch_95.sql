@@ -370,6 +370,7 @@ CREATE TABLE ember_schema.finance_fund
     bookkeeper_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (bookkeeper_restriction_mode IN ('AND', 'OR')),
     viewer_restriction_mode     TEXT        NOT NULL DEFAULT 'AND' CHECK (viewer_restriction_mode IN ('AND', 'OR')),
     created_at                  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    uid                         UUID        NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     UNIQUE (account_id, name)
 );
 
@@ -386,6 +387,7 @@ COMMENT ON COLUMN ember_schema.finance_fund.archived IS 'Whether the fund is no 
 COMMENT ON COLUMN ember_schema.finance_fund.bookkeeper_restriction_mode IS 'AND/OR mode for the fund''s bookkeeper restrictions.';
 COMMENT ON COLUMN ember_schema.finance_fund.viewer_restriction_mode IS 'AND/OR mode for the fund''s viewer restrictions.';
 COMMENT ON COLUMN ember_schema.finance_fund.created_at IS 'When the fund was set up.';
+COMMENT ON COLUMN ember_schema.finance_fund.uid IS 'The public identity of the fund, by which a partner station it is shared with names it.';
 
 CREATE TABLE ember_schema.finance_fund_bookkeeper_restriction
 (
@@ -1014,6 +1016,24 @@ COMMENT ON COLUMN ember_schema.finance_account_share.partner_id IS 'References t
 COMMENT ON COLUMN ember_schema.finance_account_share.level IS 'VIEWER lets the partner''s people read the account, MANAGER also keep its books.';
 COMMENT ON COLUMN ember_schema.finance_account_share.created_at IS 'When the account was shared.';
 
+CREATE TABLE ember_schema.finance_fund_share
+(
+    fund_id    INTEGER     NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE CASCADE,
+    partner_id INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    level      TEXT        NOT NULL CHECK (level IN ('VIEWER', 'MANAGER')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (fund_id, partner_id)
+);
+
+CREATE INDEX idx_finance_fund_share_partner ON ember_schema.finance_fund_share (partner_id);
+
+COMMENT ON TABLE ember_schema.finance_fund_share IS
+    'A fund of a split account shared with a federated partner station, to read or to keep its books. The partner reaches that fund only: its balance, bookings, invoices, dues and budgets, never the rest of the account.';
+COMMENT ON COLUMN ember_schema.finance_fund_share.fund_id IS 'References the fund shared.';
+COMMENT ON COLUMN ember_schema.finance_fund_share.partner_id IS 'References the partner station it is shared with.';
+COMMENT ON COLUMN ember_schema.finance_fund_share.level IS 'VIEWER to read the fund, MANAGER to keep its books as well.';
+COMMENT ON COLUMN ember_schema.finance_fund_share.created_at IS 'When the fund was shared.';
+
 CREATE TABLE ember_schema.finance_budget_partner
 (
     budget_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
@@ -1047,13 +1067,13 @@ CREATE TABLE ember_schema.finance_partner_account
 CREATE INDEX idx_finance_partner_account_station ON ember_schema.finance_partner_account (station_id);
 
 COMMENT ON TABLE ember_schema.finance_partner_account IS
-    'An account a federated partner station shares with this station, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access.';
+    'An account a federated partner station shares with this station, or one fund of an account shared on its own, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access.';
 COMMENT ON COLUMN ember_schema.finance_partner_account.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_partner_account.station_id IS 'References the station the account is shared with.';
 COMMENT ON COLUMN ember_schema.finance_partner_account.partner_id IS 'References this station''s partner row of the station keeping the account.';
-COMMENT ON COLUMN ember_schema.finance_partner_account.remote_uid IS 'The public identity of the account at the keeping station.';
-COMMENT ON COLUMN ember_schema.finance_partner_account.name IS 'The name of the account as the keeping station last named it.';
-COMMENT ON COLUMN ember_schema.finance_partner_account.level IS 'VIEWER when the keeping station lets this station read the account, MANAGER when also keep its books.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.remote_uid IS 'The public identity of the account at the keeping station, or of the fund where only a fund is shared.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.name IS 'The name of the account as the keeping station last named it, followed by the name of the fund where only a fund is shared.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.level IS 'VIEWER when the keeping station lets this station read the account or fund, MANAGER when also keep its books.';
 COMMENT ON COLUMN ember_schema.finance_partner_account.bookkeeper_restriction_mode IS 'How the bookkeeper restrictions combine: AND or OR.';
 COMMENT ON COLUMN ember_schema.finance_partner_account.viewer_restriction_mode IS 'How the viewer restrictions combine: AND or OR.';
 COMMENT ON COLUMN ember_schema.finance_partner_account.seen_at IS 'When the keeping station last listed the account as shared.';

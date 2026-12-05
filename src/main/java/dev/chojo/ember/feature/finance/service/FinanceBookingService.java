@@ -336,7 +336,16 @@ public class FinanceBookingService {
         return updateOn(new ReadableAccount(account, AccountAccess.BOOKKEEPER), existing, draft);
     }
 
-    private FinanceBooking updateOn(ReadableAccount readable, FinanceBooking existing, BookingDraft draft) {
+    /**
+     * Changes a booking that is not part of a transfer, for whoever keeps the books of its account or of the fund the
+     * account is narrowed to.
+     *
+     * @param readable the account as the caller keeps its books
+     * @param existing the booking, on that account
+     * @param draft    the booking entered
+     * @return the stored booking
+     */
+    public FinanceBooking updateOn(ReadableAccount readable, FinanceBooking existing, BookingDraft draft) {
         var account = readable.account();
         if (existing.accountId() != account.id()) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
         if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();

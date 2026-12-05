@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:5fb7a14d32f73cea1631912f1faa77ef7258d61533752d9a4c7bbfa10612536c",
-  "generatedAt": "2026-12-05T20:49:45Z",
+  "schemaHash": "sha256:1c1811cd6a1d7aae4ea092e6cac68883bf2bb8f97e0c46bb863b5106e533332a",
+  "generatedAt": "2026-12-05T23:37:49Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18650,7 +18650,7 @@
     "finance_fund": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:25a8593acaecdcd72fdae487638edd318f4580a777ba481501f4f64a348d76e1",
+      "tableHash": "sha256:b01b5bd784ad1e80771a8d639f279f2e85588d862709c071e0354679a1925a91",
       "columns": [
         {
           "name": "id",
@@ -18714,6 +18714,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the fund was set up."
+        },
+        {
+          "name": "uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The public identity of the fund, by which a partner station it is shared with names it."
         }
       ],
       "foreignKeys": [
@@ -18840,6 +18847,68 @@
         ]
       },
       "description": "Who keeps the books of one fund: books on it and reads its bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account."
+    },
+    "finance_fund_share": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:750a362656929b5d5a0935e0228a764b7af84fc444bb861c452d8b0fdfe457dd",
+      "columns": [
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the fund shared."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the partner station it is shared with."
+        },
+        {
+          "name": "level",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "VIEWER to read the fund, MANAGER to keep its books as well."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the fund was shared."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "What the station shares with a partner travels with it, like every federation share, or the partner loses access after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation share settings, no data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "A fund of a split account shared with a federated partner station, to read or to keep its books. The partner reaches that fund only: its balance, bookings, invoices, dues and budgets, never the rest of the account."
     },
     "finance_fund_viewer_restriction": {
       "feature": "finance",
@@ -19420,21 +19489,21 @@
           "type": "uuid",
           "nullable": false,
           "verified": true,
-          "description": "The public identity of the account at the keeping station."
+          "description": "The public identity of the account at the keeping station, or of the fund where only a fund is shared."
         },
         {
           "name": "name",
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "The name of the account as the keeping station last named it."
+          "description": "The name of the account as the keeping station last named it, followed by the name of the fund where only a fund is shared."
         },
         {
           "name": "level",
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "VIEWER when the keeping station lets this station read the account, MANAGER when also keep its books."
+          "description": "VIEWER when the keeping station lets this station read the account or fund, MANAGER when also keep its books."
         },
         {
           "name": "bookkeeper_restriction_mode",
@@ -19487,7 +19556,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "An account a federated partner station shares with this station, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access."
+      "description": "An account a federated partner station shares with this station, or one fund of an account shared on its own, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access."
     },
     "finance_partner_account_bookkeeper_restriction": {
       "feature": "finance",

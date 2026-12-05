@@ -300,6 +300,18 @@ public class FinanceInvoiceRepository {
     }
 
     /**
+     * Places an invoice on a fund of its account.
+     *
+     * @param id     the invoice
+     * @param fundId the fund
+     */
+    public void setFund(int id, int fundId) {
+        query("UPDATE finance_invoice SET fund_id = :fund_id WHERE id = :id;")
+                .single(call().bind("id", id).bind("fund_id", fundId))
+                .update();
+    }
+
+    /**
      * Replaces what is known about an invoice. Its status stays.
      *
      * @param id       the invoice

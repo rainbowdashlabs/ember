@@ -606,7 +606,11 @@ public enum FinanceRefusal implements Refusal {
     ACCOUNT_ALREADY_SPLIT(196, HttpStatus.CONFLICT, "That account is already split into funds"),
 
     /** A fund added to an account that is not split. */
-    ACCOUNT_NOT_SPLIT(197, HttpStatus.CONFLICT, "Split the account first, then add funds to it");
+    ACCOUNT_NOT_SPLIT(197, HttpStatus.CONFLICT, "Split the account first, then add funds to it"),
+
+    /** Something only a whole shared account takes, asked of a fund shared on its own. */
+    SHARED_FUND_ONLY(
+            198, HttpStatus.FORBIDDEN, "Only a fund of this account is shared, and this belongs to the whole account");
 
     private final Definition definition;
 

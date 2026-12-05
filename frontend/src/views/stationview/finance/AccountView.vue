@@ -73,7 +73,8 @@ import {usePermissions} from '@/composables/usePermissions'
  *
  * <p>A split account shows a tab per fund beside the whole account; each fund's figures and bookings are its own, and
  * whoever keeps the books of the whole account moves bookings between funds. Whoever reads or books one fund only sees
- * that fund, without statements, open invoices, the year's close or the account's start.
+ * that fund, without statements, open invoices, the year's close or the account's start. A partner station that one
+ * fund is shared with sees it the same way.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -146,7 +147,7 @@ const {loading, failure} = useAsyncLoader(async () => {
     from.partner ? Promise.resolve([]) : listMyFunds().catch(() => []),
   ])
   myFunds.value = mine.filter(entry => entry.account.id === routeAccountId.value)
-  fundOnly.value = !wholeFunds.whole
+  fundOnly.value = !wholeFunds.whole || (from.partner !== null && account.fundId != null)
   funds.value = wholeFunds.whole ? wholeFunds.list : myFunds.value.map(entry => entry.fund)
   selectedFund.value = account.fundId ?? null
   startMonth.value = yearStart
@@ -280,7 +281,7 @@ const table = useDataTable<BookingLine>({
         <PartnerActivity v-if="!shared && !fundOnly" :account-id="readable.account.id"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDues v-if="source.partner && keepsBooks" :source="source" :partner="source.partner" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
-        <PartnerDocuments v-if="source.partner && keepsBooks" :partner="source.partner"/>
+        <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
         <BookingTable :table="table" :invoice-href="source.invoiceHref" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
                       :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && funds.length > 1"
