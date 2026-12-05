@@ -20,7 +20,6 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
-import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -141,6 +140,9 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
     /** The entry still owed in full, whose payment the bank statement carries. */
     static final int OWING_PLACE = BILLED_PLACE + 1;
+
+    /** What every child pays a year, in cents. */
+    private static final long DUES_PER_CHILD_CENTS = 3000;
 
     private static final String BERGER_ADDRESS = "Lindenweg 4\n12345 Musterstadt";
     private static final String PARENT_ADDRESS = "Gartenstraße 9\n12345 Musterstadt";
@@ -522,7 +524,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * This year's dues of the young members at their groups' rates, due at the end of the first quarter:
+         * This year's dues of the young members, the same for every child, due at the end of the first quarter:
          * most paid in full, one in part, one waived, and one billed with an invoice.
          */
         private void dues() {
@@ -534,12 +536,9 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             fees.id(),
                             "Jahresbeitrag " + year,
                             year,
-                            4000,
+                            DUES_PER_CHILD_CENTS,
                             LocalDate.of(year, 3, 31),
-                            List.of(
-                                    new FinanceDuesRate(members.groupAnfaenger().id(), 2400),
-                                    new FinanceDuesRate(
-                                            members.groupFortgeschritten().id(), 3600))),
+                            List.of()),
                     new RestrictionAudience(
                             List.of(),
                             List.of(
