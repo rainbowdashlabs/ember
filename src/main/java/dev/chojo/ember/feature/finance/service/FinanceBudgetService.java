@@ -56,11 +56,11 @@ import java.util.function.Predicate;
  *
  * <p>Who else reads budgets is the station's choice. By default a budget of one account is read by whoever
  * reads that account, and a budget of the whole station by everybody who reads at least one account. A
- * station that opens its budgets shows all of them to every member.
+ * station that opens its budgets shows all of them to every member allowed to read the budget plan.
  *
- * <p>How much of a budget's running period is used and left is shown, as sums, to everybody who sees it
- * once the station opens its budgets to members or the public. Otherwise it is shown only to readers of at
- * least one account, and for a budget kept for one account only to the readers of that account. Which
+ * <p>How much of a budget's running period is used and left is shown, as sums, to every member allowed to read
+ * the budget plan once the station opens its budgets to members or the public. Otherwise it is shown only to
+ * readers of at least one account, and for a budget kept for one account only to the readers of that account. Which
  * bookings make up that use is shown only to the readers of their accounts. How a booking is counted
  * against a budget is set out in {@code BudgetUsage}.
  */
@@ -141,14 +141,15 @@ public class FinanceBudgetService {
     }
 
     /**
-     * Which budgets the caller sees the use of. A station that opens its budgets to every member shows the use
-     * of every budget to everybody who sees it. Otherwise the use sums up the money of accounts, so it stays
-     * with their readers: the use of a budget kept for one account with that account's readers, the use of a
-     * budget of the whole station with everybody who reads at least one account. Seeing a budget as a finance
-     * manager or as an owner shows its plan, not the money.
+     * Which budgets the caller sees the use of. A station that opens its budgets to its members shows the use
+     * of every budget to every member allowed to read the plan. Otherwise the use sums up the money of
+     * accounts, so it stays with their readers: the use of a budget kept for one account with that account's
+     * readers, the use of a budget of the whole station with everybody who reads at least one account. Seeing a
+     * budget as a finance manager or as an owner shows its plan, not the money.
      */
     private Predicate<FinanceBudget> usageShownTo(BudgetReader reader) {
         if (!reader.partner()
+                && reader.readsPlan()
                 && categories.settings(reader.stationId()).budgetVisibility().openToMembers()) {
             return budget -> true;
         }
@@ -369,7 +370,8 @@ public class FinanceBudgetService {
                 isManager(session),
                 budgets.ownedBy(session.stationId(), session.member().id()),
                 readable,
-                false);
+                false,
+                session.hasPermission(StationPermission.FINANCE_BUDGET_READ));
     }
 
     /**
@@ -381,9 +383,15 @@ public class FinanceBudgetService {
      * @param readableAccounts the accounts they read: a member's, or those shared with a partner station
      * @param partner          whether they are the people of a partner station, who see only the budgets of
      *                         shared accounts and those given to them
+     * @param readsPlan        whether they may read the plan where the station opens it to its members
      */
     public record BudgetReader(
-            int stationId, boolean manager, Set<Integer> owned, Set<Integer> readableAccounts, boolean partner) {
+            int stationId,
+            boolean manager,
+            Set<Integer> owned,
+            Set<Integer> readableAccounts,
+            boolean partner,
+            boolean readsPlan) {
 
         /**
          * The people of a partner station.
@@ -394,13 +402,14 @@ public class FinanceBudgetService {
          * @return the reader
          */
         public static BudgetReader partner(int stationId, Set<Integer> given, Set<Integer> sharedAccounts) {
-            return new BudgetReader(stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true);
+            return new BudgetReader(stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true, false);
         }
     }
 
     /**
-     * The budgets a reader sees. A member sees them as the station opens them; the people of a partner station see
-     * the budgets of the accounts shared with it, with everything below them, and the budgets given to it.
+     * The budgets a reader sees. A member sees them as the station opens them, all of them only where they may
+     * read the plan; the people of a partner station see the budgets of the accounts shared with it, with
+     * everything below them, and the budgets given to it.
      */
     private Set<Integer> visibleTo(BudgetReader reader, Tree tree) {
         var visible = new HashSet<Integer>();
@@ -410,7 +419,11 @@ public class FinanceBudgetService {
                             && reader.readableAccounts().contains(budget.accountId()))
                     .forEach(budget -> visible.addAll(tree.subtreeOf(budget.id())));
         } else if (reader.manager()
-                || categories.settings(reader.stationId()).budgetVisibility().openToMembers()) {
+                || (reader.readsPlan()
+                        && categories
+                                .settings(reader.stationId())
+                                .budgetVisibility()
+                                .openToMembers())) {
             tree.all().forEach(budget -> visible.add(budget.id()));
         } else {
             readableByAccount(reader, tree.all()).forEach(budget -> visible.add(budget.id()));

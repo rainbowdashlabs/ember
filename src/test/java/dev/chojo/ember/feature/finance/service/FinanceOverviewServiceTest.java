@@ -494,8 +494,12 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                 gear.id(), accountId, null, null, amount, DAY.minusMonths(1), null, BudgetInterval.YEARLY, null);
     }
 
+    /** A finance manager with what the permission grants along with it, as a signed-in session holds it. */
     private static StationSession managerSession() {
-        return stationSession(manager, StationPermission.FINANCE_MANAGER);
+        return stationSession(
+                manager,
+                StationPermission.expand(Set.of(StationPermission.FINANCE_MANAGER))
+                        .toArray(StationPermission[]::new));
     }
 
     private static AccountDraft draft(int holderId, String name) {

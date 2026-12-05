@@ -3427,10 +3427,10 @@ export default {
             visibilityHelp: 'Die Finanzverwaltung sieht immer alle Budgets.',
             visibilityName: {
                 ACCOUNT_READERS: 'Nur wer ein Konto einsieht',
-                MEMBERS: 'Alle Mitglieder',
+                MEMBERS: 'Mitglieder mit dem Recht „Haushaltsplan einsehen“',
                 PUBLIC: 'Öffentlich',
             },
-            publicBlock: 'Auf die öffentlichen Seiten kommen die Budgets über den Baustein „Budgets“, den du im Seiteneditor einer Seite hinzufügst. Alle Mitglieder sehen außerdem den Haushaltsplan.',
+            publicBlock: 'Auf die öffentlichen Seiten kommen die Budgets über den Baustein „Budgets“, den du im Seiteneditor einer Seite hinzufügst. Mitglieder mit dem Recht „Haushaltsplan einsehen“ sehen außerdem den Haushaltsplan.',
         },
         budgets: {
             create: 'Budget anlegen',
@@ -5839,6 +5839,14 @@ export default {
         PAGE_POLLS_VIEW: {
             label: 'Umfrageergebnisse einsehen',
             desc: 'Kann Ergebnisse und Antworten von Umfragen auf Seiten einsehen.',
+        },
+        FINANCE_REIMBURSE: {
+            label: 'Auslagen einreichen',
+            desc: 'Kann Auslagen einreichen und sich das Geld erstatten lassen. Schon eingereichte Auslagen bleiben auch ohne das Recht sichtbar.',
+        },
+        FINANCE_BUDGET_READ: {
+            label: 'Haushaltsplan einsehen',
+            desc: 'Sieht den Haushaltsplan, wenn die Wache ihn für Mitglieder öffnet. Wer ein Budget verantwortet oder ein Konto einsieht, sieht seinen Teil auch ohne das Recht.',
         },
         FINANCE_MANAGER: {
             label: 'Finanzen einrichten',

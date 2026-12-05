@@ -40,6 +40,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -168,7 +169,9 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
 
     /**
      * Finance managers read every budget; a reader of an account reads the station's budgets and that
-     * account's; somebody reading no account reads none.
+     * account's; somebody reading no account reads none. A plan opened to the members shows every budget and
+     * its use to those allowed to read it, and to nobody else: an owner without the permission sees their budget
+     * but not its use.
      */
     @Test
     void budgetsAreReadAsFarAsAccountsAre() {
@@ -194,7 +197,31 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         assertTrue(budgets.budgets(stationSession(bystander)).isEmpty());
 
         categories.saveSettings(station.id(), 1, BudgetVisibility.MEMBERS);
-        assertTrue(ids(budgets.budgets(stationSession(bystander))).contains(hiddenPart.id()));
+        assertTrue(budgets.budgets(stationSession(bystander)).isEmpty());
+        assertTrue(ids(budgets.budgets(stationSession(bystander, StationPermission.FINANCE_BUDGET_READ)))
+                .contains(hiddenPart.id()));
+        var readerWithoutPlan = ids(budgets.budgets(stationSession(reader)));
+        assertFalse(readerWithoutPlan.contains(hiddenPart.id()));
+        assertNotNull(viewOf(
+                        budgets.budgets(stationSession(bystander, StationPermission.FINANCE_BUDGET_READ)),
+                        hiddenPart.id())
+                .usedCents());
+        var ownerAccount = accountRepo.create("planning-owner@test.com", "Olga", "Owner");
+        var owner = stationMemberRepo.create(station.id(), ownerAccount.id());
+        var ownedPart = budgets.create(
+                manager(),
+                new BudgetDraft(
+                        category.id(),
+                        hidden.account().id(),
+                        hiddenPart.id(),
+                        null,
+                        100,
+                        LocalDate.of(2026, 1, 1),
+                        null,
+                        BudgetInterval.YEARLY,
+                        only(owner)));
+        assertNull(
+                viewOf(budgets.budgets(stationSession(owner)), ownedPart.id()).usedCents());
         categories.saveSettings(station.id(), 1, BudgetVisibility.ACCOUNT_READERS);
         budgets.delete(manager(), frame);
     }
@@ -611,6 +638,13 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 null,
                 BudgetInterval.YEARLY,
                 null);
+    }
+
+    private static BudgetView viewOf(List<BudgetView> views, int budgetId) {
+        return views.stream()
+                .filter(view -> view.budget().id() == budgetId)
+                .findFirst()
+                .orElseThrow();
     }
 
     private static List<Integer> ids(List<BudgetView> views) {

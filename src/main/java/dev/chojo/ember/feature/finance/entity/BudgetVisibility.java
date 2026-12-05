@@ -9,13 +9,13 @@ package dev.chojo.ember.feature.finance.entity;
 public enum BudgetVisibility {
     /** The people who read an account: a station-wide budget to anybody reading one, an account's to its readers. */
     ACCOUNT_READERS,
-    /** Every member of the station. */
+    /** Every member of the station allowed to read the budget plan. */
     MEMBERS,
-    /** Every member, and anybody on the station's public pages. */
+    /** Every member allowed to read the budget plan, and anybody on the station's public pages. */
     PUBLIC;
 
     /**
-     * Whether every member of the station sees every budget.
+     * Whether the station opens every budget to its members allowed to read the budget plan.
      *
      * @return true for members and public
      */

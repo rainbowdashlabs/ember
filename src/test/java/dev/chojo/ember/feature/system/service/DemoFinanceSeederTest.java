@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.system.service;
 
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
@@ -28,12 +30,15 @@ import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.mail.service.EmailService;
+import dev.chojo.ember.feature.members.entity.Permission;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -109,6 +114,27 @@ class DemoFinanceSeederTest extends DemoTestBase {
                     .anyMatch(
                             budget -> budget.endsOn() != null && budget.endsOn().isBefore(today())));
         }
+    }
+
+    /** The members and the team may file reimbursements and read the budget plan; the guardians may do neither. */
+    @Test
+    void theGuardiansStayOutOfTheSelfService() {
+        var selfService = Set.of(StationPermission.FINANCE_REIMBURSE, StationPermission.FINANCE_BUDGET_READ);
+        for (var station : run.stations()) {
+            for (var userType : List.of(StationUserType.MEMBER, StationUserType.TEAM)) {
+                assertTrue(permissionsOf(stationMemberRepo.findUserTypePermissions(station.stationId(), userType))
+                        .containsAll(selfService));
+            }
+            assertTrue(
+                    permissionsOf(stationMemberRepo.findUserTypePermissions(
+                                    station.stationId(), StationUserType.GUARDIAN))
+                            .stream()
+                            .noneMatch(selfService::contains));
+        }
+    }
+
+    private static Set<StationPermission> permissionsOf(List<Permission> permissions) {
+        return permissions.stream().map(Permission::permission).collect(Collectors.toSet());
     }
 
     /** Every IBAN the demo writes is a valid one, of the published examples banks use. */

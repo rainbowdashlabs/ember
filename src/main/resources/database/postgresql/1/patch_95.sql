@@ -132,7 +132,7 @@ COMMENT ON COLUMN ember_schema.finance_settings.station_id IS 'References the st
 COMMENT ON COLUMN ember_schema.finance_settings.year_start_month IS
     'The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in.';
 COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
-    'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
+    'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
 
 CREATE TABLE ember_schema.finance_category
 (
@@ -1066,5 +1066,5 @@ COMMENT ON COLUMN ember_schema.equipment_procurement.price_set IS
     'Whether the price was set by hand. A price set by hand is kept when the invoice''s amount is shared out again; the other procurements of the invoice share what is left.';
 
 INSERT INTO ember_schema.station_permission (name)
-VALUES ('FINANCE_MANAGER')
+VALUES ('FINANCE_MANAGER'), ('FINANCE_REIMBURSE'), ('FINANCE_BUDGET_READ')
 ON CONFLICT (name) DO NOTHING;
