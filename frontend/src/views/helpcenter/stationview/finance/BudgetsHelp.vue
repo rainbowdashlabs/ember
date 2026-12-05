@@ -9,7 +9,7 @@ import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import BudgetPlan from '@/components/finance/BudgetPlan.vue'
-import {SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_OWNER_BUDGETS, SAMPLE_SETUPS, SAMPLE_TAGS, SAMPLE_TODAY} from './sampleFinance'
+import {SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_OWNER_BUDGETS, SAMPLE_SETUPS, SAMPLE_TAGS, SAMPLE_YEAR} from './sampleFinance'
 
 /**
  * The members' budget plan: which budgets it shows and why, how a row, its use, its parts and the sums read,
@@ -50,7 +50,7 @@ function keepSample() {
     <HelpSection :title="t('helpCenter.financeBudgets.exampleTitle')">
       <div inert>
         <BudgetPlan :budgets="SAMPLE_OWNER_BUDGETS" :categories="SAMPLE_CATEGORIES" :accounts="accounts" :choices="choices"
-                    :today="SAMPLE_TODAY" owned-first :on-changed="keepSample"/>
+                    :year="SAMPLE_YEAR" :year-label="String(SAMPLE_YEAR)" owned-first :on-changed="keepSample"/>
       </div>
     </HelpSection>
 

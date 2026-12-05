@@ -21,22 +21,24 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest, type BudgetDraft} from './budgetDraft'
-import {partsExceedFrame, type BudgetSpan} from './budgets'
-import {parseEuro} from './money'
-import BudgetPeriodFields from './BudgetPeriodFields.vue'
+import NumberInput from '@/components/input/number/NumberInput.vue'
+import MutedText from '@/components/typography/MutedText.vue'
+import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest, plannableSides, plannedCents, type BudgetDraft} from './budgetDraft'
+import {balanceOf, partsExceedFrame, type BudgetAmounts} from './budgets'
+import {formatCents} from './money'
 import BudgetOwnersField from './BudgetOwnersField.vue'
 import type {AudienceChoices} from './audienceChoices'
 
 /**
- * Sets a budget aside, splits a part off another, or changes one. A part takes its budget's category
- * or one below it, and its budget's account where that has one; otherwise any account or none. A
- * budget already split into parts keeps its category and account. The owners are named here too. An
- * account the reader cannot list, such as the one of a budget they own, is still offered by its name.
- * What the server would refuse about the amount and the period is shown before saving, and so is a
- * warning where the parts of a budget would set aside more than it holds, for the budget the edited one
- * is a part of as well as for the edited one with its own parts. A finance manager may save it anyway;
- * an owner is refused by the server.
+ * Plans a budget, splits a part off another, or changes one: its financial year, the spending planned and the
+ * income expected, the latter only where the category takes money that way. As the amounts are typed, the share
+ * the station carries itself shows below them. A part takes its budget's year, its category or one below it, and
+ * its budget's account where that has one; otherwise any account or none. A budget already split into parts keeps
+ * its category, account and year. The owners are named here too. An account the reader cannot list, such as the
+ * one of a budget they own, is still offered by its name. What the server would refuse about the amounts is shown
+ * before saving, and so is a warning where the parts of a budget would set aside more than it plans on a side, for
+ * the budget the edited one is a part of as well as for the edited one with its own parts. A finance manager may
+ * save it anyway; an owner is refused by the server.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -53,8 +55,8 @@ const props = withDefaults(defineProps<{
   choices: AudienceChoices
   /** Every budget the reader sees, to tell whether the parts would take more than their budget holds. */
   budgets: readonly BudgetView[]
-  /** The day a new budget starts on, as an ISO date. */
-  today: string
+  /** The financial year a new budget is for. */
+  year: number
   onSaved: () => Promise<void> | void
   /** Where the budget is kept, the station's own where left out. */
   store?: BudgetStore
@@ -63,29 +65,37 @@ const props = withDefaults(defineProps<{
 }>(), {store: () => localBudgetStore()})
 
 const {t} = useI18n()
-const draft = ref<BudgetDraft>(budgetDraft(null, null, props.today))
+const draft = ref<BudgetDraft>(budgetDraft(null, null, props.year))
 const givenTo = ref<number[] | null>(null)
 
 const budget = computed(() => props.view?.budget ?? null)
 const parentBudget = computed(() => props.parent?.budget ?? null)
 const categoryChoices = computed(() => budgetCategoryChoices(props.categories, parentBudget.value, budget.value?.categoryId ?? null))
 const accountFixed = computed(() => props.hasParts || parentBudget.value?.accountId != null)
+const yearFixed = computed(() => props.hasParts || parentBudget.value !== null)
+const sides = computed(() => plannableSides(props.categories.find(category => category.id === draft.value.categoryId)))
 const accountChoices = computed(() => {
   const listed = props.accounts.filter(account => account.id === draft.value.accountId || !account.archived).map(account => ({id: account.id, name: account.name}))
   const current = draft.value.accountId
   if (current === null || listed.some(account => account.id === current)) return listed
   return [{id: current, name: props.view?.accountName ?? props.parent?.accountName ?? t('finance.budgets.someAccount')}, ...listed]
 })
-const problem = computed(() => budgetProblem(draft.value))
+const problem = computed(() => budgetProblem(draft.value, sides.value))
 
-/** The edited budget as it would be saved, or nothing while it cannot be. */
-const edited = computed((): BudgetSpan | null => {
-  const cents = parseEuro(draft.value.amount)
-  if (problem.value || cents === null) return null
-  return {amountCents: cents, startsOn: draft.value.startsOn, endsOn: draft.value.endsOn || null}
+/** The edited budget's amounts as they would be saved, or nothing while it cannot be. */
+const edited = computed((): BudgetAmounts | null => problem.value ? null : plannedCents(draft.value, sides.value))
+
+/** What the station carries itself, or earns, with the amounts as typed; nothing while a side is not planned. */
+const balanceLine = computed(() => {
+  const amounts = edited.value
+  if (!amounts || amounts.spendingCents === 0 || amounts.incomeCents === 0) return ''
+  const balance = balanceOf({spending: amounts.spendingCents, income: amounts.incomeCents})
+  return balance < 0
+    ? t('finance.budgets.carried', {amount: formatCents(-balance)})
+    : t('finance.budgets.surplus', {amount: formatCents(balance)})
 })
 
-function partsOf(id: number | undefined): BudgetSpan[] {
+function partsOf(id: number | undefined): BudgetAmounts[] {
   return props.budgets.filter(view => view.budget.parentId === id && view.budget.id !== budget.value?.id).map(view => view.budget)
 }
 
@@ -97,8 +107,16 @@ const overdrawn = computed(() => {
   const overOwn = budget.value !== null && partsExceedFrame(candidate, partsOf(budget.value.id))
   return overParent || overOwn
 })
-const amountError = computed(() => draft.value.amount.trim() !== '' && problem.value === 'amount' ? t('finance.budgets.problem.amount') : '')
-const periodProblem = computed(() => problem.value === 'endBeforeStart' ? t('finance.budgets.problem.endBeforeStart') : '')
+const spendingError = computed(() => problem.value === 'spending' ? t('finance.budgets.problem.amount') : '')
+const incomeError = computed(() => problem.value === 'income' ? t('finance.budgets.problem.amount') : '')
+const yearError = computed(() => problem.value === 'year' ? t('finance.budgets.problem.year') : '')
+
+watch(sides, taken => {
+  if (!taken.spending) draft.value.spending = ''
+  if (!taken.income) draft.value.income = ''
+})
+const touched = computed(() => draft.value.spending.trim() !== '' || draft.value.income.trim() !== '')
+const emptyProblem = computed(() => touched.value && problem.value === 'empty' ? t('finance.budgets.problem.empty') : '')
 
 function idOf(value: string | number | null | undefined): number | null {
   return value === null || value === undefined || value === '' ? null : Number(value)
@@ -109,7 +127,7 @@ const accountId = computed({get: () => draft.value.accountId, set: value => { dr
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   if (problem.value) return
-  const request = budgetRequest(draft.value, budget.value ? budget.value.parentId : parentBudget.value?.id ?? null)
+  const request = budgetRequest(draft.value, budget.value ? budget.value.parentId : parentBudget.value?.id ?? null, sides.value)
   const saved = budget.value ? await props.store.update(budget.value.id, request) : await props.store.create(request)
   if (props.givable && givenTo.value !== null) await giveBudget(saved.id, givenTo.value)
   open.value = false
@@ -119,7 +137,7 @@ const {running: saving, failure, run: submit, clearError} = useAsyncAction(async
 watch(open, isOpen => {
   if (!isOpen) return
   clearError()
-  draft.value = budgetDraft(budget.value, parentBudget.value, props.today, props.view?.owners)
+  draft.value = budgetDraft(budget.value, parentBudget.value, props.year, props.view?.owners)
   givenTo.value = null
 }, {immediate: true})
 </script>
@@ -146,14 +164,25 @@ watch(open, isOpen => {
         <LabelledField :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>
           <TextInput v-model="draft.name" maxlength="200" data-testid="finance-budget-name"/>
         </LabelledField>
-        <LabelledField :label="t('finance.budgets.amount')" :help="t('finance.budgets.amountHelp')" :error="amountError">
-          <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-budget-amount"/>
+        <LabelledField :label="t('finance.budgets.year')" :help="yearFixed ? (hasParts ? t('finance.budgets.keepsFrame') : t('finance.budgets.yearOfFrame')) : undefined"
+                       :error="yearError">
+          <NumberInput v-model="draft.year" :disabled="yearFixed" data-testid="finance-budget-year"/>
         </LabelledField>
       </div>
-      <BudgetPeriodFields v-model="draft"/>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <LabelledField :label="t('finance.budgets.spending')" :help="sides.spending ? t('finance.budgets.spendingHelp') : t('finance.budgets.sideNotTaken')"
+                       :error="spendingError">
+          <TextInput v-model="draft.spending" inputmode="decimal" autocomplete="off" :disabled="!sides.spending" data-testid="finance-budget-spending"/>
+        </LabelledField>
+        <LabelledField :label="t('finance.budgets.income')" :help="sides.income ? t('finance.budgets.incomeHelp') : t('finance.budgets.sideNotTaken')"
+                       :error="incomeError">
+          <TextInput v-model="draft.income" inputmode="decimal" autocomplete="off" :disabled="!sides.income" data-testid="finance-budget-income"/>
+        </LabelledField>
+      </div>
+      <MutedText v-if="balanceLine" tag="p" size="sm" data-testid="finance-budget-balance">{{ balanceLine }}</MutedText>
       <BudgetOwnersField v-if="store.names" v-model="draft.owners" :choices="choices"/>
       <BudgetPartnersField v-if="givable" v-model="givenTo" :budget-id="budget?.id ?? null"/>
-      <p v-if="periodProblem" class="text-sm text-error" role="alert">{{ periodProblem }}</p>
+      <p v-if="emptyProblem" class="text-sm text-error" role="alert">{{ emptyProblem }}</p>
       <Alert v-if="overdrawn" variant="error" data-testid="finance-budget-overdrawn">{{ t('finance.budgets.overdrawn') }}</Alert>
       <FailureAlert :failure="failure"/>
       <ButtonRow pair align="end">

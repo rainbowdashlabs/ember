@@ -128,8 +128,25 @@ export async function setCategoryArchived(id: number, archived: boolean): Promis
 
 const budgets = createCrudResource<BudgetView, BudgetRequest, BudgetRequest, BudgetView, FinanceBudget, FinanceBudget>('/finance/budgets')
 
-/** The budgets the reader sees, the earliest first, each with what it holds today. */
-export const listBudgets = budgets.list
+/**
+ * The budgets the reader sees in a financial year, each with what it holds and used on either side.
+ *
+ * @param year the financial year, every year when left out
+ */
+export async function listBudgets(year?: number): Promise<BudgetView[]> {
+    const res = await client.get<BudgetView[]>('/finance/budgets', {params: year === undefined ? {} : {year}})
+    return res.data
+}
+
+/**
+ * Starts a financial year's plan as a copy of the previous year's budgets, for whoever sets up the finances.
+ *
+ * @param year the financial year to fill, which has no budgets yet
+ */
+export async function copyPreviousBudgetYear(year: number): Promise<FinanceBudget[]> {
+    const res = await client.post<FinanceBudget[]>(`/finance/budgets/years/${year}/copy`)
+    return res.data
+}
 /** Sets a budget aside, on its own or as a part of another. */
 export const createBudget = budgets.create
 /** Changes a budget; its parent stays whatever is sent. */

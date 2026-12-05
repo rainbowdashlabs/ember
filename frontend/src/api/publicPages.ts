@@ -41,7 +41,7 @@ export async function resolvePartnerStations(
     return res.data
 }
 
-/** The running budgets a station shows on its public pages, empty unless it opens its budgets to the public. */
+/** The budgets of the current financial year a station shows on its public pages, empty unless it opens its budgets to the public. */
 export async function listPublicFinanceBudgets(stationUid: string): Promise<FinancePublicBudget[]> {
     const res = await client.get<FinancePublicBudget[]>(`/public/pages/${stationUid}/finance-budgets`)
     return res.data

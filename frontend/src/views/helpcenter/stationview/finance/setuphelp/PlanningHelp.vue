@@ -12,7 +12,7 @@ import {BudgetVisibility} from '@/api/generated/schema'
 import {categoryTree} from '@/components/finance/categories'
 import CategoryRow from '@/views/stationview/finance/setupview/CategoryRow.vue'
 import FinanceSettingsCard from '@/views/stationview/finance/setupview/FinanceSettingsCard.vue'
-import {SAMPLE_BUDGETS, SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_TAGS, SAMPLE_TODAY} from '../sampleFinance'
+import {SAMPLE_BUDGETS, SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_TAGS, SAMPLE_YEAR} from '../sampleFinance'
 
 /**
  * The planning half of the finance setup: the categories as a tree, the finance settings, and the
@@ -58,7 +58,7 @@ function keepSample() {
     <p>{{ t('helpCenter.financeSetup.partsText') }}</p>
     <div inert class="space-y-4">
       <PrimaryButton :icon="['fas', 'plus']">{{ t('finance.budgets.create') }}</PrimaryButton>
-      <BudgetTree :budgets="SAMPLE_BUDGETS" :categories="SAMPLE_CATEGORIES" :choices="choices" :today="SAMPLE_TODAY"/>
+      <BudgetTree :budgets="SAMPLE_BUDGETS" :categories="SAMPLE_CATEGORIES" :choices="choices" :year-label="String(SAMPLE_YEAR)"/>
     </div>
     <p>{{ t('helpCenter.financeSetup.reservedText') }}</p>
     <p>{{ t('helpCenter.financeSetup.ownersText') }}</p>

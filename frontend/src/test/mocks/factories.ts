@@ -16,7 +16,7 @@ import {
     type AccountInfo,
     type AccountSetup,
     type BookingLine,
-    type BudgetView,
+    type BudgetSide, type BudgetView,
     type FinanceBooking,
     type FinanceBudget,
     type FinanceCategory,
@@ -237,28 +237,31 @@ export function createFinanceCategory(overrides: Partial<FinanceCategory> = {}):
     return {id, stationId: 'test-station', parentId: null, name: `Category ${id}`, direction: CategoryDirection.EXPENSE, archived: false, donation: false, ...overrides}
 }
 
-/** A station-wide one-time budget of one hundred euros for the first category, usable through 2026. */
+/** A station-wide budget of one hundred euros spending for the first category in 2026. */
 export function createFinanceBudget(overrides: Partial<FinanceBudget> = {}): FinanceBudget {
     const id = nextId++
     return {
-        id, stationId: 'test-station', categoryId: 1, accountId: null, parentId: null, name: '', amountCents: 10000,
-        startsOn: '2026-01-01', endsOn: '2026-12-31', repeatInterval: null, ...overrides,
+        id, stationId: 'test-station', categoryId: 1, accountId: null, parentId: null, name: '', year: 2026, spendingCents: 10000,
+        incomeCents: 0, ...overrides,
     }
 }
 
+/** One side of a budget with nothing set aside for parts and nothing used yet. */
+export function createBudgetSide(plannedCents: number, overrides: Partial<BudgetSide> = {}): BudgetSide {
+    return {plannedCents, reservedCents: 0, freeCents: plannedCents, usedCents: 0, leftCents: plannedCents, ...overrides}
+}
+
 /**
- * A budget as the plan lists it, running through 2026 with nothing set aside for parts or used, for the
- * whole station, owned by nobody, and changeable and splittable by its reader.
+ * A budget as the plan lists it, for 2026 with nothing set aside for parts or used, for the whole station, owned by
+ * nobody, and changeable and splittable by its reader.
  */
 export function createBudgetView(budget: Partial<FinanceBudget> = {}, overrides: Partial<Omit<BudgetView, 'budget'>> = {}): BudgetView {
     const created = createFinanceBudget(budget)
     return {
         budget: created,
-        period: {start: '2026-01-01', end: '2027-01-01'},
-        reservedCents: 0,
-        freeCents: created.amountCents,
-        usedCents: 0,
-        leftCents: created.amountCents,
+        year: {year: created.year, start: `${created.year}-01-01`, end: `${created.year + 1}-01-01`},
+        spending: createBudgetSide(created.spendingCents),
+        income: createBudgetSide(created.incomeCents),
         accountName: null,
         owners: createAudience(),
         mayChange: true,

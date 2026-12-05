@@ -7,8 +7,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
-import {BudgetVisibility, CategoryDirection, type BudgetView, type FinanceSettingsResponse} from '@/api/generated/schema'
-import {createAccountSetup, createAudience, createBudgetView, createFinanceAccount, createFinanceCategory, createGroup} from '@/test/mocks/factories'
+import {BudgetVisibility, StationPermission, CategoryDirection, type BudgetView, type FinanceSettingsResponse} from '@/api/generated/schema'
+import {createSessionInfo, createBudgetSide, createAccountSetup, createAudience, createBudgetView, createFinanceAccount, createFinanceCategory, createGroup} from '@/test/mocks/factories'
+import {sessionWriter} from '@/util/sessionState'
 import BudgetPanel from './BudgetPanel.vue'
 
 const SETTINGS: FinanceSettingsResponse = {
@@ -44,6 +45,7 @@ let wrapper: VueWrapper | null = null
 afterEach(() => {
     wrapper?.unmount()
     wrapper = null
+    sessionWriter().setInfo(null)
 })
 
 async function panel(budgets: BudgetView[]): Promise<VueWrapper> {
@@ -56,8 +58,11 @@ async function panel(budgets: BudgetView[]): Promise<VueWrapper> {
     return wrapper
 }
 
-const FRAME = createBudgetView({id: 1, categoryId: 2, amountCents: 250000, accountId: 7}, {reservedCents: 60000, freeCents: 190000, accountName: 'Kasse Jugend'})
-const PART = createBudgetView({id: 2, categoryId: 3, amountCents: 60000, parentId: 1, accountId: 7}, {accountName: 'Kasse Jugend'})
+const FRAME = createBudgetView(
+    {id: 1, categoryId: 2, spendingCents: 250000, accountId: 7},
+    {spending: createBudgetSide(250000, {reservedCents: 60000, freeCents: 190000, leftCents: 190000}), accountName: 'Kasse Jugend'},
+)
+const PART = createBudgetView({id: 2, categoryId: 3, spendingCents: 60000, parentId: 1, accountId: 7}, {accountName: 'Kasse Jugend'})
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -68,18 +73,20 @@ describe('the budget plan in the setup', () => {
     it('shows a budget with its part indented below it and what the part takes', async () => {
         const view = await panel([FRAME, PART])
 
-        expect(view.get('[data-testid="finance-budget-split-1"]').text()).toBe(`davon verteilt 600,00${NBSP}€, frei 1.900,00${NBSP}€`)
-        expect(view.get('[data-testid="finance-budget-split-1"]').classes()).not.toContain('text-error')
+        expect(view.get('[data-testid="finance-budget-split-spending-1"]').text()).toBe(`Ausgaben verteilt 600,00${NBSP}€, frei 1.900,00${NBSP}€`)
+        expect(view.get('[data-testid="finance-budget-split-spending-1"]').classes()).not.toContain('text-error')
+        expect(view.find('[data-testid="finance-budget-split-income-1"]').exists()).toBe(false)
         expect(view.find('[data-testid="finance-budget-1"] + [data-testid="finance-budget-2"]').exists()).toBe(true)
         expect(view.find('[data-testid="finance-budget-2"] .border-l-2').exists()).toBe(true)
         expect(view.find('[data-testid="finance-budget-1"] .border-l-2').exists()).toBe(false)
-        expect(view.get('[data-testid="finance-budget-total-expense"]').text()).toBe(`-2.500,00${NBSP}€`)
+        expect(view.get('[data-testid="finance-budget-total-spending"]').text()).toBe(`-2.500,00${NBSP}€`)
+        expect(api.listBudgets).toHaveBeenCalledWith(2026)
     })
 
     it('warns where the parts take more than the budget holds', async () => {
-        const view = await panel([{...FRAME, reservedCents: 310000, freeCents: -60000}, PART])
+        const view = await panel([{...FRAME, spending: createBudgetSide(250000, {reservedCents: 310000, freeCents: -60000})}, PART])
 
-        expect(view.get('[data-testid="finance-budget-split-1"]').classes()).toContain('text-error')
+        expect(view.get('[data-testid="finance-budget-split-spending-1"]').classes()).toContain('text-error')
     })
 
     it('splits a part off a budget, keeping its account and offering its category and the ones below', async () => {
@@ -90,14 +97,14 @@ describe('the budget plan in the setup', () => {
         expect(categories).toEqual(['Kategorie wählen', 'Ausrüstung', 'Ausrüstung / Stiefel'])
         expect(view.get('[data-testid="finance-budget-account"]').attributes('disabled')).toBeDefined()
 
+        expect(view.get('[data-testid="finance-budget-year"]').attributes('disabled')).toBeDefined()
         await view.get('[data-testid="finance-budget-category"]').setValue('3')
-        await view.get('[data-testid="finance-budget-amount"]').setValue('600')
-        await view.get('[data-testid="finance-budget-ends"]').setValue('2099-09-30')
+        await view.get('[data-testid="finance-budget-spending"]').setValue('600')
         await view.get('[data-testid="finance-budget-submit"]').trigger('click')
         await flushPromises()
 
         expect(api.createBudget).toHaveBeenCalledWith(expect.objectContaining({
-            categoryId: 3, accountId: 7, parentId: 1, amountCents: 60000, endsOn: '2099-09-30', repeatInterval: null,
+            categoryId: 3, accountId: 7, parentId: 1, year: 2026, spendingCents: 60000, incomeCents: 0,
             owners: expect.objectContaining({memberIds: []}),
         }))
         expect(api.listBudgets).toHaveBeenCalledTimes(2)
@@ -107,12 +114,10 @@ describe('the budget plan in the setup', () => {
         const view = await panel([FRAME, PART])
         await view.get('[data-testid="finance-budget-part-1"]').trigger('click')
         await view.get('[data-testid="finance-budget-category"]').setValue('2')
-        await view.get('[data-testid="finance-budget-starts"]').setValue('2026-02-01')
-        await view.get('[data-testid="finance-budget-ends"]').setValue('2026-03-01')
-        await view.get('[data-testid="finance-budget-amount"]').setValue('1.900')
+        await view.get('[data-testid="finance-budget-spending"]').setValue('1.900')
 
         expect(view.find('[data-testid="finance-budget-overdrawn"]').exists()).toBe(false)
-        await view.get('[data-testid="finance-budget-amount"]').setValue('2.000')
+        await view.get('[data-testid="finance-budget-spending"]').setValue('2.000')
         expect(view.get('[data-testid="finance-budget-overdrawn"]').text()).toBe('Die Teile legen mehr beiseite, als das Budget hält.')
 
         await view.get('[data-testid="finance-budget-submit"]').trigger('click')
@@ -132,13 +137,33 @@ describe('the budget plan in the setup', () => {
         expect(api.removeBudget).toHaveBeenCalledWith(1)
     })
 
-    it('folds the expired budgets away until asked for', async () => {
-        const expired = createBudgetView({id: 9, categoryId: 2, startsOn: '2020-01-01', endsOn: '2020-12-31'}, {period: null})
-        const view = await panel([FRAME, expired])
+    it('steps to another financial year and reads its budgets', async () => {
+        const view = await panel([FRAME])
+        await view.get('[data-testid="finance-budget-year-next"]').trigger('click')
+        await flushPromises()
 
-        expect(view.find('[data-testid="finance-budget-9"]').exists()).toBe(false)
-        await view.get('[data-testid="finance-budget-expired-toggle"]').trigger('click')
-        expect(view.get('[data-testid="finance-budget-period-9"]').text()).toBe('abgelaufen')
+        expect(api.listBudgets).toHaveBeenLastCalledWith(2027)
+        expect(view.get('[data-testid="finance-budget-year-shown"]').text()).toBe('Geschäftsjahr 2027')
+    })
+
+    it('shows the station what it carries itself as the amounts are typed, and offers only the sides a category takes', async () => {
+        const camp = createFinanceCategory({id: 4, name: 'Zeltlager', direction: CategoryDirection.BOTH})
+        api.listBudgets.mockResolvedValue([])
+        sessionWriter().setInfo(createSessionInfo({permissions: [StationPermission.FINANCE_MANAGER]}))
+        wrapper = await mountSuspended(BudgetPanel, {
+            props: {categories: [DUES, GEAR, camp], accounts: [CASH], choices: {groups: [], tags: [], members: []}},
+            global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
+        })
+        await flushPromises()
+        await wrapper.get('[data-testid="finance-budget-create"]').trigger('click')
+
+        await wrapper.get('[data-testid="finance-budget-category"]').setValue('2')
+        expect(wrapper.get('[data-testid="finance-budget-income"]').attributes('disabled')).toBeDefined()
+        await wrapper.get('[data-testid="finance-budget-category"]').setValue('4')
+        await wrapper.get('[data-testid="finance-budget-spending"]').setValue('1.200')
+        await wrapper.get('[data-testid="finance-budget-income"]').setValue('800')
+
+        expect(wrapper.get('[data-testid="finance-budget-balance"]').text()).toBe(`Eigenanteil der Wache: 400,00${NBSP}€`)
     })
 
     it('saves who sees the budgets, pointing out that the public block comes later', async () => {
@@ -153,8 +178,8 @@ describe('the budget plan in the setup', () => {
         expect(api.saveFinanceSettings).toHaveBeenCalledWith({yearStartMonth: 1, budgetVisibility: BudgetVisibility.PUBLIC})
     })
 
-    it('sends the owners picked for a budget and shows them on its card', async () => {
-        const owned = createBudgetView({id: 1, categoryId: 2, amountCents: 250000}, {owners: createAudience({groupIds: [3]})})
+    it('sends the owners picked for a budget and shows them on its row', async () => {
+        const owned = createBudgetView({id: 1, categoryId: 2, spendingCents: 250000}, {owners: createAudience({groupIds: [3]})})
         api.listBudgets.mockResolvedValue([owned])
         wrapper = await mountSuspended(BudgetPanel, {
             props: {categories: [DUES, GEAR, BOOTS], accounts: [CASH], choices: {groups: [createGroup({id: 3, name: 'Vorstand'})], tags: [], members: []}},

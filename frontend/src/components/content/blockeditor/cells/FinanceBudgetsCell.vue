@@ -14,9 +14,9 @@ import {formatDate, shiftIsoDate} from '@/util/format'
 import type {FinanceBudgetsConfig, FinancePublicBudget} from '@/api/generated/schema'
 
 /**
- * The running budgets of a station on its public pages: per budget the category and its name, the
- * amount, its use and the period: what an expense budget used and has left, an overspent one marked as a
- * warning, or what an income budget took in and has open. They are read once the page is in the browser, as the
+ * The budgets of a station's financial year running today on its public pages: per budget the category and its
+ * name, the spending planned in red with a minus and the income expected in green with a plus, what was spent and
+ * what came in, overspending marked as a warning, and the year's days. They are read once the page is in the browser, as the
  * other blocks reading station data do, so the server renders the frame only. A station that does not
  * open its budgets to the public answers no budgets, and the block shows a hint instead.
  */
@@ -29,7 +29,7 @@ const {t} = useI18n()
 const PUBLIC_USAGE_KEYS: BudgetUsageKeys = {spending: 'stationPages.cells.financeUsage', income: 'stationPages.cells.financeUsageIncome'}
 
 function usageOf(budget: FinancePublicBudget) {
-    return budgetUsage(budget.usedCents, budget.leftCents, budget.takesIncome, t, PUBLIC_USAGE_KEYS)
+    return budgetUsage(budget.spending, budget.income, t, PUBLIC_USAGE_KEYS)
 }
 const budgets = ref<FinancePublicBudget[]>([])
 const loaded = ref(false)
@@ -56,14 +56,17 @@ watch(() => props.stationUid, resolve)
                 data-testid="finance-budgets-cell-budget">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <span class="font-medium">{{ budget.categoryName }}<template v-if="budget.name">, {{ budget.name }}</template></span>
-                    <span class="font-mono">{{ formatCents(budget.amountCents) }}</span>
+                    <span class="space-x-2 font-mono">
+                        <span v-if="budget.spending.plannedCents > 0" class="text-error">-{{ formatCents(budget.spending.plannedCents) }}</span>
+                        <span v-if="budget.income.plannedCents > 0" class="text-success">+{{ formatCents(budget.income.plannedCents) }}</span>
+                    </span>
                 </div>
-                <p class="text-sm" :class="usageOf(budget)?.warning ? 'font-semibold text-error' : 'text-(--text-muted)'"
+                <p v-for="line in usageOf(budget)" :key="line.side" class="text-sm" :class="line.warning ? 'font-semibold text-error' : 'text-(--text-muted)'"
                    data-testid="finance-budgets-cell-usage">
-                    {{ usageOf(budget)?.text }}
+                    {{ line.text }}
                 </p>
                 <p class="text-xs text-(--text-muted)">
-                    {{ t('stationPages.cells.financePeriod', {first: formatDate(budget.periodStart), last: formatDate(shiftIsoDate(budget.periodEnd, -1))}) }}
+                    {{ t('stationPages.cells.financePeriod', {first: formatDate(budget.yearStart), last: formatDate(shiftIsoDate(budget.yearEnd, -1))}) }}
                 </p>
             </li>
         </ul>
