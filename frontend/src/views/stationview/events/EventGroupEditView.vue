@@ -14,36 +14,28 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import HintedSubHeader from '@/components/typography/HintedSubHeader.vue'
 import FormSection from '@/components/container/FormSection.vue'
 import {audienceSummary} from './eventshared/sectionSummaries'
-import {deadlineRuleOf, noDeadline} from './eventshared/registrationDeadline'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import EventGroupSetsEditor from './eventgroupeditview/EventGroupSetsEditor.vue'
+import EventGroupSetsSection from './eventgroupeditview/EventGroupSetsSection.vue'
 import EventGroupAboutSection from './eventgroupeditview/EventGroupAboutSection.vue'
 import EventGroupSignUpFields from './eventgroupeditview/EventGroupSignUpFields.vue'
-import AudienceRestrictions from './eventshared/AudienceRestrictions.vue'
+import EventGroupAudienceFields from './eventgroupeditview/EventGroupAudienceFields.vue'
 import StartingAppointmentNotice from './eventgroupeditview/StartingAppointmentNotice.vue'
-import type {SetRow} from './eventgroupeditview/eventGroupSetRow'
 import EventGroupPartsEditor from './eventgroupeditview/EventGroupPartsEditor.vue'
+import CreatedNotice from '@/components/wizard/CreatedNotice.vue'
+import {eventGroupRequirementOwner, useEventGroupEditor} from './eventgroupeditview/useEventGroupEditor'
 import EventGroupShareCard from './eventgroupeditview/EventGroupShareCard.vue'
-import {useEventFederationShare} from './eventeditview/useEventFederationShare'
-import {eventGroupFederationPort, templateFieldDefaultsPort} from './eventeditview/eventOwnerPorts'
+import {eventGroupFederationPort} from './eventeditview/eventOwnerPorts'
 import EventGroupQuestionsCard from './eventgroupeditview/EventGroupQuestionsCard.vue'
 import EventGroupFilesSection from './eventgroupeditview/EventGroupFilesSection.vue'
-import {useDocumentRequirements} from './eventshared/useDocumentRequirements'
-import type {RequirementOwner} from '@/api/appointmentDocuments'
-import {useEventGroupSettings} from './eventgroupeditview/useEventGroupSettings'
 import EventGroupTemplateStart from './eventgroupeditview/EventGroupTemplateStart.vue'
-import {groupFieldsOf, groupQuestionsOf, useEventGroupTemplate, newByName} from './eventgroupeditview/eventGroupTemplate'
-import {emptyRestriction, toRestriction} from '@/components/input/restriction'
-import {entryOf, namedEntries} from './eventshared/eventQuestions'
-import type {EventGroupDetail, EventGroupDetails, EventGroupSet, MemberGroup, MemberWithName, EventFieldEntry, RegistrationFieldDefinition, StationEvent, UserTag} from '@/api/generated/schema'
+import {toRestriction} from '@/components/input/restriction'
+import type {EventGroupSet, StationEvent} from '@/api/generated/schema'
 import {EventType, StationPermission} from '@/api/generated/schema'
-import type {RestrictionSelection} from '@/api/types'
-import {eventGroups, events, memberGroups as memberGroupsApi, stationMembers, userTags as userTagsApi} from '@/api'
+import {eventGroups, events} from '@/api'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure, type Failure} from '@/util/failure'
@@ -61,97 +53,31 @@ const route = useRoute()
 const router = useRouter()
 const {loaded, hasPermission, stationTimezone} = useSession()
 const canFederate = computed(() => hasPermission(StationPermission.EVENTS_FEDERATE))
-const federationShare = useEventFederationShare(canFederate)
-
 const eventGroupId = computed(() => (route.params.eventGroupId ? Number(route.params.eventGroupId) : null))
-const detail = ref<EventGroupDetail | null>(null)
-const groups = ref<MemberGroup[]>([])
-const tags = ref<UserTag[]>([])
-const members = ref<MemberWithName[]>([])
-const groupMembers = ref(new Map<number, MemberWithName[]>())
-
-const details = ref<EventGroupDetails>({
-  name: '', description: null, registrationLimit: null, registrationDeadline: noDeadline(), requiresConfirmation: false,
-  color: null, minRegistrations: null, thresholdDays: null, partRegistrationLimit: null, queueOrder: null,
-})
-const sets = ref<SetRow[]>([{id: null, name: t('eventGroups.defaultSet'), minimum: 1, maximum: null}])
-const registration = ref<RestrictionSelection>(emptyRestriction())
-const view = ref<RestrictionSelection>(emptyRestriction())
-const questions = ref<RegistrationFieldDefinition[]>([])
-const fields = ref<EventFieldEntry[]>([])
+const editor = useEventGroupEditor(canFederate, t('eventGroups.defaultSet'))
+const {
+  federationShare, detail, groups, tags, members, groupMembers, details, sets, registration, view, questions, fields,
+  dateSettings, requirements, fromTemplate, applyTemplate,
+} = editor
 const startingAppointment = ref<StationEvent | null>(null)
 const saving = ref(false)
-const dateSettings = useEventGroupSettings()
 const cancelTarget = computed(() =>
     eventGroupId.value == null ? {name: 'events'} : {name: 'event-group', params: {eventGroupId: eventGroupId.value}})
-const requirements = useDocumentRequirements()
-const fromTemplate = useEventGroupTemplate()
-
-/**
- * Fills the new event group from an appointment template: its description, category, attendance
- * template with its pre-fills, reminders, the fields an event group can take, its questions, documents
- * to bring and audiences. Times and sets stay as they are; the files are attached once it is saved.
- */
-async function applyTemplate(templateId: number) {
-  const template = await fromTemplate.read(templateId)
-  if (template.template.description) details.value = {...details.value, description: template.template.description}
-  dateSettings.takeFrom(template)
-  await dateSettings.fieldDefaults.takeFrom(templateFieldDefaultsPort(templateId))
-  const taken = groupFieldsOf(template.fields, template.template.attendanceTemplateId != null)
-  const newFields = newByName(fields.value, taken.kept)
-  const newQuestions = newByName(questions.value, groupQuestionsOf(template))
-  fields.value = [...fields.value, ...newFields.added]
-  questions.value = [...questions.value, ...newQuestions.added]
-  fromTemplate.leftOut.value = taken.leftOut
-  fromTemplate.present.value = [...newFields.present, ...newQuestions.present]
-  if (template.restriction) {
-    registration.value = toRestriction(template.restriction.register)
-    view.value = toRestriction(template.restriction.view)
-  }
-  await requirements.takeFrom({kind: 'event-templates', id: templateId})
-}
 
 /** Reports which of a template's files could not be attached because the library no longer holds them. */
 function reportGoneFiles(gone: string[]) {
   if (gone.length > 0) showToast(t('eventGroups.fromTemplateFilesGone', {files: gone.join(', ')}), 'error')
 }
 
-function requirementOwner(id: number): RequirementOwner {
-  return {kind: 'events/groups', id}
-}
 const saveFailure = ref<Failure | null>(null)
-
-/** Fills the form from the stored event group. */
-function fill(loadedDetail: EventGroupDetail) {
-  detail.value = loadedDetail
-  details.value = {...loadedDetail.eventGroup.details}
-  sets.value = loadedDetail.sets.map(set => ({id: set.id, name: set.name, minimum: set.minimum, maximum: set.maximum}))
-  registration.value = toRestriction(loadedDetail.registration)
-  view.value = toRestriction(loadedDetail.view)
-  questions.value = loadedDetail.questions.map(({name, fieldType, config, overview}) => ({name, fieldType, config, overview}))
-  fields.value = loadedDetail.fields.map(field => ({...entryOf(field), id: field.id}))
-}
-
-function savedQuestions(): RegistrationFieldDefinition[] {
-  return namedEntries(questions.value)
-}
 
 const {loading, failure} = useAsyncLoader(async () => {
   await until(loaded).toBe(true)
-  const [memberGroups, userTags, stationMemberList] = await Promise.all([
-    memberGroupsApi.listGroups(),
-    userTagsApi.listChoosableTags(),
-    stationMembers.listMembers(),
-  ])
-  groups.value = memberGroups
-  tags.value = userTags
-  members.value = stationMemberList
-  const ofGroups = await Promise.all(memberGroups.map(async group => [group.id, await memberGroupsApi.getGroupMembers(group.id)] as const))
-  groupMembers.value = new Map(ofGroups)
+  await editor.loadChoices()
   if (eventGroupId.value != null) {
-    fill(await eventGroups.getEventGroup(eventGroupId.value))
+    editor.fill(await eventGroups.getEventGroup(eventGroupId.value))
     await dateSettings.load(eventGroupId.value)
-    await requirements.load(requirementOwner(eventGroupId.value))
+    await requirements.load(eventGroupRequirementOwner(eventGroupId.value))
     await federationShare.load(eventGroupFederationPort(eventGroupId.value))
   } else {
     await requirements.load(null)
@@ -237,23 +163,6 @@ const partCounts = computed<Record<number, number>>(() => {
   return counts
 })
 
-/** The details as they are saved: an empty description and a minimum of none or zero, with its days, left out. */
-function detailsToSave(): EventGroupDetails {
-  const entered = details.value
-  return {
-    name: entered.name ?? '',
-    description: entered.description?.trim() ? entered.description : null,
-    registrationLimit: entered.registrationLimit ?? null,
-    registrationDeadline: deadlineRuleOf(entered.registrationDeadline),
-    requiresConfirmation: entered.requiresConfirmation ?? false,
-    color: entered.color || null,
-    minRegistrations: entered.minRegistrations || null,
-    thresholdDays: entered.minRegistrations ? entered.thresholdDays ?? null : null,
-    partRegistrationLimit: entered.partRegistrationLimit || null,
-    queueOrder: entered.queueOrder ?? null,
-  }
-}
-
 /**
  * The event group this form created, once it did. The settings, documents, share and files are saved
  * after the group itself; where one of those is refused, the group already exists, and saving again has
@@ -263,23 +172,6 @@ const createdEventGroupId = ref<number | null>(null)
 
 /** The files section, which keeps the files added before the event group existed until it is created. */
 const filesSection = ref<InstanceType<typeof EventGroupFilesSection> | null>(null)
-
-/** Creates the event group with everything that goes in the same request, and fills the form from it. */
-async function createEventGroup(drafts: SetRow[]): Promise<number> {
-  const created = await eventGroups.createEventGroup({
-    details: detailsToSave(),
-    sets: drafts,
-    registration: registration.value,
-    view: view.value,
-    questions: savedQuestions(),
-    fields: namedEntries(fields.value),
-    appointmentId: startingAppointment.value?.id ?? null,
-  })
-  createdEventGroupId.value = created.eventGroup.id
-  startingAppointment.value = null
-  fill(created)
-  return created.eventGroup.id
-}
 
 /**
  * Saves the event group, then its settings, documents and share. A new event group is shared in the
@@ -291,20 +183,17 @@ async function save() {
   saving.value = true
   saveFailure.value = null
   try {
-    const drafts = sets.value.map(set => ({id: set.id, name: set.name, minimum: set.minimum, maximum: set.maximum}))
     const storedId = eventGroupId.value ?? createdEventGroupId.value
-    const savedId = storedId ?? await createEventGroup(drafts)
-    if (storedId != null) {
-      fill(await eventGroups.updateEventGroup(storedId, detailsToSave(), drafts, {
-        registration: registration.value,
-        view: view.value,
-      }, savedQuestions(), namedEntries(fields.value)))
+    let savedId: number
+    if (storedId == null) {
+      savedId = (await editor.createEventGroup(startingAppointment.value?.id ?? null)).eventGroup.id
+      createdEventGroupId.value = savedId
+      startingAppointment.value = null
+    } else {
+      await editor.updateEventGroup(storedId)
+      savedId = storedId
     }
-    await dateSettings.save(savedId)
-    await requirements.save(requirementOwner(savedId))
-    if (storedId != null || federationShare.state.federationShared) {
-      await federationShare.save(eventGroupFederationPort(savedId))
-    }
+    await editor.writeSettings(savedId, storedId != null)
     if (eventGroupId.value != null) return
     const fromTemplateFiles = new Set(fromTemplate.files.value.map(file => file.fileId))
     reportGoneFiles(await fromTemplate.attachFiles(savedId))
@@ -328,6 +217,7 @@ async function save() {
     <AsyncSection :loading="loading" :failure="failure">
       <div class="space-y-6">
         <StartingAppointmentNotice v-if="startingAppointment" :name="startingAppointment.name" @drop="dropStartingAppointment"/>
+        <CreatedNotice/>
 
         <NeutralContainer sheet data-testid="event-group-form">
           <EventGroupTemplateStart v-if="eventGroupId == null" v-bind="fromTemplate.props.value" compact @apply="applyTemplate"/>
@@ -339,19 +229,12 @@ async function save() {
 
           <EventGroupSignUpFields v-model="details" :parts="detail?.parts ?? []" :time-zone="stationTimezone"/>
 
-          <div class="space-y-3">
-            <HintedSubHeader :hint="t('eventGroups.setsHint')">{{ t('eventGroups.sets') }}</HintedSubHeader>
-            <EventGroupSetsEditor v-model="sets" :part-counts="partCounts" :stored-minimums="storedMinimums"/>
-          </div>
+          <EventGroupSetsSection v-model="sets" :part-counts="partCounts" :stored-minimums="storedMinimums"/>
 
           <FormSection
               :title="t('eventGroups.audiences')" :summary="audienceSummary(registration, view, t)" :attention="!!saveFailure" data-testid="form-section-audience"
           >
-            <MutedText tag="p" size="sm">{{ t('eventGroups.audienceHint') }}</MutedText>
-            <AudienceRestrictions
-                v-model:registration="registration" v-model:visibility="view" :groups="groups" :tags="tags"
-                :registration-hint="t('eventGroups.registerAudienceHint')" :visibility-hint="t('eventGroups.viewAudienceHint')"
-            />
+            <EventGroupAudienceFields v-model:registration="registration" v-model:view="view" :groups="groups" :tags="tags"/>
           </FormSection>
 
           <EventGroupQuestionsCard v-model="questions" compact/>

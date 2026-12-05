@@ -17,12 +17,12 @@ import Modal from '@/components/feedback/Modal.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FormShareLink from '@/components/public/FormShareLink.vue'
 import {
+  FormPurpose,
   FormStatus,
   PublicFormState,
   StationPermission,
   type Form,
   type FormListEntry,
-  type FormPurpose,
   type FormRespondent,
 } from '@/api/generated/schema'
 import { forms } from '@/api'
@@ -150,6 +150,11 @@ function goCreate() {
   router.push({ name: props.createRouteName, query: props.purpose ? { purpose: props.purpose } : undefined })
 }
 
+/** Opens the form wizard for a form of this list's purpose, or with the purpose still to choose. */
+function goWizard() {
+  router.push({ name: 'forms-wizard', query: { purpose: props.purpose ?? FormPurpose.INTERNAL } })
+}
+
 function editPage(form: Form) {
   return { name: props.editRouteName, params: { id: form.id } }
 }
@@ -228,6 +233,7 @@ watch(loaded, (isLoaded) => {
           :status-label="statusLabel"
           :form-page="formPage"
           @create="goCreate"
+          @create-with-wizard="goWizard"
           @publish="publishForm"
           @close="closeForm"
           @edit="goEdit"

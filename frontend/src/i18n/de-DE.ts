@@ -672,6 +672,11 @@ export default {
         attendanceReport: 'Bericht',
         attendanceConfig: 'Anwesenheits Konfiguration',
         attendanceConfigEdit: 'Vorlage bearbeiten',
+        attendanceConfigWizard: 'Vorlage mit Assistent',
+        eventWizard: 'Termin mit Assistent',
+        eventGroupWizard: 'Terminreihe mit Assistent',
+        formsWizard: 'Formular mit Assistent',
+        inventoryWizard: 'Inventar mit Assistent',
         membersConfig: 'Mitglieder Konfiguration',
         federation: 'Föderation',
         federationSettings: 'Einstellungen',
@@ -852,6 +857,10 @@ export default {
         'forms-create': {
             title: 'Umfrage erstellen',
             subtitle: 'Neue Umfrage anlegen',
+        },
+        'forms-wizard': {
+            title: 'Formular mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
         },
         'forms-edit': {
             title: 'Umfrage bearbeiten',
@@ -1049,6 +1058,10 @@ export default {
             title: 'Inventar verwalten',
             subtitle: 'Inventare anlegen und bearbeiten',
         },
+        'inventory-create-wizard': {
+            title: 'Inventar mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
+        },
         'inventory-storage': {
             title: 'Lager',
             subtitle: 'Räume, Schränke, Schubladen und Kisten als verschachtelte Behälter verwalten.',
@@ -1181,6 +1194,10 @@ export default {
         'station-attendance-config-edit': {
             title: 'Anwesenheits Vorlage',
             subtitle: 'Vorlage bearbeiten',
+        },
+        'station-attendance-config-wizard': {
+            title: 'Anwesenheitsvorlage mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
         },
         'admin-overview': {
             title: 'Übersicht',
@@ -1725,6 +1742,10 @@ export default {
             title: 'Neuer Termin',
             subtitle: 'Termin anlegen',
         },
+        'event-wizard': {
+            title: 'Termin mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
+        },
         'event-edit': {
             title: 'Termin bearbeiten',
             titleNamed: '{name} bearbeiten',
@@ -1745,6 +1766,10 @@ export default {
         'event-group-new': {
             title: 'Neue Terminreihe',
             subtitle: 'Name, Anmeldung, Blöcke und wer sich anmelden darf',
+        },
+        'event-group-wizard': {
+            title: 'Terminreihe mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit den Terminen und Blöcken',
         },
         'event-group-edit': {
             title: 'Terminreihe bearbeiten',
@@ -2144,6 +2169,57 @@ export default {
         addField: 'Feld hinzufügen',
         saveFields: 'Felder speichern',
         noFields: 'Noch keine Felder vorhanden.',
+        wizard: {
+            open: 'Mit Assistent erstellen',
+            emptyHint: 'Der Assistent fragt Schritt für Schritt, wen eine Liste aufführt und was auf ihr festgehalten wird.',
+            create: 'Vorlage erstellen',
+            steps: {
+                name: {
+                    label: 'Name',
+                    title: 'Wie heißt die Vorlage?',
+                    explanation: 'Unter diesem Namen wird die Vorlage beim Anlegen einer Anwesenheitsliste gewählt, '
+                        + 'etwa „Übungsdienst“ oder „Jugendfeuerwehr“.',
+                },
+                who: {
+                    label: 'Wer',
+                    title: 'Wer steht auf der Liste?',
+                    explanation: 'Mitgliedstypen und Gruppen legen fest, wer auf einer neuen Liste schon eingetragen '
+                        + 'ist. Wer fehlt, lässt sich auf jeder Liste noch ergänzen.',
+                },
+                fields: {
+                    label: 'Felder',
+                    title: 'Was wird auf der Liste festgehalten?',
+                    explanation: 'Felder stehen oben auf jeder Liste, etwa das Thema des Dienstes oder wer ihn geleitet '
+                        + 'hat. Ein Mitgliedsfeld kann die genannten Personen gleich als anwesend eintragen.',
+                },
+                time: {
+                    label: 'Vor- und Nachbereitung',
+                    title: 'Wer bekommt Zeit für Vor- und Nachbereitung?',
+                    explanation: 'Zum Beispiel 30 Minuten Vorbereitung für die Ausbilder: Wer zu einer Regel passt, '
+                        + 'bekommt die Zeit zu seiner Anwesenheit dazugerechnet.',
+                },
+                summary: {
+                    label: 'Übersicht',
+                    title: 'Alles richtig?',
+                    explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
+                },
+            },
+            parts: {
+                userTypes: 'die Mitgliedstypen',
+                groups: 'die Gruppen',
+                fields: 'die Felder',
+                timeRules: 'die Regeln für Vor- und Nachbereitung',
+            },
+            createdPartly: 'Die Vorlage wurde angelegt, aber {part} konnten nicht alle gespeichert werden. Trage die '
+                + 'fehlenden in der Vorlage nach, statt sie noch einmal anzulegen.',
+        },
+        presets: {
+            topic: 'Thema',
+            lead: 'Leitung',
+            note: 'Bemerkung',
+        },
+        copiedPartly: 'Die Kopie wurde angelegt, aber nicht alles aus der Vorlage kam mit. Ergänze das Fehlende in der '
+            + 'Kopie, statt die Vorlage noch einmal zu kopieren.',
         fieldName: 'Feldname',
         fieldNamePlaceholder: 'Name des Feldes',
         groups: 'Gruppen',
@@ -5414,6 +5490,11 @@ export default {
             backToOverview: 'Zur Übersicht',
         },
         fields: {
+            presets: {
+                serial: 'Seriennummer',
+                inspection: 'Prüfdatum',
+                note: 'Bemerkung',
+            },
             title: 'Benutzerdefinierte Felder',
             intro: 'Zusätzliche Datenfelder für alle Gegenstände dieses Inventars (Datum, Auswahl, Text, Zahl, Ja/Nein). '
                 + 'Felder einer Art stehen an der Art, Felder eines einzelnen Gegenstands am Gegenstand.',
@@ -5493,6 +5574,112 @@ export default {
             colNotes: 'Notizen',
             colType: 'Typ',
             colRequested: 'Angefragt',
+        },
+        createWizard: {
+            open: 'Mit Assistent erstellen',
+            emptyHint: 'Der Assistent fragt Schritt für Schritt, was das Inventar enthält, und zeigt, was jede Antwort bedeutet.',
+            create: 'Inventar erstellen',
+            steps: {
+                start: {
+                    label: 'Beginnen',
+                    title: 'Womit beginnen?',
+                    explanation: 'Ein Beispiel füllt die Antworten der nächsten Schritte vor. Jede lässt sich danach noch ändern.',
+                },
+                name: {
+                    label: 'Name',
+                    title: 'Wie heißt das Inventar?',
+                    explanation: 'Name und Symbol stehen überall, wo das Inventar aufgeführt ist.',
+                },
+                holds: {
+                    label: 'Inhalt',
+                    title: 'Was liegt in diesem Inventar?',
+                    explanation: 'Aus drei Fragen ergibt sich, welche Art Inventar passt.',
+                },
+                owner: {
+                    label: 'Eigentum',
+                    title: 'Wem gehören die Stücke?',
+                    explanation: 'Der Eigentümer gilt für jedes Stück, das in dieses Inventar kommt.',
+                },
+                sizes: {
+                    label: 'Größen',
+                    title: 'Welche Größen gibt es?',
+                    explanation: 'Die Größen, in denen Stücke dieses Inventars vorkommen. Weitere lassen sich später ergänzen.',
+                },
+                arts: {
+                    label: 'Arten',
+                    title: 'Welche Dinge liegen in der Sammlung?',
+                    explanation: 'Eine Art fasst gleiche Stücke zusammen, etwa „Funkgerät“ oder „Ladestation“. '
+                        + 'Stücke können auch ohne Art lose in der Sammlung liegen.',
+                },
+                fields: {
+                    label: 'Felder',
+                    title: 'Was wird zu jedem Stück festgehalten?',
+                    explanation: 'Eigene Felder wie eine Seriennummer oder ein Prüfdatum bekommt jedes Stück dieses Inventars.',
+                },
+                requirements: {
+                    label: 'Vorgaben',
+                    title: 'Wer soll wie viele davon haben?',
+                    explanation: 'Eine Vorgabe legt fest, wie viele Stücke eine Mitgliedsart oder Gruppe haben soll. '
+                        + 'Die Vorgabenübersicht zeigt dann, wem etwas fehlt.',
+                },
+                summary: {
+                    label: 'Übersicht',
+                    title: 'Alles richtig?',
+                    explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
+                },
+            },
+            examples: {
+                CLOTHING: 'Kleidung, die Mitglieder tragen',
+                CLOTHINGHint: 'Jedes Stück ist dasselbe Ding in einer Größe, und jedes Mitglied bekommt eines. Zum Beispiel Einsatzjacken.',
+                SET: 'Ein Satz zusammengehöriger Geräte',
+                SETHint: 'Verschiedene Dinge, die zusammengehören. Zum Beispiel eine Kiste mit Funkgeräten und Ladestationen.',
+                EMPTY: 'Leer beginnen',
+                EMPTYHint: 'Alle Fragen werden ohne Vorauswahl gestellt.',
+            },
+            holds: {
+                sameThing: 'Ist jedes Stück dasselbe Ding, nur ein weiteres Exemplar?',
+                eachMember: 'Bekommt jedes Mitglied eines davon?',
+                sized: 'Gibt es das in Größen?',
+                yes: 'Ja',
+                no: 'Nein',
+                proposalStock: 'Passend ist ein einheitliches Inventar, weil jedes Stück dasselbe Ding ist.',
+                proposalCollection: 'Passend ist eine Sammlung, weil die Stücke verschiedene Dinge sind.',
+                conflict: 'Verschiedene Dinge, von denen jedes Mitglied eines bekommt, sind meist zwei Inventare: '
+                    + 'eines für das, was Mitglieder bekommen, und eines für den Rest.',
+                later: 'Ein späterer Wechsel zwischen einheitlich und Sammlung wird abgelehnt, solange Größen, Vorgaben, '
+                    + 'Beschaffungen oder Tausche bestehen.',
+            },
+            owner: {
+                hint: 'Intern: Eigentum der Wache, etwa selbst gekaufte Geräte. Extern: Eigentum des Trägers, etwa die '
+                    + 'Einsatzkleidung der Gemeinde. Gemischt: beides in einem Inventar. Ein späterer Wechsel ändert den '
+                    + 'Eigentümer aller Stücke, die dann schon da sind.',
+            },
+            arts: {
+                add: 'Art hinzufügen',
+                remove: 'Art entfernen',
+                none: 'Noch keine Art. Die Sammlung lässt sich auch ohne Arten anlegen.',
+                fieldsOf: 'Felder dieser Art',
+            },
+            fields: {
+                none: 'Noch kein Feld.',
+            },
+            requirements: {
+                add: 'Vorgabe hinzufügen',
+                remove: 'Vorgabe entfernen',
+                none: 'Noch keine Vorgabe.',
+            },
+            summary: {
+                kind: 'Art des Inventars',
+                requirement: '{who}: {quantity}',
+            },
+            parts: {
+                sizes: 'die Größen',
+                arts: 'die Arten',
+                fields: 'die Felder',
+                requirements: 'die Vorgaben',
+            },
+            createdPartly: 'Das Inventar wurde angelegt, aber {part} konnten nicht alle gespeichert werden. Trage die '
+                + 'fehlenden in den Einstellungen des Inventars nach, statt es noch einmal anzulegen.',
         },
         manage: {
             title: 'Inventarverwaltung',
@@ -9197,8 +9384,6 @@ export default {
                 toFlows: 'Zu den Abläufen',
                 start: 'Vorgang starten',
             },
-            next: 'Weiter',
-            back: 'Zurück',
         },
     },
     inventoryDamaged: {
@@ -11179,7 +11364,7 @@ export default {
                 },
                 firstEvent: {
                     0: 'Die Terminverwaltung.',
-                    1: 'Leg euren ersten Termin an.',
+                    1: 'Der Assistent fragt Schritt für Schritt, was euer erster Termin braucht.',
                 },
                 kbSeed: {
                     0: 'Euer Wiki.',
@@ -14227,8 +14412,9 @@ export default {
                 title: 'Erstes Event anlegen',
                 hint: 'Optional - lege gleich ein Beispiel-Event an, oder überspringe diesen Schritt.',
                 aboutTitle: 'Was passiert hier?',
-                aboutBody: 'Wir bringen dich zum vollständigen Event-Editor mit allen Optionen (Kategorien, Wiederholung, Föderation …). Nach dem Speichern landest du automatisch wieder hier im Assistenten.',
-                openEditor: 'Event-Editor öffnen',
+                aboutBody: 'Der Termin-Assistent fragt Schritt für Schritt, was der Termin braucht: was und wann, wo, wer '
+                    + 'ihn sieht, die Anmeldung und die Anwesenheit. Nach dem Anlegen landest du automatisch wieder hier.',
+                openEditor: 'Ersten Termin anlegen',
             },
             'kb-seed': {
                 label: 'Wiki',
@@ -14303,5 +14489,205 @@ export default {
                 mailReminder: 'Hinweis: Die Mailing-Anbindung der Wache ist noch nicht eingerichtet - Benachrichtigungen werden bis dahin nicht versendet.',
             },
         },
+    },
+    formWizard: {
+        open: 'Mit Assistent erstellen',
+        create: 'Formular erstellen',
+        createdPartly: 'Das Formular wurde angelegt, aber nicht alles dazu konnte gespeichert werden. Ergänze das '
+            + 'Fehlende im Formular, statt es noch einmal anzulegen.',
+        purposes: {
+            INTERNAL: 'Formular für Mitglieder',
+            INTERNALHint: 'Mitglieder füllen es angemeldet aus, etwa eine Abfrage zur Kleidergröße. Wer antworten darf, lässt sich eingrenzen.',
+            CONTACT: 'Öffentliches Formular',
+            CONTACTHint: 'Für die Webseite der Wache, etwa eine Kontaktanfrage. Wer den Link hat, kann es ausfüllen.',
+            POLL: 'Umfrage',
+            POLLHint: 'Eine kurze Abstimmung für die Webseite der Wache, mit Ergebnissen auf einen Blick.',
+        },
+        unfitting: 'Diese Fragen passen nicht zum gewählten Zweck und werden dort nicht angenommen: {questions}. '
+            + 'Entferne sie oder wähle einen anderen Zweck.',
+        untitled: 'Frage ohne Titel',
+        summary: {
+            title: 'Titel',
+            who: 'Wer antwortet',
+            allMembers: 'Alle Mitglieder',
+            restricted: 'Nur die gewählten Mitglieder, Gruppen und Tags',
+            questions: '{count} Fragen',
+            questionsOne: 'Eine Frage',
+        },
+        steps: {
+            purpose: {
+                label: 'Zweck',
+                title: 'Wofür ist das Formular?',
+                explanation: 'Der Zweck legt fest, wer antworten kann und welche Fragearten es gibt.',
+            },
+            basics: {
+                label: 'Titel und Zeitraum',
+                title: 'Wie heißt es, und wann wird geantwortet?',
+                explanation: 'Titel und Beschreibung stehen über den Fragen. Ein Zeitraum ist freiwillig.',
+            },
+            questions: {
+                label: 'Fragen',
+                title: 'Was wird gefragt?',
+                explanation: 'Die Fragen stehen auf einer Seite. Weitere Seiten und Verzweigungen kommen im Editor dazu.',
+            },
+            after: {
+                label: 'Nach dem Absenden',
+                title: 'Was sehen alle nach dem Absenden?',
+                explanation: 'Eine Nachricht und ein Link nach dem Absenden sind freiwillig.',
+            },
+            summary: {
+                label: 'Übersicht',
+                title: 'Alles richtig?',
+                explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
+            },
+        },
+    },
+    eventGroupWizard: {
+        open: 'Terminreihe mit Assistent',
+        create: 'Terminreihe erstellen',
+        noAppointments: 'Noch kein Termin. Eine Terminreihe braucht mindestens einen.',
+        addAppointment: 'Termin hinzufügen',
+        removeAppointment: 'Termin entfernen',
+        blocksExamples: 'Ein Block fasst Termine zusammen, aus denen gewählt wird. Mindestens 3 von 3 heißt „alle“, '
+            + 'mindestens und höchstens 1 heißt „genau einer davon“, mindestens 2 heißt „mindestens zwei davon“. Wird '
+            + 'nichts gewählt, reicht ein Block mit allen Terminen.',
+        createdPartly: 'Die Terminreihe wurde angelegt, aber nicht alles dazu konnte gespeichert werden. {missing} '
+            + 'Ergänze das Fehlende in der Terminreihe, statt sie noch einmal anzulegen.',
+        appointmentsMissing: 'Nicht angelegt: {appointments}.',
+        settingsMissing: 'Kategorie, Anwesenheitsvorlage, Erinnerungen, Dokumente, Teilen oder Dateien fehlen ganz oder zum Teil.',
+        steps: {
+            template: {
+                label: 'Vorlage',
+                title: 'Mit einer Vorlage beginnen?',
+                explanation: 'Eine Terminvorlage füllt Beschreibung, Felder, Fragen, Dokumente und Zielgruppen vor. '
+                    + 'Ohne Vorlage geht es mit „Weiter“.',
+            },
+            about: {
+                label: 'Name',
+                title: 'Wie heißt die Terminreihe?',
+                explanation: 'Name und Beschreibung stehen über allen Terminen der Reihe, etwa „Grundlehrgang 2027“.',
+            },
+            blocks: {
+                label: 'Blöcke',
+                title: 'Wie wird aus den Terminen gewählt?',
+                explanation: 'Blöcke legen fest, wie viele Termine eines Blocks bei der Anmeldung gewählt werden müssen '
+                    + 'und dürfen.',
+            },
+            appointments: {
+                label: 'Termine',
+                title: 'Welche Termine gehören dazu?',
+                explanation: 'Jeder Termin bekommt Name, Beginn und Ende und kommt in einen Block. Ein Pflichttermin '
+                    + 'muss bei jeder Anmeldung dabei sein.',
+            },
+            signUp: {
+                label: 'Anmeldung',
+                title: 'Wie melden sich Mitglieder an?',
+                explanation: 'Plätze, Anmeldeschluss, Bestätigung und eine Mindestzahl gelten für die ganze Reihe. '
+                    + 'Mit Plätzen kommt, wer zu spät ist, auf die Nachrückliste.',
+            },
+            who: {
+                label: 'Wer',
+                title: 'Wer darf die Terminreihe sehen und sich anmelden?',
+                explanation: 'Ohne Einschränkung sehen sie alle Mitglieder und dürfen sich anmelden.',
+            },
+            questions: {
+                label: 'Fragen',
+                title: 'Was wird bei der Anmeldung gefragt?',
+                explanation: 'Fragen werden einmal für die ganze Reihe beantwortet.',
+            },
+            partners: {
+                label: 'Partner',
+                title: 'Mit Partnerwachen teilen?',
+                explanation: 'Geteilte Terminreihen sehen die gewählten Partnerwachen und können sich dazu anmelden.',
+            },
+            summary: {
+                label: 'Übersicht',
+                title: 'Alles richtig?',
+                explanation: 'Angelegt werden erst mit dem Knopf unten die Terminreihe und danach ihre Termine.',
+            },
+        },
+    },
+    eventWizard: {
+        open: 'Mit Assistent erstellen',
+        create: 'Termin erstellen',
+        noTemplate: 'Ohne Vorlage',
+        noTemplateHint: 'Alle Angaben werden neu eingetragen.',
+        changeStartHint: 'Wer hier später anders wählt, beginnt neu: Was schon eingetragen ist, wird dabei verworfen.',
+        noPlaces: 'Noch kein Ort angegeben. Ort und Treffpunkt sind freiwillig.',
+        createdPartly: 'Der Termin wurde angelegt, aber nicht alles dazu konnte gespeichert werden. Ergänze das '
+            + 'Fehlende im Termin, statt ihn noch einmal anzulegen.',
+        summary: {
+            when: 'Wann',
+            signUp: 'Mit Anmeldung',
+            noSignUp: 'Ohne Anmeldung',
+        },
+        steps: {
+            template: {
+                label: 'Vorlage',
+                title: 'Womit beginnen?',
+                explanation: 'Eine Vorlage füllt die nächsten Schritte vor, auch Fragen, Felder, Dokumente und Dateien. '
+                    + 'Jede Angabe lässt sich danach noch ändern.',
+            },
+            what: {
+                label: 'Was und wann',
+                title: 'Was findet wann statt?',
+                explanation: 'Name, Beginn und Ende braucht jeder Termin. Ein wiederkehrender Termin findet in einem '
+                    + 'festen Rhythmus statt, etwa jede Woche am selben Tag.',
+            },
+            where: {
+                label: 'Wo',
+                title: 'Wo findet der Termin statt?',
+                explanation: 'Ort und Treffpunkt stehen beim Termin und im Kalender. Ein eingetragener Ort lässt sich '
+                    + 'auf der Karte festlegen.',
+            },
+            who: {
+                label: 'Wer',
+                title: 'Wer darf den Termin sehen und sich anmelden?',
+                explanation: 'Ohne Einschränkung sehen ihn alle Mitglieder und dürfen sich anmelden.',
+            },
+            registration: {
+                label: 'Anmeldung',
+                title: 'Melden sich Mitglieder an?',
+                explanation: 'Mit Anmeldung sagen Mitglieder zu oder ab. Plätze, ein Anmeldeschluss und eine '
+                    + 'Mindestzahl sind freiwillig.',
+            },
+            attendance: {
+                label: 'Anwesenheit',
+                title: 'Wie wird die Anwesenheit erfasst?',
+                explanation: 'Die Anwesenheitsvorlage legt fest, mit welchem Bogen die Anwesenheit erfasst wird. '
+                    + 'Weitere Felder stehen beim Termin.',
+            },
+            partners: {
+                label: 'Partner',
+                title: 'Mit Partnerwachen teilen?',
+                explanation: 'Geteilte Termine sehen die gewählten Partnerwachen und können sich dazu anmelden.',
+            },
+            summary: {
+                label: 'Übersicht',
+                title: 'Alles richtig?',
+                explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
+            },
+        },
+    },
+    wizard: {
+        back: 'Zurück',
+        next: 'Weiter',
+        create: 'Erstellen',
+        progress: 'Schritt {position} von {total}',
+        steps: 'Schritte',
+        optional: 'Dieser Schritt ist freiwillig. Du kannst ihn leer lassen und weitergehen.',
+        draft: {
+            title: 'Angefangener Entwurf',
+            text: 'In diesem Browser liegt ein Entwurf, den du am {date} angefangen hast.',
+            resume: 'Weitermachen',
+            restart: 'Neu beginnen',
+        },
+        summary: {
+            edit: 'Ändern',
+            editStep: '{step} ändern',
+            empty: 'Nicht angegeben',
+        },
+        created: 'Angelegt. Hier lässt sich alles ändern, was der Assistent gefragt hat.',
+        openEditor: 'Zum Bearbeiten öffnen',
     },
 }

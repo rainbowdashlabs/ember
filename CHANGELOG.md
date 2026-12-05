@@ -1,5 +1,17 @@
 # Changelog
 
+## v26.28.0
+
+Inventories, attendance templates, appointments, event groups, forms and polls can be created step by step with a wizard that shows what each answer leads to. An event group is created together with all its appointments.
+
+### New Features
+
+- **Creating things step by step.** Inventories, attendance templates, appointments, event groups, forms and polls can be created with a wizard, offered next to the usual create button. It asks one thing at a time and shows what follows from each answer. Everything is created at the end, and the usual editor then opens with a note that everything can be changed there. An event group is created together with its appointments, each in its block. An unfinished wizard is kept in the browser for two weeks and offered again. The first steps of a new station and the setup assistant open the appointment wizard.
+
+### Improvements
+
+- **Copying an attendance template takes everything.** A copy now also takes the member types and the preparation and follow-up rules of the template. A rule whose group or tag no longer exists is left out.
+
 ## v26.27.1
 
 Several pieces of an inventory get a place, a field value or their ids taken away in one step. Ids of pieces are unique within an inventory, and optionally across the whole instance. The fields of a kind show on the piece, and chosen ones reach partner stations in lending. A piece remembers the box it lay in and goes back there on return.

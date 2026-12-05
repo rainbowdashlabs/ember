@@ -8,6 +8,7 @@ import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import {useEventRoutes} from '@/composables/useEventRoutes'
 import RowLink from '@/components/navigation/RowLink.vue'
@@ -53,14 +54,24 @@ const {loading, failure} = useAsyncLoader(async () => {
   <div class="space-y-3" data-testid="event-group-list">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <SectionHeader>{{ t('events.tabEventGroups') }}</SectionHeader>
-      <SecondaryButton
-          v-if="eventRoutes.eventGroupCreate"
-          :icon="['fas', 'layer-group']"
-          data-testid="event-group-list-create"
-          @click="router.push({name: eventRoutes.eventGroupCreate})"
-      >
-        {{ t('eventGroups.create') }}
-      </SecondaryButton>
+      <ButtonRow align="end">
+        <SecondaryButton
+            v-if="eventRoutes.eventGroupCreate"
+            :icon="['fas', 'layer-group']"
+            data-testid="event-group-list-create"
+            @click="router.push({name: eventRoutes.eventGroupCreate})"
+        >
+          {{ t('eventGroups.create') }}
+        </SecondaryButton>
+        <SecondaryButton
+            v-if="eventRoutes.eventGroupWizard"
+            :icon="['fas', 'wand-magic-sparkles']"
+            data-testid="event-group-list-wizard"
+            @click="router.push({name: eventRoutes.eventGroupWizard})"
+        >
+          {{ t('eventGroupWizard.open') }}
+        </SecondaryButton>
+      </ButtonRow>
     </div>
     <Spinner v-if="loading" size="lg"/>
     <FailureAlert :failure="failure"/>

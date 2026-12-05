@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { returnToOf } from '@/util/returnTo'
 import { useRoute, useRouter } from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import CsvImportWizard from '@/components/csv/CsvImportWizard.vue'
@@ -37,8 +38,8 @@ const { importer, targetOptions, fieldScopeGroups, needsValueMap, valuesForTarge
 const { step, mapping, headers, rows, preview, result } = importer
 
 function leaveImport() {
-  const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : null
-  if (returnTo && returnTo.startsWith('/')) router.push(returnTo)
+  const returnTo = returnToOf(route.query)
+  if (returnTo) router.push(returnTo)
   else router.push({ name: 'members-list' })
 }
 </script>

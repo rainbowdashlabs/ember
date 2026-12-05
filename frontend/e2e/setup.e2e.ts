@@ -87,13 +87,13 @@ test.describe('Setup assistant', () => {
     })
 
     /** The first event is not made in the assistant but in the planner it hands over to. */
-    test('the assistant hands over to the event editor', async ({browser, request}) => {
+    test('the assistant hands over to the appointment wizard and back', async ({browser, request}) => {
         const page = await setupStationPage(browser, request)
 
         await page.goto('/station/setup/first-event')
         await page.getByRole('button', {name: /Termin|Event/}).first().click()
 
-        await expect(page).toHaveURL(/\/station\/events\/new/)
+        await expect(page).toHaveURL(/\/station\/events\/wizard\?returnTo=/)
 
         await page.context().close()
     })

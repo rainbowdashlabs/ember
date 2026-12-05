@@ -103,6 +103,10 @@ watch(
                      to="/helpcenter/cluster/inventory" @navigate="close">
           {{ t('clusterSidebar.stock') }}
         </SidebarLink>
+        <SidebarLink :icon="['fas', 'wand-magic-sparkles']" name="help-cluster-inventory-create-wizard"
+                     to="/helpcenter/cluster/inventory/new" @navigate="close">
+          {{ t('sidebar.inventoryWizard') }}
+        </SidebarLink>
         <SidebarLink :icon="['fas', 'right-left']" name="help-cluster-movements"
                      to="/helpcenter/cluster/inventory/movements" @navigate="close">
           {{ t('clusterSidebar.movements') }}

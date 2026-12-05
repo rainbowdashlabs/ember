@@ -13,7 +13,8 @@ import {fieldTypeLabel} from '@/api/fieldTypes'
 
 withDefaults(
     defineProps<{
-      field: InventoryFieldDefinition
+      /** A saved field, or one drafted before the thing it belongs to exists. */
+      field: Pick<InventoryFieldDefinition, 'label' | 'fieldType' | 'required'>
       /** What the field describes when it is not the whole inventory: a kind, or one piece. */
       scopeLabel?: string
     }>(),

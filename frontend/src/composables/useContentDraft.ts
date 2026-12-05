@@ -5,15 +5,7 @@
  */
 import {onUnmounted, shallowRef, watch, type Ref} from 'vue'
 import {clearDraft, readDraft, saveDraft, type PageDraft} from '@/util/pageDrafts'
-
-/**
- * How long the typing pauses before a draft is written.
- *
- * <p>A block editor changes on every keystroke, and writing to storage on each one would serialise
- * the whole page hundreds of times a minute. A second of quiet is long enough to be cheap and short
- * enough that a closed tab loses nothing worth having.
- */
-const QUIET_MS = 1000
+import {quietWriter} from '@/util/browserDrafts'
 
 /**
  * Keeps what somebody is writing, so leaving the page by accident does not throw it away.
@@ -32,26 +24,31 @@ export function useContentDraft<T>(
     readOnly: () => boolean,
 ) {
     const draft = shallowRef<PageDraft<T> | null>(null)
-    let timer: ReturnType<typeof setTimeout> | null = null
+    let scheduledKey: string | null = null
+    const writer = quietWriter(() => {
+        if (scheduledKey) saveDraft(scheduledKey, content.value)
+    })
 
     const key = keyOf()
     if (key && !readOnly()) {
         draft.value = readDraft<T>(key)
     }
 
-    /** Writes once the typing stops, so a page is serialised on a pause rather than on a keystroke. */
+    /**
+     * Writes once the typing stops, so a page is serialised on a pause rather than on a keystroke. The draft
+     * goes under the key the change was made for, even when the editor has moved on to another thing since.
+     */
     function keep() {
         const current = keyOf()
         if (!current || readOnly()) return
-        if (timer) clearTimeout(timer)
-        timer = setTimeout(() => saveDraft(current, content.value), QUIET_MS)
+        scheduledKey = current
+        writer.schedule()
     }
 
     /** Forgets the draft, which is what saving the real thing, or discarding the draft, amounts to. */
     function forget() {
         const current = keyOf()
-        if (timer) clearTimeout(timer)
-        timer = null
+        writer.cancel()
         draft.value = null
         if (current) clearDraft(current)
     }
@@ -66,9 +63,7 @@ export function useContentDraft<T>(
 
     watch(content, keep, {deep: true})
 
-    onUnmounted(() => {
-        if (timer) clearTimeout(timer)
-    })
+    onUnmounted(() => writer.cancel())
 
     return {draft, keep, forget, restore}
 }

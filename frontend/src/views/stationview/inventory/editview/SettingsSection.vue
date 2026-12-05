@@ -10,10 +10,10 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
 import InventoryKindField from '@/components/inventory/InventoryKindField.vue'
+import InventoryOwnerField from '@/components/inventory/InventoryOwnerField.vue'
 import GearIconPicker from '@/components/input/select/GearIconPicker.vue'
 import InventoryPictureField from '@/components/inventory/InventoryPictureField.vue'
 import PartnerDescriptionField from '@/components/inventory/PartnerDescriptionField.vue'
@@ -37,7 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const editName = ref(props.detail.name ?? '')
-const editType = ref<string>(props.detail.inventoryType ?? InventoryType.INTERNAL)
+const editType = ref<InventoryType>(props.detail.inventoryType ?? InventoryType.INTERNAL)
 const editHomogeneous = ref(props.detail.homogeneous)
 const editHasSizes = ref(props.detail.hasSizes ?? false)
 const editUniqueIds = ref(props.detail.uniqueInternalIds ?? true)
@@ -75,7 +75,7 @@ async function saveSettings() {
   try {
     await inventory.updateInventory(props.detail.id, {
       name: editName.value,
-      inventoryType: editType.value as InventoryType,
+      inventoryType: editType.value,
       hasSizes: editHasSizes.value,
       homogeneous: editHomogeneous.value,
       uniqueInternalIds: editUniqueIds.value,
@@ -107,15 +107,7 @@ async function saveSettings() {
         <FieldLabel>{{ t('inventory.manage.name') }}</FieldLabel>
         <TextInput v-model="editName"/>
       </div>
-      <div class="space-y-1">
-        <FieldLabel>{{ t('inventory.manage.typeLabel') }}</FieldLabel>
-        <SelectInput v-model="editType">
-          <option :value="InventoryType.INTERNAL">{{ t('inventory.manage.type.INTERNAL') }}</option>
-          <option :value="InventoryType.EXTERNAL">{{ t('inventory.manage.type.EXTERNAL') }}</option>
-          <option :value="InventoryType.MIXED">{{ t('inventory.manage.type.MIXED') }}</option>
-        </SelectInput>
-        <p class="text-xs text-(--text-muted)">{{ t('inventory.edit.typeSwitchHint') }}</p>
-      </div>
+      <InventoryOwnerField v-model="editType" :hint="t('inventory.edit.typeSwitchHint')"/>
     </div>
 
     <PartnerDescriptionField v-model="editDescription"/>

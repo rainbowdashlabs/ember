@@ -247,6 +247,8 @@ export default {
             procedureManager: 'Nur für Ablauf-Verwalter',
             memberExport: 'Nur mit Exportberechtigung',
             inventoryCreate: 'Nur mit Inventar-Erstellungsrecht',
+            attendanceConfigure: 'Nur mit dem Recht, Anwesenheit einzurichten',
+            pollCreate: 'Nur mit dem Recht, Umfragen und Formulare zu erstellen',
             inventoryEdit: 'Nur mit Inventar-Bearbeitungsrecht',
             inventoryManage: 'Nur für Inventarverwalter',
             inventoryLending: 'Nur für Ausleih-Verwalter',
@@ -6367,6 +6369,104 @@ volumes:
             copyDatesText: 'Ein einmaliger Termin startet ohne Datum, damit die Kopie nicht aus Versehen auf dem Tag des Originals landet. Gib zuerst den Beginn ein, das Ende folgt mit der Dauer des Originals. Eine Terminreihe behält Wiederholung, Uhrzeiten und Ende und beginnt am nächsten passenden Tag ab heute. Ein Ende, das schon vorbei ist, entfällt; trag dann ein neues ein. Ein Anmeldeschluss als Zeitspanne vor Beginn kommt mit. Ein fester Zeitpunkt gehört zu den Terminen des Originals und entfällt.',
             tip: 'Wiederkehrende Termine werden automatisch während Pausen/Ferien ausgeblendet.',
         },
+        formWizard: {
+            title: 'Formular mit Assistent erstellen',
+            subtitle: 'Ein Formular oder eine Umfrage Frage für Frage anlegen.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Umfragen und Formulare zu erstellen.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Editor zeigt alle Einstellungen, Seiten und Verzweigungen auf einer Seite. Der Assistent '
+                + 'fragt das Wichtigste nacheinander, mit denselben Feldern wie der Editor, und legt das Formular am '
+                + 'Ende an. Danach öffnet sich der Editor.',
+            purposeTitle: 'Der Zweck',
+            purposeText: 'Ein Formular für Mitglieder füllen angemeldete Mitglieder aus, und wer antworten darf, lässt '
+                + 'sich eingrenzen. Ein öffentliches Formular und eine Umfrage stehen auf der Webseite der Wache und '
+                + 'sind für alle mit dem Link offen. Der Zweck legt auch fest, welche Fragearten es gibt.',
+            questionsTitle: 'Fragen',
+            questionsText: 'Die Fragen stehen im Assistenten auf einer Seite. Weitere Seiten und Verzweigungen, die je '
+                + 'nach Antwort eine andere Seite zeigen, kommen danach im Editor dazu.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
+                + 'Anlegen ein Teil nicht, steht das Formular trotzdem, und der Assistent führt zum Editor.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt.',
+            tip: 'Ein neues Formular ist ein Entwurf, bis es im Editor veröffentlicht wird.',
+        },
+        eventGroupWizard: {
+            title: 'Terminreihe mit Assistent erstellen',
+            subtitle: 'Eine Terminreihe mit ihren Terminen und Blöcken Frage für Frage anlegen.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Termine zu bearbeiten.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Im Editor wird eine Terminreihe erst leer gespeichert, danach kommen ihre Termine einzeln '
+                + 'dazu. Der Assistent fragt die Termine gleich mit und legt am Ende die Reihe und alle ihre Termine in '
+                + 'einem Zug an, jeden in seinem Block.',
+            blocksTitle: 'Blöcke',
+            blocksText: 'Ein Block fasst Termine zusammen, aus denen bei der Anmeldung gewählt wird. Mindestens und '
+                + 'höchstens legen fest, wie viele davon: alle, genau einer oder mindestens zwei. Ein Pflichttermin muss '
+                + 'bei jeder Anmeldung dabei sein.',
+            stepsTitle: 'Die Schritte',
+            stepsText: 'Name, Blöcke, Termine, die Anmeldung mit Plätzen und Nachrückliste, wer die Reihe sieht und '
+                + 'sich anmelden darf, Fragen und, wo ihr Partnerwachen habt und du teilen darfst, das Teilen.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
+                + 'Anlegen der Reihe ein Termin oder eine Einstellung nicht, steht die Reihe trotzdem, und der Assistent '
+                + 'führt zum Editor, damit du den Rest dort nachträgst.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt.',
+            tip: 'Dateien einer Vorlage kommen nach dem Anlegen mit. Eigene Dateien und Dokumente fügst du im Editor hinzu.',
+        },
+        eventWizard: {
+            title: 'Termin mit Assistent erstellen',
+            subtitle: 'Einen einzelnen Termin Frage für Frage anlegen, mit denselben Feldern wie der Termin-Editor.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Termine zu bearbeiten.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Termin-Editor zeigt alles auf einer Seite. Der Assistent fragt dieselben Angaben '
+                + 'nacheinander, jede mit einem Satz dazu, was sie bewirkt. Angelegt wird erst am Ende, danach öffnet '
+                + 'sich der Editor des neuen Termins. Termine einer Terminreihe legt der Assistent nicht an.',
+            templateTitle: 'Mit einer Vorlage beginnen',
+            templateText: 'Eine Terminvorlage füllt die Schritte vor, auch Fragen, Felder, Dokumente, Dateien und das '
+                + 'Teilen mit Partnern. Danach lässt sich jede Angabe noch ändern.',
+            stepsTitle: 'Die Schritte',
+            stepsText: 'Was und wann, wo, wer den Termin sieht und sich anmelden darf, die Anmeldung mit Plätzen, '
+                + 'Anmeldeschluss und Mindestzahl, die Anwesenheit und, wo ihr Partnerwachen habt und du teilen darfst, '
+                + 'das Teilen. Bis auf den ersten sind alle Schritte freiwillig.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
+                + 'Anlegen ein Teil nicht, steht der Termin trotzdem, und der Assistent führt zum Editor, damit du den '
+                + 'Rest dort nachträgst.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt. Beim '
+                + 'nächsten Öffnen kannst du weitermachen oder neu beginnen.',
+            tip: 'Erinnerungen, Fragen und Dokumente einer Vorlage kommen mit, lassen sich im Assistenten aber nicht '
+                + 'ändern. Das geht im Editor, der sich nach dem Anlegen öffnet.',
+        },
+        wizardTip: {
+            text: 'Das lässt sich auch Schritt für Schritt mit einem Assistenten anlegen, der bei jeder Angabe zeigt, was sie bewirkt.',
+            link: 'Zum Assistenten',
+        },
+        attendanceTemplateWizard: {
+            title: 'Anwesenheitsvorlage mit Assistent erstellen',
+            subtitle: 'Eine neue Vorlage Frage für Frage anlegen, mit allem, was sonst erst nach dem Speichern erscheint.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Anwesenheit einzurichten.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Editor einer Vorlage fragt zuerst nur nach dem Namen und zeigt alles Weitere erst nach dem '
+                + 'Speichern. Der Assistent fragt alles nacheinander, mit denselben Feldern wie der Editor, und legt die '
+                + 'Vorlage am Ende in einem Zug an.',
+            whoTitle: 'Wer auf der Liste steht',
+            whoText: 'Mitgliedstypen und Gruppen legen fest, wer auf einer neuen Liste schon eingetragen ist. Wer fehlt, '
+                + 'lässt sich auf jeder Liste noch ergänzen. Ohne Typ und Gruppe startet eine Liste leer.',
+            fieldsTitle: 'Felder',
+            fieldsText: 'Felder stehen oben auf jeder Liste. „Thema“, „Leitung“ und „Bemerkung“ lassen sich mit einem Klick '
+                + 'hinzufügen. Die Leitung ist ein Mitgliedsfeld, das die genannten Personen gleich als anwesend einträgt.',
+            timeTitle: 'Vor- und Nachbereitung',
+            timeText: 'Eine Regel rechnet bestimmten Personen Zeit zu ihrer Anwesenheit dazu, etwa 30 Minuten Vorbereitung '
+                + 'für die Ausbilder. Jede neue Liste übernimmt die Regeln der Vorlage.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Antworten, jede mit einem Weg zurück zu ihrem Schritt. Erst der Knopf '
+                + '„Vorlage erstellen“ legt die Vorlage an, danach Mitgliedstypen, Gruppen, Felder und Regeln. Klappt ein '
+                + 'Teil davon nicht, steht die Vorlage trotzdem, und der Assistent führt zum Editor, damit du den Rest '
+                + 'dort nachträgst. Sonst öffnet sich danach der Editor der neuen Vorlage.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt. Beim '
+                + 'nächsten Öffnen kannst du weitermachen oder neu beginnen.',
+            tip: 'Eine bestehende Vorlage lässt sich in der Liste auch kopieren. Die Kopie übernimmt Mitgliedstypen, '
+                + 'Gruppen, Felder und Regeln.',
+        },
         attendanceConfigEdit: {
             title: 'Anwesenheitsvorlage bearbeiten',
             subtitle: 'Felder, Mitgliedstypen und Gruppen einer Vorlage konfigurieren.',
@@ -7721,6 +7821,43 @@ volumes:
         eventDetailDate: {},
         eventNew: {},
         formsListRow: {},
+        inventoryCreateWizard: {
+            title: 'Inventar mit Assistent erstellen',
+            subtitle: 'Ein neues Inventar Frage für Frage anlegen, mit dem, was jede Antwort bedeutet.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Inventar zu erstellen. Vorgaben schreibt nur, wer sie '
+                + 'auch auf der Vorgabenseite schreiben darf.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Assistent ist ein zweiter Weg zum Dialog „Inventar erstellen“. Er stellt eine Frage je '
+                + 'Schritt und zeigt bei jeder Antwort, was daraus folgt. Größen, Arten, Felder und Vorgaben, die sonst '
+                + 'erst in den Einstellungen und auf eigenen Seiten warten, werden unterwegs gleich mit eingetragen.',
+            startTitle: 'Mit einem Beispiel beginnen',
+            startText: '„Kleidung, die Mitglieder tragen“ und „Ein Satz zusammengehöriger Geräte“ füllen die Antworten '
+                + 'der nächsten Schritte vor. Jede Antwort lässt sich danach noch ändern. „Leer beginnen“ stellt alle '
+                + 'Fragen ohne Vorauswahl.',
+            holdsTitle: 'Was im Inventar liegt',
+            holdsText: 'Statt „Einheitlich“ oder „Sammlung“ zu wählen, beantwortest du drei Fragen. Ist jedes Stück '
+                + 'dasselbe Ding, passt ein einheitliches Inventar, sonst eine Sammlung. Nur ein einheitliches Inventar '
+                + 'kennt Größen, Vorgaben, Beschaffungen und Tausche. Ein späterer Wechsel wird abgelehnt, solange '
+                + 'davon etwas besteht, deshalb lohnt es sich, hier genau hinzusehen.',
+            ownerTitle: 'Wem die Stücke gehören',
+            ownerText: 'Intern gehört der Wache, extern dem Träger, gemischt ist beides. Der Eigentümer gilt für jedes '
+                + 'Stück im Inventar. Wird er später geändert, ändert sich der Eigentümer aller Stücke, die dann schon '
+                + 'da sind.',
+            partsTitle: 'Größen, Arten, Felder und Vorgaben',
+            partsText: 'Bei einem einheitlichen Inventar mit Größen folgen die Größen, bei einer Sammlung ihre Arten, '
+                + 'jede mit eigenen Feldern. Felder wie eine Seriennummer oder ein Prüfdatum bekommt jedes Stück. '
+                + 'Vorgaben legen fest, wer wie viele Stücke haben soll. Felder und Vorgaben sind freiwillig.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Antworten, jede mit einem Weg zurück zu ihrem Schritt. Erst der Knopf '
+                + '„Inventar erstellen“ legt das Inventar an, danach seine Größen, Arten, Felder und Vorgaben. Klappt '
+                + 'ein Teil davon nicht, steht das Inventar trotzdem, und der Assistent führt zu seinen Einstellungen, '
+                + 'damit du den Rest dort nachträgst. Danach öffnen sich die Einstellungen des neuen Inventars, mit '
+                + '„Bestand aufnehmen“ als nächstem Schritt.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt. Beim '
+                + 'nächsten Öffnen kannst du weitermachen oder neu beginnen. Nach dem Anlegen wird der Entwurf gelöscht.',
+            tip: 'Der Assistent fragt nicht nach Verleih, Abläufen und Schlagworten. Die betreffen ein Inventar, das '
+                + 'schon Stücke hat, und stehen in seinen Einstellungen.',
+        },
         inventoryIntake: {
             title: 'Bestand aufnehmen',
             subtitle: 'Vorhandene Ausrüstung in einem Durchgang eintragen und zuweisen.',

@@ -481,7 +481,7 @@ test.describe('Cluster inventory', () => {
             await expect(station.getByTestId('movement-wizard')).toBeVisible()
             await station.getByRole('textbox').last().fill(reason)
             await station.getByTestId('wizard-next').click()
-            await station.getByTestId('wizard-start').click()
+            await station.getByTestId('wizard-finish').click()
 
             await expect(async () => {
                 const queue = await page.request

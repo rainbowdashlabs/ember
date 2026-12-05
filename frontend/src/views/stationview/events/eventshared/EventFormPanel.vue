@@ -4,26 +4,14 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed, ref, useId} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import SelectInput from '@/components/input/select/SelectInput.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
-import NumberInput from '@/components/input/number/NumberInput.vue'
-import MarkdownEditor from '@/components/input/MarkdownEditor.vue'
-import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import FieldLabel from '@/components/typography/FieldLabel.vue'
-import FieldHint from '@/components/typography/FieldHint.vue'
-import HintIcon from '@/components/typography/HintIcon.vue'
 import FormSection from '@/components/container/FormSection.vue'
-import {audienceSummary, fieldsSummary, turnoutSummary} from './sectionSummaries'
+import {audienceSummary, fieldsSummary, sheetNameOf, turnoutSummary} from './sectionSummaries'
 import AudienceRestrictions from './AudienceRestrictions.vue'
 import type {RestrictionSelection} from '@/api/types'
-import EventFieldList from './EventFieldList.vue'
-import RepeatEndField from './RepeatEndField.vue'
-import QueueOrderField from './QueueOrderField.vue'
-import {isRecurringEvent, needsDayOfWeek} from '@/api/events'
+import {isRecurringEvent} from '@/api/events'
 import {
     EventType,
     type QueueOrder,
@@ -36,10 +24,20 @@ import {
     type UserTag,
 } from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
-import {stationToday, weekdayName} from '@/util/format'
-import RegistrationDeadlineInput from './RegistrationDeadlineInput.vue'
-import {nextSeriesDay, placedOn} from '../eventeditview/copyDates'
+import EventNameField from './form/EventNameField.vue'
+import EventDescriptionField from './form/EventDescriptionField.vue'
+import EventScheduleFields from './form/EventScheduleFields.vue'
+import EventCategoryField from './form/EventCategoryField.vue'
+import EventSignUpFields from './form/EventSignUpFields.vue'
+import EventTurnoutFields from './form/EventTurnoutFields.vue'
+import EventSheetFields from './form/EventSheetFields.vue'
+import {nextStartOf} from './form/nextStart'
 
+/**
+ * The appointment form: name, schedule, category and description, sign-up, the minimum, the sheet and
+ * fields, and the audiences. Each part is a section component of its own, which the creation wizard
+ * mounts one step at a time, so the form and the wizard ask the same.
+ */
 const props = defineProps<{
   categories: EventCategory[]
   templates: AttendanceTemplate[]
@@ -95,41 +93,12 @@ const thresholdDays = defineModel<number>('thresholdDays')
 const restriction = defineModel<RestrictionSelection>('restriction', {required: true})
 const viewRestriction = defineModel<RestrictionSelection>('viewRestriction', {required: true})
 
-/**
- * Whether the appointment finishes before it begins.
- *
- * <p>An appointment may run past midnight and over several days, so only the one order that cannot
- * happen is called out. It reaches further than the appointment itself: an attendance sheet takes
- * its times from here.
- */
-const endsBeforeItStarts = computed(() =>
-    !!startTime.value && !!endTime.value && new Date(endTime.value) < new Date(startTime.value))
-
 /** Whether the appointment repeats, in any rhythm. */
 const recurring = computed(() => eventType.value !== undefined && eventType.value !== EventType.ONE_TIME)
 
-/** Switches between a single appointment and a weekly series, the rhythm a series starts with. */
-function setRecurring(repeats: boolean) {
-  eventType.value = repeats ? EventType.RECURRING : EventType.ONE_TIME
-}
-
-/**
- * The start of the date the deadline preview speaks of: the start entered, or for a series whose
- * start has passed the next day its pattern falls on, at the same time of day.
- */
-const nextStart = computed(() => {
-  const start = startTime.value
-  if (!start || !recurring.value || !eventType.value) return start || null
-  const today = stationToday(props.timeZone)
-  const firstDay = start.slice(0, 10)
-  if (firstDay >= today) return start
-  const weekday = needsDayOfWeek(eventType.value) ? Number(dayOfWeek.value) : null
-  return placedOn(start, '', nextSeriesDay(eventType.value, weekday, firstDay, today)).startTime
-})
+const nextStart = computed(() => nextStartOf(startTime.value, eventType.value, dayOfWeek.value, props.timeZone))
 
 const {t} = useI18n()
-
-const labelId = useId()
 
 const fieldsOpen = ref(props.openFields ?? false)
 
@@ -140,100 +109,42 @@ const showsCategory = computed(() => !props.followsGroup?.category || categoryId
 const showsTemplate = computed(() => !props.followsGroup?.template || templateId.value !== '')
 
 /** The name of the attendance template chosen here, empty for none. */
-const sheetName = computed(() =>
-    props.templates.find(template => String(template.id) === templateId.value)?.name ?? '')
+const sheetName = computed(() => sheetNameOf(props.templates, templateId.value))
 </script>
 
 <template>
   <div class="space-y-4">
-    <TextInput v-model="name" :aria-label="t('events.name')" :placeholder="t('events.namePlaceholder')"
-               class="text-lg font-semibold"/>
+    <EventNameField v-model="name"/>
 
-    <template v-if="showSchedule && eventType !== undefined">
-      <div class="space-y-1">
-        <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3">
-          <DateTimeInput v-model="startTime" :label="t('events.startTime')" data-testid="event-start"/>
-          <span class="text-sm text-(--text-muted)">{{ t('events.until') }}</span>
-          <DateTimeInput v-model="endTime" :label="t('events.endTime')" :min="startTime" data-testid="event-end"/>
-        </div>
-        <FieldHint v-if="endsBeforeItStarts" data-testid="event-end-before-start" class="text-error">
-          {{ t('events.endBeforeStart') }}
-        </FieldHint>
-      </div>
+    <EventScheduleFields
+        v-if="showSchedule && eventType !== undefined && startTime !== undefined && endTime !== undefined"
+        v-model:day-of-week="dayOfWeek"
+        v-model:end-time="endTime"
+        v-model:event-type="eventType"
+        v-model:repeat-count="repeatCount"
+        v-model:repeat-until="repeatUntil"
+        v-model:start-time="startTime"
+        :event-group-part="eventGroupPart"
+    />
 
-      <div v-if="!eventGroupPart" class="flex flex-wrap items-center gap-3">
-        <label class="flex items-center gap-2 text-sm font-medium" data-testid="event-type-toggle">
-          <ToggleInput :model-value="recurring" @update:model-value="setRecurring"/>
-          {{ t('events.typeRecurringShort') }}
-        </label>
-        <SelectInput v-if="recurring" v-model="eventType" :aria-label="t('events.type')">
-          <option :value="EventType.RECURRING">{{ t('events.typeRecurring') }}</option>
-          <option :value="EventType.MONTHLY_FIRST">{{ t('events.typeMonthlyFirst') }}</option>
-          <option :value="EventType.QUARTERLY">{{ t('events.typeQuarterly') }}</option>
-          <option :value="EventType.YEARLY">{{ t('events.typeYearly') }}</option>
-        </SelectInput>
-        <SelectInput v-if="needsDayOfWeek(eventType)" v-model="dayOfWeek" :aria-label="t('events.dayOfWeek')">
-          <option v-for="day in 7" :key="day" :value="String(day)">{{ weekdayName(day) }}</option>
-        </SelectInput>
-      </div>
+    <EventCategoryField v-if="showsCategory" v-model="categoryId" :categories="categories"/>
 
-      <RepeatEndField
-          v-if="recurring && repeatUntil !== undefined"
-          v-model:until="repeatUntil"
-          v-model:count="repeatCount"
-      />
-    </template>
+    <EventDescriptionField v-model="description"/>
 
-    <div v-if="showsCategory" class="space-y-1">
-      <FieldLabel>{{ t('events.category') }}</FieldLabel>
-      <SelectInput v-model="categoryId" class="w-full">
-        <option value="">-</option>
-        <option v-for="cat in categories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
-      </SelectInput>
-    </div>
-
-    <div class="space-y-1">
-      <FieldLabel>{{ t('events.description') }}</FieldLabel>
-      <MarkdownEditor v-model="description" :placeholder="t('events.descriptionPlaceholder')"/>
-    </div>
-
-    <template v-if="requiresRegistration !== undefined && !eventGroupPart">
+    <template v-if="requiresRegistration !== undefined && requiresConfirmation !== undefined && !eventGroupPart">
       <hr class="border-(--border)"/>
       <SubHeader>{{ t('events.registration') }}</SubHeader>
-
-      <div class="flex items-center justify-between">
-        <span class="flex items-center gap-1">
-          <span :id="`${labelId}-registration`" class="text-sm font-medium">{{ t('events.requiresRegistration') }}</span>
-          <HintIcon v-if="signUpHeld" :text="t('events.signUpHeldByQuestions')"/>
-        </span>
-        <ToggleInput v-model="requiresRegistration" :disabled="signUpHeld" :aria-labelledby="`${labelId}-registration`"/>
-      </div>
-
-      <template v-if="requiresRegistration">
-        <div class="flex items-center justify-between">
-          <span class="flex items-center gap-1">
-            <span :id="`${labelId}-confirmation`" class="text-sm font-medium">{{ t('events.requiresConfirmation') }}</span>
-            <HintIcon :text="t('events.requiresConfirmationHint')"/>
-          </span>
-          <ToggleInput v-model="requiresConfirmation" :aria-labelledby="`${labelId}-confirmation`"/>
-        </div>
-
-        <RegistrationDeadlineInput
-            v-if="registrationDeadline"
-            v-model="registrationDeadline"
-            :time-zone="timeZone"
-            :next-start="nextStart"
-            :recurring="recurring"
-        />
-
-        <div class="space-y-1">
-          <FieldLabel>{{ t('events.registrationLimit') }}</FieldLabel>
-          <NumberInput v-model="registrationLimit" :placeholder="t('events.registrationLimitHint')"/>
-          <FieldHint>{{ t('registrationQueue.limitHint') }}</FieldHint>
-        </div>
-
-        <QueueOrderField v-if="queueOrder !== undefined && registrationLimit" v-model="queueOrder"/>
-      </template>
+      <EventSignUpFields
+          v-model:queue-order="queueOrder"
+          v-model:registration-deadline="registrationDeadline"
+          v-model:registration-limit="registrationLimit"
+          v-model:requires-confirmation="requiresConfirmation"
+          v-model:requires-registration="requiresRegistration"
+          :next-start="nextStart"
+          :recurring="recurring"
+          :sign-up-held="signUpHeld"
+          :time-zone="timeZone"
+      />
     </template>
 
     <FormSection
@@ -242,18 +153,7 @@ const sheetName = computed(() =>
         :summary="turnoutSummary(minRegistrations, thresholdDays, t)"
         data-testid="form-section-turnout"
     >
-      <div class="space-y-1">
-        <FieldLabel>{{ t('events.minRegistrations') }}</FieldLabel>
-        <NumberInput v-model="minRegistrations" placeholder=""/>
-      </div>
-
-      <div v-if="minRegistrations && minRegistrations > 0" class="space-y-1">
-        <div class="flex items-center gap-1">
-          <FieldLabel>{{ t('events.thresholdDays') }}</FieldLabel>
-          <HintIcon :text="t('events.thresholdDaysHint')"/>
-        </div>
-        <NumberInput v-model="thresholdDays" :placeholder="t('events.thresholdDaysPlaceholder')"/>
-      </div>
+      <EventTurnoutFields v-model:min-registrations="minRegistrations" v-model:threshold-days="thresholdDays"/>
     </FormSection>
 
     <FormSection
@@ -263,25 +163,19 @@ const sheetName = computed(() =>
         :attention="attention?.includes('fields')"
         data-testid="form-section-fields"
     >
-      <div v-if="showsTemplate" class="space-y-1">
-        <FieldLabel>{{ t('events.template') }}</FieldLabel>
-        <SelectInput v-model="templateId" class="w-full" data-testid="event-attendance-template">
-          <option value="">-</option>
-          <option v-for="tpl in templates" :key="tpl.id" :value="String(tpl.id)">{{ tpl.name }}</option>
-        </SelectInput>
-      </div>
-
-      <EventFieldList
+      <EventSheetFields
           v-model:fields="fields"
-          compact
-          :attendance-fields="attendanceFields"
-          :show-value="showValue"
+          v-model:template-id="templateId"
           :all-members="allMembers"
-          :groups="groups"
+          :attendance-fields="attendanceFields"
           :group-members="groupMembers"
-          :tags="tags"
-          :tag-members="tagMembers"
+          :groups="groups"
           :recurring="isRecurringEvent(eventType)"
+          :show-value="showValue"
+          :shows-template="showsTemplate"
+          :tag-members="tagMembers"
+          :tags="tags"
+          :templates="templates"
       />
 
       <slot name="after-fields"/>

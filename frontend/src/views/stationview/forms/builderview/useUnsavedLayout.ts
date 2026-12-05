@@ -6,10 +6,8 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref} from 'vue'
 import {onBeforeRouteLeave, type RouteLocationRaw} from 'vue-router'
 import {clearDraft, readDraft, saveDraft, type PageDraft as StoredDraft} from '@/util/pageDrafts'
+import {quietWriter} from '@/util/browserDrafts'
 import type {PageDraft} from './types'
-
-/** How long the editing pauses before the list is written to the browser. */
-const QUIET_MS = 1000
 
 /**
  * Keeps the pages and questions of a form that are not saved yet, and asks before they are left behind.
@@ -29,7 +27,10 @@ export function useUnsavedLayout(key: () => string, pages: Ref<PageDraft[]>) {
     const leaving = ref(false)
     const askingToLeave = ref(false)
     let pending: RouteLocationRaw | null = null
-    let timer: ReturnType<typeof setTimeout> | null = null
+    const writer = quietWriter(() => {
+        if (dirty.value) saveDraft(key(), pages.value)
+        else clearDraft(key())
+    })
 
     const current = computed(() => JSON.stringify(pages.value))
 
@@ -60,12 +61,7 @@ export function useUnsavedLayout(key: () => string, pages: Ref<PageDraft[]>) {
     }
 
     watch(current, () => {
-        if (!stored.value) return
-        if (timer) clearTimeout(timer)
-        timer = setTimeout(() => {
-            if (dirty.value) saveDraft(key(), pages.value)
-            else clearDraft(key())
-        }, QUIET_MS)
+        if (stored.value) writer.schedule()
     })
 
     onBeforeRouteLeave(to => {
@@ -95,7 +91,7 @@ export function useUnsavedLayout(key: () => string, pages: Ref<PageDraft[]>) {
     onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
     onBeforeUnmount(() => {
         window.removeEventListener('beforeunload', onBeforeUnload)
-        if (timer) clearTimeout(timer)
+        writer.cancel()
     })
 
     return {dirty, offered, askingToLeave, settle, restore, discard, leaveAnyway, allowLeaving}

@@ -11,7 +11,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import WizardStep from './WizardStep.vue'
-import WizardFooter from './WizardFooter.vue'
+import WizardFooter from '@/components/wizard/WizardFooter.vue'
 import {provideMovementWizard, useMovementWizard, type WizardPrefill} from './useMovementWizard'
 import {describeFailure, type Failure} from '@/util/failure'
 import {MovementPurpose} from '@/api/generated/schema'
@@ -110,13 +110,14 @@ async function start() {
           class="mt-auto"
           :busy="wizard.busy.value"
           :can-go-on="canGoOn"
-          :has-preview="wizard.preview.value !== null"
+          :finish-disabled="wizard.preview.value === null"
+          :finish-label="t('movements.wizard.preview.start')"
           :last="isLast"
           :position="wizard.position.value"
           @back="wizard.back"
           @cancel="model = false"
+          @finish="start"
           @next="onNext"
-          @start="start"
       />
     </div>
   </Modal>

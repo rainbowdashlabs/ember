@@ -13,10 +13,9 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import DragList from '@/components/input/DragList.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {inventoryFields} from '@/api'
-import {defaultFieldConfig} from '@/api/inventoryFields'
-import {namesMembers} from '@/api/fieldTypes'
-import {FieldType, type InventoryFieldDefinition} from '@/api/generated/schema'
+import type {InventoryFieldDefinition} from '@/api/generated/schema'
 import FieldDraftEditor from './fields/FieldDraftEditor.vue'
+import {draftFieldSavable, fieldCreateRequest, newFieldDraft, sharedInLending} from './fields/drafts'
 import FieldRow from './fields/FieldRow.vue'
 import type {DraftField} from './fields/types'
 import {useConfigPanel} from '@/composables/useConfigPanel'
@@ -71,22 +70,8 @@ const sortedFields = computed(() =>
     [...scopedFields.value].sort((a, b) => a.sortOrder - b.sortOrder || a.key.localeCompare(b.key)),
 )
 
-function newDraft(): DraftField {
-  return {
-    artId: props.artId,
-    itemId: props.itemId,
-    key: '',
-    label: '',
-    fieldType: FieldType.TEXT,
-    required: false,
-    sortOrder: sortedFields.value.length * 10,
-    config: defaultFieldConfig(FieldType.TEXT),
-    sharedInLending: false,
-  }
-}
-
 function startNew() {
-  draft.value = newDraft()
+  draft.value = newFieldDraft({artId: props.artId, itemId: props.itemId}, sortedFields.value.length * 10)
   editing.value = -1
 }
 
@@ -111,11 +96,6 @@ function cancelEdit() {
   editing.value = null
 }
 
-/** Whether the draft is shown in lending: a field naming members never is, whatever its switch holds. */
-function shareable(field: DraftField): boolean {
-  return field.sharedInLending && !namesMembers(field.fieldType)
-}
-
 /** What the reader's last action ran into, kept apart from the list never having arrived. */
 const actionFailure = ref<Failure | null>(null)
 
@@ -129,20 +109,10 @@ const {running: submitting, run: save} = useAsyncAction(async () => {
         required: draft.value.required,
         sortOrder: draft.value.sortOrder,
         config: draft.value.config,
-        sharedInLending: shareable(draft.value),
+        sharedInLending: sharedInLending(draft.value),
       })
     } else {
-      await inventoryFields.createField(props.inventoryId, {
-        artId: draft.value.artId,
-        itemId: draft.value.itemId,
-        key: draft.value.key,
-        label: draft.value.label,
-        fieldType: draft.value.fieldType,
-        required: draft.value.required,
-        sortOrder: draft.value.sortOrder,
-        config: draft.value.config,
-        sharedInLending: shareable(draft.value),
-      })
+      await inventoryFields.createField(props.inventoryId, fieldCreateRequest(draft.value))
     }
     await load()
     emit('changed')
@@ -216,6 +186,7 @@ watch(() => [props.inventoryId, props.artId, props.itemId], () => {
     <FieldDraftEditor
         v-if="draft"
         v-model:draft="draft"
+        :can-save="draftFieldSavable(draft)"
         :submitting="submitting"
         @cancel="cancelEdit"
         @save="save"

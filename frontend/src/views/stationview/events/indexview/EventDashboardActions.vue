@@ -40,6 +40,22 @@ const eventRoutes = useEventRoutes()
       >
         {{ t('eventGroups.create') }}
       </SecondaryButton>
+      <SecondaryButton
+          v-if="eventRoutes.eventGroupWizard"
+          :icon="['fas', 'wand-magic-sparkles']"
+          data-testid="event-group-wizard-open"
+          @click="router.push({name: eventRoutes.eventGroupWizard})"
+      >
+        {{ t('eventGroupWizard.open') }}
+      </SecondaryButton>
+      <SecondaryButton
+          :icon="['fas', 'wand-magic-sparkles']"
+          data-onboarding="events.wizard"
+          data-testid="event-wizard-open"
+          @click="router.push({name: eventRoutes.createWizard})"
+      >
+        {{ t('eventWizard.open') }}
+      </SecondaryButton>
       <PrimaryButton data-onboarding="events.create" :icon="['fas', 'plus']" @click="emit('addEvent')">
         {{ t('events.addEvent') }}
       </PrimaryButton>

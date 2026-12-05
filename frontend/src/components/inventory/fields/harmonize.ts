@@ -21,3 +21,11 @@ export function harmonizeKey(label: string): string {
         .replace(/^[0-9_]+/, '')
         .replace(/_+$/, '')
 }
+
+/** The keys the backend takes: lower-case ASCII, starting with a letter, then letters, digits and underscores. */
+const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]*$/
+
+/** Whether the backend takes the key as it is. */
+export function validFieldKey(key: string): boolean {
+    return FIELD_KEY_PATTERN.test(key)
+}

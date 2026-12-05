@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## v26.28.0
+
+Inventare, Anwesenheitsvorlagen, Termine, Terminreihen, Formulare und Umfragen lassen sich mit einem Assistenten Schritt für Schritt anlegen, der zu jeder Antwort zeigt, was sie bewirkt. Eine Terminreihe entsteht dabei gleich mit allen ihren Terminen.
+
+### Neue Funktionen
+
+- **Schritt für Schritt anlegen.** Inventare, Anwesenheitsvorlagen, Termine, Terminreihen, Formulare und Umfragen lassen sich mit einem Assistenten anlegen, der neben dem gewohnten Knopf zum Anlegen steht. Er fragt eine Sache nach der anderen und zeigt, was aus jeder Antwort folgt. Angelegt wird alles erst am Ende, danach öffnet sich der gewohnte Editor mit dem Hinweis, dass sich dort alles ändern lässt. Eine Terminreihe entsteht zusammen mit ihren Terminen, jeder in seinem Block. Ein angefangener Assistent bleibt zwei Wochen im Browser und wird beim nächsten Öffnen wieder angeboten. Die ersten Schritte einer neuen Wache und der Einrichtungsassistent öffnen den Termin-Assistenten.
+
+### Verbesserungen
+
+- **Kopierte Anwesenheitsvorlagen nehmen alles mit.** Eine Kopie übernimmt jetzt auch die Mitgliedstypen und die Regeln für Vor- und Nachbereitung der Vorlage. Eine Regel, deren Gruppe oder Tag es nicht mehr gibt, bleibt dabei weg.
+
 ## v26.27.1
 
 Mehrere Gegenstände eines Inventars bekommen in einem Schritt einen Ort, einen Feldwert oder verlieren ihre Kennung. Kennungen sind innerhalb eines Inventars eindeutig, auf Wunsch auch auf der ganzen Instanz. Die Felder einer Art erscheinen am Gegenstand, ausgewählte auch bei Partnerwachen im Verleih. Ein Gegenstand merkt sich seine Kiste und kommt bei der Rückgabe wieder hinein.

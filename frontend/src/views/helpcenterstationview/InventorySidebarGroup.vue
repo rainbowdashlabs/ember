@@ -54,6 +54,10 @@ const {t} = useI18n()
                    to="/helpcenter/station/inventory/edit" @navigate="close">
         {{ t('sidebar.inventoryEdit') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'wand-magic-sparkles']" name="help-inventory-create-wizard"
+                   to="/helpcenter/station/inventory/new" @navigate="close">
+        {{ t('sidebar.inventoryWizard') }}
+      </SidebarLink>
       <SidebarLink :icon="['fas', 'right-left']" name="help-inventory-move"
                    to="/helpcenter/station/inventory/move" @navigate="close">
         {{ t('helpCenter.inventoryMove.title') }}

@@ -6,16 +6,14 @@
 <script setup lang="ts">
 import {useId, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import FieldLabel from '@/components/typography/FieldLabel.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
-import SelectInput from '@/components/input/select/SelectInput.vue'
+import InventoryOwnerField from '@/components/inventory/InventoryOwnerField.vue'
+import InventoryIdentityFields from '@/components/inventory/InventoryIdentityFields.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import InventoryKindField from '@/components/inventory/InventoryKindField.vue'
-import GearIconPicker from '@/components/input/select/GearIconPicker.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import {InventoryType} from '@/api/generated/schema'
+import type {InventoryType} from '@/api/generated/schema'
 
 const name = defineModel<string>('name', {required: true})
 const type = defineModel<InventoryType>('type', {required: true})
@@ -39,22 +37,9 @@ watch(homogeneous, value => {
 </script>
 
 <template>
-  <div class="space-y-1">
-    <FieldLabel>{{ t('inventory.manage.name') }}</FieldLabel>
-    <TextInput v-model="name" data-testid="inventory-name" :placeholder="t('inventory.manage.namePlaceholder')" />
-  </div>
-
-  <div class="space-y-1">
-    <FieldLabel>{{ t('inventory.manage.typeLabel') }}</FieldLabel>
-    <SelectInput v-model="type">
-      <option :value="InventoryType.INTERNAL">{{ t('inventory.manage.type.INTERNAL') }}</option>
-      <option :value="InventoryType.EXTERNAL">{{ t('inventory.manage.type.EXTERNAL') }}</option>
-      <option :value="InventoryType.MIXED">{{ t('inventory.manage.type.MIXED') }}</option>
-    </SelectInput>
-    <p class="text-xs text-(--text-muted)">{{ t('inventory.manage.typeHint') }}</p>
-  </div>
-
-  <GearIconPicker v-model:icon="icon" v-model:color="color" allow-no-icon />
+  <InventoryIdentityFields v-model:color="color" v-model:icon="icon" v-model:name="name">
+    <InventoryOwnerField v-model="type" :hint="t('inventory.manage.typeHint')"/>
+  </InventoryIdentityFields>
 
   <InventoryKindField v-model="homogeneous" />
 

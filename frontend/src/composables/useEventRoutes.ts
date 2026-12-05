@@ -15,6 +15,8 @@ import {inject, provide, type InjectionKey} from 'vue'
 export interface EventRoutes {
     index: string
     create: string
+    /** Where a single appointment is created one question at a time. */
+    createWizard: string
     edit: string
     detail: string
     detailOnDate: string
@@ -22,17 +24,21 @@ export interface EventRoutes {
     batch: string
     /** A new event group, where the scope has them; a station's appointments do, an association's do not. */
     eventGroupCreate?: string
+    /** Where an event group is created one question at a time, its appointments included. */
+    eventGroupWizard?: string
 }
 
 export const STATION_EVENT_ROUTES: EventRoutes = {
     index: 'events',
     create: 'event-new',
+    createWizard: 'event-wizard',
     edit: 'event-edit',
     detail: 'event-detail',
     detailOnDate: 'event-detail-date',
     categories: 'event-categories',
     batch: 'event-batch',
     eventGroupCreate: 'event-group-new',
+    eventGroupWizard: 'event-group-wizard',
 }
 
 const EVENT_ROUTES: InjectionKey<EventRoutes> = Symbol('eventRoutes')
