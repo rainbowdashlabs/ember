@@ -3326,6 +3326,8 @@ export default {
             waiveHint: 'Der Beitrag gilt dann als erledigt, auch wenn noch etwas offen ist. Das lässt sich zurücknehmen.',
             reason: 'Grund',
             unwaive: 'Erlass zurücknehmen',
+            menu: 'Weitere Aktionen',
+            planMenu: 'Beitragsplan bearbeiten oder löschen',
             removeEntry: 'Beitrag entfernen',
             removeEntryConfirm: 'Den Beitrag von {member} aus diesem Plan entfernen?',
             back: 'Zu den Beiträgen',

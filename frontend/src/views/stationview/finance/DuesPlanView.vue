@@ -12,8 +12,9 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {
@@ -165,11 +166,15 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
           </MutedText>
           <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-dues'}">{{ t('finance.dues.back') }}</SecondaryButton>
         </div>
-        <ButtonRow v-if="keepsBooks">
-          <SecondaryButton :icon="['fas', 'pen']" data-testid="finance-dues-plan-edit" @click="editOpen = true">{{ t('finance.dues.editPlan') }}</SecondaryButton>
+        <div v-if="keepsBooks" class="flex items-center gap-2">
           <SecondaryButton :icon="['fas', 'user-plus']" data-testid="finance-dues-plan-add" @click="addOpen = true">{{ t('finance.dues.addMembers') }}</SecondaryButton>
-          <SecondaryButton :icon="['fas', 'trash']" data-testid="finance-dues-plan-delete" @click="requestDelete(plan)">{{ t('finance.dues.deletePlan') }}</SecondaryButton>
-        </ButtonRow>
+          <ActionsMenu :label="t('finance.dues.planMenu')" test-id="finance-dues-plan-menu">
+            <DropdownMenuItem :icon="['fas', 'pen']" data-testid="finance-dues-plan-edit" @click="editOpen = true">{{ t('finance.dues.editPlan') }}</DropdownMenuItem>
+            <DropdownMenuItem :icon="['fas', 'trash']" destructive data-testid="finance-dues-plan-delete" @click="requestDelete(plan)">
+              {{ t('finance.dues.deletePlan') }}
+            </DropdownMenuItem>
+          </ActionsMenu>
+        </div>
         <FailureAlert :failure="deleteFailure ?? removeEntryFailure ?? unwaiving.failure.value ?? saveInvoice.failure.value"/>
         <NeutralContainer class="space-y-3">
           <div class="flex justify-end">

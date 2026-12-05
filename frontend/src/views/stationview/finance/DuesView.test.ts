@@ -87,4 +87,15 @@ describe('DuesView', () => {
         expect(api.payDues).toHaveBeenCalledWith(11, {paidOn: '2026-04-02', amountCents: 2000, purpose: 'Beitrag 2026'})
         expect(api.listMissingDues).toHaveBeenCalledTimes(2)
     })
+
+    it('keeps paying a button of its own and puts what else a row allows in its menu', async () => {
+        api.listMissingDues.mockResolvedValue([createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker', paidCents: 2000})])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER}])
+
+        expect(wrapper.find('[data-testid="finance-dues-pay-11"]').exists()).toBe(true)
+        await wrapper.get('[data-testid="finance-dues-menu-11-trigger"]').trigger('click')
+        await flushPromises()
+
+        expect(document.querySelector('[data-testid="finance-dues-payments-11"]')).not.toBeNull()
+    })
 })

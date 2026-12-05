@@ -3072,17 +3072,19 @@ volumes:
             payTitle: 'Zahlungen und Erlass',
             payText: 'Mit dem Geldschein buchst du eine Zahlung. Der Betrag steht schon auf dem, was noch offen ist; zahlt '
                 + 'jemand in Teilen, werden die Zahlungen zusammengezählt. Jede Zahlung ist eine Buchung auf dem Konto. '
-                + 'Unter „Zahlungen“ nimmst du eine zurück, die Buchung wird dabei gelöscht.',
-            waiveText: 'Mit der Hand erlässt du einen Beitrag, etwa für ein Ehrenmitglied; das lässt sich zurücknehmen. '
-                + 'Den Grund sehen nur, wer die Bücher führt, und das Mitglied selbst. Mit dem Stift änderst du, was '
+                + 'Alles Weitere zu einem Beitrag steht im Menü mit den drei Punkten am Ende der Zeile. Unter „Zahlungen“ '
+                + 'nimmst du dort eine Zahlung zurück, die Buchung wird dabei gelöscht.',
+            waiveText: 'Im Menü erlässt du einen Beitrag, etwa für ein Ehrenmitglied; das lässt sich zurücknehmen. '
+                + 'Den Grund sehen nur, wer die Bücher führt, und das Mitglied selbst. Mit „Betrag ändern“ änderst du, was '
                 + 'ein einzelnes Mitglied zahlt, nie aber auf weniger, als schon gezahlt ist.',
-            invoiceText: 'Für einen offenen Beitrag stellst du mit dem Beleg-Symbol eine Rechnung aus. Sie gilt als bezahlt, '
-                + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus derselben Zeile.',
+            invoiceText: 'Für einen offenen Beitrag stellst du im Menü eine Rechnung aus. Sie gilt als bezahlt, '
+                + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus demselben Menü.',
             changeTitle: 'Den Plan ändern',
             changeText: 'Änderst du den Betrag oder die Ermäßigungen, übernehmen ihn alle Beiträge ohne Zahlung, die '
-                + 'weder erlassen noch mit dem Stift geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
-                + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Einen Beitrag oder einen '
-                + 'ganzen Plan, auf den noch nichts gezahlt wurde, kannst du entfernen.',
+                + 'weder erlassen noch einzeln geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
+                + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
+                + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '
+                + 'kannst du entfernen.',
             tip: 'Eine Zahlung lässt sich nur hier zurücknehmen, nicht auf der Seite des Kontos.',
         },
         financeReimbursements: {
