@@ -36,6 +36,7 @@ import dev.chojo.ember.feature.quiz.service.QuizTestService;
 import dev.chojo.ember.feature.station.entity.MailProviderType;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -175,20 +176,14 @@ public class DemoVideoSeeder implements DemoPerStationSeeder {
             return;
         }
 
-        var spare = inventoryRepository.findItems(item.inventoryId()).stream()
-                .filter(candidate -> candidate.id() != item.id())
-                .filter(candidate -> candidate.assignedTo() == null)
-                .filter(candidate -> candidate.ownerKind() != ItemOwner.CLUSTER)
-                .filter(this::freeToHandOut)
-                .findFirst()
-                .orElse(null);
-        if (spare == null) {
+        var spareId = spareBesides(item);
+        if (spareId == null) {
             log.info("Demo: no spare piece to offer as a replacement, station {}", station.stationId());
             return;
         }
 
         var exchange = swapFor(station.stationId(), kid, item, "Zu klein geworden");
-        walkStages(exchange, 2, actor, "Ersatz liegt bereit", spare.id());
+        walkStages(exchange, 2, actor, "Ersatz liegt bereit", spareId);
         log.info(
                 "Demo: swap {} for member {} waits to be handed over, station {}",
                 exchange.id(),
@@ -453,9 +448,15 @@ public class DemoVideoSeeder implements DemoPerStationSeeder {
 
     /**
      * Another free piece of the same inventory, which is what a replacement has to be. A piece another
-     * open movement carries is not free, however empty its hands look.
+     * open movement carries is not free, however empty its hands look, and a damaged piece is not handed
+     * out at all. Which stocked pieces the inventory band marked damaged is not fixed from one seed to
+     * the next, so a spare is never assumed whole.
+     *
+     * @param item the piece to be replaced
+     * @return the replacement, or null where the inventory has none
      */
-    private Integer spareBesides(InventoryItem item) {
+    @Nullable
+    Integer spareBesides(InventoryItem item) {
         return inventoryRepository.findItems(item.inventoryId()).stream()
                 .filter(candidate -> candidate.id() != item.id())
                 .filter(candidate -> candidate.assignedTo() == null)

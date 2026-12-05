@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.federation.contract;
 
 import dev.chojo.ember.api.FederationHeaders;
 import dev.chojo.ember.api.FederationSession;
+import dev.chojo.ember.feature.federation.transport.FederationBodies;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationHandler;
 import dev.chojo.ember.feature.federation.transport.PathParams;
@@ -109,7 +110,8 @@ public final class FederationContractBinder {
         FederationHandler<Object, Object> handler = served.handlerFor(endpoint);
         return ctx -> {
             FederationSession.requirePartner(ctx);
-            Object body = endpoint.requestType() == Void.class ? null : ctx.bodyAsClass(endpoint.requestType());
+            Object body =
+                    endpoint.requestType() == Void.class ? null : FederationBodies.parse(ctx, endpoint.requestType());
             Object answer =
                     handler.serve(ServingPartner.of(FederationSession.from(ctx)), PathParams.of(ctx, endpoint), body);
             if (answer == null) {

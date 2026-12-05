@@ -19,6 +19,8 @@ import ProcurementEntryRow from './ProcurementEntryRow.vue'
 const props = defineProps<{
   entries: ProcurementResponse[]
   canManageProcurement: boolean
+  /** Whether the station keeps its finances, which shows the invoice of an order. */
+  withFinances?: boolean
   /** The order the address leads to, or null. */
   highlightId?: number | null
 }>()
@@ -28,6 +30,7 @@ const emit = defineEmits<{
   fromStock: [entry: ProcurementResponse]
   ordered: [id: number, ordered: boolean]
   delete: [id: number]
+  price: [entry: ProcurementResponse]
 }>()
 
 const {t} = useI18n()
@@ -48,11 +51,13 @@ const doneEntries = computed(() => props.entries
       :key="entry.id"
       :entry="entry"
       :can-manage-procurement="props.canManageProcurement"
+      :with-finances="props.withFinances"
       :highlighted="entry.id === props.highlightId"
       @fulfill="emit('fulfill', $event)"
       @ordered="(id, ordered) => emit('ordered', id, ordered)"
       @from-stock="emit('fromStock', $event)"
       @delete="emit('delete', $event)"
+      @price="emit('price', $event)"
     />
   </div>
 
@@ -66,11 +71,13 @@ const doneEntries = computed(() => props.entries
         :key="entry.id"
         :entry="entry"
         :can-manage-procurement="props.canManageProcurement"
+        :with-finances="props.withFinances"
         :highlighted="entry.id === props.highlightId"
         @fulfill="emit('fulfill', $event)"
         @ordered="(id, ordered) => emit('ordered', id, ordered)"
         @from-stock="emit('fromStock', $event)"
         @delete="emit('delete', $event)"
+        @price="emit('price', $event)"
       />
     </div>
   </details>

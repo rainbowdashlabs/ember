@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.events.service.EventTemplateService;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.RequiredTemplate;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.AppointmentDocumentService;
 import dev.chojo.ember.feature.generator.service.AppointmentDocumentService.AppointmentDocuments;
 import dev.chojo.ember.feature.generator.service.DocumentGenerationService.GeneratedDocumentResponse;
@@ -73,7 +74,8 @@ class AppointmentDocumentRoutesTest {
                     Instant.EPOCH,
                     Instant.EPOCH,
                     null,
-                    null)),
+                    null,
+                    TemplateFinanceKind.NONE)),
             1,
             0,
             TemplateQuery.DEFAULT_SIZE);
@@ -128,6 +130,7 @@ class AppointmentDocumentRoutesTest {
                 11,
                 null,
                 Instant.EPOCH,
+                false,
                 false);
     }
 

@@ -1,0 +1,1074 @@
+-- A station keeps its money: the parties it belongs to, the accounts it sits in, and who may see and book on each account.
+
+CREATE TABLE ember_schema.finance_holder
+(
+    id                    SERIAL PRIMARY KEY,
+    station_id            INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name                  TEXT        NOT NULL,
+    address               TEXT        NOT NULL DEFAULT '',
+    tax_number            TEXT,
+    tax_office            TEXT,
+    exemption_notice_date DATE,
+    exempt_purposes       TEXT,
+    signatory             TEXT,
+    vat_note              TEXT,
+    created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_holder_station ON ember_schema.finance_holder (station_id);
+
+COMMENT ON TABLE ember_schema.finance_holder IS
+    'A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name.';
+COMMENT ON COLUMN ember_schema.finance_holder.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_holder.station_id IS 'References the station that keeps the holder.';
+COMMENT ON COLUMN ember_schema.finance_holder.name IS 'The holder''s legal name as it appears on receipts and invoices.';
+COMMENT ON COLUMN ember_schema.finance_holder.address IS 'The holder''s postal address, several lines, empty when not entered.';
+COMMENT ON COLUMN ember_schema.finance_holder.tax_number IS 'The holder''s tax number, or NULL when it has none on record.';
+COMMENT ON COLUMN ember_schema.finance_holder.tax_office IS 'The tax office that issued the holder''s exemption notice, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_notice_date IS 'The date of the holder''s latest tax exemption notice, or NULL. Donation receipts are only offered for a holder that has one.';
+COMMENT ON COLUMN ember_schema.finance_holder.exempt_purposes IS 'The purposes the holder is recognised for, as printed on donation receipts, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_holder.signatory IS 'The person who signs the holder''s receipts and invoices, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_holder.vat_note IS 'The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT.';
+COMMENT ON COLUMN ember_schema.finance_holder.created_at IS 'When the holder was added.';
+
+CREATE TABLE ember_schema.finance_account
+(
+    id                          SERIAL PRIMARY KEY,
+    station_id                  INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    holder_id                   INTEGER     NOT NULL REFERENCES ember_schema.finance_holder (id) ON DELETE RESTRICT,
+    name                        TEXT        NOT NULL,
+    kind                        TEXT        NOT NULL CHECK (kind IN ('BANK', 'CASH', 'CLEARING')),
+    iban                        TEXT,
+    bic                         TEXT,
+    bank_name                   TEXT,
+    archived                    BOOLEAN     NOT NULL DEFAULT FALSE,
+    open_to_members             BOOLEAN     NOT NULL DEFAULT FALSE,
+    bookkeeper_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (bookkeeper_restriction_mode IN ('AND', 'OR')),
+    viewer_restriction_mode     TEXT        NOT NULL DEFAULT 'AND' CHECK (viewer_restriction_mode IN ('AND', 'OR')),
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_account_station ON ember_schema.finance_account (station_id);
+CREATE INDEX idx_finance_account_holder ON ember_schema.finance_account (holder_id);
+
+COMMENT ON TABLE ember_schema.finance_account IS
+    'Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody and not open to every member is open to nobody.';
+COMMENT ON COLUMN ember_schema.finance_account.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_account.station_id IS 'References the station that keeps the account.';
+COMMENT ON COLUMN ember_schema.finance_account.holder_id IS 'References the holder the money belongs to. A holder with accounts cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_account.name IS 'The account''s name as the station calls it.';
+COMMENT ON COLUMN ember_schema.finance_account.kind IS 'BANK for a bank account, CASH for a cash box, CLEARING for an account that only passes money through.';
+COMMENT ON COLUMN ember_schema.finance_account.iban IS 'The IBAN of a bank account, without spaces, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_account.bic IS 'The BIC of a bank account, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_account.bank_name IS 'The name of the bank, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_account.archived IS 'Whether the account is no longer in use. An archived account keeps its history and takes no new bookings.';
+COMMENT ON COLUMN ember_schema.finance_account.open_to_members IS 'Whether every member of the station reads the account as a viewer. It is never shown outside the station.';
+COMMENT ON COLUMN ember_schema.finance_account.bookkeeper_restriction_mode IS 'How the bookkeeper restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_account.viewer_restriction_mode IS 'How the viewer restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_account.created_at IS 'When the account was added.';
+
+CREATE TABLE ember_schema.finance_account_bookkeeper_restriction
+(
+    id         SERIAL PRIMARY KEY,
+    account_id INT NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    user_type  TEXT,
+    group_id   INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id     INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id  INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_account_bookkeeper_restriction_account
+    ON ember_schema.finance_account_bookkeeper_restriction (account_id);
+
+COMMENT ON TABLE ember_schema.finance_account_bookkeeper_restriction IS
+    'Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody.';
+COMMENT ON COLUMN ember_schema.finance_account_bookkeeper_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_account_bookkeeper_restriction.account_id IS 'The account the bookkeepers book on.';
+COMMENT ON COLUMN ember_schema.finance_account_bookkeeper_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_account_bookkeeper_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_account_bookkeeper_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_account_bookkeeper_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_account_viewer_restriction
+(
+    id         SERIAL PRIMARY KEY,
+    account_id INT NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    user_type  TEXT,
+    group_id   INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id     INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id  INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_account_viewer_restriction_account
+    ON ember_schema.finance_account_viewer_restriction (account_id);
+
+COMMENT ON TABLE ember_schema.finance_account_viewer_restriction IS
+    'Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers.';
+COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.account_id IS 'The account the viewers read.';
+COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_account_viewer_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+-- A station sets when its financial year starts and who sees its budgets, sorts its money into categories and sets budgets aside, split into parts and looked after by their owners.
+
+CREATE TABLE ember_schema.finance_settings
+(
+    station_id        INTEGER  PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    year_start_month  SMALLINT NOT NULL DEFAULT 1 CHECK (year_start_month BETWEEN 1 AND 12),
+    budget_visibility TEXT     NOT NULL DEFAULT 'ACCOUNT_READERS' CHECK (budget_visibility IN ('ACCOUNT_READERS', 'MEMBERS', 'PUBLIC'))
+);
+
+COMMENT ON TABLE ember_schema.finance_settings IS
+    'How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year.';
+COMMENT ON COLUMN ember_schema.finance_settings.station_id IS 'References the station the settings belong to.';
+COMMENT ON COLUMN ember_schema.finance_settings.year_start_month IS
+    'The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
+    'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
+
+CREATE TABLE ember_schema.finance_category
+(
+    id           SERIAL PRIMARY KEY,
+    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    parent_id    INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    name         TEXT        NOT NULL,
+    direction    TEXT        NOT NULL CHECK (direction IN ('INCOME', 'EXPENSE', 'BOTH')),
+    archived     BOOLEAN     NOT NULL DEFAULT FALSE,
+    donation     BOOLEAN     NOT NULL DEFAULT FALSE,
+    receipt_kind TEXT        NOT NULL DEFAULT 'DONATION' CHECK (receipt_kind IN ('DONATION', 'MEMBERSHIP_FEE')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (NOT donation OR direction <> 'EXPENSE')
+);
+
+CREATE INDEX idx_finance_category_station ON ember_schema.finance_category (station_id);
+CREATE UNIQUE INDEX idx_finance_category_name
+    ON ember_schema.finance_category (station_id, parent_id, lower(name)) NULLS NOT DISTINCT;
+
+COMMENT ON TABLE ember_schema.finance_category IS
+    'What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent.';
+COMMENT ON COLUMN ember_schema.finance_category.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_category.station_id IS 'References the station that keeps the category.';
+COMMENT ON COLUMN ember_schema.finance_category.parent_id IS 'References the category this one sits below, or NULL for a top-level category. A parent has no parent of its own.';
+COMMENT ON COLUMN ember_schema.finance_category.name IS 'The category''s name, unique below its parent ignoring case.';
+COMMENT ON COLUMN ember_schema.finance_category.direction IS 'Which money the category takes: INCOME, EXPENSE or BOTH.';
+COMMENT ON COLUMN ember_schema.finance_category.archived IS 'Whether the category is no longer offered for new bookings. It keeps its history.';
+COMMENT ON COLUMN ember_schema.finance_category.donation IS 'Whether income in the category is donations, for which a donation receipt is offered. Never set on a category of spending.';
+COMMENT ON COLUMN ember_schema.finance_category.receipt_kind IS 'What a donation receipt confirms for income in the category: DONATION for a gift of money or MEMBERSHIP_FEE for dues to a charitable association. Read only where donation is set.';
+COMMENT ON COLUMN ember_schema.finance_category.created_at IS 'When the category was added.';
+
+CREATE TABLE ember_schema.finance_budget
+(
+    id                     SERIAL PRIMARY KEY,
+    station_id             INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    category_id            INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id) ON DELETE CASCADE,
+    account_id             INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    parent_id              INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
+    name                   TEXT        NOT NULL DEFAULT '',
+    year                   INTEGER     NOT NULL,
+    spending_cents         BIGINT      NOT NULL DEFAULT 0 CHECK (spending_cents >= 0),
+    income_cents           BIGINT      NOT NULL DEFAULT 0 CHECK (income_cents >= 0),
+    owner_restriction_mode TEXT NOT NULL DEFAULT 'AND' CHECK (owner_restriction_mode IN ('AND', 'OR')),
+    created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (spending_cents > 0 OR income_cents > 0)
+);
+
+CREATE INDEX idx_finance_budget_station ON ember_schema.finance_budget (station_id, year);
+CREATE INDEX idx_finance_budget_parent ON ember_schema.finance_budget (parent_id) WHERE parent_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_budget IS
+    'What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants'' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent''s spending and its income from the parent''s income.';
+COMMENT ON COLUMN ember_schema.finance_budget.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_budget.station_id IS 'References the station that sets the budget aside.';
+COMMENT ON COLUMN ember_schema.finance_budget.category_id IS 'References the category the money is for. A part takes its parent''s category or one of its children.';
+COMMENT ON COLUMN ember_schema.finance_budget.account_id IS 'References the account the budget is for, or NULL for the whole station. A part of a budget with an account takes the same account.';
+COMMENT ON COLUMN ember_schema.finance_budget.parent_id IS 'References the budget this one is a part of, or NULL for a budget of its own. Removing a budget removes its parts.';
+COMMENT ON COLUMN ember_schema.finance_budget.name IS 'What the budget is for beyond its category, such as a grant, empty when nothing is added.';
+COMMENT ON COLUMN ember_schema.finance_budget.year IS 'The financial year the budget is for, named after the calendar year it starts in; which days it covers follows the station''s financial year start. A part has its parent''s year.';
+COMMENT ON COLUMN ember_schema.finance_budget.spending_cents IS 'The money planned to go out, in euro cents, never negative; zero where the budget plans income only. Only a category taking money out, or both ways, plans spending.';
+COMMENT ON COLUMN ember_schema.finance_budget.income_cents IS 'The income expected, in euro cents, never negative; zero where the budget plans spending only. Only a category taking money in, or both ways, expects income. With spending as well, the difference is what the station carries itself.';
+COMMENT ON COLUMN ember_schema.finance_budget.owner_restriction_mode IS 'How the owner restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_budget.created_at IS 'When the budget was set aside.';
+
+CREATE TABLE ember_schema.finance_budget_owner_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    budget_id INT NOT NULL REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_budget_owner_restriction_budget
+    ON ember_schema.finance_budget_owner_restriction (budget_id);
+
+COMMENT ON TABLE ember_schema.finance_budget_owner_restriction IS
+    'Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.budget_id IS 'The budget the owners look after.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_budget_owner_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+-- A station keeps an address book of the people and companies money goes to or comes from, and members give the bank account money paid to them goes to.
+
+CREATE TABLE ember_schema.finance_counterparty
+(
+    id         SERIAL PRIMARY KEY,
+    station_id INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name       TEXT        NOT NULL,
+    iban       TEXT,
+    bic        TEXT,
+    address    TEXT        NOT NULL DEFAULT '',
+    email      TEXT,
+    note       TEXT        NOT NULL DEFAULT '',
+    archived   BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_counterparty_station ON ember_schema.finance_counterparty (station_id);
+
+COMMENT ON TABLE ember_schema.finance_counterparty IS
+    'Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.station_id IS 'References the station whose address book holds the entry.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.name IS 'The name money is paid to or comes from.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.iban IS 'The IBAN without spaces, checked by its check digits, or NULL when none is known.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.bic IS 'The BIC, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.address IS 'The postal address, several lines, empty when not entered.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.email IS 'The address invoices and receipts are sent to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.note IS 'Free text for the bookkeepers, empty when none.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.archived IS 'Whether the entry is no longer offered for new bookings. It keeps its history.';
+COMMENT ON COLUMN ember_schema.finance_counterparty.created_at IS 'When the entry was added.';
+
+CREATE TABLE ember_schema.finance_member_bank
+(
+    member_id      INTEGER     PRIMARY KEY REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    account_holder TEXT        NOT NULL,
+    iban           TEXT        NOT NULL,
+    bic            TEXT,
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE ember_schema.finance_member_bank IS
+    'The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member''s station.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.member_id IS 'References the member the bank details belong to.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.account_holder IS 'The name the bank account is held in, which need not be the member''s.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.iban IS 'The IBAN without spaces, checked by its check digits.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.bic IS 'The BIC, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_member_bank.updated_at IS 'When the member last changed the details.';
+
+-- Money is booked on accounts: income and spending with a category and who it went to or came from, and transfers between two accounts. An account's books start on a day with an opening balance, and a closed financial year takes no more bookings.
+
+ALTER TABLE ember_schema.finance_account
+    ADD COLUMN opening_balance_cents BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN opening_on            DATE;
+
+COMMENT ON COLUMN ember_schema.finance_account.opening_balance_cents IS
+    'What the account held in euro cents on the day its books start; the balance of any later day is this plus the bookings up to it.';
+COMMENT ON COLUMN ember_schema.finance_account.opening_on IS
+    'The day the account''s books start, or NULL when no day was set; no booking lies before it.';
+
+CREATE TABLE ember_schema.finance_booking
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id        INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
+    year              INTEGER     NOT NULL,
+    number            INTEGER     NOT NULL,
+    booked_on         DATE        NOT NULL,
+    amount_cents      BIGINT      NOT NULL CHECK (amount_cents <> 0 AND abs(amount_cents) <= 99999999999),
+    category_id       INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    counterparty_id   INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
+    member_id         INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    counterparty_name TEXT        NOT NULL DEFAULT '',
+    purpose           TEXT        NOT NULL DEFAULT '',
+    transfer_id       UUID,
+    created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (account_id, year, number),
+    CHECK (transfer_id IS NOT NULL OR category_id IS NOT NULL),
+    CHECK (counterparty_id IS NULL OR member_id IS NULL)
+);
+
+CREATE INDEX idx_finance_booking_account_day ON ember_schema.finance_booking (account_id, booked_on);
+CREATE INDEX idx_finance_booking_category ON ember_schema.finance_booking (category_id) WHERE category_id IS NOT NULL;
+CREATE INDEX idx_finance_booking_transfer ON ember_schema.finance_booking (transfer_id) WHERE transfer_id IS NOT NULL;
+CREATE INDEX idx_finance_booking_member ON ember_schema.finance_booking (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_booking IS
+    'One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station''s records and outlive the members and address book entries they name.';
+COMMENT ON COLUMN ember_schema.finance_booking.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_booking.station_id IS 'References the station whose account the booking is on.';
+COMMENT ON COLUMN ember_schema.finance_booking.account_id IS 'References the account the money moved on. An account with bookings is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes its bookings and accounts together.';
+COMMENT ON COLUMN ember_schema.finance_booking.year IS 'The financial year the booking falls in, named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_booking.number IS 'The running number of the booking within its account and financial year, handed out by finance_booking_counter and never reused.';
+COMMENT ON COLUMN ember_schema.finance_booking.booked_on IS 'The day the money moved.';
+COMMENT ON COLUMN ember_schema.finance_booking.amount_cents IS 'The amount in euro cents: above zero for money coming in, below zero for money going out, never more than a transfer carries.';
+COMMENT ON COLUMN ember_schema.finance_booking.category_id IS 'References what the money was for, NULL only for a transfer between accounts. A category with bookings cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_booking.counterparty_id IS 'References the address book entry the money went to or came from, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_booking.member_id IS 'References the member the money went to or came from, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_booking.counterparty_name IS 'The name of whoever the money went to or came from as it was when booked, so the record stays readable when the entry or the member is gone; empty when nobody was named.';
+COMMENT ON COLUMN ember_schema.finance_booking.purpose IS 'What the money was for, as it reads on the statement; empty when nothing was entered.';
+COMMENT ON COLUMN ember_schema.finance_booking.transfer_id IS 'The id the two bookings of a transfer between two accounts of one station share, NULL for a booking of its own. A station that moves keeps its ids, so the same id may name a transfer of another station on this instance; only the station keeps them apart.';
+COMMENT ON COLUMN ember_schema.finance_booking.created_by IS 'References the member who booked it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_booking.created_at IS 'When the booking was entered.';
+COMMENT ON COLUMN ember_schema.finance_booking.updated_at IS 'When the booking was last changed.';
+
+CREATE TABLE ember_schema.finance_booking_counter
+(
+    account_id  INTEGER NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    year        INTEGER NOT NULL,
+    last_number INTEGER NOT NULL,
+    PRIMARY KEY (account_id, year)
+);
+
+COMMENT ON TABLE ember_schema.finance_booking_counter IS
+    'The last booking number handed out per account and financial year, so a number stays used when its booking is removed or moved.';
+COMMENT ON COLUMN ember_schema.finance_booking_counter.account_id IS 'References the account the numbers belong to.';
+COMMENT ON COLUMN ember_schema.finance_booking_counter.year IS 'The financial year the numbers belong to.';
+COMMENT ON COLUMN ember_schema.finance_booking_counter.last_number IS 'The highest number handed out so far.';
+
+CREATE TABLE ember_schema.finance_closed_year
+(
+    account_id INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    year       INTEGER     NOT NULL,
+    closed_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    closed_by  INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    PRIMARY KEY (account_id, year)
+);
+
+COMMENT ON TABLE ember_schema.finance_closed_year IS
+    'A financial year of an account that is closed: its bookings are locked, and mistakes found later are corrected with a booking in an open year.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.account_id IS 'References the account whose year is closed.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.year IS 'The financial year, named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.closed_at IS 'When the year was closed.';
+COMMENT ON COLUMN ember_schema.finance_closed_year.closed_by IS 'References the member who closed it, NULL when unknown.';
+
+-- Invoices are documents of their own kind: kept in the document store, but shown only to the people who read the account they belong to, with what was owed, to whom and whether it is paid.
+
+ALTER TABLE ember_schema.member_document
+    ADD COLUMN kind TEXT NOT NULL DEFAULT 'GENERAL' CHECK (kind IN ('GENERAL', 'INVOICE'));
+
+COMMENT ON COLUMN ember_schema.member_document.kind IS
+    'What the document is: GENERAL for the station''s paperwork, INVOICE for an invoice kept with the finances. Invoices are left out of every document list and opened through the finances only.';
+
+CREATE TABLE ember_schema.finance_invoice
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    direction         TEXT        NOT NULL CHECK (direction IN ('INCOMING', 'OUTGOING')),
+    status            TEXT        NOT NULL CHECK (status IN ('INBOX', 'OPEN', 'PAID', 'CANCELLED')),
+    account_id        INTEGER REFERENCES ember_schema.finance_account (id),
+    category_id       INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    counterparty_id   INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
+    member_id         INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    counterparty_name TEXT        NOT NULL DEFAULT '',
+    invoice_number    TEXT        NOT NULL DEFAULT '',
+    invoice_date      DATE,
+    due_date          DATE,
+    amount_cents      BIGINT CHECK (amount_cents IS NULL OR amount_cents BETWEEN 1 AND 99999999999),
+    vat_rate_permille INTEGER CHECK (vat_rate_permille IS NULL OR vat_rate_permille BETWEEN 0 AND 1000),
+    vat_cents         BIGINT CHECK (vat_cents IS NULL OR vat_cents BETWEEN 0 AND 99999999999),
+    note              TEXT        NOT NULL DEFAULT '',
+    booking_id        INTEGER UNIQUE REFERENCES ember_schema.finance_booking (id) ON DELETE SET NULL,
+    paid_on           DATE,
+    paid_copy         BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (counterparty_id IS NULL OR member_id IS NULL),
+    CHECK ((status = 'PAID') = (paid_on IS NOT NULL)),
+    CHECK (status = 'INBOX' OR (account_id IS NOT NULL AND amount_cents IS NOT NULL AND category_id IS NOT NULL))
+);
+
+CREATE INDEX idx_finance_invoice_station_status ON ember_schema.finance_invoice (station_id, status);
+CREATE INDEX idx_finance_invoice_account ON ember_schema.finance_invoice (account_id) WHERE account_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_invoice IS
+    'An invoice kept with a station''s finances: the document it is, what was owed, to or from whom, on which account and whether it is paid. It arrives in the inbox and is checked into an open invoice once its account, amount and category are known.';
+COMMENT ON COLUMN ember_schema.finance_invoice.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_invoice.station_id IS 'References the station the invoice belongs to.';
+COMMENT ON COLUMN ember_schema.finance_invoice.document_id IS 'References the document holding the invoice''s file, of the kind INVOICE.';
+COMMENT ON COLUMN ember_schema.finance_invoice.direction IS 'INCOMING for an invoice the station pays, OUTGOING for one it is paid on.';
+COMMENT ON COLUMN ember_schema.finance_invoice.status IS 'INBOX while it waits to be checked, OPEN while it waits for payment, PAID once a booking settled it, CANCELLED when it is not paid on purpose.';
+COMMENT ON COLUMN ember_schema.finance_invoice.account_id IS 'References the account it is paid from or into, NULL while it is in the inbox without one. Its readers read the invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice.category_id IS 'References what the money is for, NULL while it is in the inbox without one.';
+COMMENT ON COLUMN ember_schema.finance_invoice.counterparty_id IS 'References the address book entry it is from or to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.member_id IS 'References the member it is from or to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.counterparty_name IS 'The name of whoever it is from or to as it was when entered, empty when not known yet.';
+COMMENT ON COLUMN ember_schema.finance_invoice.invoice_number IS 'The number printed on the invoice, empty when not entered.';
+COMMENT ON COLUMN ember_schema.finance_invoice.invoice_date IS 'The day printed on the invoice, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.due_date IS 'The day it has to be paid by, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.amount_cents IS 'The gross amount in euro cents, NULL while it is in the inbox without one.';
+COMMENT ON COLUMN ember_schema.finance_invoice.vat_rate_permille IS 'The VAT rate in tenths of a percent for reference, such as 190 for 19 percent, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.vat_cents IS 'The VAT contained in the gross amount in euro cents for reference, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_invoice.note IS 'Free text for the bookkeepers, empty when none.';
+COMMENT ON COLUMN ember_schema.finance_invoice.booking_id IS 'References the booking that paid it, NULL until it is paid. That booking is changed and removed through the invoice only.';
+COMMENT ON COLUMN ember_schema.finance_invoice.paid_on IS 'The day it was paid, set exactly while it is paid.';
+COMMENT ON COLUMN ember_schema.finance_invoice.paid_copy IS 'Whether a copy of its file with a paid stamp is kept beside the original and served in its place.';
+COMMENT ON COLUMN ember_schema.finance_invoice.created_by IS 'References the member who put it in, NULL when it arrived by mail or the member is gone.';
+COMMENT ON COLUMN ember_schema.finance_invoice.created_at IS 'When the invoice was put in.';
+COMMENT ON COLUMN ember_schema.finance_invoice.updated_at IS 'When the invoice was last changed.';
+
+-- A mail rule files into the documents, as before, or into the finance inbox, where each attachment it takes becomes an invoice with the direction, account and category the rule sets.
+
+ALTER TABLE ember_schema.mail_rule
+    ADD COLUMN target              TEXT    NOT NULL DEFAULT 'DOCUMENTS' CHECK (target IN ('DOCUMENTS', 'FINANCE_INBOX')),
+    ADD COLUMN finance_direction   TEXT CHECK (finance_direction IN ('INCOMING', 'OUTGOING')),
+    ADD COLUMN finance_account_id  INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE SET NULL,
+    ADD COLUMN finance_category_id INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE SET NULL,
+    ADD CONSTRAINT mail_rule_finance_target CHECK (
+        (target = 'FINANCE_INBOX' AND finance_direction IS NOT NULL)
+            OR (target = 'DOCUMENTS' AND finance_direction IS NULL AND finance_account_id IS NULL
+                AND finance_category_id IS NULL));
+
+COMMENT ON COLUMN ember_schema.mail_rule.target IS
+    'Where the rule files what it takes: DOCUMENTS into the document store, FINANCE_INBOX into the finance inbox as invoices.';
+COMMENT ON COLUMN ember_schema.mail_rule.finance_direction IS
+    'INCOMING or OUTGOING, the direction every invoice the rule files is given. NULL for a rule filing into the documents.';
+COMMENT ON COLUMN ember_schema.mail_rule.finance_account_id IS
+    'References the account every invoice the rule files is put on while it is usable, or NULL for none. NULL for a rule filing into the documents.';
+COMMENT ON COLUMN ember_schema.mail_rule.finance_category_id IS
+    'References the category every invoice the rule files is given while it is usable, or NULL for none. NULL for a rule filing into the documents.';
+
+COMMENT ON COLUMN ember_schema.mail_import_entry.outcome
+    IS 'IMPORTED, DUPLICATE, SENDER_NOT_ALLOWED, NO_RULE_MATCHED, TYPE_NOT_ALLOWED, TOO_LARGE, TOO_SMALL, NO_ATTACHMENT, QUOTA_EXCEEDED, AUTHENTICATION_FAILED, NO_SIGNATURE, SIGNATURE_NOT_ALIGNED, SIGNATURE_FAILED, MODULE_OFF or FAILED.';
+
+ALTER TABLE ember_schema.mail_import_entry
+    ADD COLUMN target TEXT NOT NULL DEFAULT 'DOCUMENTS' CHECK (target IN ('DOCUMENTS', 'FINANCE_INBOX', 'UNSORTED'));
+
+COMMENT ON COLUMN ember_schema.mail_import_entry.target IS
+    'Where the entry belongs when it was written: DOCUMENTS or FINANCE_INBOX after the rule that took the message, and for a message no rule took after the mailbox''s enabled rules, UNSORTED where they file into both. Decides who reads the entry, and stays when the rules are changed or removed.';
+
+-- The same file can be both a document and an invoice of a station, so what is a duplicate is decided within one target.
+DROP INDEX IF EXISTS ember_schema.idx_mail_import_entry_hash;
+CREATE UNIQUE INDEX idx_mail_import_entry_hash
+    ON ember_schema.mail_import_entry (station_id, target, content_hash)
+    WHERE content_hash IS NOT NULL AND outcome = 'IMPORTED';
+
+-- An invoice keeps what was read from its file as it arrived, the values of an e-invoice or of its payment code, which prefill it in the inbox and show where its values came from.
+
+ALTER TABLE ember_schema.finance_invoice
+    ADD COLUMN reading JSONB;
+
+COMMENT ON COLUMN ember_schema.finance_invoice.reading IS
+    'What was read from the invoice''s file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, for an incoming invoice the IBAN and BIC, and the positions of an e-invoice (name, quantity, unit, unit price, net amount, VAT rate). NULL when nothing could be read. Prefills empty fields only and is never changed afterwards.';
+
+-- A member asks for money they laid out back: the receipt is an incoming invoice, and paying the reimbursement is paying that invoice.
+
+CREATE TABLE ember_schema.finance_reimbursement
+(
+    id            SERIAL PRIMARY KEY,
+    station_id    INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    member_id     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    invoice_id    INTEGER UNIQUE REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    suggested_account_id INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE SET NULL,
+    description   TEXT        NOT NULL,
+    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    outcome       TEXT CHECK (outcome IN ('REJECTED', 'WITHDRAWN')),
+    reject_reason TEXT        NOT NULL DEFAULT '',
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_reimbursement_station ON ember_schema.finance_reimbursement (station_id);
+CREATE INDEX idx_finance_reimbursement_member ON ember_schema.finance_reimbursement (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_reimbursement IS
+    'A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice''s status shows where it stands: in the inbox it is submitted, open it is approved, paid it is paid.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.station_id IS 'References the station the money is asked from.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.member_id IS 'References the member who laid the money out and is paid back, NULL once the member is gone; a paid reimbursement is a booked record and stays.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.invoice_id IS 'References the invoice holding the receipt, NULL once a rejected or withdrawn reimbursement let its receipt go.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.suggested_account_id IS 'References the account the member suggested the money be paid from, or NULL for none. An edit of the member moves the receipt only while it is still on this account or on none.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.description IS 'What the money was laid out for, as the member wrote it.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.amount_cents IS 'The amount asked back in euro cents.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.outcome IS 'REJECTED or WITHDRAWN once the reimbursement ended without being paid, NULL while it runs or once it is paid.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.reject_reason IS 'Why a rejected reimbursement was rejected, for the member; empty otherwise.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.created_at IS 'When the member filed it.';
+COMMENT ON COLUMN ember_schema.finance_reimbursement.updated_at IS 'When it was last changed.';
+
+-- Membership dues: a plan sets what the members owe for a year, one entry per member keeps what each owes and has paid.
+
+CREATE TABLE ember_schema.finance_dues_plan
+(
+    id            SERIAL PRIMARY KEY,
+    station_id    INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id    INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
+    category_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
+    name          TEXT        NOT NULL,
+    year          INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
+    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    due_on        DATE        NOT NULL,
+    members_raise BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_by    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_dues_plan_station ON ember_schema.finance_dues_plan (station_id);
+CREATE INDEX idx_finance_dues_plan_account ON ember_schema.finance_dues_plan (account_id);
+CREATE INDEX idx_finance_dues_plan_category ON ember_schema.finance_dues_plan (category_id);
+
+COMMENT ON TABLE ember_schema.finance_dues_plan IS
+    'What the members owe as dues for one year, paid into one account. Creating the plan creates one entry per member it takes in.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.station_id IS 'References the station that collects the dues.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.account_id IS 'References the account the dues are paid into; its holder is who the members owe. An account with a plan is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.category_id IS 'References the category of income the payments are booked on. A category with a plan cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.name IS 'What the plan is called, such as the membership fee of a year; it is also the default purpose of a payment.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.year IS 'The year the dues are for.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents, unless a rate of one of their groups is lower.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.due_on IS 'The day the dues are due.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the plan asks of them.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.created_by IS 'References the member who set the plan up, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.created_at IS 'When the plan was set up.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.updated_at IS 'When the plan was last changed.';
+
+CREATE TABLE ember_schema.finance_dues_rate
+(
+    plan_id      INTEGER NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
+    group_id     INTEGER NOT NULL REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    amount_cents BIGINT  NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    PRIMARY KEY (plan_id, group_id)
+);
+
+CREATE INDEX idx_finance_dues_rate_group ON ember_schema.finance_dues_rate (group_id);
+
+COMMENT ON TABLE ember_schema.finance_dues_rate IS
+    'A lower amount a dues plan sets for the members of a group, such as the youth members. A member of several such groups owes the lowest.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.plan_id IS 'References the plan the rate belongs to.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.group_id IS 'References the group whose members owe the rate.';
+COMMENT ON COLUMN ember_schema.finance_dues_rate.amount_cents IS 'What the members of the group owe in euro cents.';
+
+CREATE TABLE ember_schema.finance_dues_entry
+(
+    id           SERIAL PRIMARY KEY,
+    plan_id      INTEGER     NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
+    member_id    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    member_name  TEXT        NOT NULL,
+    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    minimum_cents BIGINT      NOT NULL CHECK (minimum_cents BETWEEN 1 AND 99999999999),
+    waived        BOOLEAN     NOT NULL DEFAULT FALSE,
+    waive_reason  TEXT        NOT NULL DEFAULT '',
+    amount_set    BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (plan_id, member_id),
+    CHECK (amount_cents >= minimum_cents)
+);
+
+CREATE INDEX idx_finance_dues_entry_member ON ember_schema.finance_dues_entry (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_dues_entry IS
+    'What one member owes under a dues plan. It is open until its payments add up to its amount, paid then, or waived.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.plan_id IS 'References the plan the dues are owed under. A plan with payments cannot be removed.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.member_id IS 'References the member who owes the dues, NULL once the member is gone; the entry is kept with the payments booked on it.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.member_name IS 'The member''s official name as it was when the entry was made, so the entry stays readable once the member is gone.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_cents IS 'What the member owes in euro cents: the least they owe, or more where they chose to pay more.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.minimum_cents IS 'The least the member owes, in euro cents: the plan''s amount for them or what was set by hand. The planning counts this amount; a member may choose to pay more where the plan allows it.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.waived IS 'Whether the dues were let go, whatever was paid on them so far.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.waive_reason IS 'Why the dues were let go, shown to the bookkeepers and the member; empty otherwise.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_set IS 'Whether the amount was set by hand for this member, which a change of the plan''s amounts leaves as it is.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.created_at IS 'When the entry was made.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.updated_at IS 'When the entry was last changed.';
+
+CREATE TABLE ember_schema.finance_dues_payment
+(
+    booking_id INTEGER PRIMARY KEY REFERENCES ember_schema.finance_booking (id) ON DELETE CASCADE,
+    entry_id   INTEGER NOT NULL REFERENCES ember_schema.finance_dues_entry (id)
+);
+
+CREATE INDEX idx_finance_dues_payment_entry ON ember_schema.finance_dues_payment (entry_id);
+
+COMMENT ON TABLE ember_schema.finance_dues_payment IS
+    'A booking that pays dues. Several bookings may pay one entry; they add up. The booking is changed and removed through the dues only.';
+COMMENT ON COLUMN ember_schema.finance_dues_payment.booking_id IS 'References the income booking that paid; removing it removes the payment.';
+COMMENT ON COLUMN ember_schema.finance_dues_payment.entry_id IS 'References the dues entry it paid. An entry with payments cannot be removed; the key is checked at the end of the statement, so a station leaving takes both together.';
+
+-- Closing a financial year of an account keeps the balance the bookkeeper counted, and reopening a closed year is recorded with its reason.
+
+ALTER TABLE ember_schema.finance_closed_year
+    ADD COLUMN counted_cents BIGINT;
+
+COMMENT ON COLUMN ember_schema.finance_closed_year.counted_cents IS
+    'The balance at the end of the year the bookkeeper read off the statement or counted in the cash box, equal to the ledger when the year was closed. NULL for a year closed without one.';
+
+CREATE TABLE ember_schema.finance_year_reopening
+(
+    id          SERIAL PRIMARY KEY,
+    account_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    year        INTEGER     NOT NULL,
+    closed_at   TIMESTAMPTZ NOT NULL,
+    closed_by   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    reopened_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    reopened_by INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    reason      TEXT        NOT NULL
+);
+
+CREATE INDEX idx_finance_year_reopening_account ON ember_schema.finance_year_reopening (account_id, year);
+
+COMMENT ON TABLE ember_schema.finance_year_reopening IS
+    'A closed financial year of an account that was opened again: when it had been closed and by whom, who reopened it, when and why.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.account_id IS 'References the account whose year was reopened.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.year IS 'The financial year, named after the calendar year it starts in.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.closed_at IS 'When the year had been closed.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.closed_by IS 'References the member who had closed it, NULL when unknown or gone.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.reopened_at IS 'When the year was reopened.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.reopened_by IS 'References the member who reopened it, NULL when unknown or gone.';
+COMMENT ON COLUMN ember_schema.finance_year_reopening.reason IS 'Why the year was reopened, as the person reopening it gave it.';
+
+-- Bank statements are read from files a bookkeeper downloaded from the bank. Their lines wait for review, and every confirmed line stays as the record that keeps the same line from being imported twice.
+
+CREATE TABLE ember_schema.finance_statement_format
+(
+    account_id INTEGER     PRIMARY KEY REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    preset     TEXT,
+    mapping    TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (preset IS NOT NULL OR mapping IS NOT NULL)
+);
+
+COMMENT ON TABLE ember_schema.finance_statement_format IS
+    'How the CSV statements of an account are read, as last chosen for it: a bank''s known layout or columns named by hand.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.account_id IS 'References the account the statements belong to.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.preset IS 'The known layout of a bank, such as SPARKASSE, or NULL when the columns are named by hand.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.mapping IS 'The columns named by hand as a JSON object: delimiter, the columns of the day, the amount, its direction, the purpose, the names, the IBAN, the bank reference and the currency, and the date pattern. NULL for a known layout.';
+COMMENT ON COLUMN ember_schema.finance_statement_format.updated_at IS 'When the layout was last chosen.';
+
+CREATE TABLE ember_schema.finance_statement
+(
+    id           SERIAL PRIMARY KEY,
+    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    file_name    TEXT        NOT NULL DEFAULT '',
+    format       TEXT        NOT NULL CHECK (format IN ('CAMT053', 'CSV')),
+    status       TEXT        NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'DONE')),
+    known_lines  INTEGER     NOT NULL DEFAULT 0 CHECK (known_lines >= 0),
+    created_by   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ,
+    CHECK ((status = 'DONE') = (completed_at IS NOT NULL))
+);
+
+CREATE INDEX idx_finance_statement_account ON ember_schema.finance_statement (account_id, status);
+
+COMMENT ON TABLE ember_schema.finance_statement IS
+    'A bank statement file read for one account. Its lines wait for review while it is open; it is done once every line is confirmed.';
+COMMENT ON COLUMN ember_schema.finance_statement.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_statement.station_id IS 'References the station whose account the statement is for.';
+COMMENT ON COLUMN ember_schema.finance_statement.account_id IS 'References the account the statement is for.';
+COMMENT ON COLUMN ember_schema.finance_statement.file_name IS 'The name the file was uploaded under, empty when it had none.';
+COMMENT ON COLUMN ember_schema.finance_statement.format IS 'CAMT053 for the XML statement every German bank offers, CSV for a table.';
+COMMENT ON COLUMN ember_schema.finance_statement.status IS 'OPEN while lines wait for review, DONE once every line is confirmed.';
+COMMENT ON COLUMN ember_schema.finance_statement.known_lines IS 'How many lines of the file were left out because the same lines were imported before.';
+COMMENT ON COLUMN ember_schema.finance_statement.created_by IS 'References the member who uploaded it, NULL when unknown or read by the people of a partner station.';
+COMMENT ON COLUMN ember_schema.finance_statement.created_at IS 'When the file was uploaded.';
+COMMENT ON COLUMN ember_schema.finance_statement.completed_at IS 'When the last line was confirmed, set exactly while it is done.';
+
+CREATE TABLE ember_schema.finance_statement_line
+(
+    id                SERIAL PRIMARY KEY,
+    statement_id      INTEGER NOT NULL REFERENCES ember_schema.finance_statement (id) ON DELETE CASCADE,
+    account_id        INTEGER NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    position          INTEGER NOT NULL,
+    booked_on         DATE    NOT NULL,
+    amount_cents      BIGINT  NOT NULL CHECK (amount_cents <> 0 AND abs(amount_cents) <= 99999999999),
+    purpose           TEXT    NOT NULL DEFAULT '',
+    counterparty_name TEXT    NOT NULL DEFAULT '',
+    counterparty_iban TEXT,
+    bank_reference    TEXT    NOT NULL DEFAULT '',
+    fingerprint       TEXT    NOT NULL,
+    outcome           TEXT CHECK (outcome IN ('BOOKED', 'LINKED', 'PAID', 'DUES', 'IGNORED')),
+    booking_id        INTEGER REFERENCES ember_schema.finance_booking (id) ON DELETE SET NULL,
+    UNIQUE (statement_id, position),
+    CHECK (outcome IS NOT NULL OR booking_id IS NULL)
+);
+
+CREATE UNIQUE INDEX idx_finance_statement_line_known
+    ON ember_schema.finance_statement_line (account_id, fingerprint) WHERE outcome IS NOT NULL;
+CREATE UNIQUE INDEX idx_finance_statement_line_booking
+    ON ember_schema.finance_statement_line (booking_id) WHERE booking_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_statement_line IS
+    'One line of a bank statement: money that moved on the account as the bank lists it. It waits for review until it is booked, matched to a booking already there, used to pay an invoice or ignored; after that it stays, so the same line in a later file is recognised.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.statement_id IS 'References the statement the line was read from.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.account_id IS 'References the account the money moved on, the statement''s account.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.position IS 'The place of the line in its file, counted from 0.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.booked_on IS 'The day the bank booked the money.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.amount_cents IS 'The amount in euro cents: above zero for money coming in, below zero for money going out.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.purpose IS 'The purpose text as the bank lists it, empty when there is none.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.counterparty_name IS 'The name of whoever paid or was paid as the bank lists it, empty when there is none.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.counterparty_iban IS 'The IBAN of whoever paid or was paid as the bank lists it, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.bank_reference IS 'The reference the bank or the payer gave the line, empty when there is none.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.fingerprint IS 'The day, amount, purpose, bank reference and other party (IBAN, or name without one) of the line together with how often the same came before it in its file, which recognises the line in a later file.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.outcome IS 'NULL while it waits for review; BOOKED when a booking was made from it, LINKED when it was matched to a booking already there, PAID when it paid an invoice, DUES when it paid dues, IGNORED when it was left out on purpose. A line whose booking is removed waits for review again.';
+COMMENT ON COLUMN ember_schema.finance_statement_line.booking_id IS 'References the booking the line was booked as, matched to or paid an invoice or dues with; NULL while it waits or when it was ignored.';
+
+CREATE OR REPLACE FUNCTION ember_schema.finance_statement_line_reopen() RETURNS TRIGGER AS
+$$
+BEGIN
+    IF OLD.booking_id IS NOT NULL AND NEW.booking_id IS NULL AND NEW.outcome IS DISTINCT FROM 'IGNORED' THEN
+        NEW.outcome := NULL;
+        UPDATE ember_schema.finance_statement
+        SET status       = 'OPEN',
+            completed_at = NULL
+        WHERE id = NEW.statement_id
+          AND status = 'DONE';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+COMMENT ON FUNCTION ember_schema.finance_statement_line_reopen() IS
+    'Opens a confirmed statement line again once the booking it was booked as, matched to or paid with is removed, and its statement with it, so the line is reviewed again.';
+
+CREATE TRIGGER finance_statement_line_reopen
+    BEFORE UPDATE OF booking_id
+    ON ember_schema.finance_statement_line
+    FOR EACH ROW
+EXECUTE FUNCTION ember_schema.finance_statement_line_reopen();
+
+-- Outgoing documents: invoices and donation receipts drawn from document templates, numbered per holder, kind and year.
+
+ALTER TABLE ember_schema.document_template
+    ADD COLUMN finance_kind TEXT CHECK (finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT'));
+
+COMMENT ON COLUMN ember_schema.document_template.finance_kind IS
+    'Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A finance template is never offered for members, self service or appointments.';
+
+CREATE TABLE ember_schema.finance_document_counter
+(
+    holder_id   INTEGER NOT NULL REFERENCES ember_schema.finance_holder (id) ON DELETE CASCADE,
+    kind        TEXT    NOT NULL CHECK (kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT')),
+    year        INTEGER NOT NULL,
+    last_number INTEGER NOT NULL,
+    PRIMARY KEY (holder_id, kind, year)
+);
+
+COMMENT ON TABLE ember_schema.finance_document_counter IS
+    'The last number handed out per holder, kind of document and year. A number handed out stays used, also when its document is cancelled.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.holder_id IS 'References the holder the numbers belong to.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.kind IS 'The kind of document numbered: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT. Both kinds of receipt share one series.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.year IS 'The calendar year the documents are issued in.';
+COMMENT ON COLUMN ember_schema.finance_document_counter.last_number IS 'The last number handed out.';
+
+CREATE TABLE ember_schema.finance_document
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    holder_id         INTEGER     NOT NULL REFERENCES ember_schema.finance_holder (id) ON DELETE CASCADE,
+    kind              TEXT        NOT NULL CHECK (kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT')),
+    year              INTEGER     NOT NULL,
+    number            INTEGER     NOT NULL,
+    reference         TEXT        NOT NULL,
+    document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) DEFERRABLE INITIALLY DEFERRED,
+    invoice_id        INTEGER UNIQUE REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    member_id         INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    counterparty_id   INTEGER REFERENCES ember_schema.finance_counterparty (id) ON DELETE SET NULL,
+    recipient_name    TEXT        NOT NULL,
+    recipient_address TEXT        NOT NULL DEFAULT '',
+    recipient_email   TEXT        NOT NULL DEFAULT '',
+    amount_cents      BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    issued_on         DATE        NOT NULL,
+    purpose           TEXT        NOT NULL DEFAULT '',
+    template_id       INTEGER REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
+    created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (holder_id, kind, year, number),
+    CHECK (counterparty_id IS NULL OR member_id IS NULL)
+);
+
+CREATE INDEX idx_finance_document_station ON ember_schema.finance_document (station_id);
+CREATE INDEX idx_finance_document_member ON ember_schema.finance_document (member_id) WHERE member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_document IS
+    'An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years.';
+COMMENT ON COLUMN ember_schema.finance_document.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_document.station_id IS 'References the station that keeps the document.';
+COMMENT ON COLUMN ember_schema.finance_document.holder_id IS 'References the holder that issued it. A holder with documents is never removed; only a station leaving takes both together.';
+COMMENT ON COLUMN ember_schema.finance_document.kind IS 'INVOICE, DONATION_RECEIPT for one donation or COLLECTIVE_RECEIPT for all donations of one donor in a year.';
+COMMENT ON COLUMN ember_schema.finance_document.year IS 'The calendar year its number belongs to.';
+COMMENT ON COLUMN ember_schema.finance_document.number IS 'Its running number within holder, kind and year, handed out by finance_document_counter and never reused.';
+COMMENT ON COLUMN ember_schema.finance_document.reference IS 'The number as printed, such as RE-2026-0012 or SP-2026-0007.';
+COMMENT ON COLUMN ember_schema.finance_document.document_id IS 'References the stored PDF, a document of kind INVOICE that is never removed while the document exists; only a station leaving takes both together.';
+COMMENT ON COLUMN ember_schema.finance_document.invoice_id IS 'References the outgoing invoice an INVOICE document is, NULL for a receipt.';
+COMMENT ON COLUMN ember_schema.finance_document.member_id IS 'References the member it is addressed to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_document.counterparty_id IS 'References the address book entry it is addressed to, or NULL.';
+COMMENT ON COLUMN ember_schema.finance_document.recipient_name IS 'The name it is addressed to, as printed.';
+COMMENT ON COLUMN ember_schema.finance_document.recipient_address IS 'The postal address it is addressed to, as printed; empty when none was given.';
+COMMENT ON COLUMN ember_schema.finance_document.recipient_email IS 'The e-mail address it is sent to by default; empty when none is known.';
+COMMENT ON COLUMN ember_schema.finance_document.amount_cents IS 'The amount it states in euro cents: what is owed for an invoice, what was donated for a receipt.';
+COMMENT ON COLUMN ember_schema.finance_document.issued_on IS 'The day it was issued.';
+COMMENT ON COLUMN ember_schema.finance_document.purpose IS 'What it is for, as printed.';
+COMMENT ON COLUMN ember_schema.finance_document.template_id IS 'References the template it was drawn from, NULL once the template is gone.';
+COMMENT ON COLUMN ember_schema.finance_document.created_by IS 'References the member who issued it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_document.created_at IS 'When it was issued.';
+
+CREATE TABLE ember_schema.finance_document_booking
+(
+    document_id INTEGER NOT NULL REFERENCES ember_schema.finance_document (id) ON DELETE CASCADE,
+    booking_id  INTEGER NOT NULL UNIQUE REFERENCES ember_schema.finance_booking (id) DEFERRABLE INITIALLY DEFERRED,
+    PRIMARY KEY (document_id, booking_id)
+);
+
+COMMENT ON TABLE ember_schema.finance_document_booking IS
+    'The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed.';
+COMMENT ON COLUMN ember_schema.finance_document_booking.document_id IS 'References the receipt.';
+COMMENT ON COLUMN ember_schema.finance_document_booking.booking_id IS 'References a donation it confirms, which no other receipt confirms. A confirmed booking is neither changed nor removed; only a station leaving takes both together.';
+
+CREATE TABLE ember_schema.finance_document_mail
+(
+    id          SERIAL PRIMARY KEY,
+    document_id INTEGER     NOT NULL REFERENCES ember_schema.finance_document (id) ON DELETE CASCADE,
+    sent_to     TEXT        NOT NULL,
+    sent_by     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    sent_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_document_mail_document ON ember_schema.finance_document_mail (document_id);
+
+COMMENT ON TABLE ember_schema.finance_document_mail IS 'When an outgoing finance document was mailed, and to whom.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.document_id IS 'References the document that was mailed.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.sent_to IS 'The e-mail address it went to.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.sent_by IS 'References the member who sent it, NULL when unknown.';
+COMMENT ON COLUMN ember_schema.finance_document_mail.sent_at IS 'When it was handed to the station''s outgoing mail.';
+
+ALTER TABLE ember_schema.finance_dues_entry
+    ADD COLUMN document_id INTEGER UNIQUE REFERENCES ember_schema.finance_document (id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN ember_schema.finance_dues_entry.document_id IS 'References the invoice issued for the dues, NULL while none was. Paying the dues in full settles that invoice.';
+
+-- An account can be shared with a federated partner station, as viewer or manager, and the partner names which of its own people read or keep its books. A budget can be given to a partner station, whose people then own it. Every write a partner makes is recorded with the partner and the person.
+
+ALTER TABLE ember_schema.finance_account
+    ADD COLUMN uid UUID NOT NULL DEFAULT gen_random_uuid();
+
+CREATE UNIQUE INDEX idx_finance_account_station_uid ON ember_schema.finance_account (station_id, uid);
+
+COMMENT ON COLUMN ember_schema.finance_account.uid IS 'The public identity of the account, by which partner stations it is shared with name it; unique within its station, so a station moving on one database keeps the identities its partners know.';
+
+CREATE TABLE ember_schema.finance_account_share
+(
+    account_id INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    partner_id INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    level      TEXT        NOT NULL CHECK (level IN ('VIEWER', 'MANAGER')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (account_id, partner_id)
+);
+
+CREATE INDEX idx_finance_account_share_partner ON ember_schema.finance_account_share (partner_id);
+
+COMMENT ON TABLE ember_schema.finance_account_share IS
+    'An account the keeping station shares with a federated partner station. The partner decides which of its people get the access; the keeping station sees the partner, not the people.';
+COMMENT ON COLUMN ember_schema.finance_account_share.account_id IS 'References the shared account.';
+COMMENT ON COLUMN ember_schema.finance_account_share.partner_id IS 'References the keeping station''s partner row of the station the account is shared with.';
+COMMENT ON COLUMN ember_schema.finance_account_share.level IS 'VIEWER lets the partner''s people read the account, MANAGER also keep its books.';
+COMMENT ON COLUMN ember_schema.finance_account_share.created_at IS 'When the account was shared.';
+
+CREATE TABLE ember_schema.finance_budget_partner
+(
+    budget_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_budget (id) ON DELETE CASCADE,
+    partner_id INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (budget_id, partner_id)
+);
+
+CREATE INDEX idx_finance_budget_partner_partner ON ember_schema.finance_budget_partner (partner_id);
+
+COMMENT ON TABLE ember_schema.finance_budget_partner IS
+    'A budget given to a federated partner station: the people the partner names own it and look after everything below it.';
+COMMENT ON COLUMN ember_schema.finance_budget_partner.budget_id IS 'References the budget given.';
+COMMENT ON COLUMN ember_schema.finance_budget_partner.partner_id IS 'References the giving station''s partner row of the station the budget is given to.';
+COMMENT ON COLUMN ember_schema.finance_budget_partner.created_at IS 'When the budget was given.';
+
+CREATE TABLE ember_schema.finance_partner_account
+(
+    id                          SERIAL PRIMARY KEY,
+    station_id                  INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    partner_id                  INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    remote_uid                  UUID        NOT NULL,
+    name                        TEXT        NOT NULL DEFAULT '',
+    level                       TEXT        NOT NULL CHECK (level IN ('VIEWER', 'MANAGER')),
+    bookkeeper_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (bookkeeper_restriction_mode IN ('AND', 'OR')),
+    viewer_restriction_mode     TEXT        NOT NULL DEFAULT 'AND' CHECK (viewer_restriction_mode IN ('AND', 'OR')),
+    seen_at                     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (partner_id, remote_uid)
+);
+
+CREATE INDEX idx_finance_partner_account_station ON ember_schema.finance_partner_account (station_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_account IS
+    'An account a federated partner station shares with this station, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.station_id IS 'References the station the account is shared with.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.partner_id IS 'References this station''s partner row of the station keeping the account.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.remote_uid IS 'The public identity of the account at the keeping station.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.name IS 'The name of the account as the keeping station last named it.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.level IS 'VIEWER when the keeping station lets this station read the account, MANAGER when also keep its books.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.bookkeeper_restriction_mode IS 'How the bookkeeper restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.viewer_restriction_mode IS 'How the viewer restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_partner_account.seen_at IS 'When the keeping station last listed the account as shared.';
+
+CREATE TABLE ember_schema.finance_partner_account_bookkeeper_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    account_id INT NOT NULL REFERENCES ember_schema.finance_partner_account (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_partner_account_bookkeeper_restriction_account ON ember_schema.finance_partner_account_bookkeeper_restriction (account_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_account_bookkeeper_restriction IS
+    'Who of this station keeps the books of an account a partner shares as manager. Empty means nobody.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.account_id IS 'References the shared thing at the partner station.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_bookkeeper_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_partner_account_viewer_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    account_id INT NOT NULL REFERENCES ember_schema.finance_partner_account (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_partner_account_viewer_restriction_account ON ember_schema.finance_partner_account_viewer_restriction (account_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_account_viewer_restriction IS
+    'Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.account_id IS 'References the shared thing at the partner station.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_partner_account_viewer_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_partner_budget
+(
+    id                     SERIAL PRIMARY KEY,
+    station_id             INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    partner_id             INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
+    remote_budget_id       INTEGER     NOT NULL,
+    name                   TEXT        NOT NULL DEFAULT '',
+    owner_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (owner_restriction_mode IN ('AND', 'OR')),
+    seen_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (partner_id, remote_budget_id)
+);
+
+CREATE INDEX idx_finance_partner_budget_station ON ember_schema.finance_partner_budget (station_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_budget IS
+    'A budget a federated partner station gives to this station, as last seen. Who of this station owns it is held in the restriction table beside it; naming nobody makes nobody its owner.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.station_id IS 'References the station the budget is given to.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.partner_id IS 'References this station''s partner row of the station keeping the budget.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.remote_budget_id IS 'The id of the budget at the keeping station.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.name IS 'The category and name of the budget as the keeping station last named them.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.owner_restriction_mode IS 'How the owner restrictions combine: AND or OR.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget.seen_at IS 'When the keeping station last listed the budget as given.';
+
+CREATE TABLE ember_schema.finance_partner_budget_owner_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    budget_id INT NOT NULL REFERENCES ember_schema.finance_partner_budget (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_partner_budget_owner_restriction_budget ON ember_schema.finance_partner_budget_owner_restriction (budget_id);
+
+COMMENT ON TABLE ember_schema.finance_partner_budget_owner_restriction IS
+    'Who of this station owns a budget a partner gives to it. Empty means nobody.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.budget_id IS 'References the shared thing at the partner station.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_partner_budget_owner_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_partner_activity
+(
+    id                  SERIAL PRIMARY KEY,
+    station_id          INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id          INTEGER REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    partner_station_uid UUID        NOT NULL,
+    partner_name        TEXT        NOT NULL DEFAULT '',
+    actor_name          TEXT        NOT NULL DEFAULT '',
+    action              TEXT        NOT NULL,
+    subject             TEXT        NOT NULL DEFAULT '',
+    happened_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_finance_partner_activity_station ON ember_schema.finance_partner_activity (station_id, happened_at);
+CREATE INDEX idx_finance_partner_activity_account ON ember_schema.finance_partner_activity (account_id) WHERE account_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.finance_partner_activity IS
+    'What the people of a partner station changed on a shared account or a budget given to their station, recorded with the partner and the person as the partner reported them.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.station_id IS 'References the station whose finances were changed.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.account_id IS 'References the shared account the change was made on, NULL for a change to a budget.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.partner_station_uid IS 'The public identity of the partner station that made the change.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.partner_name IS 'The name of the partner station when the change was made.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.actor_name IS 'The name of the person who made the change, as the partner reported it.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.action IS 'What was done, such as BOOKING_CREATED or INVOICE_PAID.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.subject IS 'What it was done to, such as the booking number or the invoice, as it read then.';
+COMMENT ON COLUMN ember_schema.finance_partner_activity.happened_at IS 'When the change was made.';
+
+-- A procurement keeps its own price and can name the incoming invoice it was bought on. One invoice may cover several procurements, which then share its amount.
+
+ALTER TABLE ember_schema.equipment_procurement
+    ADD COLUMN invoice_id  INTEGER REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    ADD COLUMN price_cents BIGINT CHECK (price_cents IS NULL OR price_cents BETWEEN 0 AND 99999999999),
+    ADD COLUMN price_set   BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX idx_equipment_procurement_invoice ON ember_schema.equipment_procurement (invoice_id) WHERE invoice_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.equipment_procurement.invoice_id IS
+    'References the incoming invoice the procurement was bought on, NULL while none is named. Several procurements may name the same invoice; removing the invoice clears it.';
+COMMENT ON COLUMN ember_schema.equipment_procurement.price_cents IS
+    'What the procurement cost in euro cents, NULL while no price is known. Prefilled with an even share of its invoice''s gross amount and changeable by hand.';
+COMMENT ON COLUMN ember_schema.equipment_procurement.price_set IS
+    'Whether the price was set by hand. A price set by hand is kept when the invoice''s amount is shared out again; the other procurements of the invoice share what is left.';
+
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('FINANCE_MANAGER'), ('FINANCE_REIMBURSE'), ('FINANCE_BUDGET_READ')
+ON CONFLICT (name) DO NOTHING;

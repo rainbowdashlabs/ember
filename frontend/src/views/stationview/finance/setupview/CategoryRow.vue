@@ -1,0 +1,50 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {useI18n} from 'vue-i18n'
+import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
+import IconButton from '@/components/button/IconButton.vue'
+import DeleteButton from '@/components/button/DeleteButton.vue'
+import CategoryDirectionBadge from '@/components/finance/CategoryDirectionBadge.vue'
+import type {CategoryNode} from '@/components/finance/categories'
+
+/**
+ * One category in the tree, indented when it sits below another, with its direction and buttons to
+ * change it, to archive it or take it back into use, and to delete it.
+ */
+defineProps<{
+  node: CategoryNode
+  /** Set while a category is being archived, so the archive buttons cannot be pressed twice. */
+  archiving?: boolean
+}>()
+
+const emit = defineEmits<{
+  edit: []
+  archive: []
+  remove: []
+}>()
+
+const {t} = useI18n()
+</script>
+
+<template>
+  <NeutralContainer class="flex items-center justify-between gap-3" :class="node.depth === 1 ? 'ml-6 sm:ml-10' : ''"
+                    :data-testid="`finance-category-${node.category.id}`">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <span :class="node.depth === 0 ? 'font-semibold' : ''">{{ node.category.name }}</span>
+      <CategoryDirectionBadge :direction="node.category.direction"/>
+      <SecondaryBadge v-if="node.category.archived">{{ t('finance.account.archived') }}</SecondaryBadge>
+    </div>
+    <div class="flex shrink-0 items-center gap-1">
+      <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-category-edit-${node.category.id}`" @click="emit('edit')"/>
+      <IconButton :icon="node.category.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"
+                  :label="node.category.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive')"
+                  :disabled="archiving" :data-testid="`finance-category-archive-${node.category.id}`" @click="emit('archive')"/>
+      <DeleteButton :label="t('common.delete')" :data-testid="`finance-category-remove-${node.category.id}`" @click="emit('remove')"/>
+    </div>
+  </NeutralContainer>
+</template>

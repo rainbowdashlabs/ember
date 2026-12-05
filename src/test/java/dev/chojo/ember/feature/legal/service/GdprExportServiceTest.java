@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -57,7 +58,8 @@ class GdprExportServiceTest extends RepositoryTestBase {
                 mock(KbFileStorageService.class),
                 memberDocumentRepo,
                 mock(DocumentService.class),
-                mock(SignatureImageService.class));
+                mock(SignatureImageService.class),
+                mock(FinanceMemberFiles.class));
 
         account = accountRepo.create("gdpr-test@example.com", "Max", "Mustermann", true);
         assertNotNull(account);
@@ -318,7 +320,8 @@ class GdprExportServiceTest extends RepositoryTestBase {
                 mock(KbFileStorageService.class),
                 memberDocumentRepo,
                 mock(DocumentService.class),
-                signatureImages);
+                signatureImages,
+                mock(FinanceMemberFiles.class));
 
         var entries = new HashMap<String, byte[]>();
         try (var zip =

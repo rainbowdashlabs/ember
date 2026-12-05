@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSort;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService.DocumentTemplateSummary;
 import org.jspecify.annotations.Nullable;
@@ -44,7 +45,8 @@ class TemplateQueryTest {
                 Instant.ofEpochSecond(created),
                 Instant.ofEpochSecond(updated),
                 used == null ? null : Instant.ofEpochSecond(used),
-                null);
+                null,
+                TemplateFinanceKind.NONE);
     }
 
     private static TemplateQuery sorted(TemplateSort sort, int page, int size) {

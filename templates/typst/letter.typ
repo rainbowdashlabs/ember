@@ -2,7 +2,7 @@
 
 #let placeholder(key) = {
   if key in data.values {
-    data.values.at(key)
+    data.values.at(key).split(regex("\r?\n")).join(linebreak())
   } else if data.showLabels {
     highlight(fill: luma(225), extent: 1pt)[\[#data.labels.at(key, default: key)\]]
   } else {

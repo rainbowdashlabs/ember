@@ -1,0 +1,1127 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.documents.entity.DocumentFilter;
+import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.documents.service.DocumentDoor;
+import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.ReadingSource;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.entity.Procurement;
+import dev.chojo.ember.feature.inventory.handler.ProcurementInvoiceAmountChangedHandler;
+import dev.chojo.ember.feature.inventory.handler.ProcurementInvoiceApprovedHandler;
+import dev.chojo.ember.feature.inventory.repository.ProcurementRepository;
+import dev.chojo.ember.feature.inventory.service.ProcurementInvoiceService;
+import dev.chojo.ember.feature.inventory.service.ProcurementPrices;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
+import dev.chojo.ember.repository.RepositoryTestBase;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Invoices: the inbox, checking, cancelling, removing, who reads which, and staying out of the documents. */
+class FinanceInvoiceServiceTest extends RepositoryTestBase {
+    private static final String OTHER_STATION_IBAN = "DE02120300000000202051";
+    private static final String TWICE_IBAN = "DE02500105170137075030";
+    private static final String ARCHIVED_IBAN = "DE75512108001245126199";
+    private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+    private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
+    private static FinanceInvoiceService invoices;
+    private static final ProcurementPrices PRICES = new ProcurementPrices(new ProcurementRepository());
+    private static ProcurementInvoiceService procurementInvoices;
+    private static FinanceInvoicePaymentService payments;
+    private static FinanceBookingService bookingService;
+    private static FinanceBookingGuards bookingGuards;
+    private static FinanceBookingRepository bookingRepo;
+    private static FinanceSetupService setup;
+    private static FinanceCategoryService categories;
+    private static DocumentService documents;
+
+    private static Station station;
+    private static Account keeperAccount;
+    private static Account viewerAccount;
+    private static Account managerAccount;
+    private static Account memberAccount;
+    private static StationMember keeper;
+    private static StationMember viewer;
+    private static StationMember manager;
+    private static StationMember member;
+    private static FinanceAccount account;
+    private static FinanceCategory gear;
+    private static FinanceCategory dues;
+
+    @BeforeAll
+    static void setup() {
+        var accounts = new FinanceAccountRepository();
+        var bookings = new FinanceBookingRepository();
+        var categoryRepo = new FinanceCategoryRepository();
+        var access = new FinanceAccessService(accounts, restrictionService);
+        documents = newDocumentService();
+        invoices = new FinanceInvoiceService(
+                invoiceRepo,
+                categoryRepo,
+                access,
+                new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                memberDocumentRepo,
+                documents,
+                newDocumentIntake(),
+                stationRepo,
+                new InvoiceInbox(
+                        invoiceRepo,
+                        accounts,
+                        categoryRepo,
+                        documents,
+                        new InvoiceFileReader(),
+                        new FinanceAddressBookRepository()),
+                new FinanceReimbursementRepository(),
+                new ReimbursementHandlers(access, accounts, restrictionService),
+                new DomainEventBus(Set.of(
+                        new ProcurementInvoiceApprovedHandler(invoiceRepo, PRICES),
+                        new ProcurementInvoiceAmountChangedHandler(invoiceRepo, PRICES))));
+        procurementInvoices = new ProcurementInvoiceService(
+                procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo));
+        var bookingService = new FinanceBookingService(
+                bookings,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                access,
+                new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                stationRepo);
+        payments = new FinanceInvoicePaymentService(
+                invoiceRepo,
+                bookingService,
+                access,
+                memberDocumentRepo,
+                documents,
+                new PaidStamp(),
+                categoryRepo,
+                stationRepo,
+                new FinanceReimbursementRepository(),
+                new DomainEventBus(Set.of()));
+        bookingGuards = new FinanceBookingGuards(access, bookingService);
+        bookingRepo = bookings;
+        FinanceInvoiceServiceTest.bookingService = bookingService;
+        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookings, restrictionService);
+        categories = new FinanceCategoryService(
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookings,
+                invoiceRepo,
+                new FinanceDuesRepository(),
+                stationRepo);
+        station = stationRepo.create("Finance Invoice Station");
+        keeperAccount = accountRepo.create("invoice-keeper@test.com", "Ines", "Keeper");
+        viewerAccount = accountRepo.create("invoice-viewer@test.com", "Ivo", "Viewer");
+        managerAccount = accountRepo.create("invoice-manager@test.com", "Ida", "Manager");
+        memberAccount = accountRepo.create("invoice-member@test.com", "Ilse", "Member");
+        keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
+        viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
+        manager = stationMemberRepo.create(station.id(), managerAccount.id());
+        member = stationMemberRepo.create(station.id(), memberAccount.id());
+        var holder =
+                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        account = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holder.id(), "Giro", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        only(viewer))
+                .account();
+        gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
+        dues = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(station.id());
+        accountRepo.delete(keeperAccount.id());
+        accountRepo.delete(viewerAccount.id());
+        accountRepo.delete(managerAccount.id());
+        accountRepo.delete(memberAccount.id());
+    }
+
+    /**
+     * An open incoming invoice draws a payment code from the IBAN read from its e-invoice, for its bookkeepers only;
+     * an invoice still in the inbox draws none.
+     */
+    @Test
+    void anOpenInvoiceDrawsAPaymentCodeForItsBookkeepers() {
+        var codes = new InvoicePaymentCodes(
+                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAddressBookRepository(),
+                new PaymentCodeService());
+        var arrived = invoices.upload(
+                stationSession(keeper),
+                TestUploads.of(
+                        "code.xml", "application/xml", InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8)),
+                null,
+                InvoiceDirection.INCOMING);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE, () -> codes.codeFor(stationSession(keeper), arrived, null, null));
+
+        var filled = invoices.update(stationSession(keeper), arrived, draft(account.id(), gear.id(), 5_350L));
+        var open = invoices.approve(stationSession(keeper), filled);
+
+        assertTrue(codes.codeFor(stationSession(keeper), open, null, null).length > 0);
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> codes.codeFor(stationSession(viewer), open, null, null));
+    }
+
+    /**
+     * The address book entry set as payee pays before what was read from its file, and a member set as payee is paid
+     * to their bank details; an amount asked for is checked; an invoice without a known IBAN draws no code, and an
+     * outgoing one none either.
+     */
+    @Test
+    void thePaymentCodeTakesTheAddressBookFirst() {
+        var codes = new InvoicePaymentCodes(
+                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAddressBookRepository(),
+                new PaymentCodeService());
+        var keeperSession = stationSession(keeper);
+        var entry = new FinanceAddressBookRepository()
+                .create(
+                        station.id(),
+                        new CounterpartyDraft(
+                                "Code Lieferant", "DE02120300000000202051", "BYLADEM1001", null, null, null));
+        var arrived = invoices.upload(
+                keeperSession,
+                TestUploads.of(
+                        "entry.xml", "application/xml", InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8)),
+                null,
+                InvoiceDirection.INCOMING);
+        var named = invoices.update(
+                keeperSession,
+                arrived,
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        account.id(),
+                        gear.id(),
+                        entry.id(),
+                        null,
+                        null,
+                        "4712",
+                        null,
+                        null,
+                        5_350L,
+                        null,
+                        null,
+                        null));
+        var open = invoices.approve(keeperSession, named);
+
+        assertEquals("DE02120300000000202051", codes.payeeOf(open).iban());
+        assertTrue(codes.codeFor(keeperSession, open, 1_000L, "Teilzahlung").length > 0);
+        assertRefused(FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE, () -> codes.codeFor(keeperSession, open, 0L, null));
+
+        var unknown = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 900L)));
+        assertRefused(FinanceRefusal.PAYEE_WITHOUT_IBAN, () -> codes.codeFor(keeperSession, unknown, null, null));
+
+        var sent = upload(keeperSession);
+        var outgoing = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        sent,
+                        new InvoiceDraft(
+                                InvoiceDirection.OUTGOING,
+                                account.id(),
+                                dues.id(),
+                                null,
+                                null,
+                                "Kunde",
+                                "A-1",
+                                null,
+                                null,
+                                700L,
+                                null,
+                                null,
+                                null)));
+        assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> codes.codeFor(keeperSession, outgoing, null, null));
+
+        new FinanceAddressBookRepository().saveBank(member.id(), "Mia Mitglied", "DE75512108001245126199", null);
+        var toMember = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                account.id(),
+                                gear.id(),
+                                null,
+                                member.id(),
+                                null,
+                                "A-2",
+                                null,
+                                null,
+                                800L,
+                                null,
+                                null,
+                                null)));
+        assertEquals("DE75512108001245126199", codes.payeeOf(toMember).iban());
+    }
+
+    /** An invoice goes into the inbox, is checked onto an account and waits for payment; its file is kept. */
+    @Test
+    void anInvoiceIsCheckedOutOfTheInbox() {
+        var inbox = upload(stationSession(manager, StationPermission.FINANCE_MANAGER));
+        assertEquals(InvoiceStatus.INBOX, inbox.invoice().status());
+        assertArrayEquals(PDF, payments.file(inbox, false).orElseThrow());
+        assertRefused(FinanceRefusal.INVOICE_INCOMPLETE, () -> invoices.approve(stationSession(keeper), inbox));
+
+        var filled = invoices.update(stationSession(keeper), inbox, draft(account.id(), gear.id(), 11_900L));
+        assertEquals("Lieferant", filled.invoice().counterpartyName());
+        assertEquals(InvoiceStatus.INBOX, filled.invoice().status());
+        var open = invoices.approve(stationSession(keeper), filled);
+        assertEquals(InvoiceStatus.OPEN, open.invoice().status());
+
+        assertRefused(
+                FinanceRefusal.INVOICE_INCOMPLETE,
+                () -> invoices.update(stationSession(keeper), open, draft(null, gear.id(), 1L)));
+        var cancelled = invoices.setCancelled(stationSession(keeper), open, true);
+        assertEquals(InvoiceStatus.CANCELLED, cancelled.invoice().status());
+        assertRefused(
+                FinanceRefusal.INVOICE_STATE_LOCKED,
+                () -> invoices.setCancelled(stationSession(keeper), cancelled, true));
+        assertEquals(
+                InvoiceStatus.OPEN,
+                invoices.setCancelled(stationSession(keeper), cancelled, false)
+                        .invoice()
+                        .status());
+        var spare =
+                categories.create(station.id(), new CategoryDraft(null, "Nur Rechnungen", CategoryDirection.EXPENSE));
+        invoices.update(stationSession(keeper), upload(stationSession(keeper)), draft(account.id(), spare.id(), 1L));
+        assertRefused(FinanceRefusal.CATEGORY_USED_BY_INVOICES, () -> categories.delete(spare));
+        assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(account.id()));
+        invoices.delete(stationSession(keeper), open);
+        assertTrue(memberDocumentRepo.findById(open.invoice().documentId()).isEmpty());
+    }
+
+    /**
+     * The inbox is for those who sort it, an invoice on an account for its readers; only its bookkeepers
+     * handle it, and nobody else finds it.
+     */
+    @Test
+    void invoicesAreReadByTheirAccountsReaders() {
+        var inbox = upload(stationSession(keeper));
+        var onAccount = invoices.update(stationSession(keeper), inbox, draft(account.id(), gear.id(), 500L));
+
+        assertTrue(ids(stationSession(viewer)).contains(onAccount.invoice().id()));
+        assertEquals(
+                onAccount.invoice().id(),
+                invoices.requireReadable(
+                                stationSession(viewer), onAccount.invoice().id())
+                        .invoice()
+                        .id());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> invoices.update(stationSession(viewer), onAccount, draft(account.id(), gear.id(), 1L)));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> invoices.delete(stationSession(viewer), onAccount));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> invoices.requireReadable(
+                        stationSession(member), onAccount.invoice().id()));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> invoices.requireReadable(
+                        stationSession(manager, StationPermission.FINANCE_MANAGER),
+                        onAccount.invoice().id()));
+        assertRefused(FinanceRefusal.INVOICE_NOT_YOURS, () -> upload(stationSession(member)));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> invoices.update(
+                        stationSession(manager, StationPermission.FINANCE_MANAGER),
+                        upload(stationSession(manager, StationPermission.FINANCE_MANAGER)),
+                        draft(account.id(), gear.id(), 1L)));
+        assertFalse(ids(stationSession(member)).contains(onAccount.invoice().id()));
+    }
+
+    /** Amount, VAT, category direction and dates are checked. */
+    @Test
+    void anInvoiceIsChecked() {
+        var inbox = upload(stationSession(keeper));
+        var keeperSession = stationSession(keeper);
+
+        assertRefused(
+                FinanceRefusal.INVOICE_CATEGORY_DIRECTION,
+                () -> invoices.update(keeperSession, inbox, draft(account.id(), dues.id(), 1L)));
+        assertRefused(
+                FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH,
+                () -> invoices.update(keeperSession, inbox, draft(account.id(), gear.id(), 100_000_000_000L)));
+        assertRefused(
+                FinanceRefusal.INVOICE_VAT_INVALID,
+                () -> invoices.update(
+                        keeperSession,
+                        inbox,
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                100L,
+                                190,
+                                200L,
+                                null)));
+        assertRefused(
+                FinanceRefusal.INVOICE_VAT_INVALID,
+                () -> invoices.update(
+                        keeperSession,
+                        inbox,
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                100L,
+                                1001,
+                                null,
+                                null)));
+        assertRefused(
+                FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE,
+                () -> invoices.update(
+                        keeperSession,
+                        inbox,
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                LocalDate.of(3000, 1, 1),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null)));
+        assertRefused(
+                FinanceRefusal.FINANCE_TEXT_TOO_LONG,
+                () -> invoices.update(
+                        keeperSession,
+                        inbox,
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                "x".repeat(101),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null)));
+        var outgoing = invoices.update(
+                keeperSession,
+                inbox,
+                new InvoiceDraft(
+                        InvoiceDirection.OUTGOING,
+                        account.id(),
+                        dues.id(),
+                        null,
+                        member.id(),
+                        null,
+                        "R-1",
+                        LocalDate.of(2026, 3, 1),
+                        LocalDate.of(2026, 3, 31),
+                        2_500L,
+                        0,
+                        0L,
+                        "Beitrag"));
+        assertEquals(InvoiceDirection.OUTGOING, outgoing.invoice().direction());
+        assertFalse(outgoing.invoice().counterpartyName().isBlank());
+    }
+
+    /** An invoice is kept out of every document list and every document route. */
+    @Test
+    void anInvoiceStaysOutOfTheDocuments() {
+        var inbox = upload(stationSession(keeper));
+        int documentId = inbox.invoice().documentId();
+
+        var everything = new DocumentFilter(List.of(), null, true, false, false, false);
+        assertFalse(memberDocumentRepo
+                .idsByStation(station.id(), everything, "simple")
+                .contains(documentId));
+        assertTrue(memberDocumentRepo.findByStation(station.id(), everything, "simple", 100, 0).stream()
+                .noneMatch(found -> found.id() == documentId));
+        assertEquals(
+                memberDocumentRepo
+                        .idsByStation(station.id(), everything, "simple")
+                        .size(),
+                memberDocumentRepo.countByStation(station.id(), everything, "simple"));
+        assertTrue(memberDocumentRepo.findByMember(station.id(), member.id(), true).stream()
+                .noneMatch(found -> found.id() == documentId));
+        var document = memberDocumentRepo.findById(documentId).orElseThrow();
+        assertTrue(document.invoice());
+        assertRefused(
+                DocumentRefusal.DOCUMENT_NOT_YOURS_TO_CHANGE,
+                () -> documents.remove(station.id(), List.of(document), DocumentDoor.STATION));
+    }
+
+    /** A paid invoice is part of the books: it is neither changed nor removed. */
+    @Test
+    void aPaidInvoiceIsKept() {
+        var open = invoices.approve(
+                stationSession(keeper),
+                invoices.update(
+                        stationSession(keeper), upload(stationSession(keeper)), draft(account.id(), gear.id(), 900L)));
+        payments.pay(stationSession(keeper), open, LocalDate.of(2026, 2, 1), null);
+        var paid =
+                invoices.requireReadable(stationSession(keeper), open.invoice().id());
+
+        assertRefused(
+                FinanceRefusal.INVOICE_STATE_LOCKED,
+                () -> invoices.update(stationSession(keeper), paid, draft(account.id(), gear.id(), 1L)));
+        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(stationSession(keeper), paid));
+        assertRefused(
+                FinanceRefusal.INVOICE_STATE_LOCKED, () -> invoices.setCancelled(stationSession(keeper), paid, true));
+        assertRefused(
+                FinanceRefusal.INVOICE_STATE_LOCKED,
+                () -> invoices.update(stationSession(keeper), open, draft(account.id(), gear.id(), 1L)));
+    }
+
+    /**
+     * An archived account or category takes no invoice newly; a missing direction, an amount of zero and an
+     * account the caller keeps no books of are refused.
+     */
+    @Test
+    void wrongPlacesAreRefused() {
+        var keeperSession = stationSession(keeper);
+        var holder = setup.createHolder(station.id(), new HolderDraft("Alt", null, null, null, null, null, null, null));
+        var archived = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holder.id(), "Alt", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        setup.setArchived(archived.id(), true);
+        var elsewhere = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holder.id(), "Fremd", AccountKind.CASH, null, null, null, false),
+                        only(manager),
+                        only(keeper))
+                .account();
+        var oldCategory =
+                categories.create(station.id(), new CategoryDraft(null, "Alte Kategorie", CategoryDirection.EXPENSE));
+        categories.setArchived(oldCategory.id(), true);
+        var inbox = upload(keeperSession);
+
+        assertRefused(
+                FinanceRefusal.ACCOUNT_ARCHIVED,
+                () -> invoices.update(keeperSession, inbox, draft(archived.id(), gear.id(), 1L)));
+        assertRefused(
+                FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
+                () -> invoices.update(keeperSession, inbox, draft(account.id(), oldCategory.id(), 1L)));
+        assertRefused(
+                FinanceRefusal.INVOICE_DIRECTION_INVALID,
+                () -> invoices.update(
+                        keeperSession,
+                        inbox,
+                        new InvoiceDraft(
+                                null, null, null, null, null, null, null, null, null, null, null, null, null)));
+        assertRefused(
+                FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE,
+                () -> invoices.update(keeperSession, inbox, draft(account.id(), gear.id(), 0L)));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> invoices.update(keeperSession, inbox, draft(elsewhere.id(), gear.id(), 1L)));
+    }
+
+    /**
+     * Paying books the amount as spending on the invoice's account, stamps a copy of a PDF and locks the booking
+     * to the invoice; undoing removes both and opens the invoice again.
+     */
+    @Test
+    void anInvoiceIsPaidAndThePaymentUndone() throws Exception {
+        var keeperSession = stationSession(keeper);
+        var uploaded = invoices.upload(
+                keeperSession,
+                TestUploads.of("echt.pdf", "application/pdf", realPdf()),
+                null,
+                InvoiceDirection.INCOMING);
+        var open = invoices.approve(
+                keeperSession, invoices.update(keeperSession, uploaded, draft(account.id(), gear.id(), 4_200L)));
+
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 4, 2), null);
+
+        assertEquals(-4_200, booking.amountCents());
+        assertEquals("4711", booking.purpose());
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        assertEquals(InvoiceStatus.PAID, paid.invoice().status());
+        assertEquals(booking.id(), paid.invoice().bookingId());
+        assertTrue(paid.invoice().paidCopy());
+        assertFalse(Arrays.equals(realPdf(), payments.file(paid, false).orElseThrow()));
+        assertTrue(payments.file(paid, true).orElseThrow().length > 0);
+        assertRefused(
+                FinanceRefusal.BOOKING_PAYS_INVOICE,
+                () -> bookingService.delete(keeperSession, bookingGuards.requireBooking(keeperSession, booking.id())));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> payments.pay(keeperSession, paid, LocalDate.of(2026, 4, 2), null));
+        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(keeperSession, paid));
+
+        payments.undo(keeperSession, paid);
+
+        var reopened = invoices.requireReadable(keeperSession, open.invoice().id());
+        assertEquals(InvoiceStatus.OPEN, reopened.invoice().status());
+        assertFalse(reopened.invoice().paidCopy());
+        assertTrue(bookingRepo.findById(booking.id()).isEmpty());
+        assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened));
+    }
+
+    /** An outgoing invoice is paid as income; a closed year keeps its payment; viewers pay nothing. */
+    @Test
+    void paymentsFollowDirectionAndYears() {
+        var keeperSession = stationSession(keeper);
+        var outgoing = invoices.update(
+                keeperSession,
+                upload(keeperSession),
+                new InvoiceDraft(
+                        InvoiceDirection.OUTGOING,
+                        account.id(),
+                        dues.id(),
+                        null,
+                        null,
+                        "Mitglied",
+                        "R-7",
+                        null,
+                        null,
+                        1_500L,
+                        null,
+                        null,
+                        null));
+        var open = invoices.approve(keeperSession, outgoing);
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> payments.pay(stationSession(viewer), open, LocalDate.of(2025, 5, 1), null));
+
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2025, 5, 1), "Beitrag");
+
+        assertEquals(1_500, booking.amountCents());
+        assertFalse(invoices.requireReadable(keeperSession, open.invoice().id())
+                .invoice()
+                .paidCopy());
+        bookingRepo.close(account.id(), 2025, keeper.id());
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        assertRefused(FinanceRefusal.YEAR_CLOSED, () -> payments.undo(keeperSession, paid));
+    }
+
+    /** Removing a paid invoice's document after its years removes the stamped copy with it. */
+    @Test
+    void theStampedCopyGoesWithTheDocument() throws Exception {
+        var keeperSession = stationSession(keeper);
+        var uploaded = invoices.upload(
+                keeperSession,
+                TestUploads.of("weg.pdf", "application/pdf", realPdf()),
+                null,
+                InvoiceDirection.INCOMING);
+        var open = invoices.approve(
+                keeperSession, invoices.update(keeperSession, uploaded, draft(account.id(), gear.id(), 77L)));
+        payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null);
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        var document = memberDocumentRepo.findById(paid.invoice().documentId()).orElseThrow();
+        assertTrue(documents.readPaidCopy(document).isPresent());
+
+        documents.delete(document);
+
+        assertTrue(documents.readPaidCopy(document).isEmpty());
+    }
+
+    /** A payment books the invoice as it was read: one changed in between is not marked paid. */
+    @Test
+    void aChangedInvoiceIsNotMarkedPaid() {
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 300L)));
+        invoices.update(keeperSession, open, draft(account.id(), gear.id(), 400L));
+
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null));
+        assertEquals(
+                InvoiceStatus.OPEN,
+                invoices.requireReadable(keeperSession, open.invoice().id())
+                        .invoice()
+                        .status());
+    }
+
+    /** The booking of a paid invoice is not changed directly; a viewer does not undo the payment. */
+    @Test
+    void thePaymentStaysWithTheInvoice() {
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 55L)));
+        var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 3, 4), null);
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+
+        assertRefused(
+                FinanceRefusal.BOOKING_PAYS_INVOICE,
+                () -> bookingService.update(
+                        keeperSession,
+                        bookingGuards.requireBooking(keeperSession, booking.id()),
+                        new BookingDraft(LocalDate.of(2026, 3, 4), -55, gear.id(), null, null, null, null)));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> payments.undo(stationSession(viewer), paid));
+        assertEquals("2026/27", FinanceInvoicePaymentService.yearLabel(7, 2026));
+        assertEquals("2026", FinanceInvoicePaymentService.yearLabel(1, 2026));
+    }
+
+    /** A paid invoice is kept until ten years after the end of the financial year it was paid in. */
+    @Test
+    void aPaidInvoiceIsKeptTenYears() {
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                keeperSession,
+                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 10L)));
+        payments.pay(keeperSession, open, LocalDate.of(2026, 6, 1), null);
+        var paid = invoices.requireReadable(keeperSession, open.invoice().id()).invoice();
+
+        assertTrue(invoices.retainedOn(paid, LocalDate.of(2036, 12, 31)));
+        assertFalse(invoices.retainedOn(paid, LocalDate.of(2037, 1, 1)));
+    }
+
+    private static byte[] realPdf() throws IOException {
+        try (var document = new PDDocument()) {
+            document.addPage(new PDPage());
+            var out = new ByteArrayOutputStream();
+            document.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    /**
+     * A Factur-X invoice arrives prefilled from its embedded data and shows what was read. An IBAN the address book
+     * knows picks that entry. What a person enters afterwards stays, whatever is read again.
+     */
+    @Test
+    void anEInvoiceArrivesPrefilledAndKeepsWhatAPersonEnters() {
+        var supplier = new FinanceAddressBookRepository()
+                .create(
+                        station.id(),
+                        new CounterpartyDraft("Müller Lieferant", InvoiceSamples.IBAN, null, null, null, null));
+        var keeperSession = stationSession(keeper);
+        var arrived = invoices.upload(
+                keeperSession,
+                TestUploads.of(
+                        "rechnung.pdf",
+                        "application/pdf",
+                        InvoiceSamples.facturX(InvoiceSamples.crossIndustryWithLines())),
+                null,
+                InvoiceDirection.INCOMING);
+
+        var invoice = arrived.invoice();
+        assertEquals(
+                2,
+                invoices.requireReadable(keeperSession, invoice.id())
+                        .reading()
+                        .lines()
+                        .size());
+        var listed = invoices.invoices(keeperSession).stream()
+                .filter(entry -> entry.invoice().id() == invoice.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(Objects.requireNonNull(listed.reading()).lines().isEmpty());
+        assertEquals("RE-2026-0815", invoice.invoiceNumber());
+        assertEquals(LocalDate.of(2026, 11, 15), invoice.invoiceDate());
+        assertEquals(LocalDate.of(2026, 12, 15), invoice.dueDate());
+        assertEquals(11_900L, invoice.amountCents());
+        assertEquals(1_900L, invoice.vatCents());
+        assertEquals(190, invoice.vatRatePermille());
+        assertEquals(supplier.id(), invoice.counterpartyId());
+        assertEquals("Müller Lieferant", invoice.counterpartyName());
+        assertEquals(ReadingSource.E_INVOICE, arrived.reading().source());
+        assertEquals(InvoiceSamples.IBAN, arrived.reading().iban());
+
+        var typed = invoices.update(keeperSession, arrived, draft(null, null, 5_000L));
+        invoiceRepo.prefill(invoice.id(), arrived.reading(), null, "Jemand anderes");
+        var kept = invoices.requireReadable(keeperSession, invoice.id()).invoice();
+        assertEquals(5_000L, kept.amountCents());
+        assertEquals("4711", kept.invoiceNumber());
+        assertEquals(typed.invoice().counterpartyName(), kept.counterpartyName());
+
+        var plain = upload(keeperSession);
+        assertNull(plain.reading());
+        assertEquals("", plain.invoice().invoiceNumber());
+    }
+
+    /**
+     * An IBAN picks an address book entry only where exactly one entry in use at the station carries it: an entry
+     * of another station, two entries, or an archived one pick nothing, and the name read is put in instead.
+     */
+    @Test
+    void anIbanPicksOnlyTheOneEntryOfTheStationInUse() {
+        var book = new FinanceAddressBookRepository();
+        var keeperSession = stationSession(keeper);
+        var elsewhere = stationRepo.create("Finance Invoice Elsewhere");
+        try {
+            book.create(
+                    elsewhere.id(),
+                    new CounterpartyDraft("Fremder Eintrag", OTHER_STATION_IBAN, null, null, null, null));
+            book.create(station.id(), new CounterpartyDraft("Erster", TWICE_IBAN, null, null, null, null));
+            book.create(station.id(), new CounterpartyDraft("Zweiter", TWICE_IBAN, null, null, null, null));
+            var archived =
+                    book.create(station.id(), new CounterpartyDraft("Alt", ARCHIVED_IBAN, null, null, null, null));
+            book.setArchived(archived.id(), true);
+
+            for (String iban : List.of(OTHER_STATION_IBAN, TWICE_IBAN, ARCHIVED_IBAN)) {
+                var invoice = eInvoiceWith(keeperSession, iban).invoice();
+                assertNull(invoice.counterpartyId(), iban);
+                assertEquals("Feuerwehrbedarf Müller GmbH", invoice.counterpartyName(), iban);
+            }
+        } finally {
+            stationRepo.delete(elsewhere.id());
+        }
+    }
+
+    private static InvoiceView eInvoiceWith(StationSession session, String iban) {
+        String xml = InvoiceSamples.crossIndustry("EUR", "19").replace(InvoiceSamples.IBAN, iban);
+        return invoices.upload(
+                session,
+                TestUploads.of("rechnung.pdf", "application/pdf", InvoiceSamples.facturX(xml)),
+                null,
+                InvoiceDirection.INCOMING);
+    }
+
+    /**
+     * Procurements naming one invoice share its amount out evenly as their prices, the cents left over going to the
+     * oldest. Readers of the invoice see it in full; a procurement manager without finance access sees its state only.
+     */
+    @Test
+    void procurementsShareTheAmountOfTheInvoiceTheyName() {
+        var jackets = inventoryRepo.create(station.id(), "Jacken A10", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
+        var third = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
+        var open = invoices.approve(
+                stationSession(keeper),
+                invoices.update(
+                        stationSession(keeper),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), 10_000L)));
+        var buyer = stationSession(member, StationPermission.INVENTORY_PROCUREMENT);
+
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> procurementInvoices.link(buyer, first, open.invoice().id()));
+        procurementInvoices.link(stationSession(viewer), first, open.invoice().id());
+        procurementInvoices.link(stationSession(viewer), second, open.invoice().id());
+        procurementInvoices.link(stationSession(viewer), third, open.invoice().id());
+
+        assertEquals(3334L, procurementRepo.findById(first.id()).orElseThrow().priceCents());
+        assertEquals(3333L, procurementRepo.findById(second.id()).orElseThrow().priceCents());
+        assertEquals(3333L, procurementRepo.findById(third.id()).orElseThrow().priceCents());
+        var seenByViewer = procurementInvoices
+                .linkedInvoices(stationSession(viewer))
+                .get(open.invoice().id());
+        assertTrue(seenByViewer.named().readable());
+        assertEquals(3, seenByViewer.procurements());
+        var seenByBuyer =
+                procurementInvoices.linkedInvoices(buyer).get(open.invoice().id());
+        assertFalse(seenByBuyer.named().readable());
+        assertEquals(InvoiceStatus.OPEN, seenByBuyer.named().invoice().status());
+
+        assertRefused(
+                InventoryRefusal.PROCUREMENT_PRICE_INVALID, () -> procurementInvoices.setPrice(reloaded(second), -1L));
+        assertRefused(
+                InventoryRefusal.PROCUREMENT_PRICE_INVALID,
+                () -> procurementInvoices.setPrice(reloaded(second), 100_000_000_000L));
+        procurementInvoices.unlink(reloaded(third));
+        var unlinked = reloaded(third);
+        assertNull(unlinked.invoiceId());
+        assertEquals(3333L, unlinked.priceCents(), "the price stays with the procurement");
+        assertEquals(5000L, reloaded(first).priceCents(), "the procurements left share the invoice again");
+        assertEquals(
+                List.of(first.id(), second.id()),
+                procurementInvoices.onInvoice(station.id(), open.invoice().id()).stream()
+                        .map(Procurement::id)
+                        .toList());
+    }
+
+    /**
+     * A price set by hand stays as it is when the invoice is shared out again: the other procurements share what is
+     * left of its amount, never less than nothing, and clearing the price by hand gives the procurement its share back.
+     */
+    @Test
+    void aPriceSetByHandStaysWhenTheInvoiceIsSharedAgain() {
+        var helmets = inventoryRepo.create(station.id(), "Helme A10", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        var third = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        var open = invoices.approve(
+                stationSession(keeper),
+                invoices.update(
+                        stationSession(keeper),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), 10_000L)));
+        int invoiceId = open.invoice().id();
+        procurementInvoices.link(stationSession(keeper), first, invoiceId);
+        procurementInvoices.link(stationSession(keeper), second, invoiceId);
+
+        procurementInvoices.setPrice(reloaded(second), 4_200L);
+        assertTrue(reloaded(second).priceSet());
+        assertEquals(5800L, reloaded(first).priceCents(), "the other procurement takes what is left");
+
+        procurementInvoices.link(stationSession(keeper), third, invoiceId);
+        assertEquals(4200L, reloaded(second).priceCents(), "linking another procurement keeps the price set by hand");
+        assertEquals(2900L, reloaded(first).priceCents());
+        assertEquals(2900L, reloaded(third).priceCents());
+        assertFalse(reloaded(third).priceSet());
+
+        procurementInvoices.setPrice(reloaded(second), 12_000L);
+        assertEquals(0L, reloaded(first).priceCents(), "a price above the invoice leaves the others nothing");
+        assertEquals(0L, reloaded(third).priceCents());
+
+        procurementInvoices.setPrice(reloaded(second), null);
+        assertFalse(reloaded(second).priceSet());
+        assertEquals(3334L, reloaded(first).priceCents(), "a cleared price takes its share again");
+        assertEquals(3333L, reloaded(second).priceCents());
+        assertEquals(3333L, reloaded(third).priceCents());
+    }
+
+    /**
+     * Only an incoming invoice that is open or paid is named. An invoice handed in from a procurement waits in the
+     * inbox without an amount; once it leaves the inbox its procurements get their share, and removing it lets them
+     * name none while keeping their prices.
+     */
+    @Test
+    void anInvoiceHandedInFromAProcurementPricesItOnceChecked() {
+        var boots = inventoryRepo.create(station.id(), "Stiefel A10", InventoryType.INTERNAL, false);
+        var order = procurementRepo.create(station.id(), boots.id(), null, null, null, null, null, null);
+        var inbox = upload(stationSession(keeper));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, inbox.invoice().id()));
+        var issuedToUs = invoices.update(
+                stationSession(keeper),
+                invoices.upload(
+                        stationSession(keeper),
+                        TestUploads.of("ausgang.pdf", "application/pdf", PDF),
+                        null,
+                        InvoiceDirection.OUTGOING),
+                new InvoiceDraft(
+                        InvoiceDirection.OUTGOING,
+                        account.id(),
+                        dues.id(),
+                        null,
+                        null,
+                        "Mitglied",
+                        "A-1",
+                        null,
+                        null,
+                        2_000L,
+                        null,
+                        null,
+                        null));
+        var outgoing = invoices.approve(stationSession(keeper), issuedToUs);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, outgoing.invoice().id()));
+
+        var buyer = stationSession(member, StationPermission.INVENTORY_PROCUREMENT);
+        procurementInvoices.handIn(buyer, order, TestUploads.of("stiefel.pdf", "application/pdf", PDF), null);
+        var handedIn = procurementRepo.findById(order.id()).orElseThrow();
+        assertNull(handedIn.priceCents());
+        var seen = procurementInvoices.linkedInvoices(buyer).get(handedIn.invoiceId());
+        assertEquals(InvoiceStatus.INBOX, seen.named().invoice().status());
+        assertFalse(seen.named().readable());
+
+        var checked = invoices.update(
+                stationSession(keeper),
+                invoices.requireReadable(stationSession(keeper), handedIn.invoiceId()),
+                draft(account.id(), gear.id(), 8_990L));
+        invoices.approve(stationSession(keeper), checked);
+        assertEquals(8990L, procurementRepo.findById(order.id()).orElseThrow().priceCents());
+
+        invoices.delete(stationSession(keeper), invoices.requireReadable(stationSession(keeper), handedIn.invoiceId()));
+        var afterRemoval = procurementRepo.findById(order.id()).orElseThrow();
+        assertNull(afterRemoval.invoiceId());
+        assertEquals(8990L, afterRemoval.priceCents());
+    }
+
+    /**
+     * A cancelled invoice, the receipt of a reimbursement and an invoice of another station are never named; an
+     * outgoing or inbox invoice is refused as well (see the hand-in test).
+     */
+    @Test
+    void onlyAnOpenOrPaidPurchaseOfTheStationIsNamed() {
+        var gloves = inventoryRepo.create(station.id(), "Handschuhe A10", InventoryType.INTERNAL, false);
+        var order = procurementRepo.create(station.id(), gloves.id(), null, null, null, null, null, null);
+        var cancelled = invoices.setCancelled(stationSession(keeper), openInvoice(5_000L), true);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, cancelled.invoice().id()));
+
+        var receipt = openInvoice(4_000L);
+        new FinanceReimbursementRepository()
+                .create(station.id(), member.id(), receipt.invoice().id(), account.id(), "Auslage", 4_000L);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_LINKABLE,
+                () -> procurementInvoices.link(
+                        stationSession(keeper), order, receipt.invoice().id()));
+
+        var elsewhere = stationRepo.create("Other Station A10");
+        try {
+            var document = documents.storeInvoice(
+                    elsewhere.id(), "Fremd", "fremd.pdf", "application/pdf", PDF, Uploader.nobody());
+            var foreign =
+                    invoiceRepo.create(elsewhere.id(), document.id(), InvoiceDirection.INCOMING, null, null, null);
+            assertRefused(
+                    FinanceRefusal.INVOICE_NOT_HERE,
+                    () -> procurementInvoices.link(stationSession(keeper), order, foreign.id()));
+        } finally {
+            stationRepo.delete(elsewhere.id());
+        }
+        assertNull(reloaded(order).invoiceId());
+    }
+
+    /**
+     * A procurement moved to another invoice leaves its old invoice shared out again among the procurements left there,
+     * and a bookkeeper changing the amount of an invoice out of the inbox prices its procurements again.
+     */
+    @Test
+    void aMovedProcurementAndAChangedAmountShareTheInvoicesAgain() {
+        var hoods = inventoryRepo.create(station.id(), "Hauben A10", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), hoods.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), hoods.id(), null, null, null, null, null, null);
+        var before = openInvoice(6_000L);
+        var after = openInvoice(1_000L);
+        procurementInvoices.link(stationSession(keeper), first, before.invoice().id());
+        procurementInvoices.link(
+                stationSession(keeper), second, before.invoice().id());
+        assertEquals(3000L, reloaded(first).priceCents());
+
+        procurementInvoices.link(
+                stationSession(keeper), reloaded(second), after.invoice().id());
+        assertEquals(6000L, reloaded(first).priceCents(), "the procurement left on the old invoice takes all of it");
+        assertEquals(1000L, reloaded(second).priceCents());
+
+        invoices.update(
+                stationSession(keeper),
+                invoices.requireReadable(
+                        stationSession(keeper), before.invoice().id()),
+                draft(account.id(), gear.id(), 7_500L));
+        assertEquals(7500L, reloaded(first).priceCents(), "a changed amount prices the procurement again");
+    }
+
+    private static InvoiceView openInvoice(long amountCents) {
+        return invoices.approve(
+                stationSession(keeper),
+                invoices.update(
+                        stationSession(keeper),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), amountCents)));
+    }
+
+    private static Procurement reloaded(Procurement procurement) {
+        return procurementRepo.findById(procurement.id()).orElseThrow();
+    }
+
+    private static InvoiceView upload(StationSession session) {
+        return invoices.upload(
+                session, TestUploads.of("rechnung.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+    }
+
+    private static InvoiceDraft draft(Integer accountId, Integer categoryId, Long amount) {
+        return new InvoiceDraft(
+                InvoiceDirection.INCOMING,
+                accountId,
+                categoryId,
+                null,
+                null,
+                "Lieferant",
+                "4711",
+                null,
+                null,
+                amount,
+                null,
+                null,
+                null);
+    }
+
+    private static List<Integer> ids(StationSession session) {
+        return invoices.invoices(session).stream()
+                .map(view -> view.invoice().id())
+                .toList();
+    }
+
+    private static RestrictionAudience only(StationMember who) {
+        return new RestrictionAudience(List.of(), List.of(), List.of(), List.of(who.id()), RestrictionMode.AND);
+    }
+}

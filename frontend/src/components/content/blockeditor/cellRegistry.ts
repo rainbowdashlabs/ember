@@ -24,6 +24,7 @@ import PageLinkCell from './cells/PageLinkCell.vue'
 import MapCell from './cells/MapCell.vue'
 import AddressCardCell from './cells/AddressCardCell.vue'
 import PartnerStationsCell from './cells/PartnerStationsCell.vue'
+import FinanceBudgetsCell from './cells/FinanceBudgetsCell.vue'
 import StatsCounterCell from './cells/StatsCounterCell.vue'
 import ImageGalleryCell from './cells/ImageGalleryCell.vue'
 import HeroBannerCell from './cells/HeroBannerCell.vue'
@@ -47,6 +48,7 @@ import PdfEditor from './editors/PdfEditor.vue'
 import FileDownloadEditor from './editors/FileDownloadEditor.vue'
 import CountdownEditor from './editors/CountdownEditor.vue'
 import PartnerStationsEditor from './editors/PartnerStationsEditor.vue'
+import FinanceBudgetsEditor from './editors/FinanceBudgetsEditor.vue'
 import StatsCounterEditor from './editors/StatsCounterEditor.vue'
 import TabsEditor from './editors/TabsEditor.vue'
 import AchievementsEditor from './editors/AchievementsEditor.vue'
@@ -130,6 +132,7 @@ export const LAYOUT_CELLS: Record<LayoutKindName, LayoutCell> = {
     MEMBER_SPOTLIGHT: {render: PEOPLE_RENDER, editor: part(MemberSpotlightEditor)},
     MEMBER_LIST_SPOTLIGHT: {render: PEOPLE_RENDER, editor: part(CellMemberListEditor)},
     STATS_COUNTER: {render: part(StatsCounterCell), editor: part(StatsCounterEditor)},
+    FINANCE_BUDGETS: {render: part(FinanceBudgetsCell, 'stationUid'), editor: part(FinanceBudgetsEditor)},
     IMAGE_GALLERY: {
         render: part(ImageGalleryCell, 'stationUid'),
         editor: part(ImageGalleryEditor, 'stationUid'),

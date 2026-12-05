@@ -1,0 +1,125 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.entity;
+
+import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.time.LocalDate;
+
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
+
+/**
+ * What one member owes under a dues plan, with what the plan sets for it.
+ *
+ * @param memberId     the member who owes it, null once the member is gone
+ * @param memberName   the member's official name as it was when the entry was made
+ * @param amountCents  what the member owes, in euro cents: the least they owe or more where they chose to pay more
+ * @param minimumCents the least the member owes, which the planning counts: the plan's amount for them or what was
+ *                     set by hand
+ * @param paidCents    what the payments on it add up to
+ * @param waiveReason  why the dues were let go, empty otherwise and for a reader who does not keep the books
+ * @param amountSet    whether the amount was set by hand, which a change of the plan's amounts leaves alone
+ * @param planName     what the plan is called
+ * @param year         the year the dues are for
+ * @param dueOn        the day the dues are due
+ * @param accountId    the account the dues are paid into
+ * @param documentId   the invoice issued for the dues, null while none was
+ */
+public record FinanceDuesEntry(
+        int id,
+        int planId,
+        int stationId,
+        @Nullable Integer memberId,
+        String memberName,
+        long amountCents,
+        long minimumCents,
+        long paidCents,
+        DuesStatus status,
+        String waiveReason,
+        boolean amountSet,
+        String planName,
+        int year,
+        LocalDate dueOn,
+        int accountId,
+        @Nullable Integer documentId,
+        Instant createdAt,
+        Instant updatedAt) {
+
+    /** Reads an entry row joined with its plan and the sum of its payments. */
+    public static RowMapping<FinanceDuesEntry> map() {
+        return row -> {
+            long amount = row.getLong("amount_cents");
+            long paid = row.getLong("paid_cents");
+            return new FinanceDuesEntry(
+                    row.getInt("id"),
+                    row.getInt("plan_id"),
+                    row.getInt("station_id"),
+                    row.getObject("member_id", Integer.class),
+                    row.getString("member_name"),
+                    amount,
+                    row.getLong("minimum_cents"),
+                    paid,
+                    DuesStatus.of(row.getBoolean("waived"), amount, paid),
+                    row.getString("waive_reason"),
+                    row.getBoolean("amount_set"),
+                    row.getString("plan_name"),
+                    row.getInt("year"),
+                    row.getObject("due_on", LocalDate.class),
+                    row.getInt("account_id"),
+                    row.getObject("document_id", Integer.class),
+                    row.get("created_at", INSTANT_TIMESTAMP),
+                    row.get("updated_at", INSTANT_TIMESTAMP));
+        };
+    }
+
+    /**
+     * The entry without why it was let go, for a reader who does not keep the books of its account.
+     *
+     * @return a copy with an empty reason
+     */
+    public FinanceDuesEntry withoutWaiveReason() {
+        return new FinanceDuesEntry(
+                id,
+                planId,
+                stationId,
+                memberId,
+                memberName,
+                amountCents,
+                minimumCents,
+                paidCents,
+                status,
+                "",
+                amountSet,
+                planName,
+                year,
+                dueOn,
+                accountId,
+                documentId,
+                createdAt,
+                updatedAt);
+    }
+
+    /**
+     * What is still missing of the least the member owes, which the planning counts.
+     *
+     * @return the least owed less the payments, never below zero; zero for waived dues
+     */
+    public long missingCents() {
+        return status == DuesStatus.WAIVED ? 0 : Math.max(0, minimumCents - paidCents);
+    }
+
+    /**
+     * What is still owed.
+     *
+     * @return the amount owed less the payments, never below zero; zero for waived dues
+     */
+    public long leftCents() {
+        if (status == DuesStatus.WAIVED) return 0;
+        return Math.max(0, amountCents - paidCents);
+    }
+}

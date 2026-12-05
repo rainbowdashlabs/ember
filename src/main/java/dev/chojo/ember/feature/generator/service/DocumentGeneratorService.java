@@ -516,6 +516,48 @@ public class DocumentGeneratorService {
     }
 
     /**
+     * Draws an invoice or a donation receipt from a finance template, about no member: what the document
+     * states ({@link GenerationContext#finance()}), today's date, the station's data and the template's issuer.
+     * A value that reads a member stays a line to fill in, and every missing value is listed, so the caller
+     * refuses an incomplete document before filing it.
+     *
+     * @param template  the finance template
+     * @param stationId the station that issues the document
+     * @param context   who draws it, who issues it and what it states
+     * @return the values and what is missing, ready for {@link #render(Prepared)}
+     */
+    public Prepared prepareFinance(DocumentTemplate template, int stationId, GenerationContext context) {
+        var source = sourceOf(template);
+        var view = NOBODY_IN_PARTICULAR;
+        var keys = new LinkedHashSet<>(source.valueKeys(view));
+        var asked = QuestionAnswers.askedIn(keys);
+        var read = new LinkedHashSet<>(keys);
+        read.removeAll(asked);
+        read.addAll(QuestionAnswers.suggestionKeys(source.questions()));
+        var values = resolver.forFinance(stationId, read, source.language(), context);
+        var today = today(stationId);
+        var answers = QuestionAnswers.answers(
+                source.questions(),
+                Map.of(),
+                QuestionAnswers.suggested(source.questions(), values.values(), today),
+                today);
+        var resolved = QuestionAnswers.printed(values, keys, source.questions(), answers, source.language());
+        var known = source.labelled(catalogue.byKey(source.owner()));
+        var missing = resolved.missing().stream()
+                .map(key -> new MissingValue(key, PlaceholderCatalogue.labelOf(known, key)))
+                .toList();
+        return new Prepared(
+                source,
+                stationId,
+                view,
+                resolved,
+                new IssuerUse(context.issuer(), false, false, null),
+                SignerCaptions.roles(source.language()),
+                missing,
+                answers);
+    }
+
+    /**
      * What the signers of a template's document about nobody in particular confirm, as {@link
      * #drawForAppointment} draws it.
      *

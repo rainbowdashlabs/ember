@@ -1,0 +1,148 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {flushPromises, type VueWrapper} from '@vue/test-utils'
+import {mountSuspended} from '@nuxt/test-utils/runtime'
+import {
+    CategoryDirection,
+    DuesStatus,
+    InvoiceStatus,
+    StatementAction,
+    StatementFileFormat,
+    StatementOutcome,
+    StatementStatus,
+    type FinanceDuesEntry,
+    type FinanceStatementLineView,
+    type FinanceStatementView,
+} from '@/api/generated/schema'
+import {createFinanceCategory, createInvoiceView} from '@/test/mocks/factories'
+import StatementView from './StatementView.vue'
+
+const api = vi.hoisted(() => ({
+    getStatement: vi.fn(),
+    listCategories: vi.fn(),
+    listInvoices: vi.fn(),
+    listMissingDues: vi.fn(async (): Promise<unknown[]> => []),
+    confirmStatement: vi.fn(),
+    removeStatement: vi.fn(async () => {}),
+}))
+
+vi.mock('@/api/finance', () => api)
+vi.mock('vue-router', async original => ({
+    ...await original<typeof import('vue-router')>(),
+    useRoute: () => ({params: {id: '3'}}),
+    useRouter: () => ({push: vi.fn()}),
+}))
+
+const GEAR = createFinanceCategory({id: 2, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
+const DUES = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME})
+
+function line(id: number, amountCents: number, action: StatementAction, parts: Partial<NonNullable<FinanceStatementLineView['suggestion']>> = {},
+    outcome: StatementOutcome | null = null): FinanceStatementLineView {
+    return {
+        line: {
+            id, statementId: 3, accountId: 1, position: id, bookedOn: '2026-03-01', amountCents, purpose: `Zweck ${id}`, counterpartyName: `Name ${id}`,
+            counterpartyIban: null, bankReference: '', fingerprint: '', outcome, bookingId: null,
+        },
+        suggestion: outcome ? null : {
+            action, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
+            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, ...parts,
+        },
+    }
+}
+
+function statement(lines: FinanceStatementLineView[], status: StatementStatus = StatementStatus.OPEN, knownLines = 0): FinanceStatementView {
+    return {
+        statement: {
+            id: 3, stationId: 'station', accountId: 1, fileName: 'auszug.xml', format: StatementFileFormat.CAMT053, status, knownLines,
+            createdBy: null, createdAt: '2026-03-02T10:00:00Z', completedAt: null,
+        },
+        lines,
+    }
+}
+
+function duesEntry(id: number, accountId: number, amountCents: number, paidCents: number): FinanceDuesEntry {
+    return {
+        id, planId: 1, stationId: 'station', memberId: 7, memberName: 'Paul Becker', amountCents, minimumCents: amountCents, paidCents, status: DuesStatus.OPEN, waiveReason: '',
+        amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId, documentId: null,
+        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+    }
+}
+
+let view: VueWrapper | null = null
+
+afterEach(() => {
+    view?.unmount()
+    view = null
+})
+
+async function page(loaded: FinanceStatementView): Promise<VueWrapper> {
+    api.getStatement.mockResolvedValue(loaded)
+    view = await mountSuspended(StatementView)
+    await flushPromises()
+    return view
+}
+
+/** The review of a statement: suggestions to start from, a choice still lacking something, and confirming all at once. */
+describe('StatementView', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        api.listCategories.mockResolvedValue([GEAR, DUES])
+        api.listInvoices.mockResolvedValue([
+            createInvoiceView({id: 8, status: InvoiceStatus.OPEN, accountId: 1, amountCents: 1190, counterpartyName: 'Ausstatter', invoiceNumber: 'RE-1'}),
+        ])
+    })
+
+    it('starts every open line from its suggestion and confirms only the complete ones', async () => {
+        const loaded = statement([
+            line(1, -1190, StatementAction.PAY, {invoiceId: 8}),
+            line(2, -500, StatementAction.BOOK),
+            line(3, 2500, StatementAction.LINK, {bookingId: 40, bookingYear: 2026, bookingNumber: 7}),
+            line(4, -300, StatementAction.BOOK, {}, StatementOutcome.IGNORED),
+        ])
+        const wrapper = await page(loaded)
+        api.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
+
+        expect(wrapper.find('[data-testid="finance-statement-incomplete-2"]').exists()).toBe(true)
+        expect(wrapper.get('[data-testid="finance-statement-link-3"]').text()).toContain('2026-7')
+        expect(wrapper.get('[data-testid="finance-statement-outcome-4"]').text()).toBe('Ausgelassen')
+        expect(wrapper.get('[data-testid="finance-statement-confirm"]').text()).toContain('2')
+
+        await wrapper.get('[data-testid="finance-statement-category-2"]').setValue('2')
+        await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
+        await flushPromises()
+
+        const decisions = api.confirmStatement.mock.calls[0]?.[1] ?? []
+        expect(decisions.map((decision: {lineId: number}) => decision.lineId)).toEqual([1, 2, 3])
+        expect(decisions[1]).toMatchObject({action: StatementAction.BOOK, categoryId: 2})
+    })
+
+    it('pays dues suggested for an income line, offering only dues of the account with at least its amount left', async () => {
+        api.listMissingDues.mockResolvedValue([
+            duesEntry(12, 1, 6000, 2000),
+            duesEntry(13, 1, 3000, 2000),
+            duesEntry(14, 9, 6000, 0),
+        ])
+        const loaded = statement([line(1, 4000, StatementAction.DUES, {duesEntryId: 12, memberId: 7, counterpartyName: 'Paul Becker'})])
+        const wrapper = await page(loaded)
+        api.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
+
+        const options = wrapper.findAll('[data-testid="finance-statement-dues-1"] option').map(option => option.attributes('value'))
+        expect(options).toEqual(['', '12'])
+        await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
+        await flushPromises()
+
+        expect(api.confirmStatement.mock.calls[0]?.[1]).toEqual([expect.objectContaining({lineId: 1, action: StatementAction.DUES, duesEntryId: 12, invoiceId: null})])
+    })
+
+    it('shows a done statement without actions, and how many lines were read before', async () => {
+        const wrapper = await page(statement([line(1, -500, StatementAction.BOOK, {}, StatementOutcome.BOOKED)], StatementStatus.DONE, 4))
+
+        expect(wrapper.find('[data-testid="finance-statement-done"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-statement-confirm"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="finance-statement-known"]').text()).toContain('4')
+    })
+})

@@ -44,6 +44,11 @@ public enum StationModule implements RouteRole {
      */
     DOCUMENTS,
     /**
+     * The station's money: the parties it belongs to, the accounts it sits in, what is booked on them
+     * and the invoices behind the bookings.
+     */
+    FINANCE,
+    /**
      * Handing items over between members, the store and partners, with its flows.
      */
     INVENTORY_MOVEMENTS(INVENTORY),

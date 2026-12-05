@@ -10,10 +10,22 @@ import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.DocumentFilter;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
+import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
+import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailMailbox;
 import dev.chojo.ember.feature.mailimport.entity.MailRule;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleFinance;
 import dev.chojo.ember.feature.mailimport.entity.MailSecurity;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
 import dev.chojo.ember.feature.mailimport.repository.MailImportLogRepository;
@@ -43,9 +55,12 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -63,6 +78,8 @@ class MailFilingServiceTest extends RepositoryTestBase {
     private static int memberId;
     private static MailMailbox mailbox;
     private static int ruleId;
+    private static FinanceFixture finance;
+    private static final FinanceInvoiceRepository invoiceRepository = new FinanceInvoiceRepository();
 
     private static final Instant ARRIVED = Instant.parse("2026-09-10T08:15:00Z");
 
@@ -80,8 +97,16 @@ class MailFilingServiceTest extends RepositoryTestBase {
         station = stationRepo.create("Filing Station");
         account = accountRepo.create("filing@test.com", "Anna", "Weber");
         memberId = stationMemberRepo.create(station.id(), account.id()).id();
+        finance = FinanceFixture.at(station);
         service = new MailFilingService(
                 documentService,
+                new InvoiceInbox(
+                        invoiceRepository,
+                        new FinanceAccountRepository(),
+                        new FinanceCategoryRepository(),
+                        documentService,
+                        new InvoiceFileReader(),
+                        new FinanceAddressBookRepository()),
                 logRepository,
                 originRepository,
                 new DocumentIntake(quotaService),
@@ -174,7 +199,54 @@ class MailFilingServiceTest extends RepositoryTestBase {
                 null,
                 List.of("*@musterstadt.de"),
                 List.of("Attest"),
+                null,
                 ARRIVED);
+    }
+
+    /** A rule filing into the finance inbox, asking for what only documents have, to show none of it applies. */
+    private static MailRule financeRule(MailRuleFinance finance) {
+        return new MailRule(
+                ruleId,
+                mailbox.id(),
+                "Rechnungen",
+                0,
+                true,
+                null,
+                null,
+                List.of("application/pdf"),
+                0L,
+                false,
+                MailTitleSource.SUBJECT,
+                true,
+                false,
+                true,
+                MailRuleAction.MARK_SEEN,
+                null,
+                List.of("*@musterstadt.de"),
+                List.of("Attest"),
+                finance,
+                ARRIVED);
+    }
+
+    /** Files one attachment through a finance rule and returns the invoice it became. */
+    private static FinanceInvoice fileInvoice(MailRuleFinance finance, String subject, String marker) {
+        var outcome = service.file(
+                mailbox,
+                financeRule(finance),
+                envelope(subject + " Anna Weber", attachment("rechnung.pdf", pdf(marker))),
+                attachment("rechnung.pdf", pdf(marker)),
+                "<" + marker + "@musterstadt.de>");
+        assertEquals(MailImportOutcome.IMPORTED, outcome);
+        var entry = logRepository.findByStation(station.id(), 1, 0).getFirst();
+        int documentId = Objects.requireNonNull(entry.documentId());
+        var invoice = invoiceRepository.findByStation(station.id()).stream()
+                .map(InvoiceView::invoice)
+                .filter(candidate -> candidate.documentId() == documentId)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(MailLogTarget.FINANCE_INBOX, entry.target());
+        assertEquals(invoice.id(), entry.invoiceId());
+        return invoice;
     }
 
     private static MailRule plainRule() {
@@ -391,14 +463,106 @@ class MailFilingServiceTest extends RepositoryTestBase {
         assertTrue(filed.stream().anyMatch(document -> "anhang.pdf".equals(document.fileName())));
     }
 
+    /**
+     * A finance rule files an invoice into the inbox: a document of the invoice kind bound to nobody, with the
+     * rule's direction, account and category, put in by nobody and carrying none of the rule's tags.
+     */
+    @Test
+    @Order(15)
+    void aFinanceRuleFilesAnInvoiceIntoTheInbox() {
+        int unbound = logRepository.countUnboundSince(station.id(), Instant.EPOCH);
+        var invoice = fileInvoice(
+                new MailRuleFinance(
+                        InvoiceDirection.INCOMING,
+                        finance.account().id(),
+                        finance.expense().id()),
+                "Rechnung Werkstatt",
+                "invoice");
+
+        assertEquals(InvoiceStatus.INBOX, invoice.status());
+        assertEquals(InvoiceDirection.INCOMING, invoice.direction());
+        assertEquals(finance.account().id(), invoice.accountId());
+        assertEquals(finance.expense().id(), invoice.categoryId());
+        assertNull(invoice.createdBy());
+        var document = memberDocumentRepo.findById(invoice.documentId()).orElseThrow();
+        assertTrue(document.invoice());
+        assertFalse(document.hidden());
+        assertTrue(memberDocumentRepo.hasNoMembers(document.id()), "the subject binds nobody to an invoice");
+        assertTrue(memberDocumentRepo.findTags(document.id()).isEmpty());
+        assertEquals(
+                "post@musterstadt.de",
+                originRepository.findByDocument(document.id()).orElseThrow().sender());
+        assertEquals(
+                unbound,
+                logRepository.countUnboundSince(station.id(), Instant.EPOCH),
+                "an invoice is not paperwork waiting to be bound to a member");
+    }
+
+    /** An account or category that is archived or gone by the time the mail arrives is left off the invoice. */
+    @Test
+    @Order(16)
+    void aFinanceRuleFilesWithoutAnAccountOrCategoryNoLongerUsable() {
+        var archived = FinanceFixture.at(station);
+        archived.archive();
+        var withArchived = fileInvoice(
+                new MailRuleFinance(
+                        InvoiceDirection.INCOMING,
+                        archived.account().id(),
+                        archived.expense().id()),
+                "Rechnung archiviert",
+                "archived");
+        assertNull(withArchived.accountId());
+        assertNull(withArchived.categoryId());
+
+        var withGone = fileInvoice(new MailRuleFinance(InvoiceDirection.OUTGOING, -1, -1), "Rechnung weg", "gone");
+        assertEquals(InvoiceDirection.OUTGOING, withGone.direction());
+        assertNull(withGone.accountId());
+        assertNull(withGone.categoryId());
+
+        var wrongWay = fileInvoice(
+                new MailRuleFinance(
+                        InvoiceDirection.OUTGOING,
+                        finance.account().id(),
+                        finance.expense().id()),
+                "Rechnung Gegenrichtung",
+                "wrongway");
+        assertEquals(finance.account().id(), wrongWay.accountId());
+        assertNull(wrongWay.categoryId(), "a category taking money the other way is left off");
+    }
+
+    /**
+     * What is a duplicate is decided within one target: bytes already kept as a document still become an invoice,
+     * once.
+     */
+    @Test
+    @Order(17)
+    void aDuplicateIsADuplicateWithinItsTargetOnly() {
+        var finance = new MailRuleFinance(InvoiceDirection.INCOMING, null, null);
+        var first = service.file(
+                mailbox,
+                financeRule(finance),
+                envelope("Pruefbescheinigung als Rechnung", attachment("pruefung.pdf", pdf("one"))),
+                attachment("pruefung.pdf", pdf("one")),
+                "<as-invoice@musterstadt.de>");
+        var again = service.file(
+                mailbox,
+                financeRule(finance),
+                envelope("Noch einmal", attachment("pruefung.pdf", pdf("one"))),
+                attachment("pruefung.pdf", pdf("one")),
+                "<as-invoice-again@musterstadt.de>");
+
+        assertEquals(MailImportOutcome.IMPORTED, first, "kept as a document before, not yet as an invoice");
+        assertEquals(MailImportOutcome.DUPLICATE, again);
+    }
+
     @Test
     @Order(14)
     void aMessageNothingCouldBeTakenFromIsStillWrittenDown() {
         int before = logRepository.countByStation(station.id());
 
-        service.recordRefusal(
+        service.recordUnmatched(
                 mailbox,
-                null,
+                MailLogTarget.DOCUMENTS,
                 envelope("Fremder Absender"),
                 "<stranger@example.com>",
                 MailImportOutcome.SENDER_NOT_ALLOWED,

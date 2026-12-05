@@ -143,6 +143,79 @@ public enum RestrictionType {
             "restriction_mode",
             StationPermission.MESSAGE_CHAT_EDIT,
             false,
+            true),
+    /**
+     * Who keeps the books of a finance account. Nobody passes it for holding the finance permission: an
+     * account naming nobody is kept by nobody, which is why it is only read through
+     * {@code RestrictionService.restrictedTo}.
+     */
+    FINANCE_ACCOUNT_BOOKKEEPERS(
+            "finance_account_bookkeeper_restriction",
+            "account_id",
+            "finance_account",
+            "id",
+            "bookkeeper_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            true,
+            true),
+    /**
+     * Who reads a finance account without booking on it. Read like the bookkeepers, so an account naming
+     * no viewer is read by its bookkeepers only.
+     */
+    FINANCE_ACCOUNT_VIEWERS(
+            "finance_account_viewer_restriction",
+            "account_id",
+            "finance_account",
+            "id",
+            "viewer_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            true,
+            true),
+    /**
+     * Who owns a budget and looks after everything below it. Read like the account audiences, without a
+     * bypass, so a budget naming nobody is owned by nobody.
+     */
+    FINANCE_BUDGET_OWNERS(
+            "finance_budget_owner_restriction",
+            "budget_id",
+            "finance_budget",
+            "id",
+            "owner_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            true,
+            true),
+    /**
+     * Who of this station keeps the books of an account a partner station shares as manager. Read without a
+     * bypass, so a shared account naming nobody gives nobody access.
+     */
+    FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS(
+            "finance_partner_account_bookkeeper_restriction",
+            "account_id",
+            "finance_partner_account",
+            "id",
+            "bookkeeper_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            true,
+            true),
+    /** Who of this station reads an account a partner station shares, read like its bookkeepers. */
+    FINANCE_PARTNER_ACCOUNT_VIEWERS(
+            "finance_partner_account_viewer_restriction",
+            "account_id",
+            "finance_partner_account",
+            "id",
+            "viewer_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            true,
+            true),
+    /** Who of this station owns a budget a partner station gives to it, read like the account audiences. */
+    FINANCE_PARTNER_BUDGET_OWNERS(
+            "finance_partner_budget_owner_restriction",
+            "budget_id",
+            "finance_partner_budget",
+            "id",
+            "owner_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            true,
             true);
 
     private final String table;

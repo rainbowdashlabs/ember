@@ -395,6 +395,7 @@ export default {
     'I-343': 'Ein Feld, das Mitglieder nennt, wird Partnerwachen nie gezeigt, es wurde nichts gespeichert',
     'I-344': ITEM_KIND_NOT_HERE,
     'I-345': ITEM_KIND_NOT_HERE,
+    'I-346': 'Der Preis muss zwischen 0 und 999.999.999,99 Euro liegen',
     'I-360': 'Es ist kein Stück ausgewählt, es wurde nichts geändert',
     'I-361': 'Nicht jedes ausgewählte Stück hat dieses Feld, es wurde nichts geändert',
     'I-362': 'Dieses Feld muss ausgefüllt sein, es wurde nicht geleert',

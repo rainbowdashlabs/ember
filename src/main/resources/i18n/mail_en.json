@@ -35,12 +35,16 @@
     "account-link-request": "{stationName} asks to link your account",
     "association-link-request": "{associationName} offers you a role",
     "message-digest": "Your unread messages",
-    "station-setup-reminder": "{stationName} is waiting to be set up"
+    "station-setup-reminder": "{stationName} is waiting to be set up",
+    "finance-document": "{kindLabel} {reference} from {holderName}"
   },
   "body": {
     "twoFactorReset.defaultActor": "an administrator",
     "duration.hour": "1 hour",
     "duration.hours": "{count} hours",
-    "duration.days": "{count} days"
+    "duration.days": "{count} days",
+    "financeKind.INVOICE": "Invoice",
+    "financeKind.DONATION_RECEIPT": "Donation receipt",
+    "financeKind.COLLECTIVE_RECEIPT": "Collective donation receipt"
   }
 }

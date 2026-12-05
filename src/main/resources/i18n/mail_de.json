@@ -35,12 +35,16 @@
     "account-link-request": "{stationName} möchte dein Konto verknüpfen",
     "association-link-request": "{associationName} bietet dir eine Rolle an",
     "message-digest": "Deine ungelesenen Nachrichten",
-    "station-setup-reminder": "{stationName} wartet darauf, eingerichtet zu werden"
+    "station-setup-reminder": "{stationName} wartet darauf, eingerichtet zu werden",
+    "finance-document": "{kindLabel} {reference} von {holderName}"
   },
   "body": {
     "twoFactorReset.defaultActor": "einem Administrator",
     "duration.hour": "1 Stunde",
     "duration.hours": "{count} Stunden",
-    "duration.days": "{count} Tagen"
+    "duration.days": "{count} Tagen",
+    "financeKind.INVOICE": "Rechnung",
+    "financeKind.DONATION_RECEIPT": "Zuwendungsbestätigung",
+    "financeKind.COLLECTIVE_RECEIPT": "Sammelbestätigung"
   }
 }

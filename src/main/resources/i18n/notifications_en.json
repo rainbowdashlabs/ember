@@ -142,6 +142,7 @@
     "BOARDS": "Boards",
     "PROCEDURES": "Procedures",
     "DOCUMENTS": "Documents",
+    "FINANCE": "Finances",
     "INVENTORY_MOVEMENTS": "Inventory movements",
     "INVENTORY_LENDING": "Lending",
     "INVENTORY_PROCUREMENT": "Procurement",
@@ -236,7 +237,13 @@
     "ACCOUNT_LINK_ACCEPTED": "Account linked: {memberName}",
     "ASSOCIATION_LINK_ACCEPTED": "Role accepted: {personName}",
     "SIGNATURE_WITHDRAWN": "Signature withdrawn: {documentTitle} - {memberName}",
-    "PARTNER_SIGNATURE_WITHDRAWN": "Signature withdrawn: {documentTitle} - {stationName}"
+    "PARTNER_SIGNATURE_WITHDRAWN": "Signature withdrawn: {documentTitle} - {stationName}",
+    "FINANCE_REIMBURSEMENT_SUBMITTED": "Reimbursement filed: {description}",
+    "FINANCE_REIMBURSEMENT_APPROVED": "Reimbursement approved: {description}",
+    "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid: {description}",
+    "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected: {description}",
+    "FINANCE_DUES_OWED": "Dues owed: {planName}",
+    "FINANCE_DUES_PAID": "Dues paid: {planName}"
   },
   "digest": {
     "subject.one": "{stationName}: 1 new notification",
@@ -320,7 +327,13 @@
     "ACCOUNT_LINK_ACCEPTED": "Account",
     "ASSOCIATION_LINK_ACCEPTED": "Account",
     "SIGNATURE_WITHDRAWN": "Signature",
-    "PARTNER_SIGNATURE_WITHDRAWN": "Signature"
+    "PARTNER_SIGNATURE_WITHDRAWN": "Signature",
+    "FINANCE_REIMBURSEMENT_SUBMITTED": "New reimbursement",
+    "FINANCE_REIMBURSEMENT_APPROVED": "Reimbursement approved",
+    "FINANCE_REIMBURSEMENT_PAID": "Reimbursement paid",
+    "FINANCE_REIMBURSEMENT_REJECTED": "Reimbursement rejected",
+    "FINANCE_DUES_OWED": "Dues owed",
+    "FINANCE_DUES_PAID": "Dues paid"
   },
   "message": {
     "notification.newNews": "{title} - by {author}",
@@ -423,7 +436,13 @@
     "notification.associationLinkAccepted": "{personName} accepted the role in the association",
     "notification.signatureWithdrawn": "{withdrawnByName} withdrew the signature on {documentTitle} for {memberName}",
     "notification.partnerSignatureWithdrawn": "A signature on {documentTitle} was withdrawn at {stationName}",
-    "notification.partnerSignatureWithdrawn.NAMED": "The signature on {documentTitle} for {memberName} was withdrawn at {stationName}"
+    "notification.partnerSignatureWithdrawn.NAMED": "The signature on {documentTitle} for {memberName} was withdrawn at {stationName}",
+    "notification.financeReimbursementSubmitted": "{memberName} asks for money back: {description}",
+    "notification.financeReimbursementApproved": "Your reimbursement is approved: {description}",
+    "notification.financeReimbursementPaid": "Your reimbursement is paid: {description}",
+    "notification.financeReimbursementRejected": "Your reimbursement was rejected: {description}. Reason: {reason}",
+    "notification.financeDuesOwed": "You owe dues: {planName}",
+    "notification.financeDuesPaid": "Your dues are paid: {planName}"
   },
   "push": {
     "testTitle": "Push notifications are set up",

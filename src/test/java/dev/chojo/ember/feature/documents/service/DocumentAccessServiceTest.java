@@ -88,6 +88,10 @@ class DocumentAccessServiceTest {
     }
 
     private static Document document(boolean hidden, Integer uploadedBy) {
+        return document(hidden, uploadedBy, false);
+    }
+
+    private static Document document(boolean hidden, Integer uploadedBy, boolean invoice) {
         return new Document(
                 DOCUMENT,
                 STATION_ID,
@@ -101,7 +105,8 @@ class DocumentAccessServiceTest {
                 uploadedBy,
                 null,
                 Instant.now(),
-                false);
+                false,
+                invoice);
     }
 
     private static void assertRefused(Refusal refusal, Executable call) {
@@ -146,6 +151,16 @@ class DocumentAccessServiceTest {
         assertRefused(
                 DocumentRefusal.DOCUMENT_HIDDEN_FROM_YOU, () -> access.requireReadable(sessionOf(GUARDIAN), hidden));
         assertRefused(DocumentRefusal.DOCUMENT_HIDDEN_FROM_YOU, () -> access.requireReadable(sessionOf(WARD), hidden));
+    }
+
+    /** An invoice is read through the finances only, whatever document permissions the reader holds. */
+    @Test
+    void anInvoiceIsNoDocumentToRead() {
+        var invoice = document(false, null, true);
+
+        assertRefused(
+                DocumentRefusal.DOCUMENT_NOT_YOURS_TO_READ,
+                () -> access.requireReadable(sessionOf(STRANGER, StationPermission.DOCUMENT_MANAGER), invoice));
     }
 
     @Test

@@ -1,0 +1,146 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.system.service;
+
+import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.federation.entity.CapabilityType;
+import dev.chojo.ember.feature.federation.entity.Direction;
+import dev.chojo.ember.feature.federation.entity.FederationPartner;
+import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
+import dev.chojo.ember.feature.finance.service.FinancePartnerService;
+import dev.chojo.ember.feature.finance.service.FinanceSetupService;
+import dev.chojo.ember.feature.finance.service.FinanceShareService;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.repository.StationRepository;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The giro account of the first demo station's support association, shared as manager with its federation
+ * partner, the JF Partnerwache. The two full demo stations are not partners of each other; every full station is
+ * a partner of the Partnerwache, which is the pairing the lending demo uses too.
+ *
+ * <p>The finances are not shared by pairing alone, so both sides switch the sharing of finances on first. The
+ * Partnerwache then names Lisa Brandmeister to keep the books of the shared account and Jonas Löschzug to read it,
+ * so its people find the account among their own. A first station whose giro account is shared already keeps the
+ * share as it is, so seeding twice leaves one.
+ */
+@Singleton
+public class DemoFinancePartnerSeeder implements DemoSeeder {
+    private static final Logger log = LoggerFactory.getLogger(DemoFinancePartnerSeeder.class);
+
+    /** The address of the Partnerwache's member who keeps the books of the shared account. */
+    static final String PARTNER_BOOKKEEPER = "team1@partner.ember";
+
+    /** The address of the Partnerwache's member who reads the shared account. */
+    static final String PARTNER_VIEWER = "team2@partner.ember";
+
+    private static final String GIRO = "Girokonto";
+
+    private final FinanceSetupService setup;
+    private final FinanceShareService shares;
+    private final FinancePartnerService partners;
+    private final FederationService federation;
+    private final StationRepository stations;
+    private final AccountRepository accounts;
+    private final StationMemberRepository members;
+
+    @Inject
+    public DemoFinancePartnerSeeder(
+            FinanceSetupService setup,
+            FinanceShareService shares,
+            FinancePartnerService partners,
+            FederationService federation,
+            StationRepository stations,
+            AccountRepository accounts,
+            StationMemberRepository members) {
+        this.setup = setup;
+        this.shares = shares;
+        this.partners = partners;
+        this.federation = federation;
+        this.stations = stations;
+        this.accounts = accounts;
+        this.members = members;
+    }
+
+    /** After the finances of the stations and the federation with the Partnerwache are both in place. */
+    @Override
+    public int order() {
+        return FEDERATED_MODULES;
+    }
+
+    @Override
+    public void seed(DemoRunContext run) {
+        share(run.primaryStation().stationId(), run.federation().partnerStationId());
+    }
+
+    /**
+     * Shares a station's giro account with its partner as manager and names the partner's people for it, unless
+     * it is shared already.
+     *
+     * @param stationId        the station keeping the giro account
+     * @param partnerStationId the partner it is shared with
+     */
+    void share(int stationId, int partnerStationId) {
+        var giro = giroOf(stationId);
+        if (giro.isEmpty() || !shares.sharesOf(giro.get()).isEmpty()) return;
+        var ours = partnerRow(stationId, partnerStationId);
+        var theirs = partnerRow(partnerStationId, stationId);
+        for (var row : List.of(ours, theirs)) {
+            federation.setCapability(row.id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, true);
+            federation.setCapability(row.id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, true);
+        }
+        shares.share(giro.get(), ours.id(), FinanceShareLevel.MANAGER);
+        var shared = partners.sharedAccounts(partnerStationId).stream()
+                .filter(account -> GIRO.equals(account.name()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("The Partnerwache does not see the shared giro account"));
+        partners.setRoles(
+                partnerStationId,
+                shared.id(),
+                person(partnerStationId, PARTNER_BOOKKEEPER),
+                person(partnerStationId, PARTNER_VIEWER));
+        log.info("Demo: Shared the giro account of station {} with station {}", stationId, partnerStationId);
+    }
+
+    private Optional<FinanceAccount> giroOf(int stationId) {
+        return setup.accounts(stationId).stream()
+                .map(found -> found.account())
+                .filter(account -> GIRO.equals(account.name()))
+                .findFirst();
+    }
+
+    /** The row with which one station federates with the other. */
+    private FederationPartner partnerRow(int stationId, int otherStationId) {
+        UUID otherUid = stations.findById(otherStationId)
+                .orElseThrow(() -> new IllegalStateException("The demo seeded no station " + otherStationId))
+                .uid();
+        return federation.findPartners(stationId).stream()
+                .filter(partner -> otherUid.equals(partner.partnerStationId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Station " + stationId + " is no partner of station " + otherStationId));
+    }
+
+    /** One member of a station, named by the address of their account, as an audience of its own. */
+    private RestrictionAudience person(int stationId, String email) {
+        var account = accounts.findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException("The demo seeded no account " + email));
+        var member = members.findByStationAndAccount(stationId, account.id())
+                .orElseThrow(() -> new IllegalStateException(email + " is no member of station " + stationId));
+        return new RestrictionAudience(List.of(), List.of(), List.of(), List.of(member.id()), RestrictionMode.OR);
+    }
+}

@@ -45,6 +45,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param updatedAt        when it was last changed
  * @param archivedAt       when it was archived, or null while it is in use
  * @param signing          how its documents are kept and sent once they are signed
+ * @param financeKind      which outgoing finance document it draws, {@link TemplateFinanceKind#NONE} for member
+ *                         documents
  */
 public record DocumentTemplate(
         int id,
@@ -68,7 +70,58 @@ public record DocumentTemplate(
         Instant createdAt,
         Instant updatedAt,
         @Nullable Instant archivedAt,
-        TemplateSigning signing) {
+        TemplateSigning signing,
+        TemplateFinanceKind financeKind) {
+
+    /** A template of member documents, drawing no finance document. */
+    public DocumentTemplate(
+            int id,
+            Owner owner,
+            DocumentTemplateKind kind,
+            String name,
+            String titlePattern,
+            String fileNamePattern,
+            List<String> tags,
+            boolean hidden,
+            boolean keepOnArchive,
+            boolean legal,
+            boolean forAppointments,
+            boolean selfService,
+            int cooldownDays,
+            RestrictionMode restrictionMode,
+            DocumentLanguage language,
+            @Nullable Integer issuerId,
+            @Nullable String issuerFunction,
+            int version,
+            Instant createdAt,
+            Instant updatedAt,
+            @Nullable Instant archivedAt,
+            TemplateSigning signing) {
+        this(
+                id,
+                owner,
+                kind,
+                name,
+                titlePattern,
+                fileNamePattern,
+                tags,
+                hidden,
+                keepOnArchive,
+                legal,
+                forAppointments,
+                selfService,
+                cooldownDays,
+                restrictionMode,
+                language,
+                issuerId,
+                issuerFunction,
+                version,
+                createdAt,
+                updatedAt,
+                archivedAt,
+                signing,
+                TemplateFinanceKind.NONE);
+    }
 
     /**
      * How many months a new legal template keeps the signatures asked for on its documents, their evidence
@@ -85,7 +138,7 @@ public record DocumentTemplate(
             id, station_id, cluster_id, kind, name, title_pattern, file_name_pattern, tags, hidden, keep_on_archive,
             legal, for_appointments, self_service, self_service_cooldown_days, restriction_mode, language, issuer_id,
             issuer_function, version, created_at, updated_at, archived_at, signature_retention_months,
-            signed_copy_attached""";
+            signed_copy_attached, finance_kind""";
 
     /** @return the issuer the template names itself, nobody for a template of an association */
     public DocumentIssuer issuer() {
@@ -127,7 +180,8 @@ public record DocumentTemplate(
                 row.get("archived_at", INSTANT_TIMESTAMP),
                 new TemplateSigning(
                         row.getObject("signature_retention_months", Integer.class),
-                        row.getBoolean("signed_copy_attached")));
+                        row.getBoolean("signed_copy_attached")),
+                TemplateFinanceKind.of(row.getString("finance_kind")));
     }
 
     /**

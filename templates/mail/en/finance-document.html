@@ -1,0 +1,6 @@
+{% extends '_layout.html' %}
+{% block body %}
+      <h2>Hello {{ name }},</h2>
+      <p>please find attached the following document from <strong>{{ holderName }}</strong>: {{ kindLabel }} {{ reference }}.</p>
+      <p>The file is attached as a PDF. With any questions about it, please contact {{ holderName }} directly.</p>
+{% endblock %}

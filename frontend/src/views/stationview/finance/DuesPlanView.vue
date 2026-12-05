@@ -1,0 +1,206 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+<script setup lang="ts">
+import {computed, ref} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {useRoute, useRouter} from 'vue-router'
+import ViewContent from '@/components/layout/ViewContent.vue'
+import AsyncSection from '@/components/feedback/AsyncSection.vue'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
+import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
+import MutedText from '@/components/typography/MutedText.vue'
+import {
+  AccountAccess,
+  FinanceDocumentKind,
+  type FinanceCategory,
+  type FinanceDuesEntry,
+  type FinanceDuesPlan,
+  type ReadableAccount,
+} from '@/api/generated/schema'
+import {
+  deleteDuesPlan,
+  getDuesPlan,
+  getFinanceDocumentFile,
+  getFinanceSettings,
+  issueDuesInvoice,
+  listCategories,
+  listDuesEntries,
+  listReadableAccounts,
+  removeDuesEntry,
+  unwaiveDues,
+} from '@/api/finance'
+import {listGroups} from '@/api/memberGroups'
+import {listChoosableTags} from '@/api/userTags'
+import {listCompletions} from '@/api/stationMembers'
+import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import {formatCents} from '@/components/finance/money'
+import {duesLeft} from '@/components/finance/dues'
+import IssueDocumentDialog, {type IssueOptions} from '@/components/finance/IssueDocumentDialog.vue'
+import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {useConfirmDelete} from '@/composables/useConfirmDelete'
+import {useDataTable} from '@/composables/useDataTable'
+import {useSession} from '@/composables/useSession'
+import {formatDate, stationToday} from '@/util/format'
+import {saveBlob} from '@/util/saveBlob'
+import {duesEntryColumns} from './duesview/duesColumns'
+import AddDuesMembersDialog from './duesview/AddDuesMembersDialog.vue'
+import DuesAmountDialog from './duesview/DuesAmountDialog.vue'
+import DuesEntryTable from './duesview/DuesEntryTable.vue'
+import DuesPaymentsDialog from './duesview/DuesPaymentsDialog.vue'
+import DuesPlanDialog from './duesview/DuesPlanDialog.vue'
+import PayDuesDialog from './duesview/PayDuesDialog.vue'
+import WaiveDuesDialog from './duesview/WaiveDuesDialog.vue'
+import {useDuesDialogs} from './duesview/useDuesDialogs'
+
+/**
+ * One dues plan: what it asks of whom, and how far each member has paid. Whoever keeps the books of its
+ * account changes the plan, adds members, books payments, lets dues go, changes what one member owes and
+ * removes the plan while nothing was paid under it, and issues an invoice for open dues. Everybody else who reads the account reads it as it
+ * stands.
+ */
+const {t} = useI18n()
+const route = useRoute()
+const router = useRouter()
+const {stationTimezone} = useSession()
+const today = computed(() => stationToday(stationTimezone.value))
+const planId = computed(() => Number(route.params.id))
+const plan = ref<FinanceDuesPlan | null>(null)
+const entries = ref<FinanceDuesEntry[]>([])
+const accounts = ref<ReadableAccount[]>([])
+const categories = ref<FinanceCategory[]>([])
+const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
+const startMonth = ref(1)
+const editOpen = ref(false)
+const addOpen = ref(false)
+const {target, payOpen, paymentsOpen, amountOpen, waiveOpen, openFor} = useDuesDialogs()
+
+const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
+const keepsBooks = computed(() => plan.value !== null && bookkeeping.value.some(account => account.id === plan.value?.accountId))
+const accountName = computed(() => accounts.value.find(readable => readable.account.id === plan.value?.accountId)?.account.name ?? '')
+
+function booksOf(): boolean {
+  return keepsBooks.value
+}
+
+async function reloadPlan() {
+  const [loadedPlan, loadedEntries] = await Promise.all([getDuesPlan(planId.value), listDuesEntries(planId.value)])
+  plan.value = loadedPlan
+  entries.value = loadedEntries
+}
+
+const {loading, failure} = useAsyncLoader(async () => {
+  const [readable, settings] = await Promise.all([listReadableAccounts().catch(() => []), getFinanceSettings().catch(() => null), reloadPlan()])
+  accounts.value = readable
+  startMonth.value = settings?.yearStartMonth ?? 1
+  if (keepsBooks.value) {
+    const [loadedCategories, groups, tags, members] = await Promise.all([
+      listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),
+    ])
+    categories.value = loadedCategories
+    choices.value = {groups, tags, members}
+  }
+})
+
+const table = useDataTable<FinanceDuesEntry>({
+  id: 'finance-dues-entries',
+  rows: entries,
+  columns: computed(() => duesEntryColumns(t, false)),
+  rowKey: entry => entry.id,
+  sort: {key: 'member', direction: 'asc'},
+})
+
+const unwaiving = useAsyncAction(async (entry: FinanceDuesEntry) => {
+  await unwaiveDues(entry.id)
+  await reloadPlan()
+})
+
+const {show: removeEntryOpen, target: removing, requestDelete: requestRemoveEntry, confirm: confirmRemoveEntry, failure: removeEntryFailure} =
+  useConfirmDelete<FinanceDuesEntry>({
+    onDelete: entry => removeDuesEntry(entry.id),
+    onSuccess: () => reloadPlan(),
+  })
+
+const invoiceOpen = ref(false)
+const invoiceFor = ref<FinanceDuesEntry | null>(null)
+const invoiceSummary = computed(() => invoiceFor.value
+  ? t('finance.dues.summary', {member: invoiceFor.value.memberName, plan: invoiceFor.value.planName, amount: formatCents(duesLeft(invoiceFor.value))})
+  : '')
+
+function askInvoice(entry: FinanceDuesEntry) {
+  invoiceFor.value = entry
+  invoiceOpen.value = true
+}
+
+async function issueInvoice(options: IssueOptions) {
+  if (!invoiceFor.value) return
+  await issueDuesInvoice(invoiceFor.value.id, options)
+}
+
+const saveInvoice = useAsyncAction(async (entry: FinanceDuesEntry) => {
+  if (entry.documentId === null) return
+  await saveBlob(await getFinanceDocumentFile(entry.documentId), `${entry.planName} ${entry.memberName}.pdf`)
+})
+
+const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteFailure} = useConfirmDelete<FinanceDuesPlan>({
+  onDelete: doomed => deleteDuesPlan(doomed.id),
+  onSuccess: async () => { await router.push({name: 'finance-dues'}) },
+})
+</script>
+
+<template>
+  <ViewContent :title="plan?.name ?? t('pages.finance-dues-plan.title')" :subtitle="t('pages.finance-dues-plan.subtitle')">
+    <AsyncSection :loading="loading" :failure="failure">
+      <div v-if="plan" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <MutedText tag="p" data-testid="finance-dues-plan-facts">
+            {{ accountName }} · {{ plan.year }} · {{ t('finance.dues.dueOn', {date: formatDate(plan.dueOn)}) }} · {{ formatCents(plan.amountCents) }}
+          </MutedText>
+          <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-dues'}">{{ t('finance.dues.back') }}</SecondaryButton>
+        </div>
+        <div v-if="keepsBooks" class="flex items-center gap-2">
+          <SecondaryButton :icon="['fas', 'user-plus']" data-testid="finance-dues-plan-add" @click="addOpen = true">{{ t('finance.dues.addMembers') }}</SecondaryButton>
+          <ActionsMenu :label="t('finance.dues.planMenu')" test-id="finance-dues-plan-menu">
+            <DropdownMenuItem :icon="['fas', 'pen']" data-testid="finance-dues-plan-edit" @click="editOpen = true">{{ t('finance.dues.editPlan') }}</DropdownMenuItem>
+            <DropdownMenuItem :icon="['fas', 'trash']" destructive data-testid="finance-dues-plan-delete" @click="requestDelete(plan)">
+              {{ t('finance.dues.deletePlan') }}
+            </DropdownMenuItem>
+          </ActionsMenu>
+        </div>
+        <FailureAlert :failure="deleteFailure ?? removeEntryFailure ?? unwaiving.failure.value ?? saveInvoice.failure.value"/>
+        <NeutralContainer class="space-y-3">
+          <div class="flex justify-end">
+            <TableColumnPicker :table="table"/>
+          </div>
+          <DuesEntryTable :table="table" :today="today" :books-of="booksOf" :empty-message="t('finance.dues.entriesEmpty')"
+                          @pay="entry => openFor(entry, 'pay')" @payments="entry => openFor(entry, 'payments')"
+                          @amount="entry => openFor(entry, 'amount')" @waive="entry => openFor(entry, 'waive')"
+                          @unwaive="unwaiving.run" @remove="requestRemoveEntry" @invoice="askInvoice" @invoice-file="saveInvoice.run"/>
+        </NeutralContainer>
+      </div>
+    </AsyncSection>
+    <template v-if="plan">
+      <DuesPlanDialog v-model="editOpen" :plan="plan" :accounts="bookkeeping" :categories="categories" :choices="choices" :today="today"
+                      :on-saved="reloadPlan"/>
+      <AddDuesMembersDialog v-model="addOpen" :plan="plan" :choices="choices" :on-added="reloadPlan"/>
+    </template>
+    <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="reloadPlan"/>
+    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="keepsBooks" :start-month="startMonth" :on-changed="reloadPlan"/>
+    <DuesAmountDialog v-model="amountOpen" :entry="target" :on-changed="reloadPlan"/>
+    <IssueDocumentDialog v-model="invoiceOpen" :kind="FinanceDocumentKind.INVOICE" :title="t('finance.dues.issueInvoice')"
+                         :summary="invoiceSummary" :today="today" asks-due-date :issue="issueInvoice" :on-issued="reloadPlan"/>
+    <WaiveDuesDialog v-model="waiveOpen" :entry="target" :on-waived="reloadPlan"/>
+    <ConfirmDeleteModal v-model="removeEntryOpen" :message="t('finance.dues.removeEntryConfirm', {member: removing?.memberName ?? ''})"
+                        confirm-test-id="finance-dues-remove-confirm" @confirm="confirmRemoveEntry"/>
+    <ConfirmDeleteModal v-model="deleteOpen" :message="t('finance.dues.deleteConfirm')" confirm-test-id="finance-dues-plan-delete-confirm"
+                        @confirm="confirmDelete"/>
+  </ViewContent>
+</template>

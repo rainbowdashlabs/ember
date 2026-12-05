@@ -177,6 +177,7 @@ public class DocumentTemplateRoutes implements Routes {
             })
     private void uploadPdf(Context ctx) {
         var session = StationSession.from(ctx);
+        templates.requireMayChange(session.owner(), pathInt(ctx, "id"), managesFinances(session));
         ctx.json(pdfs.upload(session.owner(), pathInt(ctx, "id"), ctx.uploadedFile("file"), session.accountId()));
     }
 
@@ -297,7 +298,8 @@ public class DocumentTemplateRoutes implements Routes {
     private void create(Context ctx) {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(DocumentTemplateRequest.class);
-        ctx.status(HttpStatus.CREATED).json(templates.create(session.owner(), request, session.accountId()));
+        ctx.status(HttpStatus.CREATED)
+                .json(templates.create(session.owner(), request, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -326,7 +328,8 @@ public class DocumentTemplateRoutes implements Routes {
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(DocumentTemplateRequest.class);
-        ctx.json(templates.update(session.owner(), pathInt(ctx, "id"), request, session.accountId()));
+        ctx.json(templates.update(
+                session.owner(), pathInt(ctx, "id"), request, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -339,7 +342,8 @@ public class DocumentTemplateRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = DocumentTemplateResponse.class)))
     private void archive(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(templates.setArchived(session.owner(), pathInt(ctx, "id"), true, session.accountId()));
+        ctx.json(templates.setArchived(
+                session.owner(), pathInt(ctx, "id"), true, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -352,7 +356,8 @@ public class DocumentTemplateRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = DocumentTemplateResponse.class)))
     private void restore(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(templates.setArchived(session.owner(), pathInt(ctx, "id"), false, session.accountId()));
+        ctx.json(templates.setArchived(
+                session.owner(), pathInt(ctx, "id"), false, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -373,6 +378,19 @@ public class DocumentTemplateRoutes implements Routes {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(DocumentTemplateCopyRequest.class);
         ctx.status(HttpStatus.CREATED)
-                .json(copies.duplicate(session.owner(), pathInt(ctx, "id"), request.name(), session.accountId()));
+                .json(copies.duplicate(
+                        session.owner(),
+                        pathInt(ctx, "id"),
+                        request.name(),
+                        session.accountId(),
+                        managesFinances(session)));
+    }
+
+    /**
+     * Whether the caller sets up the station's finances, which alone sets or changes a template's finance kind and
+     * changes a template that has one.
+     */
+    private static boolean managesFinances(StationSession session) {
+        return session.hasPermission(StationPermission.FINANCE_MANAGER);
     }
 }

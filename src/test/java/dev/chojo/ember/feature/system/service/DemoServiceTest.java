@@ -55,6 +55,10 @@ import dev.chojo.ember.feature.events.service.EventGroupSettingsService;
 import dev.chojo.ember.feature.events.service.EventRegistrationFieldService;
 import dev.chojo.ember.feature.events.service.EventTemplateService;
 import dev.chojo.ember.feature.events.service.PartnerQuestionService;
+import dev.chojo.ember.feature.federation.FederationTestTransport;
+import dev.chojo.ember.feature.federation.entity.CapabilityType;
+import dev.chojo.ember.feature.federation.entity.Direction;
+import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
@@ -62,6 +66,7 @@ import dev.chojo.ember.feature.federation.service.FederationContractRefreshServi
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
+import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
@@ -72,6 +77,9 @@ import dev.chojo.ember.feature.feed.repository.StationCalendarFeedRepository;
 import dev.chojo.ember.feature.feed.service.FeedCategoryFilter;
 import dev.chojo.ember.feature.feed.service.FeedTokenService;
 import dev.chojo.ember.feature.feed.service.StationCalendarFeedService;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.form.entity.Form;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -101,6 +109,7 @@ import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseService;
 import dev.chojo.ember.feature.knowledgebase.service.TextCompressionPolicy;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundImageService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
+import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.maps.entity.GeocodingProvider;
 import dev.chojo.ember.feature.maps.entity.MapsGeocodingConfig;
 import dev.chojo.ember.feature.maps.service.MapsConfigService;
@@ -138,6 +147,7 @@ import dev.chojo.ember.feature.quiz.service.QuizQuestionSelector;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizService;
 import dev.chojo.ember.feature.quiz.service.QuizTestService;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.feature.station.service.StationService;
@@ -149,7 +159,6 @@ import dev.chojo.ember.feature.storage.service.StorageService;
 import dev.chojo.ember.feature.twofactor.repository.TwoFactorRepository;
 import dev.chojo.ember.feature.twofactor.service.TotpService;
 import dev.chojo.ember.lifecycle.TaskScheduler;
-import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestEventFederation;
 import dev.chojo.ember.util.TestFederationServices;
 import dev.chojo.ember.util.TestStationKeys;
@@ -183,7 +192,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class DemoServiceTest extends RepositoryTestBase {
+class DemoServiceTest extends DemoTestBase {
 
     private static final ZoneId STATION_ZONE = ZoneId.of("Europe/Berlin");
 
@@ -197,6 +206,8 @@ class DemoServiceTest extends RepositoryTestBase {
 
     private static DemoService demoService;
     private static QuizQuestionImageService quizImageService;
+    private static FinanceDemo finance;
+    private static FederationService federation;
 
     /**
      * Wires the demo service by hand. The two-factor seeder's TOTP service is set to run on a demo
@@ -220,6 +231,13 @@ class DemoServiceTest extends RepositoryTestBase {
 
         var federationService =
                 TestFederationServices.of(federationRepo, stationRepo, TestStationKeys.store(), apiConfig);
+        federation = federationService;
+        finance = financeDemo(
+                stationRepo.create("Demo Finance Wiring"),
+                Clock.fixed(JUST_AFTER_MIDNIGHT, ZoneOffset.UTC),
+                mock(EmailService.class),
+                federationService,
+                new FederationTestTransport(mock(FederationHttpClient.class), federationRepo, stationRepo));
         var contractRefreshRef = new AtomicReference<FederationContractRefreshService>();
         var federationHttpClient = new FederationHttpClient(
                 TestStationKeys.signer(),
@@ -721,6 +739,8 @@ class DemoServiceTest extends RepositoryTestBase {
                         boardSeeder,
                         pageSeeder,
                         lendingSeeder,
+                        finance.seeder(),
+                        finance.partnerSeeder(),
                         equipmentSeeder,
                         notificationSeeder,
                         setupSeeder,
@@ -758,6 +778,69 @@ class DemoServiceTest extends RepositoryTestBase {
                 "the waiting list changes the roster, so it belongs before everything that reads it");
         var seeder = new DemoWaitingListSeeder(waitingListRepo, memberGroupRepo, stationMemberRepo, accountRepo);
         assertEquals(DemoSeeder.WAITING_LIST, seeder.order());
+    }
+
+    /**
+     * The first station's giro account is shared as manager with its federation partner, which switched the
+     * sharing of finances on both ways and named one member to keep its books and another to read it. Sharing again
+     * leaves the one share.
+     */
+    @Test
+    @Order(2)
+    void theGiroAccountIsSharedWithThePartner() {
+        var primary = stationNamed("Jugendfeuerwehr Musterstadt");
+        var partner = stationNamed("JF Partnerwache");
+        var giro = new FinanceAccountRepository()
+                .findByStation(primary.id()).stream()
+                        .filter(account -> "Girokonto".equals(account.name()))
+                        .findFirst()
+                        .orElseThrow();
+        var shares = finance.shares().sharesOf(giro);
+        assertEquals(1, shares.size());
+        assertEquals(FinanceShareLevel.MANAGER, shares.getFirst().level());
+        for (var row : List.of(partnerRow(primary, partner), partnerRow(partner, primary))) {
+            assertTrue(federation.hasCapability(row, CapabilityType.FINANCE_SHARE, Direction.IMPORT));
+            assertTrue(federation.hasCapability(row, CapabilityType.FINANCE_SHARE, Direction.EXPORT));
+        }
+        var shared = new FinancePartnerRepository()
+                .accountsOf(partner.id()).stream()
+                        .filter(account -> "Girokonto".equals(account.name()))
+                        .findFirst()
+                        .orElseThrow();
+        assertTrue(restrictionService.restrictedTo(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
+                shared.id(),
+                memberOf(partner, DemoFinancePartnerSeeder.PARTNER_BOOKKEEPER)));
+        assertTrue(restrictionService.restrictedTo(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_VIEWERS,
+                shared.id(),
+                memberOf(partner, DemoFinancePartnerSeeder.PARTNER_VIEWER)));
+
+        finance.partnerSeeder().share(primary.id(), partner.id());
+
+        assertEquals(1, finance.shares().sharesOf(giro).size());
+    }
+
+    private static Station stationNamed(String name) {
+        return stationRepo.findAll().stream()
+                .filter(station -> name.equals(station.name()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static FederationPartner partnerRow(Station station, Station other) {
+        return federation.findPartners(station.id()).stream()
+                .filter(row -> other.uid().equals(row.partnerStationId()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static int memberOf(Station station, String email) {
+        int account = accountRepo.findByEmail(email).orElseThrow().id();
+        return stationMemberRepo
+                .findByStationAndAccount(station.id(), account)
+                .orElseThrow()
+                .id();
     }
 
     @Test

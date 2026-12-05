@@ -1,0 +1,395 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+import {apiHeaders, demoAccounts, expect, pageAsThrowaway, test} from './fixtures/auth'
+import {demoSignIn, sessionHeaders} from './fixtures/session'
+import type {DemoAccount, Page} from './fixtures/auth'
+import {must} from './fixtures/must'
+import {unique} from './fixtures/unique'
+import {stationDay} from './fixtures/stationDay'
+import type {APIRequestContext, Browser} from '@playwright/test'
+
+/**
+ * The people of one demo station's treasury as the demo seeds them: whoever keeps the books of the giro account,
+ * whoever only reads it as cash auditor, an ordinary member with no role on any account who files
+ * reimbursements, and whoever runs the station, who sets up the finances without a role on an account.
+ */
+interface Treasury {
+    stationId: string
+    treasurer: DemoAccount
+    member: DemoAccount
+    auditor: DemoAccount
+    manager: DemoAccount
+}
+
+interface ReadableAccount {
+    account: {id: number; name: string}
+    access: string
+}
+
+interface InvoiceView {
+    invoice: {id: number; status: string; invoiceNumber: string; accountId: number | null}
+}
+
+interface Reimbursement {
+    id: number
+    description: string
+    status: string
+    invoiceId: number | null
+}
+
+/** A one pixel PNG, the smallest receipt a phone camera could hand over. */
+const RECEIPT_PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+)
+
+const RUNS_A_STATION = ['STATION_ADMINISTRATOR', 'STATION_MANAGER']
+
+const found = new Map<number, Treasury>()
+
+/** What a person may do on the giro account of their station, asked as them. */
+async function giroAccessOf(request: APIRequestContext, person: DemoAccount): Promise<string> {
+    const session = await demoSignIn(request, person.email)
+    const response = await request.get('/api/v1/finance/accounts', {headers: sessionHeaders(session, person.stationId)})
+    if (!response.ok()) return 'NONE'
+    const readable = await response.json() as ReadableAccount[]
+    return readable.find(entry => entry.account.name === 'Girokonto')?.access ?? 'NONE'
+}
+
+/**
+ * The treasury of the demo station at the given place. Its people are found by what they may do on the giro
+ * account rather than by name, since stories rename people: the bookkeeper, the reader, and a member who may do
+ * neither. A station whose giro account nobody keeps has no treasury and is passed over.
+ */
+async function treasury(request: APIRequestContext, place: number): Promise<Treasury> {
+    const known = found.get(place)
+    if (known) return known
+    const accounts = await demoAccounts(request)
+    const stations = [...new Set(accounts.map(account => account.stationId).filter((id): id is string => !!id))]
+    let seen = 0
+    for (const stationId of stations) {
+        const people = accounts.filter(account => account.stationId === stationId && !!account.email)
+        const manager = people.find(account => RUNS_A_STATION.some(permission => account.permissions.includes(permission)))
+        if (!manager) continue
+        let treasurer: DemoAccount | undefined
+        let auditor: DemoAccount | undefined
+        let member: DemoAccount | undefined
+        for (const person of people) {
+            if (treasurer && auditor && member) break
+            if (person === manager) continue
+            const access = await giroAccessOf(request, person)
+            if (access === 'BOOKKEEPER') treasurer ??= person
+            else if (access === 'VIEWER') auditor ??= person
+            else if (person.userType === 'MEMBER' && !RUNS_A_STATION.some(permission => person.permissions.includes(permission))) {
+                member ??= person
+            }
+        }
+        if (!treasurer || !auditor || !member) continue
+        if (seen === place) {
+            const treasury = {stationId, treasurer, member, auditor, manager}
+            found.set(place, treasury)
+            return treasury
+        }
+        seen += 1
+    }
+    throw new Error(`The demo seeds no treasury at station ${place + 1}`)
+}
+
+async function pageOf(browser: Browser, request: APIRequestContext, person: DemoAccount): Promise<Page> {
+    return pageAsThrowaway(browser, request, [], person)
+}
+
+async function getJson<T>(page: Page, path: string): Promise<T> {
+    const response = await page.request.get(`/api/v1${path}`, {headers: await apiHeaders(page)})
+    expect(response.ok(), `${path} answered ${response.status()}`).toBe(true)
+    return await response.json() as T
+}
+
+/** The giro account the reader of the page keeps or reads. */
+async function giroOf(page: Page): Promise<number> {
+    const readable = await getJson<ReadableAccount[]>(page, '/finance/accounts')
+    return must(readable.find(entry => entry.account.name === 'Girokonto'), 'the giro account').account.id
+}
+
+interface FederatedAccount {
+    stationUid: string
+    accountUid: string
+    readable: ReadableAccount
+}
+
+/**
+ * Whoever at another station keeps the books of a giro account shared with their station, with the account as
+ * they reach it. Found by what they reach rather than by name: the demo shares the first station's giro account
+ * with its federation partner, whose team names somebody to keep its books.
+ */
+async function partnerBookkeeper(request: APIRequestContext): Promise<{person: DemoAccount; account: FederatedAccount}> {
+    const accounts = await demoAccounts(request)
+    for (const person of accounts.filter(account => !!account.email && !!account.stationId && account.userType === 'TEAM')) {
+        const session = await demoSignIn(request, person.email)
+        const response = await request.get('/api/v1/federated/finance/accounts', {
+            headers: sessionHeaders(session, person.stationId),
+        })
+        if (!response.ok()) continue
+        const shared = (await response.json() as FederatedAccount[])
+            .find(entry => entry.readable.access === 'BOOKKEEPER' && entry.readable.account.name === 'Girokonto')
+        if (shared) return {person, account: shared}
+    }
+    throw new Error('The demo shares no giro account with a partner station that somebody there keeps the books of')
+}
+
+test.describe('Finance', () => {
+    test.describe.configure({mode: 'serial'})
+
+    /** Meine Finanzen shows the treasurer the accounts, the invoices waiting, the budgets and the missing dues. */
+    test('the treasurer sees the state of the treasury at a glance', async ({browser, request}) => {
+        const {treasurer} = await treasury(request, 0)
+        const page = await pageOf(browser, request, treasurer)
+
+        await page.goto('/station/finance')
+
+        await expect(page.getByTestId('finance-overview-accounts')).toContainText('Girokonto')
+        await expect(page.getByTestId('finance-overview-invoices')).toBeVisible()
+        await expect(page.getByTestId('finance-overview-budgets')).toContainText('Jugendarbeit')
+        await expect(page.getByTestId('finance-overview-dues')).toBeVisible()
+        await page.context().close()
+    })
+
+    /** An expense booked on the giro account lowers the balance the year ends with. */
+    test('the treasurer books an expense and the balance moves', async ({browser, request}) => {
+        const {treasurer} = await treasury(request, 0)
+        const page = await pageOf(browser, request, treasurer)
+        const giro = await giroOf(page)
+        const purpose = unique('Kabeltrommel')
+
+        await page.goto(`/station/finance/accounts/${giro}`)
+        const closing = page.getByTestId('finance-summary-closing')
+        await expect(closing).toHaveText(/\d/)
+        const before = must(await closing.textContent(), 'the closing balance')
+        await page.getByTestId('finance-booking-create').click()
+        await page.getByTestId('finance-booking-amount').fill('12,34')
+        await page.getByTestId('finance-booking-category').selectOption({label: 'Ausrüstung'})
+        await page.getByTestId('finance-booking-payee-kind').selectOption('TEXT')
+        await page.getByTestId('finance-booking-payee-name').fill('Baumarkt Musterstadt')
+        await page.getByTestId('finance-booking-purpose').fill(purpose)
+        await page.getByTestId('finance-booking-submit').click()
+
+        await expect(page.getByTestId('finance-booking-row').filter({hasText: purpose})).toBeVisible()
+        await expect(closing).not.toHaveText(before)
+        await page.context().close()
+    })
+
+    /** Paying the open invoice books it, shows when it was paid and keeps a stamped copy beside the original. */
+    test('the treasurer pays the open invoice', async ({browser, request}) => {
+        const {treasurer} = await treasury(request, 0)
+        const page = await pageOf(browser, request, treasurer)
+        const invoices = await getJson<InvoiceView[]>(page, '/finance/invoices')
+        const open = must(
+            invoices.find(view => view.invoice.status === 'OPEN' && view.invoice.invoiceNumber.endsWith('-117')),
+            'the open invoice of the outfitter')
+
+        await page.goto(`/station/finance/invoices/${open.invoice.id}`)
+        await page.getByTestId('finance-invoice-pay').click()
+        await page.getByTestId('finance-payment-submit').click()
+
+        await expect(page.getByTestId('finance-invoice-paid-line')).toBeVisible()
+        await expect(page.getByTestId('finance-invoice-original')).toBeVisible()
+        await page.context().close()
+    })
+
+    /**
+     * Reviewing the bank statement pays the open invoice with the line that matches it and leaves another line
+     * out. On the second station, whose open invoice no other story pays.
+     */
+    test('the treasurer reviews the bank statement', async ({browser, request}) => {
+        const {treasurer} = await treasury(request, 1)
+        const page = await pageOf(browser, request, treasurer)
+        const giro = await giroOf(page)
+        const statements = await getJson<{id: number}[]>(page, `/finance/accounts/${giro}/statements`)
+        const statement = must(statements[0], 'the statement waiting for review')
+
+        await page.goto(`/station/finance/statements/${statement.id}`)
+        const lineId = async (text: string) => {
+            const card = page.locator('[data-testid^="finance-statement-line-"]').filter({hasText: text})
+            const testId = must(await card.first().getAttribute('data-testid'), `the line ${text}`)
+            return testId.replace('finance-statement-line-', '')
+        }
+        const invoiceLine = await lineId('-117')
+        const ignoredLine = await lineId('Spende Sommerfest')
+        await page.getByTestId(`finance-statement-action-${invoiceLine}`).selectOption('PAY')
+        const invoiceChoice = page.getByTestId(`finance-statement-invoice-${invoiceLine}`)
+        if (await invoiceChoice.inputValue() === '') await invoiceChoice.selectOption({index: 1})
+        await page.getByTestId(`finance-statement-action-${ignoredLine}`).selectOption('IGNORE')
+        await page.getByTestId('finance-statement-confirm').click()
+
+        await expect(page.getByTestId(`finance-statement-outcome-${invoiceLine}`)).toBeVisible()
+        await expect(page.getByTestId(`finance-statement-outcome-${ignoredLine}`)).toBeVisible()
+        const invoices = await getJson<InvoiceView[]>(page, '/finance/invoices')
+        const paid = invoices.find(view => view.invoice.invoiceNumber.endsWith('-117'))
+        expect(paid?.invoice.status).toBe('PAID')
+        await page.context().close()
+    })
+
+    /**
+     * A member files a reimbursement with a photo of the receipt and sees it submitted. Somebody who handles no
+     * reimbursements cannot approve it; the treasurer approves and pays it.
+     */
+    test('a reimbursement goes from the member to the treasurer and is paid', async ({browser, request}) => {
+        const {treasurer, member} = await treasury(request, 0)
+        const filer = await pageOf(browser, request, member)
+        const description = unique('Grillkohle')
+
+        await test.step('the member files it with a receipt', async () => {
+            await filer.goto('/station/finance')
+            await filer.getByTestId('finance-reimbursement-create').click()
+            const dialog = filer.getByRole('dialog')
+            await filer.getByTestId('finance-reimbursement-description').fill(description)
+            await filer.getByTestId('finance-reimbursement-amount').fill('18,50')
+            await dialog.locator('input[type="file"]').setInputFiles({
+                name: 'kassenbon.png',
+                mimeType: 'image/png',
+                buffer: RECEIPT_PNG,
+            })
+            await filer.getByTestId('finance-reimbursement-submit').click()
+            const own = filer.getByTestId('finance-own-reimbursements').locator('li').filter({hasText: description})
+            await expect(own).toContainText('Eingereicht')
+        })
+
+        const filed = must(
+            (await getJson<Reimbursement[]>(filer, '/finance/reimbursements/mine'))
+                .find(entry => entry.description === description),
+            'the reimbursement just filed')
+
+        await test.step('the member, who handles no reimbursements, cannot approve it', async () => {
+            await filer.goto('/station/finance/reimbursements')
+            await expect(filer.getByTestId('finance-reimbursements-closed')).toBeVisible()
+            const approval = await filer.request.post(`/api/v1/finance/reimbursements/${filed.id}/approve`, {
+                headers: await apiHeaders(filer),
+                data: {accountId: 1, categoryId: 1, amountCents: 1850},
+            })
+            expect(approval.ok()).toBe(false)
+        })
+        await filer.context().close()
+
+        const keeper = await pageOf(browser, request, treasurer)
+        await test.step('the treasurer approves and pays it', async () => {
+            await keeper.goto('/station/finance/reimbursements')
+            await keeper.getByTestId(`finance-reimbursement-approve-${filed.id}`).click()
+            await keeper.getByTestId('finance-reimbursement-approve-account').selectOption({label: 'Girokonto'})
+            await keeper.getByTestId('finance-reimbursement-approve-category').selectOption({label: 'Ausrüstung'})
+            await keeper.getByTestId('finance-reimbursement-approve-submit').click()
+            await keeper.getByTestId(`finance-reimbursement-pay-${filed.id}`).click()
+            await keeper.getByTestId('finance-reimbursement-pay-submit').click()
+            await expect(keeper.getByTestId(`finance-reimbursement-pay-${filed.id}`)).toHaveCount(0)
+        })
+        const handled = await getJson<Reimbursement[]>(keeper, '/finance/reimbursements')
+        expect(handled.find(entry => entry.id === filed.id)?.status).toBe('PAID')
+        await keeper.context().close()
+    })
+
+    /**
+     * A second person approves a reimbursement: the treasurer files one of their own and is refused approving it on
+     * the account they keep, in the category it belongs to.
+     */
+    test('the treasurer cannot approve their own reimbursement', async ({browser, request}) => {
+        const {treasurer} = await treasury(request, 0)
+        const page = await pageOf(browser, request, treasurer)
+        const description = unique('Briefmarken')
+
+        await page.goto('/station/finance')
+        await page.getByTestId('finance-reimbursement-create').click()
+        await page.getByTestId('finance-reimbursement-description').fill(description)
+        await page.getByTestId('finance-reimbursement-amount').fill('9,50')
+        await page.getByRole('dialog').locator('input[type="file"]').setInputFiles({
+            name: 'quittung.png',
+            mimeType: 'image/png',
+            buffer: RECEIPT_PNG,
+        })
+        await page.getByTestId('finance-reimbursement-submit').click()
+        await expect(page.getByTestId('finance-own-reimbursements')).toContainText(description)
+
+        const own = must(
+            (await getJson<Reimbursement[]>(page, '/finance/reimbursements/mine'))
+                .find(entry => entry.description === description),
+            'the reimbursement just filed')
+        const giro = await giroOf(page)
+        const categories = await getJson<{id: number; name: string}[]>(page, '/finance/categories')
+        const gear = must(categories.find(category => category.name === 'Ausrüstung'), 'the gear category')
+        const approval = await page.request.post(`/api/v1/finance/reimbursements/${own.id}/approve`, {
+            headers: await apiHeaders(page),
+            data: {accountId: giro, categoryId: gear.id, amountCents: 950},
+        })
+
+        expect(approval.status()).toBe(403)
+        expect((await approval.json()).code).toBe('FI-081')
+        await page.goto('/station/finance/reimbursements')
+        await expect(page.getByTestId(`finance-reimbursement-own-${own.id}`)).toBeVisible()
+        await expect(page.getByTestId(`finance-reimbursement-approve-${own.id}`)).toHaveCount(0)
+        await page.context().close()
+    })
+
+    /**
+     * The cash auditor reads the giro account and books nothing on it, gets none of the members' receipts, and
+     * downloads the year report as a PDF.
+     */
+    test('the cash auditor reads the account and takes the year report', async ({browser, request}) => {
+        const {treasurer, auditor} = await treasury(request, 0)
+        const keeper = await pageOf(browser, request, treasurer)
+        const receipts = (await getJson<Reimbursement[]>(keeper, '/finance/reimbursements'))
+            .map(entry => entry.invoiceId)
+            .filter((id): id is number => id !== null)
+        await keeper.context().close()
+        expect(receipts.length).toBeGreaterThan(0)
+
+        const page = await pageOf(browser, request, auditor)
+        const giro = await giroOf(page)
+        await page.goto(`/station/finance/accounts/${giro}`)
+        await expect(page.getByTestId('finance-summary-closing')).toBeVisible()
+        await expect(page.getByTestId('finance-booking-create')).toHaveCount(0)
+
+        const read = (await getJson<InvoiceView[]>(page, '/finance/invoices')).map(view => view.invoice.id)
+        for (const receipt of receipts) expect(read).not.toContain(receipt)
+
+        const download = page.waitForEvent('download')
+        await page.getByTestId('finance-year-report').click()
+        const report = await download
+        const stream = must(await report.createReadStream(), 'the downloaded report')
+        const chunks: Buffer[] = []
+        for await (const chunk of stream) chunks.push(chunk as Buffer)
+        expect(Buffer.concat(chunks).subarray(0, 4).toString('latin1')).toBe('%PDF')
+        expect(report.suggestedFilename()).toContain(stationDay().slice(0, 4))
+        await page.context().close()
+    })
+
+    /** Whoever sets up the finances without a role on an account sees the accounts in the setup but no money. */
+    test('the finance manager sees the setup but no money', async ({browser, request}) => {
+        const {manager} = await treasury(request, 0)
+        const page = await pageOf(browser, request, manager)
+
+        await page.goto('/station/finance/setup')
+        await expect(page.getByText('Girokonto').first()).toBeVisible()
+        await expect(page.getByText('Barkasse').first()).toBeVisible()
+
+        expect(await getJson<ReadableAccount[]>(page, '/finance/accounts')).toEqual([])
+        await page.goto('/station/finance')
+        await expect(page.getByTestId('finance-own-reimbursements')).toBeVisible()
+        await expect(page.getByTestId('finance-overview-accounts')).toHaveCount(0)
+        await page.context().close()
+    })
+
+    /** The partner station's bookkeeper opens the shared giro account at their own station and sees its bookings. */
+    test('a partner bookkeeper keeps the books of the shared account', async ({browser, request}) => {
+        const {person, account} = await partnerBookkeeper(request)
+        const page = await pageOf(browser, request, person)
+
+        await page.goto('/station/finance/accounts')
+        await expect(page.getByTestId(`finance-partner-account-${account.accountUid}`)).toBeVisible()
+        await page.goto(`/station/finance/partners/${account.stationUid}/accounts/${account.accountUid}`)
+
+        await expect(page.getByTestId('finance-summary-closing')).toBeVisible()
+        await expect(page.getByTestId('finance-booking-row').first()).toBeVisible()
+        await page.context().close()
+    })
+})
