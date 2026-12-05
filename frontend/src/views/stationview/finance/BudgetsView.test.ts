@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
     listReadableAccounts: vi.fn(async () => []),
     getFinanceSettings: vi.fn(),
     copyPreviousBudgetYear: vi.fn(async () => []),
+    listAccountSetups: vi.fn(async () => []),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -55,6 +56,7 @@ describe('BudgetsView', () => {
         expect(view.find('[data-testid="finance-budget-part-5"]').exists()).toBe(true)
         expect(view.find('[data-testid="finance-budget-remove-6"]').exists()).toBe(true)
         expect(view.find('[data-testid="finance-budget-create"]').exists()).toBe(false)
+        expect(api.listAccountSetups).not.toHaveBeenCalled()
     })
 
     it('puts the budgets the reader owns first, with what lies below them', async () => {

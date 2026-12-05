@@ -23,7 +23,7 @@ import {
   type FinanceAccount,
   type FinanceCategory,
 } from '@/api/generated/schema'
-import {copyPreviousBudgetYear, listBudgets, listCategories, listReadableAccounts} from '@/api/finance'
+import {copyPreviousBudgetYear, listAccountSetups, listBudgets, listCategories, listReadableAccounts} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
@@ -33,12 +33,13 @@ import {useBudgetYear} from '@/composables/useBudgetYear'
 import {usePermissions} from '@/composables/usePermissions'
 
 /**
- * The budget plan of one financial year as a member reads it, and where an owner works on the budgets they own. It
- * opens on the year running today and steps to any other. Which budgets show the station decides; a budget the
- * reader owns always shows with everything below it, and those come first under a heading of their own. What each
- * budget lets the reader do is offered on its row. A finance manager keeps the plan in the setup, so the owned
- * heading stays away for them; a year without budgets offers them to start it as a copy of the year before, and
- * where that year has none either, the plan starts empty and a hint shows so.
+ * The budget plan of one financial year: where a member reads it, an owner works on the budgets they own, and a
+ * finance manager keeps it. It opens on the year running today and steps to any other. Which budgets show the
+ * station decides; a budget the reader owns always shows with everything below it, and those come first under a
+ * heading of their own. What each budget lets the reader do is offered on its row. A finance manager plans budgets
+ * here on any account of the station, gives them to partner stations, and is offered to start a year without
+ * budgets as a copy of the year before; where that year has none either, the plan starts empty and a hint shows
+ * so. The owned heading stays away for them, since they may change everything.
  *
  * <p>Below come the budgets partner stations show the station for the same year, one plan per partner: those on an
  * account they share and those they give to the station. Whoever this station names as owner of a given budget
@@ -58,7 +59,9 @@ const {settings, year, startMonth, yearLabel, previousLabel, loading, failure, r
   const [loadedBudgets, loadedCategories, readable, groups, tags, members, loadedPartners] = await Promise.all([
     listBudgets(shown),
     listCategories(),
-    listReadableAccounts().catch(() => []),
+    managesFinances.value
+      ? listAccountSetups().then(setups => setups.map(setup => setup.account))
+      : listReadableAccounts().then(readable => readable.map(entry => entry.account)).catch(() => []),
     listGroups().catch(() => []),
     listChoosableTags().catch(() => []),
     listCompletions().catch(() => []),
@@ -68,7 +71,7 @@ const {settings, year, startMonth, yearLabel, previousLabel, loading, failure, r
   partners.value = loadedPartners
   budgets.value = loadedBudgets
   categories.value = loadedCategories
-  accounts.value = readable.map(entry => entry.account)
+  accounts.value = readable
   choices.value = {groups, tags, members}
 })
 const partnersOfYear = computed(() => partners.value
@@ -102,7 +105,7 @@ const copying = useAsyncAction(async () => {
           <FailureAlert :failure="copying.failure.value"/>
         </div>
         <BudgetPlan :budgets="budgets" :categories="categories" :accounts="accounts" :choices="choices" :year="year" :year-label="yearLabel"
-                    :owned-first="!managesFinances" :on-changed="reload"/>
+                    :can-create="managesFinances" :givable="managesFinances" :owned-first="!managesFinances" :on-changed="reload"/>
         <section v-for="partner in partnersOfYear" :key="partner.stationUid" class="space-y-4" :data-testid="`finance-partner-budgets-${partner.stationUid}`">
           <SubHeader>{{ t('finance.federation.partnerBudgetsTitle', {station: partner.stationName}) }}</SubHeader>
           <BudgetPlan :budgets="partner.budgets" :categories="partner.categories" :accounts="[]" :choices="choices" :year="year"

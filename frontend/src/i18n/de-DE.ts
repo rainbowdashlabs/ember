@@ -3522,7 +3522,8 @@ export default {
             tabAccounts: 'Konten',
             tabHolders: 'Kontoinhaber',
             tabCategories: 'Kategorien',
-            tabBudget: 'Haushaltsplan',
+            tabBudget: 'Haushalt',
+            budgetPlanElsewhere: 'Budgets legst du im Haushaltsplan an, pro Geschäftsjahr. Hier stehen nur der Beginn des Geschäftsjahres und wer die Budgets sieht.',
             tabPartners: 'Partnerwachen',
             categories: {
                 create: 'Kategorie anlegen',
