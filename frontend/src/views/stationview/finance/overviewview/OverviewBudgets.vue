@@ -11,13 +11,14 @@ import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import {formatCents} from '@/components/finance/money'
 import {budgetUsage} from '@/components/finance/budgets'
+import BudgetProgress from '@/components/finance/BudgetProgress.vue'
 import {formatDate, shiftIsoDate} from '@/util/format'
 import type {FinanceOverviewBudget} from '@/api/generated/schema'
 
 /**
  * The budgets of the financial year running today at the top of what the reader sees, the parts they own below a
  * budget they do not see included, each with its spending in red with a minus, its income in green with a plus,
- * the account and the year's days, and what was spent and what came in, overspending marked as a warning. The use is left out where the reader may
+ * the account and the year's days, and a bar per side with what was spent and what came in, overspending in red. The use is left out where the reader may
  * not see it. A link leads to the whole budget plan.
  */
 defineProps<{
@@ -47,12 +48,9 @@ function usageOf(budget: FinanceOverviewBudget) {
           </span>
         </div>
         <MutedText tag="p" size="sm">
-          {{ budget.accountName ?? t('finance.budgets.stationWide') }}, {{ t('stationPages.cells.financePeriod', {first: formatDate(budget.yearStart), last: formatDate(shiftIsoDate(budget.yearEnd, -1))}) }}
+          {{ budget.accountName ?? t('finance.budgets.allAccounts') }}, {{ t('stationPages.cells.financePeriod', {first: formatDate(budget.yearStart), last: formatDate(shiftIsoDate(budget.yearEnd, -1))}) }}
         </MutedText>
-        <p v-for="line in usageOf(budget)" :key="line.side" class="text-sm" :class="line.warning ? 'font-semibold text-error' : 'text-(--text-muted)'"
-           :data-testid="`finance-overview-budget-usage-${line.side}-${budget.id}`">
-          {{ line.text }}
-        </p>
+        <BudgetProgress v-for="line in usageOf(budget)" :key="line.side" :line="line" :test-id="`finance-overview-budget-usage-${line.side}-${budget.id}`"/>
       </NeutralContainer>
     </div>
   </section>

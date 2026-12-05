@@ -31,8 +31,8 @@ import type {AudienceChoices} from './audienceChoices'
 
 /**
  * Plans a budget, splits a part off another, or changes one: its financial year, the spending planned and the
- * income expected, the latter only where the category takes money that way. As the amounts are typed, the share
- * the station carries itself shows below them. A part takes its budget's year, its category or one below it, and
+ * income expected, the latter only where the category takes money that way. As the amounts are typed, their balance
+ * shows below them. A part takes its budget's year, its category or one below it, and
  * its budget's account where that has one; otherwise any account or none. A budget already split into parts keeps
  * its category, account and year. The owners are named here too. An account the reader cannot list, such as the
  * one of a budget they own, is still offered by its name. What the server would refuse about the amounts is shown
@@ -85,14 +85,12 @@ const problem = computed(() => budgetProblem(draft.value, sides.value))
 /** The edited budget's amounts as they would be saved, or nothing while it cannot be. */
 const edited = computed((): BudgetAmounts | null => problem.value ? null : plannedCents(draft.value, sides.value))
 
-/** What the station carries itself, or earns, with the amounts as typed; nothing while a side is not planned. */
+/** The balance of the amounts as typed, income less spending; nothing while a side is not planned. */
 const balanceLine = computed(() => {
   const amounts = edited.value
   if (!amounts || amounts.spendingCents === 0 || amounts.incomeCents === 0) return ''
   const balance = balanceOf({spending: amounts.spendingCents, income: amounts.incomeCents})
-  return balance < 0
-    ? t('finance.budgets.carried', {amount: formatCents(-balance)})
-    : t('finance.budgets.surplus', {amount: formatCents(balance)})
+  return t('finance.budgets.balanceLine', {amount: `${balance < 0 ? '-' : '+'}${formatCents(Math.abs(balance))}`})
 })
 
 function partsOf(id: number | undefined): BudgetAmounts[] {

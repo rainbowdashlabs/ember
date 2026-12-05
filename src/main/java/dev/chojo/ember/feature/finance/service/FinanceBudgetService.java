@@ -64,11 +64,11 @@ import java.util.function.Predicate;
  * reads that account, and a budget of the whole station by everybody who reads at least one account. A
  * station that opens its budgets shows all of them to every member allowed to read the budget plan.
  *
- * <p>How much of a budget is used and left within its year is shown, as sums, to every member allowed to read
- * the budget plan once the station opens its budgets to members or the public. Otherwise it is shown only to
- * readers of at least one account, and for a budget kept for one account only to the readers of that account. Which
- * bookings make up that use is shown only to the readers of their accounts. How a booking is counted
- * against a budget is set out in {@code BudgetUsage}.
+ * <p>How much of a budget, its parts included, is used and left within its year is shown, as sums, to every member
+ * allowed to read the budget plan once the station opens its budgets to members or the public. Otherwise it is
+ * shown only to readers of at least one account, and for a budget kept for one account only to the readers of that
+ * account. Which bookings make up that use is shown only to the readers of their accounts. How a booking is
+ * counted against a budget is set out in {@code BudgetUsage}.
  */
 @Singleton
 public class FinanceBudgetService {
@@ -233,7 +233,10 @@ public class FinanceBudgetService {
         return new BudgetUsage(tree.all(), byId).used(counted);
     }
 
-    /** One side of a budget: what it plans, what its parts set aside, and what its bookings took where shown. */
+    /**
+     * One side of a budget: what it plans, what its parts set aside, and where shown what the bookings of the budget
+     * and of every part below it took, so a budget shows how far its whole plan has come.
+     */
     private static BudgetSide sideOf(
             FinanceBudget budget,
             Tree tree,
@@ -245,9 +248,13 @@ public class FinanceBudgetService {
                 .mapToLong(part -> part.plannedOn(side))
                 .sum();
         long free = planned - reserved;
-        Long spent =
-                showsUse ? used.getOrDefault(budget.id(), BudgetUsage.Use.NONE).on(side) : null;
-        Long left = spent == null ? null : free - spent;
+        Long spent = showsUse
+                ? tree.subtreeOf(budget.id()).stream()
+                        .mapToLong(id ->
+                                used.getOrDefault(id, BudgetUsage.Use.NONE).on(side))
+                        .sum()
+                : null;
+        Long left = spent == null ? null : planned - spent;
         return new BudgetSide(planned, reserved, free, spent, left);
     }
 

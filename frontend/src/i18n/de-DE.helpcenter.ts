@@ -3127,12 +3127,13 @@ volumes:
             howTo: 'So liest du den Plan',
             cardText: 'Jede Zeile ist ein Budget mit seiner Kategorie und seinem Konto. Ausgaben stehen rot mit Minus, '
                 + 'Einnahmen grün mit Plus. Plant ein Budget beides, etwa ein Zeltlager mit Teilnehmerbeiträgen, steht daneben '
-                + 'der Eigenanteil: was die Wache selbst trägt. Unter dem Namen steht, wer verantwortlich ist. Eingerückt '
+                + 'der Saldo: Einnahmen minus Ausgaben. Ein rotes Minus trägt die Kasse selbst, ein grünes Plus bleibt übrig. '
+                + 'Unter dem Namen steht, wer verantwortlich ist. Eingerückt '
                 + 'darunter stehen die Teile, die davon abgespalten sind.',
-            usageText: 'Unter Stand steht, wie viel schon ausgegeben und eingenommen ist. Ist mehr ausgegeben als geplant, '
-                + 'ist die Zeile rot. Jede Buchung zählt bei genau einem Budget ihres Geschäftsjahres, dem genauesten, das zu '
-                + 'ihrer Kategorie und ihrem Konto passt. Was ein Teil verbraucht, zählt deshalb beim Teil und nicht noch '
-                + 'einmal beim Budget darüber.',
+            usageText: 'Unter Stand zeigt je ein Balken, wie viel schon ausgegeben und eingenommen ist, gemessen am Plan. '
+                + 'Ist mehr ausgegeben als geplant, wird der Balken rot. Jede Buchung zählt bei dem genauesten Budget ihres '
+                + 'Geschäftsjahres, das zu ihrer Kategorie und ihrem Konto passt. Ein Budget zeigt dazu alles, was bei seinen '
+                + 'Teilen gebucht ist, so siehst du am obersten Budget, wie weit der ganze Plan ist.',
             usageIncomeText: 'Bei einer Kategorie für beide Richtungen zählt Geld, das hinausgeht, als Ausgabe und Geld, das '
                 + 'hereinkommt, als Einnahme. Bei einer Kategorie für nur eine Richtung wird verrechnet: Eine Erstattung senkt '
                 + 'die Ausgaben, eine Rückzahlung die Einnahmen. Die Buchungen selbst siehst du nur bei den Konten, die du '
@@ -3140,8 +3141,8 @@ volumes:
             usageHiddenText: 'Den Stand siehst du nur mit Zugang zu den Konten: bei einem Budget für ein Konto, wenn du '
                 + 'dieses Konto einsehen darfst, bei einem Budget für die ganze Wache, wenn du irgendein Konto einsehen '
                 + 'darfst. Öffnet die Wache den Plan für Mitglieder, sieht ihn jeder mit dem Recht „Haushaltsplan einsehen“.',
-            totalsText: 'Am Ende der Tabelle stehen die Summen des Jahres: Ausgaben, Einnahmen und was die Wache insgesamt '
-                + 'selbst trägt. Teile zählen nicht mit, weil sie schon im Budget darüber stecken.',
+            totalsText: 'Am Ende der Tabelle stehen die Summen des Jahres: Ausgaben, Einnahmen und der Saldo. Teile zählen '
+                + 'nicht mit, weil sie schon im Budget darüber stecken.',
             ownersTitle: 'Wenn du für ein Budget verantwortlich bist',
             ownersText: 'Bist du für ein Budget verantwortlich, steht es oben unter „Meine Budgets“, mit allem '
                 + 'darunter. Dort spaltest du Teile ab, änderst oder löschst sie und wählst, wer für einen Teil '
@@ -3151,10 +3152,10 @@ volumes:
             managersTitle: 'Für die Finanzverwaltung',
             managersText: 'Mit „Budget anlegen“ planst du ein Budget für das gezeigte Jahr: die Kategorie, das Konto oder die '
                 + 'ganze Wache, die Ausgaben und die Einnahmen, die sie gegenfinanzieren. Welche Seite du ausfüllen kannst, '
-                + 'hängt von der Kategorie ab. Beim Tippen siehst du gleich den Eigenanteil der Wache.',
+                + 'hängt von der Kategorie ab. Beim Tippen siehst du gleich den Saldo.',
             partsText: 'Mit dem Verzweigungssymbol spaltest du einen Teil ab. Ein Teil gehört zum Jahr seines Budgets und nimmt '
-                + 'dessen Kategorie oder eine darunter. Seine Ausgaben und Einnahmen sind im Budget darüber verteilt. Planen die '
-                + 'Teile mehr, als da ist, erscheint ein Hinweis.',
+                + 'dessen Kategorie oder eine darunter. Seine Ausgaben und Einnahmen kommen aus dem Budget darüber. Planen die '
+                + 'Teile mehr als das Budget, steht das rot unter dem Balken.',
             copyText: 'Hat ein Jahr noch keine Budgets, übernimmst du mit „Plan aus … übernehmen“ die Budgets des Vorjahres '
                 + 'mit ihren Teilen, Beträgen und Verantwortlichen. Danach passt du sie an. Budgets auf archivierten Kategorien '
                 + 'oder Konten bleiben zurück.',

@@ -28,20 +28,23 @@ function cell(view: BudgetView, testId: string) {
     return table(view).find(`[data-testid="${testId}"]`)
 }
 
-/** A budget shows per side what was spent and what came in, and warns where its spending is overspent. */
+/** A budget shows per side a bar of what was spent and what came in, red where its spending is overspent. */
 describe('the use of a budget', () => {
-    it('shows what was spent of the spending planned', () => {
+    it('shows what was spent of the spending planned as a bar', () => {
         const view = createBudgetView({id: 3, categoryId: 1, spendingCents: 100000}, {spending: createBudgetSide(100000, {usedCents: 40000, leftCents: 60000})})
         const shown = cell(view, 'finance-budget-usage-spending-3')
 
-        expect(shown.text()).toBe(`ausgegeben 400,00${NBSP}€ von 1.000,00${NBSP}€`)
-        expect(shown.classes()).not.toContain('text-error')
+        expect(shown.get('[data-testid="finance-budget-usage-spending-3-amounts"]').text()).toBe(`400,00${NBSP}€ / 1.000,00${NBSP}€`)
+        expect(shown.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('40')
+        expect(shown.find('.bg-error').exists()).toBe(false)
     })
 
-    it('marks overspending as a warning', () => {
+    it('marks overspending red', () => {
         const view = createBudgetView({id: 4, categoryId: 1, spendingCents: 100000}, {spending: createBudgetSide(100000, {usedCents: 125000, leftCents: -25000})})
+        const shown = cell(view, 'finance-budget-usage-spending-4')
 
-        expect(cell(view, 'finance-budget-usage-spending-4').classes()).toContain('text-error')
+        expect(shown.find('.bg-error').exists()).toBe(true)
+        expect(shown.get('[data-testid="finance-budget-usage-spending-4-amounts"]').classes()).toContain('text-error')
     })
 
     it('shows what came in of the income expected, without a warning once it is exceeded', () => {
@@ -51,8 +54,9 @@ describe('the use of a budget', () => {
         )
         const shown = cell(view, 'finance-budget-usage-income-5')
 
-        expect(shown.text()).toContain('eingenommen')
-        expect(shown.classes()).not.toContain('text-error')
+        expect(shown.text()).toContain('Einnahmen')
+        expect(shown.find('.bg-success').exists()).toBe(true)
+        expect(shown.find('.text-error').exists()).toBe(false)
         expect(cell(view, 'finance-budget-usage-spending-5').exists()).toBe(false)
     })
 
@@ -63,7 +67,7 @@ describe('the use of a budget', () => {
     })
 })
 
-/** Spending shows red with a minus, income green with a plus, and what the station carries itself between them. */
+/** Spending shows red with a minus, income green with a plus, and their balance beside them. */
 describe('the amounts of a budget', () => {
     it('shows a camp of 1.200 euros covered by 800 euros of contributions, leaving 400 euros to the station', () => {
         const view = createBudgetView({id: 6, categoryId: 3, spendingCents: 120000, incomeCents: 80000})

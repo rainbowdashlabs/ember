@@ -10,13 +10,14 @@ import * as publicPages from '@/api/publicPages'
 import EmptyHint from '@/components/typography/EmptyHint.vue'
 import {formatCents} from '@/components/finance/money'
 import {budgetUsage, type BudgetUsageKeys} from '@/components/finance/budgets'
+import BudgetProgress from '@/components/finance/BudgetProgress.vue'
 import {formatDate, shiftIsoDate} from '@/util/format'
 import type {FinanceBudgetsConfig, FinancePublicBudget} from '@/api/generated/schema'
 
 /**
  * The budgets of a station's financial year running today on its public pages: per budget the category and its
  * name, the spending planned in red with a minus and the income expected in green with a plus, what was spent and
- * what came in, overspending marked as a warning, and the year's days. They are read once the page is in the browser, as the
+ * a bar per side with what was spent and what came in, overspending in red, and the year's days. They are read once the page is in the browser, as the
  * other blocks reading station data do, so the server renders the frame only. A station that does not
  * open its budgets to the public answers no budgets, and the block shows a hint instead.
  */
@@ -61,10 +62,7 @@ watch(() => props.stationUid, resolve)
                         <span v-if="budget.income.plannedCents > 0" class="text-success">+{{ formatCents(budget.income.plannedCents) }}</span>
                     </span>
                 </div>
-                <p v-for="line in usageOf(budget)" :key="line.side" class="text-sm" :class="line.warning ? 'font-semibold text-error' : 'text-(--text-muted)'"
-                   data-testid="finance-budgets-cell-usage">
-                    {{ line.text }}
-                </p>
+                <BudgetProgress v-for="line in usageOf(budget)" :key="line.side" :line="line" test-id="finance-budgets-cell-usage"/>
                 <p class="text-xs text-(--text-muted)">
                     {{ t('stationPages.cells.financePeriod', {first: formatDate(budget.yearStart), last: formatDate(shiftIsoDate(budget.yearEnd, -1))}) }}
                 </p>

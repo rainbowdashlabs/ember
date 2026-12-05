@@ -355,6 +355,52 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         }
     }
 
+    /**
+     * A budget's use adds what its parts took, at any depth, to what was booked on it directly, so it shows how far
+     * its whole plan has come; each part shows its own share.
+     */
+    @Test
+    void aBudgetsUseIncludesItsParts() {
+        var camp = stationRepo.create("Finance Parts Station");
+        try {
+            var keeperHere = stationMemberRepo.create(camp.id(), keeperAccount.id());
+            var keeperThere = stationSession(keeperHere);
+            var managerThere = stationSession(
+                    stationMemberRepo.create(camp.id(), managerAccount.id()),
+                    StationPermission.expand(Set.of(StationPermission.FINANCE_MANAGER))
+                            .toArray(StationPermission[]::new));
+            var holder =
+                    setup.createHolder(camp.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+            var account = setup.createAccount(camp.id(), draft(holder.id(), "Lager"), only(keeperHere), nobody())
+                    .account();
+            var youth = categories.create(camp.id(), new CategoryDraft(null, "Jugend", CategoryDirection.EXPENSE));
+            var tents = categories.create(camp.id(), new CategoryDraft(youth.id(), "Zelte", CategoryDirection.EXPENSE));
+            var readable = new ReadableAccount(account, AccountAccess.BOOKKEEPER);
+            bookings.create(
+                    keeperThere, readable, new BookingDraft(DAY, -1_000, youth.id(), null, null, "Händler", null));
+            bookings.create(
+                    keeperThere, readable, new BookingDraft(DAY, -300, tents.id(), null, null, "Händler", null));
+            int year = DAY.getYear();
+            var frame = budgets.create(
+                    managerThere, new BudgetDraft(youth.id(), account.id(), null, null, year, 5_000, 0, null));
+            var part = budgets.create(
+                    managerThere, new BudgetDraft(youth.id(), account.id(), frame.id(), null, null, 2_000, 0, null));
+            var tentsPart = budgets.create(
+                    managerThere, new BudgetDraft(tents.id(), account.id(), part.id(), null, null, 500, 0, null));
+
+            var views = budgets.budgets(keeperThere, year);
+
+            assertEquals(300L, viewOf(views, tentsPart.id()).spending().usedCents());
+            assertEquals(1_300L, viewOf(views, part.id()).spending().usedCents());
+            var frameSide = viewOf(views, frame.id()).spending();
+            assertEquals(1_300L, frameSide.usedCents());
+            assertEquals(3_700L, frameSide.leftCents());
+            assertEquals(3_000L, frameSide.freeCents());
+        } finally {
+            stationRepo.delete(camp.id());
+        }
+    }
+
     /** The owner of only a part, below a budget they do not see, finds that part in their overview. */
     @Test
     void anOwnerOfAPartFindsItInTheOverview() {

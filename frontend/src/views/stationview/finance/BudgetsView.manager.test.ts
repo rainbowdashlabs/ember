@@ -88,9 +88,8 @@ describe('the budget plan kept by a finance manager', () => {
     it('shows a budget with its part indented below it and what the part takes', async () => {
         const view = await panel([FRAME, PART])
 
-        expect(view.get('[data-testid="finance-budget-split-spending-1"]').text()).toBe(`Ausgaben verteilt 600,00${NBSP}€, frei 1.900,00${NBSP}€`)
-        expect(view.get('[data-testid="finance-budget-split-spending-1"]').classes()).not.toContain('text-error')
-        expect(view.find('[data-testid="finance-budget-split-income-1"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-budget-overplanned-spending-1"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-budget-overplanned-income-1"]').exists()).toBe(false)
         expect(view.find('[data-testid="finance-budget-1"] + [data-testid="finance-budget-2"]').exists()).toBe(true)
         expect(view.find('[data-testid="finance-budget-2"] .border-l-2').exists()).toBe(true)
         expect(view.find('[data-testid="finance-budget-1"] .border-l-2').exists()).toBe(false)
@@ -101,7 +100,7 @@ describe('the budget plan kept by a finance manager', () => {
     it('warns where the parts take more than the budget holds', async () => {
         const view = await panel([{...FRAME, spending: createBudgetSide(250000, {reservedCents: 310000, freeCents: -60000})}, PART])
 
-        expect(view.get('[data-testid="finance-budget-split-spending-1"]').classes()).toContain('text-error')
+        expect(view.get('[data-testid="finance-budget-overplanned-spending-1"]').text()).toBe(`Teile planen 600,00${NBSP}€ mehr Ausgaben als das Budget`)
     })
 
     it('splits a part off a budget, keeping its account and offering its category and the ones below', async () => {
@@ -191,7 +190,7 @@ describe('the budget plan kept by a finance manager', () => {
         await view.get('[data-testid="finance-budget-spending"]').setValue('1.200')
         await view.get('[data-testid="finance-budget-income"]').setValue('800')
 
-        expect(view.get('[data-testid="finance-budget-balance"]').text()).toBe(`Eigenanteil der Wache: 400,00${NBSP}€`)
+        expect(view.get('[data-testid="finance-budget-balance"]').text()).toBe(`Saldo: -400,00${NBSP}€`)
     })
 
     it('sends the owners picked for a budget and shows them on its row', async () => {

@@ -76,7 +76,7 @@ describe('partsExceedFrame', () => {
 describe('budgetUsage', () => {
     it('writes what was spent of the spending and warns once it is overspent', () => {
         expect(budgetUsage(createBudgetSide(100000, {usedCents: 40000, leftCents: 60000}), createBudgetSide(0), t))
-            .toEqual([{side: 'spending', text: 'ausgegeben 400,00\u00a0€ von 1.000,00\u00a0€', warning: false}])
+            .toEqual([{side: 'spending', used: 40000, planned: 100000, text: 'ausgegeben 400,00\u00a0€ von 1.000,00\u00a0€', warning: false}])
         expect(budgetUsage(createBudgetSide(100000, {usedCents: 125000, leftCents: -25000}), createBudgetSide(0), t)[0]?.warning).toBe(true)
     })
 
@@ -94,12 +94,12 @@ describe('budgetUsage', () => {
         expect(lines.map(line => line.side)).toEqual(['spending', 'income'])
     })
 
-    it('writes the use of a budget split into parts against what the parts leave', () => {
-        const frame = createBudgetSide(250000, {reservedCents: 65000, freeCents: 185000, usedCents: 200000, leftCents: -15000})
+    it('measures a budget split into parts, whose use includes the parts, against its whole plan', () => {
+        const frame = createBudgetSide(250000, {reservedCents: 65000, freeCents: 185000, usedCents: 200000, leftCents: 50000})
         const [line] = budgetUsage(frame, createBudgetSide(0), t)
 
-        expect(line?.text).toBe('ausgegeben 2.000,00\u00a0€ von 1.850,00\u00a0€')
-        expect(line?.warning).toBe(true)
+        expect(line).toMatchObject({used: 200000, planned: 250000, warning: false})
+        expect(line?.text).toBe('ausgegeben 2.000,00\u00a0€ von 2.500,00\u00a0€')
     })
 
     it('writes it with the keys it is given', () => {

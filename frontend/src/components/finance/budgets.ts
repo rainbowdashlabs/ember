@@ -8,7 +8,7 @@ import {formatCents} from './money'
 
 /**
  * Budgets as the plan shows them. A budget is what a station plans for a category in one financial year: money to
- * spend, income it expects, or both, the difference being what the station carries itself. It can be split into
+ * spend, income it expects, or both, the balance of the two showing what the station carries or keeps. It can be split into
  * parts, each a budget of its own that can be split again; a part sets its amounts aside from the budget above it.
  */
 
@@ -100,9 +100,13 @@ export interface BudgetUsageKeys {
 /** How the budget plan writes a budget's use. */
 export const PLAN_USAGE_KEYS: BudgetUsageKeys = {spending: 'finance.budgets.usage', income: 'finance.budgets.usageIncome'}
 
-/** One side's use written out, and whether it calls for a warning. */
+/** One side's use, written out and as the amounts a bar is drawn from, and whether it calls for a warning. */
 export interface BudgetUsageLine {
     side: 'spending' | 'income'
+    /** What was spent or came in, in cents, the parts' bookings included. */
+    used: number
+    /** What the side plans, in cents. */
+    planned: number
     text: string
     /** Whether the spending went beyond what is planned. Income beyond its plan is no warning. */
     warning: boolean
@@ -112,10 +116,9 @@ export interface BudgetUsageLine {
 type Translate = (key: string, named?: Record<string, unknown>) => string
 
 /**
- * How a budget's use reads per side: what was spent of the spending planned and what came in of the income
- * expected, each against what is left once the parts took theirs, since the parts count their bookings themselves.
- * A side with nothing planned and nothing used is left out, and so is a side whose use is withheld. Spending beyond
- * what is left calls for a warning.
+ * How far a budget has come per side: what was spent of the spending planned and what came in of the income
+ * expected, the bookings of its parts included. A side with nothing planned and nothing used is left out, and so is
+ * a side whose use is withheld. Spending beyond the plan calls for a warning.
  *
  * @param spending its spending side
  * @param income   its income side
@@ -129,7 +132,9 @@ export function budgetUsage(spending: BudgetSide, income: BudgetSide, t: Transla
         if (used === null || used === undefined || (of.plannedCents === 0 && used === 0)) return
         lines.push({
             side,
-            text: t(keys[side], {used: formatCents(used), planned: formatCents(of.freeCents)}),
+            used,
+            planned: of.plannedCents,
+            text: t(keys[side], {used: formatCents(used), planned: formatCents(of.plannedCents)}),
             warning: side === 'spending' && (of.leftCents ?? 0) < 0,
         })
     }

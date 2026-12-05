@@ -14,6 +14,7 @@ import type {BudgetView, FinanceCategory} from '@/api/generated/schema'
 import {audienceWords, namesSomebody, toRestriction} from '@/components/input/restriction'
 import type {AudienceChoices} from './audienceChoices'
 import BudgetAmounts from './BudgetAmounts.vue'
+import BudgetProgress from './BudgetProgress.vue'
 import BudgetRow from './BudgetRow.vue'
 import {budgetUsage, type BudgetNode} from './budgets'
 import {formatCents} from './money'
@@ -21,10 +22,9 @@ import {formatCents} from './money'
 /**
  * One budget as a row of the budget plan, followed by the rows of its parts, each indented one step further: the
  * category and the name with its owners, the account, the spending planned in red with a minus, the income
- * expected in green with a plus, what the station carries itself or earns, and where it stands. A budget split
- * into parts shows per side how much its parts set aside and how much is left, and warns where they take more
- * than there is. Where its use is shown, a budget shows what was spent of its spending and what came in of its
- * income, with spending beyond the plan marked as a warning. The use is left out where the server withholds it:
+ * expected in green with a plus, their balance, and where it stands: a bar per side
+ * with what was spent or came in of the plan, the bookings of its parts included, spending beyond the plan in red.
+ * Only where its parts plan more than the budget does a warning line appear. The use is left out where the server withholds it:
  * from a reader of no account while budgets stay with account readers, and on a budget kept for an account they do
  * not read. Each row offers what its reader may do with it: to change and delete it where the budget allows it, to
  * split a part off where they may split it.
@@ -48,10 +48,10 @@ const {t} = useI18n()
 const budget = computed(() => props.node.view.budget)
 const category = computed(() => props.categories.find(candidate => candidate.id === budget.value.categoryId))
 const usage = computed(() => budgetUsage(props.node.view.spending, props.node.view.income, t))
-const splits = computed(() => props.node.parts.length === 0 ? [] : [
-  {side: 'spending', of: props.node.view.spending, key: 'finance.budgets.splitSpending'},
-  {side: 'income', of: props.node.view.income, key: 'finance.budgets.splitIncome'},
-].filter(split => split.of.plannedCents > 0 || split.of.reservedCents > 0))
+const overplanned = computed(() => [
+  {side: 'spending', over: -props.node.view.spending.freeCents},
+  {side: 'income', over: -props.node.view.income.freeCents},
+].filter(split => split.over > 0))
 const owners = computed(() => namesSomebody(toRestriction(props.node.view.owners))
   ? audienceWords(props.node.view.owners, props.choices.groups, props.choices.tags, t)
   : '')
@@ -78,13 +78,12 @@ const indent = computed(() => ({paddingLeft: `${props.depth * 1.25}rem`}))
     </Td>
     <BudgetAmounts :spending="budget.spendingCents" :income="budget.incomeCents" :test-id="`finance-budget-amount-${budget.id}`"/>
     <Td class="text-sm">
-      <div v-for="line in usage" :key="line.side" :class="line.warning ? 'font-semibold text-error' : 'text-(--text-muted)'"
-           :data-testid="`finance-budget-usage-${line.side}-${budget.id}`">
-        {{ line.text }}
-      </div>
-      <div v-for="split in splits" :key="split.side" :class="split.of.freeCents < 0 ? 'font-semibold text-error' : 'text-(--text-muted)'"
-           :data-testid="`finance-budget-split-${split.side}-${budget.id}`">
-        {{ t(split.key, {reserved: formatCents(split.of.reservedCents), free: formatCents(split.of.freeCents)}) }}
+      <div class="space-y-1.5">
+        <BudgetProgress v-for="line in usage" :key="line.side" :line="line" :test-id="`finance-budget-usage-${line.side}-${budget.id}`"/>
+        <p v-for="split in overplanned" :key="split.side" class="text-xs font-semibold text-error"
+           :data-testid="`finance-budget-overplanned-${split.side}-${budget.id}`">
+          {{ t(`finance.budgets.overplanned.${split.side}`, {amount: formatCents(split.over)}) }}
+        </p>
       </div>
     </Td>
     <Td align="right">

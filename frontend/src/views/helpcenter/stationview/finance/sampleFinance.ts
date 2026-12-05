@@ -137,7 +137,7 @@ interface SampleView {
 }
 
 function side(planned: number, reserved: number, used: number): BudgetSide {
-    return {plannedCents: planned, reservedCents: reserved, freeCents: planned - reserved, usedCents: used, leftCents: planned - reserved - used}
+    return {plannedCents: planned, reservedCents: reserved, freeCents: planned - reserved, usedCents: used, leftCents: planned - used}
 }
 
 function budget(sample: SampleBudget, view: SampleView = {}): BudgetView {
@@ -161,7 +161,7 @@ function budget(sample: SampleBudget, view: SampleView = {}): BudgetView {
  */
 export const SAMPLE_BUDGETS: readonly BudgetView[] = [
     budget({id: 1, categoryId: 1, incomeCents: 420000}, {received: 310000}),
-    budget({id: 2, categoryId: 2, spendingCents: 250000}, {reservedSpending: 65000, spent: 140000, owners: audience({groupIds: [1]})}),
+    budget({id: 2, categoryId: 2, spendingCents: 250000}, {reservedSpending: 65000, spent: 215200, owners: audience({groupIds: [1]})}),
     budget({id: 3, categoryId: 3, spendingCents: 60000, parentId: 2, name: 'Neue Stiefel'}, {spent: 72000}),
     budget({id: 4, categoryId: 2, spendingCents: 5000, parentId: 2, accountId: 2}, {spent: 3200, accountName: 'Kasse Getränke'}),
     budget({id: 5, categoryId: 4, spendingCents: 150000, incomeCents: 90000, accountId: 1, name: 'Sommerfest'},

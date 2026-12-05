@@ -18,7 +18,7 @@ import type {BudgetNode, BudgetTotals} from './budgets'
 
 /**
  * Budgets as one compact table, each followed by its parts, and below them, where given, what the top-level
- * budgets plan together: the spending, the income and what the station carries itself.
+ * budgets plan together: the spending, the income and their balance.
  */
 defineProps<{
   nodes: readonly BudgetNode[]

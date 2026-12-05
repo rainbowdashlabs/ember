@@ -49,8 +49,9 @@ describe('FinanceBudgetsCell', () => {
         const view = await shown()
         const usage = view.get('[data-testid="finance-budgets-cell-usage"]')
 
-        expect(usage.text()).toContain('eingenommen')
-        expect(usage.classes()).not.toContain('text-error')
+        expect(usage.text()).toContain('Einnahmen')
+        expect(usage.find('.bg-success').exists()).toBe(true)
+        expect(usage.find('.text-error').exists()).toBe(false)
         expect(view.get('[data-testid="finance-budgets-cell-budget"] .text-success').text()).toContain('+1.000,00')
     })
 

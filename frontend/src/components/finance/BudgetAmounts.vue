@@ -11,8 +11,8 @@ import {formatCents} from './money'
 
 /**
  * The three amount cells of a budget plan row: the spending in red with a minus, the income in green with a plus,
- * each left empty where nothing is planned, and what the station carries itself (red, minus) or earns (green,
- * plus) where both are planned.
+ * each left empty where nothing is planned, and the balance where both are planned: income less spending, red with a
+ * minus where the station carries the difference, green with a plus where some is left.
  */
 const props = defineProps<{
   /** The spending planned, in cents. */

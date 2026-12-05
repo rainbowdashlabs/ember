@@ -29,8 +29,8 @@ import java.util.Optional;
  * A budget fits a booking when its category is the booking's or the parent of the booking's, and it is kept for
  * the whole station or for the booking's account. Among the budgets that fit, the one deepest in the budget tree
  * takes the booking; on a tie the one kept for an account, then the one set aside first. Transfers between
- * accounts count against no budget. What a part takes is not added to its parent; its amounts are set aside from
- * the parent instead.
+ * accounts count against no budget. Each booking belongs to one budget only; the plan adds what the parts took to
+ * the budgets above them when it shows a budget's use.
  *
  * <p>Which side a booking counts on follows its category. On a category taking money both ways, money going out
  * counts as spending and money coming in as income. On a category taking money one way only, money going the
