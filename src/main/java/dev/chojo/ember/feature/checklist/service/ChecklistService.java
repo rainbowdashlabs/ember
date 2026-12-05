@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.checklist.entity.ChecklistSummary;
 import dev.chojo.ember.feature.checklist.repository.ChecklistRepository;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.UserTag;
@@ -31,7 +32,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -50,6 +53,9 @@ import java.util.stream.Collectors;
  * Both are resolved by {@link #resolveMembership}, and neither ever removes a row. Refresh adds, a
  * row taken off by hand stays off, and everything a read has to show about somebody who no longer
  * belongs is shown by marking their row.
+ *
+ * <p>A column tied to a dues plan reads its ticks from the finances, so a row counts as paid exactly when its
+ * dues are paid in the sense of their status.
  */
 @Singleton
 public class ChecklistService {
@@ -61,6 +67,7 @@ public class ChecklistService {
     private final UserTagRepository userTagRepository;
     private final EventRegistrationRepository registrationRepository;
     private final PrivateTags privateTags;
+    private final FinanceDuesRepository duesRepository;
 
     @Inject
     public ChecklistService(
@@ -69,7 +76,9 @@ public class ChecklistService {
             MemberGroupRepository memberGroupRepository,
             UserTagRepository userTagRepository,
             EventRegistrationRepository registrationRepository,
-            PrivateTags privateTags) {
+            PrivateTags privateTags,
+            FinanceDuesRepository duesRepository) {
+        this.duesRepository = duesRepository;
         this.repository = repository;
         this.memberRepository = memberRepository;
         this.memberGroupRepository = memberGroupRepository;
@@ -102,8 +111,45 @@ public class ChecklistService {
         return repository.findEntry(entryId);
     }
 
+    /**
+     * The cells of a checklist. A column tied to a dues plan is ticked for each row whose member paid their dues under
+     * it in full, whatever was written there by hand.
+     */
     public List<ChecklistCell> findCells(int checklistId) {
-        return repository.findCellsForChecklist(checklistId);
+        var cells = repository.findCellsForChecklist(checklistId);
+        var tied = repository.findColumns(checklistId).stream()
+                .filter(ChecklistColumn::tied)
+                .toList();
+        if (tied.isEmpty()) return cells;
+        var tiedIds = tied.stream().map(ChecklistColumn::id).collect(Collectors.toSet());
+        var result = new ArrayList<ChecklistCell>(cells.stream()
+                .filter(cell -> !tiedIds.contains(cell.columnId()))
+                .toList());
+        var entries = repository.findEntries(checklistId, false);
+        var paidByPlan = duesRepository.paidMembers(
+                tied.stream().map(ChecklistColumn::duesPlanId).toList());
+        for (var column : tied) {
+            var paid = paidByPlan.getOrDefault(column.duesPlanId(), Set.of());
+            for (var entry : entries) {
+                result.add(new ChecklistCell(
+                        0, entry.id(), column.id(), paid.contains(entry.memberId()), "", Instant.EPOCH, null));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Ties a column to a dues plan, whose payments then tick it, or unties it. Whether the plan may be followed is
+     * the caller's to check; the hand-written cells stay and show again once the column is untied.
+     *
+     * @param column     the column
+     * @param duesPlanId the plan, or null to tick the column by hand again
+     * @return the column
+     */
+    public ChecklistColumn tieColumn(ChecklistColumn column, @Nullable Integer duesPlanId) {
+        repository.tieColumn(column.id(), duesPlanId);
+        log.info("Tied checklist column {} to dues plan {}", column.id(), duesPlanId);
+        return repository.findColumn(column.id()).orElseThrow();
     }
 
     public List<Restriction> findFilterRows(int checklistId) {

@@ -871,6 +871,12 @@ ALTER TABLE ember_schema.finance_dues_entry
 
 COMMENT ON COLUMN ember_schema.finance_dues_entry.document_id IS 'References the invoice issued for the dues, NULL while none was. Paying the dues in full settles that invoice.';
 
+ALTER TABLE ember_schema.checklist_column
+    ADD COLUMN dues_plan_id INTEGER REFERENCES ember_schema.finance_dues_plan (id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN ember_schema.checklist_column.dues_plan_id IS
+    'References the dues plan, such as the fee of the appointment the checklist follows, whose payments tick the column: a row is ticked once its member paid in full, and nobody ticks it by hand. NULL for a column ticked by hand.';
+
 -- An account can be shared with a federated partner station, as viewer or manager, and the partner names which of its own people read or keep its books. A budget can be given to a partner station, whose people then own it. Every write a partner makes is recorded with the partner and the person.
 
 ALTER TABLE ember_schema.finance_account

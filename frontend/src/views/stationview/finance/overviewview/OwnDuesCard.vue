@@ -23,8 +23,14 @@ import OwnDuesList from './OwnDuesList.vue'
 /**
  * The reader's membership dues: what each plan asks of them, what they paid, and for open dues where to pay
  * them, with a payment code their banking app scans, filled with what is left. Where a plan lets members choose,
- * the member sets what they pay, at least what the plan asks of them.
+ * the member sets what they pay, at least what the plan asks of them. On an appointment's page, only the fees asked
+ * for that date are shown, and nothing when there are none.
  */
+const props = defineProps<{
+  /** The appointment date whose fees alone are shown. */
+  forEvent?: {eventId: number; date: string}
+}>()
+
 const {t} = useI18n()
 const {stationTimezone} = useSession()
 const today = computed(() => stationToday(stationTimezone.value))
@@ -36,7 +42,9 @@ const setting = ref<FinanceOwnDues | null>(null)
 const amountOpen = ref(false)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  dues.value = await listOwnDues()
+  const own = await listOwnDues()
+  const event = props.forEvent
+  dues.value = event ? own.filter(item => item.entry.sourceEventId === event.eventId && item.entry.sourceEventDate === event.date) : own
 })
 
 function setAmount(own: FinanceOwnDues) {
@@ -51,9 +59,9 @@ function pay(own: FinanceOwnDues) {
 </script>
 
 <template>
-  <NeutralContainer class="space-y-3" data-testid="finance-own-dues">
-    <SubHeader>{{ t('finance.dues.ownTitle') }}</SubHeader>
-    <MutedText tag="p" size="sm">{{ t('finance.dues.ownHint') }}</MutedText>
+  <NeutralContainer v-if="!forEvent || dues.length > 0" class="space-y-3" data-testid="finance-own-dues">
+    <SubHeader>{{ forEvent ? t('finance.dues.event.ownTitle') : t('finance.dues.ownTitle') }}</SubHeader>
+    <MutedText v-if="!forEvent" tag="p" size="sm">{{ t('finance.dues.ownHint') }}</MutedText>
     <AsyncSection :loading="loading" :failure="failure" :empty="dues.length === 0" :empty-message="t('finance.dues.ownEmpty')" spinner-size="md">
       <OwnDuesList :dues="dues" :today="today" @pay="pay" @set-amount="setAmount"/>
     </AsyncSection>

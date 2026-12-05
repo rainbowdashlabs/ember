@@ -334,7 +334,7 @@ export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
 export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
         id: 1, stationId: STATION, accountId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true, sourceEventId: null, sourceEventDate: null,
-        rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, missingCents: 10000, paidCents: 10400,
+        rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400,
         createdAt: CREATED, updatedAt: CREATED,
     },
 ]
@@ -345,7 +345,7 @@ const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5'
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', unregistered: false, amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null, createdAt: CREATED, updatedAt: CREATED, ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, ...parts,
     }
 }
 

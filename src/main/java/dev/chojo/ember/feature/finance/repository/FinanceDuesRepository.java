@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,6 +49,7 @@ public class FinanceDuesRepository {
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
+                count(e.id) FILTER (WHERE NOT e.waived AND e.paid >= e.amount_cents) AS paid_count,
                 COALESCE(sum(GREATEST(e.minimum_cents - e.paid, 0)) FILTER (WHERE NOT e.waived), 0)
                     AS missing_cents,
                 COALESCE(sum(e.paid), 0) AS paid_cents
@@ -62,7 +64,7 @@ public class FinanceDuesRepository {
                 e.waive_reason, e.unregistered,
                 e.amount_set,
                 e.document_id, e.created_at, e.updated_at,
-                p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id,
+                p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id, p.source_event_id, p.source_event_date,
                 %s AS paid_cents
             FROM
                 finance_dues_entry e
@@ -744,4 +746,29 @@ public class FinanceDuesRepository {
     }
 
     private record RateRow(int planId, FinanceDuesRate rate) {}
+
+    /**
+     * The members whose dues under each of the plans are paid in full, as their status counts it: not waived, and
+     * payments covering the amount they owe.
+     *
+     * @param planIds the plans
+     * @return the paying members per plan; a plan nobody paid is missing
+     */
+    public Map<Integer, Set<Integer>> paidMembers(Collection<Integer> planIds) {
+        if (planIds.isEmpty()) return Map.of();
+        var paid = new HashMap<Integer, Set<Integer>>();
+        query("""
+                SELECT e.plan_id, e.member_id
+                FROM finance_dues_entry e
+                WHERE e.plan_id = ANY(:plan_ids)
+                  AND e.member_id IS NOT NULL
+                  AND NOT e.waived
+                  AND e.amount_cents <= %s;""".formatted(PAID))
+                .single(call().bind("plan_ids", List.copyOf(planIds), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("plan_id"), row.getInt("member_id")))
+                .all()
+                .forEach(pair -> paid.computeIfAbsent(pair.getKey(), key -> new HashSet<>())
+                        .add(pair.getValue()));
+        return paid;
+    }
 }

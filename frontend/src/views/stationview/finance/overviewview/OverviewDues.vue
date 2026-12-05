@@ -45,7 +45,7 @@ const {t} = useI18n()
             <MutedText tag="p" size="sm">{{ t('finance.dues.dueOn', {date: formatDate(entry.dueOn)}) }}</MutedText>
           </div>
           <div class="flex items-center gap-2">
-            <DuesStatusBadge :status="entry.status" :overdue="duesOverdue(entry, today)"/>
+            <DuesStatusBadge :status="entry.status" :overdue="duesOverdue(entry, today)" :unregistered="entry.unregistered"/>
             <span class="font-mono">{{ formatCents(duesMissing(entry)) }}</span>
           </div>
         </li>

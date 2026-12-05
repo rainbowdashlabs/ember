@@ -7,7 +7,7 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {InvoiceDirection, type FinanceAccount, type FinanceCategory, type FinanceDuesPlan} from '@/api/generated/schema'
-import {createDuesPlan, updateDuesPlan} from '@/api/finance'
+import {createDuesPlan, createEventFee, updateDuesPlan} from '@/api/finance'
 import Alert from '@/components/feedback/Alert.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -27,13 +27,14 @@ import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, type DuesPlanDraft} from '@/components/finance/dues'
 import {invoiceCategories} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import {formatDate} from '@/util/format'
 import DuesRatesField from './DuesRatesField.vue'
 
 /**
  * Sets up or changes a dues plan: its name, year, amount and due date, the account it is paid into and the
  * category of income, and lower amounts for the members of some groups. A new plan also asks who pays; nobody
  * chosen means every current member. The account and the payers of an existing plan stay; members join it
- * through adding them on the plan's page.
+ * through adding them on the plan's page. For an appointment date, nobody is chosen: whoever is signed up for it pays.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -44,6 +45,8 @@ const props = defineProps<{
   categories: readonly FinanceCategory[]
   choices: AudienceChoices
   today: string
+  /** The appointment date a new plan asks a fee for, whose sign-ups pay it. */
+  event?: {eventId: number; date: string; name: string}
   onSaved: (plan: FinanceDuesPlan) => Promise<void> | void
 }>()
 
@@ -63,15 +66,25 @@ const categoryValue = computed({get: () => draft.value.categoryId, set: value =>
 const {running, failure, run: save, clearError} = useAsyncAction(async () => {
   const saved = props.plan
     ? await updateDuesPlan(props.plan.id, duesPlanChange(draft.value))
-    : await createDuesPlan(duesPlanRequest(draft.value))
+    : await createNew()
   open.value = false
   await props.onSaved(saved)
 })
+
+function createNew(): Promise<FinanceDuesPlan> {
+  const event = props.event
+  if (!event) return createDuesPlan(duesPlanRequest(draft.value))
+  return createEventFee({...duesPlanChange(draft.value), accountId: draft.value.accountId ?? undefined, eventId: event.eventId, eventDate: event.date})
+}
 
 watch(open, isOpen => {
   if (!isOpen) return
   clearError()
   draft.value = duesPlanDraft(props.plan, props.today)
+  if (!props.plan && props.event) {
+    draft.value.name = props.event.name
+    draft.value.year = Number(props.event.date.slice(0, 4))
+  }
   const [only] = accountChoices.value
   if (!props.plan && only && accountChoices.value.length === 1) draft.value.accountId = only.id
 }, {immediate: true})
@@ -80,7 +93,7 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="lg">
     <div class="space-y-4">
-      <SubHeader>{{ plan ? t('finance.dues.editPlan') : t('finance.dues.createPlan') }}</SubHeader>
+      <SubHeader>{{ plan ? t('finance.dues.editPlan') : event ? t('finance.dues.event.ask') : t('finance.dues.createPlan') }}</SubHeader>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.dues.name')" :help="t('finance.dues.nameHelp')" class="sm:col-span-2">
           <TextInput v-model="draft.name" maxlength="100" data-testid="finance-dues-plan-name"/>
@@ -110,7 +123,10 @@ watch(open, isOpen => {
       <DuesRatesField v-model="draft.rates" :groups="choices.groups"/>
       <ToggleSetting v-model="draft.membersRaise" :label="t('finance.dues.membersRaise')" :hint="t('finance.dues.membersRaiseHint')"
                      data-testid="finance-dues-plan-members-raise"/>
-      <LabelledField v-if="!plan" :label="t('finance.dues.payers')" :help="t('finance.dues.payersHelp')" hint>
+      <Alert v-if="!plan && event" variant="info" data-testid="finance-dues-plan-event-payers">
+        {{ t('finance.dues.event.payers', {date: formatDate(event.date)}) }}
+      </Alert>
+      <LabelledField v-else-if="!plan" :label="t('finance.dues.payers')" :help="t('finance.dues.payersHelp')" hint>
         <RestrictionPicker v-model="draft.payers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                            show-members :empty-text="t('finance.dues.everybody')" data-testid="finance-dues-plan-payers"/>
       </LabelledField>

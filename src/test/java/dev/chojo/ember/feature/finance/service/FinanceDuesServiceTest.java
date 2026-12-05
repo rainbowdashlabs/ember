@@ -15,6 +15,8 @@ import dev.chojo.ember.event.DomainEventHandler;
 import dev.chojo.ember.event.events.DuesOwed;
 import dev.chojo.ember.event.events.DuesPaid;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.checklist.entity.ChecklistCell;
+import dev.chojo.ember.feature.checklist.service.ChecklistService;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
@@ -60,6 +62,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -803,6 +806,13 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(camp.id(), plan.sourceEventId());
         assertEquals(date, plan.sourceEventDate());
         assertEquals(List.of(adult.id()), memberIdsOf(dues.entries(session(keeper), plan)));
+        var stranger = stationMemberRepo.create(
+                elsewhere.id(),
+                accountRepo.create("dues-stranger@test.com", "Sven", "Stranger").id());
+        assertEquals(List.of(plan.id()), planIdsOf(dues.plansFollowing(session(keeper), camp.id(), date)));
+        assertEquals(List.of(), planIdsOf(dues.plansFollowing(session(keeper), camp.id(), date.plusDays(7))));
+        assertEquals(List.of(), planIdsOf(dues.plansFollowing(session(adult), camp.id(), date)));
+        assertEquals(List.of(), planIdsOf(dues.plansFollowing(stationSession(stranger), camp.id(), date)));
 
         signUps.register(camp.id(), youth.id(), date, true, null);
         var youthEntry = entryOf(dues.entries(session(keeper), plan), youth);
@@ -867,6 +877,58 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         .findFirst()
                         .orElseThrow()
                         .sourceEventDate());
+    }
+
+    /**
+     * A checklist column tied to a payment request is ticked for a member whose dues are paid in the sense of their
+     * status: a part payment, dues let go and dues raised above what was paid tick nothing. Untying it
+     * brings the hand-written ticks back.
+     */
+    @Test
+    void aTiedChecklistColumnFollowsThePayments() {
+        var checklists = new ChecklistService(
+                checklistRepo,
+                stationMemberRepo,
+                memberGroupRepo,
+                userTagRepo,
+                eventRegistrationRepo,
+                privateTags,
+                new FinanceDuesRepository());
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Liste 2047", 2047, 2000L, DUE, List.of()),
+                payers(adult, youth, reader, payingReader));
+        var list = checklistRepo.create(station.id(), "Lager", "", RestrictionMode.OR, keeper.id(), null, null);
+        var adultRow = checklistRepo.createEntry(list.id(), adult.id());
+        var youthRow = checklistRepo.createEntry(list.id(), youth.id());
+        var readerRow = checklistRepo.createEntry(list.id(), reader.id());
+        var waivedRow = checklistRepo.createEntry(list.id(), payingReader.id());
+        var column = checklists.addColumn(list.id(), "Bezahlt", "", null);
+        checklists.writeCell(youthRow.id(), column.id(), true, null, keeper.id());
+        var entries = dues.entries(session(keeper), plan);
+        dues.pay(session(keeper), entryOf(entries, adult), DUE, null, null);
+        dues.pay(session(keeper), entryOf(entries, youth), DUE, 1000L, null);
+        dues.changeAmount(session(keeper), entryOf(entries, reader), 3000L);
+        dues.pay(session(keeper), entryOf(dues.entries(session(keeper), plan), reader), DUE, 2000L, null);
+        dues.waive(session(keeper), entryOf(entries, payingReader), "Ehrenmitglied");
+
+        var tied = checklists.tieColumn(column, plan.id());
+        var tiedTicks = ticksOf(checklists, list.id(), tied.id());
+        checklists.tieColumn(tied, null);
+        var handTicks = ticksOf(checklists, list.id(), tied.id());
+
+        assertEquals(plan.id(), tied.duesPlanId());
+        assertEquals(Set.of(adultRow.id()), tiedTicks);
+        assertEquals(Set.of(youthRow.id()), handTicks);
+        assertFalse(tiedTicks.contains(readerRow.id()) || tiedTicks.contains(waivedRow.id()));
+    }
+
+    private static Set<Integer> ticksOf(ChecklistService checklists, int listId, int columnId) {
+        return checklists.findCells(listId).stream()
+                .filter(cell -> cell.columnId() == columnId && cell.checked())
+                .map(ChecklistCell::entryId)
+                .collect(Collectors.toSet());
     }
 
     /** Changing a plan turns members setting their own dues on and off; a change that leaves it out turns it off. */
@@ -947,6 +1009,10 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
 
     private static FinanceDuesEntry reread(FinanceDuesEntry entry) {
         return dues.requireEntry(session(keeper), entry.id());
+    }
+
+    private static List<Integer> planIdsOf(List<FinanceDuesPlan> plans) {
+        return plans.stream().map(FinanceDuesPlan::id).toList();
     }
 
     private static StationSession session(StationMember who) {

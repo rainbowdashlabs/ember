@@ -12,6 +12,7 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
@@ -164,7 +165,14 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
           <MutedText tag="p" data-testid="finance-dues-plan-facts">
             {{ accountName }} · {{ plan.year }} · {{ t('finance.dues.dueOn', {date: formatDate(plan.dueOn)}) }} · {{ formatCents(plan.amountCents) }}
           </MutedText>
-          <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-dues'}">{{ t('finance.dues.back') }}</SecondaryButton>
+          <ButtonRow>
+            <SecondaryButton v-if="plan.sourceEventId !== null && plan.sourceEventDate !== null" :icon="['fas', 'calendar']"
+                             :to="{name: 'event-detail-date', params: {id: plan.sourceEventId, date: plan.sourceEventDate}}"
+                             data-testid="finance-dues-plan-event">
+              {{ t('finance.dues.event.toEvent', {date: formatDate(plan.sourceEventDate)}) }}
+            </SecondaryButton>
+            <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-dues'}">{{ t('finance.dues.back') }}</SecondaryButton>
+          </ButtonRow>
         </div>
         <div v-if="keepsBooks" class="flex items-center gap-2">
           <SecondaryButton :icon="['fas', 'user-plus']" data-testid="finance-dues-plan-add" @click="addOpen = true">{{ t('finance.dues.addMembers') }}</SecondaryButton>

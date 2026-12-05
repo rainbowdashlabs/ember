@@ -64,7 +64,7 @@ const emitters: Record<DuesMenuAction, (row: FinanceDuesEntry) => void> = {
       <AppLink :href="`/station/finance/dues/${row.planId}`">{{ row.planName }}</AppLink>
     </template>
     <template #cell-status="{row}">
-      <span :title="row.waiveReason || undefined"><DuesStatusBadge :status="row.status" :overdue="duesOverdue(row, today)"/></span>
+      <span :title="row.waiveReason || undefined"><DuesStatusBadge :status="row.status" :overdue="duesOverdue(row, today)" :unregistered="row.unregistered"/></span>
     </template>
     <template #actions="{row}">
       <div class="flex items-center gap-1">

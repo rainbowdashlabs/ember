@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:34474797a3b69bc6d1060ebb19f2325b70a1a3b4ae34f6d695125739996e49b8",
-  "generatedAt": "2026-12-05T14:51:03Z",
+  "schemaHash": "sha256:d26d418fc9eced584c12cb27cd36590ceeb90d16aff5f9f7c2bd4a27784c4dec",
+  "generatedAt": "2026-12-05T15:29:06Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -4657,7 +4657,7 @@
     "checklist_column": {
       "feature": "checklist",
       "scope": "STATION",
-      "tableHash": "sha256:5f5fa0d43e10c2174267f59b040a2aca5aac731354551152703c5183b3f9fd3e",
+      "tableHash": "sha256:8d23c9b74771b73be884b46f3e9733e19d5ad914900ba6a15b3add46d5aacb44",
       "columns": [
         {
           "name": "id",
@@ -4688,6 +4688,13 @@
           "type": "text",
           "nullable": false,
           "verified": true
+        },
+        {
+          "name": "dues_plan_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the dues plan, such as the fee of the appointment the checklist follows, whose payments tick the column: a row is ticked once its member paid in full, and nobody ticks it by hand. NULL for a column ticked by hand."
         }
       ],
       "foreignKeys": [
@@ -4696,6 +4703,12 @@
           "refTable": "checklist",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "dues_plan_id",
+          "refTable": "finance_dues_plan",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
         }
       ],
       "stationTransfer": {

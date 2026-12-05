@@ -14982,6 +14982,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checklist/{id}/column/{columnId}/dues-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tie a column to a payment request whose payments tick it, or untie it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    columnId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ColumnTieRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ColumnResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/checklist/{id}/columns/reorder": {
         parameters: {
             query?: never;
@@ -39595,7 +39638,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The payment requests of one date of an appointment, paid into accounts the caller reads */
+        get: {
+            parameters: {
+                query: {
+                    date: components["schemas"]["LocalDate"];
+                    eventId: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesPlan"][];
+                    };
+                };
+            };
+        };
         put?: never;
         /** Ask a fee for one date of an appointment of those accepted there, following its sign-ups */
         post: {
@@ -82429,6 +82495,8 @@ export interface components {
         ColumnResponse: {
             description: string;
             /** Format: int32 */
+            duesPlanId: number | null;
+            /** Format: int32 */
             id: number;
             label: string;
             /** Format: int32 */
@@ -82437,6 +82505,10 @@ export interface components {
         ColumnSpecRequest: {
             description?: string;
             label?: string;
+        };
+        ColumnTieRequest: {
+            /** Format: int32 */
+            duesPlanId?: number | null;
         };
         ColumnUpdateRequest: {
             description?: string;
@@ -85197,6 +85269,9 @@ export interface components {
             planId: number;
             planName: string;
             reference: string;
+            sourceEventDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            sourceEventId: number | null;
             /** Format: uuid */
             stationId: string;
             status: components["schemas"]["DuesStatus"];
@@ -85254,6 +85329,8 @@ export interface components {
             openCount: number;
             /** Format: int64 */
             paidCents: number;
+            /** Format: int32 */
+            paidCount: number;
             rates: components["schemas"]["FinanceDuesRate"][];
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
@@ -95947,6 +96024,7 @@ export type ColumnEntry = components['schemas']['ColumnEntry'];
 export type ColumnMapping = components['schemas']['ColumnMapping'];
 export type ColumnResponse = components['schemas']['ColumnResponse'];
 export type ColumnSpecRequest = components['schemas']['ColumnSpecRequest'];
+export type ColumnTieRequest = components['schemas']['ColumnTieRequest'];
 export type ColumnUpdateRequest = components['schemas']['ColumnUpdateRequest'];
 export type CombinedResult = components['schemas']['CombinedResult'];
 export type CommentRequest = components['schemas']['CommentRequest'];

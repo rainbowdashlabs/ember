@@ -40,9 +40,12 @@ const {t} = useI18n()
     <li v-for="own in dues" :key="own.entry.id" class="space-y-1 py-2" :data-testid="`finance-own-dues-${own.entry.id}`">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
-          <span class="font-medium">{{ own.entry.planName }}</span>
+          <NuxtLink v-if="own.entry.sourceEventId !== null && own.entry.sourceEventDate !== null" class="font-medium"
+                    :to="{name: 'event-detail-date', params: {id: own.entry.sourceEventId, date: own.entry.sourceEventDate}}"
+                    :data-testid="`finance-own-dues-event-${own.entry.id}`">{{ own.entry.planName }}</NuxtLink>
+          <span v-else class="font-medium">{{ own.entry.planName }}</span>
           <InfoBadge v-if="own.ward" :data-testid="`finance-own-dues-ward-${own.entry.id}`">{{ own.entry.memberName }}</InfoBadge>
-          <DuesStatusBadge :status="own.entry.status" :overdue="duesOverdue(own.entry, today)"/>
+          <DuesStatusBadge :status="own.entry.status" :overdue="duesOverdue(own.entry, today)" :unregistered="own.entry.unregistered"/>
         </div>
         <div class="flex items-center gap-2">
           <span class="font-mono">{{ formatCents(own.entry.amountCents) }}</span>

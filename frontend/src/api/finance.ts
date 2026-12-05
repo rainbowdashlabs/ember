@@ -35,6 +35,7 @@ import type {
     FinanceDuesPlan,
     FinanceDuesPlanChange,
     FinanceDuesPlanRequest,
+    FinanceEventDuesRequest,
     FinanceHolder,
     FinanceCsvFormat,
     FinanceCsvMapping,
@@ -467,6 +468,18 @@ export async function getReimbursementReceipt(id: number): Promise<Blob> {
 /** The dues plans paid into the accounts the reader reads, the latest year first. */
 export async function listDuesPlans(): Promise<FinanceDuesPlan[]> {
     const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans')
+    return res.data
+}
+
+/** The payment requests of one date of an appointment, paid into accounts the reader reads. */
+export async function listEventFees(eventId: number, date: string): Promise<FinanceDuesPlan[]> {
+    const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans/event', {params: {eventId, date}})
+    return res.data
+}
+
+/** Asks a fee of everyone signed up for one date of an appointment; the dues follow the sign-ups. */
+export async function createEventFee(request: FinanceEventDuesRequest): Promise<FinanceDuesPlan> {
+    const res = await client.post<FinanceDuesPlan>('/finance/dues/plans/event', request)
     return res.data
 }
 

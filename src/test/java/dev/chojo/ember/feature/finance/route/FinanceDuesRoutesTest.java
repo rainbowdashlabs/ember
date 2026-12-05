@@ -141,6 +141,7 @@ class FinanceDuesRoutesTest {
                         0,
                         0,
                         0,
+                        0,
                         Instant.EPOCH,
                         Instant.EPOCH));
         var session = harness.as(TestSessions.member(STATION));
@@ -178,6 +179,8 @@ class FinanceDuesRoutesTest {
                 2027,
                 LocalDate.of(2027, 3, 31),
                 3,
+                null,
+                null,
                 null,
                 Instant.EPOCH,
                 Instant.EPOCH);

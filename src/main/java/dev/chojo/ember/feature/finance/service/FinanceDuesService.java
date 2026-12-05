@@ -140,6 +140,22 @@ public class FinanceDuesService {
     }
 
     /**
+     * The payment requests of one date of an appointment, paid into accounts the caller reads.
+     *
+     * @param session the caller
+     * @param eventId the appointment
+     * @param date    its date
+     * @return the plans following that date, with their totals
+     */
+    public List<FinanceDuesPlan> plansFollowing(StationSession session, int eventId, LocalDate date) {
+        var readable = readableAccountIds(session);
+        return dues.findFollowing(eventId, date).stream()
+                .filter(plan -> plan.stationId() == session.stationId())
+                .filter(plan -> readable.contains(plan.accountId()))
+                .toList();
+    }
+
+    /**
      * A plan paid into an account the caller reads.
      *
      * @param session the caller

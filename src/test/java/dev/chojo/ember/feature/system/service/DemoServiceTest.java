@@ -79,6 +79,7 @@ import dev.chojo.ember.feature.feed.service.FeedTokenService;
 import dev.chojo.ember.feature.feed.service.StationCalendarFeedService;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.form.entity.Form;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
@@ -671,7 +672,8 @@ class DemoServiceTest extends DemoTestBase {
                 memberGroupRepo,
                 userTagRepo,
                 eventRegistrationRepo,
-                privateTags);
+                privateTags,
+                new FinanceDuesRepository());
         var checklistSeederLocal = new DemoChecklistSeeder(checklistService);
         var stationSeeder = new DemoStationSeeder(accountRepo, stationRepo);
         var mirrorStationSeeder = new DemoMirrorStationSeeder(

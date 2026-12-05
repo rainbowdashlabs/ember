@@ -11849,6 +11849,50 @@
         }
       }
     },
+    "/api/v1/checklist/{id}/column/{columnId}/dues-plan" : {
+      "put" : {
+        "summary" : "Tie a column to a payment request whose payments tick it, or untie it",
+        "tags" : [ "Checklist" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColumnResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "columnId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ColumnTieRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/checklist/{id}/columns/reorder" : {
       "put" : {
         "summary" : "Rewrite the position of every column of the checklist",
@@ -32851,6 +32895,41 @@
             }
           }
         }
+      },
+      "get" : {
+        "summary" : "The payment requests of one date of an appointment, paid into accounts the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesPlan"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        } ]
       }
     },
     "/api/v1/finance/dues/plans/{id}" : {
@@ -69934,9 +70013,13 @@
           },
           "description" : {
             "type" : "string"
+          },
+          "duesPlanId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "position", "label", "description" ]
+        "required" : [ "id", "position", "label", "description", "duesPlanId" ]
       },
       "ColumnSpecRequest" : {
         "type" : "object",
@@ -69946,6 +70029,15 @@
           },
           "description" : {
             "type" : "string"
+          }
+        }
+      },
+      "ColumnTieRequest" : {
+        "type" : "object",
+        "properties" : {
+          "duesPlanId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78086,6 +78178,17 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "sourceEventId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "sourceEventDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "documentId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -78097,7 +78200,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt" ]
       },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
@@ -78237,6 +78340,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "paidCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "missingCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -78252,7 +78359,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",

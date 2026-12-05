@@ -20,12 +20,19 @@ import DeleteButton from '@/components/button/DeleteButton.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import {checklists} from '@/api'
-import type {ColumnResponse as ChecklistColumn} from '@/api/generated/schema'
+import type {ColumnResponse as ChecklistColumn, SourceOccurrenceResponse} from '@/api/generated/schema'
+import ChecklistColumnFeeField from './ChecklistColumnFeeField.vue'
 import {describeFailure, type Failure} from '@/util/failure'
 
+/**
+ * Adds a column to a checklist or changes one. On a checklist that follows an appointment, an existing column can
+ * be tied to a payment request of that date, whose payments then tick it.
+ */
 const props = defineProps<{
   checklistId: number
   column?: ChecklistColumn
+  /** The appointment date the checklist follows, whose payment requests a column can be tied to. */
+  source?: SourceOccurrenceResponse | null
   totalColumns: number
 }>()
 
@@ -40,12 +47,14 @@ const label = ref('')
 const description = ref('')
 const position = ref(0)
 const checkedCount = ref(0)
+const duesPlanId = ref<number | null>(null)
 
 watchEffect(() => {
   if (props.column) {
     label.value = props.column.label
     description.value = props.column.description
     position.value = props.column.position
+    duesPlanId.value = props.column.duesPlanId ?? null
   } else {
     label.value = ''
     description.value = ''
@@ -62,6 +71,9 @@ const {running: saving, failure: saveFailure, run: runSave} = useAsyncAction(
       }
       if (props.column) {
         await checklists.updateColumn(props.checklistId, props.column.id, payload)
+        if ((props.column.duesPlanId ?? null) !== duesPlanId.value) {
+          await checklists.tieColumn(props.checklistId, props.column.id, duesPlanId.value)
+        }
       } else {
         await checklists.addColumn(props.checklistId, payload)
       }
@@ -132,6 +144,7 @@ const {show: showDeleteConfirm, requestDelete, confirm: applyDelete} = useConfir
         <FieldLabel>{{ t('checklist.columnDescription') }}</FieldLabel>
         <TextAreaInput v-model="description" :placeholder="t('checklist.columnDescriptionPlaceholder')" :rows="2"/>
       </div>
+      <ChecklistColumnFeeField v-if="column && source" v-model="duesPlanId" :source="source"/>
       <div>
         <FieldLabel>{{ t('checklist.columnPosition') }}</FieldLabel>
         <NumberInput

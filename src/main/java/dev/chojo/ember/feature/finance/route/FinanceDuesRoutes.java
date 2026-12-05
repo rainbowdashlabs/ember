@@ -35,7 +35,9 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.feature.finance.route.PaymentCodeQuery.amountOf;
@@ -66,6 +68,7 @@ public class FinanceDuesRoutes implements Routes {
         routes.get(base + "/plans", this::plans, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/plans", this::create, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/plans/event", this::createForEvent, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(base + "/plans/event", this::plansForEvent, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/plans/{id}", this::plan, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(base + "/plans/{id}", this::update, StationPermission.LOGIN, StationModule.FINANCE);
         routes.delete(base + "/plans/{id}", this::delete, StationPermission.LOGIN, StationModule.FINANCE);
@@ -129,6 +132,27 @@ public class FinanceDuesRoutes implements Routes {
                         request.draft(),
                         request.eventId(),
                         request.eventDate()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/dues/plans/event",
+            methods = HttpMethod.GET,
+            summary = "The payment requests of one date of an appointment, paid into accounts the caller reads",
+            tags = {"Finance"},
+            queryParams = {
+                @OpenApiParam(name = "eventId", type = Integer.class, required = true),
+                @OpenApiParam(name = "date", type = LocalDate.class, required = true, description = "An ISO date")
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDuesPlan[].class)))
+    private void plansForEvent(Context ctx) {
+        int eventId = ctx.queryParamAsClass("eventId", Integer.class).get();
+        LocalDate date;
+        try {
+            date = LocalDate.parse(Objects.requireNonNullElse(ctx.queryParam("date"), ""));
+        } catch (DateTimeParseException e) {
+            throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
+        }
+        ctx.json(dues.plansFollowing(StationSession.from(ctx), eventId, date));
     }
 
     @OpenApi(

@@ -26,6 +26,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param rates        lower amounts for the members of some groups
  * @param entryCount   how many members owe dues under the plan
  * @param openCount    how many of them have not paid in full and were not let go
+ * @param paidCount    how many of them paid in full and were not let go
  * @param missingCents the least the members still owe together, counting only what each must pay at minimum
  * @param paidCents    what was paid under the plan so far
  */
@@ -44,6 +45,7 @@ public record FinanceDuesPlan(
         List<FinanceDuesRate> rates,
         int entryCount,
         int openCount,
+        int paidCount,
         long missingCents,
         long paidCents,
         Instant createdAt,
@@ -66,6 +68,7 @@ public record FinanceDuesPlan(
                 List.of(),
                 row.getInt("entry_count"),
                 row.getInt("open_count"),
+                row.getInt("paid_count"),
                 row.getLong("missing_cents"),
                 row.getLong("paid_cents"),
                 row.get("created_at", INSTANT_TIMESTAMP),
@@ -94,6 +97,7 @@ public record FinanceDuesPlan(
                 List.copyOf(rates),
                 entryCount,
                 openCount,
+                paidCount,
                 missingCents,
                 paidCents,
                 createdAt,

@@ -79,6 +79,11 @@ function keepsBooks(): boolean {
       <p>{{ t('helpCenter.financeDues.noticeText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.financeDues.eventTitle')">
+      <p>{{ t('helpCenter.financeDues.eventText') }}</p>
+      <p>{{ t('helpCenter.financeDues.eventFollowText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.financeDues.tip') }}</HelpTip>
   </HelpArticle>
 </template>
