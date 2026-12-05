@@ -6492,6 +6492,28 @@ volumes:
             copyDatesText: 'Ein einmaliger Termin startet ohne Datum, damit die Kopie nicht aus Versehen auf dem Tag des Originals landet. Gib zuerst den Beginn ein, das Ende folgt mit der Dauer des Originals. Eine Terminreihe behält Wiederholung, Uhrzeiten und Ende und beginnt am nächsten passenden Tag ab heute. Ein Ende, das schon vorbei ist, entfällt; trag dann ein neues ein. Ein Anmeldeschluss als Zeitspanne vor Beginn kommt mit. Ein fester Zeitpunkt gehört zu den Terminen des Originals und entfällt.',
             tip: 'Wiederkehrende Termine werden automatisch während Pausen/Ferien ausgeblendet.',
         },
+        eventGroupWizard: {
+            title: 'Terminreihe mit Assistent erstellen',
+            subtitle: 'Eine Terminreihe mit ihren Terminen und Blöcken Frage für Frage anlegen.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Termine zu bearbeiten.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Im Editor wird eine Terminreihe erst leer gespeichert, danach kommen ihre Termine einzeln '
+                + 'dazu. Der Assistent fragt die Termine gleich mit und legt am Ende die Reihe und alle ihre Termine in '
+                + 'einem Zug an, jeden in seinem Block.',
+            blocksTitle: 'Blöcke',
+            blocksText: 'Ein Block fasst Termine zusammen, aus denen bei der Anmeldung gewählt wird. Mindestens und '
+                + 'höchstens legen fest, wie viele davon: alle, genau einer oder mindestens zwei. Ein Pflichttermin muss '
+                + 'bei jeder Anmeldung dabei sein.',
+            stepsTitle: 'Die Schritte',
+            stepsText: 'Name, Blöcke, Termine, die Anmeldung mit Plätzen und Nachrückliste, wer die Reihe sieht und '
+                + 'sich anmelden darf, Fragen und, wo ihr Partnerwachen habt und du teilen darfst, das Teilen.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
+                + 'Anlegen der Reihe ein Termin oder eine Einstellung nicht, steht die Reihe trotzdem, und der Assistent '
+                + 'führt zum Editor, damit du den Rest dort nachträgst.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt.',
+            tip: 'Dateien einer Vorlage kommen nach dem Anlegen mit. Eigene Dateien und Dokumente fügst du im Editor hinzu.',
+        },
         eventWizard: {
             title: 'Termin mit Assistent erstellen',
             subtitle: 'Einen einzelnen Termin Frage für Frage anlegen, mit denselben Feldern wie der Termin-Editor.',

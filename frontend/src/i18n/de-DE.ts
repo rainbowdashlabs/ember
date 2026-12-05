@@ -1782,6 +1782,10 @@ export default {
             title: 'Neue Terminreihe',
             subtitle: 'Name, Anmeldung, Blöcke und wer sich anmelden darf',
         },
+        'event-group-wizard': {
+            title: 'Terminreihe mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit den Terminen und Blöcken',
+        },
         'event-group-edit': {
             title: 'Terminreihe bearbeiten',
             subtitle: 'Anmeldung, Blöcke, wer sich anmelden darf und Termine',
@@ -14641,6 +14645,71 @@ export default {
                 firstSteps: 'Erste Schritte beginnen',
                 goDashboard: 'Zur Übersicht',
                 mailReminder: 'Hinweis: Die Mailing-Anbindung der Wache ist noch nicht eingerichtet - Benachrichtigungen werden bis dahin nicht versendet.',
+            },
+        },
+    },
+    eventGroupWizard: {
+        open: 'Terminreihe mit Assistent',
+        create: 'Terminreihe erstellen',
+        noAppointments: 'Noch kein Termin. Eine Terminreihe braucht mindestens einen.',
+        addAppointment: 'Termin hinzufügen',
+        removeAppointment: 'Termin entfernen',
+        blocksExamples: 'Ein Block fasst Termine zusammen, aus denen gewählt wird. Mindestens 3 von 3 heißt „alle“, '
+            + 'mindestens und höchstens 1 heißt „genau einer davon“, mindestens 2 heißt „mindestens zwei davon“. Wird '
+            + 'nichts gewählt, reicht ein Block mit allen Terminen.',
+        createdPartly: 'Die Terminreihe wurde angelegt, aber nicht alles dazu konnte gespeichert werden. {missing} '
+            + 'Ergänze das Fehlende in der Terminreihe, statt sie noch einmal anzulegen.',
+        appointmentsMissing: 'Nicht angelegt: {appointments}.',
+        settingsMissing: 'Kategorie, Anwesenheitsvorlage, Erinnerungen, Dokumente, Teilen oder Dateien fehlen ganz oder zum Teil.',
+        steps: {
+            template: {
+                label: 'Vorlage',
+                title: 'Mit einer Vorlage beginnen?',
+                explanation: 'Eine Terminvorlage füllt Beschreibung, Felder, Fragen, Dokumente und Zielgruppen vor. '
+                    + 'Ohne Vorlage geht es mit „Weiter“.',
+            },
+            about: {
+                label: 'Name',
+                title: 'Wie heißt die Terminreihe?',
+                explanation: 'Name und Beschreibung stehen über allen Terminen der Reihe, etwa „Grundlehrgang 2027“.',
+            },
+            blocks: {
+                label: 'Blöcke',
+                title: 'Wie wird aus den Terminen gewählt?',
+                explanation: 'Blöcke legen fest, wie viele Termine eines Blocks bei der Anmeldung gewählt werden müssen '
+                    + 'und dürfen.',
+            },
+            appointments: {
+                label: 'Termine',
+                title: 'Welche Termine gehören dazu?',
+                explanation: 'Jeder Termin bekommt Name, Beginn und Ende und kommt in einen Block. Ein Pflichttermin '
+                    + 'muss bei jeder Anmeldung dabei sein.',
+            },
+            signUp: {
+                label: 'Anmeldung',
+                title: 'Wie melden sich Mitglieder an?',
+                explanation: 'Plätze, Anmeldeschluss, Bestätigung und eine Mindestzahl gelten für die ganze Reihe. '
+                    + 'Mit Plätzen kommt, wer zu spät ist, auf die Nachrückliste.',
+            },
+            who: {
+                label: 'Wer',
+                title: 'Wer darf die Terminreihe sehen und sich anmelden?',
+                explanation: 'Ohne Einschränkung sehen sie alle Mitglieder und dürfen sich anmelden.',
+            },
+            questions: {
+                label: 'Fragen',
+                title: 'Was wird bei der Anmeldung gefragt?',
+                explanation: 'Fragen werden einmal für die ganze Reihe beantwortet.',
+            },
+            partners: {
+                label: 'Partner',
+                title: 'Mit Partnerwachen teilen?',
+                explanation: 'Geteilte Terminreihen sehen die gewählten Partnerwachen und können sich dazu anmelden.',
+            },
+            summary: {
+                label: 'Übersicht',
+                title: 'Alles richtig?',
+                explanation: 'Angelegt werden erst mit dem Knopf unten die Terminreihe und danach ihre Termine.',
             },
         },
     },

@@ -157,6 +157,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-event-group', path: '/helpcenter/station/events/groups/0', i18nPrefix: ['helpCenter.eventGroupDetail', 'helpCenter.eventGroups']},
     {route: 'help-event-group-edit', path: '/helpcenter/station/events/groups/0/edit', i18nPrefix: ['helpCenter.eventGroupDetail', 'helpCenter.eventGroupEdit', 'helpCenter.eventGroups']},
     {route: 'help-event-group-new', path: '/helpcenter/station/events/groups/new', i18nPrefix: ['helpCenter.eventGroupNew', 'helpCenter.eventGroups']},
+    {route: 'help-event-group-wizard', path: '/helpcenter/station/events/groups/wizard', i18nPrefix: 'helpCenter.eventGroupWizard'},
     {route: 'help-event-new', path: '/helpcenter/station/events/new', i18nPrefix: 'helpCenter.eventEdit'},
     {route: 'help-events-registrations', path: '/helpcenter/station/events/registrations', i18nPrefix: 'helpCenter.eventsRegistrations'},
     {route: 'help-event-templates', path: '/helpcenter/station/events/templates', i18nPrefix: 'helpCenter.eventTemplates'},

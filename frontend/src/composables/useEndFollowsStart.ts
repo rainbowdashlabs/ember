@@ -20,30 +20,36 @@ import {endFollowingStart, instantToLocalInput} from '@/util/format'
  * @param end   the end that moves with it
  */
 export function useEndFollowsStart(start: Ref<string | undefined>, end: Ref<string | undefined>) {
-  const follow = endFollower(end)
+  const follow = endFollower(() => end.value, moved => (end.value = moved))
   watch(start, (now, before) => follow(before, now), {flush: 'sync'})
 }
 
 /**
- * The step that moves an end after its start was changed.
+ * The step that moves an end after its start was changed, for a caller that changes the start itself and
+ * can run the step right there, such as fields bound to a value they do not own.
  *
  * <p>The start is followed from the last moment that was a whole date. A year typed digit by digit
  * passes through years like 0002 and 0202 on the way to 2027, and moving the end through those would
  * leave it somewhere no calendar shows.
  *
- * @param end the end that moves with its start
+ * @param readEnd  reads the end that moves with its start
+ * @param writeEnd writes the moved end
  * @returns a step taking the start before and after a change
  */
-function endFollower(end: Ref<string | undefined>): (before?: string, now?: string) => void {
+export function endFollower(
+    readEnd: () => string | undefined,
+    writeEnd: (moved: string) => void,
+): (before?: string, now?: string) => void {
   let anchor = ''
   return (before, now) => {
     if (wholeMoment(before)) anchor = before
     if (!wholeMoment(now)) return
     const from = anchor
     anchor = now
-    if (!from || !end.value) return
-    const moved = endFollowingStart(from, now, end.value)
-    if (moved) end.value = instantToLocalInput(moved)
+    const end = readEnd()
+    if (!from || !end) return
+    const moved = endFollowingStart(from, now, end)
+    if (moved) writeEnd(instantToLocalInput(moved))
   }
 }
 

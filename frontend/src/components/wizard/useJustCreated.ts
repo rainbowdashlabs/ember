@@ -10,9 +10,13 @@ import {withoutKey} from '@/util/record'
 /** The query a creation wizard opens the new thing's editor with. */
 const CREATED_QUERY = {created: '1'}
 
-/** Where a creation wizard sends the reader once the thing exists: its editor, marked as just created. */
-export function justCreatedLocation(name: string, id: number): RouteLocationRaw {
-    return {name, params: {id}, query: CREATED_QUERY}
+/**
+ * Where a creation wizard sends the reader once the thing exists: its editor, marked as just created.
+ *
+ * @param params the editor's address parameters, `{id}` unless its route names the id otherwise
+ */
+export function justCreatedLocation(name: string, id: number, params: Record<string, number> = {id}): RouteLocationRaw {
+    return {name, params, query: CREATED_QUERY}
 }
 
 /**

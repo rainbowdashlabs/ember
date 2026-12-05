@@ -55,6 +55,7 @@
     "event-templates",
     "event-time",
     "events",
+    "event-group-wizard",
     "event-wizard",
     "expiry-dates",
     "form",
