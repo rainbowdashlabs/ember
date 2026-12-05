@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,6 +21,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param categoryId   the category of income the payments are booked on
  * @param amountCents  what a member owes, unless a rate of one of their groups is lower
  * @param membersRaise whether a member may set their own open dues higher than the plan asks of them
+ * @param sourceEventId   the appointment whose accepted sign-ups the plan follows as a payment request, or null
+ * @param sourceEventDate the date of that appointment, or null
  * @param rates        lower amounts for the members of some groups
  * @param entryCount   how many members owe dues under the plan
  * @param openCount    how many of them have not paid in full and were not let go
@@ -36,6 +39,8 @@ public record FinanceDuesPlan(
         long amountCents,
         LocalDate dueOn,
         boolean membersRaise,
+        @Nullable Integer sourceEventId,
+        @Nullable LocalDate sourceEventDate,
         List<FinanceDuesRate> rates,
         int entryCount,
         int openCount,
@@ -56,6 +61,8 @@ public record FinanceDuesPlan(
                 row.getLong("amount_cents"),
                 row.getObject("due_on", LocalDate.class),
                 row.getBoolean("members_raise"),
+                row.getObject("source_event_id", Integer.class),
+                row.getObject("source_event_date", LocalDate.class),
                 List.of(),
                 row.getInt("entry_count"),
                 row.getInt("open_count"),
@@ -82,6 +89,8 @@ public record FinanceDuesPlan(
                 amountCents,
                 dueOn,
                 membersRaise,
+                sourceEventId,
+                sourceEventDate,
                 List.copyOf(rates),
                 entryCount,
                 openCount,

@@ -1,0 +1,139 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.events.entity.EventRegistration;
+import dev.chojo.ember.feature.events.entity.RegistrationStatus;
+import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
+import dev.chojo.ember.feature.events.repository.EventRepository;
+import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
+import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.slf4j.Logger;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.slf4j.LoggerFactory.getLogger;
+
+/**
+ * Payment requests for appointments: a dues plan that follows the accepted sign-ups of one date of an appointment,
+ * so a camp or a course asks its fee of whoever takes part. Whoever runs appointments and keeps the books of an
+ * account sets one up; from then on the plan follows every change of the sign-ups on its own.
+ */
+@Singleton
+public class EventDuesService {
+    private static final Logger log = getLogger(EventDuesService.class);
+
+    private final FinanceDuesService dues;
+    private final FinanceDuesRepository plans;
+    private final EventRepository events;
+    private final EventRegistrationRepository registrations;
+    private final StationMemberRepository members;
+    private final OccurrenceCalendar calendar;
+
+    @Inject
+    public EventDuesService(
+            FinanceDuesService dues,
+            FinanceDuesRepository plans,
+            EventRepository events,
+            EventRegistrationRepository registrations,
+            StationMemberRepository members,
+            OccurrenceCalendar calendar) {
+        this.dues = dues;
+        this.plans = plans;
+        this.events = events;
+        this.registrations = registrations;
+        this.members = members;
+        this.calendar = calendar;
+    }
+
+    /**
+     * Asks a fee for one date of an appointment of the caller's station: a plan whose payers are the members
+     * accepted on that date, and from then on whoever is accepted there.
+     *
+     * @param session   the caller, who runs appointments and keeps the books of the account
+     * @param accountId the account the fee is paid into
+     * @param draft     the plan entered
+     * @param eventId   the appointment
+     * @param date      its date
+     * @return the plan
+     */
+    public FinanceDuesPlan createFor(
+            StationSession session, int accountId, DuesPlanDraft draft, int eventId, LocalDate date) {
+        if (!session.hasPermission(StationPermission.EVENT_EDIT)) throw FinanceRefusal.DUES_EVENT_NOT_RUN.raise();
+        var event = events.findById(eventId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.DUES_EVENT_NOT_HERE::raise);
+        var stationCalendar = calendar.forStation(session.stationId());
+        if (!stationCalendar.occursOn(event, date)) throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
+        var plan = dues.createFor(
+                session,
+                accountId,
+                draft,
+                current(session.stationId(), acceptedOn(eventId, date)),
+                new FinanceDuesService.EventSource(eventId, date));
+        log.info("Asked a fee for appointment {} on {} with dues plan {}", eventId, date, plan.id());
+        return plan;
+    }
+
+    /**
+     * Brings the dues of a member under the plans that follow an appointment on one date in line with their sign-up
+     * there, after it changed. A member who left the station owes nothing new; an answer for another date of the
+     * appointment touches no plan of this one.
+     *
+     * @param stationId the station the appointment belongs to
+     * @param eventId   the appointment
+     * @param memberId  the member whose sign-up changed
+     * @param date      the date it changed for
+     */
+    public void follow(int stationId, int eventId, int memberId, LocalDate date) {
+        var following = plans.findFollowing(eventId, date);
+        if (following.isEmpty()) return;
+        boolean owes = !current(stationId, List.of(memberId)).isEmpty()
+                && registrations
+                        .findOne(eventId, memberId, date)
+                        .map(registration -> registration.status() == RegistrationStatus.ACCEPTED)
+                        .orElse(false);
+        for (var plan : following) dues.followSignUp(plan, memberId, owes);
+    }
+
+    /**
+     * Moves the plans that follow a one-off appointment along with it to its new day.
+     *
+     * @param eventId the appointment
+     * @param from    the day it was on
+     * @param to      the day it is on now
+     */
+    public void moveDate(int eventId, LocalDate from, LocalDate to) {
+        plans.moveDate(eventId, from, to);
+    }
+
+    /** The members of a list that belong to the station now, leaving out those who left. */
+    private List<Integer> current(int stationId, List<Integer> memberIds) {
+        if (memberIds.isEmpty()) return List.of();
+        return members.findByIds(memberIds).stream()
+                .filter(member -> member.stationId() == stationId && !member.former())
+                .map(StationMember::id)
+                .toList();
+    }
+
+    private List<Integer> acceptedOn(int eventId, LocalDate date) {
+        return registrations.findByEventAndDate(eventId, date).stream()
+                .filter(registration -> registration.status() == RegistrationStatus.ACCEPTED)
+                .map(EventRegistration::memberId)
+                .distinct()
+                .toList();
+    }
+}

@@ -32826,6 +32826,33 @@
         }
       }
     },
+    "/api/v1/finance/dues/plans/event" : {
+      "post" : {
+        "summary" : "Ask a fee for one date of an appointment of those accepted there, following its sign-ups",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesPlan"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceEventDuesRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/dues/plans/{id}" : {
       "get" : {
         "summary" : "One dues plan the caller reads",
@@ -78039,6 +78066,9 @@
           "waiveReason" : {
             "type" : "string"
           },
+          "unregistered" : {
+            "type" : "boolean"
+          },
           "amountSet" : {
             "type" : "boolean"
           },
@@ -78067,7 +78097,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
       },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
@@ -78182,6 +78212,17 @@
           "membersRaise" : {
             "type" : "boolean"
           },
+          "sourceEventId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "sourceEventDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "rates" : {
             "type" : "array",
             "items" : {
@@ -78211,7 +78252,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -78315,6 +78356,57 @@
         "properties" : {
           "reason" : {
             "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "FinanceEventDuesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "eventId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "eventDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "rates" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

@@ -573,7 +573,16 @@ public enum FinanceRefusal implements Refusal {
 
     /** A donation receipt naming as donor somebody who does not look after the member who donated. */
     RECEIPT_DONOR_NOT_GUARDIAN(
-            187, HttpStatus.BAD_REQUEST, "Only a guardian of the member who donated is named in their place");
+            187, HttpStatus.BAD_REQUEST, "Only a guardian of the member who donated is named in their place"),
+
+    /** Asking a fee for an appointment without running appointments. */
+    DUES_EVENT_NOT_RUN(188, HttpStatus.FORBIDDEN, "Only whoever runs appointments asks a fee for one"),
+
+    /** A fee asked for an appointment that is not at this station. */
+    DUES_EVENT_NOT_HERE(189, HttpStatus.NOT_FOUND, "That appointment is not here"),
+
+    /** A fee asked for a date the appointment does not fall on, or for no date at all. */
+    DUES_EVENT_DATE_INVALID(190, HttpStatus.BAD_REQUEST, "The appointment does not take place on that date");
 
     private final Definition definition;
 

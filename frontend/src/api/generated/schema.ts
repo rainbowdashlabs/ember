@@ -39588,6 +39588,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/dues/plans/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask a fee for one date of an appointment of those accepted there, following its sign-ups */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceEventDuesRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesPlan"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/holders": {
         parameters: {
             query?: never;
@@ -85160,6 +85200,7 @@ export interface components {
             /** Format: uuid */
             stationId: string;
             status: components["schemas"]["DuesStatus"];
+            unregistered: boolean;
             updatedAt: components["schemas"]["Instant"];
             waiveReason: string;
             /** Format: int32 */
@@ -85214,6 +85255,9 @@ export interface components {
             /** Format: int64 */
             paidCents: number;
             rates: components["schemas"]["FinanceDuesRate"][];
+            sourceEventDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            sourceEventId: number | null;
             /** Format: uuid */
             stationId: string;
             updatedAt: components["schemas"]["Instant"];
@@ -85255,6 +85299,23 @@ export interface components {
         };
         FinanceDuesWaiver: {
             reason?: string | null;
+        };
+        FinanceEventDuesRequest: {
+            /** Format: int32 */
+            accountId?: number;
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: int32 */
+            categoryId?: number | null;
+            dueOn?: components["schemas"]["LocalDate"] | null;
+            eventDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            eventId?: number;
+            membersRaise?: boolean | null;
+            name?: string | null;
+            rates?: components["schemas"]["FinanceDuesRate"][] | null;
+            /** Format: int32 */
+            year?: number;
         };
         FinanceGivenBudgetSetup: {
             /** Format: int32 */
@@ -96259,6 +96320,7 @@ export type FinanceDuesPlanChange = components['schemas']['FinanceDuesPlanChange
 export type FinanceDuesPlanRequest = components['schemas']['FinanceDuesPlanRequest'];
 export type FinanceDuesRate = components['schemas']['FinanceDuesRate'];
 export type FinanceDuesWaiver = components['schemas']['FinanceDuesWaiver'];
+export type FinanceEventDuesRequest = components['schemas']['FinanceEventDuesRequest'];
 export type FinanceGivenBudgetSetup = components['schemas']['FinanceGivenBudgetSetup'];
 export type FinanceGiveRequest = components['schemas']['FinanceGiveRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];

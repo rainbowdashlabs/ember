@@ -24,6 +24,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param reference    the reference leading the purpose of a payment, such as B7K3F9Q
  * @param paidCents    what the payments on it add up to
  * @param waiveReason  why the dues were let go, empty otherwise and for a reader who does not keep the books
+ * @param unregistered whether the dues were let go because the member is no longer signed up for the appointment
+ *                     the plan follows
  * @param amountSet    whether the amount was set by hand, which a change of the plan's amounts leaves alone
  * @param planName     what the plan is called
  * @param year         the year the dues are for
@@ -43,6 +45,7 @@ public record FinanceDuesEntry(
         long paidCents,
         DuesStatus status,
         String waiveReason,
+        boolean unregistered,
         boolean amountSet,
         String planName,
         int year,
@@ -69,6 +72,7 @@ public record FinanceDuesEntry(
                     paid,
                     DuesStatus.of(row.getBoolean("waived"), amount, paid),
                     row.getString("waive_reason"),
+                    row.getBoolean("unregistered"),
                     row.getBoolean("amount_set"),
                     row.getString("plan_name"),
                     row.getInt("year"),
@@ -98,6 +102,7 @@ public record FinanceDuesEntry(
                 paidCents,
                 status,
                 "",
+                unregistered,
                 amountSet,
                 planName,
                 year,

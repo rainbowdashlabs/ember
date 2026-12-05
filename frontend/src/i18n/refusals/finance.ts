@@ -165,4 +165,7 @@ export default {
     'FI-185': 'Der Beitrag kann nicht unter dem liegen, was der Plan verlangt',
     'FI-186': 'Für diesen Beitrag gibt es eine Rechnung, sein Betrag bleibt wie in der Rechnung',
     'FI-187': 'Als Zuwendender lässt sich nur eine erziehungsberechtigte Person dieses Mitglieds angeben',
+    'FI-188': 'Einen Teilnahmebeitrag verlangt nur, wer Termine bearbeiten darf',
+    'FI-189': 'Diesen Termin gibt es hier nicht',
+    'FI-190': 'Der Termin findet an diesem Tag nicht statt',
 }

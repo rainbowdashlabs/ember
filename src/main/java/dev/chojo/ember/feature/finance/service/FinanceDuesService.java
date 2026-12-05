@@ -177,12 +177,32 @@ public class FinanceDuesService {
      */
     public FinanceDuesPlan create(
             StationSession session, int accountId, DuesPlanDraft draft, @Nullable RestrictionAudience payers) {
+        var audience = Objects.requireNonNullElse(payers, RestrictionAudience.empty());
+        requirePeople(session.stationId(), List.of(), audience);
+        return createFor(session, accountId, draft, restrictions.membersIn(session.stationId(), audience), null);
+    }
+
+    /**
+     * Sets up a plan with an entry for each of some members, optionally tied to the date of an appointment whose
+     * accepted sign-ups it then follows.
+     *
+     * @param session   the caller, who keeps the books of the account
+     * @param accountId the account the dues are paid into
+     * @param draft     the plan entered
+     * @param memberIds the members who owe the dues
+     * @param source    the appointment and date the plan follows, or null
+     * @return the plan
+     */
+    FinanceDuesPlan createFor(
+            StationSession session,
+            int accountId,
+            DuesPlanDraft draft,
+            List<Integer> memberIds,
+            @Nullable EventSource source) {
         var account = access.requireBookkeeper(session, accountId);
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         var checked = checked(session.stationId(), draft, true);
-        var audience = Objects.requireNonNullElse(payers, RestrictionAudience.empty());
-        requirePeople(session.stationId(), checked.rates(), audience);
-        var memberIds = restrictions.membersIn(session.stationId(), audience);
+        requirePeople(session.stationId(), checked.rates(), RestrictionAudience.empty());
         var added = new ArrayList<Integer>();
         int planId = Transactions.call(() -> {
             int id = dues.createPlan(
@@ -196,6 +216,7 @@ public class FinanceDuesService {
                     session.member().id());
             dues.setRates(id, checked.rates());
             dues.setMembersRaise(id, draft.membersRaise());
+            if (source != null) dues.setSource(id, source.eventId(), source.date());
             added.addAll(addEntries(requireStored(session.stationId(), id), memberIds));
             return id;
         });
@@ -338,6 +359,51 @@ public class FinanceDuesService {
         announceOwed(session.stationId(), plan.id(), plan.name(), added);
         return forReader(session, dues.findEntries(plan.id()));
     }
+
+    /**
+     * Brings the dues of one member under a plan that follows an appointment in line with their sign-up: accepted,
+     * they owe the dues (again, where they were let go because they left), unless the plan's account is archived;
+     * no longer accepted, unpaid dues without an invoice are let go as left. Paid dues stay for a person to refund,
+     * and dues a person let go or owed again by hand change only with the member's next sign-up.
+     *
+     * @param plan     the plan, which follows an appointment
+     * @param memberId the member whose sign-up changed, one of the station's current members
+     * @param accepted whether they are accepted on the plan's date
+     */
+    void followSignUp(FinanceDuesPlan plan, int memberId, boolean accepted) {
+        var added = Transactions.call(() -> {
+            bookings.lockAccount(plan.accountId());
+            dues.lockEntriesOf(plan.id());
+            var entry = dues.findEntryOf(plan.id(), memberId).orElse(null);
+            if (entry == null) {
+                boolean archived = accounts.findById(plan.accountId())
+                        .map(FinanceAccount::archived)
+                        .orElse(true);
+                if (!accepted || archived) return List.<Integer>of();
+                return addEntries(plan, List.of(memberId));
+            }
+            if (accepted && entry.unregistered()) {
+                dues.setUnregistered(entry.id(), false);
+            } else if (!accepted && leavable(entry)) {
+                dues.setUnregistered(entry.id(), true);
+            }
+            return List.<Integer>of();
+        });
+        announceOwed(plan.stationId(), plan.id(), plan.name(), added);
+    }
+
+    /** Whether dues may be let go for a member who left: open, nothing paid, no invoice issued for them. */
+    private static boolean leavable(FinanceDuesEntry entry) {
+        return entry.status() == DuesStatus.OPEN && entry.paidCents() == 0 && entry.documentId() == null;
+    }
+
+    /**
+     * The appointment and date a plan follows.
+     *
+     * @param eventId the appointment
+     * @param date    its date
+     */
+    record EventSource(int eventId, LocalDate date) {}
 
     /**
      * Sets by hand what a member owes, on open dues and never below what was paid on them. A later change of the

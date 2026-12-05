@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:3c641ccd0baf998549cfdb13b377a84507b4a3dedd87b2618a4d7a24d511c706",
-  "generatedAt": "2026-12-05T14:22:35Z",
+  "schemaHash": "sha256:34474797a3b69bc6d1060ebb19f2325b70a1a3b4ae34f6d695125739996e49b8",
+  "generatedAt": "2026-12-05T14:51:03Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18190,7 +18190,7 @@
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:dbcf9b8bbccabacd3325b0396ff6c713d7b252a57b5325c8c7c695f8a12b091b",
+      "tableHash": "sha256:5b5527c2350a87ae3a32d79cbba3299dec7e33f18a3fbf1b0621b8475ceb0a57",
       "columns": [
         {
           "name": "id",
@@ -18254,6 +18254,13 @@
           "nullable": false,
           "verified": true,
           "description": "Why the dues were let go, shown to the bookkeepers and the member; empty otherwise."
+        },
+        {
+          "name": "unregistered",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the dues were let go because the member is no longer signed up for the appointment the plan follows; cleared when they are accepted again."
         },
         {
           "name": "amount_set",
@@ -18379,7 +18386,7 @@
     "finance_dues_plan": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:d45299023a90bf86568b4919cd44b66817c8bba7d7d544b4d911e742d08d4468",
+      "tableHash": "sha256:65cba76828f4abfafa9fecb1d8773358f1f24defa2bcc6fda0c9d8e31337e23e",
       "columns": [
         {
           "name": "id",
@@ -18445,6 +18452,20 @@
           "description": "Whether a member may set the amount of their own open dues higher, never below what the plan asks of them."
         },
         {
+          "name": "source_event_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the appointment whose accepted sign-ups the plan follows as a payment request, or NULL for a plan of its own payers. NULL again once the appointment is removed; the entries stay."
+        },
+        {
+          "name": "source_event_date",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The date of that appointment whose sign-ups the plan follows, NULL where it follows none."
+        },
+        {
           "name": "created_by",
           "type": "int4",
           "nullable": true,
@@ -18482,6 +18503,12 @@
         {
           "column": "created_by",
           "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "source_event_id",
+          "refTable": "station_event",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },

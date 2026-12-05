@@ -44,6 +44,7 @@ public class FinanceDuesRepository {
     private static final String PLAN_SELECT = """
             SELECT
                 p.id, p.station_id, p.account_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
+                p.source_event_id, p.source_event_date,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
@@ -58,7 +59,7 @@ public class FinanceDuesRepository {
     private static final String ENTRY_SELECT = """
             SELECT
                 e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.reference, e.waived,
-                e.waive_reason,
+                e.waive_reason, e.unregistered,
                 e.amount_set,
                 e.document_id, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id,
@@ -407,6 +408,87 @@ public class FinanceDuesRepository {
     }
 
     /**
+     * Ties a plan to the date of an appointment whose accepted sign-ups it follows.
+     *
+     * @param planId the plan
+     * @param eventId the appointment
+     * @param date    its date
+     */
+    public void setSource(int planId, int eventId, LocalDate date) {
+        query("""
+                UPDATE finance_dues_plan
+                SET source_event_id = :event_id, source_event_date = :event_date, updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", planId).bind("event_id", eventId).bind("event_date", date))
+                .update();
+    }
+
+    /**
+     * The plans that follow the sign-ups of an appointment on one of its dates.
+     *
+     * @param eventId the appointment
+     * @param date    the date
+     * @return the plans with their rates
+     */
+    public List<FinanceDuesPlan> findFollowing(int eventId, LocalDate date) {
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE p.source_event_id = :event_id AND p.source_event_date = :event_date
+                GROUP BY p.id
+                ORDER BY p.id;""")
+                .single(call().bind("event_id", eventId).bind("event_date", date))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
+     * Moves the plans that follow an appointment from one of its days to another, as the appointment moved.
+     *
+     * @param eventId the appointment
+     * @param from    the day it was on
+     * @param to      the day it is on now
+     */
+    public void moveDate(int eventId, LocalDate from, LocalDate to) {
+        query("""
+                UPDATE finance_dues_plan
+                SET source_event_date = :to, updated_at = now()
+                WHERE source_event_id = :event_id AND source_event_date = :from;""")
+                .single(call().bind("event_id", eventId).bind("from", from).bind("to", to))
+                .update();
+    }
+
+    /**
+     * The entry of a member under a plan.
+     *
+     * @param planId   the plan
+     * @param memberId the member
+     * @return the entry, empty when the member owes nothing under the plan
+     */
+    public Optional<FinanceDuesEntry> findEntryOf(int planId, int memberId) {
+        return query(ENTRY_SELECT + """
+
+                WHERE e.plan_id = :plan_id AND e.member_id = :member_id;""")
+                .single(call().bind("plan_id", planId).bind("member_id", memberId))
+                .map(FinanceDuesEntry.map())
+                .first();
+    }
+
+    /**
+     * Lets go of dues, or owes them again, because the member left or came back to the appointment the plan follows.
+     *
+     * @param id           the entry
+     * @param unregistered whether the member is no longer signed up
+     */
+    public void setUnregistered(int id, boolean unregistered) {
+        query("""
+                UPDATE finance_dues_entry
+                SET waived = :unregistered, unregistered = :unregistered, waive_reason = '', updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id).bind("unregistered", unregistered))
+                .update();
+    }
+
+    /**
      * Sets what a member chose to pay on their dues, never below the least they owe, which stays as it is.
      *
      * @param id          the entry
@@ -471,7 +553,7 @@ public class FinanceDuesRepository {
     public void setWaived(int id, boolean waived, String reason) {
         query("""
                 UPDATE finance_dues_entry
-                SET waived = :waived, waive_reason = :reason, updated_at = now()
+                SET waived = :waived, waive_reason = :reason, unregistered = FALSE, updated_at = now()
                 WHERE id = :id;""")
                 .single(call().bind("id", id).bind("waived", waived).bind("reason", reason))
                 .update();

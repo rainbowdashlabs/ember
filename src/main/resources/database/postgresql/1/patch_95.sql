@@ -507,18 +507,20 @@ COMMENT ON COLUMN ember_schema.finance_reimbursement.updated_at IS 'When it was 
 
 CREATE TABLE ember_schema.finance_dues_plan
 (
-    id            SERIAL PRIMARY KEY,
-    station_id    INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
-    account_id    INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
-    category_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
-    name          TEXT        NOT NULL,
-    year          INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
-    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
-    due_on        DATE        NOT NULL,
-    members_raise BOOLEAN     NOT NULL DEFAULT FALSE,
-    created_by    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id        INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
+    category_id       INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
+    name              TEXT        NOT NULL,
+    year              INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
+    amount_cents      BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    due_on            DATE        NOT NULL,
+    members_raise     BOOLEAN     NOT NULL DEFAULT FALSE,
+    source_event_id   INTEGER REFERENCES ember_schema.station_event (id) ON DELETE SET NULL,
+    source_event_date DATE,
+    created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX idx_finance_dues_plan_station ON ember_schema.finance_dues_plan (station_id);
@@ -536,6 +538,8 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.year IS 'The year the dues are 
 COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents, unless a rate of one of their groups is lower.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.due_on IS 'The day the dues are due.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the plan asks of them.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.source_event_id IS 'References the appointment whose accepted sign-ups the plan follows as a payment request, or NULL for a plan of its own payers. NULL again once the appointment is removed; the entries stay.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.source_event_date IS 'The date of that appointment whose sign-ups the plan follows, NULL where it follows none.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_by IS 'References the member who set the plan up, NULL when unknown.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_at IS 'When the plan was set up.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.updated_at IS 'When the plan was last changed.';
@@ -558,15 +562,16 @@ COMMENT ON COLUMN ember_schema.finance_dues_rate.amount_cents IS 'What the membe
 
 CREATE TABLE ember_schema.finance_dues_entry
 (
-    id           SERIAL PRIMARY KEY,
-    plan_id      INTEGER     NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
-    member_id    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
-    member_name  TEXT        NOT NULL,
+    id            SERIAL PRIMARY KEY,
+    plan_id       INTEGER     NOT NULL REFERENCES ember_schema.finance_dues_plan (id) ON DELETE CASCADE,
+    member_id     INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    member_name   TEXT        NOT NULL,
     amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
     minimum_cents BIGINT      NOT NULL CHECK (minimum_cents BETWEEN 1 AND 99999999999),
     reference     TEXT        NOT NULL,
     waived        BOOLEAN     NOT NULL DEFAULT FALSE,
     waive_reason  TEXT        NOT NULL DEFAULT '',
+    unregistered  BOOLEAN     NOT NULL DEFAULT FALSE,
     amount_set    BOOLEAN     NOT NULL DEFAULT FALSE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -574,6 +579,7 @@ CREATE TABLE ember_schema.finance_dues_entry
     CHECK (amount_cents >= minimum_cents)
 );
 
+CREATE INDEX idx_finance_dues_plan_source_event ON ember_schema.finance_dues_plan (source_event_id) WHERE source_event_id IS NOT NULL;
 CREATE INDEX idx_finance_dues_entry_member ON ember_schema.finance_dues_entry (member_id) WHERE member_id IS NOT NULL;
 CREATE INDEX idx_finance_dues_entry_reference ON ember_schema.finance_dues_entry (reference);
 
@@ -585,6 +591,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_entry.member_id IS 'References the m
 COMMENT ON COLUMN ember_schema.finance_dues_entry.member_name IS 'The member''s official name as it was when the entry was made, so the entry stays readable once the member is gone.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_cents IS 'What the member owes in euro cents: the least they owe, or more where they chose to pay more.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.reference IS 'The short reference leading the purpose of a payment for these dues, such as B7K3F9Q: a kind letter, five characters and a check character. A bank statement line carrying it is matched to these dues. Drawn so that no other dues carry it; a station moved within an installation takes its references along.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.unregistered IS 'Whether the dues were let go because the member is no longer signed up for the appointment the plan follows; cleared when they are accepted again.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.minimum_cents IS 'The least the member owes, in euro cents: the plan''s amount for them or what was set by hand. The planning counts this amount; a member may choose to pay more where the plan allows it.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waived IS 'Whether the dues were let go, whatever was paid on them so far.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waive_reason IS 'Why the dues were let go, shown to the bookkeepers and the member; empty otherwise.';
