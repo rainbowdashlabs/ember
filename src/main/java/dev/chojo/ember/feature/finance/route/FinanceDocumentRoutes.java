@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceCollectiveReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDuesInvoiceIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInvoiceIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptDonor;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptHolder;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceTemplateChoice;
@@ -69,6 +70,8 @@ public class FinanceDocumentRoutes implements Routes {
         routes.get(base, this::list, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/templates", this::templates, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/holders", this::holders, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                base + "/donors/{memberId}/guardians", this::guardians, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/invoices", this::issueInvoice, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(
                 base + "/collective-receipts", this::issueCollective, StationPermission.LOGIN, StationModule.FINANCE);
@@ -119,6 +122,17 @@ public class FinanceDocumentRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceReceiptHolder[].class)))
     private void holders(Context ctx) {
         ctx.json(documents.receiptHolders(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/documents/donors/{memberId}/guardians",
+            methods = HttpMethod.GET,
+            summary = "The guardians a donation receipt for a member can name as donor in the member's place",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "memberId", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceReceiptDonor[].class)))
+    private void guardians(Context ctx) {
+        ctx.json(documents.receiptGuardians(StationSession.from(ctx), pathInt(ctx, "memberId")));
     }
 
     @OpenApi(

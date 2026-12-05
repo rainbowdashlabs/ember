@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
@@ -25,6 +26,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
@@ -61,6 +63,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Invoices and donation receipts a holder issues, drawn from the station's finance templates.
@@ -169,6 +172,35 @@ public class FinanceDocumentService {
                 .filter(template -> template.financeKind() == kind.template())
                 .map(template -> new FinanceTemplateChoice(template.id(), template.name(), kind))
                 .toList();
+    }
+
+    /**
+     * The guardians of a member, whom a donation receipt for the member's donations can name as donor: a guardian
+     * usually pays the dues of a child.
+     *
+     * @param session  the caller, who keeps the books of an account
+     * @param memberId the member who donated
+     * @return their guardians still at the station, in the order the member lists them
+     */
+    public List<FinanceReceiptDonor> receiptGuardians(StationSession session, int memberId) {
+        access.requireKeepsBooks(session);
+        members.findById(memberId)
+                .filter(member -> member.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.FINANCE_RECIPIENT_MISSING::raise);
+        return members.findManagers(memberId).stream()
+                .map(guardian -> new FinanceReceiptDonor(
+                        guardian.id(), payees.nameOf(session.stationId(), null, guardian.id(), null)))
+                .toList();
+    }
+
+    /**
+     * The guardian a receipt for a member's donations names as donor, refused unless they look after that member.
+     */
+    private int guardianOf(@Nullable Integer memberId, int guardianId) {
+        boolean looksAfter = memberId != null
+                && members.findManagers(memberId).stream().anyMatch(guardian -> guardian.id() == guardianId);
+        if (!looksAfter) throw FinanceRefusal.RECEIPT_DONOR_NOT_GUARDIAN.raise();
+        return guardianId;
     }
 
     /**
@@ -410,14 +442,21 @@ public class FinanceDocumentService {
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.DONATION_RECEIPT);
         var recipient = recipientOf(
                 session.stationId(),
-                new FinanceDocumentRecipient(
-                        booking.memberId(),
-                        booking.counterpartyId(),
-                        booking.memberId() == null && booking.counterpartyId() == null
-                                ? booking.counterpartyName()
-                                : null,
-                        request.address(),
-                        request.email()));
+                request.guardianId() == null
+                        ? new FinanceDocumentRecipient(
+                                booking.memberId(),
+                                booking.counterpartyId(),
+                                booking.memberId() == null && booking.counterpartyId() == null
+                                        ? booking.counterpartyName()
+                                        : null,
+                                request.address(),
+                                request.email())
+                        : new FinanceDocumentRecipient(
+                                guardianOf(booking.memberId(), request.guardianId()),
+                                null,
+                                null,
+                                request.address(),
+                                request.email()));
         var issuedOn = issuedOn(session, request.issuedOn());
         int id = Transactions.call(() -> {
             bookings.lockAccount(booking.accountId());
@@ -462,7 +501,13 @@ public class FinanceDocumentService {
         var recipient = recipientOf(
                 session.stationId(),
                 new FinanceDocumentRecipient(
-                        request.memberId(), request.counterpartyId(), null, request.address(), request.email()));
+                        request.guardianId() == null
+                                ? request.memberId()
+                                : guardianOf(request.memberId(), request.guardianId()),
+                        request.guardianId() == null ? request.counterpartyId() : null,
+                        null,
+                        request.address(),
+                        request.email()));
         var issuedOn = issuedOn(session, request.issuedOn());
         var kept = bookkeptAccountIds(session);
         int id = Transactions.call(() -> {
@@ -607,6 +652,10 @@ public class FinanceDocumentService {
         int number = documents.nextNumber(holder.id(), kind.series(), issuedYear);
         String reference = kind.reference(issuedYear, number);
         long amount = donations.stream().mapToLong(FinanceBooking::amountCents).sum();
+        var membershipFeeCategories = categories.findByStation(session.stationId()).stream()
+                .filter(category -> category.receiptKind() == ReceiptKind.MEMBERSHIP_FEE)
+                .map(FinanceCategory::id)
+                .collect(Collectors.toSet());
         var facts = new FinanceFacts(
                 reference,
                 issuedOn,
@@ -617,7 +666,10 @@ public class FinanceDocumentService {
                 recipient.address(),
                 year,
                 donations.stream()
-                        .map(booking -> new FinanceFacts.Donation(booking.bookedOn(), booking.amountCents()))
+                        .map(booking -> new FinanceFacts.Donation(
+                                booking.bookedOn(),
+                                booking.amountCents(),
+                                membershipFeeCategories.contains(booking.categoryId())))
                         .toList(),
                 issuerOf(holder),
                 null,
@@ -861,6 +913,14 @@ public class FinanceDocumentService {
     public record FinanceReceiptHolder(int id, String name) {}
 
     /**
+     * A guardian a donation receipt for a member can name as donor instead of the member.
+     *
+     * @param memberId the guardian
+     * @param name     their official name
+     */
+    public record FinanceReceiptDonor(int memberId, String name) {}
+
+    /**
      * A template a finance document can be drawn from.
      *
      * @param id   the template
@@ -915,12 +975,21 @@ public class FinanceDocumentService {
      * @param issuedOn   the day it is issued, today when left out
      * @param address    the donor's postal address to print, the address book's when left out
      * @param email      where it is mailed, the donor's known address when left out
+     * @param guardianId a guardian of the member the booking names, to be named as donor instead, or null
      */
     public record FinanceReceiptIssue(
             int templateId,
             @Nullable LocalDate issuedOn,
             @Nullable String address,
-            @Nullable String email) {}
+            @Nullable String email,
+            @Nullable Integer guardianId) {
+
+        /** A receipt naming the donor the booking names. */
+        public FinanceReceiptIssue(
+                int templateId, @Nullable LocalDate issuedOn, @Nullable String address, @Nullable String email) {
+            this(templateId, issuedOn, address, email, null);
+        }
+    }
 
     /**
      * A collective donation receipt as it is to be issued.
@@ -933,6 +1002,7 @@ public class FinanceDocumentService {
      * @param issuedOn       the day it is issued, today when left out
      * @param address        the donor's postal address to print, the address book's when left out
      * @param email          where it is mailed, the donor's known address when left out
+     * @param guardianId     a guardian of the member, to be named as donor instead, or null
      */
     public record FinanceCollectiveReceiptIssue(
             int templateId,
@@ -942,5 +1012,20 @@ public class FinanceDocumentService {
             int year,
             @Nullable LocalDate issuedOn,
             @Nullable String address,
-            @Nullable String email) {}
+            @Nullable String email,
+            @Nullable Integer guardianId) {
+
+        /** A collective receipt naming the donor themselves. */
+        public FinanceCollectiveReceiptIssue(
+                int templateId,
+                int holderId,
+                @Nullable Integer memberId,
+                @Nullable Integer counterpartyId,
+                int year,
+                @Nullable LocalDate issuedOn,
+                @Nullable String address,
+                @Nullable String email) {
+            this(templateId, holderId, memberId, counterpartyId, year, issuedOn, address, email, null);
+        }
+    }
 }

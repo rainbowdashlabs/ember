@@ -9,7 +9,7 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
-import {CategoryDirection, type FinanceCategory} from '@/api/generated/schema'
+import {CategoryDirection, ReceiptKind, type FinanceCategory} from '@/api/generated/schema'
 import {createFinanceCategory} from '@/test/mocks/factories'
 import CategoryPanel from './CategoryPanel.vue'
 import CategoryDialog from './CategoryDialog.vue'
@@ -102,7 +102,7 @@ describe('the category dialog', () => {
         await wrapper.get('[data-testid="finance-category-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.updateCategory).toHaveBeenCalledWith(2, {name: 'Jugend', direction: CategoryDirection.INCOME, parentId: 1, donation: false})
+        expect(api.updateCategory).toHaveBeenCalledWith(2, {name: 'Jugend', direction: CategoryDirection.INCOME, parentId: 1, donation: false, receiptKind: ReceiptKind.DONATION})
     })
 
     it('adds a category below the chosen parent', async () => {
@@ -112,7 +112,7 @@ describe('the category dialog', () => {
         await wrapper.get('[data-testid="finance-category-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.createCategory).toHaveBeenCalledWith({name: 'Stiefel', direction: CategoryDirection.EXPENSE, parentId: 3, donation: false})
+        expect(api.createCategory).toHaveBeenCalledWith({name: 'Stiefel', direction: CategoryDirection.EXPENSE, parentId: 3, donation: false, receiptKind: ReceiptKind.DONATION})
         expect(onSaved).toHaveBeenCalled()
     })
 
@@ -125,6 +125,19 @@ describe('the category dialog', () => {
         await wrapper.get('[data-testid="finance-category-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.createCategory).toHaveBeenCalledWith({name: 'Spenden', direction: CategoryDirection.INCOME, parentId: null, donation: true})
+        expect(api.createCategory).toHaveBeenCalledWith({name: 'Spenden', direction: CategoryDirection.INCOME, parentId: null, donation: true, receiptKind: ReceiptKind.DONATION})
+    })
+
+    it('asks what a receipt confirms once the category takes donations, and sends a membership fee', async () => {
+        const {wrapper} = dialog(null)
+        await wrapper.get('[data-testid="finance-category-name"]').setValue('Beiträge Förderverein')
+        await wrapper.get('[data-testid="finance-category-direction"]').setValue(CategoryDirection.INCOME)
+        expect(wrapper.find('[data-testid="finance-category-receipt-kind"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-category-donation"]').findComponent({name: 'ToggleInput'}).vm.$emit('update:modelValue', true)
+        await wrapper.get('[data-testid="finance-category-receipt-kind"] button[role="switch"]').trigger('click')
+        await wrapper.get('[data-testid="finance-category-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createCategory).toHaveBeenCalledWith(expect.objectContaining({donation: true, receiptKind: ReceiptKind.MEMBERSHIP_FEE}))
     })
 })

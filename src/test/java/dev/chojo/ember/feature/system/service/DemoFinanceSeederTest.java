@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -106,8 +107,13 @@ class DemoFinanceSeederTest extends DemoTestBase {
                         .orElseThrow();
                 assertTrue(closing.countedCents() != null, "the year was closed with a counted balance");
             }
-            assertTrue(new FinanceCategoryRepository()
-                    .findByStation(station.stationId()).stream().anyMatch(category -> category.donation()));
+            var categories = new FinanceCategoryRepository().findByStation(station.stationId());
+            assertTrue(categories.stream().anyMatch(category -> category.donation()));
+            assertTrue(
+                    categories.stream()
+                            .anyMatch(category ->
+                                    category.donation() && category.receiptKind() == ReceiptKind.MEMBERSHIP_FEE),
+                    "the dues are confirmed as membership fees");
             var budgets = new FinanceBudgetRepository().findByStation(station.stationId());
             assertEquals(10, budgets.size());
             assertEquals(

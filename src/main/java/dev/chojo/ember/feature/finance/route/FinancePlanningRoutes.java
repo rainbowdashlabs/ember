@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -306,15 +307,17 @@ public class FinancePlanningRoutes implements Routes {
     /**
      * A category as entered.
      *
-     * @param donation whether its income is donations, for which a donation receipt is offered
+     * @param donation    whether its income is donations, for which a donation receipt is offered
+     * @param receiptKind what such a receipt confirms, a gift of money when left out
      */
     public record FinanceCategoryRequest(
             @Nullable Integer parentId,
             @Nullable String name,
             @Nullable CategoryDirection direction,
-            boolean donation) {
+            boolean donation,
+            @Nullable ReceiptKind receiptKind) {
         CategoryDraft draft() {
-            return new CategoryDraft(parentId, name, direction, donation);
+            return new CategoryDraft(parentId, name, direction, donation, receiptKind);
         }
     }
 

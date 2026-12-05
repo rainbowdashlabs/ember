@@ -85,6 +85,8 @@ public enum BuiltInPlaceholder {
     FINANCE_DONATIONS(
             "finance.donations", PlaceholderCategory.FINANCE, "Aufstellung der Zuwendungen", "List of donations"),
     FINANCE_YEAR("finance.year", PlaceholderCategory.FINANCE, "Jahr der Zuwendungen", "Year of the donations"),
+    FINANCE_RECEIPT_KIND(
+            "finance.receiptKind", PlaceholderCategory.FINANCE, "Art der Zuwendung", "Kind of the donation"),
     FINANCE_HOLDER_NAME("finance.holderName", PlaceholderCategory.FINANCE, "Aussteller", "Issuing holder"),
     FINANCE_HOLDER_ADDRESS(
             "finance.holderAddress", PlaceholderCategory.FINANCE, "Anschrift des Ausstellers", "Holder's address"),

@@ -186,8 +186,14 @@ async function issueReceipt(options: IssueOptions) {
   if (!receiptFor.value) return
   await issueDonationReceipt(receiptFor.value.booking.id, {
     templateId: options.templateId, issuedOn: options.issuedOn, address: options.address, email: options.email,
+    guardianId: options.guardianId,
   })
 }
+
+const receiptDonor = computed(() => {
+  const booking = receiptFor.value?.booking
+  return booking?.memberId ? {id: booking.memberId, name: booking.counterpartyName} : null
+})
 
 const openingCents = computed(() => summary.value?.openingOn ? summary.value.openingBalanceCents : null)
 
@@ -233,7 +239,7 @@ const table = useDataTable<BookingLine>({
       <TransferDialog v-if="source.transfers" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today" :on-saved="yearLoad.reload"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
       <IssueDocumentDialog v-if="receiptsAllowed" v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
-                           :summary="receiptSummary" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
+                           :summary="receiptSummary" :donor-member="receiptDonor" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
       <OpeningDialog v-model="openingOpen" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>
     </template>

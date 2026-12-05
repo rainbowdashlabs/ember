@@ -11,9 +11,10 @@ import org.jspecify.annotations.Nullable;
 /**
  * What money of a station is for.
  *
- * @param parentId the category this one sits below, null for a top-level one
- * @param archived whether it is no longer offered for new bookings
- * @param donation whether its income is donations, for which a donation receipt is offered
+ * @param parentId    the category this one sits below, null for a top-level one
+ * @param archived    whether it is no longer offered for new bookings
+ * @param donation    whether its income is donations, for which a donation receipt is offered
+ * @param receiptKind what a donation receipt confirms for its income, read only where it takes donations
  */
 public record FinanceCategory(
         int id,
@@ -22,7 +23,8 @@ public record FinanceCategory(
         String name,
         CategoryDirection direction,
         boolean archived,
-        boolean donation) {
+        boolean donation,
+        ReceiptKind receiptKind) {
 
     /** A category that takes no donations. */
     public FinanceCategory(
@@ -32,7 +34,7 @@ public record FinanceCategory(
             String name,
             CategoryDirection direction,
             boolean archived) {
-        this(id, stationId, parentId, name, direction, archived, false);
+        this(id, stationId, parentId, name, direction, archived, false, ReceiptKind.DONATION);
     }
 
     /** Reads a category row. */
@@ -44,6 +46,7 @@ public record FinanceCategory(
                 row.getString("name"),
                 row.getEnum("direction", CategoryDirection.class),
                 row.getBoolean("archived"),
-                row.getBoolean("donation"));
+                row.getBoolean("donation"),
+                row.getEnum("receipt_kind", ReceiptKind.class));
     }
 }

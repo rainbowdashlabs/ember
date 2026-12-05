@@ -136,14 +136,15 @@ COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
 
 CREATE TABLE ember_schema.finance_category
 (
-    id         SERIAL PRIMARY KEY,
-    station_id INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
-    parent_id  INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
-    name       TEXT        NOT NULL,
-    direction  TEXT        NOT NULL CHECK (direction IN ('INCOME', 'EXPENSE', 'BOTH')),
-    archived   BOOLEAN     NOT NULL DEFAULT FALSE,
-    donation   BOOLEAN     NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    id           SERIAL PRIMARY KEY,
+    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    parent_id    INTEGER REFERENCES ember_schema.finance_category (id) ON DELETE RESTRICT,
+    name         TEXT        NOT NULL,
+    direction    TEXT        NOT NULL CHECK (direction IN ('INCOME', 'EXPENSE', 'BOTH')),
+    archived     BOOLEAN     NOT NULL DEFAULT FALSE,
+    donation     BOOLEAN     NOT NULL DEFAULT FALSE,
+    receipt_kind TEXT        NOT NULL DEFAULT 'DONATION' CHECK (receipt_kind IN ('DONATION', 'MEMBERSHIP_FEE')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (NOT donation OR direction <> 'EXPENSE')
 );
 
@@ -160,6 +161,7 @@ COMMENT ON COLUMN ember_schema.finance_category.name IS 'The category''s name, u
 COMMENT ON COLUMN ember_schema.finance_category.direction IS 'Which money the category takes: INCOME, EXPENSE or BOTH.';
 COMMENT ON COLUMN ember_schema.finance_category.archived IS 'Whether the category is no longer offered for new bookings. It keeps its history.';
 COMMENT ON COLUMN ember_schema.finance_category.donation IS 'Whether income in the category is donations, for which a donation receipt is offered. Never set on a category of spending.';
+COMMENT ON COLUMN ember_schema.finance_category.receipt_kind IS 'What a donation receipt confirms for income in the category: DONATION for a gift of money or MEMBERSHIP_FEE for dues to a charitable association. Read only where donation is set.';
 COMMENT ON COLUMN ember_schema.finance_category.created_at IS 'When the category was added.';
 
 CREATE TABLE ember_schema.finance_budget

@@ -7,6 +7,7 @@ import {
     AccountAccess,
     AccountKind,
     CategoryDirection,
+    ReceiptKind,
     DuesStatus,
     FinanceDocumentKind,
     InvoiceDirection,
@@ -98,7 +99,7 @@ export const SAMPLE_SETUPS: readonly AccountSetup[] = [
 ]
 
 function category(id: number, name: string, direction: CategoryDirection, parentId: number | null = null): FinanceCategory {
-    return {id, stationId: STATION, parentId, name, direction, archived: false, donation: false}
+    return {id, stationId: STATION, parentId, name, direction, archived: false, donation: false, receiptKind: ReceiptKind.DONATION}
 }
 
 /** Dues coming in, gear and its boots going out, and the summer festival taking money both ways. */

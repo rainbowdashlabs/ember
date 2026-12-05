@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a352e94042c659a46708072c5d5730b4bc6a35382bd038af2188870987e8533e",
-  "generatedAt": "2026-12-05T03:09:41Z",
+  "schemaHash": "sha256:5f642ec622873521a3bb07fc1fff2e0ff4871a15b7d106473810be091e1c3cef",
+  "generatedAt": "2026-12-05T10:32:08Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17512,7 +17512,7 @@
     "finance_category": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:31e568ee428e9bac3bfb078ebcfdbe5b062661b76e4a34d3afb04cf7c8360d12",
+      "tableHash": "sha256:c55771472ed4e276ca990ba615408d810d735c8f4d10acd196dfa28d0ed777df",
       "columns": [
         {
           "name": "id",
@@ -17562,6 +17562,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether income in the category is donations, for which a donation receipt is offered. Never set on a category of spending."
+        },
+        {
+          "name": "receipt_kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What a donation receipt confirms for income in the category: DONATION for a gift of money or MEMBERSHIP_FEE for dues to a charitable association. Read only where donation is set."
         },
         {
           "name": "created_at",

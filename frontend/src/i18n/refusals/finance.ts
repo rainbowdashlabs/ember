@@ -164,4 +164,5 @@ export default {
     'FI-184': 'Bei diesem Beitragsplan legen Mitglieder ihren Beitrag nicht selbst fest',
     'FI-185': 'Der Beitrag kann nicht unter dem liegen, was der Plan verlangt',
     'FI-186': 'Für diesen Beitrag gibt es eine Rechnung, sein Betrag bleibt wie in der Rechnung',
+    'FI-187': 'Als Zuwendender lässt sich nur eine erziehungsberechtigte Person dieses Mitglieds angeben',
 }

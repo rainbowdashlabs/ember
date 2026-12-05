@@ -2717,8 +2717,11 @@ volumes:
                 + 'Ausrüstung. Eine Kategorie kann unter einer anderen stehen, aber nur eine Ebene tief.',
             directionText: 'Jede Kategorie hat eine Richtung: Einnahmen, Ausgaben oder beides. Das farbige '
                 + 'Abzeichen zeigt sie an. Ein Sommerfest bringt zum Beispiel Geld und kostet Geld.',
-            donationText: 'Bei einer Kategorie für Einnahmen schaltest du „Spenden“ ein, wenn darunter Spenden gebucht werden. '
-                + 'Für solche Buchungen lassen sich Zuwendungsbestätigungen ausstellen.',
+            donationText: 'Bei einer Kategorie für Einnahmen schaltest du „Zuwendungsbestätigungen“ ein, wenn für ihre '
+                + 'Buchungen Bestätigungen ausgestellt werden, etwa für Spenden oder Mitgliedsbeiträge.',
+            receiptKindText: 'Unter „Bestätigt als“ legst du fest, ob die Bestätigung eine Geldzuwendung oder einen '
+                + 'Mitgliedsbeitrag bestätigt. Beiträge an einen gemeinnützigen Verein stellst du so als Mitgliedsbeitrag '
+                + 'aus. In der Vorlage setzt der Platzhalter „Art der Zuwendung“ den passenden Begriff ein.',
             categoryArchiveText: 'Eine Kategorie, die du nicht mehr brauchst, archivierst du mit dem Kistensymbol. '
                 + 'Mit dem Papierkorb löschst du sie mit ihren geplanten Beträgen. Stehen noch andere darunter, '
                 + 'geht das nicht.',
@@ -3026,9 +3029,10 @@ volumes:
                 + 'bezahlt, sobald der Beitrag ganz bezahlt ist. Wird der Beitrag erlassen, wird die Rechnung storniert; '
                 + 'ist er danach wieder offen, stellst du eine neue aus.',
             receiptsTitle: 'Zuwendungsbestätigungen',
-            receiptsText: 'Spenden sind Einnahmen in einer Kategorie, bei der in der Einrichtung „Spenden“ eingeschaltet ist. '
-                + 'Für eine solche Buchung stellst du auf der Seite des Kontos eine Zuwendungsbestätigung aus, sofern '
-                + 'beim Kontoinhaber ein Freistellungsbescheid eingetragen ist. Jede Spende wird nur einmal bestätigt, '
+            receiptsText: 'Zuwendungen sind Einnahmen in einer Kategorie, bei der in der Einrichtung „Zuwendungsbestätigungen“ '
+                + 'eingeschaltet ist. Für eine solche Buchung stellst du auf der Seite des Kontos eine '
+                + 'Zuwendungsbestätigung aus, sofern beim Kontoinhaber ein Freistellungsbescheid eingetragen ist. Hat eine '
+                + 'erziehungsberechtigte Person für ein Mitglied gezahlt, wählst du sie als Zuwendenden. Jede Zuwendung wird nur einmal bestätigt, '
                 + 'und eine bestätigte Buchung bleibt, wie sie ist: Die Buchungsliste zeigt statt Ändern und Löschen die '
                 + 'Nummer der Bestätigung.',
             collectiveText: 'Eine Sammelbestätigung fasst alle noch nicht bestätigten Spenden eines Mitglieds oder Eintrags '

@@ -618,6 +618,7 @@ public class PlaceholderResolver {
                         FINANCE_RECIPIENT_ADDRESS,
                         FINANCE_DONATIONS,
                         FINANCE_YEAR,
+                        FINANCE_RECEIPT_KIND,
                         FINANCE_HOLDER_NAME,
                         FINANCE_HOLDER_ADDRESS,
                         FINANCE_TAX_NUMBER,
@@ -681,6 +682,7 @@ public class PlaceholderResolver {
                         case FINANCE_RECIPIENT_ADDRESS -> facts.recipientAddress();
                         case FINANCE_DONATIONS -> donationList(facts);
                         case FINANCE_YEAR -> facts.year() == null ? null : String.valueOf(facts.year());
+                        case FINANCE_RECEIPT_KIND -> receiptKind(facts);
                         case FINANCE_HOLDER_NAME -> holder.name();
                         case FINANCE_HOLDER_ADDRESS -> holder.address();
                         case FINANCE_TAX_NUMBER -> holder.taxNumber();
@@ -695,13 +697,40 @@ public class PlaceholderResolver {
             return text == null || text.isBlank() ? null : text;
         }
 
-        /** The donations of a receipt, one line each: the day and the amount. */
+        /** The donations of a receipt, one line each: the day, the kind and the amount. */
         private String donationList(FinanceFacts facts) {
             var day = DateFormat.of(DateKind.DATE.standard());
             return facts.donations().stream()
-                    .map(donation -> day.format(donation.day(), documentLanguage)
-                                    .orElse("") + "  " + EuroAmounts.figures(donation.amountCents(), documentLanguage))
+                    .map(donation ->
+                            day.format(donation.day(), documentLanguage).orElse("")
+                                    + "  " + kindOf(donation)
+                                    + "  " + EuroAmounts.figures(donation.amountCents(), documentLanguage))
                     .collect(Collectors.joining("\n"));
+        }
+
+        /**
+         * What a receipt confirms, as the official form names it: a gift of money, a membership fee, or both
+         * separated by a slash where a collective receipt holds both kinds, the gift of money first.
+         */
+        private @Nullable String receiptKind(FinanceFacts facts) {
+            return facts.donations().stream()
+                    .map(FinanceFacts.Donation::membershipFee)
+                    .distinct()
+                    .sorted()
+                    .map(this::kindText)
+                    .reduce((first, second) -> first + "/" + second)
+                    .orElse(null);
+        }
+
+        private String kindOf(FinanceFacts.Donation donation) {
+            return kindText(donation.membershipFee());
+        }
+
+        /** The kind as the official form names it. */
+        private String kindText(boolean membershipFee) {
+            boolean german = documentLanguage == DocumentLanguage.DE;
+            if (membershipFee) return german ? "Mitgliedsbeitrag" : "Membership fee";
+            return german ? "Geldzuwendung" : "Monetary donation";
         }
 
         /**

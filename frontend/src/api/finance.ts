@@ -42,6 +42,7 @@ import type {
     FinanceInvoiceRequest,
     FinanceOverview,
     FinanceOwnDues,
+    FinanceReceiptDonor,
     FinanceReceiptHolder,
     FinanceReceiptIssue,
     FinanceReimbursement,
@@ -680,6 +681,12 @@ export async function listFinanceDocumentMails(id: number): Promise<FinanceDocum
 /** Mails an issued document with its PDF, to the address given or the recipient's known one. */
 export async function sendFinanceDocument(id: number, email: string | null): Promise<FinanceDocument> {
     const res = await client.post<FinanceDocument>(`/finance/documents/${id}/send`, {email})
+    return res.data
+}
+
+/** The guardians a donation receipt for a member can name as donor in the member's place. */
+export async function listReceiptGuardians(memberId: number): Promise<FinanceReceiptDonor[]> {
+    const res = await client.get<FinanceReceiptDonor[]>(`/finance/documents/donors/${memberId}/guardians`)
     return res.data
 }
 

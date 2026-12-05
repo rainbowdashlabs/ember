@@ -9,11 +9,13 @@ import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -24,7 +26,8 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 /** Stores a station's finance categories and its finance settings. */
 @Singleton
 public class FinanceCategoryRepository {
-    private static final String COLUMNS = "id, station_id, parent_id, name, direction, archived, donation";
+    private static final String COLUMNS =
+            "id, station_id, parent_id, name, direction, archived, donation, receipt_kind";
 
     /**
      * Every category of a station, parents before their children and each level by name.
@@ -35,7 +38,7 @@ public class FinanceCategoryRepository {
     public List<FinanceCategory> findByStation(int stationId) {
         return query("""
                 SELECT
-                    c.id, c.station_id, c.parent_id, c.name, c.direction, c.archived, c.donation
+                    c.id, c.station_id, c.parent_id, c.name, c.direction, c.archived, c.donation, c.receipt_kind
                 FROM
                     finance_category c
                     LEFT JOIN finance_category p ON p.id = c.parent_id
@@ -116,15 +119,16 @@ public class FinanceCategoryRepository {
                 """
                 INSERT
                 INTO
-                    finance_category(station_id, parent_id, name, direction, donation)
+                    finance_category(station_id, parent_id, name, direction, donation, receipt_kind)
                 VALUES
-                    (:station_id, :parent_id, :name, :direction, :donation)
+                    (:station_id, :parent_id, :name, :direction, :donation, :receipt_kind)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("parent_id", draft.parentId())
                         .bind("name", draft.name())
                         .bind("direction", draft.direction())
-                        .bind("donation", draft.donation()),
+                        .bind("donation", draft.donation())
+                        .bind("receipt_kind", receiptKindOf(draft)),
                 FinanceCategory.map(),
                 COLUMNS);
     }
@@ -142,14 +146,16 @@ public class FinanceCategoryRepository {
                 SET parent_id = :parent_id,
                     name = :name,
                     direction = :direction,
-                    donation = :donation
+                    donation = :donation,
+                    receipt_kind = :receipt_kind
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(call().bind("id", id)
                         .bind("parent_id", draft.parentId())
                         .bind("name", draft.name())
                         .bind("direction", draft.direction())
-                        .bind("donation", draft.donation()))
+                        .bind("donation", draft.donation())
+                        .bind("receipt_kind", receiptKindOf(draft)))
                 .map(FinanceCategory.map())
                 .first();
     }
@@ -211,5 +217,9 @@ public class FinanceCategoryRepository {
                         .bind("year_start_month", settings.yearStartMonth())
                         .bind("budget_visibility", settings.budgetVisibility()))
                 .insert();
+    }
+
+    private static ReceiptKind receiptKindOf(CategoryDraft draft) {
+        return Objects.requireNonNullElse(draft.receiptKind(), ReceiptKind.DONATION);
     }
 }

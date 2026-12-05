@@ -38764,6 +38764,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/documents/donors/{memberId}/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The guardians a donation receipt for a member can name as donor in the member's place */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    memberId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceReceiptDonor"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/documents/holders": {
         parameters: {
             query?: never;
@@ -84878,6 +84916,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             parentId: number | null;
+            receiptKind: components["schemas"]["ReceiptKind"];
             /** Format: uuid */
             stationId: string;
         };
@@ -84887,6 +84926,7 @@ export interface components {
             name?: string | null;
             /** Format: int32 */
             parentId?: number | null;
+            receiptKind?: components["schemas"]["ReceiptKind"] | null;
         };
         FinanceClosedYear: {
             closedAt: components["schemas"]["Instant"];
@@ -84902,6 +84942,8 @@ export interface components {
             /** Format: int32 */
             counterpartyId?: number | null;
             email?: string | null;
+            /** Format: int32 */
+            guardianId?: number | null;
             /** Format: int32 */
             holderId?: number;
             issuedOn?: components["schemas"]["LocalDate"] | null;
@@ -85343,6 +85385,11 @@ export interface components {
             yearEnd: components["schemas"]["LocalDate"];
             yearStart: components["schemas"]["LocalDate"];
         };
+        FinanceReceiptDonor: {
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+        };
         FinanceReceiptHolder: {
             /** Format: int32 */
             id: number;
@@ -85351,6 +85398,8 @@ export interface components {
         FinanceReceiptIssue: {
             address?: string | null;
             email?: string | null;
+            /** Format: int32 */
+            guardianId?: number | null;
             issuedOn?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             templateId?: number;
@@ -91241,6 +91290,8 @@ export interface components {
         };
         /** @enum {string} */
         ReadingSource: "E_INVOICE" | "PAYMENT_CODE";
+        /** @enum {string} */
+        ReceiptKind: "DONATION" | "MEMBERSHIP_FEE";
         RecentApplication: {
             created_at: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -96113,6 +96164,7 @@ export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
 export type FinancePartnerAction = components['schemas']['FinancePartnerAction'];
 export type FinancePartnerActivity = components['schemas']['FinancePartnerActivity'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
+export type FinanceReceiptDonor = components['schemas']['FinanceReceiptDonor'];
 export type FinanceReceiptHolder = components['schemas']['FinanceReceiptHolder'];
 export type FinanceReceiptIssue = components['schemas']['FinanceReceiptIssue'];
 export type FinanceReimbursement = components['schemas']['FinanceReimbursement'];
@@ -96919,6 +96971,7 @@ export type ReactionGroupResponse = components['schemas']['ReactionGroupResponse
 export type ReactionRequest = components['schemas']['ReactionRequest'];
 export type ReadableAccount = components['schemas']['ReadableAccount'];
 export type ReadingSource = components['schemas']['ReadingSource'];
+export type ReceiptKind = components['schemas']['ReceiptKind'];
 export type RecentApplication = components['schemas']['RecentApplication'];
 export type RecentProblemReport = components['schemas']['RecentProblemReport'];
 export type RechainPlan = components['schemas']['RechainPlan'];
@@ -98797,6 +98850,11 @@ export const RatingIcon = {
 export const ReadingSource = {
     E_INVOICE: "E_INVOICE",
     PAYMENT_CODE: "PAYMENT_CODE",
+} as const;
+
+export const ReceiptKind = {
+    DONATION: "DONATION",
+    MEMBERSHIP_FEE: "MEMBERSHIP_FEE",
 } as const;
 
 export const RegistrationStatus = {

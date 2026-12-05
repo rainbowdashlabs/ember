@@ -569,7 +569,11 @@ public enum FinanceRefusal implements Refusal {
     DUES_BELOW_PLAN(185, HttpStatus.BAD_REQUEST, "Dues cannot go below what the plan asks of the member"),
 
     /** A member setting their own dues while an invoice issued for them is open and keeps the old amount. */
-    DUES_INVOICED(186, HttpStatus.CONFLICT, "These dues were invoiced, so their amount stays as invoiced");
+    DUES_INVOICED(186, HttpStatus.CONFLICT, "These dues were invoiced, so their amount stays as invoiced"),
+
+    /** A donation receipt naming as donor somebody who does not look after the member who donated. */
+    RECEIPT_DONOR_NOT_GUARDIAN(
+            187, HttpStatus.BAD_REQUEST, "Only a guardian of the member who donated is named in their place");
 
     private final Definition definition;
 

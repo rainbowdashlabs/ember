@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinancialYear;
+import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
@@ -221,6 +222,9 @@ public class FinanceCategoryService {
         if (draft.donation() && direction == CategoryDirection.EXPENSE) {
             throw FinanceRefusal.CATEGORY_DONATION_EXPENSE.raise();
         }
-        return new CategoryDraft(parentId, name, direction, draft.donation());
+        var receiptKind = draft.donation()
+                ? Objects.requireNonNullElse(draft.receiptKind(), ReceiptKind.DONATION)
+                : ReceiptKind.DONATION;
+        return new CategoryDraft(parentId, name, direction, draft.donation(), receiptKind);
     }
 }

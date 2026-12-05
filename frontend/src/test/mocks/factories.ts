@@ -6,6 +6,7 @@
 import {
     AccountKind,
     CategoryDirection,
+    ReceiptKind,
     DuesStatus,
     InvoiceDirection,
     InvoiceStatus,
@@ -234,7 +235,7 @@ export function createAccountSetup(overrides: Partial<AccountSetup> = {}): Accou
 /** A top-level expense category in use. */
 export function createFinanceCategory(overrides: Partial<FinanceCategory> = {}): FinanceCategory {
     const id = nextId++
-    return {id, stationId: 'test-station', parentId: null, name: `Category ${id}`, direction: CategoryDirection.EXPENSE, archived: false, donation: false, ...overrides}
+    return {id, stationId: 'test-station', parentId: null, name: `Category ${id}`, direction: CategoryDirection.EXPENSE, archived: false, donation: false, receiptKind: ReceiptKind.DONATION, ...overrides}
 }
 
 /** A station-wide budget of one hundred euros spending for the first category in 2026. */
