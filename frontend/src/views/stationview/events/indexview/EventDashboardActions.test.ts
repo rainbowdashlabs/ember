@@ -34,4 +34,22 @@ describe('EventDashboardActions', () => {
 
     expect(wrapper.find('[data-testid="event-group-create"]').exists()).toBe(false)
   })
+
+  it('opens the appointment wizard and, where the station has event groups, the event group wizard', async () => {
+    routes.current = {createWizard: 'event-wizard', eventGroupWizard: 'event-group-wizard'}
+    const wrapper = mount(EventDashboardActions)
+
+    await wrapper.find('[data-testid="event-wizard-open"]').trigger('click')
+    await wrapper.find('[data-testid="event-group-wizard-open"]').trigger('click')
+
+    expect(push.mock.calls).toEqual([[{name: 'event-wizard'}], [{name: 'event-group-wizard'}]])
+  })
+
+  it('offers no event group wizard where there are no event groups', () => {
+    routes.current = {createWizard: 'cluster-event-wizard'}
+    const wrapper = mount(EventDashboardActions)
+
+    expect(wrapper.find('[data-testid="event-wizard-open"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="event-group-wizard-open"]').exists()).toBe(false)
+  })
 })
