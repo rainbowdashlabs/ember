@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -15,18 +15,23 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ReimbursementList from './ReimbursementList.vue'
 import ReimbursementDialog from './ReimbursementDialog.vue'
-import type {FinanceAccount, FinanceReimbursement} from '@/api/generated/schema'
+import {StationPermission, type FinanceAccount, type FinanceReimbursement} from '@/api/generated/schema'
 import {getReimbursementReceipt, listOwnReimbursements, listReadableAccounts, withdrawReimbursement} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmAction} from '@/composables/useConfirmAction'
+import {usePermissions} from '@/composables/usePermissions'
 import {saveBlob} from '@/util/saveBlob'
 
 /**
  * The reader's reimbursements: what they asked back, where each stands and, for a rejected one, why. A new
- * one is filed here with its receipt; one still submitted can be changed or withdrawn.
+ * one is filed here with its receipt, by whoever may file reimbursements; one still submitted can be changed or
+ * withdrawn. Without the permission the card stays for the reimbursements the reader filed before, and is left
+ * out once loading shows there are none.
  */
 const {t} = useI18n()
+const {hasPermission} = usePermissions()
+const mayFile = computed(() => hasPermission(StationPermission.FINANCE_REIMBURSE))
 const reimbursements = ref<FinanceReimbursement[]>([])
 const accounts = ref<FinanceAccount[]>([])
 const dialogOpen = ref(false)
@@ -54,10 +59,10 @@ const {show: withdrawOpen, request: requestWithdraw, confirm: confirmWithdraw, f
 </script>
 
 <template>
-  <NeutralContainer class="space-y-3" data-testid="finance-own-reimbursements">
+  <NeutralContainer v-if="mayFile || loading || failure || reimbursements.length > 0" class="space-y-3" data-testid="finance-own-reimbursements">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <SubHeader>{{ t('finance.reimbursements.ownTitle') }}</SubHeader>
-      <PrimaryButton :icon="['fas', 'plus']" data-testid="finance-reimbursement-create" @click="openDialog(null)">
+      <PrimaryButton v-if="mayFile" :icon="['fas', 'plus']" data-testid="finance-reimbursement-create" @click="openDialog(null)">
         {{ t('finance.reimbursements.create') }}
       </PrimaryButton>
     </div>

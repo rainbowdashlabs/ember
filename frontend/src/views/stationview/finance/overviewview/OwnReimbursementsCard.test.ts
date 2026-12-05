@@ -10,7 +10,7 @@ import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FileUploadField from '@/components/input/FileUploadField.vue'
-import {AccountAccess, ReimbursementStatus, type FinanceReimbursement, type ReadableAccount} from '@/api/generated/schema'
+import {AccountAccess, ReimbursementStatus, StationPermission, type FinanceReimbursement, type ReadableAccount} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceReimbursement} from '@/test/mocks/factories'
 import OwnReimbursementsCard from './OwnReimbursementsCard.vue'
 
@@ -25,6 +25,12 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/api/finance', () => api)
 
+const held = vi.hoisted(() => ({permissions: [] as string[]}))
+
+vi.mock('@/composables/usePermissions', () => ({
+    usePermissions: () => ({hasPermission: (permission: string) => held.permissions.includes(permission)}),
+}))
+
 const i18n = () => createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})
 
 async function card() {
@@ -33,7 +39,10 @@ async function card() {
     return wrapper
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+    vi.clearAllMocks()
+    held.permissions = [StationPermission.FINANCE_REIMBURSE]
+})
 
 describe('the reimbursements of a member', () => {
     it('shows where each stands, the reason of a rejected one, and changes only while submitted', async () => {
@@ -81,5 +90,24 @@ describe('the reimbursements of a member', () => {
         await flushPromises()
 
         expect(api.withdrawReimbursement).toHaveBeenCalledWith(1)
+    })
+
+    it('keeps the filed reimbursements of a member who may no longer file one, without the button', async () => {
+        held.permissions = []
+        api.listOwnReimbursements.mockResolvedValue([createFinanceReimbursement({id: 4, status: ReimbursementStatus.SUBMITTED})])
+
+        const wrapper = await card()
+
+        expect(wrapper.find('[data-testid="finance-own-reimbursements"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-reimbursement-create"]').exists()).toBe(false)
+    })
+
+    it('is left out for a member who may not file one and filed none', async () => {
+        held.permissions = []
+        api.listOwnReimbursements.mockResolvedValue([])
+
+        const wrapper = await card()
+
+        expect(wrapper.find('[data-testid="finance-own-reimbursements"]').exists()).toBe(false)
     })
 })
