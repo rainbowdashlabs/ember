@@ -11,6 +11,7 @@ import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, cre
 import DuesView from './DuesView.vue'
 
 const api = vi.hoisted(() => ({
+    listMyFunds: vi.fn(async () => []),
     listFunds: vi.fn(async () => []),
     listReadableAccounts: vi.fn(),
     listDuesPlans: vi.fn(),

@@ -10,7 +10,7 @@ import {STATION_NAV, type StationNavContext} from '@/data/sidebar/stationNav'
 import type {NavNode} from '@/data/sidebar/navTypes'
 import {navPages, resolveNav} from '@/util/navTree'
 
-const NO_FINANCE_ROLES: FinanceRoles = {readsAccount: false, readsStationAccount: false, keepsBooks: false, ownsBudget: false, readsBudgetPlan: false}
+const NO_FINANCE_ROLES: FinanceRoles = {readsAccount: false, readsStationAccount: false, keepsBooks: false, ownsBudget: false, readsBudgetPlan: false, keepsFundBooks: false}
 
 /**
  * The station sidebar for one reader: what they may reach is there, and nothing else.
@@ -107,6 +107,12 @@ describe('STATION_NAV', () => {
             expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsBooks: true, readsBudgetPlan: true})).toEqual([
                 '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/reimbursements',
                 '/station/finance/dues', '/station/finance/documents', '/station/finance/address-book',
+            ])
+        })
+
+        it('leads whoever keeps the books of one fund only to its invoices and dues, not the pages of whole accounts', () => {
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsFundBooks: true, readsBudgetPlan: true})).toEqual([
+                '/station/finance', '/station/finance/budgets', '/station/finance/accounts', '/station/finance/invoices', '/station/finance/dues',
             ])
         })
 

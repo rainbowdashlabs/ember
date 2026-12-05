@@ -251,9 +251,7 @@ public class FinanceBudgetService {
                 && categories.settings(reader.stationId()).budgetVisibility().openToMembers()) {
             return budget -> true;
         }
-        var readable = reader.readableAccounts();
-        if (readable.isEmpty()) return budget -> false;
-        return budget -> budget.accountId() == null || readable.contains(budget.accountId());
+        return reader::readsMoneyOf;
     }
 
     /**
@@ -564,7 +562,8 @@ public class FinanceBudgetService {
                 budgets.ownedBy(session.stationId(), session.member().id()),
                 readable,
                 false,
-                session.hasPermission(StationPermission.FINANCE_BUDGET_READ));
+                session.hasPermission(StationPermission.FINANCE_BUDGET_READ),
+                access.reachOf(session).fundIds());
     }
 
     /**
@@ -577,6 +576,7 @@ public class FinanceBudgetService {
      * @param partner          whether they are the people of a partner station, who see only the budgets of
      *                         shared accounts and those given to them
      * @param readsPlan        whether they may read the plan where the station opens it to its members
+     * @param readableFunds    the funds they read on accounts they do not read as a whole
      */
     public record BudgetReader(
             int stationId,
@@ -584,7 +584,34 @@ public class FinanceBudgetService {
             Set<Integer> owned,
             Set<Integer> readableAccounts,
             boolean partner,
-            boolean readsPlan) {
+            boolean readsPlan,
+            Set<Integer> readableFunds) {
+
+        /**
+         * Whether they see a budget by the money they read: a budget of the whole station once they read anything, one
+         * of an account they read, or one kept for a fund they read.
+         *
+         * @param budget the budget
+         * @return true when the budget is theirs to see
+         */
+        boolean seesByMoney(FinanceBudget budget) {
+            if (budget.accountId() == null) return !readableAccounts.isEmpty() || !readableFunds.isEmpty();
+            return readsMoneyOf(budget);
+        }
+
+        /**
+         * Whether they read what a budget used: one of the whole station only when they read a whole account, since its
+         * use counts every fund; one of an account they read; one kept for a fund they read.
+         *
+         * @param budget the budget
+         * @return true when its use is theirs to read
+         */
+        boolean readsMoneyOf(FinanceBudget budget) {
+            Integer accountId = budget.accountId();
+            Integer fundId = budget.fundId();
+            if (accountId == null) return !readableAccounts.isEmpty();
+            return readableAccounts.contains(accountId) || (fundId != null && readableFunds.contains(fundId));
+        }
 
         /**
          * The people of a partner station.
@@ -595,7 +622,8 @@ public class FinanceBudgetService {
          * @return the reader
          */
         public static BudgetReader partner(int stationId, Set<Integer> given, Set<Integer> sharedAccounts) {
-            return new BudgetReader(stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true, false);
+            return new BudgetReader(
+                    stationId, false, Set.copyOf(given), Set.copyOf(sharedAccounts), true, false, Set.of());
         }
     }
 
@@ -759,11 +787,7 @@ public class FinanceBudgetService {
     }
 
     private static List<FinanceBudget> readableByAccount(BudgetReader reader, List<FinanceBudget> all) {
-        var readable = reader.readableAccounts();
-        if (readable.isEmpty()) return List.of();
-        return all.stream()
-                .filter(budget -> budget.accountId() == null || readable.contains(budget.accountId()))
-                .toList();
+        return all.stream().filter(reader::seesByMoney).toList();
     }
 
     private BudgetView viewOf(

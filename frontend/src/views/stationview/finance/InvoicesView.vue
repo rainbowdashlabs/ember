@@ -10,8 +10,9 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
-import {AccountAccess, StationModule, StationPermission, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
-import {listInvoices, listReadableAccounts} from '@/api/finance'
+import {AccountAccess, StationModule, StationPermission, type InvoiceView, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {listInvoices, listMyFunds, listReadableAccounts} from '@/api/finance'
+import {accountNameIn} from '@/components/finance/reach'
 import {INVOICE_TABS, invoicesIn} from '@/components/finance/invoices'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
@@ -37,17 +38,21 @@ const accounts = ref<ReadableAccount[]>([])
 
 const tabs = computed(() => INVOICE_TABS.map(key => ({key, label: t(`finance.invoices.tab.${key}`)})))
 const shown = computed(() => invoicesIn(invoices.value, INVOICE_TABS.find(key => key === tab.value) ?? 'ALL'))
+const myFunds = ref<ReadableFund[]>([])
 const mayUpload = computed(() => (isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
   || accounts.value.some(readable => readable.access === AccountAccess.BOOKKEEPER))
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loadedInvoices, loadedAccounts] = await Promise.all([listInvoices(), listReadableAccounts().catch(() => [])])
+  const [loadedInvoices, loadedAccounts, loadedFunds] = await Promise.all([
+    listInvoices(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []),
+  ])
   invoices.value = loadedInvoices
   accounts.value = loadedAccounts
+  myFunds.value = loadedFunds
 })
 
 function accountName(id: number): string {
-  return accounts.value.find(readable => readable.account.id === id)?.account.name ?? t('finance.budgets.someAccount')
+  return accountNameIn({accounts: accounts.value, funds: myFunds.value}, id) ?? t('finance.budgets.someAccount')
 }
 
 const table = useDataTable<InvoiceView>({

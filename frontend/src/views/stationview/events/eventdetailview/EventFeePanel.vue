@@ -13,8 +13,9 @@ import MutedText from '@/components/typography/MutedText.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ProgressBar from '@/components/feedback/ProgressBar.vue'
-import {AccountAccess, type FinanceCategory, type FinanceDuesPlan, type ReadableAccount} from '@/api/generated/schema'
-import {listCategories, listEventFees, listReadableAccounts} from '@/api/finance'
+import type {FinanceCategory, FinanceDuesPlan} from '@/api/generated/schema'
+import {listCategories, listEventFees} from '@/api/finance'
+import {bookableAccounts, loadReach, NO_REACH, type FinanceReachView} from '@/components/finance/reach'
 import {listGroups} from '@/api/memberGroups'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {formatCents} from '@/components/finance/money'
@@ -41,19 +42,19 @@ const router = useRouter()
 const {stationTimezone} = useSession()
 const today = computed(() => stationToday(stationTimezone.value))
 const plans = ref<FinanceDuesPlan[]>([])
-const accounts = ref<ReadableAccount[]>([])
+const reach = ref<FinanceReachView>(NO_REACH)
 const categories = ref<FinanceCategory[]>([])
 const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const asking = ref(false)
 
-const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
+const bookkeeping = computed(() => bookableAccounts(reach.value))
 const mayAsk = computed(() => props.canEditEvent && bookkeeping.value.length > 0)
 const event = computed(() => ({eventId: props.eventId, date: props.date, name: props.eventName}))
 
 const {failure, reload} = useAsyncLoader(async () => {
-  const [loadedPlans, readable] = await Promise.all([listEventFees(props.eventId, props.date), listReadableAccounts().catch(() => [])])
+  const [loadedPlans, loadedReach] = await Promise.all([listEventFees(props.eventId, props.date), loadReach()])
   plans.value = loadedPlans
-  accounts.value = readable
+  reach.value = loadedReach
   if (mayAsk.value && categories.value.length === 0) {
     const [loadedCategories, groups] = await Promise.all([listCategories().catch(() => []), listGroups().catch(() => [])])
     categories.value = loadedCategories

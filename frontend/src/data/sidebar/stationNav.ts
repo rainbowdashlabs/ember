@@ -227,7 +227,7 @@ export const STATION_NAV: Entry[] = [
             {
                 kind: 'group', key: 'finance-bookkeeping', label: 'sidebar.financeBookkeeping', icon: 'book',
                 children: [
-                    {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices', visible: either(holdsFinance('keepsBooks'), can(StationPermission.FINANCE_MANAGER))},
+                    {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices', visible: either(either(holdsFinance('keepsBooks'), holdsFinance('keepsFundBooks')), can(StationPermission.FINANCE_MANAGER))},
                     {kind: 'page', key: 'finance-reimbursements', label: 'sidebar.financeReimbursements', icon: 'hand-holding-dollar', to: '/station/finance/reimbursements', visible: either(holdsFinance('keepsBooks'), can(StationPermission.FINANCE_MANAGER))},
                     {kind: 'page', key: 'finance-dues', label: 'sidebar.financeDues', icon: 'money-check', to: '/station/finance/dues', visible: holdsFinance('readsStationAccount')},
                 ],

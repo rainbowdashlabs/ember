@@ -12,6 +12,7 @@ import EventFeePanel from './EventFeePanel.vue'
 
 const api = vi.hoisted(() => ({
     listFunds: vi.fn(async () => []),
+    listMyFunds: vi.fn(async () => []),
     listEventFees: vi.fn(),
     listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
     listCategories: vi.fn(async () => []),

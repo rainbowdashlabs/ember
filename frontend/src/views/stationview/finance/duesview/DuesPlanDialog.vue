@@ -107,7 +107,7 @@ watch(open, isOpen => {
             <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
           </SelectInput>
         </LabelledField>
-        <FundSelect v-if="!plan" v-model="draft.fundId" :account-id="draft.accountId" test-id="finance-dues-plan-fund"/>
+        <FundSelect v-if="!plan" v-model="draft.fundId" :account-id="draft.accountId" kept-only test-id="finance-dues-plan-fund"/>
         <LabelledField :label="t('finance.dues.category')">
           <SelectInput v-model="categoryValue" data-testid="finance-dues-plan-category">
             <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>

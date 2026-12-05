@@ -137,18 +137,24 @@ public class FinanceFundRepository {
     }
 
     /**
-     * Puts every booking of an account that names no fund into one fund, as splitting the account does.
+     * Puts every booking, dues plan and invoice of an account that names no fund into one fund, as splitting the
+     * account does, so nothing on a split account is left without a fund.
      *
      * @param accountId the account
      * @param fundId    its first fund
-     * @return how many bookings it took
+     * @return how many records it took
      */
     public int assignUnassigned(int accountId, int fundId) {
-        return query(
-                        "UPDATE finance_booking SET fund_id = :fund_id WHERE account_id = :account_id AND fund_id IS NULL;")
-                .single(call().bind("account_id", accountId).bind("fund_id", fundId))
-                .update()
-                .rows();
+        int moved = 0;
+        for (String table : List.of("finance_booking", "finance_dues_plan", "finance_invoice")) {
+            moved += query(
+                            "UPDATE %s SET fund_id = :fund_id WHERE account_id = :account_id AND fund_id IS NULL;",
+                            table)
+                    .single(call().bind("account_id", accountId).bind("fund_id", fundId))
+                    .update()
+                    .rows();
+        }
+        return moved;
     }
 
     /**

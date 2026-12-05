@@ -12,6 +12,7 @@ import InvoiceDetailView from './InvoiceDetailView.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 
 const api = vi.hoisted(() => ({
+    listMyFunds: vi.fn(async () => []),
     listFunds: vi.fn(async () => []),
     getInvoice: vi.fn(),
     listReadableAccounts: vi.fn(),

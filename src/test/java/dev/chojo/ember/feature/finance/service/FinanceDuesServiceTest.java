@@ -50,6 +50,7 @@ import dev.chojo.ember.feature.members.entity.TagVisibility;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -980,6 +981,93 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         session(keeper),
                         account.id(),
                         new DuesPlanDraft(fees.id(), "Falsch", 2048, 1500L, DUE, List.of(), false, youthFund.id()),
+                        payers(adult)));
+    }
+
+    /** Splitting an account puts the plans already on it into its first fund. */
+    @Test
+    void splittingPutsThePlansIntoTheFirstFund() {
+        var later = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holderId, "Später geteilt", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var before = dues.create(
+                session(keeper),
+                later.id(),
+                new DuesPlanDraft(fees.id(), "Vorher 2049", 2049, 1000L, DUE, List.of()),
+                payers(adult));
+        var funds = new FinanceFundRepository();
+        var first = funds.create(later.id(), holderId, "Verein", 0);
+        funds.assignUnassigned(later.id(), first.id());
+
+        assertEquals(first.id(), dues.requirePlan(session(keeper), before.id()).fundId());
+    }
+
+    /**
+     * Whoever keeps the books of one fund only reads, sets up and is paid the dues of that fund, and reaches nothing
+     * of another fund of the same account.
+     */
+    @Test
+    void aFundsPeopleKeepTheDuesOfTheirFund() {
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holderId, "Geteilt Leute", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), holderId, "Verein", 0);
+        var youthFund = funds.create(split.id(), holderId, "Jugend", 0);
+        var fundKeeper = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("dues-fund@test.com", "Fiona", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, youthFund.id(), only(fundKeeper));
+        var ours = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Jugend 2049", 2049, 1000L, DUE, List.of(), false, youthFund.id()),
+                payers(adult));
+        var theirs = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Verein 2049", 2049, 1000L, DUE, List.of(), false, first.id()),
+                payers(adult));
+
+        var seen = dues.plans(session(fundKeeper)).stream()
+                .map(FinanceDuesPlan::id)
+                .toList();
+        var booking =
+                dues.pay(session(fundKeeper), entryOf(dues.entries(session(fundKeeper), ours), adult), DUE, null, null);
+        var own = dues.create(
+                session(fundKeeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Zeltlager 2049", 2049, 500L, DUE, List.of(), false, youthFund.id()),
+                payers(adult));
+
+        assertTrue(seen.contains(ours.id()));
+        assertFalse(seen.contains(theirs.id()));
+        assertEquals(youthFund.id(), booking.fundId());
+        assertEquals(youthFund.id(), own.fundId());
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(session(fundKeeper), theirs.id()));
+        var theirEntry = entryOf(dues.entries(session(keeper), theirs), adult);
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE, () -> dues.pay(session(fundKeeper), theirEntry, DUE, null, null));
+        var fundViewer = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("dues-fund-viewer@test.com", "Vera", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(fundViewer));
+        assertEquals(ours.id(), dues.requirePlan(session(fundViewer), ours.id()).id());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> dues.waive(session(fundViewer), entryOf(dues.entries(session(fundViewer), ours), adult), null));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> dues.create(
+                        session(fundKeeper),
+                        split.id(),
+                        new DuesPlanDraft(fees.id(), "Fremd 2049", 2049, 500L, DUE, List.of(), false, first.id()),
                         payers(adult)));
     }
 

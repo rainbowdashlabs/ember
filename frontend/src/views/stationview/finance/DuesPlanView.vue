@@ -19,12 +19,12 @@ import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {
-  AccountAccess,
   FinanceDocumentKind,
   type FinanceCategory,
   type FinanceDuesEntry,
   type FinanceDuesPlan,
     type FinanceFund,
+    type ReadableFund,
   type ReadableAccount,
 } from '@/api/generated/schema'
 import {
@@ -35,12 +35,12 @@ import {
   issueDuesInvoice,
   listCategories,
   listDuesEntries,
-  listFunds,
-  listReadableAccounts,
   removeDuesEntry,
   unwaiveDues,
 } from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
+import {accountNameIn, bookableAccounts, booksOn, loadReach, type FinanceReachView} from '@/components/finance/reach'
+import {localFinanceSource} from '@/components/finance/financeSource'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
@@ -86,14 +86,20 @@ const editOpen = ref(false)
 const addOpen = ref(false)
 const {target, payOpen, paymentsOpen, amountOpen, waiveOpen, openFor} = useDuesDialogs()
 
-const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
-const keepsBooks = computed(() => plan.value !== null && bookkeeping.value.some(account => account.id === plan.value?.accountId))
+const myFunds = ref<ReadableFund[]>([])
+const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const bookkeeping = computed(() => bookableAccounts(reach.value))
+const keepsBooks = computed(() => plan.value !== null && booksOn(reach.value, plan.value.accountId, plan.value.fundId))
 const funds = ref<FinanceFund[]>([])
 const accountName = computed(() => {
-  const name = accounts.value.find(readable => readable.account.id === plan.value?.accountId)?.account.name ?? ''
+  const name = accountNameIn(reach.value, plan.value?.accountId) ?? ''
   const fund = funds.value.find(entry => entry.id === plan.value?.fundId)
   return fund ? `${name} · ${fund.name}` : name
 })
+
+function keepsWholeOf(accountId: number): boolean {
+  return booksOn({accounts: accounts.value, funds: []}, accountId, null)
+}
 
 function booksOf(): boolean {
   return keepsBooks.value
@@ -106,11 +112,14 @@ async function reloadPlan() {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [readable, settings] = await Promise.all([listReadableAccounts().catch(() => []), getFinanceSettings().catch(() => null), reloadPlan()])
-  accounts.value = readable
+  const [loadedReach, settings] = await Promise.all([loadReach(), getFinanceSettings().catch(() => null), reloadPlan()])
+  accounts.value = [...loadedReach.accounts]
+  myFunds.value = [...loadedReach.funds]
   startMonth.value = settings?.yearStartMonth ?? 1
   const accountId = plan.value?.accountId
-  funds.value = accountId === undefined ? [] : await listFunds(accountId).catch(() => [])
+  funds.value = accountId === undefined
+    ? []
+    : await localFinanceSource().funds(accountId).catch(() => myFunds.value.filter(entry => entry.account.id === accountId).map(entry => entry.fund))
   if (keepsBooks.value) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
       listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),
@@ -197,7 +206,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
           <div class="flex justify-end">
             <TableColumnPicker :table="table"/>
           </div>
-          <DuesEntryTable :table="table" :today="today" :books-of="booksOf" :empty-message="t('finance.dues.entriesEmpty')"
+          <DuesEntryTable :table="table" :today="today" :books-of="booksOf" :keeps-whole="keepsWholeOf" :empty-message="t('finance.dues.entriesEmpty')"
                           @pay="entry => openFor(entry, 'pay')" @payments="entry => openFor(entry, 'payments')"
                           @amount="entry => openFor(entry, 'amount')" @waive="entry => openFor(entry, 'waive')"
                           @unwaive="unwaiving.run" @remove="requestRemoveEntry" @invoice="askInvoice" @invoice-file="saveInvoice.run"/>

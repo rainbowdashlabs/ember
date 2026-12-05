@@ -86060,6 +86060,7 @@ export interface components {
         };
         FinanceRoles: {
             keepsBooks: boolean;
+            keepsFundBooks: boolean;
             ownsBudget: boolean;
             readsAccount: boolean;
             readsBudgetPlan: boolean;

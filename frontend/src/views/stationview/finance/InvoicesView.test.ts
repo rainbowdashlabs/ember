@@ -11,6 +11,7 @@ import {createFinanceAccount, createInvoiceView} from '@/test/mocks/factories'
 import InvoicesView from './InvoicesView.vue'
 
 const api = vi.hoisted(() => ({
+    listMyFunds: vi.fn(async () => []),
     listInvoices: vi.fn(),
     listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
     uploadInvoice: vi.fn(async () => ({})),

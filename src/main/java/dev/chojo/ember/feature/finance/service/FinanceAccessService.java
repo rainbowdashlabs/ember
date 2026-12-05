@@ -11,6 +11,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
+import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -78,8 +79,19 @@ public class FinanceAccessService {
      * @return the funds, with their accounts
      */
     public List<ReadableFund> readableFunds(StationSession session) {
-        var whole = readable(session).stream()
-                .collect(Collectors.toMap(readable -> readable.account().id(), ReadableAccount::access));
+        return readableFunds(session, readable(session));
+    }
+
+    /**
+     * The funds a member reads or keeps the books of beyond the whole accounts already known to be theirs.
+     *
+     * @param session  the member
+     * @param readable the accounts the member reads as a whole
+     * @return the funds, with their accounts
+     */
+    public List<ReadableFund> readableFunds(StationSession session, List<ReadableAccount> readable) {
+        var whole = readable.stream()
+                .collect(Collectors.toMap(each -> each.account().id(), ReadableAccount::access));
         var loaded = new HashMap<Integer, FinanceAccount>();
         return funds.findAccessBy(session.stationId(), session.member().id()).stream()
                 .filter(access ->
@@ -183,6 +195,31 @@ public class FinanceAccessService {
         funds.findById(fundId)
                 .filter(fund -> fund.accountId() == accountId)
                 .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+    }
+
+    /**
+     * What a member reaches of the station's finances: the accounts as a whole and the funds on their own.
+     *
+     * @param session the member
+     * @return the reach
+     */
+    public FinanceReach reachOf(StationSession session) {
+        return reachOf(session, readable(session));
+    }
+
+    /**
+     * What a member reaches of the station's finances, for whole accounts already known to be theirs.
+     *
+     * @param session  the member
+     * @param readable the accounts the member reads as a whole
+     * @return the reach
+     */
+    public FinanceReach reachOf(StationSession session, List<ReadableAccount> readable) {
+        var accounts = new HashMap<Integer, AccountAccess>();
+        readable.forEach(each -> accounts.put(each.account().id(), each.access()));
+        var reached = new HashMap<Integer, AccountAccess>();
+        readableFunds(session, readable).forEach(fund -> reached.put(fund.fund().id(), fund.access()));
+        return new FinanceReach(Map.copyOf(accounts), Map.copyOf(reached));
     }
 
     /**
@@ -293,6 +330,22 @@ public class FinanceAccessService {
     public void requireKeepsBooks(StationSession session) {
         boolean keepsBooks =
                 readable(session).stream().anyMatch(account -> account.access().books());
+        if (!keepsBooks) throw FinanceRefusal.KEEPS_NO_BOOKS.raise();
+    }
+
+    /**
+     * Refuses a caller who keeps the books of no account and of no fund of their station. Whoever keeps the books of
+     * one fund reads the address book, members' bank details and the members a payment names, because they pay that
+     * fund's invoices; changing the address book stays with the keepers of whole accounts.
+     *
+     * @param session the caller
+     */
+    public void requirePays(StationSession session) {
+        var readable = readable(session);
+        boolean keepsBooks =
+                readable.stream().anyMatch(account -> account.access().books())
+                        || readableFunds(session, readable).stream()
+                                .anyMatch(fund -> fund.access().books());
         if (!keepsBooks) throw FinanceRefusal.KEEPS_NO_BOOKS.raise();
     }
 

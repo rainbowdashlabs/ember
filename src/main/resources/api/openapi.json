@@ -79727,9 +79727,12 @@
           },
           "readsBudgetPlan" : {
             "type" : "boolean"
+          },
+          "keepsFundBooks" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan" ]
+        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan", "keepsFundBooks" ]
       },
       "FinanceSettingsRequest" : {
         "type" : "object",

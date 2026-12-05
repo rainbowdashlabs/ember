@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:5fb7a14d32f73cea1631912f1faa77ef7258d61533752d9a4c7bbfa10612536c",
-  "generatedAt": "2026-12-05T19:06:49Z",
+  "generatedAt": "2026-12-05T20:49:45Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18530,7 +18530,7 @@
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the fund of the split account the dues are paid into, which their payments are booked on. NULL on an account that is not split, where payments go to no fund, or for the first fund."
+          "description": "References the fund of the split account the dues are paid into, which their payments are booked on. NULL on an account that is not split; splitting an account puts its plans into the first fund."
         }
       ],
       "foreignKeys": [
@@ -19224,7 +19224,7 @@
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the fund of the split account the invoice belongs to, which its payment is booked on. NULL while it is not assigned, on an account that is not split, or for the first fund."
+          "description": "References the fund of the split account the invoice belongs to, which its payment is booked on. NULL without an account and on an account that is not split; an invoice placed on a split account without a fund takes its first fund."
         }
       ],
       "foreignKeys": [

@@ -79,15 +79,28 @@ public class FinanceDuesRepository {
      * @return the plans with their rates
      */
     public List<FinanceDuesPlan> findPlans(int stationId, Collection<Integer> accountIds) {
-        if (accountIds.isEmpty()) return List.of();
+        return findPlans(stationId, accountIds, List.of());
+    }
+
+    /**
+     * Like {@link #findPlans(int, Collection)}, also taking in what is kept for some funds on accounts not named.
+     *
+     * @param stationId  the station
+     * @param accountIds the accounts reached as a whole
+     * @param fundIds    the funds reached on their own
+     * @return the records
+     */
+    public List<FinanceDuesPlan> findPlans(int stationId, Collection<Integer> accountIds, Collection<Integer> fundIds) {
+        if (accountIds.isEmpty() && fundIds.isEmpty()) return List.of();
         var plans = query(PLAN_SELECT + """
 
                 WHERE p.station_id = :station_id
-                  AND p.account_id = ANY(:account_ids)
+                  AND (p.account_id = ANY(:account_ids) OR p.fund_id = ANY(:fund_ids))
                 GROUP BY p.id
                 ORDER BY p.year DESC, p.due_on DESC, p.id DESC;""")
                 .single(call().bind("station_id", stationId)
-                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER))
+                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER))
                 .map(FinanceDuesPlan.map())
                 .all();
         return withRates(plans);
@@ -290,16 +303,30 @@ public class FinanceDuesRepository {
      * @return the entries
      */
     public List<FinanceDuesEntry> findOpenOn(int stationId, Collection<Integer> accountIds) {
-        if (accountIds.isEmpty()) return List.of();
+        return findOpenOn(stationId, accountIds, List.of());
+    }
+
+    /**
+     * Like {@link #findOpenOn(int, Collection)}, also taking in what is kept for some funds on accounts not named.
+     *
+     * @param stationId  the station
+     * @param accountIds the accounts reached as a whole
+     * @param fundIds    the funds reached on their own
+     * @return the records
+     */
+    public List<FinanceDuesEntry> findOpenOn(
+            int stationId, Collection<Integer> accountIds, Collection<Integer> fundIds) {
+        if (accountIds.isEmpty() && fundIds.isEmpty()) return List.of();
         return query(ENTRY_SELECT + """
 
                 WHERE p.station_id = :station_id
-                  AND p.account_id = ANY(:account_ids)
+                  AND (p.account_id = ANY(:account_ids) OR p.fund_id = ANY(:fund_ids))
                   AND NOT e.waived
                   AND %s < e.amount_cents
                 ORDER BY p.year DESC, p.due_on, lower(e.member_name), e.id;""".formatted(PAID))
                 .single(call().bind("station_id", stationId)
-                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER))
+                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER))
                 .map(FinanceDuesEntry.map())
                 .all();
     }

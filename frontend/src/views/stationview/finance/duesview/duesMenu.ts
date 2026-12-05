@@ -24,13 +24,14 @@ export interface DuesMenuEntry {
  * @param row       the dues
  * @param keeps     whether the reader keeps the books of the plan's account
  * @param linkPlans whether the row stands in a list across plans
+ * @param keepsWhole whether the reader keeps the books of the whole account, who alone issues an invoice from a template
  */
-export function duesMenu(row: FinanceDuesEntry, keeps: boolean, linkPlans: boolean): DuesMenuEntry[] {
+export function duesMenu(row: FinanceDuesEntry, keeps: boolean, linkPlans: boolean, keepsWhole = true): DuesMenuEntry[] {
     const open = row.status === DuesStatus.OPEN
     const manages = keeps && !linkPlans
     const entries: (DuesMenuEntry | false)[] = [
         row.documentId !== null && !linkPlans && {action: 'invoiceFile', icon: 'file-invoice-dollar', label: 'finance.dues.invoiceFile', testId: 'invoice-file'},
-        row.documentId === null && manages && open && {action: 'invoice', icon: 'receipt', label: 'finance.dues.issueInvoice', testId: 'invoice'},
+        row.documentId === null && manages && keepsWhole && open && {action: 'invoice', icon: 'receipt', label: 'finance.dues.issueInvoice', testId: 'invoice'},
         row.paidCents > 0 && {action: 'payments', icon: 'list', label: 'finance.dues.payments', testId: 'payments'},
         manages && open && {action: 'amount', icon: 'pen', label: 'finance.dues.changeAmount', testId: 'amount'},
         manages && open && {action: 'waive', icon: 'hand', label: 'finance.dues.waive', testId: 'waive'},

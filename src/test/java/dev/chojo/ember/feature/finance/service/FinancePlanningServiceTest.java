@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -663,6 +664,38 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         assertEquals(
                 List.of(youthFund.id(), youthFund.id()),
                 copied.stream().map(FinanceBudget::fundId).toList());
+    }
+
+    /** Whoever reads one fund only sees the budgets kept for that fund, not those of another fund of the account. */
+    @Test
+    void aFundsReadersSeeItsBudgets() {
+        var category =
+                categories.create(station.id(), new CategoryDraft(null, "Fondsblick", CategoryDirection.EXPENSE));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Fund reader holder", null, null, null, null, null, null, null));
+        var account = setup.createAccount(station.id(), cash(holder.id(), "Fund reader account"), nobody(), nobody())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        var fundReader = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("budget-fund@test.com", "Fred", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(fundReader));
+        var ours = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, youthFund.id()));
+        var theirs = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, first.id()));
+        var wholeAccount = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, null));
+        var stationWide = budgets.create(manager(), inFund(category.id(), null, null, 2028, null));
+
+        var views = budgets.budgets(stationSession(fundReader), 2028);
+        var seen = ids(views);
+
+        assertTrue(seen.contains(ours.id()));
+        assertFalse(seen.contains(theirs.id()));
+        assertFalse(seen.contains(wholeAccount.id()));
+        assertTrue(seen.contains(stationWide.id()));
+        assertNull(viewOf(views, stationWide.id()).spending().usedCents());
+        assertNotNull(viewOf(views, ours.id()).spending().usedCents());
     }
 
     private static BudgetDraft inFund(

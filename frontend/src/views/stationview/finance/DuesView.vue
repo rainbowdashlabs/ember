@@ -15,18 +15,13 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import {
-  AccountAccess,
-  type FinanceCategory,
-  type FinanceDuesEntry,
-  type FinanceDuesPlan,
-  type ReadableAccount,
-} from '@/api/generated/schema'
-import {getFinanceSettings, listCategories, listDuesPlans, listMissingDues, listReadableAccounts} from '@/api/finance'
+import type {FinanceCategory, FinanceDuesEntry, FinanceDuesPlan, ReadableAccount, ReadableFund} from '@/api/generated/schema'
+import {getFinanceSettings, listCategories, listDuesPlans, listMissingDues} from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
+import {accountNameIn, bookableAccounts, booksOn, loadReach, type FinanceReachView} from '@/components/finance/reach'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
 import {useSession} from '@/composables/useSession'
@@ -57,16 +52,19 @@ const startMonth = ref(1)
 const planOpen = ref(false)
 const {target, payOpen, paymentsOpen, openFor} = useDuesDialogs()
 
-const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
-function keepsBooksOf(accountId: number): boolean {
-  return bookkeeping.value.some(account => account.id === accountId)
+const myFunds = ref<ReadableFund[]>([])
+const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const bookkeeping = computed(() => bookableAccounts(reach.value))
+function keepsBooksOf(accountId: number, fundId: number | null): boolean {
+  return booksOn(reach.value, accountId, fundId)
 }
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [readable, loadedPlans, loadedMissing, settings] = await Promise.all([
-    listReadableAccounts().catch(() => []), listDuesPlans(), listMissingDues(), getFinanceSettings().catch(() => null),
+  const [loadedReach, loadedPlans, loadedMissing, settings] = await Promise.all([
+    loadReach(), listDuesPlans(), listMissingDues(), getFinanceSettings().catch(() => null),
   ])
-  accounts.value = readable
+  accounts.value = [...loadedReach.accounts]
+  myFunds.value = [...loadedReach.funds]
   plans.value = loadedPlans
   missing.value = loadedMissing
   startMonth.value = settings?.yearStartMonth ?? 1
@@ -80,7 +78,7 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
 })
 
 function accountName(id: number): string {
-  return accounts.value.find(readable => readable.account.id === id)?.account.name ?? t('finance.budgets.someAccount')
+  return accountNameIn({accounts: accounts.value, funds: myFunds.value}, id) ?? t('finance.budgets.someAccount')
 }
 
 const planTable = useDataTable<FinanceDuesPlan>({
@@ -134,7 +132,7 @@ async function created(plan: FinanceDuesPlan) {
     </AsyncSection>
     <DuesPlanDialog v-model="planOpen" :plan="null" :accounts="bookkeeping" :categories="categories" :choices="choices" :today="today" :on-saved="created"/>
     <PayDuesDialog v-model="payOpen" :entry="target" :today="today" :on-paid="reload"/>
-    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="target !== null && keepsBooksOf(target.accountId)" :start-month="startMonth"
+    <DuesPaymentsDialog v-model="paymentsOpen" :entry="target" :keeps-books="target !== null && keepsBooksOf(target.accountId, target.fundId)" :start-month="startMonth"
                         :on-changed="reload"/>
   </ViewContent>
 </template>

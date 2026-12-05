@@ -2714,7 +2714,8 @@ volumes:
                 + 'bisherigen Buchungen und den Anfangsbestand. Weitere Töpfe bekommen einen Inhaber und einen Anteil am '
                 + 'Anfangsbestand.',
             fundsPeopleText: 'Je Topf trägst du Personen ein, die nur diesen Topf führen oder sehen. Sie sehen Stand und '
-                + 'Buchungen ihres Topfs, nie den Rest des Kontos. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '
+                + 'Buchungen, Beitragspläne, Rechnungen und Budgets ihres Topfs, nie den Rest des Kontos. Kontoauszüge liest '
+                + 'nur ein, wer das ganze Konto führt. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '
                 + 'ersten Topf kannst du weder archivieren noch löschen, einen anderen Topf nur löschen, solange keine '
                 + 'Buchung darin liegt.',
             archiveTitle: 'Archivieren und löschen',

@@ -10,7 +10,6 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.DuesOwed;
 import dev.chojo.ember.event.events.DuesPaid;
-import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
@@ -22,6 +21,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
+import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
@@ -52,7 +52,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * Membership dues: a plan sets what the members owe for a year, and one entry per member keeps what each owes
@@ -136,7 +135,8 @@ public class FinanceDuesService {
      * @return the plans, the latest year first
      */
     public List<FinanceDuesPlan> plans(StationSession session) {
-        return dues.findPlans(session.stationId(), readableAccountIds(session));
+        var reach = access.reachOf(session);
+        return dues.findPlans(session.stationId(), reach.accountIds(), reach.fundIds());
     }
 
     /**
@@ -148,10 +148,10 @@ public class FinanceDuesService {
      * @return the plans following that date, with their totals
      */
     public List<FinanceDuesPlan> plansFollowing(StationSession session, int eventId, LocalDate date) {
-        var readable = readableAccountIds(session);
+        var reach = access.reachOf(session);
         return dues.findFollowing(eventId, date).stream()
                 .filter(plan -> plan.stationId() == session.stationId())
-                .filter(plan -> readable.contains(plan.accountId()))
+                .filter(plan -> reach.reads(plan.accountId(), plan.fundId()))
                 .toList();
     }
 
@@ -164,7 +164,9 @@ public class FinanceDuesService {
      */
     public FinanceDuesPlan requirePlan(StationSession session, int planId) {
         var plan = dues.findPlan(session.stationId(), planId).orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
-        if (!readableAccountIds(session).contains(plan.accountId())) throw FinanceRefusal.DUES_PLAN_NOT_HERE.raise();
+        if (!access.reachOf(session).reads(plan.accountId(), plan.fundId())) {
+            throw FinanceRefusal.DUES_PLAN_NOT_HERE.raise();
+        }
         return plan;
     }
 
@@ -178,7 +180,9 @@ public class FinanceDuesService {
     public FinanceDuesEntry requireEntry(StationSession session, int entryId) {
         var entry = dues.findEntry(session.stationId(), entryId).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
         if (actsFor(session, entry)) return entry;
-        if (!readableAccountIds(session).contains(entry.accountId())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        if (!access.reachOf(session).reads(entry.accountId(), entry.fundId())) {
+            throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        }
         return entry;
     }
 
@@ -215,7 +219,8 @@ public class FinanceDuesService {
             DuesPlanDraft draft,
             List<Integer> memberIds,
             @Nullable EventSource source) {
-        var account = access.requireBookkeeper(session, accountId);
+        var account = access.requireBookkeeperOfFund(session, accountId, draft.fundId())
+                .account();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         var checked = checked(session.stationId(), draft, true);
         Integer fundId = access.fundOf(accountId, draft.fundId());
@@ -253,7 +258,7 @@ public class FinanceDuesService {
      * @return the plan
      */
     public FinanceDuesPlan update(StationSession session, FinanceDuesPlan plan, DuesPlanDraft draft) {
-        access.requireBookkeeper(session, plan.accountId());
+        access.requireBookkeeperOfFund(session, plan.accountId(), plan.fundId()).account();
         var checked = checked(session.stationId(), draft, !Objects.equals(draft.categoryId(), plan.categoryId()));
         requirePeople(session.stationId(), checked.rates(), RestrictionAudience.empty());
         boolean repriced = checked.amountCents() != plan.amountCents() || !sameRates(checked.rates(), plan.rates());
@@ -281,7 +286,7 @@ public class FinanceDuesService {
      * @param plan    the plan, already checked by {@link FinanceDuesGuards}
      */
     public void delete(StationSession session, FinanceDuesPlan plan) {
-        access.requireBookkeeper(session, plan.accountId());
+        access.requireBookkeeperOfFund(session, plan.accountId(), plan.fundId()).account();
         Transactions.run(() -> {
             bookings.lockAccount(plan.accountId());
             dues.lockEntriesOf(plan.id());
@@ -356,7 +361,8 @@ public class FinanceDuesService {
      * @return the open entries, the latest year first
      */
     public List<FinanceDuesEntry> missing(StationSession session) {
-        return forReader(session, dues.findOpenOn(session.stationId(), readableAccountIds(session)));
+        var reach = access.reachOf(session);
+        return forReader(session, reach, dues.findOpenOn(session.stationId(), reach.accountIds(), reach.fundIds()));
     }
 
     /**
@@ -369,7 +375,7 @@ public class FinanceDuesService {
      */
     public List<FinanceDuesEntry> addMembers(
             StationSession session, FinanceDuesPlan plan, @Nullable RestrictionAudience members) {
-        access.requireBookkeeper(session, plan.accountId());
+        access.requireBookkeeperOfFund(session, plan.accountId(), plan.fundId()).account();
         var audience = Objects.requireNonNullElse(members, RestrictionAudience.empty());
         requirePeople(session.stationId(), List.of(), audience);
         var memberIds = restrictions.membersIn(session.stationId(), audience);
@@ -434,7 +440,8 @@ public class FinanceDuesService {
      * @return the entry
      */
     public FinanceDuesEntry changeAmount(StationSession session, FinanceDuesEntry entry, long amountCents) {
-        access.requireBookkeeper(session, entry.accountId());
+        access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId())
+                .account();
         long amount = checkedAmount(amountCents);
         var changed = Transactions.call(() -> {
             var current = lockedOpen(session, entry);
@@ -496,7 +503,8 @@ public class FinanceDuesService {
      * @return the entry
      */
     public FinanceDuesEntry waive(StationSession session, FinanceDuesEntry entry, @Nullable String reason) {
-        access.requireBookkeeper(session, entry.accountId());
+        access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId())
+                .account();
         String text = Objects.requireNonNullElse(reason, "").strip();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         Transactions.run(() -> {
@@ -531,7 +539,8 @@ public class FinanceDuesService {
      * @return the entry
      */
     public FinanceDuesEntry unwaive(StationSession session, FinanceDuesEntry entry) {
-        access.requireBookkeeper(session, entry.accountId());
+        access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId())
+                .account();
         dues.setWaived(entry.id(), false, "");
         return reread(session, entry);
     }
@@ -543,7 +552,8 @@ public class FinanceDuesService {
      * @param entry   the entry, already checked by {@link FinanceDuesGuards}
      */
     public void removeEntry(StationSession session, FinanceDuesEntry entry) {
-        access.requireBookkeeper(session, entry.accountId());
+        access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId())
+                .account();
         Transactions.run(() -> {
             bookings.lockAccount(entry.accountId());
             dues.lockEntry(entry.id());
@@ -578,8 +588,7 @@ public class FinanceDuesService {
             @Nullable LocalDate paidOn,
             @Nullable Long amountCents,
             @Nullable String purpose) {
-        var account =
-                new ReadableAccount(access.requireBookkeeper(session, entry.accountId()), AccountAccess.BOOKKEEPER);
+        var account = access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId());
         return payOn(
                 account, entry, paidOn, amountCents, purpose, session.member().id());
     }
@@ -646,7 +655,11 @@ public class FinanceDuesService {
      * @param bookingId the booking that paid it
      */
     public void undoPayment(StationSession session, FinanceDuesEntry entry, int bookingId) {
-        undoOn(access.requireBookkeeper(session, entry.accountId()), entry, bookingId);
+        undoOn(
+                access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId())
+                        .account(),
+                entry,
+                bookingId);
     }
 
     /**
@@ -846,13 +859,14 @@ public class FinanceDuesService {
 
     /** The entries as a reader sees them: why dues were let go only for the books' keepers and the member. */
     private List<FinanceDuesEntry> forReader(StationSession session, List<FinanceDuesEntry> entries) {
-        var books = new HashSet<Integer>();
-        access.readable(session).stream()
-                .filter(readable -> readable.access().books())
-                .forEach(readable -> books.add(readable.account().id()));
+        return forReader(session, access.reachOf(session), entries);
+    }
+
+    private List<FinanceDuesEntry> forReader(
+            StationSession session, FinanceReach reach, List<FinanceDuesEntry> entries) {
         int me = session.member().id();
         return entries.stream()
-                .map(entry -> books.contains(entry.accountId()) || Objects.equals(entry.memberId(), me)
+                .map(entry -> reach.books(entry.accountId(), entry.fundId()) || Objects.equals(entry.memberId(), me)
                         ? entry
                         : entry.withoutWaiveReason())
                 .toList();
@@ -881,12 +895,6 @@ public class FinanceDuesService {
 
     private FinanceDuesEntry reread(int stationId, FinanceDuesEntry entry) {
         return dues.findEntry(stationId, entry.id()).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
-    }
-
-    private Set<Integer> readableAccountIds(StationSession session) {
-        var ids = new HashSet<Integer>();
-        access.readable(session).forEach(readable -> ids.add(readable.account().id()));
-        return ids;
     }
 
     private void requirePeople(int stationId, List<FinanceDuesRate> rates, RestrictionAudience members) {

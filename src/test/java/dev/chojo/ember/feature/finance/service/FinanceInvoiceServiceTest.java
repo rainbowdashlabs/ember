@@ -51,6 +51,7 @@ import dev.chojo.ember.feature.inventory.service.ProcurementPrices;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -679,6 +680,81 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         keeperSession,
                         upload(keeperSession),
                         withFund(draft(account.id(), gear.id(), 1L), youthFund.id())));
+    }
+
+    /**
+     * Whoever keeps the books of one fund only reads and pays the invoices of that fund and reaches none of another
+     * fund of the same account.
+     */
+    @Test
+    void aFundsPeoplePayTheInvoicesOfTheirFund() {
+        var keeperSession = stationSession(keeper);
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(
+                                account.holderId(), "Geteilt Leute", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), account.holderId(), "Verein", 0);
+        var youthFund = funds.create(split.id(), account.holderId(), "Jugend", 0);
+        var fundKeeper = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("invoice-fund@test.com", "Fiona", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, youthFund.id(), only(fundKeeper));
+        var ours = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        withFund(draft(split.id(), gear.id(), 700L), youthFund.id())));
+        var theirs = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        withFund(draft(split.id(), gear.id(), 800L), first.id())));
+        var fundSession = stationSession(fundKeeper);
+
+        var read = invoices.requireReadable(fundSession, ours.invoice().id());
+        var booking = payments.pay(fundSession, read, LocalDate.of(2026, 4, 3), null);
+
+        assertEquals(youthFund.id(), booking.fundId());
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> invoices.requireReadable(fundSession, theirs.invoice().id()));
+        var another = invoices.update(
+                keeperSession, upload(keeperSession), withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
+        var mine = invoices.requireReadable(fundSession, another.invoice().id());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> invoices.update(fundSession, mine, withFund(draft(split.id(), gear.id(), 900L), first.id())));
+    }
+
+    /** Splitting an account puts its invoices into the first fund, and an invoice placed on it later takes that fund. */
+    @Test
+    void anInvoiceOfASplitAccountAlwaysHasAFund() {
+        var keeperSession = stationSession(keeper);
+        var later = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(
+                                account.holderId(), "Später geteilt", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var before = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 300L));
+        var funds = new FinanceFundRepository();
+        var first = funds.create(later.id(), account.holderId(), "Verein", 0);
+        funds.assignUnassigned(later.id(), first.id());
+        var after = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 400L));
+
+        assertEquals(
+                first.id(),
+                invoices.requireReadable(keeperSession, before.invoice().id())
+                        .invoice()
+                        .fundId());
+        assertEquals(first.id(), after.invoice().fundId());
     }
 
     private static InvoiceDraft withFund(InvoiceDraft draft, int fundId) {

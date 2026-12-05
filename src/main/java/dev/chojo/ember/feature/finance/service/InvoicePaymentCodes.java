@@ -53,7 +53,7 @@ public class InvoicePaymentCodes {
                 || invoice.status() != InvoiceStatus.OPEN) {
             throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         }
-        access.requireBookkeeper(session, accountId);
+        access.requireBookkeeperOfFund(session, accountId, invoice.fundId());
         var payee = payeeOf(view);
         Long amount = amountCents == null ? invoice.amountCents() : PaymentCodeService.checkedAmount(amountCents);
         String purpose = text == null || text.isBlank() ? invoice.invoiceNumber() : text;

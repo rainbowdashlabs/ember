@@ -283,9 +283,11 @@ public class FinanceInvoiceRepository {
                 """
                 INSERT
                 INTO
-                    finance_invoice(station_id, document_id, direction, status, created_by, account_id, category_id)
+                    finance_invoice(station_id, document_id, direction, status, created_by, account_id, category_id,
+                                    fund_id)
                 VALUES
-                    (:station_id, :document_id, :direction, 'INBOX', :created_by, :account_id, :category_id)
+                    (:station_id, :document_id, :direction, 'INBOX', :created_by, :account_id, :category_id,
+                     (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id))
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("document_id", documentId)
@@ -311,7 +313,8 @@ public class FinanceInvoiceRepository {
                 UPDATE finance_invoice
                 SET direction = :direction,
                     account_id = :account_id,
-                    fund_id = :fund_id,
+                    fund_id = COALESCE(CAST(:fund_id AS INTEGER),
+                                       (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id)),
                     category_id = :category_id,
                     counterparty_id = :counterparty_id,
                     member_id = :member_id,

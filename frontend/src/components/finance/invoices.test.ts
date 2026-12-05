@@ -105,4 +105,11 @@ describe('invoiceCategories and mayHandle', () => {
         expect(mayHandle({accountId: null, status: InvoiceStatus.INBOX}, [], false)).toBe(false)
         expect(mayHandle({accountId: 5, status: InvoiceStatus.PAID}, [5], true)).toBe(false)
     })
+
+    it('lets whoever keeps the books of an invoice\'s fund handle it, but not one of another fund', () => {
+        const keepsSeven = (fundId: number) => fundId === 7
+        expect(mayHandle({accountId: 5, status: InvoiceStatus.OPEN, fundId: 7}, [], false, keepsSeven)).toBe(true)
+        expect(mayHandle({accountId: 5, status: InvoiceStatus.OPEN, fundId: 8}, [], false, keepsSeven)).toBe(false)
+        expect(mayHandle({accountId: null, status: InvoiceStatus.INBOX, fundId: null}, [], false, keepsSeven)).toBe(false)
+    })
 })

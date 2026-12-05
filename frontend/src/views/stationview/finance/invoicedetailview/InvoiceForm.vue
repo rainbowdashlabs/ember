@@ -83,7 +83,7 @@ const note = field('note')
         </SelectInput>
       </LabelledField>
     </div>
-    <FundSelect v-model="fundId" :account-id="accountId" :source="source" test-id="finance-invoice-fund"/>
+    <FundSelect v-model="fundId" :account-id="accountId" :source="source" kept-only test-id="finance-invoice-fund"/>
     <LabelledField :label="t('finance.bookings.category')">
       <SelectInput v-model="categoryId" data-testid="finance-invoice-category">
         <option :value="null">{{ t('finance.budgets.pickCategory') }}</option>

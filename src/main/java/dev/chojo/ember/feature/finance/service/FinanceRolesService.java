@@ -51,12 +51,12 @@ public class FinanceRolesService {
         var readable = access.readable(session);
         var sharing = partners.sharingPartners(stationId);
         var reached = partners.reached(session, sharing);
-        boolean readsStationAccount = !readable.isEmpty();
-        boolean readsAccount = readsStationAccount
-                || !reached.isEmpty()
-                || !access.readableFunds(session).isEmpty();
+        var funds = access.readableFunds(session);
+        boolean readsStationAccount = !readable.isEmpty() || !funds.isEmpty();
+        boolean readsAccount = readsStationAccount || !reached.isEmpty();
         boolean keepsBooks =
                 readable.stream().anyMatch(account -> account.access().books());
+        boolean keepsFundBooks = funds.stream().anyMatch(fund -> fund.access().books());
         boolean ownsBudget = !budgets.ownedBy(stationId, memberId).isEmpty()
                 || sharing.stream().anyMatch(partner -> !partners.ownedBudgets(partner, memberId)
                         .isEmpty());
@@ -65,6 +65,7 @@ public class FinanceRolesService {
                 || session.hasPermission(StationPermission.FINANCE_MANAGER)
                 || (session.hasPermission(StationPermission.FINANCE_BUDGET_READ)
                         && categories.settings(stationId).budgetVisibility().openToMembers());
-        return new FinanceRoles(readsAccount, readsStationAccount, keepsBooks, ownsBudget, readsBudgetPlan);
+        return new FinanceRoles(
+                readsAccount, readsStationAccount, keepsBooks, ownsBudget, readsBudgetPlan, keepsFundBooks);
     }
 }
