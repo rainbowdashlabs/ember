@@ -49,6 +49,7 @@ export function duesEntryColumns(t: Translate, withPlan: boolean): TableColumn<F
         : []
     return [
         {key: 'member', label: t('finance.dues.member'), type: ColumnTypes.TEXT, value: entry => entry.memberName, pinned: true},
+        {key: 'reference', label: t('finance.dues.reference'), type: ColumnTypes.TEXT, value: entry => entry.reference},
         ...plan,
         money('amount', t('finance.dues.amount'), entry => entry.amountCents),
         money('minimum', t('finance.dues.minimum'), entry => entry.minimumCents),

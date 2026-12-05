@@ -2915,7 +2915,9 @@ volumes:
                 + 'Zahlungspartner steht in der Zeile. Bestätigt wird die Rechnung bezahlt, wie auf der Seite der Rechnung. '
                 + 'Eine freigegebene Erstattung wird so auch vorgeschlagen, erkannt am Namen oder an der IBAN des Mitglieds. '
                 + 'Die eigene Erstattung zahlt eine andere Person aus, deshalb wird sie dir nicht vorgeschlagen.',
-            duesText: 'Beitrag bezahlen: Ein offener Beitrag des Kontos passt zum Betrag, der noch offen ist, und in der '
+            duesText: 'Beitrag bezahlen: Steht das Kürzel eines offenen Beitrags im Verwendungszweck, wird die Zeile diesem '
+                + 'Beitrag zugeordnet, gleich von wem und auch als Teilzahlung; mehr als offen ist, bleibt zur Durchsicht. '
+                + 'Sonst passt ein offener Beitrag des Kontos zum Betrag, der noch offen ist, und in der '
                 + 'Zeile stehen der Name oder die IBAN des Mitglieds, der Verwendungszweck des Beitrags oder der Name des '
                 + 'Beitragsplans. Bestätigt wird der Beitrag mit dem Betrag der Zeile bezahlt. Ist er kleiner, bleibt der '
                 + 'Rest offen. Mehr als offen ist, lässt sich nicht zahlen.',
@@ -3106,6 +3108,10 @@ volumes:
                 + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
                 + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '
                 + 'kannst du entfernen.',
+            referenceText: 'Jeder Beitrag hat ein Kürzel wie B7K3F9Q. Es steht vorn im Verwendungszweck, den Mitglieder unter '
+                + 'Meine Finanzen und im Zahlcode sehen. Steht es in einer Zeile des Kontoauszugs, gehört die Zahlung zu '
+                + 'diesem Beitrag, gleich wer überwiesen hat, auch als Teilbetrag. Ein vertipptes Kürzel passt zu keinem '
+                + 'Beitrag; die Zeile wird dann wie bisher vorgeschlagen.',
             raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag unter Meine Finanzen selbst fest, '
                 + 'mindestens den Betrag, den der Plan für sie vorsieht oder den die Kasse von Hand gesetzt hat. So zahlt '
                 + 'etwa jemand freiwillig mehr für den Verein. Was noch fehlt, rechnet der Plan nur mit diesem '

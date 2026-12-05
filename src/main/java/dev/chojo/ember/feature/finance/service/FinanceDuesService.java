@@ -666,13 +666,14 @@ public class FinanceDuesService {
     }
 
     /**
-     * What a member writes on the transfer of their dues: the plan's name and their own.
+     * What a member writes on the transfer of their dues: the reference first, which matches the payment whatever
+     * else the bank keeps of the text, then the plan's name and their own.
      *
      * @param entry the entry
      * @return the purpose
      */
     public static String purposeOf(FinanceDuesEntry entry) {
-        return entry.planName() + ", " + entry.memberName();
+        return entry.reference() + " " + entry.planName() + " " + entry.memberName();
     }
 
     /**

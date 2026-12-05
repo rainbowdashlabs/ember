@@ -339,9 +339,12 @@ export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     },
 ]
 
+/** References as the dues of the samples carry them, each with a fitting check character. */
+const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5', 'B5TC7JV', 'B3NE8VM']
+
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
-        id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, paidCents, status, waiveReason: '', amountSet: false,
+        id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', amountSet: false,
         planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null, createdAt: CREATED, updatedAt: CREATED, ...parts,
     }
 }
@@ -358,9 +361,9 @@ export const SAMPLE_DUES_ENTRIES: readonly FinanceDuesEntry[] = [
 /** A member's dues as they read them: this year's still partly open, last year's paid. */
 export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
     {entry: dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000), payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null,
-        purpose: 'Mitgliedsbeitrag 2026, Paul Becker', minimumCents: 6000, mayRaise: true, ward: false},
+        purpose: 'B8HR5TY Mitgliedsbeitrag 2026 Paul Becker', minimumCents: 6000, mayRaise: true, ward: false},
     {entry: dues(6, 'Paul Becker', DuesStatus.PAID, 6000, 6000, {planName: 'Mitgliedsbeitrag 2025', year: 2025, dueOn: '2025-03-31'}),
-        payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker',
+        payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'B3NE8VM Mitgliedsbeitrag 2025 Paul Becker',
         minimumCents: 6000, mayRaise: false, ward: false},
 ]
 

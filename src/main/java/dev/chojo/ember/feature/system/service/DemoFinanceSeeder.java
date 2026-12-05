@@ -613,11 +613,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             csv.append(row(
                     on(1, 1), "-349,00", "Rechnung " + year + "-117", "Feuerwehrbedarf Müller GmbH", SUPPLIER_IBAN));
             csv.append(row(
-                    on(1, 1),
-                    euros(owing.leftCents()),
-                    "Jahresbeitrag " + year + " " + owing.memberName(),
-                    owing.memberName(),
-                    null));
+                    on(1, 1), euros(owing.leftCents()), FinanceDuesService.purposeOf(owing), owing.memberName(), null));
             csv.append(row(on(1, 1), "100,00", "Spende Sommerfest", "Bäckerei Korn", null));
             var fee = bookings.bookings(keeper, readable(giro), year).stream()
                     .map(line -> line.booking())

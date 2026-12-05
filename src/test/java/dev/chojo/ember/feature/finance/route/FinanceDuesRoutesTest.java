@@ -126,6 +126,7 @@ class FinanceDuesRoutesTest {
                 "Dieter Adult",
                 6000,
                 6000,
+                "B7K3F9Q",
                 0,
                 DuesStatus.OPEN,
                 "",

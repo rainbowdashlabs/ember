@@ -21,6 +21,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param amountCents  what the member owes, in euro cents: the least they owe or more where they chose to pay more
  * @param minimumCents the least the member owes, which the planning counts: the plan's amount for them or what was
  *                     set by hand
+ * @param reference    the reference leading the purpose of a payment, such as B7K3F9Q
  * @param paidCents    what the payments on it add up to
  * @param waiveReason  why the dues were let go, empty otherwise and for a reader who does not keep the books
  * @param amountSet    whether the amount was set by hand, which a change of the plan's amounts leaves alone
@@ -38,6 +39,7 @@ public record FinanceDuesEntry(
         String memberName,
         long amountCents,
         long minimumCents,
+        String reference,
         long paidCents,
         DuesStatus status,
         String waiveReason,
@@ -63,6 +65,7 @@ public record FinanceDuesEntry(
                     row.getString("member_name"),
                     amount,
                     row.getLong("minimum_cents"),
+                    row.getString("reference"),
                     paid,
                     DuesStatus.of(row.getBoolean("waived"), amount, paid),
                     row.getString("waive_reason"),
@@ -91,6 +94,7 @@ public record FinanceDuesEntry(
                 memberName,
                 amountCents,
                 minimumCents,
+                reference,
                 paidCents,
                 status,
                 "",

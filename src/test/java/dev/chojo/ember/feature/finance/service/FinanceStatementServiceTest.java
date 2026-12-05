@@ -343,6 +343,43 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 duesRepo.findEntry(station.id(), entry.id()).orElseThrow().status());
     }
 
+    /**
+     * A line carrying the reference of dues is suggested for them whatever its name, also as a part payment and
+     * written with spaces, and several lines pay one entry in parts; a line over more than is left after the lines
+     * before it, or with a mistyped reference, is not.
+     */
+    @Test
+    void aReferenceMatchesDuesWhateverTheName() {
+        var account = newAccount("Giro reference");
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Zeltlager 2026", 2026, 4_000L, day(5, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        String reference = entry.reference();
+        String spaced = reference.substring(0, 4) + " " + reference.substring(4);
+        String typo = reference.substring(0, 6) + (reference.charAt(6) == 'A' ? 'B' : 'A');
+
+        var read = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                02.04.2026;15,00;%s Lager Anzahlung;Erika Mustermann;
+                03.04.2026;90,00;%s;Erika Mustermann;
+                04.04.2026;15,00;%s;Erika Mustermann;
+                05.04.2026;20,00;%s zweite Rate;Erika Mustermann;
+                06.04.2026;10,00;%s dritte Rate;Erika Mustermann;
+                """.formatted(spaced.toLowerCase(), reference, typo, reference, reference));
+        var lines = read.lines();
+
+        assertEquals(StatementAction.DUES, lines.get(0).suggestion().action());
+        assertEquals(entry.id(), lines.get(0).suggestion().duesEntryId());
+        assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
+        assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
+        assertEquals(entry.id(), lines.get(3).suggestion().duesEntryId());
+        assertEquals(StatementAction.BOOK, lines.get(4).suggestion().action());
+        assertTrue(FinanceDuesService.purposeOf(entry).startsWith(reference + " Zeltlager 2026"));
+    }
+
     /** Paying more than is left of dues is refused, and the confirmation then books none of its lines. */
     @Test
     void overpaidDuesConfirmNothing() {

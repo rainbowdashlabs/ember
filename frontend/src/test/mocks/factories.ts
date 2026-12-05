@@ -329,7 +329,7 @@ export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}):
 /** A member's open dues of sixty euros under a plan on account 1, nothing paid yet. */
 export function createFinanceDuesEntry(overrides: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
-        id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, minimumCents: 6000, paidCents: 0,
+        id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, minimumCents: 6000, reference: 'B7K3F9Q', paidCents: 0,
         status: DuesStatus.OPEN, waiveReason: '', amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null,
         createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
     }

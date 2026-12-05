@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementSuggestion;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.PaymentReference;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import jakarta.inject.Inject;
@@ -101,11 +102,18 @@ public class StatementSuggestions {
         var takenInvoices = new HashSet<Integer>();
         var takenBookings = new HashSet<Integer>();
         var takenDues = new HashSet<Integer>();
+        var assignedByReference = new HashMap<Integer, Long>();
         var duesOnAccount = openDues.stream()
                 .filter(entry -> entry.accountId() == accountId)
                 .toList();
         var categories = new HashMap<String, Optional<Integer>>();
         for (var line : open) {
+            var referenced = duesByReference(line, duesOnAccount, takenDues, assignedByReference);
+            if (referenced.isPresent()) {
+                assignedByReference.merge(referenced.get().id(), line.amountCents(), Long::sum);
+                suggested.put(line.id(), FinanceStatementSuggestion.dues(referenced.get()));
+                continue;
+            }
             var invoice = openInvoices.stream()
                     .filter(candidate -> !takenInvoices.contains(candidate.id()))
                     .filter(candidate -> amountFits(candidate, line))
@@ -116,7 +124,9 @@ public class StatementSuggestions {
                 suggested.put(line.id(), FinanceStatementSuggestion.pay(invoice.get()));
                 continue;
             }
-            var entry = duesFor(line, duesOnAccount, takenDues, parties);
+            var paidInParts = new HashSet<>(takenDues);
+            paidInParts.addAll(assignedByReference.keySet());
+            var entry = duesFor(line, duesOnAccount, paidInParts, parties);
             if (entry.isPresent()) {
                 takenDues.add(entry.get().id());
                 suggested.put(line.id(), FinanceStatementSuggestion.dues(entry.get()));
@@ -134,6 +144,26 @@ public class StatementSuggestions {
             suggested.put(line.id(), newBooking(accountId, line, parties, categories));
         }
         return suggested;
+    }
+
+    /**
+     * The open dues whose reference a line carries in its purpose, whatever its name or IBAN: over what is left of
+     * them or less, as a part payment, so several lines of one statement may pay one entry in parts. A line over more
+     * than is left after the lines before it is left for a person.
+     */
+    private static Optional<FinanceDuesEntry> duesByReference(
+            FinanceStatementLine line,
+            List<FinanceDuesEntry> entries,
+            Set<Integer> taken,
+            Map<Integer, Long> assigned) {
+        if (line.amountCents() <= 0) return Optional.empty();
+        var references = PaymentReference.foundIn(line.purpose());
+        if (references.isEmpty()) return Optional.empty();
+        return entries.stream()
+                .filter(entry -> !taken.contains(entry.id()))
+                .filter(entry -> references.contains(entry.reference()))
+                .filter(entry -> line.amountCents() <= entry.leftCents() - assigned.getOrDefault(entry.id(), 0L))
+                .findFirst();
     }
 
     /**

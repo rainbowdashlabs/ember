@@ -3368,6 +3368,7 @@ export default {
             atLeast: 'Mindestens {amount}',
             chosenMore: 'Das Mitglied zahlt freiwillig {amount}.',
             minimum: 'Mindestbetrag',
+            reference: 'Kürzel',
             planMenu: 'Beitragsplan bearbeiten oder löschen',
             removeEntry: 'Beitrag entfernen',
             removeEntryConfirm: 'Den Beitrag von {member} aus diesem Plan entfernen?',

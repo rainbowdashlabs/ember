@@ -10,8 +10,10 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.PaymentReference;
 import jakarta.inject.Singleton;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -32,6 +35,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.exists;
  */
 @Singleton
 public class FinanceDuesRepository {
+    private static final RandomGenerator RANDOM = new SecureRandom();
     private static final String PAID = """
             COALESCE((SELECT sum(b.amount_cents)
                       FROM finance_dues_payment dp JOIN finance_booking b ON b.id = dp.booking_id
@@ -53,7 +57,8 @@ public class FinanceDuesRepository {
 
     private static final String ENTRY_SELECT = """
             SELECT
-                e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.waived, e.waive_reason,
+                e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.reference, e.waived,
+                e.waive_reason,
                 e.amount_set,
                 e.document_id, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id,
@@ -329,17 +334,54 @@ public class FinanceDuesRepository {
         return query("""
                 INSERT
                 INTO
-                    finance_dues_entry(plan_id, member_id, member_name, amount_cents, minimum_cents)
+                    finance_dues_entry(plan_id, member_id, member_name, amount_cents, minimum_cents, reference)
                 VALUES
-                    (:plan_id, :member_id, :member_name, :amount_cents, :amount_cents)
+                    (:plan_id, :member_id, :member_name, :amount_cents, :amount_cents, :reference)
                 ON CONFLICT (plan_id, member_id) DO NOTHING
                 RETURNING id;""")
                 .single(call().bind("plan_id", planId)
                         .bind("member_id", memberId)
                         .bind("member_name", memberName)
-                        .bind("amount_cents", amountCents))
+                        .bind("amount_cents", amountCents)
+                        .bind("reference", freshReference()))
                 .map(row -> row.getInt("id"))
                 .first();
+    }
+
+    /**
+     * The dues of a station whose references a statement line carries, whatever their state.
+     *
+     * @param stationId  the station
+     * @param references the references found in the line's purpose
+     * @return the dues carrying one of them, none for no reference
+     */
+    public List<FinanceDuesEntry> findByReferences(int stationId, Collection<String> references) {
+        if (references.isEmpty()) return List.of();
+        return query(ENTRY_SELECT + """
+
+                WHERE p.station_id = :station_id
+                  AND e.reference = ANY(:references::TEXT[]);""")
+                .single(call().bind("station_id", stationId)
+                        .bind("references", List.copyOf(references), PostgreSqlTypes.TEXT))
+                .map(FinanceDuesEntry.map())
+                .all();
+    }
+
+    /** A reference no dues carry yet, drawn again on the rare clash. */
+    private String freshReference() {
+        String reference;
+        do {
+            reference = PaymentReference.draw(PaymentReference.DUES, RANDOM);
+        } while (referenceTaken(reference));
+        return reference;
+    }
+
+    private boolean referenceTaken(String reference) {
+        return query("SELECT 1 FROM finance_dues_entry WHERE reference = :reference;")
+                .single(call().bind("reference", reference))
+                .map(row -> true)
+                .first()
+                .isPresent();
     }
 
     /**

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:17a52eb7080081b1c895dd61f2dc0e1eefc54bc900f80ff454bef25cd53ca9f7",
-  "generatedAt": "2026-12-05T12:59:24Z",
+  "schemaHash": "sha256:b069c8d861fe030b218f6cc610e96573180b5f53583f373b2939099aafa1815a",
+  "generatedAt": "2026-12-05T14:00:32Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18190,7 +18190,7 @@
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:808d821e7fa54e07d4fcf8db696dc6a567b4626ef4967a7c82b81c253b17be66",
+      "tableHash": "sha256:dbcf9b8bbccabacd3325b0396ff6c713d7b252a57b5325c8c7c695f8a12b091b",
       "columns": [
         {
           "name": "id",
@@ -18233,6 +18233,13 @@
           "nullable": false,
           "verified": true,
           "description": "The least the member owes, in euro cents: the plan's amount for them or what was set by hand. The planning counts this amount; a member may choose to pay more where the plan allows it."
+        },
+        {
+          "name": "reference",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The short reference leading the purpose of a payment for these dues, such as B7K3F9Q: a kind letter, five characters and a check character. A bank statement line carrying it is matched to these dues. Drawn so that no other dues carry it; a station moved within an installation takes its references along."
         },
         {
           "name": "waived",

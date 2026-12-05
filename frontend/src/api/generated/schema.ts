@@ -85156,6 +85156,7 @@ export interface components {
             /** Format: int32 */
             planId: number;
             planName: string;
+            reference: string;
             /** Format: uuid */
             stationId: string;
             status: components["schemas"]["DuesStatus"];

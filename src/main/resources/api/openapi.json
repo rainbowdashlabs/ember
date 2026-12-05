@@ -78026,6 +78026,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "reference" : {
+            "type" : "string"
+          },
           "paidCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -78064,7 +78067,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
       },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
