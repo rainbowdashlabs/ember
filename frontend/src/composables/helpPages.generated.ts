@@ -178,6 +178,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-forms-edit', path: '/helpcenter/station/forms/0/edit', i18nPrefix: ['helpCenter.formsEdit', 'helpCenter.formsPages']},
     {route: 'help-forms-fill', path: '/helpcenter/station/forms/0/fill', i18nPrefix: 'helpCenter.formsFill'},
     {route: 'help-forms-create', path: '/helpcenter/station/forms/create', i18nPrefix: 'helpCenter.formsBuilder'},
+    {route: 'help-forms-wizard', path: '/helpcenter/station/forms/wizard', i18nPrefix: 'helpCenter.formWizard'},
     {route: 'help-inventory-module-overview', path: '/helpcenter/station/inventory', i18nPrefix: 'helpCenter.inventoryModuleOverview'},
     {route: 'help-inventory-assign', path: '/helpcenter/station/inventory/assign', i18nPrefix: 'helpCenter.inventoryAssignHelp'},
     {route: 'help-inventory-checks', path: '/helpcenter/station/inventory/checks', i18nPrefix: 'helpCenter.inventoryChecks'},

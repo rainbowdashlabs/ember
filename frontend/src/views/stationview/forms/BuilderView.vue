@@ -8,7 +8,6 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
-import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
 import { useInstantSave } from '@/composables/useInstantSave'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
@@ -16,6 +15,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import InstantSaveNotice from '@/components/feedback/InstantSaveNotice.vue'
 import FormShareLink from '@/components/public/FormShareLink.vue'
+import CreatedNotice from '@/components/wizard/CreatedNotice.vue'
 import FormQuestionsSection from './builderview/FormQuestionsSection.vue'
 import FormEditorActions from './builderview/FormEditorActions.vue'
 import FormCompletionEditor from './builderview/FormCompletionEditor.vue'
@@ -26,6 +26,13 @@ import type { RestrictionSelection } from '@/api/types'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import { storedQuestionId } from './builderview/types'
 import { useFormLayout } from './builderview/useFormLayout'
+import {
+  answeredByMembers as isAnsweredByMembers,
+  FORM_LIST_ROUTES,
+  formSettingsRequest,
+  restrictionsRequest,
+  saveFormReach,
+} from './builderview/formRequests'
 import { useUnsavedLayout } from './builderview/useUnsavedLayout'
 import ContentDraftBanner from '@/components/content/ContentDraftBanner.vue'
 import { AnswerLossDeclined, type Removals, useAnswerLossConsent } from './builderview/useAnswerLossConsent'
@@ -60,11 +67,7 @@ const formId = computed(() => route.params.id ? Number(route.params.id) : null)
 const purpose = ref<FormPurpose>(FormPurpose.INTERNAL)
 
 /** Route name to return to after save/cancel, derived from the current form's purpose. */
-const returnRouteName = computed(() => {
-  if (purpose.value === FormPurpose.CONTACT) return 'pages-forms'
-  if (purpose.value === FormPurpose.POLL) return 'pages-polls'
-  return 'forms-list'
-})
+const returnRouteName = computed(() => FORM_LIST_ROUTES[purpose.value])
 
 const title = ref('')
 const description = ref('')
@@ -73,7 +76,6 @@ const allowEdit = ref(true)
 const forced = ref(false)
 const startAt = ref('')
 const endAt = ref('')
-useEndFollowsStart(startAt, endAt)
 const visibility = ref<FormVisibility>(FormVisibility.PUBLIC)
 const completionMessage = ref('')
 const completionLink = ref('')
@@ -136,7 +138,7 @@ const restriction = ref<RestrictionSelection>(emptyRestriction())
  * page are answered by whoever opens the link, with no account behind the answer, so nothing
  * anywhere reads what the picker sets: it was a screenful of groups and tags that decided nothing.
  */
-const answeredByMembers = computed(() => purpose.value === FormPurpose.INTERNAL)
+const answeredByMembers = computed(() => isAnsweredByMembers(purpose.value))
 
 const layout = useFormLayout()
 const unsaved = useUnsavedLayout(() => `form-layout-${formId.value ?? `new-${purpose.value}`}`, layout.pages)
@@ -259,13 +261,7 @@ const limits = useInstantSave(
     () => ({...restriction.value}),
     async selection => {
       if (!formId.value || !answeredByMembers.value) return
-      await forms.setRestrictions(formId.value, {
-        userTypes: selection.userTypes,
-        groupIds: selection.groupIds,
-        tagIds: selection.tagIds,
-        memberIds: selection.memberIds,
-        mode: null,
-      })
+      await forms.setRestrictions(formId.value, restrictionsRequest(selection))
     })
 
 /** True while anything is on its way to the server, so the page can show it rather than look idle. */
@@ -273,19 +269,18 @@ const savingSettings = computed(() => settings.saving.value || limits.saving.val
 const settingsFailed = computed(() => settings.failed.value || limits.failed.value)
 
 function currentSettings() {
-  return {
+  return formSettingsRequest({
     title: title.value,
     description: description.value,
     shuffleQuestions: shuffleQuestions.value,
     allowEdit: allowEdit.value,
     forced: forced.value,
-    startAt: startAt.value ? new Date(startAt.value).toISOString() : null,
-    endAt: endAt.value ? new Date(endAt.value).toISOString() : null,
+    startAt: startAt.value,
+    endAt: endAt.value,
     purpose: purpose.value,
     completionMessage: completionMessage.value,
-    completionLink: offerableLink.value,
     completionLinkLabel: completionLinkLabel.value,
-  }
+  }, offerableLink.value)
 }
 
 /**
@@ -315,8 +310,7 @@ async function saveForm(): Promise<number> {
  * and the server refuses to take any setting for one.
  */
 async function saveVisibility(id: number) {
-  if (purpose.value === FormPurpose.INTERNAL) return
-  await forms.setFormVisibility(id, visibility.value)
+  await saveFormReach(id, purpose.value, visibility.value)
 }
 
 /**
@@ -385,13 +379,7 @@ async function save() {
     await saveQuestions(id)
     await limits.flush()
     if (answeredByMembers.value && !formId.value) {
-      await forms.setRestrictions(id, {
-        userTypes: restriction.value.userTypes,
-        groupIds: restriction.value.groupIds,
-        tagIds: restriction.value.tagIds,
-        memberIds: restriction.value.memberIds,
-        mode: null,
-      })
+      await forms.setRestrictions(id, restrictionsRequest(restriction.value))
     }
     unsaved.settle()
     router.push({ name: returnRouteName.value })
@@ -410,6 +398,7 @@ async function save() {
     <div class="space-y-6 max-w-3xl">
       <Spinner v-if="loading" size="lg" />
       <FailureAlert :failure="actionFailure ?? loadFailure"/>
+      <CreatedNotice/>
 
       <template v-if="!loading">
         <InstantSaveNotice v-if="formId" :saving="savingSettings" :failed="settingsFailed"
