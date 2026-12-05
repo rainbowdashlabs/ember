@@ -217,8 +217,20 @@ public class FinancePartnerService {
      * @return the accounts with their partner and access, by name
      */
     public List<Reached> reached(StationSession session) {
+        return reached(session, sharingPartners(session.stationId()));
+    }
+
+    /**
+     * The shared accounts a member reaches, of the partners given as still sharing their finances, for a caller
+     * that already worked them out.
+     *
+     * @param session the member
+     * @param sharingPartners the partners sharing their finances with the member's station
+     * @return the accounts with their partner and access, by name
+     */
+    public List<Reached> reached(StationSession session, List<FederationPartner> sharingPartners) {
         var sharing = new HashMap<Integer, FederationPartner>();
-        sharingPartners(session.stationId()).forEach(partner -> sharing.put(partner.id(), partner));
+        sharingPartners.forEach(partner -> sharing.put(partner.id(), partner));
         return partners.reachedBy(session.stationId(), session.member().id()).stream()
                 .filter(reached -> sharing.containsKey(reached.account().partnerId()))
                 .map(reached ->

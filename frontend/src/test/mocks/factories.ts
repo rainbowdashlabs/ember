@@ -158,6 +158,7 @@ export function createSessionInfo(
         ownStationPermissions: [],
         canSendMail: true,
         messagesEnabled: true,
+        finance: null,
         pdfHidesInstanceUrl: false,
         stationTimezone: 'UTC',
         ...rest,

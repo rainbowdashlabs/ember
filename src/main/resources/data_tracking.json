@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:dffa0381c770ed9b38b03e275607a44ba198ed94cb87d31bd8d296ffb388ab28",
-  "generatedAt": "2026-12-04T17:11:16Z",
+  "generatedAt": "2026-12-05T00:29:10Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -19724,7 +19724,7 @@
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "Who sees the station's budgets: ACCOUNT_READERS for the people who read an account (each account's budgets to its readers), MEMBERS for every member, PUBLIC also for anybody on the station's public pages. Open budgets show amounts and use, never bookings or names."
+          "description": "Who sees the station's budgets: ACCOUNT_READERS for the people who read an account (each account's budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station's public pages. Open budgets show amounts and use, never bookings or names."
         }
       ],
       "foreignKeys": [

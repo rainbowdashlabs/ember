@@ -85327,6 +85327,13 @@ export interface components {
             amountCents?: number;
             description?: string | null;
         };
+        FinanceRoles: {
+            keepsBooks: boolean;
+            ownsBudget: boolean;
+            readsAccount: boolean;
+            readsBudgetPlan: boolean;
+            readsStationAccount: boolean;
+        };
         FinanceSettingsRequest: {
             budgetVisibility?: components["schemas"]["BudgetVisibility"] | null;
             /** Format: int32 */
@@ -92511,6 +92518,7 @@ export interface components {
             clusterPermissions: string[];
             clusterUserType: components["schemas"]["ClusterUserType"] | null;
             disabledModules: components["schemas"]["StationModule"][];
+            finance: components["schemas"]["FinanceRoles"] | null;
             groupIds: number[];
             groups: components["schemas"]["MemberGroup"][];
             instanceUserType: components["schemas"]["InstanceUserType"];
@@ -96022,6 +96030,7 @@ export type FinanceReimbursementApproval = components['schemas']['FinanceReimbur
 export type FinanceReimbursementPayment = components['schemas']['FinanceReimbursementPayment'];
 export type FinanceReimbursementRejection = components['schemas']['FinanceReimbursementRejection'];
 export type FinanceReimbursementRequest = components['schemas']['FinanceReimbursementRequest'];
+export type FinanceRoles = components['schemas']['FinanceRoles'];
 export type FinanceSettingsRequest = components['schemas']['FinanceSettingsRequest'];
 export type FinanceSettingsResponse = components['schemas']['FinanceSettingsResponse'];
 export type FinanceSharedAccountSetup = components['schemas']['FinanceSharedAccountSetup'];

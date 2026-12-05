@@ -78892,6 +78892,27 @@
           }
         }
       },
+      "FinanceRoles" : {
+        "type" : "object",
+        "properties" : {
+          "readsAccount" : {
+            "type" : "boolean"
+          },
+          "readsStationAccount" : {
+            "type" : "boolean"
+          },
+          "keepsBooks" : {
+            "type" : "boolean"
+          },
+          "ownsBudget" : {
+            "type" : "boolean"
+          },
+          "readsBudgetPlan" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan" ]
+      },
       "FinanceSettingsRequest" : {
         "type" : "object",
         "properties" : {
@@ -100033,9 +100054,16 @@
           },
           "messagesEnabled" : {
             "type" : "boolean"
+          },
+          "finance" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceRoles"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled" ]
+        "required" : [ "account", "stationId", "member", "permissions", "userType", "instanceUserType", "managedMembers", "groups", "tags", "roleIds", "groupIds", "tagIds", "profileComplete", "disabledModules", "theme", "publicKbMode", "setupCompletedAt", "clusterId", "clusterUserType", "clusterPermissions", "ownStationPermissions", "canSendMail", "pdfHidesInstanceUrl", "stationTimezone", "messagesEnabled", "finance" ]
       },
       "SessionMemberEntry" : {
         "type" : "object",

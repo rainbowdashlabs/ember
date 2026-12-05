@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.account.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.ClusterPermission;
 import dev.chojo.ember.api.auth.ClusterUserType;
@@ -15,6 +16,8 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.entity.SidebarMode;
 import dev.chojo.ember.feature.account.repository.AccountPreferenceRepository;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.finance.entity.FinanceRoles;
+import dev.chojo.ember.feature.finance.service.FinanceRolesService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.mail.service.MailChainService;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
@@ -62,6 +65,7 @@ public class SessionInfoService {
     private final UserTagRepository userTagRepository;
     private final AccountPreferenceRepository preferences;
     private final InstanceSettingsService instanceSettings;
+    private final FinanceRolesService financeRoles;
     private final MailChainService mailChainService;
     private final MemberNameResolver nameResolver;
     private final File config;
@@ -80,8 +84,10 @@ public class SessionInfoService {
             MemberNameResolver nameResolver,
             AccountPreferenceRepository preferences,
             InstanceSettingsService instanceSettings,
+            FinanceRolesService financeRoles,
             File config) {
         this.instanceSettings = instanceSettings;
+        this.financeRoles = financeRoles;
         this.nameResolver = nameResolver;
         this.preferences = preferences;
         this.stationService = stationService;
@@ -182,7 +188,10 @@ public class SessionInfoService {
                 !mailChainService.forInstance().isEmpty(),
                 currentStation != null && currentStation.pdfHidesInstanceUrl(),
                 StationFormat.timezoneNameOf(currentStation),
-                instanceSettings.messagesEnabled());
+                instanceSettings.messagesEnabled(),
+                member != null && stationId != null && !disabledModules.contains(StationModule.FINANCE)
+                        ? financeRoles.rolesOf(StationSession.of(session))
+                        : null);
     }
 
     /**
@@ -277,6 +286,9 @@ public class SessionInfoService {
      * @param messagesEnabled   whether messages are on for this instance. An administrator can turn
      *                          them off for everybody, and every screen leading to them then hides
      *                          its way in
+     * @param finance           what the member does in the station's finances, so the screens offer only the
+     *                          pages where they have something; null without a station member or while the
+     *                          station runs no finances
      */
     public record SessionInfo(
             AccountInfo account,
@@ -303,7 +315,8 @@ public class SessionInfoService {
             boolean canSendMail,
             boolean pdfHidesInstanceUrl,
             String stationTimezone,
-            boolean messagesEnabled) {}
+            boolean messagesEnabled,
+            @Nullable FinanceRoles finance) {}
 
     public record ThemeInfo(
             String instanceDefaultTheme,
