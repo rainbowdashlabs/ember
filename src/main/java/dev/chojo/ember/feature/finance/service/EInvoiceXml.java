@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.feature.finance.entity.Bic;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
 import dev.chojo.ember.feature.finance.entity.ReadingSource;
 import org.jspecify.annotations.Nullable;
@@ -46,6 +47,10 @@ final class EInvoiceXml {
     private static final String EURO = "EUR";
     private static final String CII_NAMESPACE = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
     private static final String UBL_NAMESPACE = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+    /** The most positions kept of one invoice, far above a real one. */
+    private static final int MAX_LINES = 500;
+
+    private static final int UNIT_LIMIT = 10;
 
     private EInvoiceXml() {}
 
@@ -147,7 +152,30 @@ final class EInvoiceXml {
                         iban(text(child(child(paymentMeans, "PayeePartyCreditorFinancialAccount"), "IBANID")))),
                 incoming(
                         direction,
-                        bic(text(child(child(paymentMeans, "PayeeSpecifiedCreditorFinancialInstitution"), "BICID")))));
+                        bic(text(child(child(paymentMeans, "PayeeSpecifiedCreditorFinancialInstitution"), "BICID")))),
+                crossIndustryLines(transaction, euro));
+    }
+
+    private static List<InvoiceLine> crossIndustryLines(@Nullable Element transaction, boolean euro) {
+        var lines = new ArrayList<InvoiceLine>();
+        for (var item : children(transaction, "IncludedSupplyChainTradeLineItem")) {
+            var settlement = child(item, "SpecifiedLineTradeSettlement");
+            var quantity = child(child(item, "SpecifiedLineTradeDelivery"), "BilledQuantity");
+            var price = child(child(item, "SpecifiedLineTradeAgreement"), "NetPriceProductTradePrice");
+            line(
+                            text(child(child(item, "SpecifiedTradeProduct"), "Name")),
+                            quantity,
+                            euro ? perUnit(price, "ChargeAmount", "BasisQuantity") : null,
+                            euro
+                                    ? text(child(
+                                            child(settlement, "SpecifiedTradeSettlementLineMonetarySummation"),
+                                            "LineTotalAmount"))
+                                    : null,
+                            text(child(child(settlement, "ApplicableTradeTax"), "RateApplicablePercent")))
+                    .ifPresent(lines::add);
+            if (lines.size() == MAX_LINES) break;
+        }
+        return lines;
     }
 
     private static InvoiceReading ubl(Element root, InvoiceDirection direction) {
@@ -187,7 +215,53 @@ final class EInvoiceXml {
                 singleRate(rates, "Percent"),
                 EInvoiceValues.name(name),
                 incoming(direction, iban(text(child(account, "ID")))),
-                incoming(direction, bic(text(child(child(account, "FinancialInstitutionBranch"), "ID")))));
+                incoming(direction, bic(text(child(child(account, "FinancialInstitutionBranch"), "ID")))),
+                ublLines(root, euro));
+    }
+
+    private static List<InvoiceLine> ublLines(Element root, boolean euro) {
+        var lines = new ArrayList<InvoiceLine>();
+        for (var item : children(root, "InvoiceLine")) {
+            var described = child(item, "Item");
+            line(
+                            text(child(described, "Name")),
+                            child(item, "InvoicedQuantity"),
+                            euro ? perUnit(child(item, "Price"), "PriceAmount", "BaseQuantity") : null,
+                            euro ? text(child(item, "LineExtensionAmount")) : null,
+                            text(child(child(described, "ClassifiedTaxCategory"), "Percent")))
+                    .ifPresent(lines::add);
+            if (lines.size() == MAX_LINES) break;
+        }
+        return lines;
+    }
+
+    /**
+     * The price of one unit, left out where the invoice states it for a base quantity other than one, such as per
+     * hundred pieces.
+     */
+    private static @Nullable String perUnit(@Nullable Element price, String amountName, String baseName) {
+        String base = text(child(price, baseName));
+        if (base != null && !"1".equals(EInvoiceValues.quantity(base))) return null;
+        return text(child(price, amountName));
+    }
+
+    /** A position as read, left out where it carries no name to show. */
+    private static Optional<InvoiceLine> line(
+            @Nullable String name,
+            @Nullable Element quantity,
+            @Nullable String unitPrice,
+            @Nullable String net,
+            @Nullable String rate) {
+        String shown = EInvoiceValues.lineName(name);
+        if (shown == null) return Optional.empty();
+        String unit = quantity == null ? "" : quantity.getAttribute("unitCode").strip();
+        return Optional.of(new InvoiceLine(
+                shown,
+                EInvoiceValues.quantity(text(quantity)),
+                unit.isEmpty() || unit.length() > UNIT_LIMIT ? null : unit,
+                EInvoiceValues.signedCents(unitPrice),
+                EInvoiceValues.signedCents(net),
+                EInvoiceValues.permille(rate)));
     }
 
     /** An account is read for an incoming invoice only: on an outgoing one it is the station's own. */

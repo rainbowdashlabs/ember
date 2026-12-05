@@ -86922,6 +86922,17 @@ export interface components {
         };
         /** @enum {string} */
         InvoiceDirection: "INCOMING" | "OUTGOING";
+        InvoiceLine: {
+            name: string;
+            /** Format: int64 */
+            netCents: number | null;
+            quantity: string | null;
+            unit: string | null;
+            /** Format: int64 */
+            unitPriceCents: number | null;
+            /** Format: int32 */
+            vatRatePermille: number | null;
+        };
         InvoicePaymentRequest: {
             paidOn?: components["schemas"]["LocalDate"];
             purpose?: string | null;
@@ -86944,6 +86955,7 @@ export interface components {
             iban: string | null;
             invoiceDate: components["schemas"]["LocalDate"] | null;
             invoiceNumber: string | null;
+            lines: components["schemas"]["InvoiceLine"][];
             partyName: string | null;
             source: components["schemas"]["ReadingSource"];
             /** Format: int64 */
@@ -96366,6 +96378,7 @@ export type InviteEntry = components['schemas']['InviteEntry'];
 export type InviteRequest = components['schemas']['InviteRequest'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
+export type InvoiceLine = components['schemas']['InvoiceLine'];
 export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
 export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
 export type InvoiceReading = components['schemas']['InvoiceReading'];

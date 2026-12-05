@@ -65,6 +65,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -654,11 +655,22 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 TestUploads.of(
                         "rechnung.pdf",
                         "application/pdf",
-                        InvoiceSamples.facturX(InvoiceSamples.crossIndustry("EUR", "19"))),
+                        InvoiceSamples.facturX(InvoiceSamples.crossIndustryWithLines())),
                 null,
                 InvoiceDirection.INCOMING);
 
         var invoice = arrived.invoice();
+        assertEquals(
+                2,
+                invoices.requireReadable(keeperSession, invoice.id())
+                        .reading()
+                        .lines()
+                        .size());
+        var listed = invoices.invoices(keeperSession).stream()
+                .filter(entry -> entry.invoice().id() == invoice.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(Objects.requireNonNull(listed.reading()).lines().isEmpty());
         assertEquals("RE-2026-0815", invoice.invoiceNumber());
         assertEquals(LocalDate.of(2026, 11, 15), invoice.invoiceDate());
         assertEquals(LocalDate.of(2026, 12, 15), invoice.dueDate());

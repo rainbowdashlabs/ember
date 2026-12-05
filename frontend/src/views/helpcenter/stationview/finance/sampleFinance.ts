@@ -243,6 +243,10 @@ export const SAMPLE_READING: InvoiceReading = {
     source: ReadingSource.E_INVOICE, invoiceNumber: '2026-117', invoiceDate: '2026-05-20', dueDate: '2026-06-03',
     amountCents: 61990, vatCents: 9578, vatRatePermille: 190, partyName: 'Feuerwehrbedarf Müller GmbH',
     iban: 'DE89370400440532013000', bic: 'COBADEFFXXX',
+    lines: [
+        {name: 'Feuerwehrhelm F1', quantity: '2', unit: 'C62', unitPriceCents: 21900, netCents: 43800, vatRatePermille: 190},
+        {name: 'Helmlampe', quantity: '2', unit: 'C62', unitPriceCents: 3806, netCents: 7612, vatRatePermille: 190},
+    ],
 }
 
 /** A fresh scan in the inbox, the outfitter's invoice for boots waiting and overdue, and the town hall's paid. */

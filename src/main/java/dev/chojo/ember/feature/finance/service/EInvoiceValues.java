@@ -25,6 +25,8 @@ final class EInvoiceValues {
     private static final int LAST_YEAR = 2200;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final BigDecimal TEN = BigDecimal.TEN;
+    private static final int QUANTITY_DECIMALS = 4;
+    private static final BigDecimal QUANTITY_LIMIT = BigDecimal.valueOf(1_000_000_000L);
 
     private EInvoiceValues() {}
 
@@ -63,6 +65,41 @@ final class EInvoiceValues {
     }
 
     /**
+     * An amount of a position written in euros, in cents, which may be zero or negative for a discount.
+     *
+     * @param value the amount as written, such as {@code -5.00}
+     * @return the cents, null for anything that is not a whole number of cents within the limit
+     */
+    static @Nullable Long signedCents(@Nullable String value) {
+        if (value == null || value.length() > NUMBER_TEXT_LIMIT) return null;
+        try {
+            var cents = new BigDecimal(value.strip()).multiply(HUNDRED);
+            if (cents.stripTrailingZeros().scale() > 0) return null;
+            long whole = cents.longValueExact();
+            return Math.abs(whole) > AMOUNT_LIMIT_CENTS ? null : whole;
+        } catch (NumberFormatException | ArithmeticException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A quantity as a plain decimal without trailing zeros.
+     *
+     * @param value the quantity as written, such as {@code 2.0000}
+     * @return the quantity such as {@code 2}, null for anything that is no number of at most four decimals
+     */
+    static @Nullable String quantity(@Nullable String value) {
+        if (value == null || value.length() > NUMBER_TEXT_LIMIT) return null;
+        try {
+            var quantity = new BigDecimal(value.strip()).stripTrailingZeros();
+            if (quantity.scale() > QUANTITY_DECIMALS || quantity.abs().compareTo(QUANTITY_LIMIT) > 0) return null;
+            return quantity.scale() < 0 ? quantity.setScale(0).toPlainString() : quantity.toPlainString();
+        } catch (NumberFormatException | ArithmeticException e) {
+            return null;
+        }
+    }
+
+    /**
      * A rate in percent, in tenths of a percent.
      *
      * @param value the rate as written, such as {@code 19} or {@code 7.5}
@@ -90,6 +127,20 @@ final class EInvoiceValues {
         if (value == null) return null;
         String flat = value.replaceAll("\\s+", " ").strip();
         return flat.isEmpty() || flat.length() > NAME_LIMIT ? null : flat;
+    }
+
+    /**
+     * The name of a position on one line, cut to what an invoice keeps rather than dropped, so the positions still
+     * add up.
+     *
+     * @param value the name as written
+     * @return the name, cut with an ellipsis where it is longer than kept, null where it is blank
+     */
+    static @Nullable String lineName(@Nullable String value) {
+        if (value == null) return null;
+        String flat = value.replaceAll("\\s+", " ").strip();
+        if (flat.isEmpty()) return null;
+        return flat.length() > NAME_LIMIT ? flat.substring(0, NAME_LIMIT - 1).strip() + "…" : flat;
     }
 
     /**

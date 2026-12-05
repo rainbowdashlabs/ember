@@ -6,13 +6,16 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
 import dev.chojo.ember.feature.finance.entity.ReadingSource;
+import dev.chojo.ember.util.Json;
 import org.apache.pdfbox.cos.COSName;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 
 import static dev.chojo.ember.feature.finance.service.InvoiceSamples.BIC;
 import static dev.chojo.ember.feature.finance.service.InvoiceSamples.IBAN;
@@ -82,6 +85,97 @@ class InvoiceFileReaderTest {
         assertEquals("Schlauchwerk Nord GmbH", reading.partyName());
         assertEquals(IBAN, reading.iban());
         assertEquals(BIC, reading.bic());
+    }
+
+    /**
+     * The positions of a cross industry invoice are read with quantity, unit, prices and rate; a unit price finer
+     * than a cent is left out, the rest of the position stays.
+     */
+    @Test
+    void theLinesOfACrossIndustryInvoiceAreRead() {
+        var reading = read(utf8(InvoiceSamples.crossIndustryWithLines()), "application/xml", InvoiceDirection.INCOMING);
+
+        assertEquals(
+                List.of(
+                        new InvoiceLine("Feuerwehrhelm F1", "2", "C62", 4_000L, 8_000L, 190),
+                        new InvoiceLine("Montage", "1.5", "HUR", null, 2_000L, 190)),
+                reading.lines());
+    }
+
+    /** The positions of an XRechnung in UBL are read, a discount with its negative amount. */
+    @Test
+    void theLinesOfAnXRechnungAreRead() {
+        var reading = read(utf8(InvoiceSamples.ubl()), "application/xml", InvoiceDirection.INCOMING);
+
+        assertEquals(
+                List.of(
+                        new InvoiceLine("C-Schlauch 20 m", "20", "MTR", 275L, 5_500L, 70),
+                        new InvoiceLine("Treuerabatt", "1", "C62", -500L, -500L, 70)),
+                reading.lines());
+    }
+
+    /**
+     * In another currency a position keeps its name, quantity and rate but no amounts; a price per hundred units is
+     * no unit price; a name too long is cut rather than the position dropped, and a nameless position is left out.
+     */
+    @Test
+    void positionsKeepWhatIsExact() {
+        String longName = "Schlauch ".repeat(40);
+        String xml = InvoiceSamples.crossIndustryWithLines()
+                .replace(
+                        "<ram:ChargeAmount>40.00</ram:ChargeAmount>",
+                        "<ram:ChargeAmount>40.00</ram:ChargeAmount><ram:BasisQuantity unitCode=\"C62\">100</ram:BasisQuantity>")
+                .replace("<ram:Name>Montage</ram:Name>", "<ram:Name>" + longName + "</ram:Name>");
+        String nameless = InvoiceSamples.crossIndustryWithLines().replace("<ram:Name>Montage</ram:Name>", "");
+
+        var lines =
+                read(utf8(xml), "application/xml", InvoiceDirection.INCOMING).lines();
+        var foreign = read(utf8(xml.replace(">EUR<", ">CHF<")), "application/xml", InvoiceDirection.INCOMING)
+                .lines();
+
+        assertNull(lines.getFirst().unitPriceCents());
+        assertEquals(8_000L, lines.getFirst().netCents());
+        assertEquals(200, lines.get(1).name().length());
+        assertTrue(lines.get(1).name().endsWith("…"));
+        assertEquals(new InvoiceLine("Feuerwehrhelm F1", "2", "C62", null, null, 190), foreign.getFirst());
+        assertEquals(
+                1,
+                read(utf8(nameless), "application/xml", InvoiceDirection.INCOMING)
+                        .lines()
+                        .size());
+    }
+
+    /** An invoice with more positions than are kept keeps the first ones. */
+    @Test
+    void positionsAreCapped() {
+        String item = InvoiceSamples.crossIndustryWithLines();
+        int start = item.indexOf("<ram:IncludedSupplyChainTradeLineItem>");
+        int end = item.indexOf("</ram:IncludedSupplyChainTradeLineItem>")
+                + "</ram:IncludedSupplyChainTradeLineItem>".length();
+        String one = item.substring(start, end);
+        String many = item.substring(0, start) + one.repeat(600) + item.substring(end);
+
+        assertEquals(
+                500,
+                read(utf8(many), "application/xml", InvoiceDirection.INCOMING)
+                        .lines()
+                        .size());
+    }
+
+    /** A payment code has no positions, and a reading kept before positions were read has none either. */
+    @Test
+    void aReadingWithoutPositionsHasNone() {
+        var reading = read(
+                InvoiceSamples.pdfWithPaymentCode(InvoiceSamples.order()),
+                "application/pdf",
+                InvoiceDirection.INCOMING);
+
+        assertEquals(List.of(), reading.lines());
+        assertEquals(
+                List.of(),
+                Json.MAPPER
+                        .readValue("{\"source\":\"E_INVOICE\",\"invoiceNumber\":\"1\"}", InvoiceReading.class)
+                        .lines());
     }
 
     /** Amounts in another currency are left out, and so is a rate where an invoice has several. */

@@ -2997,6 +2997,9 @@ volumes:
             readingText: 'Wurde beim Eingang etwas aus der Datei gelesen, steht es oben im Kasten „Aus der E-Rechnung gelesen“ '
                 + 'oder „Aus dem Zahlungscode gelesen“. Hat jemand einen Wert seitdem geändert, steht „seitdem geändert“ '
                 + 'daneben. Der Kasten hilft beim Prüfen, die Angaben im Formular gelten.',
+            eInvoiceDocumentText: 'Kam eine E-Rechnung nur als XML-Datei, zeigt die Seite an der Stelle der Vorschau die '
+                + 'Rechnung so, wie sie gedruckt aussähe: Absender, Nummer und Daten, die einzelnen Positionen mit Menge, '
+                + 'Einzelpreis und Steuersatz, die Summen und die Bankverbindung.',
             procurementsTitle: 'Beschaffungen auf der Rechnung',
             procurementsText: 'Wurde auf der Rechnung Ausrüstung beschafft, sind die Beschaffungen darunter aufgelistet, '
                 + 'jede mit ihrem Preis. Die Liste sehen alle, die auch die Beschaffungen sehen. '

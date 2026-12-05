@@ -467,7 +467,7 @@ ALTER TABLE ember_schema.finance_invoice
     ADD COLUMN reading JSONB;
 
 COMMENT ON COLUMN ember_schema.finance_invoice.reading IS
-    'What was read from the invoice''s file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, and for an incoming invoice the IBAN and BIC. NULL when nothing could be read. Prefills empty fields only and is never changed afterwards.';
+    'What was read from the invoice''s file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, for an incoming invoice the IBAN and BIC, and the positions of an e-invoice (name, quantity, unit, unit price, net amount, VAT rate). NULL when nothing could be read. Prefills empty fields only and is never changed afterwards.';
 
 -- A member asks for money they laid out back: the receipt is an incoming invoice, and paying the reimbursement is paying that invoice.
 

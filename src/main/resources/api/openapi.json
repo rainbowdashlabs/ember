@@ -83221,6 +83221,33 @@
         "type" : "string",
         "enum" : [ "INCOMING", "OUTGOING" ]
       },
+      "InvoiceLine" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "unitPriceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "netCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "vatRatePermille" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "quantity", "unit", "unitPriceCents", "netCents", "vatRatePermille" ]
+      },
       "InvoicePaymentRequest" : {
         "type" : "object",
         "properties" : {
@@ -83301,9 +83328,15 @@
           },
           "bic" : {
             "type" : [ "string", "null" ]
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLine"
+            }
           }
         },
-        "required" : [ "source", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatCents", "vatRatePermille", "partyName", "iban", "bic" ]
+        "required" : [ "source", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatCents", "vatRatePermille", "partyName", "iban", "bic", "lines" ]
       },
       "InvoiceStatus" : {
         "type" : "string",

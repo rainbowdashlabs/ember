@@ -38,9 +38,11 @@ public class FinanceInvoiceRepository {
             counterparty_name, invoice_number, invoice_date, due_date, amount_cents, vat_rate_permille, vat_cents,
             note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at, reading""";
     private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
+    /** The columns of an invoice in a list, its reading without the positions, which only one invoice shows. */
+    private static final String LISTED = QUALIFIED.replace("i.reading", "i.reading - 'lines' AS reading");
 
     /**
-     * Every invoice of a station with its file, the newest first.
+     * Every invoice of a station with its file, the newest first, each read without its positions.
      *
      * @param stationId the station
      * @return the invoices
@@ -56,7 +58,7 @@ public class FinanceInvoiceRepository {
                     JOIN member_document d ON d.id = i.document_id
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
-                ORDER BY i.created_at DESC, i.id DESC;""", QUALIFIED)
+                ORDER BY i.created_at DESC, i.id DESC;""", LISTED)
                 .single(call().bind("station_id", stationId))
                 .map(FinanceInvoiceRepository::view)
                 .all();
@@ -81,7 +83,8 @@ public class FinanceInvoiceRepository {
     }
 
     /**
-     * The invoices of one account with their files, for the people of a partner station it is shared with.
+     * The invoices of one account with their files, for the people of a partner station it is shared with, each read
+     * without its positions.
      *
      * @param stationId the station keeping the account
      * @param accountId the account
@@ -99,7 +102,7 @@ public class FinanceInvoiceRepository {
                     LEFT JOIN finance_booking b ON b.id = i.booking_id
                 WHERE i.station_id = :station_id
                   AND i.account_id = :account_id
-                ORDER BY i.created_at DESC, i.id DESC;""", QUALIFIED)
+                ORDER BY i.created_at DESC, i.id DESC;""", LISTED)
                 .single(call().bind("station_id", stationId).bind("account_id", accountId))
                 .map(FinanceInvoiceRepository::view)
                 .all();

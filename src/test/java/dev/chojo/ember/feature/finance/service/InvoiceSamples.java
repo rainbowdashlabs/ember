@@ -92,6 +92,40 @@ public final class InvoiceSamples {
                 """.formatted(currency, IBAN, BIC, taxes, currency);
     }
 
+    /**
+     * A cross industry invoice with two positions: helmets by the piece and an hour of work, one with a unit price
+     * finer than a cent.
+     */
+    public static String crossIndustryWithLines() {
+        String lines = """
+                <ram:IncludedSupplyChainTradeLineItem>
+                  <ram:AssociatedDocumentLineDocument><ram:LineID>1</ram:LineID></ram:AssociatedDocumentLineDocument>
+                  <ram:SpecifiedTradeProduct><ram:Name>Feuerwehrhelm F1</ram:Name></ram:SpecifiedTradeProduct>
+                  <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice>\
+                <ram:ChargeAmount>40.00</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+                  <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="C62">2.0000</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+                  <ram:SpecifiedLineTradeSettlement>
+                    <ram:ApplicableTradeTax><ram:RateApplicablePercent>19</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+                    <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>80.00</ram:LineTotalAmount>\
+                </ram:SpecifiedTradeSettlementLineMonetarySummation>
+                  </ram:SpecifiedLineTradeSettlement>
+                </ram:IncludedSupplyChainTradeLineItem>
+                <ram:IncludedSupplyChainTradeLineItem>
+                  <ram:SpecifiedTradeProduct><ram:Name>Montage</ram:Name></ram:SpecifiedTradeProduct>
+                  <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice>\
+                <ram:ChargeAmount>13.3333</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+                  <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="HUR">1.5</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+                  <ram:SpecifiedLineTradeSettlement>
+                    <ram:ApplicableTradeTax><ram:RateApplicablePercent>19</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+                    <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>20.00</ram:LineTotalAmount>\
+                </ram:SpecifiedTradeSettlementLineMonetarySummation>
+                  </ram:SpecifiedLineTradeSettlement>
+                </ram:IncludedSupplyChainTradeLineItem>
+                """;
+        return crossIndustry("EUR", "19")
+                .replace("<rsm:SupplyChainTradeTransaction>", "<rsm:SupplyChainTradeTransaction>" + lines);
+    }
+
     /** An XRechnung in the UBL syntax. */
     public static String ubl() {
         return """
@@ -131,6 +165,24 @@ public final class InvoiceSamples {
                     <cbc:TaxInclusiveAmount currencyID="EUR">53.50</cbc:TaxInclusiveAmount>
                     <cbc:PayableAmount currencyID="EUR">53.50</cbc:PayableAmount>
                   </cac:LegalMonetaryTotal>
+                  <cac:InvoiceLine>
+                    <cbc:ID>1</cbc:ID>
+                    <cbc:InvoicedQuantity unitCode="MTR">20.000</cbc:InvoicedQuantity>
+                    <cbc:LineExtensionAmount currencyID="EUR">55.00</cbc:LineExtensionAmount>
+                    <cac:Item><cbc:Name>C-Schlauch 20 m</cbc:Name>
+                      <cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>7</cbc:Percent></cac:ClassifiedTaxCategory>
+                    </cac:Item>
+                    <cac:Price><cbc:PriceAmount currencyID="EUR">2.75</cbc:PriceAmount></cac:Price>
+                  </cac:InvoiceLine>
+                  <cac:InvoiceLine>
+                    <cbc:ID>2</cbc:ID>
+                    <cbc:InvoicedQuantity unitCode="C62">1</cbc:InvoicedQuantity>
+                    <cbc:LineExtensionAmount currencyID="EUR">-5.00</cbc:LineExtensionAmount>
+                    <cac:Item><cbc:Name>Treuerabatt</cbc:Name>
+                      <cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>7</cbc:Percent></cac:ClassifiedTaxCategory>
+                    </cac:Item>
+                    <cac:Price><cbc:PriceAmount currencyID="EUR">-5.00</cbc:PriceAmount></cac:Price>
+                  </cac:InvoiceLine>
                 </Invoice>
                 """.formatted(IBAN, BIC);
     }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:5f642ec622873521a3bb07fc1fff2e0ff4871a15b7d106473810be091e1c3cef",
-  "generatedAt": "2026-12-05T10:32:08Z",
+  "generatedAt": "2026-12-05T11:19:37Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18832,7 +18832,7 @@
           "type": "jsonb",
           "nullable": true,
           "verified": true,
-          "description": "What was read from the invoice's file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, and for an incoming invoice the IBAN and BIC. NULL when nothing could be read. Prefills empty fields only and is never changed afterwards."
+          "description": "What was read from the invoice's file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, for an incoming invoice the IBAN and BIC, and the positions of an e-invoice (name, quantity, unit, unit price, net amount, VAT rate). NULL when nothing could be read. Prefills empty fields only and is never changed afterwards."
         }
       ],
       "foreignKeys": [
