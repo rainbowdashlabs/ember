@@ -16,6 +16,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import {
   AccountAccess,
+  InvoiceDirection,
   InvoiceStatus,
   StationModule,
   StationPermission,
@@ -39,6 +40,9 @@ import InvoiceForm from './invoicedetailview/InvoiceForm.vue'
 import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
 import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
 import PayInvoiceDialog from './invoicedetailview/PayInvoiceDialog.vue'
+import InvoiceBudgetLine from './invoicedetailview/InvoiceBudgetLine.vue'
+import {invoicePaymentCodePath} from '@/api/finance'
+import {financialYearOf} from '@/components/finance/financialYear'
 import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
 import InvoiceProcurements from './invoicedetailview/InvoiceProcurements.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
@@ -84,6 +88,21 @@ const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null &
 const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN && keepsAccountBooks.value)
 const accountName = computed(() => accounts.value.find(readable => readable.account.id === view.value?.invoice.accountId)?.account.name ?? '')
 const today = computed(() => stationToday(stationTimezone.value))
+/**
+ * The day an invoice's payment counts on: the day it was paid, else the invoice's day; an unpaid invoice dated in
+ * a financial year that has passed is paid now, so it counts on today.
+ */
+const budgetDay = computed(() => {
+  const paidOn = view.value?.invoice.paidOn
+  if (paidOn) return paidOn
+  const dated = draft.value?.invoiceDate || view.value?.invoice.invoiceDate || ''
+  if (dated === '' || financialYearOf(dated, startMonth.value) < financialYearOf(today.value, startMonth.value)) return today.value
+  return dated
+})
+/** Where the payment code of an incoming invoice of the station's own is drawn; partners' invoices have none. */
+const codePath = computed(() => view.value && source.value.partner === null && view.value.invoice.direction === InvoiceDirection.INCOMING
+  ? invoicePaymentCodePath(view.value.invoice.id)
+  : null)
 const payOpen = ref(false)
 const listsProcurements = computed(() => source.value.partner === null && isModuleEnabled(StationModule.INVENTORY_PROCUREMENT)
   && (hasPermission(StationPermission.INVENTORY_READ) || hasPermission(StationPermission.INVENTORY_PROCUREMENT)))
@@ -189,6 +208,8 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
             <template v-if="handles">
               <InvoiceForm v-model="draft" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
                            :current-category="view.invoice.categoryId"/>
+              <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :category-id="draft.categoryId" :day="budgetDay"
+                                 :start-month="startMonth"/>
               <Alert v-if="view.invoice.status === InvoiceStatus.INBOX && !approvable" variant="info" data-testid="finance-invoice-incomplete">
                 {{ t('finance.invoices.incomplete') }}
               </Alert>
@@ -203,13 +224,16 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
                               :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
+              <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :category-id="view.invoice.categoryId"
+                                 :day="budgetDay" :start-month="startMonth"/>
             </template>
             <InvoiceProcurements v-if="listsProcurements" :invoice-id="view.invoice.id"/>
           </div>
         </div>
       </div>
     </AsyncSection>
-    <PayInvoiceDialog v-if="view" v-model="payOpen" :invoice="view.invoice" :today="today" :on-paid="reloadInvoice" :source="source"/>
+    <PayInvoiceDialog v-if="view" v-model="payOpen" :invoice="view.invoice" :today="today" :on-paid="reloadInvoice" :source="source"
+                      :code-path="codePath"/>
     <CounterpartyDialog v-if="view?.reading && offersEntry" v-model="addingEntry" :entry="null" :prefill="readingEntry(view.reading)" :on-saved="entryAdded"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.invoices.removeConfirm')" confirm-test-id="finance-invoice-remove-confirm"
                         @confirm="confirmRemove"/>

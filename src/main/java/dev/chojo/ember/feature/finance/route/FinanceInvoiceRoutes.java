@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
+import dev.chojo.ember.feature.finance.service.InvoicePaymentCodes;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -34,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.feature.finance.route.PaymentCodeQuery.amountOf;
 
 /**
  * The invoices kept with a station's finances: the inbox, checking an invoice, cancelling and removing it,
@@ -45,13 +47,18 @@ public class FinanceInvoiceRoutes implements Routes {
     private final FinanceInvoiceService invoices;
     private final FinanceInvoicePaymentService payments;
     private final FinanceInvoiceGuards guards;
+    private final InvoicePaymentCodes codes;
 
     @Inject
     public FinanceInvoiceRoutes(
-            FinanceInvoiceService invoices, FinanceInvoicePaymentService payments, FinanceInvoiceGuards guards) {
+            FinanceInvoiceService invoices,
+            FinanceInvoicePaymentService payments,
+            FinanceInvoiceGuards guards,
+            InvoicePaymentCodes codes) {
         this.invoices = invoices;
         this.payments = payments;
         this.guards = guards;
+        this.codes = codes;
     }
 
     @Override
@@ -60,6 +67,11 @@ public class FinanceInvoiceRoutes implements Routes {
         routes.post(prefix + "/finance/invoices", this::upload, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(prefix + "/finance/invoices/{id}", this::get, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(prefix + "/finance/invoices/{id}/file", this::file, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/invoices/{id}/payment-code",
+                this::paymentCode,
+                StationPermission.LOGIN,
+                StationModule.FINANCE);
         routes.put(prefix + "/finance/invoices/{id}", this::update, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(
                 prefix + "/finance/invoices/{id}/approve",
@@ -136,6 +148,26 @@ public class FinanceInvoiceRoutes implements Routes {
         boolean original = Boolean.parseBoolean(ctx.queryParam("original"));
         var data = payments.file(view, original).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
         FileResponse.send(ctx, view.mimeType(), view.fileName(), data);
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/invoices/{id}/payment-code",
+            methods = HttpMethod.GET,
+            summary = "A payment code a banking app scans to pay an open incoming invoice",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            queryParams = {
+                @OpenApiParam(
+                        name = "amountCents",
+                        type = Long.class,
+                        description = "The amount, the invoice's when left out"),
+                @OpenApiParam(name = "text", description = "The purpose, the invoice number when left out")
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "image/png")))
+    private void paymentCode(Context ctx) {
+        var session = StationSession.from(ctx);
+        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
+        ctx.contentType("image/png").result(codes.codeFor(session, view, amountOf(ctx), ctx.queryParam("text")));
     }
 
     @OpenApi(

@@ -2987,6 +2987,12 @@ volumes:
             payText: 'Ist eine Rechnung offen und führst du die Bücher ihres Kontos, bezahlst du sie mit „Bezahlen“. '
                 + 'Wähle den Tag und prüfe den Verwendungszweck. Die Zahlung wird mit Kategorie und Zahlungspartner der '
                 + 'Rechnung auf dem Konto gebucht.',
+            payCodeText: 'Ist die IBAN des Empfängers bekannt, aus dem Adressbuch oder aus der E-Rechnung, zeigt der '
+                + 'Dialog einen Zahlcode über den Betrag mit der Rechnungsnummer als Verwendungszweck. Deine Banking-App '
+                + 'füllt damit die Überweisung aus.',
+            budgetText: 'Unter den Angaben steht, auf welches Budget die Zahlung zählt: das passende Budget für Konto, '
+                + 'Kategorie und Geschäftsjahr, wie es der Haushaltsplan rechnet. Siehst du dieses Budget nicht, steht '
+                + 'dort das nächste darüber, das du siehst. Passt keins, steht auch das dort.',
             stampText: 'Ein PDF bekommt dabei einen Stempel mit Tag, Konto und Buchung. Die Seite zeigt dann die '
                 + 'gestempelte Kopie, mit „Original zeigen“ siehst du die Datei, wie sie ankam. Auf dem Konto führt die '
                 + 'Buchung mit „Rechnung“ zurück zur Rechnung.',

@@ -1,0 +1,86 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.Iban;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.entity.PaymentOrder;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The payment code a banking app scans to pay an incoming invoice: the payee's IBAN from the address book entry the
+ * invoice names, or else from the e-invoice or payment code read from its file, the open amount and the invoice
+ * number as purpose.
+ */
+@Singleton
+public class InvoicePaymentCodes {
+    private final FinanceAccessService access;
+    private final FinanceAddressBookRepository book;
+    private final PaymentCodeService codes;
+
+    @Inject
+    public InvoicePaymentCodes(
+            FinanceAccessService access, FinanceAddressBookRepository book, PaymentCodeService codes) {
+        this.access = access;
+        this.book = book;
+        this.codes = codes;
+    }
+
+    /**
+     * The payment code of an open incoming invoice, for whoever keeps the books of its account.
+     *
+     * @param session     the caller
+     * @param view        the invoice, already checked by {@link FinanceInvoiceGuards}
+     * @param amountCents the amount, the invoice's amount when left out
+     * @param text        the purpose, the invoice number when left out
+     * @return the PNG image
+     */
+    public byte[] codeFor(StationSession session, InvoiceView view, @Nullable Long amountCents, @Nullable String text) {
+        var invoice = view.invoice();
+        Integer accountId = invoice.accountId();
+        if (accountId == null
+                || invoice.direction() != InvoiceDirection.INCOMING
+                || invoice.status() != InvoiceStatus.OPEN) {
+            throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
+        }
+        access.requireBookkeeper(session, accountId);
+        var payee = payeeOf(view);
+        Long amount = amountCents == null ? invoice.amountCents() : PaymentCodeService.checkedAmount(amountCents);
+        String purpose = text == null || text.isBlank() ? invoice.invoiceNumber() : text;
+        return codes.png(
+                new PaymentOrder(invoice.counterpartyName(), new Iban(payee.iban()), payee.bic(), amount, purpose));
+    }
+
+    /**
+     * Who an invoice is paid to: the address book entry it names where that keeps an IBAN, else what was read from
+     * its file.
+     */
+    Payee payeeOf(InvoiceView view) {
+        Integer counterpartyId = view.invoice().counterpartyId();
+        if (counterpartyId != null) {
+            var entry = book.findById(counterpartyId).orElse(null);
+            if (entry != null && entry.iban() != null) return new Payee(entry.iban(), entry.bic());
+        }
+        var reading = view.reading();
+        if (reading != null && reading.iban() != null) return new Payee(reading.iban(), reading.bic());
+        throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
+    }
+
+    /**
+     * The account an invoice is paid into.
+     *
+     * @param iban the IBAN
+     * @param bic  the BIC, or null
+     */
+    record Payee(String iban, @Nullable String bic) {}
+}

@@ -14,6 +14,7 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -29,6 +30,20 @@ import java.util.Map;
 @Singleton
 public class PaymentCodeService {
     private static final int SIZE = 320;
+    private static final long PAYMENT_LIMIT_CENTS = 99_999_999_999L;
+
+    /**
+     * An amount a payment code is drawn over, as asked for.
+     *
+     * @param amountCents the amount in euro cents, null to let the payer type it
+     * @return the amount, null where none was asked for
+     */
+    public static @Nullable Long checkedAmount(@Nullable Long amountCents) {
+        if (amountCents == null) return null;
+        if (amountCents <= 0) throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
+        if (amountCents > PAYMENT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        return amountCents;
+    }
 
     /**
      * Draws the payment code of a payment order.

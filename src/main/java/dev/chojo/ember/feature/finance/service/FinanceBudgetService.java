@@ -153,6 +153,60 @@ public class FinanceBudgetService {
     }
 
     /**
+     * The budget money booked on a category and an account on a day would count against, by the rule the plan
+     * counts bookings with. Where the caller may not read that budget, the nearest one above it they read is named
+     * instead, since the money counts towards it too. An invoice shows it next to its category.
+     *
+     * @param session    the caller
+     * @param accountId  the account
+     * @param categoryId the category
+     * @param day        the day the money is or would be booked, which decides the financial year
+     * @return the budget with its name and year, empty when none fits or the caller may not read it
+     */
+    public Optional<BudgetMatch> budgetFor(StationSession session, int accountId, int categoryId, LocalDate day) {
+        int stationId = session.stationId();
+        var settings = categories.settings(stationId);
+        int year = settings.yearOf(day).year();
+        var byId = new HashMap<Integer, FinanceCategory>();
+        categories.findByStation(stationId).forEach(category -> byId.put(category.id(), category));
+        var tree = new Tree(budgets.findByStation(stationId));
+        var readable = visibleTo(readerOf(session), tree);
+        return new BudgetUsage(tree.all(), byId)
+                .budgetOf(categoryId, accountId, year)
+                .flatMap(budget -> nearestReadable(tree, budget, readable))
+                .map(budget -> new BudgetMatch(
+                        budget.id(),
+                        budget.name(),
+                        Optional.ofNullable(byId.get(budget.categoryId()))
+                                .map(FinanceCategory::name)
+                                .orElse(""),
+                        year));
+    }
+
+    /**
+     * The budget itself where the reader reads it, else the nearest one above it they read: money taken by a part
+     * also counts towards the budgets above it.
+     */
+    private static Optional<FinanceBudget> nearestReadable(Tree tree, FinanceBudget budget, Set<Integer> readable) {
+        Optional<FinanceBudget> current = Optional.of(budget);
+        for (int depth = 0; current.isPresent() && depth <= tree.all().size(); depth++) {
+            if (readable.contains(current.get().id())) return current;
+            current = tree.parentOf(current.get());
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * A budget some money counts against.
+     *
+     * @param budgetId     the budget
+     * @param name         its own name, or null where it goes by its category
+     * @param categoryName the name of its category
+     * @param year         its financial year
+     */
+    public record BudgetMatch(int budgetId, @Nullable String name, String categoryName, int year) {}
+
+    /**
      * The budgets a reader may read, without what they hold, for a caller that only needs to know which they are.
      *
      * @param reader who reads

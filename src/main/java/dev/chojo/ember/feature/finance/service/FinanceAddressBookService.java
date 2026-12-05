@@ -38,7 +38,6 @@ import java.util.Optional;
 @Singleton
 public class FinanceAddressBookService {
     private static final int NAME_LIMIT = 200;
-    private static final long PAYMENT_LIMIT_CENTS = 99_999_999_999L;
 
     private final FinanceAddressBookRepository book;
     private final FinanceAccessService access;
@@ -138,7 +137,11 @@ public class FinanceAddressBookService {
         String iban = counterparty.iban();
         if (iban == null) throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
         return codes.png(new PaymentOrder(
-                counterparty.name(), new Iban(iban), counterparty.bic(), checkedAmount(amountCents), text));
+                counterparty.name(),
+                new Iban(iban),
+                counterparty.bic(),
+                PaymentCodeService.checkedAmount(amountCents),
+                text));
     }
 
     /**
@@ -244,7 +247,11 @@ public class FinanceAddressBookService {
     public byte[] memberCode(int memberId, @Nullable Long amountCents, @Nullable String text) {
         var bank = book.bankOf(memberId).orElseThrow(FinanceRefusal.PAYEE_WITHOUT_IBAN::raise);
         return codes.png(new PaymentOrder(
-                bank.accountHolder(), new Iban(bank.iban()), bank.bic(), checkedAmount(amountCents), text));
+                bank.accountHolder(),
+                new Iban(bank.iban()),
+                bank.bic(),
+                PaymentCodeService.checkedAmount(amountCents),
+                text));
     }
 
     private MemberBankDetails saveBank(
@@ -253,13 +260,6 @@ public class FinanceAddressBookService {
         var iban =
                 Iban.parse(Objects.requireNonNullElse(typedIban, "")).orElseThrow(FinanceRefusal.IBAN_NOT_VALID::raise);
         return book.saveBank(memberId, holder, iban.value(), Bic.checked(bic));
-    }
-
-    private static @Nullable Long checkedAmount(@Nullable Long amountCents) {
-        if (amountCents == null) return null;
-        if (amountCents <= 0) throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-        if (amountCents > PAYMENT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
-        return amountCents;
     }
 
     private static CounterpartyDraft checked(CounterpartyDraft draft) {

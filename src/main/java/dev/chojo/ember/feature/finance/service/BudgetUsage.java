@@ -143,17 +143,32 @@ final class BudgetUsage {
     Optional<FinanceBudget> budgetOf(FinanceBooking booking) {
         Integer categoryId = booking.categoryId();
         if (booking.isTransfer() || categoryId == null || booking.amountCents() == 0) return Optional.empty();
+        return budgetOf(categoryId, booking.accountId(), booking.year());
+    }
+
+    /**
+     * The budget money booked on a category and an account in a financial year would count against, as a booking
+     * there would.
+     *
+     * @param categoryId the category
+     * @param accountId  the account
+     * @param year       the financial year
+     * @return the most specific budget of that year fitting it, empty when none fits
+     */
+    Optional<FinanceBudget> budgetOf(int categoryId, int accountId, int year) {
         var candidates = new ArrayList<>(byCategory.getOrDefault(categoryId, List.of()));
         var category = categories.get(categoryId);
         Integer parentId = category == null ? null : category.parentId();
         if (parentId != null) candidates.addAll(byCategory.getOrDefault(parentId, List.of()));
-        return candidates.stream().filter(budget -> fits(budget, booking)).max(specificity);
+        return candidates.stream()
+                .filter(budget -> fits(budget, accountId, year))
+                .max(specificity);
     }
 
-    private static boolean fits(FinanceBudget budget, FinanceBooking booking) {
-        if (budget.year() != booking.year()) return false;
-        Integer accountId = budget.accountId();
-        return accountId == null || accountId == booking.accountId();
+    private static boolean fits(FinanceBudget budget, int accountId, int year) {
+        if (budget.year() != year) return false;
+        Integer budgetAccount = budget.accountId();
+        return budgetAccount == null || budgetAccount == accountId;
     }
 
     private int depthOf(FinanceBudget budget) {

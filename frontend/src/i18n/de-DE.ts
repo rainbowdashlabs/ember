@@ -3167,6 +3167,8 @@ export default {
             previewFailed: 'Die Datei ließ sich nicht anzeigen. Speichere sie, um sie zu öffnen.',
             noPreview: 'Diese Datei lässt sich hier nicht anzeigen. Speichere sie, um sie zu öffnen.',
             xmlPreview: 'Eine E-Rechnung als XML lässt sich hier nicht anzeigen. Was aus ihr gelesen wurde, steht bei den Angaben; die Datei kannst du speichern.',
+            budget: 'Zählt auf das Budget {name} ({year})',
+            noBudget: 'Kein Budget passt zu Konto, Kategorie und Jahr',
             document: {
                 title: 'Rechnung {number}',
                 titleBare: 'Rechnung',
@@ -3426,6 +3428,7 @@ export default {
             undoConfirm: 'Die Zahlung zurücknehmen? Die Buchung wird gelöscht, die gestempelte Kopie verworfen, und die Rechnung ist wieder offen.',
             stampedCopy: 'Gestempelte Kopie',
             showOriginal: 'Original zeigen',
+            codeAlt: 'Zahlcode für diese Rechnung',
         },
         yearClose: {
             title: 'Jahresabschluss {year}',

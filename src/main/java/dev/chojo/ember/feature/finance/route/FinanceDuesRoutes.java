@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
-import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
@@ -37,6 +36,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.feature.finance.route.PaymentCodeQuery.amountOf;
 
 /**
  * Membership dues: plans of what the members owe for a year, the dues of each member, and the payments on them.
@@ -326,16 +326,6 @@ public class FinanceDuesRoutes implements Routes {
         var entry = guards.requireEntry(session, pathInt(ctx, "id"));
         dues.undoPayment(session, entry, pathInt(ctx, "bookingId"));
         ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    private static @Nullable Long amountOf(Context ctx) {
-        String amount = ctx.queryParam("amountCents");
-        if (amount == null || amount.isBlank()) return null;
-        try {
-            return Long.parseLong(amount.strip());
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-        }
     }
 
     /**

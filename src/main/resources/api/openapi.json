@@ -31637,6 +31637,48 @@
         } ]
       }
     },
+    "/api/v1/finance/budgets/match" : {
+      "get" : {
+        "summary" : "The budget money on a category and an account on a day counts against, where the caller reads it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BudgetMatchResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "accountId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "categoryId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "day",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/budgets/years/{year}/copy" : {
       "post" : {
         "summary" : "Start a financial year's plan as a copy of the previous year's budgets",
@@ -33301,6 +33343,46 @@
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/payment-code" : {
+      "get" : {
+        "summary" : "A payment code a banking app scans to pay an open incoming invoice",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "amountCents",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "text",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
           }
         } ]
       }
@@ -67298,6 +67380,39 @@
           }
         },
         "required" : [ "currentFolder", "folders", "files", "currentLevel", "folderLevels", "fileLevels", "folderReach", "fileReach" ]
+      },
+      "BudgetMatch" : {
+        "type" : "object",
+        "properties" : {
+          "budgetId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "budgetId", "name", "categoryName", "year" ]
+      },
+      "BudgetMatchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "budget" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetMatch"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "budget" ]
       },
       "BudgetRequest" : {
         "type" : "object",

@@ -38125,6 +38125,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/budgets/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The budget money on a category and an account on a day counts against, where the caller reads it */
+        get: {
+            parameters: {
+                query: {
+                    accountId: number;
+                    categoryId: number;
+                    day: components["schemas"]["LocalDate"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetMatchResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/budgets/years/{year}/copy": {
         parameters: {
             query?: never;
@@ -39991,6 +40031,47 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/payment-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment code a banking app scans to pay an open incoming invoice */
+        get: {
+            parameters: {
+                query?: {
+                    amountCents?: number;
+                    text?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -81452,6 +81533,17 @@ export interface components {
             folderReach: components["schemas"]["Reach"];
             folders: components["schemas"]["KbFolder"][];
         };
+        BudgetMatch: {
+            /** Format: int32 */
+            budgetId: number;
+            categoryName: string;
+            name: string | null;
+            /** Format: int32 */
+            year: number;
+        };
+        BudgetMatchResponse: {
+            budget: components["schemas"]["BudgetMatch"] | null;
+        };
         BudgetRequest: {
             /** Format: int32 */
             accountId?: number | null;
@@ -95662,6 +95754,8 @@ export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
+export type BudgetMatch = components['schemas']['BudgetMatch'];
+export type BudgetMatchResponse = components['schemas']['BudgetMatchResponse'];
 export type BudgetRequest = components['schemas']['BudgetRequest'];
 export type BudgetSide = components['schemas']['BudgetSide'];
 export type BudgetView = components['schemas']['BudgetView'];

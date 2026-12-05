@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1})),
     createCounterparty: vi.fn(),
     updateCounterparty: vi.fn(),
+    invoicePaymentCodePath: (id: number) => `/finance/invoices/${id}/payment-code`,
+    matchBudget: vi.fn(async () => ({budget: {budgetId: 4, name: null, categoryName: 'Ausrüstung', year: 2026}})),
+    getPaymentCode: vi.fn(async () => new Blob()),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -44,9 +47,16 @@ const GEAR = createFinanceCategory({id: 2, name: 'Ausrüstung', direction: Categ
 let view: VueWrapper | null = null
 
 afterEach(() => {
+    vi.useRealTimers()
     view?.unmount()
     view = null
 })
+
+/** Sets the clock to a day at noon, leaving every timer real. */
+function onTheDay(day: string) {
+    vi.useFakeTimers({toFake: ['Date']})
+    vi.setSystemTime(new Date(`${day}T12:00:00Z`))
+}
 
 async function page(invoice: InvoiceView, access: AccountAccess): Promise<VueWrapper> {
     api.getInvoice.mockResolvedValue(invoice)
@@ -234,5 +244,32 @@ describe('the invoice page', () => {
         expect(api.getInvoice).toHaveBeenCalledTimes(2)
         expect(wrapper.find('[data-testid="finance-invoice-facts"]').exists()).toBe(true)
         expect(wrapper.text()).toContain('Bezahlt')
+    })
+
+    it('names the budget the payment counts against next to the category', async () => {
+        onTheDay('2026-12-05')
+        const wrapper = await page(createInvoiceView({id: 7, accountId: 1, categoryId: 1, invoiceDate: '2026-05-02'}), AccountAccess.VIEWER)
+
+        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2026-05-02')
+        expect(wrapper.get('[data-testid="finance-invoice-budget"]').text()).toContain('Ausrüstung (2026)')
+    })
+
+    it('follows the category a bookkeeper picks in the form', async () => {
+        onTheDay('2026-12-05')
+        const wrapper = await page(createInvoiceView({id: 7, accountId: ACCOUNT.id, categoryId: null, invoiceDate: '2026-11-02'}), AccountAccess.BOOKKEEPER)
+        expect(api.matchBudget).not.toHaveBeenCalled()
+
+        await wrapper.get('[data-testid="finance-invoice-category"]').setValue(String(GEAR.id))
+        await flushPromises()
+
+        expect(api.matchBudget).toHaveBeenLastCalledWith(ACCOUNT.id, GEAR.id, '2026-11-02')
+        expect(wrapper.get('[data-testid="finance-invoice-budget"]').text()).toContain('Ausrüstung')
+    })
+
+    it('counts an unpaid invoice of a passed financial year on today', async () => {
+        onTheDay('2027-01-10')
+        await page(createInvoiceView({id: 7, accountId: 1, categoryId: 1, invoiceDate: '2026-12-20'}), AccountAccess.VIEWER)
+
+        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2027-01-10')
     })
 })

@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
+import dev.chojo.ember.feature.finance.service.FinanceBudgetService.BudgetMatch;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -36,6 +37,8 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
@@ -88,6 +91,8 @@ public class FinancePlanningRoutes implements Routes {
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
         routes.get(prefix + "/finance/budgets", this::listBudgets, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(
+                prefix + "/finance/budgets/match", this::matchBudget, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(prefix + "/finance/budgets", this::createBudget, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(
                 prefix + "/finance/budgets/{id}", this::updateBudget, StationPermission.LOGIN, StationModule.FINANCE);
@@ -206,6 +211,40 @@ public class FinancePlanningRoutes implements Routes {
     private void listBudgets(Context ctx) {
         ctx.json(budgets.budgets(StationSession.from(ctx), yearOf(ctx)));
     }
+
+    @OpenApi(
+            path = "/api/v1/finance/budgets/match",
+            methods = HttpMethod.GET,
+            summary =
+                    "The budget money on a category and an account on a day counts against, where the caller reads it",
+            tags = {"Finance"},
+            queryParams = {
+                @OpenApiParam(name = "accountId", type = Integer.class, required = true),
+                @OpenApiParam(name = "categoryId", type = Integer.class, required = true),
+                @OpenApiParam(name = "day", type = LocalDate.class, required = true, description = "An ISO date")
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BudgetMatchResponse.class)))
+    private void matchBudget(Context ctx) {
+        int accountId = ctx.queryParamAsClass("accountId", Integer.class).get();
+        int categoryId = ctx.queryParamAsClass("categoryId", Integer.class).get();
+        var match = budgets.budgetFor(StationSession.from(ctx), accountId, categoryId, dayOf(ctx));
+        ctx.json(new BudgetMatchResponse(match.orElse(null)));
+    }
+
+    private static LocalDate dayOf(Context ctx) {
+        try {
+            return LocalDate.parse(Objects.requireNonNullElse(ctx.queryParam("day"), ""));
+        } catch (DateTimeParseException e) {
+            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
+        }
+    }
+
+    /**
+     * The budget some money counts against.
+     *
+     * @param budget the budget, null where none fits or the caller may not read it
+     */
+    public record BudgetMatchResponse(@Nullable BudgetMatch budget) {}
 
     private static @Nullable Integer yearOf(Context ctx) {
         String year = ctx.queryParam("year");

@@ -31,6 +31,7 @@ import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -62,6 +63,33 @@ class FinancePlanningRoutesTest {
         assertEquals(7, read.get("yearStartMonth").asInt());
         assertEquals(2026, read.get("currentYear").asInt());
         assertEquals("2026-07-01", read.get("currentStart").asText());
+    }
+
+    /** The budget some money counts against is asked for with its account, category and day. */
+    @Test
+    void theBudgetMatchTakesAccountCategoryAndDay() {
+        when(budgets.budgetFor(any(), eq(3), eq(5), eq(LocalDate.of(2026, 6, 1))))
+                .thenReturn(Optional.of(new FinanceBudgetService.BudgetMatch(11, null, "Ausrüstung", 2026)));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var found = json(harness.request(client ->
+                client.get(PREFIX + "/finance/budgets/match?accountId=3&categoryId=5&day=2026-06-01", session)));
+        var none = json(harness.request(client ->
+                client.get(PREFIX + "/finance/budgets/match?accountId=3&categoryId=6&day=2026-06-01", session)));
+
+        assertEquals(11, found.get("budget").get("budgetId").asInt());
+        assertTrue(none.get("budget").isNull());
+    }
+
+    /** A day that is no date is refused as no financial year. */
+    @Test
+    void aBudgetMatchNeedsADay() {
+        var session = harness.as(TestSessions.member(STATION));
+
+        var refused = harness.request(
+                client -> client.get(PREFIX + "/finance/budgets/match?accountId=3&categoryId=5&day=morgen", session));
+
+        assertEquals(FinanceRefusal.FINANCIAL_YEAR_INVALID, refusalOf(refused));
     }
 
     /** Changing the year start needs the finance permission. */

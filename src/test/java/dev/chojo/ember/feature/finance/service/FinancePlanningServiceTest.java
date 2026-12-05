@@ -221,6 +221,48 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * Money on a category and an account counts against the most specific budget of its day's year, which an invoice
+     * names next to its category; where the caller may not read that budget, the frame above it they read is named,
+     * and another year has none.
+     */
+    @Test
+    void theBudgetSomeMoneyCountsAgainstIsNamedToItsReaders() {
+        var category = categories.create(station.id(), new CategoryDraft(null, "Matched", CategoryDirection.EXPENSE));
+        var holder =
+                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var readable = setup.createAccount(station.id(), cash(holder.id(), "Match Readable"), nobody(), only(reader));
+        var hidden = setup.createAccount(station.id(), cash(holder.id(), "Match Hidden"), nobody(), nobody());
+        var frame = budgets.create(manager(), yearly(category.id(), null, null, 1000));
+        var part = budgets.create(
+                manager(), yearly(category.id(), readable.account().id(), frame.id(), 200));
+        var hiddenPart =
+                budgets.create(manager(), yearly(category.id(), hidden.account().id(), frame.id(), 300));
+        var day = LocalDate.of(2026, 6, 1);
+        try {
+            var match = budgets.budgetFor(
+                            stationSession(reader), readable.account().id(), category.id(), day)
+                    .orElseThrow();
+            assertEquals(part.id(), match.budgetId());
+            assertEquals("Matched", match.categoryName());
+            assertEquals(2026, match.year());
+            assertEquals(
+                    hiddenPart.id(),
+                    budgets.budgetFor(manager(), hidden.account().id(), category.id(), day)
+                            .orElseThrow()
+                            .budgetId());
+            assertEquals(
+                    frame.id(),
+                    budgets.budgetFor(stationSession(reader), hidden.account().id(), category.id(), day)
+                            .orElseThrow()
+                            .budgetId());
+            assertTrue(budgets.budgetFor(manager(), readable.account().id(), category.id(), LocalDate.of(2031, 6, 1))
+                    .isEmpty());
+        } finally {
+            budgets.delete(manager(), frame);
+        }
+    }
+
+    /**
      * A budget shows per side what its parts set aside and what is free: spending from spending, income from income.
      * An owner splits within what each side holds.
      */

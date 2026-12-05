@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /** The unit codes of the e-invoice standard (UN/ECE Recommendation 20) that a station meets most, by their key. */
 const UNIT_KEYS: Readonly<Record<string, string>> = {
     C62: 'piece',

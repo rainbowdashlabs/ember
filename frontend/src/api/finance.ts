@@ -16,6 +16,7 @@ import type {
     BookingLine,
     BookingRequest,
     BudgetRequest,
+    BudgetMatchResponse,
     BudgetView,
     Counterparty,
     FinanceBooking,
@@ -191,6 +192,23 @@ export interface PaymentCodeQuery {
 export async function getPaymentCode(path: string, query: PaymentCodeQuery): Promise<Blob> {
     const params = queryParams({amountCents: query.amountCents, text: query.text || null})
     const res = await withReadableRefusal(client.get<Blob>(path, {params, responseType: 'blob'}))
+    return res.data
+}
+
+/** Where the payment code of an open incoming invoice is drawn. */
+export function invoicePaymentCodePath(id: number): string {
+    return `/finance/invoices/${id}/payment-code`
+}
+
+/**
+ * The budget money on a category and an account on a day counts against, where the reader may read it.
+ *
+ * @param accountId  the account
+ * @param categoryId the category
+ * @param day        the day as an ISO date, which decides the financial year
+ */
+export async function matchBudget(accountId: number, categoryId: number, day: string): Promise<BudgetMatchResponse> {
+    const res = await client.get<BudgetMatchResponse>('/finance/budgets/match', {params: {accountId, categoryId, day}})
     return res.data
 }
 
