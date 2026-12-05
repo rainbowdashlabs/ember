@@ -582,7 +582,31 @@ public enum FinanceRefusal implements Refusal {
     DUES_EVENT_NOT_HERE(189, HttpStatus.NOT_FOUND, "That appointment is not here"),
 
     /** A fee asked for a date the appointment does not fall on, or for no date at all. */
-    DUES_EVENT_DATE_INVALID(190, HttpStatus.BAD_REQUEST, "The appointment does not take place on that date");
+    DUES_EVENT_DATE_INVALID(190, HttpStatus.BAD_REQUEST, "The appointment does not take place on that date"),
+
+    /** A fund that is not part of the account named, or not there at all. */
+    FUND_NOT_HERE(191, HttpStatus.NOT_FOUND, "That fund is not part of this account"),
+
+    /** A new booking on a fund no longer in use. */
+    FUND_ARCHIVED(192, HttpStatus.CONFLICT, "That fund is archived and takes no new bookings"),
+
+    /** A fund without a name, or with the name of another fund of the same account. */
+    FUND_NAME_INVALID(193, HttpStatus.BAD_REQUEST, "A fund needs a name no other fund of the account carries"),
+
+    /** A fund with bookings, or the first fund of a split account, removed. */
+    FUND_IN_USE(194, HttpStatus.CONFLICT, "A fund with bookings, and the first fund of an account, stay"),
+
+    /** Bookings moved between funds by someone who keeps the books of one fund only, or in a closed year. */
+    FUND_MOVE_REFUSED(
+            195,
+            HttpStatus.FORBIDDEN,
+            "Only whoever keeps the books of the whole account moves bookings between funds of an open year"),
+
+    /** An account split a second time. */
+    ACCOUNT_ALREADY_SPLIT(196, HttpStatus.CONFLICT, "That account is already split into funds"),
+
+    /** A fund added to an account that is not split. */
+    ACCOUNT_NOT_SPLIT(197, HttpStatus.CONFLICT, "Split the account first, then add funds to it");
 
     private final Definition definition;
 

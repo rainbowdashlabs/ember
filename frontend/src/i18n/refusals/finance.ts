@@ -168,4 +168,11 @@ export default {
     'FI-188': 'Einen Teilnahmebeitrag verlangt nur, wer Termine bearbeiten darf',
     'FI-189': 'Diesen Termin gibt es hier nicht',
     'FI-190': 'Der Termin findet an diesem Tag nicht statt',
+    'FI-191': 'Dieser Topf gehört nicht zu diesem Konto',
+    'FI-192': 'Dieser Topf ist archiviert und nimmt keine neuen Buchungen an',
+    'FI-193': 'Ein Topf braucht einen Namen, den kein anderer Topf des Kontos trägt',
+    'FI-194': 'Ein Topf mit Buchungen und der erste Topf eines Kontos bleiben bestehen',
+    'FI-195': 'Buchungen zwischen Töpfen verschiebt nur, wer die Bücher des ganzen Kontos führt, und nur in offenen Jahren',
+    'FI-196': 'Dieses Konto ist schon in Töpfe aufgeteilt',
+    'FI-197': 'Teile das Konto zuerst auf, dann lassen sich Töpfe hinzufügen',
 }

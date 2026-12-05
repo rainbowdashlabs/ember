@@ -38,6 +38,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
@@ -88,7 +89,9 @@ import java.util.UUID;
  * stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
  * budget is given to it, an account and a budget that partner shares with the station have the member and the
  * group named for them, and a change the partner's people made is recorded on the bank account. The member's boots
- * were ordered as a procurement that names the paid invoice and carries its price.
+ * were ordered as a procurement that names the paid invoice and carries its price. The cash box is split into two
+ * funds: the first takes the transfer, the youth fund has a share of the opening balance, a viewer named by tag and a
+ * booking of its own.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
  * @param paidCopy        the bytes of its stamped copy
@@ -111,6 +114,8 @@ record FinanceTransferData(
     static final int YEAR = 2026;
     static final LocalDate DAY = LocalDate.of(YEAR, 5, 4);
     static final int CLOSED_YEAR = YEAR - 1;
+    static final String YOUTH_FUND = "Jugendkasse";
+    static final long YOUTH_SHARE = 2500;
     static final long COUNTED = 81240;
     static final String REOPEN_REASON = "Beleg nachgetragen";
     static final String STATEMENT_PRESET = "SPARKASSE";
@@ -194,6 +199,31 @@ record FinanceTransferData(
                 RestrictionType.FINANCE_ACCOUNT_VIEWERS,
                 giro.id(),
                 new RestrictionAudience(List.of(), List.of(), List.of(tag), List.of(), RestrictionMode.OR));
+        var funds = new FinanceFundRepository();
+        var association = funds.create(cash.id(), holder.id(), "Förderverein", 0);
+        var youth = funds.create(cash.id(), holder.id(), YOUTH_FUND, YOUTH_SHARE);
+        restrictions.setAudience(
+                RestrictionType.FINANCE_FUND_VIEWERS,
+                youth.id(),
+                new RestrictionAudience(List.of(), List.of(), List.of(tag), List.of(), RestrictionMode.OR));
+        bookings.create(new FinanceBooking(
+                0,
+                stationId,
+                cash.id(),
+                youth.id(),
+                YEAR,
+                bookings.nextNumber(cash.id(), YEAR),
+                DAY,
+                700,
+                fees.id(),
+                null,
+                null,
+                "Zeltlager",
+                "Zuschuss",
+                null,
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH));
         var budgets = new FinanceBudgetRepository();
         var frame =
                 budgets.create(stationId, new BudgetDraft(gear.id(), giro.id(), null, FRAME, YEAR, 100_000, 0, null));
@@ -239,6 +269,7 @@ record FinanceTransferData(
         var transfer = UUID.randomUUID();
         book(bookings, giro.id(), null, -5000, null, null, "Kasse", transfer);
         book(bookings, cash.id(), null, 5000, null, null, "Kasse", transfer);
+        new FinanceFundRepository().assignUnassigned(cash.id(), association.id());
         var duesPayment = book(bookings, giro.id(), fees.id(), 6000, memberId, null, "Beitrag 2026");
         var paidOut = book(bookings, giro.id(), gear.id(), -4590, memberId, null, "Stiefel");
 
@@ -461,6 +492,7 @@ record FinanceTransferData(
                 0,
                 stationId,
                 accountId,
+                null,
                 YEAR,
                 bookings.nextNumber(accountId, YEAR),
                 DAY,

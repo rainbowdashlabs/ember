@@ -7,8 +7,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
-import {AccountAccess, AccountKind, BudgetVisibility, CategoryDirection, type AccountSummary, type BookingLine, type ReadableAccount} from '@/api/generated/schema'
-import {createBookingLine, createFinanceAccount, createFinanceCategory} from '@/test/mocks/factories'
+import {AccountAccess, AccountKind, BudgetVisibility, CategoryDirection, type AccountSummary, type BookingLine, type FinanceFund, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {createBookingLine, createFinanceAccount, createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import AccountView from './AccountView.vue'
 
 const SUMMARY: AccountSummary = {
@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
     listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
     getAccountSummary: vi.fn(),
     listBookings: vi.fn(),
+    listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
+    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
+    moveBookingsToFund: vi.fn(async () => 1),
     createBooking: vi.fn(async () => ({})),
     updateBooking: vi.fn(async () => ({})),
     removeBooking: vi.fn(async () => {}),
@@ -47,7 +50,8 @@ vi.mock('@/api/finance', () => api)
 vi.mock('@/api/stationMembers', () => ({
     listCompletions: vi.fn(async () => [{id: 7, name: 'Paul Becker', memberUid: 'u7', stationUid: 's', stationName: null, nameColor: null, displayTag: null}]),
 }))
-vi.mock('vue-router', async original => ({...await original<typeof import('vue-router')>(), useRoute: () => ({params: {id: '1'}})}))
+const route = vi.hoisted(() => ({query: {} as Record<string, string>}))
+vi.mock('vue-router', async original => ({...await original<typeof import('vue-router')>(), useRoute: () => ({params: {id: '1'}, query: route.query})}))
 
 const NBSP = ' '
 const ACCOUNT = createFinanceAccount({id: 1, name: 'Girokonto', kind: AccountKind.BANK, iban: 'DE89370400440532013000'})
@@ -75,10 +79,67 @@ async function page(access: AccountAccess, summary: AccountSummary = SUMMARY): P
 
 beforeEach(() => {
     vi.clearAllMocks()
+    route.query = {}
+    api.listFunds.mockResolvedValue([])
+    api.listMyFunds.mockResolvedValue([])
     api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS})
     api.listCategories.mockResolvedValue([DUES, GEAR])
     api.listBookings.mockResolvedValue(LINES)
     api.listReceiptHolders.mockResolvedValue([])
+})
+
+describe('a split account', () => {
+    const FIRST = createFinanceFund({id: 31, name: 'Förderverein'})
+    const YOUTH = createFinanceFund({id: 32, name: 'Jugendfeuerwehr'})
+
+    it('shows a tab per fund, reads one fund alone, and moves a booking to another fund', async () => {
+        api.listFunds.mockResolvedValue([FIRST, YOUTH])
+        api.listBookings.mockResolvedValue([createBookingLine({id: 40, number: 5, amountCents: 3000, categoryId: 1, fundId: 31})])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        const tabs = wrapper.findAll('[data-testid="finance-account-funds"] [role="tab"]').map(tab => tab.text())
+        expect(tabs).toEqual(['Ganzes Konto', 'Förderverein', 'Jugendfeuerwehr'])
+        await wrapper.findAll('[data-testid="finance-account-funds"] [role="tab"]')[2]?.trigger('click')
+        await flushPromises()
+        expect(api.listBookings).toHaveBeenLastCalledWith(1, 2026, 32)
+        await wrapper.get('[data-testid="finance-booking-move-40"]').trigger('click')
+        await wrapper.get('[data-testid="finance-booking-move-submit"]').trigger('click')
+        await flushPromises()
+        expect(api.moveBookingsToFund).toHaveBeenCalledWith(1, 32, [40])
+    })
+
+    it('shows whoever keeps one fund only that fund, without statements, the start of the books or the year close', async () => {
+        route.query = {fund: '32'}
+        api.listFunds.mockRejectedValue(new Error('not the whole account'))
+        api.listMyFunds.mockResolvedValue([{account: ACCOUNT, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page(AccountAccess.VIEWER)
+
+        expect(api.getYearState).not.toHaveBeenCalled()
+
+        expect(api.getReadableAccount).not.toHaveBeenCalled()
+        expect(api.listBookings).toHaveBeenCalledWith(1, null, 32)
+        expect(wrapper.find('[data-testid="finance-booking-create"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-statement-open"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-opening-open"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-transfer-create"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-account-funds"]').exists()).toBe(false)
+    })
+})
+
+describe('a fund kept by a reader of the whole account', () => {
+    it('books on the fund whose books the reader keeps, on its tab only', async () => {
+        const first = createFinanceFund({id: 41, name: 'Förderverein'})
+        const youth = createFinanceFund({id: 42, name: 'Jugend'})
+        api.listFunds.mockResolvedValue([first, youth])
+        api.listMyFunds.mockResolvedValue([{account: ACCOUNT, fund: youth, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page(AccountAccess.VIEWER)
+
+        expect(wrapper.find('[data-testid="finance-booking-create"]').exists()).toBe(false)
+        await wrapper.findAll('[data-testid="finance-account-funds"] [role="tab"]')[2]?.trigger('click')
+        await flushPromises()
+        expect(wrapper.find('[data-testid="finance-booking-create"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="finance-statement-open"]').exists()).toBe(false)
+    })
 })
 
 describe('the account page', () => {
@@ -101,8 +162,8 @@ describe('the account page', () => {
         await wrapper.get('[data-testid="finance-year-next"]').trigger('click')
         await flushPromises()
 
-        expect(api.getAccountSummary).toHaveBeenLastCalledWith(1, 2027)
-        expect(api.listBookings).toHaveBeenLastCalledWith(1, 2027)
+        expect(api.getAccountSummary).toHaveBeenLastCalledWith(1, 2027, null)
+        expect(api.listBookings).toHaveBeenLastCalledWith(1, 2027, null)
     })
 
     it('books money coming in from a member, the amount signed by the direction', async () => {
@@ -138,9 +199,9 @@ describe('the account page', () => {
 
     it('moves money to another account the reader keeps the books of', async () => {
         api.listReadableAccounts.mockResolvedValue([
-            {account: ACCOUNT, access: AccountAccess.BOOKKEEPER},
-            {account: createFinanceAccount({id: 2, name: 'Kasse'}), access: AccountAccess.BOOKKEEPER},
-            {account: createFinanceAccount({id: 3, name: 'Jugend'}), access: AccountAccess.VIEWER},
+            {account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: createFinanceAccount({id: 2, name: 'Kasse'}), access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: createFinanceAccount({id: 3, name: 'Jugend'}), access: AccountAccess.VIEWER, fundId: null},
         ])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
         await wrapper.get('[data-testid="finance-transfer-create"]').trigger('click')
@@ -163,7 +224,7 @@ describe('the account page', () => {
     })
 
     it('takes no new or changed bookings on an archived account, but still deletes one', async () => {
-        api.getReadableAccount.mockResolvedValue({account: {...ACCOUNT, archived: true}, access: AccountAccess.BOOKKEEPER})
+        api.getReadableAccount.mockResolvedValue({account: {...ACCOUNT, archived: true}, access: AccountAccess.BOOKKEEPER, fundId: null})
         api.getAccountSummary.mockResolvedValue(SUMMARY)
         view = await mountSuspended(AccountView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
         await flushPromises()

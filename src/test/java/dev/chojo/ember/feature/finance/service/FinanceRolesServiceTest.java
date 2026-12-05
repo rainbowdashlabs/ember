@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -66,7 +67,7 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        var access = new FinanceAccessService(FINANCE_ACCOUNTS, restrictionService);
+        var access = new FinanceAccessService(FINANCE_ACCOUNTS, new FinanceFundRepository(), restrictionService);
         roles = new FinanceRolesService(access, PARTNERS, new FinanceBudgetRepository(), CATEGORY_REPO);
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),

@@ -89,6 +89,7 @@ class FinanceDuesRoutesTest {
                 12,
                 STATION,
                 3,
+                null,
                 2027,
                 1,
                 LocalDate.of(2027, 3, 1),

@@ -37,6 +37,7 @@ const emit = defineEmits<{
   share: [setup: AccountSetup]
   archive: [setup: AccountSetup]
   remove: [setup: AccountSetup]
+  funds: [setup: AccountSetup]
 }>()
 
 const {t} = useI18n()
@@ -70,6 +71,8 @@ function reachesNobody(setup: AccountSetup): boolean {
         <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-account-edit-${row.account.id}`" @click="emit('edit', row)"/>
         <IconButton :icon="['fas', 'lock']" :label="t('finance.setup.accounts.closedYears')"
                     :data-testid="`finance-account-years-${row.account.id}`" @click="emit('years', row)"/>
+        <IconButton :icon="['fas', 'sitemap']" :label="t('finance.funds.manage')" :data-testid="`finance-account-funds-${row.account.id}`"
+                    @click="emit('funds', row)"/>
         <IconButton :icon="['fas', 'share-nodes']" :label="t('finance.federation.sharesTitle')" :data-testid="`finance-account-share-${row.account.id}`"
                     @click="emit('share', row)"/>
         <IconButton :icon="row.account.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"

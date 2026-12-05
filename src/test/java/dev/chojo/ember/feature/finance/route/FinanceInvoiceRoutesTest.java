@@ -120,6 +120,7 @@ class FinanceInvoiceRoutesTest {
                         1,
                         STATION,
                         2,
+                        null,
                         2026,
                         1,
                         LocalDate.of(2026, 3, 1),

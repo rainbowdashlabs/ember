@@ -10,14 +10,20 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Who may read and book on which finance account.
@@ -30,12 +36,120 @@ import java.util.List;
 @Singleton
 public class FinanceAccessService {
     private final FinanceAccountRepository accounts;
+    private final FinanceFundRepository funds;
     private final RestrictionService restrictions;
 
     @Inject
-    public FinanceAccessService(FinanceAccountRepository accounts, RestrictionService restrictions) {
+    public FinanceAccessService(
+            FinanceAccountRepository accounts, FinanceFundRepository funds, RestrictionService restrictions) {
         this.accounts = accounts;
+        this.funds = funds;
         this.restrictions = restrictions;
+    }
+
+    /**
+     * What a member may do with one fund: what they may do with the whole account, or else what the fund's own
+     * people grant them.
+     *
+     * @param account  the account
+     * @param fund     a fund of it
+     * @param memberId the member
+     * @return the access, {@link AccountAccess#NONE} when neither grants any
+     */
+    public AccountAccess fundAccessOf(FinanceAccount account, FinanceFund fund, int memberId) {
+        var whole = accessOf(account, memberId);
+        if (whole.books()) return whole;
+        if (restrictions.restrictedTo(RestrictionType.FINANCE_FUND_BOOKKEEPERS, fund.id(), memberId)) {
+            return AccountAccess.BOOKKEEPER;
+        }
+        if (whole.reads() || restrictions.restrictedTo(RestrictionType.FINANCE_FUND_VIEWERS, fund.id(), memberId)) {
+            return AccountAccess.VIEWER;
+        }
+        return AccountAccess.NONE;
+    }
+
+    /**
+     * The funds a member reads or keeps the books of without reading the whole account they are part of.
+     *
+     * @param session the member
+     * @return the funds, with their accounts
+     */
+    public List<ReadableFund> readableFunds(StationSession session) {
+        var whole = readable(session).stream()
+                .collect(Collectors.toMap(readable -> readable.account().id(), ReadableAccount::access));
+        var loaded = new HashMap<Integer, FinanceAccount>();
+        return funds.findAccessBy(session.stationId(), session.member().id()).stream()
+                .filter(access ->
+                        grantsMore(access.access(), whole.get(access.fund().accountId())))
+                .map(access -> new ReadableFund(
+                        loaded.computeIfAbsent(access.fund().accountId(), id -> accounts.findById(id)
+                                .orElseThrow()),
+                        access.fund(),
+                        access.access()))
+                .toList();
+    }
+
+    /**
+     * Whether what a fund's own people grant goes beyond what the member may do with the whole account, as keeping
+     * the books of one fund of an account they only read.
+     */
+    private static boolean grantsMore(AccountAccess fund, @Nullable AccountAccess whole) {
+        if (whole == null) return true;
+        return fund.books() && !whole.books();
+    }
+
+    /**
+     * One fund of an account the caller reads, through the whole account or through the fund's own people.
+     *
+     * @param session   the caller
+     * @param accountId the account
+     * @param fundId    the fund
+     * @return the account, narrowed to that fund, with the caller's access to it
+     */
+    public ReadableAccount requireReadableFund(StationSession session, int accountId, int fundId) {
+        var account = accounts.findById(accountId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+        var fund = funds.findById(fundId)
+                .filter(found -> found.accountId() == accountId)
+                .orElse(null);
+        if (fund == null) {
+            if (accessOf(account, session.member().id()).reads()) throw FinanceRefusal.FUND_NOT_HERE.raise();
+            throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
+        }
+        var access = fundAccessOf(account, fund, session.member().id());
+        if (!access.reads()) throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
+        return new ReadableAccount(account, access, fund.id());
+    }
+
+    /**
+     * The account a caller books on, for a booking on one fund of it: whoever keeps the books of the whole account
+     * books on every fund, the people of a fund on that fund only. A fund left out means the account's first fund,
+     * or no fund on an account that is not split.
+     *
+     * @param session   the caller
+     * @param accountId the account
+     * @param fundId    the fund, or null
+     * @return the account, narrowed to the fund for the people of a fund only
+     */
+    public ReadableAccount requireBookkeeperOfFund(StationSession session, int accountId, @Nullable Integer fundId) {
+        var readable = accounts.findById(accountId)
+                .filter(found -> found.stationId() == session.stationId())
+                .map(account -> new ReadableAccount(
+                        account, accessOf(account, session.member().id())))
+                .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+        if (readable.access().books()) return readable;
+        var split = funds.findByAccount(accountId);
+        Integer target = fundId != null
+                ? fundId
+                : split.isEmpty() ? null : split.getFirst().id();
+        if (target == null) {
+            if (!readable.access().reads()) throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
+            throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+        }
+        var narrowed = requireReadableFund(session, accountId, target);
+        if (!narrowed.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+        return narrowed;
     }
 
     /**

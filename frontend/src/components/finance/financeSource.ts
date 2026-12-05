@@ -24,6 +24,7 @@ import type {
     FinanceStatementView,
     FinanceYearState,
     FinanceCategory,
+    FinanceFund,
     FinanceInvoiceRequest,
     InvoiceDirection,
     InvoicePaymentRequest,
@@ -55,15 +56,18 @@ export interface FinanceSource {
     transfers: boolean
     /** The accounts the reader reaches through the source: the account itself for a shared one. */
     accounts(): Promise<ReadableAccount[]>
-    account(accountId: number): Promise<ReadableAccount>
+    /** The account, or for whoever reads one fund of it only, the account narrowed to that fund. */
+    account(accountId: number, fundId?: number | null): Promise<ReadableAccount>
+    /** The funds of a split account the reader reads as a whole; none for an account that is not split. */
+    funds(accountId: number): Promise<FinanceFund[]>
     yearStartMonth(): Promise<number>
     categories(): Promise<FinanceCategory[]>
     counterparties(): Promise<Counterparty[]>
     members(): Promise<MemberCompletion[]>
     /** The bank details of the members, for whoever keeps the books. */
     memberBanks(): Promise<MemberBankDetails[]>
-    summary(accountId: number, year?: number | null): Promise<AccountSummary>
-    bookings(accountId: number, year?: number | null): Promise<BookingLine[]>
+    summary(accountId: number, year?: number | null, fundId?: number | null): Promise<AccountSummary>
+    bookings(accountId: number, year?: number | null, fundId?: number | null): Promise<BookingLine[]>
     createBooking(accountId: number, request: BookingRequest): Promise<FinanceBooking>
     updateBooking(bookingId: number, request: BookingRequest): Promise<FinanceBooking>
     removeBooking(bookingId: number): Promise<void>
@@ -107,6 +111,18 @@ export interface StatementLayout {
     detect?: boolean
 }
 
+/**
+ * An account for a reader who reads it whole, or narrowed to one fund: through the whole account when the reader reads
+ * it, else through the funds the reader reaches without it.
+ */
+async function fundOnlyAccount(accountId: number, fundId: number): Promise<ReadableAccount> {
+    const mine = await local.listMyFunds()
+    const own = mine.find(entry => entry.account.id === accountId && entry.fund.id === fundId)
+    if (own) return {account: own.account, access: own.access, fundId}
+    const whole = await local.getReadableAccount(accountId)
+    return {...whole, fundId}
+}
+
 /** The station's own finances. */
 export function localFinanceSource(): FinanceSource {
     return {
@@ -117,14 +133,15 @@ export function localFinanceSource(): FinanceSource {
         maxInvoiceBytes: INVOICE_MAX_BYTES,
         transfers: true,
         accounts: () => local.listReadableAccounts(),
-        account: accountId => local.getReadableAccount(accountId),
+        account: (accountId, fundId) => fundId ? fundOnlyAccount(accountId, fundId) : local.getReadableAccount(accountId),
+        funds: accountId => local.listFunds(accountId),
         yearStartMonth: async () => (await local.getFinanceSettings()).yearStartMonth,
         categories: () => local.listCategories(),
         counterparties: () => local.listCounterparties(),
         members: () => listCompletions(),
         memberBanks: () => local.listMemberBanks(),
-        summary: (accountId, year) => local.getAccountSummary(accountId, year),
-        bookings: (accountId, year) => local.listBookings(accountId, year),
+        summary: (accountId, year, fundId) => local.getAccountSummary(accountId, year, fundId),
+        bookings: (accountId, year, fundId) => local.listBookings(accountId, year, fundId),
         createBooking: (accountId, request) => local.createBooking(accountId, request),
         updateBooking: (bookingId, request) => local.updateBooking(bookingId, request),
         removeBooking: bookingId => local.removeBooking(bookingId),
@@ -177,6 +194,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         transfers: false,
         accounts: async () => [await account()],
         account: () => account(),
+        funds: async () => [],
         yearStartMonth: async () => (await partner.getFederatedSettings(stationUid, accountUid)).yearStartMonth,
         categories: async () => (await partner.getFederatedSettings(stationUid, accountUid)).categories,
         counterparties: () => partner.listFederatedCounterparties(stationUid, accountUid),

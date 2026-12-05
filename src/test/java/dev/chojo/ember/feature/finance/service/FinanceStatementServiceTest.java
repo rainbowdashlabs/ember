@@ -44,6 +44,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -112,7 +113,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         var categoryRepo = new FinanceCategoryRepository();
         var invoiceRepo = new FinanceInvoiceRepository();
         var statementRepo = new FinanceStatementRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var documents = newDocumentService();
         invoices = new FinanceInvoiceService(
@@ -135,7 +136,15 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 new ReimbursementHandlers(access, accounts, restrictionService),
                 new DomainEventBus(Set.of()));
         bookingService = new FinanceBookingService(
-                bookingRepo, accounts, categoryRepo, invoiceRepo, duesRepo, access, payees, stationRepo);
+                bookingRepo,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                duesRepo,
+                access,
+                payees,
+                new FinanceFundRepository(),
+                stationRepo);
         var payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -458,7 +467,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         List.of(
                                 book(view.lines().get(0).line().id(), gear.id(), null),
                                 dues(view.lines().get(1).line().id(), entry.id()))));
-        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026).isEmpty());
+        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026, null).isEmpty());
         assertEquals(
                 0, duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
     }
@@ -823,7 +832,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
         var after = statements.view(session(), view.statement());
         assertTrue(after.lines().stream().allMatch(line -> line.line().open()));
-        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026).isEmpty());
+        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026, null).isEmpty());
     }
 
     /**

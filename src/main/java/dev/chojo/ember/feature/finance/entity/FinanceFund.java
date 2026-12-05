@@ -1,0 +1,46 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.entity;
+
+import de.chojo.sadu.mapper.rowmapper.RowMapping;
+
+import java.time.Instant;
+
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
+
+/**
+ * A part of an account's money that belongs to one holder. An account with funds is split: every booking on it
+ * belongs to one fund. Its first fund, the one with the lowest id, takes the bookings that name none.
+ *
+ * @param id                  the fund
+ * @param accountId           the account it is part of
+ * @param holderId            the holder its money belongs to
+ * @param name                its name, unique within the account
+ * @param openingBalanceCents its share of the account's opening balance
+ * @param archived            whether it takes no new bookings
+ * @param createdAt           when it was set up
+ */
+public record FinanceFund(
+        int id,
+        int accountId,
+        int holderId,
+        String name,
+        long openingBalanceCents,
+        boolean archived,
+        Instant createdAt) {
+
+    /** Reads a fund row. */
+    public static RowMapping<FinanceFund> map() {
+        return row -> new FinanceFund(
+                row.getInt("id"),
+                row.getInt("account_id"),
+                row.getInt("holder_id"),
+                row.getString("name"),
+                row.getLong("opening_balance_cents"),
+                row.getBoolean("archived"),
+                row.get("created_at", INSTANT_TIMESTAMP));
+    }
+}

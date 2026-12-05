@@ -23,7 +23,8 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 /**
  * The day an account's books start and the money it held then, for an account that existed before
  * it came into Ember. Bookings before that day are refused, and the day cannot move past bookings
- * already made or a closed year. An amount below zero is an overdrawn account.
+ * already made or a closed year. An amount below zero is an overdrawn account. On an account split into funds only
+ * the day is set here: the money held then is the sum of the funds' shares, which are set with the funds.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -36,7 +37,9 @@ const props = withDefaults(defineProps<{
   onSaved: () => Promise<void> | void
   /** Where the finances come from, the station's own where left out. */
   source?: FinanceSource
-}>(), {source: () => localFinanceSource()})
+  /** Whether the account is split into funds, whose shares make up the money held at the start. */
+  split?: boolean
+}>(), {source: () => localFinanceSource(), split: false})
 
 const {t} = useI18n()
 const day = ref('')
@@ -44,8 +47,8 @@ const amount = ref('')
 const cents = computed(() => parseEuro(amount.value))
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
-  if (cents.value === null) return
-  await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value})
+  if (cents.value === null && !props.split) return
+  await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value ?? 0})
   open.value = false
   await props.onSaved()
 })
@@ -67,14 +70,15 @@ watch(open, isOpen => {
         <LabelledField :label="t('finance.opening.day')" hint>
           <DateInput v-model="day" data-testid="finance-opening-day"/>
         </LabelledField>
-        <LabelledField :label="t('finance.opening.amount')" :error="amount.trim() !== '' && cents === null ? t('finance.budgets.problem.amount') : ''">
+        <LabelledField v-if="!split" :label="t('finance.opening.amount')" :error="amount.trim() !== '' && cents === null ? t('finance.budgets.problem.amount') : ''">
           <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-opening-amount"/>
         </LabelledField>
       </div>
+      <MutedText v-if="split" tag="p" size="sm" data-testid="finance-opening-split">{{ t('finance.funds.openingSplit') }}</MutedText>
       <FailureAlert :failure="failure"/>
       <ButtonRow pair align="end">
         <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :disabled="saving || cents === null" :icon="['fas', 'floppy-disk']" data-testid="finance-opening-submit" @click="submit">
+        <PrimaryButton :disabled="saving || (cents === null && !split)" :icon="['fas', 'floppy-disk']" data-testid="finance-opening-submit" @click="submit">
           {{ t('common.save') }}
         </PrimaryButton>
       </ButtonRow>

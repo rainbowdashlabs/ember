@@ -358,6 +358,91 @@ COMMENT ON COLUMN ember_schema.finance_closed_year.year IS 'The financial year, 
 COMMENT ON COLUMN ember_schema.finance_closed_year.closed_at IS 'When the year was closed.';
 COMMENT ON COLUMN ember_schema.finance_closed_year.closed_by IS 'References the member who closed it, NULL when unknown.';
 
+-- An account can be split into funds, each belonging to one holder, so two holders sharing one bank account keep their money apart. Every booking on a split account belongs to one fund, and each fund has its own people.
+CREATE TABLE ember_schema.finance_fund
+(
+    id                          SERIAL PRIMARY KEY,
+    account_id                  INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    holder_id                   INTEGER     NOT NULL REFERENCES ember_schema.finance_holder (id) ON DELETE CASCADE,
+    name                        TEXT        NOT NULL,
+    opening_balance_cents       BIGINT      NOT NULL DEFAULT 0,
+    archived                    BOOLEAN     NOT NULL DEFAULT FALSE,
+    bookkeeper_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (bookkeeper_restriction_mode IN ('AND', 'OR')),
+    viewer_restriction_mode     TEXT        NOT NULL DEFAULT 'AND' CHECK (viewer_restriction_mode IN ('AND', 'OR')),
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (account_id, name)
+);
+
+CREATE INDEX idx_finance_fund_holder ON ember_schema.finance_fund (holder_id);
+
+COMMENT ON TABLE ember_schema.finance_fund IS
+    'A part of an account''s money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. An account with funds is split: each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only.';
+COMMENT ON COLUMN ember_schema.finance_fund.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_fund.account_id IS 'References the account the fund is part of.';
+COMMENT ON COLUMN ember_schema.finance_fund.holder_id IS 'References the holder the money of the fund belongs to. Removing a holder that funds belong to is refused before it reaches the database; removing the station removes both.';
+COMMENT ON COLUMN ember_schema.finance_fund.name IS 'The fund''s name, unique within its account.';
+COMMENT ON COLUMN ember_schema.finance_fund.opening_balance_cents IS 'The fund''s share of the account''s opening balance, in euro cents. The account''s opening balance is the sum over its funds.';
+COMMENT ON COLUMN ember_schema.finance_fund.archived IS 'Whether the fund is no longer in use. An archived fund keeps its bookings and takes no new ones.';
+COMMENT ON COLUMN ember_schema.finance_fund.bookkeeper_restriction_mode IS 'AND/OR mode for the fund''s bookkeeper restrictions.';
+COMMENT ON COLUMN ember_schema.finance_fund.viewer_restriction_mode IS 'AND/OR mode for the fund''s viewer restrictions.';
+COMMENT ON COLUMN ember_schema.finance_fund.created_at IS 'When the fund was set up.';
+
+CREATE TABLE ember_schema.finance_fund_bookkeeper_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    fund_id   INT NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_fund_bookkeeper_restriction_fund ON ember_schema.finance_fund_bookkeeper_restriction (fund_id);
+
+COMMENT ON TABLE ember_schema.finance_fund_bookkeeper_restriction IS
+    'Who keeps the books of one fund: books on it and reads its bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account.';
+COMMENT ON COLUMN ember_schema.finance_fund_bookkeeper_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_fund_bookkeeper_restriction.fund_id IS 'References the fund.';
+COMMENT ON COLUMN ember_schema.finance_fund_bookkeeper_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_fund_bookkeeper_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_fund_bookkeeper_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_fund_bookkeeper_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+CREATE TABLE ember_schema.finance_fund_viewer_restriction
+(
+    id        SERIAL PRIMARY KEY,
+    fund_id   INT NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE CASCADE,
+    user_type TEXT,
+    group_id  INT REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    tag_id    INT REFERENCES ember_schema.user_tag (id) ON DELETE CASCADE,
+    member_id INT REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(user_type, group_id, tag_id, member_id) = 1)
+);
+
+CREATE INDEX idx_finance_fund_viewer_restriction_fund ON ember_schema.finance_fund_viewer_restriction (fund_id);
+
+COMMENT ON TABLE ember_schema.finance_fund_viewer_restriction IS
+    'Who reads one fund: its balance and bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account.';
+COMMENT ON COLUMN ember_schema.finance_fund_viewer_restriction.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.finance_fund_viewer_restriction.fund_id IS 'References the fund.';
+COMMENT ON COLUMN ember_schema.finance_fund_viewer_restriction.user_type IS
+    'Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set.';
+COMMENT ON COLUMN ember_schema.finance_fund_viewer_restriction.group_id IS 'Required group membership.';
+COMMENT ON COLUMN ember_schema.finance_fund_viewer_restriction.tag_id IS 'Required tag.';
+COMMENT ON COLUMN ember_schema.finance_fund_viewer_restriction.member_id IS
+    'Specific member (always OR-connected, bypasses AND/OR mode).';
+
+ALTER TABLE ember_schema.finance_booking
+    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+
+CREATE INDEX idx_finance_booking_fund ON ember_schema.finance_booking (fund_id) WHERE fund_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.finance_booking.fund_id IS
+    'References the fund of a split account the booking belongs to. NULL on an account that is not split; every booking of a split account names one. A transfer between two funds of one account is a pair of bookings on that account.';
+
 -- Invoices are documents of their own kind: kept in the document store, but shown only to the people who read the account they belong to, with what was owed, to whom and whether it is paid.
 
 ALTER TABLE ember_schema.member_document

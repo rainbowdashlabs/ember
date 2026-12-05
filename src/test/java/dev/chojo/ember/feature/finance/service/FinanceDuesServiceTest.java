@@ -41,6 +41,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
@@ -108,7 +109,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         var categoryRepo = new FinanceCategoryRepository();
         var duesRepo = new FinanceDuesRepository();
         var holders = new FinanceHolderRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
         bookingService = new FinanceBookingService(
                 bookings,
@@ -118,6 +119,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 duesRepo,
                 access,
                 payees,
+                new FinanceFundRepository(),
                 stationRepo);
         dues = new FinanceDuesService(
                 duesRepo,

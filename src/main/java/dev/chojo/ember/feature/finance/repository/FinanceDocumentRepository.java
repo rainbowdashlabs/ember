@@ -278,7 +278,7 @@ public class FinanceDocumentRepository {
     public List<FinanceBooking> unconfirmedDonations(
             int holderId, @Nullable Integer memberId, @Nullable Integer counterpartyId, int year) {
         return query("""
-                SELECT b.id, b.station_id, b.account_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
+                SELECT b.id, b.station_id, b.account_id, b.fund_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
                        b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id, b.created_by,
                        b.created_at, b.updated_at
                 FROM finance_booking b

@@ -64,7 +64,7 @@ describe('DuesView', () => {
     })
 
     it('lists the plans and the missing dues, and lets a viewer set up nothing and pay nothing', async () => {
-        const wrapper = await page([{account: GIRO, access: AccountAccess.VIEWER}])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.VIEWER, fundId: null}])
 
         expect(wrapper.get('[data-testid="finance-dues-plans"]').text()).toContain('Beitrag 2026')
         expect(wrapper.findAll('[data-testid="finance-dues-entry-row"]')).toHaveLength(2)
@@ -73,7 +73,7 @@ describe('DuesView', () => {
     })
 
     it('books a payment on dues of an account the reader keeps the books of, with what is left as amount', async () => {
-        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER}, {account: KASSE, access: AccountAccess.VIEWER}])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}, {account: KASSE, access: AccountAccess.VIEWER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-dues-pay-12"]').exists()).toBe(false)
         await wrapper.get('[data-testid="finance-dues-pay-11"]').trigger('click')
@@ -90,7 +90,7 @@ describe('DuesView', () => {
 
     it('keeps paying a button of its own and puts what else a row allows in its menu', async () => {
         api.listMissingDues.mockResolvedValue([createFinanceDuesEntry({id: 11, planId: 5, accountId: 1, memberName: 'Paul Becker', paidCents: 2000})])
-        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-dues-pay-11"]').exists()).toBe(true)
         await wrapper.get('[data-testid="finance-dues-menu-11-trigger"]').trigger('click')

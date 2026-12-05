@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:d26d418fc9eced584c12cb27cd36590ceeb90d16aff5f9f7c2bd4a27784c4dec",
-  "generatedAt": "2026-12-05T15:29:06Z",
+  "schemaHash": "sha256:12a9da78179fce4b63345de796c3a02fd351a888bd24873092459e17202e1e3f",
+  "generatedAt": "2026-12-05T16:47:17Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17010,7 +17010,7 @@
     "finance_booking": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:46d39f2ee875801b5c89d7a1d069c1cf51b56194f55e6b2f672326c13f3f9029",
+      "tableHash": "sha256:cc0281632006c3615853270c6ab2b68d5c5a787e9c8b26479604dd87eed18458",
       "columns": [
         {
           "name": "id",
@@ -17123,6 +17123,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the booking was last changed."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fund of a split account the booking belongs to. NULL on an account that is not split; every booking of a split account names one. A transfer between two funds of one account is a pair of bookings on that account."
         }
       ],
       "foreignKeys": [
@@ -17149,6 +17156,12 @@
           "refTable": "station_member",
           "refColumn": "id",
           "onDelete": "SET NULL"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
         },
         {
           "column": "member_id",
@@ -18607,6 +18620,298 @@
         "reason": "Names no member or account"
       },
       "description": "A lower amount a dues plan sets for the members of a group, such as the youth members. A member of several such groups owes the lowest."
+    },
+    "finance_fund": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:25a8593acaecdcd72fdae487638edd318f4580a777ba481501f4f64a348d76e1",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the account the fund is part of."
+        },
+        {
+          "name": "holder_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the holder the money of the fund belongs to. Removing a holder that funds belong to is refused before it reaches the database; removing the station removes both."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The fund's name, unique within its account."
+        },
+        {
+          "name": "opening_balance_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The fund's share of the account's opening balance, in euro cents. The account's opening balance is the sum over its funds."
+        },
+        {
+          "name": "archived",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the fund is no longer in use. An archived fund keeps its bookings and takes no new ones."
+        },
+        {
+          "name": "bookkeeper_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "AND/OR mode for the fund's bookkeeper restrictions."
+        },
+        {
+          "name": "viewer_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "AND/OR mode for the fund's viewer restrictions."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the fund was set up."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "holder_id",
+          "refTable": "finance_holder",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The station's own funds, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "A part of an account's money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. An account with funds is split: each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only."
+    },
+    "finance_fund_bookkeeper_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:e5e5e1af03f53110f97892806c689e391d285704511eca384d548db80c34a0f1",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the fund."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who keeps the books of one fund: books on it and reads its bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account."
+    },
+    "finance_fund_viewer_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:e5e5e1af03f53110f97892806c689e391d285704511eca384d548db80c34a0f1",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the fund."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who reads one fund: its balance and bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account."
     },
     "finance_holder": {
       "feature": "finance",

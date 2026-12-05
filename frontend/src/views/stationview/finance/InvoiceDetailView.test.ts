@@ -60,7 +60,7 @@ function onTheDay(day: string) {
 
 async function page(invoice: InvoiceView, access: AccountAccess): Promise<VueWrapper> {
     api.getInvoice.mockResolvedValue(invoice)
-    api.listReadableAccounts.mockResolvedValue([{account: ACCOUNT, access}] satisfies ReadableAccount[])
+    api.listReadableAccounts.mockResolvedValue([{account: ACCOUNT, access, fundId: null}] satisfies ReadableAccount[])
     view = await mountSuspended(InvoiceDetailView)
     await flushPromises()
     return view
@@ -224,8 +224,8 @@ describe('the invoice page', () => {
     it('offers no archived account but the one the invoice already has', async () => {
         api.getInvoice.mockResolvedValue(createInvoiceView({id: 7}))
         api.listReadableAccounts.mockResolvedValue([
-            {account: ACCOUNT, access: AccountAccess.BOOKKEEPER},
-            {account: createFinanceAccount({id: 6, name: 'Altes Konto', archived: true}), access: AccountAccess.BOOKKEEPER},
+            {account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: createFinanceAccount({id: 6, name: 'Altes Konto', archived: true}), access: AccountAccess.BOOKKEEPER, fundId: null},
         ] satisfies ReadableAccount[])
         view = await mountSuspended(InvoiceDetailView)
         await flushPromises()

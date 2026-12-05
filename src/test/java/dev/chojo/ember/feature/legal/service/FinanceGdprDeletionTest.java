@@ -249,6 +249,7 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
                 0,
                 station.id(),
                 accountId,
+                null,
                 2026,
                 bookings.nextNumber(accountId, 2026),
                 DAY,

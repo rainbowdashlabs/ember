@@ -52,7 +52,9 @@ public class FinanceRolesService {
         var sharing = partners.sharingPartners(stationId);
         var reached = partners.reached(session, sharing);
         boolean readsStationAccount = !readable.isEmpty();
-        boolean readsAccount = readsStationAccount || !reached.isEmpty();
+        boolean readsAccount = readsStationAccount
+                || !reached.isEmpty()
+                || !access.readableFunds(session).isEmpty();
         boolean keepsBooks =
                 readable.stream().anyMatch(account -> account.access().books());
         boolean ownsBudget = !budgets.ownedBy(stationId, memberId).isEmpty()

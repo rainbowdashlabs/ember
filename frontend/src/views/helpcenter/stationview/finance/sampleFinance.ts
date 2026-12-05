@@ -80,10 +80,10 @@ const OLD = account(4, 1, 'Sparbuch Fahrzeughalle', AccountKind.BANK, {archived:
 
 /** The accounts a treasurer reaches: two whose books they keep, one they only read and one archived. */
 export const SAMPLE_READABLE: readonly ReadableAccount[] = [
-    {account: CURRENT, access: AccountAccess.BOOKKEEPER},
-    {account: CASH_BOX, access: AccountAccess.BOOKKEEPER},
-    {account: YOUTH, access: AccountAccess.VIEWER},
-    {account: OLD, access: AccountAccess.VIEWER},
+    {account: CURRENT, access: AccountAccess.BOOKKEEPER, fundId: null},
+    {account: CASH_BOX, access: AccountAccess.BOOKKEEPER, fundId: null},
+    {account: YOUTH, access: AccountAccess.VIEWER, fundId: null},
+    {account: OLD, access: AccountAccess.VIEWER, fundId: null},
 ]
 
 /** The group of the board and the tag of the cash auditors the sample audiences name. */
@@ -205,11 +205,12 @@ function line(id: number, number: number, bookedOn: string, amountCents: number,
     other: {id: number, name: string} | null = null): BookingLine {
     return {
         booking: {
-            id, stationId: STATION, accountId: 1, year: 2026, number, bookedOn, amountCents, categoryId, counterpartyId: null, memberId: null,
+            id, stationId: STATION, accountId: 1, fundId: null, year: 2026, number, bookedOn, amountCents, categoryId, counterpartyId: null, memberId: null,
             counterpartyName, purpose, transfer: other !== null, transferId: other ? '00000000-0000-0000-0000-000000000001' : null,
             createdBy: null, createdAt: CREATED, updatedAt: CREATED,
         },
         otherAccountId: other?.id ?? null,
+        otherFundId: null,
         otherAccountName: other?.name ?? null,
         invoiceId: null,
         confirmedBy: null,

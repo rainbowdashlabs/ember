@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -110,7 +111,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var accounts = new FinanceAccountRepository();
         var bookings = new FinanceBookingRepository();
         var categoryRepo = new FinanceCategoryRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         documents = newDocumentService();
         invoices = new FinanceInvoiceService(
                 invoiceRepo,
@@ -143,6 +144,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 new FinanceDuesRepository(),
                 access,
                 new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                new FinanceFundRepository(),
                 stationRepo);
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
@@ -203,7 +205,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     @Test
     void anOpenInvoiceDrawsAPaymentCodeForItsBookkeepers() {
         var codes = new InvoicePaymentCodes(
-                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService());
         var arrived = invoices.upload(
@@ -232,7 +235,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     @Test
     void thePaymentCodeTakesTheAddressBookFirst() {
         var codes = new InvoicePaymentCodes(
-                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService());
         var keeperSession = stationSession(keeper);

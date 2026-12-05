@@ -37,7 +37,7 @@ public class FinanceStatementRepository {
             id, statement_id, account_id, position, booked_on, amount_cents, purpose, counterparty_name,
             counterparty_iban, bank_reference, fingerprint, outcome, booking_id, by_reference""";
     private static final String BOOKING_COLUMNS = """
-            b.id, b.station_id, b.account_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
+            b.id, b.station_id, b.account_id, b.fund_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
             b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id, b.created_by, b.created_at,
             b.updated_at""";
 

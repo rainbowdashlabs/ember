@@ -2708,6 +2708,15 @@ volumes:
                 + 'Mitgliedstypen und einzelne Mitglieder wählen.',
             nobodyText: 'Ist bei einem Konto niemand eingetragen, sieht es niemand, auch du nicht. Der Dialog '
                 + 'weist dann rot darauf hin, und in der Liste trägt das Konto ein rotes Abzeichen.',
+            fundsTitle: 'Ein Konto in Töpfe aufteilen',
+            fundsText: 'Teilen sich zwei Inhaber ein Konto, etwa Förderverein und Jugendfeuerwehr, teilst du es über das '
+                + 'Topf-Symbol in der Kontenliste in Töpfe auf. Der erste Topf gehört dem Inhaber des Kontos und übernimmt alle '
+                + 'bisherigen Buchungen und den Anfangsbestand. Weitere Töpfe bekommen einen Inhaber und einen Anteil am '
+                + 'Anfangsbestand.',
+            fundsPeopleText: 'Je Topf trägst du Personen ein, die nur diesen Topf führen oder sehen. Sie sehen Stand und '
+                + 'Buchungen ihres Topfs, nie den Rest des Kontos. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '
+                + 'ersten Topf kannst du weder archivieren noch löschen, einen anderen Topf nur löschen, solange keine '
+                + 'Buchung darin liegt.',
             archiveTitle: 'Archivieren und löschen',
             archiveText: 'Ein Konto, das nicht mehr genutzt wird, archivierst du mit dem Kistensymbol. Mit demselben '
                 + 'Knopf nimmst du es wieder in Verwendung.',
@@ -2866,6 +2875,13 @@ volumes:
                 + 'du buchst und was an diesem Tag auf dem Konto war.',
             statementText: 'Mit „Kontoauszug einlesen“ holst du die Umsätze aus einer Datei deiner Bank. Kontoauszüge, '
                 + 'die noch geprüft werden, stehen oben auf der Seite, bis alle ihre Zeilen bestätigt sind.',
+            fundsTitle: 'Töpfe',
+            fundsText: 'Ist das Konto in Töpfe aufgeteilt, wählst du oben zwischen dem ganzen Konto und einem Topf. Zahlen '
+                + 'und Buchungen gelten dann für den gewählten Topf. Jede Buchung gehört zu einem Topf; im Buchungsdialog '
+                + 'wählst du ihn, und eine Umbuchung verschiebt Geld auch zwischen zwei Töpfen desselben Kontos.',
+            fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
+                + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
+                + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
             yearCloseTitle: 'Jahresabschluss und Prüfung',
             yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es ab, wer die Bücher des Kontos führt. Dazu gibst du '
                 + 'den Kontostand zum Jahresende ein, wie ihn der Kontoauszug oder die gezählte Kasse zeigt. Passt er zu '

@@ -80,7 +80,7 @@ describe('EventFeePanel', () => {
     })
 
     it('asks a fee for the date with the account kept, without choosing payers', async () => {
-        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 3}), access: AccountAccess.BOOKKEEPER}])
+        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 3}), access: AccountAccess.BOOKKEEPER, fundId: null}])
         const wrapper = await panel(true)
 
         await wrapper.get('[data-testid="event-fee-ask"]').trigger('click')

@@ -60,13 +60,13 @@ beforeEach(() => {
 /** The reimbursements page: for bookkeepers only, approving with an account and a category, paying and rejecting. */
 describe('ReimbursementsView', () => {
     it('shows a reader who keeps no books that the page is not theirs', async () => {
-        const wrapper = await page([{account: KASSE, access: AccountAccess.VIEWER}])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.VIEWER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(true)
     })
 
     it('approves on an account the reader keeps the books of, under a spending category, showing the member has no bank details', async () => {
-        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
         await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
         await flushPromises()
 
@@ -84,7 +84,7 @@ describe('ReimbursementsView', () => {
 
     it('pays an approved one with the member\'s IBAN shown, and rejects with a reason', async () => {
         api.getMemberBank.mockResolvedValue({memberId: 7, accountHolder: 'Paul Becker', iban: 'DE89370400440532013000', bic: null, updatedAt: '2026-06-01T10:00:00Z'})
-        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
         await wrapper.get('[data-testid="finance-reimbursement-pay-2"]').trigger('click')
         await flushPromises()
 
@@ -103,7 +103,7 @@ describe('ReimbursementsView', () => {
     })
 
     it('leaves the reader\'s own reimbursement to somebody else', async () => {
-        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-reimbursement-own-3"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-reimbursement-approve-3"]').exists()).toBe(false)
@@ -113,7 +113,7 @@ describe('ReimbursementsView', () => {
 
     it('shows that the bank details are hidden when the request for them is refused', async () => {
         api.getMemberBank.mockRejectedValue(new Error('refused'))
-        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
         await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
         await flushPromises()
 

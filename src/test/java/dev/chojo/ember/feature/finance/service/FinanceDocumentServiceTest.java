@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -130,11 +131,19 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var duesRepo = new FinanceDuesRepository();
         var holders = new FinanceHolderRepository();
         var addressBook = new FinanceAddressBookRepository();
-        access = new FinanceAccessService(accounts, restrictionService);
+        access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var bus = new DomainEventBus(Set.of());
         bookingService = new FinanceBookingService(
-                bookings, accounts, categoryRepo, invoiceRepo, duesRepo, access, payees, stationRepo);
+                bookings,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                duesRepo,
+                access,
+                payees,
+                new FinanceFundRepository(),
+                stationRepo);
         duesService = new FinanceDuesService(
                 duesRepo,
                 invoiceRepo,
@@ -911,7 +920,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 stationId,
                 accountRepo.create("doc-parent@test.com", "Pia", "Parent").id());
         stationMemberRepo.addManager(parent.id(), child.id());
-        var readable = new FinanceAccessService(new FinanceAccountRepository(), restrictionService)
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
                 .requireReadable(session(keeper), giro.id());
         int year = ISSUED.getYear() - 1;
         bookingService.create(
@@ -1039,7 +1049,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     }
 
     private static FinanceBooking book(FinanceAccount account, long cents, FinanceCategory category) {
-        var readable = new FinanceAccessService(new FinanceAccountRepository(), restrictionService)
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
                 .requireReadable(session(keeper), account.id());
         return bookingService.create(
                 session(keeper),

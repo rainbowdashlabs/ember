@@ -19,6 +19,7 @@ import {
     type BookingLine,
     type BudgetSide, type BudgetView,
     type FinanceBooking,
+    type FinanceFund,
     type FinanceBudget,
     type FinanceCategory,
     type FinanceAccount,
@@ -271,11 +272,17 @@ export function createBudgetView(budget: Partial<FinanceBudget> = {}, overrides:
     }
 }
 
+/** The first fund of the first account, belonging to the first holder, with nothing at its start. */
+export function createFinanceFund(overrides: Partial<FinanceFund> = {}): FinanceFund {
+    const id = nextId++
+    return {id, accountId: 1, holderId: 1, name: `Topf ${id}`, openingBalanceCents: 0, archived: false, createdAt: '2026-01-01T00:00:00Z', ...overrides}
+}
+
 /** A booking of fifty euros going out of the first account in 2026, to a name typed in. */
 export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): FinanceBooking {
     const id = nextId++
     return {
-        id, stationId: 'test-station', accountId: 1, year: 2026, number: id, bookedOn: '2026-03-01', amountCents: -5000,
+        id, stationId: 'test-station', accountId: 1, fundId: null, year: 2026, number: id, bookedOn: '2026-03-01', amountCents: -5000,
         categoryId: 1, counterpartyId: null, memberId: null, counterpartyName: 'Bäckerei Schmidt', purpose: '',
         transfer: false, transferId: null, createdBy: null, createdAt: '2026-03-01T10:00:00Z', updatedAt: '2026-03-01T10:00:00Z',
         ...overrides,
@@ -284,7 +291,7 @@ export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): F
 
 /** A booking as an account lists it, with no other account unless it is part of a transfer. */
 export function createBookingLine(booking: Partial<FinanceBooking> = {}, overrides: Partial<Omit<BookingLine, 'booking'>> = {}): BookingLine {
-    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, invoiceId: null, confirmedBy: null, ...overrides}
+    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, otherFundId: null, invoiceId: null, confirmedBy: null, ...overrides}
 }
 
 /** A received invoice fresh in the inbox, with nothing known about it yet. */

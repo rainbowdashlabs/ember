@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
@@ -94,7 +95,8 @@ class MailboxServiceTest extends RepositoryTestBase {
                 newDocumentService(),
                 new InvoiceFileReader(),
                 new FinanceAddressBookRepository());
-        var financeAccess = new FinanceAccessService(new FinanceAccountRepository(), restrictionService);
+        var financeAccess = new FinanceAccessService(
+                new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService);
         service = new MailboxService(
                 mailboxRepository,
                 ruleRepository,

@@ -68,7 +68,7 @@ describe('DocumentsView', () => {
     })
 
     it('shows a viewer only that documents are for bookkeepers', async () => {
-        const wrapper = await page([{account: GIRO, access: AccountAccess.VIEWER}])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.VIEWER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-documents-closed"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-documents"]').exists()).toBe(false)
@@ -76,7 +76,7 @@ describe('DocumentsView', () => {
     })
 
     it('mails a document to the recipient\'s address and writes an invoice', async () => {
-        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER}])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
 
         await wrapper.get('[data-testid="finance-document-send-1"]').trigger('click')
         await flushPromises()

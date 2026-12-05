@@ -41,7 +41,7 @@ describe('the finance sources', () => {
         expect(source.transfers).toBe(true)
         expect(source.invoiceHref(5)).toBe('/station/finance/invoices/5')
         expect(source.paymentCodePath({counterpartyId: 4})).toBe('/finance/counterparties/4/payment-code')
-        expect(local.listBookings).toHaveBeenCalledWith(3, 2026)
+        expect(local.listBookings).toHaveBeenCalledWith(3, 2026, undefined)
     })
 
     it('reaches a shared account through the partner station, without transfers', async () => {

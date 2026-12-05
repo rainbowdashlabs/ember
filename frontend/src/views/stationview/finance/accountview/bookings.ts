@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {CategoryDirection, type BookingLine, type BookingRequest, type FinanceCategory, type TransferRequest} from '@/api/generated/schema'
+import {CategoryDirection, type BookingLine, type BookingRequest, type FinanceCategory, type FinanceFund, type TransferRequest} from '@/api/generated/schema'
 import {categoryTree} from '@/components/finance/categories'
 import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
 import {payeeKindOf, payeeRequest, type PayeeDraft} from '@/components/finance/payee'
@@ -20,6 +20,8 @@ export interface BookingDraft extends PayeeDraft {
     amount: string
     categoryId: number | null
     purpose: string
+    /** The fund of a split account the booking goes to, or null for the first fund and on an account that is not split. */
+    fundId: number | null
 }
 
 /**
@@ -29,10 +31,10 @@ export interface BookingDraft extends PayeeDraft {
  * @param line  the booking to change, or nothing for a new one
  * @param today the station's day, as an ISO date
  */
-export function bookingDraft(line: BookingLine | null, today: string): BookingDraft {
+export function bookingDraft(line: BookingLine | null, today: string, fundId: number | null = null): BookingDraft {
     const booking = line?.booking
     if (!booking) {
-        return {bookedOn: today, direction: 'OUT', amount: '', categoryId: null, payeeKind: 'TEXT', memberId: null, counterpartyId: null, payeeName: '', purpose: ''}
+        return {bookedOn: today, direction: 'OUT', amount: '', categoryId: null, payeeKind: 'TEXT', memberId: null, counterpartyId: null, payeeName: '', purpose: '', fundId}
     }
     const payeeKind = payeeKindOf(booking)
     return {
@@ -45,6 +47,7 @@ export function bookingDraft(line: BookingLine | null, today: string): BookingDr
         counterpartyId: booking.counterpartyId,
         payeeName: payeeKind === 'TEXT' ? booking.counterpartyName : '',
         purpose: booking.purpose,
+        fundId: booking.fundId,
     }
 }
 
@@ -78,6 +81,7 @@ export function bookingRequest(draft: BookingDraft): BookingRequest {
         categoryId: draft.categoryId,
         ...payeeRequest(draft),
         purpose: draft.purpose.trim() || null,
+        fundId: draft.fundId,
     }
 }
 
@@ -111,6 +115,10 @@ export interface TransferDraft {
     bookedOn: string
     amount: string
     purpose: string
+    /** The fund of this account the money leaves, on a split account. */
+    fromFundId: number | null
+    /** The fund of the other account the money reaches, on a split account. */
+    toFundId: number | null
 }
 
 /**
@@ -120,12 +128,14 @@ export interface TransferDraft {
  * @param today the station's day, as an ISO date
  */
 export function transferDraft(line: BookingLine | null, today: string): TransferDraft {
-    if (!line) return {otherAccountId: null, bookedOn: today, amount: '', purpose: ''}
+    if (!line) return {otherAccountId: null, bookedOn: today, amount: '', purpose: '', fromFundId: null, toFundId: null}
     return {
         otherAccountId: line.otherAccountId,
         bookedOn: line.booking.bookedOn,
         amount: centsAsInput(Math.abs(line.booking.amountCents)),
         purpose: line.booking.purpose,
+        fromFundId: null,
+        toFundId: null,
     }
 }
 
@@ -146,6 +156,8 @@ export function transferRequest(draft: TransferDraft, accountId: number, line: B
         bookedOn: draft.bookedOn,
         amountCents: parseEuro(draft.amount) ?? 0,
         purpose: draft.purpose.trim() || null,
+        fromFundId: line ? null : draft.fromFundId,
+        toFundId: line ? null : draft.toFundId,
     }
 }
 
@@ -171,9 +183,17 @@ export function payeeText(line: BookingLine, t: Translate): string {
  * @param t          translates the labels
  * @param categories the station's categories, to name them
  */
-export function bookingColumns(t: Translate, categories: readonly FinanceCategory[]): TableColumn<BookingLine>[] {
+export function bookingColumns(t: Translate, categories: readonly FinanceCategory[], funds: readonly FinanceFund[] = []): TableColumn<BookingLine>[] {
     const categoryName = (id: number | null) => id === null ? t('finance.bookings.transfer') : categories.find(category => category.id === id)?.name ?? `#${id}`
+    const fundColumn: TableColumn<BookingLine>[] = funds.length === 0 ? [] : [{
+        key: 'fund',
+        label: t('finance.funds.fund'),
+        type: ColumnTypes.ENUM,
+        value: line => String(line.booking.fundId ?? ''),
+        options: funds.map(fund => ({value: String(fund.id), label: fund.name})),
+    }]
     return [
+        ...fundColumn,
         {key: 'number', label: t('finance.bookings.number'), type: ColumnTypes.NUMBER, value: line => line.booking.number},
         {key: 'bookedOn', label: t('finance.bookings.bookedOn'), type: ColumnTypes.DATE, value: line => line.booking.bookedOn},
         {key: 'payee', label: t('finance.bookings.payee'), type: ColumnTypes.TEXT, value: line => payeeText(line, t), pinned: true},

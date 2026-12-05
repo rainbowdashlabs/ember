@@ -29,23 +29,25 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceBookingRepository {
     private static final String COLUMNS = """
-            id, station_id, account_id, year, number, booked_on, amount_cents, category_id, counterparty_id,
+            id, station_id, account_id, fund_id, year, number, booked_on, amount_cents, category_id, counterparty_id,
             member_id, counterparty_name, purpose, transfer_id, created_by, created_at, updated_at""";
     private static final String QUALIFIED = SqlSupport.alias("b", COLUMNS);
 
     /**
-     * The bookings of an account in one financial year, with the other side of each transfer.
+     * The bookings of an account in one financial year, or of one fund of it, with the other side of each transfer.
      *
      * @param accountId the account
      * @param year      the financial year
+     * @param fundId    the one fund whose bookings are wanted, or null for the whole account
      * @return the bookings, the earliest first
      */
-    public List<BookingLine> findByAccountAndYear(int accountId, int year) {
+    public List<BookingLine> findByAccountAndYear(int accountId, int year, @Nullable Integer fundId) {
         return query("""
                 SELECT
                     %s,
                     o.account_id AS other_account_id,
                     oa.name AS other_account_name,
+                    o.fund_id AS other_fund_id,
                     fi.id AS invoice_id,
                     fd.reference AS confirmed_by
                 FROM
@@ -58,12 +60,14 @@ public class FinanceBookingRepository {
                     LEFT JOIN finance_document fd ON fd.id = fdb.document_id
                 WHERE b.account_id = :account_id
                   AND b.year = :year
+                  AND (CAST(:fund_id AS INTEGER) IS NULL OR b.fund_id = :fund_id)
                 ORDER BY b.booked_on, b.number;""", QUALIFIED)
-                .single(call().bind("account_id", accountId).bind("year", year))
+                .single(call().bind("account_id", accountId).bind("year", year).bind("fund_id", fundId))
                 .map(row -> new BookingLine(
                         FinanceBooking.map().map(row),
                         row.getObject("other_account_id", Integer.class),
                         row.getString("other_account_name"),
+                        row.getObject("other_fund_id", Integer.class),
                         row.getObject("invoice_id", Integer.class),
                         row.getString("confirmed_by")))
                 .all();
@@ -141,10 +145,10 @@ public class FinanceBookingRepository {
                 """
                 INSERT
                 INTO
-                    finance_booking(station_id, account_id, year, number, booked_on, amount_cents, category_id,
+                    finance_booking(station_id, account_id, fund_id, year, number, booked_on, amount_cents, category_id,
                                     counterparty_id, member_id, counterparty_name, purpose, transfer_id, created_by)
                 VALUES
-                    (:station_id, :account_id, :year, :number, :booked_on, :amount_cents, :category_id,
+                    (:station_id, :account_id, :fund_id, :year, :number, :booked_on, :amount_cents, :category_id,
                      :counterparty_id, :member_id, :counterparty_name, :purpose, :transfer_id::UUID, :created_by)
                 RETURNING %s;""",
                 bind(
@@ -175,6 +179,7 @@ public class FinanceBookingRepository {
                     member_id = :member_id,
                     counterparty_name = :counterparty_name,
                     purpose = :purpose,
+                    fund_id = :fund_id,
                     updated_at = now()
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
@@ -195,30 +200,36 @@ public class FinanceBookingRepository {
     }
 
     /**
-     * What an account's bookings add up to before a day.
+     * What an account's bookings, or those of one fund of it, add up to before a day.
      *
      * @param accountId the account
+     * @param fundId    the one fund counted, or null for the whole account
      * @param day       the day, not counted
      * @return the sum in cents, transfers included
      */
-    public long sumBefore(int accountId, LocalDate day) {
-        return query(
-                        "SELECT coalesce(sum(amount_cents), 0) AS total FROM finance_booking WHERE account_id = :account_id AND booked_on < :day;")
-                .single(call().bind("account_id", accountId).bind("day", day))
+    public long sumBefore(int accountId, @Nullable Integer fundId, LocalDate day) {
+        return query("""
+                        SELECT coalesce(sum(amount_cents), 0) AS total
+                        FROM finance_booking
+                        WHERE account_id = :account_id
+                          AND booked_on < :day
+                          AND (CAST(:fund_id AS INTEGER) IS NULL OR fund_id = :fund_id);""")
+                .single(call().bind("account_id", accountId).bind("day", day).bind("fund_id", fundId))
                 .map(row -> row.getLong("total"))
                 .first()
                 .orElse(0L);
     }
 
     /**
-     * What came in, went out and was transferred on an account within a span of days.
+     * What came in, went out and was transferred on an account, or on one fund of it, within a span of days.
      *
      * @param accountId the account
+     * @param fundId    the one fund counted, or null for the whole account
      * @param from      the first day
      * @param until     the first day after the span
      * @return income, spending as a positive sum, and transfers in minus out
      */
-    public long[] movements(int accountId, LocalDate from, LocalDate until) {
+    public long[] movements(int accountId, @Nullable Integer fundId, LocalDate from, LocalDate until) {
         return query("""
                 SELECT
                     coalesce(sum(amount_cents) FILTER (WHERE transfer_id IS NULL AND amount_cents > 0), 0) AS income,
@@ -227,8 +238,12 @@ public class FinanceBookingRepository {
                 FROM finance_booking
                 WHERE account_id = :account_id
                   AND booked_on >= :from
-                  AND booked_on < :until;""")
-                .single(call().bind("account_id", accountId).bind("from", from).bind("until", until))
+                  AND booked_on < :until
+                  AND (CAST(:fund_id AS INTEGER) IS NULL OR fund_id = :fund_id);""")
+                .single(call().bind("account_id", accountId)
+                        .bind("from", from)
+                        .bind("until", until)
+                        .bind("fund_id", fundId))
                 .map(row -> new long[] {row.getLong("income"), row.getLong("expense"), row.getLong("transfers")})
                 .first()
                 .orElse(new long[] {0, 0, 0});
@@ -404,6 +419,7 @@ public class FinanceBookingRepository {
                 .bind("counterparty_id", booking.counterpartyId())
                 .bind("member_id", booking.memberId())
                 .bind("counterparty_name", booking.counterpartyName())
-                .bind("purpose", booking.purpose());
+                .bind("purpose", booking.purpose())
+                .bind("fund_id", booking.fundId());
     }
 }

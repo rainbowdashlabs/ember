@@ -56,7 +56,7 @@ describe('InvoicesView', () => {
         await flushPromises()
         expect(reader.find('[data-testid="finance-invoice-upload"]').exists()).toBe(false)
 
-        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 5, name: 'Girokonto'}), access: AccountAccess.BOOKKEEPER}])
+        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 5, name: 'Girokonto'}), access: AccountAccess.BOOKKEEPER, fundId: null}])
         const bookkeeper = await mountSuspended(InvoicesView)
         await flushPromises()
         expect(bookkeeper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)

@@ -25,12 +25,15 @@ import {
     type Counterparty,
     type FinanceAccount,
     type FinanceCategory,
+    type FinanceFund,
     type FinanceYearState,
     type InvoiceView,
     type MemberCompletion,
     type ReadableAccount,
+    type ReadableFund,
 } from '@/api/generated/schema'
-import {issueDonationReceipt, listReadableAccounts, listReceiptHolders} from '@/api/finance'
+import {issueDonationReceipt, listMyFunds, listReadableAccounts, listReceiptHolders} from '@/api/finance'
+import TabBar from '@/components/navigation/TabBar.vue'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -55,6 +58,7 @@ import InvoiceUpload from './invoicesview/InvoiceUpload.vue'
 import SummaryCards from './accountview/SummaryCards.vue'
 import TransferDialog from './accountview/TransferDialog.vue'
 import YearClosePanel from './accountview/YearClosePanel.vue'
+import MoveToFundDialog from './accountview/MoveToFundDialog.vue'
 import {usePermissions} from '@/composables/usePermissions'
 
 /**
@@ -66,6 +70,10 @@ import {usePermissions} from '@/composables/usePermissions'
  * still be deleted. The years go back no further than the one the books start in. Below the figures stands the
  * close of the year with its report for the cash auditors. A donation offers a receipt only where the account's
  * holder may issue receipts.
+ *
+ * <p>A split account shows a tab per fund beside the whole account; each fund's figures and bookings are its own, and
+ * whoever keeps the books of the whole account moves bookings between funds. Whoever reads or books one fund only sees
+ * that fund, without statements, open invoices, the year's close or the account's start.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -81,6 +89,28 @@ async function openUploaded(uploaded: InvoiceView[]) {
   if (first) await router.push(source.value.invoiceHref(first.invoice.id))
 }
 const routeAccountId = computed(() => Number(route.params.id))
+const routeFundId = computed(() => {
+  const fund = Number(route.query?.fund)
+  return Number.isInteger(fund) && fund > 0 ? fund : null
+})
+const funds = ref<FinanceFund[]>([])
+const myFunds = ref<ReadableFund[]>([])
+const fundOnly = ref(false)
+const selectedFund = ref<number | null>(null)
+const fundTab = computed({
+  get: () => selectedFund.value === null ? 'all' : String(selectedFund.value),
+  set: (key: string) => { selectedFund.value = key === 'all' ? null : Number(key) },
+})
+const fundTabs = computed(() => [
+  ...(fundOnly.value ? [] : [{key: 'all', label: t('finance.funds.whole')}]),
+  ...funds.value.map(fund => ({key: String(fund.id), label: fund.archived ? t('finance.funds.archivedName', {name: fund.name}) : fund.name})),
+])
+const keepsWhole = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER && !fundOnly.value)
+const bookableFunds = computed(() => {
+  if (keepsWhole.value) return funds.value
+  if (fundOnly.value) return []
+  return myFunds.value.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.fund)
+})
 const today = computed(() => stationToday(stationTimezone.value))
 
 const readable = ref<ReadableAccount | null>(null)
@@ -98,7 +128,8 @@ const {hasPermission, isModuleEnabled} = usePermissions()
 const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 
 const accountId = computed(() => readable.value?.account.id ?? routeAccountId.value)
-const keepsBooks = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER)
+const keepsBooks = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER
+  || myFunds.value.some(entry => entry.fund.id === selectedFund.value && entry.access === AccountAccess.BOOKKEEPER))
 const archived = computed(() => readable.value?.account.archived === true)
 const canRemove = computed(() => keepsBooks.value && summary.value?.closed === false)
 const canBook = computed(() => canRemove.value && !archived.value)
@@ -106,16 +137,28 @@ const firstYear = computed(() => summary.value?.openingOn ? financialYearOf(summ
 
 const {loading, failure} = useAsyncLoader(async () => {
   const from = source.value
-  const [account, yearStart, loadedCategories] = await Promise.all([from.account(routeAccountId.value), from.yearStartMonth(), from.categories()])
+  const [account, yearStart, loadedCategories] = await Promise.all([
+    from.account(routeAccountId.value, routeFundId.value), from.yearStartMonth(), from.categories(),
+  ])
   readable.value = account
+  const [wholeFunds, mine] = await Promise.all([
+    from.funds(routeAccountId.value).then(list => ({list, whole: true}), () => ({list: [] as FinanceFund[], whole: false})),
+    from.partner ? Promise.resolve([]) : listMyFunds().catch(() => []),
+  ])
+  myFunds.value = mine.filter(entry => entry.account.id === routeAccountId.value)
+  fundOnly.value = !wholeFunds.whole
+  funds.value = wholeFunds.whole ? wholeFunds.list : myFunds.value.map(entry => entry.fund)
+  selectedFund.value = account.fundId ?? null
   startMonth.value = yearStart
   categories.value = loadedCategories
-  if (account.access === AccountAccess.BOOKKEEPER) {
+  const booksSomewhere = account.access === AccountAccess.BOOKKEEPER || myFunds.value.some(entry => entry.access === AccountAccess.BOOKKEEPER)
+  if (booksSomewhere) {
+    const whole = keepsWhole.value
     const [loadedMembers, loadedEntries, readables, receiptHolders] = await Promise.all([
       from.members().catch(() => []),
       from.counterparties().catch(() => []),
-      from.transfers ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
-      from.partner ? Promise.resolve([]) : listReceiptHolders().catch(() => []),
+      from.transfers && whole ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
+      from.partner || !whole ? Promise.resolve([]) : listReceiptHolders().catch(() => []),
     ])
     receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId)
     members.value = loadedMembers
@@ -131,10 +174,10 @@ const yearLoad = useAsyncLoader(async isCurrent => {
 
 async function loadYearInto(isCurrent: () => boolean) {
   const [loadedSummary, loadedBookings] = await Promise.all([
-    source.value.summary(accountId.value, year.value), source.value.bookings(accountId.value, year.value),
+    source.value.summary(accountId.value, year.value, selectedFund.value), source.value.bookings(accountId.value, year.value, selectedFund.value),
   ])
   if (!isCurrent()) return
-  const loadedState = await source.value.yearState(accountId.value, loadedSummary.year)
+  const loadedState = fundOnly.value ? null : await source.value.yearState(accountId.value, loadedSummary.year)
   if (!isCurrent()) return
   summary.value = loadedSummary
   bookings.value = loadedBookings
@@ -147,6 +190,15 @@ async function loadYear() {
 }
 
 watch(year, (next, previous) => { if (previous !== null && next !== summary.value?.year) void yearLoad.reload() })
+watch(selectedFund, (next, previous) => { if (summary.value && next !== previous) void yearLoad.reload() })
+
+const moveOpen = ref(false)
+const moving = ref<BookingLine | null>(null)
+
+function askMove(line: BookingLine) {
+  moving.value = line
+  moveOpen.value = true
+}
 
 const bookingOpen = ref(false)
 const transferOpen = ref(false)
@@ -200,7 +252,7 @@ const openingCents = computed(() => summary.value?.openingOn ? summary.value.ope
 const table = useDataTable<BookingLine>({
   id: 'finance-bookings',
   rows: bookings,
-  columns: computed(() => bookingColumns(t, categories.value)),
+  columns: computed(() => bookingColumns(t, categories.value, selectedFund.value === null ? funds.value : [])),
   rowKey: line => line.booking.id,
   sort: {key: 'number', direction: 'desc'},
 })
@@ -211,36 +263,41 @@ const table = useDataTable<BookingLine>({
     <AsyncSection :loading="loading" :failure="failure">
       <div v-if="readable && summary && year !== null" class="space-y-4">
         <AccountHeader :readable="readable" :opening-on="summary.openingOn"/>
+        <TabBar v-if="fundTabs.length > 1" v-model="fundTab" :tabs="fundTabs" data-testid="finance-account-funds"/>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <YearStepper v-model="year" :start-month="startMonth" :span="summary" :first-year="firstYear"/>
-          <AccountActions v-if="keepsBooks" :editable="canBook" :archived="archived" :transfers="source.transfers" @book="edit(null)"
+          <AccountActions v-if="keepsBooks" :editable="canBook" :archived="archived" :transfers="source.transfers && keepsWhole" :whole="keepsWhole" @book="edit(null)"
                           @transfer="transfer" @statement="statementOpen = true" @opening="openingOpen = true"/>
         </div>
         <Alert v-if="keepsBooks && archived" variant="info" data-testid="finance-account-archived-hint">{{ t('finance.bookings.archivedHint') }}</Alert>
         <FailureAlert :failure="yearLoad.failure.value ?? removeFailure"/>
         <Alert v-if="shared" variant="info" data-testid="finance-account-shared-hint">{{ t('finance.federation.sharedHint') }}</Alert>
         <SummaryCards :summary="summary"/>
-        <YearClosePanel v-if="yearState" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
-                        :keeps-books="keepsBooks" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
-        <OpenStatements v-if="keepsBooks" :account-id="readable.account.id" :source="source"/>
-        <OpenInvoices :account-id="readable.account.id" :today="today" :source="source"/>
-        <PartnerActivity v-if="!shared" :account-id="readable.account.id"/>
+        <YearClosePanel v-if="yearState && !fundOnly" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
+                        :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
+        <OpenStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
+        <OpenInvoices v-if="!fundOnly" :account-id="readable.account.id" :today="today" :source="source"/>
+        <PartnerActivity v-if="!shared && !fundOnly" :account-id="readable.account.id"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
         <PartnerDues v-if="source.partner && keepsBooks" :source="source" :partner="source.partner" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
         <PartnerDocuments v-if="source.partner && keepsBooks" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
-        <BookingTable :table="table" :invoice-href="source.invoiceHref" :transfers="source.transfers" :can-edit="canBook" :can-remove="canRemove"
-                      :donation-categories="keepsBooks && receiptsAllowed ? donationCategories : []" @edit="edit" @remove="requestDelete" @receipt="askReceipt"/>
+        <BookingTable :table="table" :invoice-href="source.invoiceHref" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
+                      :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && funds.length > 1"
+                      @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
       </div>
     </AsyncSection>
     <template v-if="readable && keepsBooks">
       <BookingDialog v-model="bookingOpen" :source="source" :account-id="readable.account.id" :line="editing" :categories="categories" :members="members"
-                     :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload"/>
-      <TransferDialog v-if="source.transfers" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today" :on-saved="yearLoad.reload"/>
+                     :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload" :funds="bookableFunds" :fund-id="selectedFund"/>
+      <MoveToFundDialog v-if="keepsWhole && funds.length > 1" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
+                        :on-moved="yearLoad.reload"/>
+      <TransferDialog v-if="source.transfers && keepsWhole" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today"
+                      :on-saved="yearLoad.reload" :funds="funds" :fund-id="selectedFund"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
       <IssueDocumentDialog v-if="receiptsAllowed" v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
                            :summary="receiptSummary" :donor-member="receiptDonor" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
-      <OpeningDialog v-model="openingOpen" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
+      <OpeningDialog v-model="openingOpen" :split="funds.length > 0" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>
     </template>
     <ConfirmDeleteModal v-model="removeOpen"

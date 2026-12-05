@@ -215,14 +215,14 @@ public class FinanceAccountRepository {
     }
 
     /**
-     * How many accounts belong to a holder.
+     * How many accounts and funds of split accounts belong to a holder.
      *
      * @param holderId the holder
-     * @return the number of accounts, archived ones included
+     * @return the number of accounts and funds, archived ones included
      */
     public int countByHolder(int holderId) {
-        return count(
-                "SELECT count(*) AS cnt FROM finance_account WHERE holder_id = :holder_id;",
-                call().bind("holder_id", holderId));
+        return count("""
+                SELECT (SELECT count(*) FROM finance_account WHERE holder_id = :holder_id)
+                     + (SELECT count(*) FROM finance_fund WHERE holder_id = :holder_id) AS cnt;""", call().bind("holder_id", holderId));
     }
 }
