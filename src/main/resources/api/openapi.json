@@ -32651,6 +32651,42 @@
         }
       }
     },
+    "/api/v1/finance/dues/mine/{id}/amount" : {
+      "put" : {
+        "summary" : "Set the amount of one's own open dues, where the plan lets members choose",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceOwnDues"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OwnDuesAmount"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/dues/missing" : {
       "get" : {
         "summary" : "The open dues of every plan the caller reads",
@@ -77977,6 +78013,9 @@
           "dueOn" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
+          "membersRaise" : {
+            "type" : "boolean"
+          },
           "rates" : {
             "type" : "array",
             "items" : {
@@ -78006,7 +78045,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -78038,6 +78077,9 @@
             "items" : {
               "$ref" : "#/components/schemas/FinanceDuesRate"
             }
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -78082,6 +78124,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -78653,9 +78698,16 @@
           },
           "purpose" : {
             "type" : "string"
+          },
+          "minimumCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mayRaise" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "entry", "payee", "iban", "bic", "purpose" ]
+        "required" : [ "entry", "payee", "iban", "bic", "purpose", "minimumCents", "mayRaise" ]
       },
       "FinancePartnerAction" : {
         "type" : "string",
@@ -90281,6 +90333,15 @@
           }
         },
         "required" : [ "poolBytes", "handedOut", "defaults", "presets", "stations" ]
+      },
+      "OwnDuesAmount" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "OwnNameChange" : {
         "type" : "object",

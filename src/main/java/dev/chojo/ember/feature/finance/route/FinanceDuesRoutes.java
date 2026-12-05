@@ -68,6 +68,7 @@ public class FinanceDuesRoutes implements Routes {
         routes.post(base + "/plans/{id}/entries", this::addMembers, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/missing", this::missing, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/mine", this::own, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.put(base + "/mine/{id}/amount", this::setOwnAmount, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(base + "/entries/{id}", this::changeAmount, StationPermission.LOGIN, StationModule.FINANCE);
         routes.delete(base + "/entries/{id}", this::removeEntry, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/entries/{id}/waive", this::waive, StationPermission.LOGIN, StationModule.FINANCE);
@@ -247,6 +248,21 @@ public class FinanceDuesRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/finance/dues/mine/{id}/amount",
+            methods = HttpMethod.PUT,
+            summary = "Set the amount of one's own open dues, where the plan lets members choose",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = OwnDuesAmount.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceOwnDues.class)))
+    private void setOwnAmount(Context ctx) {
+        var session = StationSession.from(ctx);
+        var entry = guards.requireEntry(session, pathInt(ctx, "id"));
+        ctx.json(dues.setOwnAmount(
+                session, entry, ctx.bodyAsClass(OwnDuesAmount.class).amountCents()));
+    }
+
+    @OpenApi(
             path = "/api/v1/finance/dues/entries/{id}/payment-code",
             methods = HttpMethod.GET,
             summary = "A payment code a banking app scans to pay what the caller still owes",
@@ -324,14 +340,15 @@ public class FinanceDuesRoutes implements Routes {
     /**
      * A new dues plan.
      *
-     * @param accountId   the account the dues are paid into, one the caller keeps the books of
-     * @param categoryId  the category of income the payments are booked on
-     * @param name        what the plan is called
-     * @param year        the year the dues are for
-     * @param amountCents what a member owes, in euro cents
-     * @param dueOn       the day the dues are due
-     * @param rates       lower amounts for the members of some groups
-     * @param payers      who owes the dues; naming nobody means every current member
+     * @param accountId    the account the dues are paid into, one the caller keeps the books of
+     * @param categoryId   the category of income the payments are booked on
+     * @param name         what the plan is called
+     * @param year         the year the dues are for
+     * @param amountCents  what a member owes, in euro cents
+     * @param dueOn        the day the dues are due
+     * @param rates        lower amounts for the members of some groups
+     * @param payers       who owes the dues; naming nobody means every current member
+     * @param membersRaise whether a member may set their own open dues higher, no when left out
      */
     public record FinanceDuesPlanRequest(
             int accountId,
@@ -341,21 +358,24 @@ public class FinanceDuesRoutes implements Routes {
             long amountCents,
             @Nullable LocalDate dueOn,
             @Nullable List<FinanceDuesRate> rates,
-            @Nullable RestrictionAudience payers) {
+            @Nullable RestrictionAudience payers,
+            @Nullable Boolean membersRaise) {
         DuesPlanDraft draft() {
-            return new DuesPlanDraft(categoryId, name, year, amountCents, dueOn, rates);
+            return new DuesPlanDraft(
+                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise));
         }
     }
 
     /**
      * A dues plan as changed. The account stays.
      *
-     * @param categoryId  the category of income the payments are booked on
-     * @param name        what the plan is called
-     * @param year        the year the dues are for
-     * @param amountCents what a member owes, in euro cents
-     * @param dueOn       the day the dues are due
-     * @param rates       lower amounts for the members of some groups
+     * @param categoryId   the category of income the payments are booked on
+     * @param name         what the plan is called
+     * @param year         the year the dues are for
+     * @param amountCents  what a member owes, in euro cents
+     * @param dueOn        the day the dues are due
+     * @param rates        lower amounts for the members of some groups
+     * @param membersRaise whether a member may set their own open dues higher, no when left out
      */
     public record FinanceDuesPlanChange(
             @Nullable Integer categoryId,
@@ -363,9 +383,11 @@ public class FinanceDuesRoutes implements Routes {
             int year,
             long amountCents,
             @Nullable LocalDate dueOn,
-            @Nullable List<FinanceDuesRate> rates) {
+            @Nullable List<FinanceDuesRate> rates,
+            @Nullable Boolean membersRaise) {
         DuesPlanDraft draft() {
-            return new DuesPlanDraft(categoryId, name, year, amountCents, dueOn, rates);
+            return new DuesPlanDraft(
+                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise));
         }
     }
 
@@ -394,4 +416,11 @@ public class FinanceDuesRoutes implements Routes {
             @Nullable LocalDate paidOn,
             @Nullable Long amountCents,
             @Nullable String purpose) {}
+
+    /**
+     * What a member means to pay as their own dues.
+     *
+     * @param amountCents the amount in euro cents, never below what the plan asks of them
+     */
+    public record OwnDuesAmount(long amountCents) {}
 }

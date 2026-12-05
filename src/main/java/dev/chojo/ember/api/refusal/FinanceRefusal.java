@@ -560,7 +560,16 @@ public enum FinanceRefusal implements Refusal {
     CATEGORY_SIDE_USED_BY_BUDGETS(
             183,
             HttpStatus.CONFLICT,
-            "Budgets on this category plan money the other way, so it keeps taking money that way");
+            "Budgets on this category plan money the other way, so it keeps taking money that way"),
+
+    /** A member setting their own dues under a plan that does not let members choose. */
+    DUES_RAISE_NOT_OFFERED(184, HttpStatus.FORBIDDEN, "This plan does not let members set their own dues"),
+
+    /** A member setting their own dues below what the plan asks of them. */
+    DUES_BELOW_PLAN(185, HttpStatus.BAD_REQUEST, "Dues cannot go below what the plan asks of the member"),
+
+    /** A member setting their own dues while an invoice issued for them is open and keeps the old amount. */
+    DUES_INVOICED(186, HttpStatus.CONFLICT, "These dues were invoiced, so their amount stays as invoiced");
 
     private final Definition definition;
 

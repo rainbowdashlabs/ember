@@ -161,4 +161,7 @@ export default {
     'FI-181': 'Die Kategorie nimmt Geld nur in eine Richtung, deshalb plant das Budget nur diese Seite',
     'FI-182': 'Für dieses Geschäftsjahr gibt es schon Budgets, deshalb wurde nichts übernommen',
     'FI-183': 'Budgets auf dieser Kategorie planen Geld in die andere Richtung, deshalb nimmt sie weiter Geld in diese Richtung',
+    'FI-184': 'Bei diesem Beitragsplan legen Mitglieder ihren Beitrag nicht selbst fest',
+    'FI-185': 'Der Beitrag kann nicht unter dem liegen, was der Plan verlangt',
+    'FI-186': 'Für diesen Beitrag gibt es eine Rechnung, sein Betrag bleibt wie in der Rechnung',
 }

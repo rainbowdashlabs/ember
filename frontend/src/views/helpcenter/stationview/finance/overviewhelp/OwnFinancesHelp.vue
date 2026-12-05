@@ -47,6 +47,7 @@ const sums = rollUpCategories(SAMPLE_OVERVIEW.categories, SAMPLE_CATEGORIES)
     </div>
     <p>{{ t('helpCenter.financeOverview.overviewEmptyText') }}</p>
     <p>{{ t('helpCenter.financeOverview.duesText') }}</p>
+    <p>{{ t('helpCenter.financeOverview.raiseOwnText') }}</p>
     <NeutralContainer inert class="space-y-3">
       <SubHeader>{{ t('finance.dues.ownTitle') }}</SubHeader>
       <OwnDuesList :dues="SAMPLE_OWN_DUES" :today="SAMPLE_TODAY"/>

@@ -408,12 +408,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
          */
         private void budgets() {
             var frame = budgets.create(
-                    manager,
-                    new BudgetDraft(youthWork.id(), giro.id(), null, null, lastYear, 240000, 80000, null));
+                    manager, new BudgetDraft(youthWork.id(), giro.id(), null, null, lastYear, 240000, 80000, null));
             budgets.create(
                     manager,
-                    new BudgetDraft(
-                            camp.id(), giro.id(), frame.id(), null, lastYear, 120000, 80000, members(warden)));
+                    new BudgetDraft(camp.id(), giro.id(), frame.id(), null, lastYear, 120000, 80000, members(warden)));
             budgets.create(
                     manager,
                     new BudgetDraft(
@@ -518,8 +516,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * This year's dues of the young members, the same for every child, due at the end of the first quarter:
-         * most paid in full, one in part, one waived, and one billed with an invoice.
+         * This year's dues of the young members, the same for every child and open to paying more, due at the end of
+         * the first quarter: most paid in full, one in part, one waived, and one billed with an invoice.
          */
         private void dues() {
             var members = station.members();
@@ -532,7 +530,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             year,
                             DUES_PER_CHILD_CENTS,
                             LocalDate.of(year, 3, 31),
-                            List.of()),
+                            List.of(),
+                            true),
                     new RestrictionAudience(
                             List.of(),
                             List.of(

@@ -19,6 +19,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
+import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -107,6 +108,8 @@ watch(open, isOpen => {
         </LabelledField>
       </div>
       <DuesRatesField v-model="draft.rates" :groups="choices.groups"/>
+      <ToggleSetting v-model="draft.membersRaise" :label="t('finance.dues.membersRaise')" :hint="t('finance.dues.membersRaiseHint')"
+                     data-testid="finance-dues-plan-members-raise"/>
       <LabelledField v-if="!plan" :label="t('finance.dues.payers')" :help="t('finance.dues.payersHelp')" hint>
         <RestrictionPicker v-model="draft.payers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                            show-members :empty-text="t('finance.dues.everybody')" data-testid="finance-dues-plan-payers"/>

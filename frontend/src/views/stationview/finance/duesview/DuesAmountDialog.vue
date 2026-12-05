@@ -16,25 +16,32 @@ import Modal from '@/components/feedback/Modal.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import {centsAsInput, parseEuro} from '@/components/finance/money'
+import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
-/** Changes what one member owes under a plan. */
+/**
+ * Changes what one member owes under a plan: whoever keeps the books for any member, or a member for their own dues
+ * where the plan lets them choose, never below the least the plan asks of them, which the field then shows.
+ */
 const open = defineModel<boolean>({required: true})
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   entry: FinanceDuesEntry | null
   onChanged: () => Promise<void> | void
-}>()
+  /** The least the amount may be, in cents; any amount above zero where left out. */
+  minimumCents?: number
+  /** How the amount is stored, the bookkeepers' change where left out. */
+  save?: (entryId: number, amountCents: number) => Promise<unknown>
+}>(), {minimumCents: 1, save: changeDuesAmount})
 
 const {t} = useI18n()
 const amount = ref('')
 const cents = computed(() => parseEuro(amount.value))
-const valid = computed(() => cents.value !== null && cents.value > 0)
+const valid = computed(() => cents.value !== null && cents.value > 0 && cents.value >= props.minimumCents)
 
 const {running, failure, run: save, clearError} = useAsyncAction(async () => {
   if (!props.entry || cents.value === null) return
-  await changeDuesAmount(props.entry.id, cents.value)
+  await props.save(props.entry.id, cents.value)
   open.value = false
   await props.onChanged()
 })
@@ -50,7 +57,7 @@ watch(open, isOpen => {
   <Modal v-model="open" size="sm">
     <div v-if="entry" class="space-y-4">
       <SubHeader>{{ t('finance.dues.changeAmount') }}</SubHeader>
-      <LabelledField :label="entry.memberName">
+      <LabelledField :label="entry.memberName" :help="minimumCents > 1 ? t('finance.dues.atLeast', {amount: formatCents(minimumCents)}) : undefined">
         <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-amount"/>
       </LabelledField>
       <FailureAlert :failure="failure"/>

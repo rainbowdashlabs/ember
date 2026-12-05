@@ -320,7 +320,7 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
 export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}): FinanceDuesPlan {
     return {
         id: nextId++, stationId: 'test-station', accountId: 1, categoryId: 1, name: 'Beitrag 2026', year: 2026, amountCents: 6000,
-        dueOn: '2026-03-31', rates: [], entryCount: 0, openCount: 0, missingCents: 0, paidCents: 0,
+        dueOn: '2026-03-31', membersRaise: false, rates: [], entryCount: 0, openCount: 0, missingCents: 0, paidCents: 0,
         createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
     }
 }

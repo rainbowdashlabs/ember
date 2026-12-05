@@ -328,7 +328,7 @@ export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
 /** The membership fee of the year, paid into the current account, with a lower rate for the members of one group. */
 export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
-        id: 1, stationId: STATION, accountId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31',
+        id: 1, stationId: STATION, accountId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true,
         rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, missingCents: 10000, paidCents: 10400,
         createdAt: CREATED, updatedAt: CREATED,
     },
@@ -353,9 +353,10 @@ export const SAMPLE_DUES_ENTRIES: readonly FinanceDuesEntry[] = [
 /** A member's dues as they read them: this year's still partly open, last year's paid. */
 export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
     {entry: dues(2, 'Paul Becker', DuesStatus.OPEN, 6000, 2000), payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null,
-        purpose: 'Mitgliedsbeitrag 2026, Paul Becker'},
+        purpose: 'Mitgliedsbeitrag 2026, Paul Becker', minimumCents: 6000, mayRaise: true},
     {entry: dues(6, 'Paul Becker', DuesStatus.PAID, 6000, 6000, {planName: 'Mitgliedsbeitrag 2025', year: 2025, dueOn: '2025-03-31'}),
-        payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker'},
+        payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'Mitgliedsbeitrag 2025, Paul Becker',
+        minimumCents: 6000, mayRaise: false},
 ]
 
 /** Last year of the sample account, over and ready to be closed. */

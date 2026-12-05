@@ -505,17 +505,18 @@ COMMENT ON COLUMN ember_schema.finance_reimbursement.updated_at IS 'When it was 
 
 CREATE TABLE ember_schema.finance_dues_plan
 (
-    id           SERIAL PRIMARY KEY,
-    station_id   INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
-    account_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
-    category_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
-    name         TEXT        NOT NULL,
-    year         INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
-    amount_cents BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
-    due_on       DATE        NOT NULL,
-    created_by   INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    id            SERIAL PRIMARY KEY,
+    station_id    INTEGER     NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id    INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id),
+    category_id   INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
+    name          TEXT        NOT NULL,
+    year          INTEGER     NOT NULL CHECK (year BETWEEN 1900 AND 2200),
+    amount_cents  BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
+    due_on        DATE        NOT NULL,
+    members_raise BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_by    INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX idx_finance_dues_plan_station ON ember_schema.finance_dues_plan (station_id);
@@ -532,6 +533,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.name IS 'What the plan is calle
 COMMENT ON COLUMN ember_schema.finance_dues_plan.year IS 'The year the dues are for.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents, unless a rate of one of their groups is lower.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.due_on IS 'The day the dues are due.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the plan asks of them.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_by IS 'References the member who set the plan up, NULL when unknown.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_at IS 'When the plan was set up.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.updated_at IS 'When the plan was last changed.';

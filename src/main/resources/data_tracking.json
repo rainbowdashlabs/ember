@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:428ec69b3c29f05a0509a29e5cf2c59a1bb6c2557d343f42caeb128c352b669f",
-  "generatedAt": "2026-12-05T00:58:49Z",
+  "schemaHash": "sha256:a352e94042c659a46708072c5d5730b4bc6a35382bd038af2188870987e8533e",
+  "generatedAt": "2026-12-05T03:09:41Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18358,7 +18358,7 @@
     "finance_dues_plan": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:91ed7333d3204e664490dbb208952f2ae2ec71d01f9bc022369bd078d61b5b4a",
+      "tableHash": "sha256:d45299023a90bf86568b4919cd44b66817c8bba7d7d544b4d911e742d08d4468",
       "columns": [
         {
           "name": "id",
@@ -18415,6 +18415,13 @@
           "nullable": false,
           "verified": true,
           "description": "The day the dues are due."
+        },
+        {
+          "name": "members_raise",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a member may set the amount of their own open dues higher, never below what the plan asks of them."
         },
         {
           "name": "created_by",

@@ -39,7 +39,7 @@ public class FinanceDuesRepository {
 
     private static final String PLAN_SELECT = """
             SELECT
-                p.id, p.station_id, p.account_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on,
+                p.id, p.station_id, p.account_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
@@ -142,6 +142,18 @@ public class FinanceDuesRepository {
                 .map(row -> row.getInt("id"))
                 .first()
                 .orElseThrow();
+    }
+
+    /**
+     * Sets whether the members of a plan may raise their own dues.
+     *
+     * @param id    the plan
+     * @param raise whether they may
+     */
+    public void setMembersRaise(int id, boolean raise) {
+        query("UPDATE finance_dues_plan SET members_raise = :raise WHERE id = :id;")
+                .single(call().bind("id", id).bind("raise", raise))
+                .update();
     }
 
     /**

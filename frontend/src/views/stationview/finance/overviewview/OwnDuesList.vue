@@ -7,6 +7,7 @@
 import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import IconButton from '@/components/button/IconButton.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
 import {DuesStatus, type FinanceOwnDues} from '@/api/generated/schema'
 import {formatIban} from '@/components/finance/accounts'
@@ -17,7 +18,7 @@ import {formatDate} from '@/util/format'
 /**
  * A member's dues, each with what it asks, when it is due and what was paid. Open dues show where to pay
  * them and offer the payment code; where the account keeps no IBAN, a hint takes its place. Dues let go show
- * why.
+ * why. Where the plan lets members choose, open dues offer to set what the member pays.
  */
 defineProps<{
   dues: readonly FinanceOwnDues[]
@@ -26,6 +27,7 @@ defineProps<{
 
 const emit = defineEmits<{
   pay: [own: FinanceOwnDues]
+  setAmount: [own: FinanceOwnDues]
 }>()
 
 const {t} = useI18n()
@@ -41,6 +43,8 @@ const {t} = useI18n()
         </div>
         <div class="flex items-center gap-2">
           <span class="font-mono">{{ formatCents(own.entry.amountCents) }}</span>
+          <IconButton v-if="own.mayRaise" :icon="['fas', 'pen']" :label="t('finance.dues.setOwnAmount')"
+                      :data-testid="`finance-own-dues-amount-${own.entry.id}`" @click="emit('setAmount', own)"/>
           <SecondaryButton v-if="own.entry.status === DuesStatus.OPEN && own.iban" :icon="['fas', 'qrcode']"
                            :data-testid="`finance-own-dues-pay-${own.entry.id}`" @click="emit('pay', own)">
             {{ t('finance.dues.payCode') }}

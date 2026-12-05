@@ -2620,6 +2620,9 @@ volumes:
             duesText: 'Oben stehen deine Mitgliedsbeiträge: was du zahlst, bis wann und was schon bezahlt ist. Bei '
                 + 'einem offenen Beitrag stehen Empfänger, IBAN und Verwendungszweck, und der Zahlcode füllt die '
                 + 'Überweisung in deiner Banking-App aus.',
+            raiseOwnText: 'Erlaubt der Beitragsplan, dass Mitglieder mehr zahlen, legst du mit dem Stift deinen Beitrag selbst '
+                + 'fest. Weniger als der Plan verlangt geht nicht. Gibt es für den Beitrag schon eine Rechnung, bleibt '
+                + 'er beim Betrag der Rechnung.',
             reimbursementText: 'Hast du Geld für die Wache ausgelegt, reichst du unter Erstattungen den Beleg ein. Gib an, '
                 + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird.',
             reimbursementStepsText: 'Solange die Erstattung eingereicht ist, kannst du sie ändern oder zurückziehen. Wer die '
@@ -3085,6 +3088,8 @@ volumes:
                 + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
                 + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '
                 + 'kannst du entfernen.',
+            raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag unter Meine Finanzen selbst fest, '
+                + 'mindestens den Betrag, den der Plan für sie vorsieht. So zahlt etwa jemand freiwillig mehr für den Verein.',
             tip: 'Eine Zahlung lässt sich nur hier zurücknehmen, nicht auf der Seite des Kontos.',
         },
         financeReimbursements: {

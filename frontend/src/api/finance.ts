@@ -498,6 +498,17 @@ export async function listOwnDues(): Promise<FinanceOwnDues[]> {
     return res.data
 }
 
+/**
+ * Sets the amount of the reader's own open dues, where their plan lets members choose.
+ *
+ * @param entryId     the dues
+ * @param amountCents what the member means to pay, never below what the plan asks of them
+ */
+export async function setOwnDuesAmount(entryId: number, amountCents: number): Promise<FinanceOwnDues> {
+    const res = await client.put<FinanceOwnDues>(`/finance/dues/mine/${entryId}/amount`, {amountCents})
+    return res.data
+}
+
 /** Where the payment code for dues the reader owes is drawn, for the payment code dialog. */
 export function ownDuesPaymentCodePath(entryId: number): string {
     return `/finance/dues/entries/${entryId}/payment-code`

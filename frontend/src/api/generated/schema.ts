@@ -39224,6 +39224,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/dues/mine/{id}/amount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the amount of one's own open dues, where the plan lets members choose */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OwnDuesAmount"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceOwnDues"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/dues/missing": {
         parameters: {
             query?: never;
@@ -85026,6 +85068,7 @@ export interface components {
             entryCount: number;
             /** Format: int32 */
             id: number;
+            membersRaise: boolean;
             /** Format: int64 */
             missingCents: number;
             name: string;
@@ -85046,6 +85089,7 @@ export interface components {
             /** Format: int32 */
             categoryId?: number | null;
             dueOn?: components["schemas"]["LocalDate"] | null;
+            membersRaise?: boolean | null;
             name?: string | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
             /** Format: int32 */
@@ -85059,6 +85103,7 @@ export interface components {
             /** Format: int32 */
             categoryId?: number | null;
             dueOn?: components["schemas"]["LocalDate"] | null;
+            membersRaise?: boolean | null;
             name?: string | null;
             payers?: components["schemas"]["RestrictionAudience"] | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
@@ -85266,6 +85311,9 @@ export interface components {
             bic: string | null;
             entry: components["schemas"]["FinanceDuesEntry"];
             iban: string | null;
+            mayRaise: boolean;
+            /** Format: int64 */
+            minimumCents: number;
             payee: string;
             purpose: string;
         };
@@ -89325,6 +89373,10 @@ export interface components {
             poolBytes: number | null;
             presets: components["schemas"]["TierResponse"][];
             stations: components["schemas"]["StationRoomResponse"][];
+        };
+        OwnDuesAmount: {
+            /** Format: int64 */
+            amountCents?: number;
         };
         OwnerAboveResponse: {
             name: string | null;
@@ -96609,6 +96661,7 @@ export type Outcome = components['schemas']['Outcome'];
 export type OutgoingPairRequestResponse = components['schemas']['OutgoingPairRequestResponse'];
 export type OutputShape = components['schemas']['OutputShape'];
 export type OverviewResponse = components['schemas']['OverviewResponse'];
+export type OwnDuesAmount = components['schemas']['OwnDuesAmount'];
 export type OwnerAboveResponse = components['schemas']['OwnerAboveResponse'];
 export type OwnerRequest = components['schemas']['OwnerRequest'];
 export type OwnNameChange = components['schemas']['OwnNameChange'];

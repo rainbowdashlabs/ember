@@ -5,7 +5,8 @@
  */
 import {describe, expect, it} from 'vitest'
 import {DuesStatus} from '@/api/generated/schema'
-import {duesLeft, duesOverdue, duesPlanDraft, duesPlanProblem, duesPlanRequest} from './dues'
+import {createFinanceDuesPlan} from '@/test/mocks/factories'
+import {duesLeft, duesOverdue, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest} from './dues'
 
 /** Dues plans as the dialog edits them, and how far dues are paid. */
 describe('dues', () => {
@@ -36,6 +37,14 @@ describe('dues', () => {
             rates: [{groupId: 4, amountCents: 2450}],
             payers: {memberIds: []},
         })
+    })
+
+    it('keeps whether members set their own dues, off for a new plan', () => {
+        const plan = createFinanceDuesPlan({membersRaise: true})
+
+        expect(duesPlanDraft(null, '2027-01-15').membersRaise).toBe(false)
+        expect(duesPlanDraft(plan, '2027-01-15').membersRaise).toBe(true)
+        expect(duesPlanChange(duesPlanDraft(plan, '2027-01-15')).membersRaise).toBe(true)
     })
 
     it('holds back a rate without a group', () => {

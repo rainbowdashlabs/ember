@@ -13,6 +13,8 @@ import OwnDuesCard from './OwnDuesCard.vue'
 
 const api = vi.hoisted(() => ({
     listOwnDues: vi.fn(async (): Promise<FinanceOwnDues[]> => []),
+    setOwnDuesAmount: vi.fn(async () => ({})),
+    changeDuesAmount: vi.fn(async () => ({})),
     ownDuesPaymentCodePath: (id: number) => `/finance/dues/entries/${id}/payment-code`,
     getPaymentCode: vi.fn(),
 }))
@@ -26,8 +28,8 @@ afterEach(() => {
     view = null
 })
 
-function own(entry: Parameters<typeof createFinanceDuesEntry>[0], iban: string | null = 'DE89370400440532013000'): FinanceOwnDues {
-    return {entry: createFinanceDuesEntry(entry), payee: 'Förderverein', iban, bic: null, purpose: 'Beitrag 2026, Paul Becker'}
+function own(entry: Parameters<typeof createFinanceDuesEntry>[0], iban: string | null = 'DE89370400440532013000', mayRaise = false): FinanceOwnDues {
+    return {entry: createFinanceDuesEntry(entry), payee: 'Förderverein', iban, bic: null, purpose: 'Beitrag 2026, Paul Becker', minimumCents: 6000, mayRaise}
 }
 
 async function card(): Promise<VueWrapper> {
@@ -66,5 +68,21 @@ describe('the dues of a member', () => {
         expect(wrapper.find('[data-testid="finance-own-dues-no-iban-1"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-own-dues-pay-2"]').exists()).toBe(false)
         expect(wrapper.get('[data-testid="finance-own-dues-3"]').text()).toContain('Erlassen: Ehrenmitglied')
+    })
+
+    it('lets a member set their own dues where the plan lets them, never below what it asks', async () => {
+        api.listOwnDues.mockResolvedValue([own({id: 3}, 'DE89370400440532013000', true), own({id: 4})])
+        const wrapper = await card()
+
+        expect(wrapper.find('[data-testid="finance-own-dues-amount-4"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-own-dues-amount-3"]').trigger('click')
+        await wrapper.get('[data-testid="finance-dues-amount"]').setValue('50')
+        expect(wrapper.get('[data-testid="finance-dues-amount-save"]').attributes('disabled')).toBeDefined()
+        await wrapper.get('[data-testid="finance-dues-amount"]').setValue('75')
+        await wrapper.get('[data-testid="finance-dues-amount-save"]').trigger('click')
+        await flushPromises()
+
+        expect(api.setOwnDuesAmount).toHaveBeenCalledWith(3, 7500)
+        expect(api.changeDuesAmount).not.toHaveBeenCalled()
     })
 })

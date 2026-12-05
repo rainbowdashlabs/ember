@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
@@ -515,6 +516,96 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.ownCode(session(adult), reread(adultEntry), null, null));
     }
 
+    /**
+     * Where a plan lets members choose, a member sets their own open dues, never below what the plan asks of them;
+     * nobody sets another member's dues this way, and a plan that does not let members choose refuses it.
+     */
+    @Test
+    void aMemberRaisesTheirOwnDuesWhereThePlanLetsThem() {
+        var open = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(
+                        fees.id(),
+                        "Frei 2040",
+                        2040,
+                        6000L,
+                        DUE,
+                        List.of(new FinanceDuesRate(youthGroup.id(), 2400L)),
+                        true),
+                payers(adult, youth));
+        var fixed = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Fest 2040", 2040, 6000L, DUE, List.of()),
+                payers(youth));
+        var youthEntry = entryOf(dues.entries(session(keeper), open), youth);
+        var own = dues.own(session(youth)).stream()
+                .filter(entry -> entry.entry().id() == youthEntry.id())
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(open.membersRaise());
+        assertEquals(2400L, own.minimumCents());
+        assertTrue(own.mayRaise());
+        assertEquals(
+                3000L,
+                dues.setOwnAmount(session(youth), youthEntry, 3000L).entry().amountCents());
+        assertRefused(FinanceRefusal.DUES_BELOW_PLAN, () -> dues.setOwnAmount(session(youth), youthEntry, 2000L));
+        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.setOwnAmount(session(adult), youthEntry, 9000L));
+        var fixedEntry = entryOf(dues.entries(session(keeper), fixed), youth);
+        assertRefused(
+                FinanceRefusal.DUES_RAISE_NOT_OFFERED, () -> dues.setOwnAmount(session(youth), fixedEntry, 9000L));
+    }
+
+    /**
+     * A member lowers their own dues again down to what the plan asks, never below what they paid; dues set to what
+     * was paid are paid in full, and paid dues are no longer set at all.
+     */
+    @Test
+    void ownDuesGoBackDownAndArePaidWhenSetToWhatWasPaid() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Frei 2041", 2041, 2000L, DUE, List.of(), true),
+                payers(adult));
+        var entry = entryOf(dues.entries(session(keeper), plan), adult);
+
+        dues.setOwnAmount(session(adult), entry, 6000L);
+        assertEquals(
+                2000L, dues.setOwnAmount(session(adult), entry, 2000L).entry().amountCents());
+        dues.setOwnAmount(session(adult), entry, 6000L);
+        dues.pay(session(keeper), reread(entry), DUE, 3000L, null);
+        assertRefused(FinanceRefusal.DUES_BELOW_PAID, () -> dues.setOwnAmount(session(adult), entry, 2500L));
+        var paid = dues.setOwnAmount(session(adult), entry, 3000L);
+
+        assertEquals(DuesStatus.PAID, paid.entry().status());
+        assertFalse(paid.mayRaise());
+        assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.setOwnAmount(session(adult), entry, 4000L));
+    }
+
+    /** Changing a plan turns members setting their own dues on and off; a change that leaves it out turns it off. */
+    @Test
+    void aChangeOfThePlanTurnsOwnDuesOnAndOff() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Wechsel 2042", 2042, 2000L, DUE, List.of()),
+                payers(adult));
+        var fixedOwn = ownOf(adult, plan);
+        assertFalse(fixedOwn.mayRaise());
+
+        var opened = dues.update(
+                session(keeper), plan, new DuesPlanDraft(fees.id(), "Wechsel 2042", 2042, 2000L, DUE, List.of(), true));
+        assertTrue(opened.membersRaise());
+        assertTrue(ownOf(adult, plan).mayRaise());
+
+        var closed = dues.update(
+                session(keeper), opened, new DuesPlanDraft(fees.id(), "Wechsel 2042", 2042, 2000L, DUE, List.of()));
+        assertFalse(closed.membersRaise());
+        assertFalse(ownOf(adult, plan).mayRaise());
+    }
+
     /** An account with a dues plan keeps its records and is archived rather than removed. */
     @Test
     void anAccountWithAPlanKeepsItsRecords() {
@@ -554,6 +645,13 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
     private static FinanceDuesEntry entryOf(List<FinanceDuesEntry> entries, StationMember who) {
         return entries.stream()
                 .filter(entry -> entry.memberId() != null && entry.memberId() == who.id())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static FinanceOwnDues ownOf(StationMember who, FinanceDuesPlan plan) {
+        return dues.own(session(who)).stream()
+                .filter(own -> own.entry().planId() == plan.id())
                 .findFirst()
                 .orElseThrow();
     }

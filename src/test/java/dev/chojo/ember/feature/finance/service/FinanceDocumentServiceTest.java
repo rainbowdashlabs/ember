@@ -378,6 +378,27 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
     }
 
+    /** Invoiced dues keep the amount of their invoice: the member no longer sets them, even where the plan allows. */
+    @Test
+    void invoicedDuesAreNotSetByTheMember() {
+        var plan = duesService.create(
+                session(keeper),
+                giro.id(),
+                new DuesPlanDraft(fees.id(), "Beitrag frei", 2029, 6000L, ISSUED, List.of(), true),
+                new RestrictionAudience(List.of(), List.of(), List.of(), List.of(donor.id()), RestrictionMode.AND));
+        var entry = duesService.entries(session(keeper), plan).getFirst();
+        documents.issueDuesInvoice(
+                session(keeper), entry, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
+        var invoiced = duesService.requireEntry(session(keeper), entry.id());
+
+        assertFalse(duesService.own(session(donor)).stream()
+                .filter(own -> own.entry().id() == entry.id())
+                .findFirst()
+                .orElseThrow()
+                .mayRaise());
+        assertRefused(FinanceRefusal.DUES_INVOICED, () -> duesService.setOwnAmount(session(donor), invoiced, 9000L));
+    }
+
     /**
      * A statement line paying dues settles their invoice as a payment on the dues page does. The line is matched
      * with the dues, never with their invoice, which is paid at the dues only.
