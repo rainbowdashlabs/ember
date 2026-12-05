@@ -709,7 +709,7 @@ public class PlaceholderResolver {
         }
 
         /**
-         * What a receipt confirms, as the official form names it: a gift of money, a membership fee, or both
+         * What a receipt confirms, in the official form's words: a gift of money, a membership fee, or both
          * separated by a slash where a collective receipt holds both kinds, the gift of money first.
          */
         private @Nullable String receiptKind(FinanceFacts facts) {
@@ -726,7 +726,7 @@ public class PlaceholderResolver {
             return kindText(donation.membershipFee());
         }
 
-        /** The kind as the official form names it. */
+        /** The kind in the official form's words. */
         private String kindText(boolean membershipFee) {
             boolean german = documentLanguage == DocumentLanguage.DE;
             if (membershipFee) return german ? "Mitgliedsbeitrag" : "Membership fee";

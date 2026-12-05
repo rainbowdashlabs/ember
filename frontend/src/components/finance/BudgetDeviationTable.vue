@@ -19,10 +19,10 @@ import {deviationRows, deviationTotals} from './budgetDeviation'
 import {budgetTree, ownBudgetName} from './budgets'
 
 /**
- * The budgets of one financial year set Soll against Ist: per side what was planned, what was spent or came in,
- * the parts' bookings included, and the deviation, green where it went better than planned and red where it went
- * worse. Parts stand below their budget, marked by a tinted block per level as in the plan. The year's sums stand
- * at the bottom.
+ * The budgets of one financial year set the plan against what actually happened: per side what was planned, what was
+ * spent or came in, the parts' bookings included, and the deviation, green where it went better than planned and red
+ * where it went worse. Parts stand below their budget, marked by a tinted block per level as in the plan. The year's
+ * sums stand at the bottom.
  */
 const props = defineProps<{
   /** The budgets of the year. */

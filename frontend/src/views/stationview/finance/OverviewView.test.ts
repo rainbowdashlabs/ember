@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
     getOwnBank: vi.fn(async () => null),
     saveOwnBank: vi.fn(),
     removeOwnBank: vi.fn(),
+    changeDuesAmount: vi.fn(),
+    setOwnDuesAmount: vi.fn(),
 }))
 
 vi.mock('@/api/finance', () => api)

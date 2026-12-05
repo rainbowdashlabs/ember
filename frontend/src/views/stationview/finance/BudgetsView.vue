@@ -42,10 +42,10 @@ import {usePermissions} from '@/composables/usePermissions'
  * here on any account of the station, gives them to partner stations, and is offered to start a year without
  * budgets as a copy of the year before; where that year has none either, the plan starts empty and a hint shows
  * so. The owned heading stays away for them, since they may change everything. A switch sets the plan against what
- * actually happened: per budget Soll, Ist and the deviation of either side.
+ * actually happened: per budget the planned amount, the actual amount and the deviation of either side.
  *
  * <p>Below come the budgets partner stations show the station for the same year, one plan per partner: those on an
- * account they share and those they give to the station. Whoever this station names as owner of a given budget
+ * account they share and those they give to the station. Whoever this station sets as owner of a given budget
  * splits it into parts there, as an owner does here; a partner that does not answer is left out.
  */
 const {t} = useI18n()

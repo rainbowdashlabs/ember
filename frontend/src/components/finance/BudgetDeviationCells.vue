@@ -9,9 +9,10 @@ import type {SideDeviation} from './budgetDeviation'
 import {formatCents} from './money'
 
 /**
- * The three cells of one side in the Soll-Ist table: Soll, Ist and the deviation, the deviation green with a plus
- * where it went better than planned and red with a minus where it went worse. A side with nothing planned and
- * nothing taken stays empty; a withheld use leaves Ist and deviation empty.
+ * The three cells of one side in the plan against actual table: the planned amount, the actual amount and the
+ * deviation, the deviation green with a plus where it went better than planned and red with a minus where it went
+ * worse. A side with nothing planned and nothing taken stays empty; a withheld use leaves the actual amount and the
+ * deviation empty.
  */
 defineProps<{
   side: SideDeviation

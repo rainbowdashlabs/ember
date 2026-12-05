@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
@@ -86,7 +87,7 @@ import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
  * reads both as cash auditor. The station's administrator sets up the finances but holds no role on an account,
  * so the setup shows them the accounts without their money. The
  * association has its exemption notice on record, so it issues donation receipts, which confirm its dues as
- * membership fees. Last year is closed on both
+ * membership fees. The budget plan is open to the members who may read it. Last year is closed on both
  * accounts with the balance the bookings show. The current year holds what a treasurer has on the desk: an
  * invoice waiting in the inbox and one read from an e-invoice, an approved one not yet paid and a paid one with
  * its stamped copy, three reimbursements of Michael Wagner at each step, the year's dues of the young members
@@ -363,6 +364,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             members(treasurer),
                             readers)
                     .account();
+            categories.saveSettings(stationId, 1, BudgetVisibility.MEMBERS);
             fees = categories.create(
                     station.stationId(),
                     new CategoryDraft(

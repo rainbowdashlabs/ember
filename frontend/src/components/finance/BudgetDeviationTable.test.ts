@@ -19,7 +19,7 @@ function table(budgets: BudgetView[]) {
     })
 }
 
-/** Soll and Ist side by side: a withheld use shows Soll only, an untouched side and a deviation of zero stay empty. */
+/** Planned and actual side by side: a withheld use shows the planned amount only, an untouched side and a deviation of zero stay empty. */
 describe('BudgetDeviationTable', () => {
     it('shows Soll only where the use is withheld', () => {
         const view = table([createBudgetView({id: 1, categoryId: 1, spendingCents: 10000}, {spending: createBudgetSide(10000, {usedCents: null})})])

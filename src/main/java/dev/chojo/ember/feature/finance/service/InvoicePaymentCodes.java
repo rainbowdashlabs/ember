@@ -18,9 +18,9 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The payment code a banking app scans to pay an incoming invoice: the payee's IBAN from the address book entry the
- * invoice names, or else from the e-invoice or payment code read from its file, the open amount and the invoice
- * number as purpose.
+ * The payment code a banking app scans to pay an incoming invoice: the payee's IBAN from the address book entry set
+ * as its payee, or else from the e-invoice or payment code read from its file, the open amount and the invoice number
+ * as purpose.
  */
 @Singleton
 public class InvoicePaymentCodes {
@@ -62,8 +62,8 @@ public class InvoicePaymentCodes {
     }
 
     /**
-     * Who an invoice is paid to: the address book entry it names where that keeps an IBAN, else what was read from
-     * its file.
+     * Who an invoice is paid to: the address book entry set as its payee where that keeps an IBAN, else what was read
+     * from its file.
      */
     Payee payeeOf(InvoiceView view) {
         Integer counterpartyId = view.invoice().counterpartyId();

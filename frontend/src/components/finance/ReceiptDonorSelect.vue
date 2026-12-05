@@ -12,7 +12,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 
 /**
- * Picks who a donation receipt names as donor: the member who donated, or one of their guardians, who usually
+ * Picks who a donation receipt shows as donor: the member who donated, or one of their guardians, who usually
  * paid the dues of a child. Shows nothing for a member nobody looks after.
  */
 const guardianId = defineModel<number | null>({required: true})

@@ -6,7 +6,7 @@
 <script setup lang="ts">
 /**
  * The tinted blocks in front of a budget part, one per level it sits below, darker the deeper, so the plan and the
- * Soll-Ist table mark parts alike.
+ * plan against actual table mark parts alike.
  */
 defineProps<{
   /** How many budgets the part sits below. */

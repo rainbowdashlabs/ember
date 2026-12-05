@@ -22,7 +22,7 @@ const props = defineProps<{
   categoryId: number | null
   /** The day the payment is or would be booked, as an ISO date. */
   day: string
-  /** The month the station's financial years start in, which names the budget's year. */
+  /** The month the station's financial years start in, which labels the budget's year. */
   startMonth: number
 }>()
 

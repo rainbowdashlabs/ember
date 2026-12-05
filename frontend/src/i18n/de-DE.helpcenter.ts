@@ -2626,7 +2626,8 @@ volumes:
             wardsDuesText: 'Betreust du Kinder oder andere Mitglieder, stehen ihre Beiträge mit ihrem Namen bei deinen. '
                 + 'Du bezahlst sie mit dem Zahlcode und legst ihren Beitrag fest, wo der Plan das erlaubt.',
             reimbursementText: 'Hast du Geld für die Wache ausgelegt, reichst du unter Erstattungen den Beleg ein. Gib an, '
-                + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird.',
+                + 'wofür und wie viel, und wenn du es weißt, von welchem Konto es bezahlt wird. Dafür brauchst du das '
+                + 'Recht „Auslagen einreichen“; was du schon eingereicht hast, siehst du auch ohne es.',
             reimbursementStepsText: 'Solange die Erstattung eingereicht ist, kannst du sie ändern oder zurückziehen. Wer die '
                 + 'Bücher führt, gibt sie frei und zahlt sie aus. Du bekommst jedes Mal eine Benachrichtigung. Wird sie '
                 + 'abgelehnt, steht der Grund dabei.',
@@ -2651,8 +2652,10 @@ volumes:
             pageBudgets: 'Was die Wache in einem Geschäftsjahr ausgeben will und einzunehmen erwartet, soweit sie es dir zeigt. Hier plant auch die Finanzverwaltung die Budgets.',
             pageSetup: 'Kontoinhaber, Konten und Kategorien anlegen, festlegen, wer welches Konto nutzt, wann das '
                 + 'Geschäftsjahr beginnt und wer die Budgets sieht.',
-            tip: 'Die Einrichtung siehst du nur mit dem Recht, die Finanzen einzurichten. Die Konten siehst du, '
-                + 'sobald du bei einem Konto eingetragen bist.',
+            tip: 'Du siehst nur die Seiten, auf denen es für dich etwas gibt. Die Einrichtung siehst du nur mit dem '
+                + 'Recht, die Finanzen einzurichten. Die Konten siehst du, sobald du bei einem Konto eingetragen bist. '
+                + 'Den Haushaltsplan siehst du, sobald du ein Budget verantwortest oder ein Konto einsiehst, oder mit dem '
+                + 'Recht „Haushaltsplan einsehen“, wenn die Wache ihn für Mitglieder öffnet.',
         },
         financeAccounts: {
             title: 'Konten',

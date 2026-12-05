@@ -18,7 +18,7 @@ import {SAMPLE_BUDGETS, SAMPLE_CATEGORIES, SAMPLE_GROUPS, SAMPLE_OWNER_BUDGETS, 
  * The budget plan of a financial year: which budgets it shows and why, how a row, its spending, income and
  * balance, its use, its parts and the sums read, how an owner works on the budget they own, and how the finance
  * managers keep the plan and start a year from the one before. The samples show the plan as an owner and as a
- * finance manager sees it and sit in inert blocks; a third sets Soll against Ist.
+ * finance manager sees it and sit in inert blocks; a third sets the plan against what actually happened.
  */
 const {t} = useI18n()
 

@@ -194,7 +194,7 @@ public class FinanceDocumentService {
     }
 
     /**
-     * The guardian a receipt for a member's donations names as donor, refused unless they look after that member.
+     * The guardian a receipt for a member's donations shows as donor, refused unless they look after that member.
      */
     private int guardianOf(@Nullable Integer memberId, int guardianId) {
         boolean looksAfter = memberId != null
@@ -975,7 +975,7 @@ public class FinanceDocumentService {
      * @param issuedOn   the day it is issued, today when left out
      * @param address    the donor's postal address to print, the address book's when left out
      * @param email      where it is mailed, the donor's known address when left out
-     * @param guardianId a guardian of the member the booking names, to be named as donor instead, or null
+     * @param guardianId a guardian of the member the booking is recorded for, shown as donor instead, or null
      */
     public record FinanceReceiptIssue(
             int templateId,
@@ -984,7 +984,7 @@ public class FinanceDocumentService {
             @Nullable String email,
             @Nullable Integer guardianId) {
 
-        /** A receipt naming the donor the booking names. */
+        /** A receipt showing the donor the booking is recorded for. */
         public FinanceReceiptIssue(
                 int templateId, @Nullable LocalDate issuedOn, @Nullable String address, @Nullable String email) {
             this(templateId, issuedOn, address, email, null);

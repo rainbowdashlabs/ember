@@ -8,7 +8,7 @@ import {computed} from 'vue'
 
 /**
  * How far something has come, as a bar. The width follows `value` against `max`, clamped to the bar; with a `max`
- * of nothing or below, any value fills it. A `label` names what it measures for screen readers.
+ * of nothing or below, any value fills it. A `label` gives screen readers what it measures.
  */
 const props = withDefaults(defineProps<{
   value: number
