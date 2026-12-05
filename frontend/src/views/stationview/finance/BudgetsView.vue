@@ -27,7 +27,7 @@ import {stationToday} from '@/util/format'
  * The budget plan as a member reads it, and where an owner works on the budgets they own. Which
  * budgets show the station decides; a budget the reader owns always shows with everything below it,
  * and those come first under a heading of their own. What each budget lets the reader do is offered
- * on its card. A finance manager keeps the plan in the setup, so the owned heading stays away for them.
+ * on its row. A finance manager keeps the plan in the setup, so the owned heading stays away for them.
  *
  * <p>Below come the budgets partner stations show the station, one plan per partner: those on an account they
  * share and those they give to the station. Whoever this station names as owner of a given budget splits it into

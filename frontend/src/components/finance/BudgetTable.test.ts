@@ -10,20 +10,20 @@ import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
 import {CategoryDirection, type BudgetView} from '@/api/generated/schema'
 import {createBudgetView, createFinanceCategory} from '@/test/mocks/factories'
-import BudgetCard from './BudgetCard.vue'
+import BudgetTable from './BudgetTable.vue'
 
 const GEAR = createFinanceCategory({id: 1, name: 'Ausrüstung'})
 const DUES = createFinanceCategory({id: 2, name: 'Beiträge', direction: CategoryDirection.INCOME})
 
-function card(view: BudgetView) {
-    return mount(BudgetCard, {
-        props: {node: {view, parts: []}, categories: [GEAR, DUES], choices: {groups: [], tags: [], members: []}, today: '2026-06-15'},
+function table(view: BudgetView) {
+    return mount(BudgetTable, {
+        props: {nodes: [{view, parts: []}], categories: [GEAR, DUES], choices: {groups: [], tags: [], members: []}, today: '2026-06-15'},
         global: {plugins: [createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})]},
     })
 }
 
 function usage(view: BudgetView) {
-    return card(view).find(`[data-testid="finance-budget-usage-${view.budget.id}"]`)
+    return table(view).find(`[data-testid="finance-budget-usage-${view.budget.id}"]`)
 }
 
 /** A running budget shows what its bookings used and what is left, and warns when it is overspent. */
@@ -55,5 +55,15 @@ describe('the use of a budget', () => {
 
     it('shows no use for a budget that does not run', () => {
         expect(usage(createBudgetView({id: 6, categoryId: 1}, {period: null, usedCents: 0, leftCents: 0})).exists()).toBe(false)
+    })
+
+    it('shows an income amount green with a plus and a spending amount red with a minus', () => {
+        const income = table(createBudgetView({id: 6, categoryId: 2, amountCents: 50000})).get('[data-testid="finance-budget-amount-6"]')
+        const spending = table(createBudgetView({id: 7, categoryId: 1, amountCents: 50000})).get('[data-testid="finance-budget-amount-7"]')
+
+        expect(income.text()).toBe(`+500,00${'\u00a0'}€`)
+        expect(income.classes()).toContain('text-success')
+        expect(spending.text()).toBe(`-500,00${'\u00a0'}€`)
+        expect(spending.classes()).toContain('text-error')
     })
 })

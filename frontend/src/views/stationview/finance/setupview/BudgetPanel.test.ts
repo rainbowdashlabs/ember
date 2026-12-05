@@ -70,8 +70,10 @@ describe('the budget plan in the setup', () => {
 
         expect(view.get('[data-testid="finance-budget-split-1"]').text()).toBe(`davon verteilt 600,00${NBSP}€, frei 1.900,00${NBSP}€`)
         expect(view.get('[data-testid="finance-budget-split-1"]').classes()).not.toContain('text-error')
-        expect(view.find('[data-testid="finance-budget-1"] + div [data-testid="finance-budget-2"]').exists()).toBe(true)
-        expect(view.get('[data-testid="finance-budget-total-expense"]').text()).toBe(`2.500,00${NBSP}€`)
+        expect(view.find('[data-testid="finance-budget-1"] + [data-testid="finance-budget-2"]').exists()).toBe(true)
+        expect(view.find('[data-testid="finance-budget-2"] .border-l-2').exists()).toBe(true)
+        expect(view.find('[data-testid="finance-budget-1"] .border-l-2').exists()).toBe(false)
+        expect(view.get('[data-testid="finance-budget-total-expense"]').text()).toBe(`-2.500,00${NBSP}€`)
     })
 
     it('warns where the parts take more than the budget holds', async () => {

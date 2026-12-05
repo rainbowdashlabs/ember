@@ -15,7 +15,7 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {Counterparty} from '@/api/generated/schema'
-import {counterpartyPaymentCodePath, listCounterparties, removeCounterparty, setCounterpartyArchived} from '@/api/finance'
+import {counterpartyPaymentCodePath, listCounterparties, listReadableAccounts, removeCounterparty, setCounterpartyArchived} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -29,7 +29,8 @@ import TabBar from '@/components/navigation/TabBar.vue'
 /**
  * The address book of the station's finances: the people and firms money goes to or comes from, with
  * their bank details. It is for the people who keep the books of an account; anybody else is shown
- * that, instead of a failure. Each entry with an IBAN offers a payment code to scan with a banking app.
+ * that, instead of a failure: the page first asks which accounts the reader keeps the books of, and
+ * does not ask for the address book where there are none. Each entry with an IBAN offers a payment code to scan with a banking app.
  * Entries in use come before archived ones. A second tab holds the bank details of the station's
  * members, for paying back a member who has no login.
  */
@@ -52,11 +53,16 @@ const editing = ref<Counterparty | null>(null)
 const codeOpen = ref(false)
 const codeFor = ref<Counterparty | null>(null)
 
+const keepsBooks = ref(true)
+
 const {loading, failure, reload} = useAsyncLoader(async () => {
+  const readable = await listReadableAccounts()
+  keepsBooks.value = readable.some(entry => entry.access === 'BOOKKEEPER')
+  if (!keepsBooks.value) return
   entries.value = await listCounterparties()
 })
 
-const keepsNoBooks = computed(() => failure.value?.code === KEEPS_NO_BOOKS)
+const keepsNoBooks = computed(() => !keepsBooks.value || failure.value?.code === KEEPS_NO_BOOKS)
 
 function openDialog(entry: Counterparty | null) {
   editing.value = entry

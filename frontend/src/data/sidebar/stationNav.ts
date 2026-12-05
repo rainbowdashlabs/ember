@@ -214,13 +214,23 @@ export const STATION_NAV: Entry[] = [
         kind: 'group', key: 'finance', label: 'sidebar.finance', icon: 'coins', prefix: ['/station/finance'], visible: runs(StationModule.FINANCE),
         children: [
             {kind: 'page', key: 'finance-overview', label: 'sidebar.financeOwn', icon: 'wallet', to: '/station/finance'},
-            {kind: 'page', key: 'finance-accounts', label: 'sidebar.financeAccounts', icon: 'building-columns', to: '/station/finance/accounts'},
-            {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices'},
-            {kind: 'page', key: 'finance-reimbursements', label: 'sidebar.financeReimbursements', icon: 'hand-holding-dollar', to: '/station/finance/reimbursements'},
-            {kind: 'page', key: 'finance-dues', label: 'sidebar.financeDues', icon: 'money-check', to: '/station/finance/dues'},
-            {kind: 'page', key: 'finance-documents', label: 'sidebar.financeDocuments', icon: 'receipt', to: '/station/finance/documents'},
             {kind: 'page', key: 'finance-budgets', label: 'sidebar.financeBudgets', icon: 'piggy-bank', to: '/station/finance/budgets'},
-            {kind: 'page', key: 'finance-address-book', label: 'sidebar.financeAddressBook', icon: 'address-book', to: '/station/finance/address-book'},
+            {kind: 'page', key: 'finance-accounts', label: 'sidebar.financeAccounts', icon: 'building-columns', to: '/station/finance/accounts'},
+            {
+                kind: 'group', key: 'finance-bookkeeping', label: 'sidebar.financeBookkeeping', icon: 'book',
+                children: [
+                    {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices'},
+                    {kind: 'page', key: 'finance-reimbursements', label: 'sidebar.financeReimbursements', icon: 'hand-holding-dollar', to: '/station/finance/reimbursements'},
+                    {kind: 'page', key: 'finance-dues', label: 'sidebar.financeDues', icon: 'money-check', to: '/station/finance/dues'},
+                ],
+            },
+            {
+                kind: 'group', key: 'finance-filing', label: 'sidebar.financeFiling', icon: 'folder-open',
+                children: [
+                    {kind: 'page', key: 'finance-documents', label: 'sidebar.financeDocuments', icon: 'receipt', to: '/station/finance/documents'},
+                    {kind: 'page', key: 'finance-address-book', label: 'sidebar.financeAddressBook', icon: 'address-book', to: '/station/finance/address-book'},
+                ],
+            },
             {kind: 'page', key: 'finance-setup', label: 'sidebar.financeSetup', icon: 'sliders', to: '/station/finance/setup', visible: can(StationPermission.FINANCE_MANAGER)},
         ],
     },

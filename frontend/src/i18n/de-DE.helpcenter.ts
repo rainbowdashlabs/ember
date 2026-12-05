@@ -2733,7 +2733,7 @@ volumes:
                 + 'aufgeteilt werden.',
             reservedText: 'Solange ein Teil läuft, ist sein Betrag im Budget darüber verteilt. Ist er abgelaufen, wird '
                 + 'der Betrag dort wieder frei. Nehmen die Teile mehr, als da ist, steht das rot an der Karte.',
-            totalsText: 'Unten stehen die Summen der laufenden Budgets. Teile zählen nicht mit, weil sie schon im '
+            totalsText: 'Am Ende der Tabelle stehen die Summen der laufenden Budgets. Teile zählen nicht mit, weil sie schon im '
                 + 'Budget darüber stecken. Abgelaufene Budgets klappst du mit dem Knopf darunter auf.',
             deleteBudgetText: 'Mit dem Papierkorb löschst du ein Budget mit allen Teilen, die davon abgespalten sind. '
                 + 'Vorher erscheint eine Rückfrage.',
@@ -3139,8 +3139,9 @@ volumes:
             whoText: 'Welche Budgets du siehst, legt die Wache fest. Oft sind es nur die Budgets der Konten, die du '
                 + 'einsehen darfst. Siehst du keines, bleibt die Seite leer.',
             howTo: 'So liest du den Plan',
-            cardText: 'Jede Karte ist ein Budget mit seiner Kategorie, dem Konto und dem Betrag. Darunter steht, '
-                + 'wer verantwortlich ist und welcher Zeitraum gerade läuft. Eingerückt darunter stehen die Teile, die davon abgespalten sind.',
+            cardText: 'Jede Zeile der Tabelle ist ein Budget mit seiner Kategorie, dem Konto, der Laufzeit und dem Betrag. Unter dem Namen steht, '
+                + 'wer verantwortlich ist, unter der Laufzeit der Zeitraum, der gerade läuft. Geplante Einnahmen stehen grün mit Plus, Ausgaben rot mit Minus. '
+                + 'Eingerückt darunter stehen die Teile, die davon abgespalten sind.',
             usageText: 'Bei einem laufenden Budget steht, wie viel die Buchungen im aktuellen Zeitraum verbraucht '
                 + 'haben und wie viel übrig ist. Ist mehr ausgegeben als übrig war, ist der Rest rot. Jede Buchung zählt '
                 + 'bei genau einem Budget, dem genauesten, das zu ihrer Kategorie und ihrem Konto passt. Was ein Teil '
@@ -3152,7 +3153,7 @@ volumes:
             usageHiddenText: 'Den Verbrauch siehst du nur mit Zugang zu den Konten: bei einem Budget für ein Konto, wenn du '
                 + 'dieses Konto einsehen darfst, bei einem Budget für die ganze Wache, wenn du irgendein Konto einsehen '
                 + 'darfst. Zeigt die Wache ihre Budgets allen Mitgliedern, sieht jedes Mitglied den Verbrauch.',
-            totalsText: 'Unten stehen die Summen der laufenden Budgets. Abgelaufene Budgets klappst du mit dem Knopf '
+            totalsText: 'Am Ende der Tabelle stehen die Summen der laufenden Budgets. Abgelaufene Budgets klappst du mit dem Knopf '
                 + 'darunter auf.',
             ownersTitle: 'Wenn du für ein Budget verantwortlich bist',
             ownersText: 'Bist du für ein Budget verantwortlich, steht es oben unter „Meine Budgets“, mit allem '

@@ -14,7 +14,7 @@ import type {BudgetView, FinanceAccount, FinanceCategory} from '@/api/generated/
 import {localBudgetStore, type BudgetStore} from './budgetStore'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import type {AudienceChoices} from './audienceChoices'
-import BudgetCard from './BudgetCard.vue'
+import BudgetTable from './BudgetTable.vue'
 import BudgetDialog from './BudgetDialog.vue'
 import BudgetTree from './BudgetTree.vue'
 import {budgetTree, ownedTrees} from './budgets'
@@ -84,8 +84,8 @@ const {show: removeOpen, target: removing, requestDelete, confirm: confirmRemove
     <FailureAlert :failure="failure"/>
     <section v-if="owned.length > 0" class="space-y-4" data-testid="finance-budgets-owned">
       <SubHeader>{{ t('finance.budgets.owned') }}</SubHeader>
-      <BudgetCard v-for="node in owned" :key="node.view.budget.id" :node="node" :categories="categories" :choices="choices" :today="today"
-                  @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
+      <BudgetTable :nodes="owned" :categories="categories" :choices="choices" :today="today"
+                   @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>
     </section>
     <BudgetTree :budgets="budgets" :categories="categories" :choices="choices" :today="today"
                 @edit="view => openDialog(view, null)" @add-part="view => openDialog(null, view)" @remove="requestDelete"/>

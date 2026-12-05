@@ -51,8 +51,10 @@ describe('budgetRequest', () => {
         expect(budgetRequest(draft, null).owners?.memberIds).toEqual([5])
     })
 
-    it('opens a new part with the category and account of its budget', () => {
+    it('opens a new part with the category, the account and the end of its budget', () => {
         expect(budgetDraft(null, createFinanceBudget({categoryId: 2, accountId: 7}), TODAY)).toMatchObject({categoryId: 2, accountId: 7, startsOn: TODAY})
+        expect(budgetDraft(null, createFinanceBudget({endsOn: '2026-12-31'}), TODAY).endsOn).toBe('2026-12-31')
+        expect(budgetDraft(null, createFinanceBudget({endsOn: null}), TODAY).endsOn).toBe('')
     })
 })
 

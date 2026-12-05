@@ -12,6 +12,7 @@ import {counterpartyRequest, counterpartyDraft} from './addressbookview/counterp
 
 const api = vi.hoisted(() => ({
     listCounterparties: vi.fn(),
+    listReadableAccounts: vi.fn(async () => [{account: {id: 1}, access: 'BOOKKEEPER'}]),
     createCounterparty: vi.fn(),
     updateCounterparty: vi.fn(),
     removeCounterparty: vi.fn(),
@@ -85,6 +86,16 @@ describe('AddressBookView', () => {
         await flushPromises()
 
         expect(api.saveMemberBank).toHaveBeenCalledWith(8, {accountHolder: 'Anna Schulz', iban: 'DE02120300000000202051', bic: null})
+    })
+
+    it('does not ask for the address book of a reader who keeps the books of no account', async () => {
+        api.listReadableAccounts.mockResolvedValueOnce([{account: {id: 1}, access: 'VIEWER'}])
+
+        const view = await mountSuspended(AddressBookView)
+        await flushPromises()
+
+        expect(view.find('[data-testid="finance-address-book-closed"]').exists()).toBe(true)
+        expect(api.listCounterparties).not.toHaveBeenCalled()
     })
 
     it('shows a reader who keeps no books that the page is not for them', async () => {

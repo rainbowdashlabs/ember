@@ -31,7 +31,7 @@ export interface BudgetDraft {
 
 /**
  * The draft a dialog opens with: the budget as it is, or a new one-time budget starting today. A new
- * part starts with the category and the account of the budget it is split from.
+ * part starts with the category, the account and the end of the budget it is split from.
  *
  * @param budget the budget to change, or nothing for a new one
  * @param parent the budget a new part is split from, or nothing
@@ -59,7 +59,7 @@ export function budgetDraft(budget: FinanceBudget | null, parent: FinanceBudget 
         amount: '',
         kind: 'ONCE',
         startsOn: today,
-        endsOn: '',
+        endsOn: parent?.endsOn ?? '',
         interval: BudgetInterval.YEARLY,
         owners: toRestriction(),
     }
