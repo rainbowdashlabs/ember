@@ -5,8 +5,14 @@
  */
 <script lang="ts" setup>
 import EventEditHelp from './EventEditHelp.vue'
+
+/** The article on creating an appointment, with the tip to the wizard of the panel it is read in. */
+defineProps<{
+  /** The help page of the appointment wizard in this panel. */
+  wizardHelp: string
+}>()
 </script>
 
 <template>
-  <EventEditHelp />
+  <EventEditHelp :wizard-help="wizardHelp"/>
 </template>

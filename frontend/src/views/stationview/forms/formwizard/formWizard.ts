@@ -3,7 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {FormVisibility, type FormPurpose} from '@/api/generated/schema'
+import {FormPurpose, FormVisibility} from '@/api/generated/schema'
+import type {ChoiceCard} from '@/components/input/ChoiceCards.vue'
 import type {RestrictionSelection} from '@/api/types'
 import {emptyRestriction} from '@/components/input/restriction'
 import type {WizardStep} from '@/components/wizard/useWizard'
@@ -46,6 +47,16 @@ export function initialFormAnswers(purpose: FormPurpose | null, pages: PageDraft
     restriction: emptyRestriction(),
     pages,
   }
+}
+
+/** The purposes a form can have, as cards with what each one means. The wizard and its help article show these. */
+export function formPurposeOptions(t: (key: string) => string): ChoiceCard<FormPurpose>[] {
+  return Object.values(FormPurpose).map(value => ({
+    value,
+    label: t(`formWizard.purposes.${value}`),
+    hint: t(`formWizard.purposes.${value}Hint`),
+    testId: `form-wizard-purpose-${value}`,
+  }))
 }
 
 /** Which step a wizard step is, so the view and the summary can refer to them. */

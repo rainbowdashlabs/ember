@@ -6436,6 +6436,10 @@ volumes:
             tip: 'Erinnerungen, Fragen und Dokumente einer Vorlage kommen mit, lassen sich im Assistenten aber nicht '
                 + 'ändern. Das geht im Editor, der sich nach dem Anlegen öffnet.',
         },
+        wizardTip: {
+            text: 'Das lässt sich auch Schritt für Schritt mit einem Assistenten anlegen, der bei jeder Angabe zeigt, was sie bewirkt.',
+            link: 'Zum Assistenten',
+        },
         attendanceTemplateWizard: {
             title: 'Anwesenheitsvorlage mit Assistent erstellen',
             subtitle: 'Eine neue Vorlage Frage für Frage anlegen, mit allem, was sonst erst nach dem Speichern erscheint.',

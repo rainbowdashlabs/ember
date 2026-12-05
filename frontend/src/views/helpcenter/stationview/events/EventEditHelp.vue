@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import HelpWizardTip from '@/components/helpcenter/HelpWizardTip.vue'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
@@ -41,6 +42,11 @@ import {
 
 const {t} = useI18n()
 
+defineProps<{
+  /** The help page of the wizard that creates the same, where this article explains creating one. */
+  wizardHelp?: string
+}>()
+
 /** A shirt size asked of everyone, in the editor that writes it. */
 const SHIRT_SIZE: RegistrationFieldDefinition[] = [{
   name: 'Shirtgröße',
@@ -66,6 +72,7 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
 
 <template>
   <HelpArticle :title="t('helpCenter.eventEdit.title')" :subtitle="t('helpCenter.eventEdit.subtitle')">
+    <HelpWizardTip v-if="wizardHelp" :wizard-help="wizardHelp"/>
     <HelpSection :title="t('helpCenter.eventEdit.whatShown')">
       <p>{{ t('helpCenter.eventEdit.whatShownText') }}</p>
       <p>{{ t('helpCenter.eventEdit.sectionsText') }}</p>

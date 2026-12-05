@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import HelpWizardTip from '@/components/helpcenter/HelpWizardTip.vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
@@ -14,6 +15,7 @@ const {t} = useI18n()
 
 <template>
   <HelpArticle :subtitle="t('helpCenter.clusterInventory.subtitle')" :title="t('helpCenter.clusterInventory.title')">
+    <HelpWizardTip wizard-help="help-cluster-inventory-create-wizard"/>
     <HelpSection :title="t('helpCenter.clusterInventory.whatTitle')">
       <p>{{ t('helpCenter.clusterInventory.whatText') }}</p>
     </HelpSection>

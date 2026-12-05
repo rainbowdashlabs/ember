@@ -35,6 +35,7 @@ import {
   saveFormReach,
 } from './builderview/formRequests'
 import {
+  formPurposeOptions,
   formWizardSteps,
   FormWizardSteps,
   initialFormAnswers,
@@ -93,12 +94,7 @@ const {failure: loadFailure} = useAsyncLoader(async () => {
 
 const purpose = computed(() => wizard.answers.value.purpose ?? FormPurpose.INTERNAL)
 const unfitting = computed(() => unfittingQuestions(wizard.answers.value.pages, wizard.answers.value.purpose))
-const purposeOptions = computed(() => Object.values(FormPurpose).map(value => ({
-  value,
-  label: t(`formWizard.purposes.${value}`),
-  hint: t(`formWizard.purposes.${value}Hint`),
-  testId: `form-wizard-purpose-${value}`,
-})))
+const purposeOptions = computed(() => formPurposeOptions(t))
 
 /** Writes one answer into the wizard's answers, where the builder's sections bind to them. */
 function set<K extends keyof FormWizardAnswers>(key: K, value: FormWizardAnswers[K]) {
