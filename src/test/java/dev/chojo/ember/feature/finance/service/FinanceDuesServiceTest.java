@@ -933,6 +933,56 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * A plan on a split account is paid into the fund it names, its first fund when it names none, and its payments are
+     * booked there, also once the fund was archived; a new plan on an archived fund, and naming a fund on an account that
+     * is not split, are refused.
+     */
+    @Test
+    void aPlanIsPaidIntoItsFund() {
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holderId, "Geteilt", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), holderId, "Förderverein", 0);
+        var youthFund = funds.create(split.id(), holderId, "Jugend", 0);
+
+        var forYouth = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Jugend 2048", 2048, 1500L, DUE, List.of(), false, youthFund.id()),
+                payers(adult));
+        var forFirst = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Verein 2048", 2048, 1500L, DUE, List.of()),
+                payers(adult));
+        funds.setArchived(youthFund.id(), true);
+        var booking =
+                dues.pay(session(keeper), entryOf(dues.entries(session(keeper), forYouth), adult), DUE, null, null);
+
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED,
+                () -> dues.create(
+                        session(keeper),
+                        split.id(),
+                        new DuesPlanDraft(fees.id(), "Archiv", 2048, 1500L, DUE, List.of(), false, youthFund.id()),
+                        payers(adult)));
+        assertEquals(youthFund.id(), forYouth.fundId());
+        assertEquals(first.id(), forFirst.fundId());
+        assertEquals(youthFund.id(), booking.fundId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(fees.id(), "Falsch", 2048, 1500L, DUE, List.of(), false, youthFund.id()),
+                        payers(adult)));
+    }
+
     /** Changing a plan turns members setting their own dues on and off; a change that leaves it out turns it off. */
     @Test
     void aChangeOfThePlanTurnsOwnDuesOnAndOff() {

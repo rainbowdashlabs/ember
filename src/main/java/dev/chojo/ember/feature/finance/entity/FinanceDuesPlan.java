@@ -18,6 +18,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * What the members owe as dues for one year, with how far the entries under it are paid.
  *
  * @param accountId    the account the dues are paid into
+ * @param fundId       the fund of the split account the dues are paid into, or null for the first fund or none
  * @param categoryId   the category of income the payments are booked on
  * @param amountCents  what a member owes, unless a rate of one of their groups is lower
  * @param membersRaise whether a member may set their own open dues higher than the plan asks of them
@@ -34,6 +35,7 @@ public record FinanceDuesPlan(
         int id,
         int stationId,
         int accountId,
+        @Nullable Integer fundId,
         int categoryId,
         String name,
         int year,
@@ -57,6 +59,7 @@ public record FinanceDuesPlan(
                 row.getInt("id"),
                 row.getInt("station_id"),
                 row.getInt("account_id"),
+                row.getObject("fund_id", Integer.class),
                 row.getInt("category_id"),
                 row.getString("name"),
                 row.getInt("year"),
@@ -86,6 +89,7 @@ public record FinanceDuesPlan(
                 id,
                 stationId,
                 accountId,
+                fundId,
                 categoryId,
                 name,
                 year,

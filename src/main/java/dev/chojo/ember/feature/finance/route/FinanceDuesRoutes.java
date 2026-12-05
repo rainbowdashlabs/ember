@@ -388,6 +388,7 @@ public class FinanceDuesRoutes implements Routes {
      * @param rates        lower amounts for the members of some groups
      * @param payers       who owes the dues; naming nobody means every current member
      * @param membersRaise whether a member may set their own open dues higher, no when left out
+     * @param fundId       the fund of a split account the dues are paid into, its first fund when left out
      */
     public record FinanceDuesPlanRequest(
             int accountId,
@@ -398,10 +399,11 @@ public class FinanceDuesRoutes implements Routes {
             @Nullable LocalDate dueOn,
             @Nullable List<FinanceDuesRate> rates,
             @Nullable RestrictionAudience payers,
-            @Nullable Boolean membersRaise) {
+            @Nullable Boolean membersRaise,
+            @Nullable Integer fundId) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
-                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise));
+                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);
         }
     }
 
@@ -418,6 +420,7 @@ public class FinanceDuesRoutes implements Routes {
      * @param dueOn        the day the fee is due
      * @param rates        lower amounts for the members of some groups
      * @param membersRaise whether a participant may set their own fee higher, no when left out
+     * @param fundId       the fund of a split account the fee is paid into, its first fund when left out
      */
     public record FinanceEventDuesRequest(
             int accountId,
@@ -429,10 +432,11 @@ public class FinanceDuesRoutes implements Routes {
             long amountCents,
             @Nullable LocalDate dueOn,
             @Nullable List<FinanceDuesRate> rates,
-            @Nullable Boolean membersRaise) {
+            @Nullable Boolean membersRaise,
+            @Nullable Integer fundId) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
-                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise));
+                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);
         }
     }
 

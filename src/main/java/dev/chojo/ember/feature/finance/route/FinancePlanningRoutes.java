@@ -369,6 +369,7 @@ public class FinancePlanningRoutes implements Routes {
      * @param spendingCents the money planned to go out, in euro cents, zero for income only
      * @param incomeCents   the income expected, in euro cents, zero for spending only
      * @param owners        who owns it; nobody on a new budget and unchanged on a changed one when left out
+     * @param fundId        the fund of the account it is kept for, null for the whole account
      */
     public record BudgetRequest(
             int categoryId,
@@ -378,9 +379,11 @@ public class FinancePlanningRoutes implements Routes {
             @Nullable Integer year,
             long spendingCents,
             long incomeCents,
-            @Nullable RestrictionAudience owners) {
+            @Nullable RestrictionAudience owners,
+            @Nullable Integer fundId) {
         BudgetDraft draft() {
-            return new BudgetDraft(categoryId, accountId, parentId, name, year, spendingCents, incomeCents, owners);
+            return new BudgetDraft(
+                    categoryId, accountId, parentId, name, year, spendingCents, incomeCents, owners, fundId);
         }
     }
 }

@@ -282,6 +282,21 @@ public class FinanceBookingRepository {
      * @return one total per category booked on, ordered by category
      */
     public List<CategoryTotal> totalsByCategory(List<Integer> accountIds, LocalDate from, LocalDate until) {
+        return totalsByCategory(accountIds, null, from, until);
+    }
+
+    /**
+     * What came in and went out per category on some accounts, or on one fund of them, within a span of days,
+     * transfers left out.
+     *
+     * @param accountIds the accounts
+     * @param fundId     the one fund counted, or null for the whole accounts
+     * @param from       the first day
+     * @param until      the first day after the span
+     * @return the totals per category
+     */
+    public List<CategoryTotal> totalsByCategory(
+            List<Integer> accountIds, @Nullable Integer fundId, LocalDate from, LocalDate until) {
         if (accountIds.isEmpty()) return List.of();
         return query("""
                 SELECT
@@ -290,6 +305,7 @@ public class FinanceBookingRepository {
                     coalesce(-sum(amount_cents) FILTER (WHERE amount_cents < 0), 0) AS expense
                 FROM finance_booking
                 WHERE account_id = ANY(:account_ids::INT[])
+                  AND (CAST(:fund_id AS INTEGER) IS NULL OR fund_id = :fund_id)
                   AND transfer_id IS NULL
                   AND category_id IS NOT NULL
                   AND booked_on >= :from
@@ -297,6 +313,7 @@ public class FinanceBookingRepository {
                 GROUP BY category_id
                 ORDER BY category_id;""")
                 .single(call().bind("account_ids", accountIds, PostgreSqlTypes.INTEGER)
+                        .bind("fund_id", fundId)
                         .bind("from", from)
                         .bind("until", until))
                 .map(row -> new CategoryTotal(row.getInt("category_id"), row.getLong("income"), row.getLong("expense")))

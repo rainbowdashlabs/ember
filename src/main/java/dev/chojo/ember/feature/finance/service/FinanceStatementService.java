@@ -531,7 +531,8 @@ public class FinanceStatementService {
                 decision.counterpartyId(),
                 decision.memberId(),
                 name,
-                purposeOf(line, decision));
+                purposeOf(line, decision),
+                decision.fundId());
     }
 
     private static String purposeOf(FinanceStatementLine line, FinanceStatementDecision decision) {

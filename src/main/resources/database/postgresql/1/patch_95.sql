@@ -962,6 +962,31 @@ ALTER TABLE ember_schema.checklist_column
 COMMENT ON COLUMN ember_schema.checklist_column.dues_plan_id IS
     'References the dues plan, such as the fee of the appointment the checklist follows, whose payments tick the column: a row is ticked once its member paid in full, and nobody ticks it by hand. NULL for a column ticked by hand.';
 
+-- Budgets, dues plans and invoices of a split account belong to one of its funds, so each holder plans, collects and pays its own money.
+ALTER TABLE ember_schema.finance_budget
+    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+
+CREATE INDEX idx_finance_budget_fund ON ember_schema.finance_budget (fund_id) WHERE fund_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.finance_budget.fund_id IS
+    'References the fund of the split account the budget is kept for, whose bookings it counts. NULL for a budget of a whole account or of none.';
+
+ALTER TABLE ember_schema.finance_dues_plan
+    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+
+CREATE INDEX idx_finance_dues_plan_fund ON ember_schema.finance_dues_plan (fund_id) WHERE fund_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.finance_dues_plan.fund_id IS
+    'References the fund of the split account the dues are paid into, which their payments are booked on. NULL on an account that is not split, where payments go to no fund, or for the first fund.';
+
+ALTER TABLE ember_schema.finance_invoice
+    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+
+CREATE INDEX idx_finance_invoice_fund ON ember_schema.finance_invoice (fund_id) WHERE fund_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.finance_invoice.fund_id IS
+    'References the fund of the split account the invoice belongs to, which its payment is booked on. NULL while it is not assigned, on an account that is not split, or for the first fund.';
+
 -- An account can be shared with a federated partner station, as viewer or manager, and the partner names which of its own people read or keep its books. A budget can be given to a partner station, whose people then own it. Every write a partner makes is recorded with the partner and the person.
 
 ALTER TABLE ember_schema.finance_account

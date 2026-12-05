@@ -668,8 +668,9 @@ export async function reopenYear(accountId: number, year: number, reason: string
 }
 
 /** The year report of an account: the PDF, or the ZIP holding it with the bookings and the paid invoices. */
-export async function getYearReport(accountId: number, year: number, kind: 'report' | 'archive'): Promise<Blob> {
-    const res = await withReadableRefusal(client.get<Blob>(`/finance/accounts/${accountId}/years/${year}/${kind}`, {responseType: 'blob'}))
+export async function getYearReport(accountId: number, year: number, kind: 'report' | 'archive', fundId?: number | null): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/accounts/${accountId}/years/${year}/${kind}`,
+        {responseType: 'blob', params: queryParams({fundId})}))
     return res.data
 }
 

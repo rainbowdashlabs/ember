@@ -10,6 +10,7 @@ import type {BudgetView, FinanceAccount, FinanceCategory} from '@/api/generated/
 import {giveBudget} from '@/api/financeFederation'
 import {localBudgetStore, type BudgetStore} from './budgetStore'
 import BudgetPartnersField from './BudgetPartnersField.vue'
+import FundSelect from './FundSelect.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -121,6 +122,9 @@ function idOf(value: string | number | null | undefined): number | null {
 }
 
 const categoryId = computed({get: () => draft.value.categoryId, set: value => { draft.value.categoryId = idOf(value) }})
+/** Whether the budget's account is one of the station's own, whose funds can be chosen; a partner's never is here. */
+const ownsAccount = computed(() => props.accounts.some(account => account.id === draft.value.accountId))
+watch(ownsAccount, owns => { if (!owns && parentBudget.value?.fundId == null) draft.value.fundId = null })
 const accountId = computed({get: () => draft.value.accountId, set: value => { draft.value.accountId = idOf(value) }})
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
@@ -157,6 +161,8 @@ watch(open, isOpen => {
             <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
           </SelectInput>
         </LabelledField>
+        <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :account-id="draft.accountId" allow-whole
+                    test-id="finance-budget-fund"/>
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>

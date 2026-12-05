@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:12a9da78179fce4b63345de796c3a02fd351a888bd24873092459e17202e1e3f",
-  "generatedAt": "2026-12-05T16:47:17Z",
+  "schemaHash": "sha256:5fb7a14d32f73cea1631912f1faa77ef7258d61533752d9a4c7bbfa10612536c",
+  "generatedAt": "2026-12-05T19:06:49Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17260,7 +17260,7 @@
     "finance_budget": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:0795e2091257cea9bc1d16c8336dfbb0f5717f4e3344320a13f9e47ec514f95f",
+      "tableHash": "sha256:6b830e617548e78a97de45822ab9f437ee6d57938a9133dd904950a0eceff8c7",
       "columns": [
         {
           "name": "id",
@@ -17338,6 +17338,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the budget was set aside."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fund of the split account the budget is kept for, whose bookings it counts. NULL for a budget of a whole account or of none."
         }
       ],
       "foreignKeys": [
@@ -17352,6 +17359,12 @@
           "refTable": "finance_category",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
         },
         {
           "column": "parent_id",
@@ -18412,7 +18425,7 @@
     "finance_dues_plan": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:65cba76828f4abfafa9fecb1d8773358f1f24defa2bcc6fda0c9d8e31337e23e",
+      "tableHash": "sha256:ace669f9f1fed487a358db1ce425756f3f6744f39b881fd640b427ad74a3b8d7",
       "columns": [
         {
           "name": "id",
@@ -18511,6 +18524,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the plan was last changed."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fund of the split account the dues are paid into, which their payments are booked on. NULL on an account that is not split, where payments go to no fund, or for the first fund."
         }
       ],
       "foreignKeys": [
@@ -18531,6 +18551,12 @@
           "refTable": "station_member",
           "refColumn": "id",
           "onDelete": "SET NULL"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
         },
         {
           "column": "source_event_id",
@@ -19023,7 +19049,7 @@
     "finance_invoice": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:265db42d567253e603ee5b1d3ea2a22624269ac69cb1bdef320b406f61a08b8e",
+      "tableHash": "sha256:238ba04fa3cb21cee42fda455fb3f3dcadff6179d2eae234f962e20e9970019f",
       "columns": [
         {
           "name": "id",
@@ -19192,6 +19218,13 @@
           "nullable": true,
           "verified": true,
           "description": "What was read from the invoice's file as it arrived: the source (E_INVOICE or PAYMENT_CODE) with the invoice number, dates, gross amount, VAT, the name of whoever it is from or to, for an incoming invoice the IBAN and BIC, and the positions of an e-invoice (name, quantity, unit, unit price, net amount, VAT rate). NULL when nothing could be read. Prefills empty fields only and is never changed afterwards."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fund of the split account the invoice belongs to, which its payment is booked on. NULL while it is not assigned, on an account that is not split, or for the first fund."
         }
       ],
       "foreignKeys": [
@@ -19230,6 +19263,12 @@
           "refTable": "member_document",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
         },
         {
           "column": "member_id",

@@ -106,7 +106,7 @@ public class StatementSuggestions {
         var duesOnAccount = openDues.stream()
                 .filter(entry -> entry.accountId() == accountId)
                 .toList();
-        var categories = new HashMap<String, Optional<Integer>>();
+        var categories = new HashMap<String, Optional<FinanceStatementRepository.LatestBooked>>();
         for (var line : open) {
             var referenced = duesByReference(line, duesOnAccount, takenDues, assignedByReference);
             if (referenced.isPresent()) {
@@ -203,7 +203,10 @@ public class StatementSuggestions {
     }
 
     private FinanceStatementSuggestion newBooking(
-            int accountId, FinanceStatementLine line, Parties parties, Map<String, Optional<Integer>> categories) {
+            int accountId,
+            FinanceStatementLine line,
+            Parties parties,
+            Map<String, Optional<FinanceStatementRepository.LatestBooked>> categories) {
         String iban = line.counterpartyIban();
         Integer counterpartyId =
                 iban == null ? null : parties.counterpartyByIban().get(iban);
@@ -212,11 +215,15 @@ public class StatementSuggestions {
                 : parties.memberByIban().get(iban);
         boolean income = line.amountCents() > 0;
         String key = counterpartyId + "/" + memberId + "/" + income;
-        Integer categoryId = categories
-                .computeIfAbsent(key, ignored -> statements.latestCategory(accountId, counterpartyId, memberId, income))
-                .orElse(null);
+        var latest = categories.computeIfAbsent(
+                key, ignored -> statements.latestBooked(accountId, counterpartyId, memberId, income));
         String name = parties.nameOf(counterpartyId, memberId, line.counterpartyName());
-        return FinanceStatementSuggestion.book(categoryId, counterpartyId, memberId, name);
+        return FinanceStatementSuggestion.book(
+                latest.map(FinanceStatementRepository.LatestBooked::categoryId).orElse(null),
+                counterpartyId,
+                memberId,
+                name,
+                latest.map(FinanceStatementRepository.LatestBooked::fundId).orElse(null));
     }
 
     private static boolean amountFits(FinanceInvoice invoice, FinanceStatementLine line) {

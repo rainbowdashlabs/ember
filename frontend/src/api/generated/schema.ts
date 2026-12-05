@@ -37771,7 +37771,9 @@ export interface paths {
         /** The year report of an account with its bookings as CSV and the paid invoices, as a ZIP */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    fundId?: number;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -37894,7 +37896,9 @@ export interface paths {
         /** The year report of an account as a PDF */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    fundId?: number;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -81984,6 +81988,8 @@ export interface components {
             accountId?: number | null;
             /** Format: int32 */
             categoryId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
             /** Format: int64 */
             incomeCents?: number;
             name?: string | null;
@@ -85426,6 +85432,8 @@ export interface components {
             /** Format: int32 */
             categoryId: number;
             /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
             id: number;
             /** Format: int64 */
             incomeCents: number;
@@ -85588,6 +85596,8 @@ export interface components {
             documentId: number | null;
             dueOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
             id: number;
             /** Format: int32 */
             memberId: number | null;
@@ -85651,6 +85661,8 @@ export interface components {
             /** Format: int32 */
             entryCount: number;
             /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
             id: number;
             membersRaise: boolean;
             /** Format: int64 */
@@ -85692,6 +85704,8 @@ export interface components {
             /** Format: int32 */
             categoryId?: number | null;
             dueOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
             membersRaise?: boolean | null;
             name?: string | null;
             payers?: components["schemas"]["RestrictionAudience"] | null;
@@ -85719,6 +85733,8 @@ export interface components {
             eventDate?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             eventId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
             membersRaise?: boolean | null;
             name?: string | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
@@ -85787,6 +85803,8 @@ export interface components {
             documentId: number;
             dueDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
             id: number;
             invoiceDate: components["schemas"]["LocalDate"] | null;
             invoiceNumber: string;
@@ -85812,6 +85830,8 @@ export interface components {
             /** Format: int32 */
             categoryId?: number | null;
             dueDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
             issuedOn?: components["schemas"]["LocalDate"] | null;
             purpose?: string | null;
             recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
@@ -85830,6 +85850,8 @@ export interface components {
             counterpartyName?: string | null;
             direction?: components["schemas"]["InvoiceDirection"] | null;
             dueDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
             invoiceDate?: components["schemas"]["LocalDate"] | null;
             invoiceNumber?: string | null;
             /** Format: int32 */
@@ -86019,6 +86041,8 @@ export interface components {
             amountCents?: number;
             /** Format: int32 */
             categoryId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
         };
         FinanceReimbursementPayment: {
             paidOn?: components["schemas"]["LocalDate"];
@@ -86112,6 +86136,8 @@ export interface components {
             /** Format: int32 */
             duesEntryId?: number | null;
             /** Format: int32 */
+            fundId?: number | null;
+            /** Format: int32 */
             invoiceId?: number | null;
             /** Format: int32 */
             lineId?: number;
@@ -86164,6 +86190,8 @@ export interface components {
             /** Format: int32 */
             duesEntryId: number | null;
             duesPlanName: string | null;
+            /** Format: int32 */
+            fundId: number | null;
             /** Format: int32 */
             invoiceId: number | null;
             invoiceNumber: string | null;

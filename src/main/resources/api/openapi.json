@@ -31485,6 +31485,13 @@
             "type" : "integer",
             "format" : "int32"
           }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
         } ]
       }
     },
@@ -31597,6 +31604,13 @@
           "name" : "year",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -67854,6 +67868,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78017,6 +78035,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "parentId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -78037,7 +78059,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "year", "spendingCents", "incomeCents" ]
+        "required" : [ "id", "stationId", "categoryId", "accountId", "fundId", "parentId", "name", "year", "spendingCents", "incomeCents" ]
       },
       "FinanceBudgetsConfig" : {
         "type" : "object",
@@ -78480,6 +78502,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "sourceEventId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -78502,7 +78528,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt" ]
       },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
@@ -78596,6 +78622,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "categoryId" : {
             "type" : "integer",
             "format" : "int32"
@@ -78661,7 +78691,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -78743,6 +78773,10 @@
           },
           "membersRaise" : {
             "type" : [ "boolean", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78816,6 +78850,10 @@
           },
           "membersRaise" : {
             "type" : [ "boolean", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78959,6 +78997,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "categoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -79031,7 +79073,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "fundId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
       },
       "FinanceInvoiceIssue" : {
         "type" : "object",
@@ -79075,6 +79117,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -79138,6 +79184,10 @@
           },
           "note" : {
             "type" : [ "string", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -79618,6 +79668,10 @@
           "amountCents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -79881,6 +79935,10 @@
           "duesEntryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -80011,9 +80069,13 @@
           },
           "byReference" : {
             "type" : "boolean"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName", "byReference" ]
+        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName", "byReference", "fundId" ]
       },
       "FinanceStatementView" : {
         "type" : "object",

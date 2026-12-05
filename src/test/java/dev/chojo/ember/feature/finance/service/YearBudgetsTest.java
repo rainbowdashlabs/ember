@@ -101,7 +101,7 @@ class YearBudgetsTest {
             int year,
             long spending,
             long income) {
-        return new FinanceBudget(id, 1, category.id(), accountId, parentId, "", year, spending, income);
+        return new FinanceBudget(id, 1, category.id(), accountId, null, parentId, "", year, spending, income);
     }
 
     private static FinanceBooking booking(

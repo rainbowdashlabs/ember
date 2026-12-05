@@ -10,6 +10,7 @@ import {createFinanceAccount, createFinanceCategory, createFinanceDuesPlan} from
 import DuesPlanDialog from './DuesPlanDialog.vue'
 
 const api = vi.hoisted(() => ({
+    listFunds: vi.fn(async () => []),
     createDuesPlan: vi.fn(),
     updateDuesPlan: vi.fn(async (_id: number, change: unknown) => change),
 }))

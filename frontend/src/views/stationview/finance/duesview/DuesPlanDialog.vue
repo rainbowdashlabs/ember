@@ -28,6 +28,7 @@ import {duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest, type Du
 import {invoiceCategories} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {formatDate} from '@/util/format'
+import FundSelect from '@/components/finance/FundSelect.vue'
 import DuesRatesField from './DuesRatesField.vue'
 
 /**
@@ -74,7 +75,9 @@ const {running, failure, run: save, clearError} = useAsyncAction(async () => {
 function createNew(): Promise<FinanceDuesPlan> {
   const event = props.event
   if (!event) return createDuesPlan(duesPlanRequest(draft.value))
-  return createEventFee({...duesPlanChange(draft.value), accountId: draft.value.accountId ?? undefined, eventId: event.eventId, eventDate: event.date})
+  return createEventFee({
+    ...duesPlanChange(draft.value), accountId: draft.value.accountId ?? undefined, fundId: draft.value.fundId, eventId: event.eventId, eventDate: event.date,
+  })
 }
 
 watch(open, isOpen => {
@@ -104,6 +107,7 @@ watch(open, isOpen => {
             <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
           </SelectInput>
         </LabelledField>
+        <FundSelect v-if="!plan" v-model="draft.fundId" :account-id="draft.accountId" test-id="finance-dues-plan-fund"/>
         <LabelledField :label="t('finance.dues.category')">
           <SelectInput v-model="categoryValue" data-testid="finance-dues-plan-category">
             <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>

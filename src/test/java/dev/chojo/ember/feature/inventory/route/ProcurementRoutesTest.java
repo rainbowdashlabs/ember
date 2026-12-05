@@ -560,6 +560,7 @@ class ProcurementRoutesTest {
                 InvoiceDirection.INCOMING,
                 InvoiceStatus.OPEN,
                 1,
+                null,
                 1,
                 null,
                 null,

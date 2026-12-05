@@ -22,6 +22,7 @@ import {
   StationPermission,
   type Counterparty,
   type FinanceCategory,
+  type FinanceFund,
   type InvoiceView,
   type MemberCompletion,
   type ReadableAccount,
@@ -116,9 +117,14 @@ const addingEntry = ref(false)
 const offersEntry = computed(() => handles.value && source.value.partner === null && bookkeeperOf.value.length > 0
   && offersAddressBookEntry(view.value?.reading ?? null, counterparties.value))
 
+const funds = ref<FinanceFund[]>([])
+
 function show(loaded: InvoiceView) {
   view.value = loaded
   draft.value = invoiceDraft(loaded.invoice)
+  const accountId = loaded.invoice.accountId
+  if (accountId === null) funds.value = []
+  else void source.value.funds(accountId).then(list => { funds.value = list }, () => { funds.value = [] })
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
@@ -206,7 +212,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
             <InvoiceReadingPanel v-if="view.reading" :reading="view.reading" :invoice="view.invoice" :offers-entry="offersEntry"
                                  @add-entry="addingEntry = true"/>
             <template v-if="handles">
-              <InvoiceForm v-model="draft" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
+              <InvoiceForm v-model="draft" :source="source" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
                            :current-category="view.invoice.categoryId"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :category-id="draft.categoryId" :day="budgetDay"
                                  :start-month="startMonth"/>
@@ -223,7 +229,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               </Alert>
               <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
                               :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
-              <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
+              <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
             </template>

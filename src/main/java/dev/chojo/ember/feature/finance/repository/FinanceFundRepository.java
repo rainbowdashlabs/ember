@@ -41,6 +41,23 @@ public class FinanceFundRepository {
     }
 
     /**
+     * Every fund of a station's accounts.
+     *
+     * @param stationId the station
+     * @return the funds
+     */
+    public List<FinanceFund> findByStation(int stationId) {
+        return query("""
+                        SELECT %s
+                        FROM finance_fund
+                        WHERE account_id IN (SELECT id FROM finance_account WHERE station_id = :station_id)
+                        ORDER BY id;""", COLUMNS)
+                .single(call().bind("station_id", stationId))
+                .map(FinanceFund.map())
+                .all();
+    }
+
+    /**
      * One fund.
      *
      * @param id the fund

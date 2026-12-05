@@ -17,6 +17,7 @@ import {
     StatementStatus,
     type FinanceCategory,
     type FinanceDuesEntry,
+    type FinanceFund,
     type FinanceInvoice,
     type FinanceStatementView,
     type FinanceStatementLineView,
@@ -59,14 +60,17 @@ function take(loaded: FinanceStatementView) {
   choices.value = next
 }
 
+const funds = ref<FinanceFund[]>([])
+
 const {loading, failure} = useAsyncLoader(async () => {
   const from = source.value
   const loaded = await from.statement(statementId.value)
   const accountId = loaded.statement.accountId
-  const [loadedCategories, loadedInvoices, loadedDues] = await Promise.all([
-    from.categories(), from.invoices().catch(() => []), from.openDues(accountId).catch(() => []),
+  const [loadedCategories, loadedInvoices, loadedDues, loadedFunds] = await Promise.all([
+    from.categories(), from.invoices().catch(() => []), from.openDues(accountId).catch(() => []), from.funds(accountId).catch(() => []),
   ])
   categories.value = loadedCategories
+  funds.value = loadedFunds
   invoices.value = loadedInvoices.filter(entry => !entry.ownReceipt).map(entry => entry.invoice)
     .filter(invoice => invoice.status === InvoiceStatus.OPEN && invoice.accountId === accountId)
   dues.value = loadedDues.filter(entry => entry.accountId === accountId)
@@ -112,7 +116,7 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
         <FailureAlert :failure="confirmFailure ?? undoFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"
-                           :categories="categories" :invoices="invoices" :dues="dues" :undoing="undoing"
+                           :categories="categories" :invoices="invoices" :dues="dues" :funds="funds" :undoing="undoing"
                            @update:model-value="next => setChoice(line.line.id, next)" @undo="undo"/>
       </div>
     </AsyncSection>

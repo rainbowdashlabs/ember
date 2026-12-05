@@ -6,6 +6,8 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
+import FundSelect from '@/components/finance/FundSelect.vue'
+import type {FinanceSource} from '@/components/finance/financeSource'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
@@ -26,6 +28,8 @@ const draft = defineModel<InvoiceDraft>({required: true})
 const props = defineProps<{
   /** The accounts the reader keeps the books of, and the invoice's own where it has one. */
   accounts: readonly FinanceAccount[]
+  /** Where the finances come from, the station's own where left out. */
+  source?: FinanceSource
   categories: readonly FinanceCategory[]
   members: readonly MemberCompletion[]
   counterparties: readonly Counterparty[]
@@ -50,6 +54,7 @@ const direction = computed({
   },
 })
 const accountId = computed({get: () => draft.value.accountId, set: value => { draft.value = {...draft.value, accountId: idOf(value)} }})
+const fundId = computed({get: () => draft.value.fundId, set: (value: number | null) => { draft.value = {...draft.value, fundId: value} }})
 const categoryId = computed({get: () => draft.value.categoryId, set: value => { draft.value = {...draft.value, categoryId: idOf(value)} }})
 
 /** One text field of the draft, written back as a whole new draft. */
@@ -78,6 +83,7 @@ const note = field('note')
         </SelectInput>
       </LabelledField>
     </div>
+    <FundSelect v-model="fundId" :account-id="accountId" :source="source" test-id="finance-invoice-fund"/>
     <LabelledField :label="t('finance.bookings.category')">
       <SelectInput v-model="categoryId" data-testid="finance-invoice-category">
         <option :value="null">{{ t('finance.budgets.pickCategory') }}</option>

@@ -35,6 +35,8 @@ export interface DuesPlanDraft {
     payers: RestrictionSelection
     /** Whether a member may set their own dues higher than the plan asks of them. */
     membersRaise: boolean
+    /** The fund of a split account the dues are paid into, or null for its first fund and on an account that is not split. */
+    fundId: number | null
 }
 
 /** What keeps a plan from being saved, one problem at a time. */
@@ -58,6 +60,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
             dueOn: plan.dueOn,
             rates: plan.rates.map(rate => ({groupId: rate.groupId, amount: centsAsInput(rate.amountCents)})),
             payers: emptyRestriction(),
+            fundId: plan.fundId ?? null,
             membersRaise: plan.membersRaise,
         }
     }
@@ -72,6 +75,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
         rates: [],
         payers: emptyRestriction(),
         membersRaise: false,
+        fundId: null,
     }
 }
 
@@ -96,7 +100,7 @@ export function duesPlanProblem(draft: DuesPlanDraft): DuesPlanProblem | null {
  * @param draft the plan as edited, without a problem
  */
 export function duesPlanRequest(draft: DuesPlanDraft): FinanceDuesPlanRequest {
-    return {...duesPlanChange(draft), accountId: draft.accountId ?? undefined, payers: draft.payers}
+    return {...duesPlanChange(draft), accountId: draft.accountId ?? undefined, payers: draft.payers, fundId: draft.fundId}
 }
 
 /**

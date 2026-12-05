@@ -12,6 +12,7 @@ import {createFinanceAccount, createFinanceCategory, createFinanceReimbursement}
 import ReimbursementsView from './ReimbursementsView.vue'
 
 const api = vi.hoisted(() => ({
+    listFunds: vi.fn(async () => []),
     listReimbursements: vi.fn(),
     listReadableAccounts: vi.fn(),
     listCategories: vi.fn(),
@@ -78,7 +79,7 @@ describe('ReimbursementsView', () => {
         await wrapper.get('[data-testid="finance-reimbursement-approve-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.approveReimbursement).toHaveBeenCalledWith(1, {accountId: 2, categoryId: 3, amountCents: 5000})
+        expect(api.approveReimbursement).toHaveBeenCalledWith(1, {accountId: 2, categoryId: 3, amountCents: 5000, fundId: null})
         expect(api.listReimbursements).toHaveBeenCalledTimes(2)
     })
 

@@ -48,6 +48,7 @@ const table = useDataTable<FinanceReimbursement>({
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeReimbursements.howTo')">
+      <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
       <p>{{ t('helpCenter.financeReimbursements.approveText') }}</p>
       <p>{{ t('helpCenter.financeReimbursements.payText') }}</p>
       <p>{{ t('helpCenter.financeReimbursements.rejectText') }}</p>

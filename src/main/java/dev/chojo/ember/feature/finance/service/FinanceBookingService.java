@@ -39,6 +39,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -192,6 +193,17 @@ public class FinanceBookingService {
     }
 
     /**
+     * The fund an account is narrowed to.
+     *
+     * @param readable the account as the caller reads it
+     * @return the fund, empty for the whole account
+     */
+    public Optional<FinanceFund> fundOf(ReadableAccount readable) {
+        Integer fundId = readable.fundId();
+        return fundId == null ? Optional.empty() : funds.findById(fundId);
+    }
+
+    /**
      * Sets the day an account's books start and what it held then. On a split account the balance is the sum of its
      * funds' shares, which are set with the funds, and only the day is taken from here.
      *
@@ -234,8 +246,8 @@ public class FinanceBookingService {
     }
 
     /**
-     * Books a payment of dues on the category of its plan, which the plan keeps in use even after the category
-     * was archived, so dues opened again later can still be paid.
+     * Books a payment of dues on the category and fund of its plan, which the plan keeps in use even after they
+     * were archived, so dues opened again later can still be paid.
      *
      * @param readable the plan's account
      * @param draft    the payment on the plan's category
@@ -244,6 +256,19 @@ public class FinanceBookingService {
      */
     FinanceBooking createForPlan(ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy) {
         return create(readable, draft, createdBy, false);
+    }
+
+    /**
+     * Books the payment of an invoice on the fund it belongs to, which may have been archived since the invoice was
+     * kept for it.
+     *
+     * @param readable  the invoice's account; the caller keeps its books
+     * @param draft     the payment
+     * @param createdBy the member who books, or null for a partner station's person
+     * @return the stored booking
+     */
+    FinanceBooking createForInvoice(ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy) {
+        return create(readable, draft, createdBy, true, false);
     }
 
     /**
@@ -261,10 +286,19 @@ public class FinanceBookingService {
 
     private FinanceBooking create(
             ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy, boolean refuseArchivedCategory) {
+        return create(readable, draft, createdBy, refuseArchivedCategory, refuseArchivedCategory);
+    }
+
+    private FinanceBooking create(
+            ReadableAccount readable,
+            BookingDraft draft,
+            @Nullable Integer createdBy,
+            boolean refuseArchivedCategory,
+            boolean refuseArchivedFund) {
         var account = keptBooks(readable);
         int accountId = account.id();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-        var checked = checked(readable, draft, refuseArchivedCategory, true);
+        var checked = checked(readable, draft, refuseArchivedCategory, refuseArchivedFund);
         return Transactions.call(() -> {
             bookings.lockAccount(accountId);
             requireAfterOpening(account, checked.bookedOn());

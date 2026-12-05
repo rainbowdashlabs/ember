@@ -11,6 +11,7 @@ import {createFinanceAccount, createFinanceCategory} from '@/test/mocks/factorie
 import DocumentsView from './DocumentsView.vue'
 
 const api = vi.hoisted(() => ({
+    listFunds: vi.fn(async () => []),
     listFinanceDocuments: vi.fn(),
     listReadableAccounts: vi.fn(),
     listCategories: vi.fn(),

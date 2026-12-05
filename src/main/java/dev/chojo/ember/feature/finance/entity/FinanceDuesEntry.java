@@ -31,6 +31,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param year         the year the dues are for
  * @param dueOn        the day the dues are due
  * @param accountId    the account the dues are paid into
+ * @param fundId          the fund of the split account the dues are paid into, or null
  * @param sourceEventId   the appointment whose sign-ups the plan follows, or null
  * @param sourceEventDate the date of that appointment, or null
  * @param documentId   the invoice issued for the dues, null while none was
@@ -53,6 +54,7 @@ public record FinanceDuesEntry(
         int year,
         LocalDate dueOn,
         int accountId,
+        @Nullable Integer fundId,
         @Nullable Integer sourceEventId,
         @Nullable LocalDate sourceEventDate,
         @Nullable Integer documentId,
@@ -82,6 +84,7 @@ public record FinanceDuesEntry(
                     row.getInt("year"),
                     row.getObject("due_on", LocalDate.class),
                     row.getInt("account_id"),
+                    row.getObject("fund_id", Integer.class),
                     row.getObject("source_event_id", Integer.class),
                     row.getObject("source_event_date", LocalDate.class),
                     row.getObject("document_id", Integer.class),
@@ -114,6 +117,7 @@ public record FinanceDuesEntry(
                 year,
                 dueOn,
                 accountId,
+                fundId,
                 sourceEventId,
                 sourceEventDate,
                 documentId,

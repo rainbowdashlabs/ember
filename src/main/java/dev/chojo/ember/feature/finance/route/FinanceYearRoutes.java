@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceClosedYear;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
@@ -144,10 +145,12 @@ public class FinanceYearRoutes implements Routes {
                 @OpenApiParam(name = "id", type = Integer.class, required = true),
                 @OpenApiParam(name = "year", type = Integer.class, required = true)
             },
+            queryParams =
+                    @OpenApiParam(name = "fundId", type = Integer.class, description = "One fund of a split account"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/pdf")))
     private void report(Context ctx) {
         var session = StationSession.from(ctx);
-        var account = guards.requireAccount(session, pathInt(ctx, "id"));
+        var account = guards.requireAccount(session, pathInt(ctx, "id"), fundOf(ctx));
         send(ctx, "application/pdf", reports.report(session, account, pathInt(ctx, "year"), nameOf(session)));
     }
 
@@ -160,11 +163,23 @@ public class FinanceYearRoutes implements Routes {
                 @OpenApiParam(name = "id", type = Integer.class, required = true),
                 @OpenApiParam(name = "year", type = Integer.class, required = true)
             },
+            queryParams =
+                    @OpenApiParam(name = "fundId", type = Integer.class, description = "One fund of a split account"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/zip")))
     private void archive(Context ctx) {
         var session = StationSession.from(ctx);
-        var account = guards.requireAccount(session, pathInt(ctx, "id"));
+        var account = guards.requireAccount(session, pathInt(ctx, "id"), fundOf(ctx));
         send(ctx, "application/zip", reports.archive(session, account, pathInt(ctx, "year"), nameOf(session)));
+    }
+
+    private static @Nullable Integer fundOf(Context ctx) {
+        String value = ctx.queryParam("fundId");
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw FinanceRefusal.FUND_NOT_HERE.raise();
+        }
     }
 
     private static void send(Context ctx, String type, ExportedDocument document) {

@@ -301,10 +301,33 @@ public class FinanceReimbursementService {
             int accountId,
             int categoryId,
             long amountCents) {
+        return approve(session, reimbursement, accountId, null, categoryId, amountCents);
+    }
+
+    /**
+     * Approves a reimbursement on an account, and on one fund of it where the account is split: its receipt is
+     * checked and waits for payment from that fund, the account's first fund when none is named.
+     *
+     * @param session       the caller, who keeps the books of the account
+     * @param reimbursement the reimbursement, still submitted
+     * @param accountId     the account it is paid from
+     * @param fundId        the fund of a split account it is paid from, or null for the first fund
+     * @param categoryId    what the money was for
+     * @param amountCents   the amount the caller saw
+     * @return the reimbursement
+     */
+    public FinanceReimbursement approve(
+            StationSession session,
+            FinanceReimbursement reimbursement,
+            int accountId,
+            @Nullable Integer fundId,
+            int categoryId,
+            long amountCents) {
         requireStatus(reimbursement, ReimbursementStatus.SUBMITTED);
         requireNotOwn(session, reimbursement);
         var account = access.requireBookkeeper(session, accountId);
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        Integer placed = access.fundOf(accountId, fundId);
         int invoiceId = receiptIdOf(reimbursement);
         var category = categories
                 .findById(categoryId)
@@ -332,7 +355,8 @@ public class FinanceReimbursementService {
                     invoice.amountCents(),
                     invoice.vatRatePermille(),
                     invoice.vatCents(),
-                    invoice.note());
+                    invoice.note(),
+                    placed);
             invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, invoice.counterpartyName())
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
             if (!invoices.approve(invoice.id())) throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
@@ -413,7 +437,8 @@ public class FinanceReimbursementService {
                 amountCents,
                 vatFits ? invoice.vatRatePermille() : null,
                 vatFits ? vat : null,
-                text);
+                text,
+                Objects.equals(accountId, invoice.accountId()) ? invoice.fundId() : null);
     }
 
     private static int receiptIdOf(FinanceReimbursement reimbursement) {

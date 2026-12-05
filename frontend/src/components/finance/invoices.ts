@@ -81,6 +81,8 @@ export function percentAsInput(permille: number): string {
 export interface InvoiceDraft extends PayeeDraft {
     direction: InvoiceDirection
     accountId: number | null
+    /** The fund of a split account the invoice belongs to, or null for the first fund and on an account that is not split. */
+    fundId: number | null
     categoryId: number | null
     invoiceNumber: string
     invoiceDate: string
@@ -103,6 +105,7 @@ export function invoiceDraft(invoice: FinanceInvoice): InvoiceDraft {
     return {
         direction: invoice.direction,
         accountId: invoice.accountId,
+        fundId: invoice.fundId ?? null,
         categoryId: invoice.categoryId,
         payeeKind: payeeKindOf(invoice),
         memberId: invoice.memberId,
@@ -158,6 +161,7 @@ export function invoiceRequest(draft: InvoiceDraft): FinanceInvoiceRequest {
     return {
         direction: draft.direction,
         accountId: draft.accountId,
+        fundId: draft.fundId,
         categoryId: draft.categoryId,
         ...payeeRequest(draft),
         invoiceNumber: optional(draft.invoiceNumber),

@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.PaymentReference;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.security.SecureRandom;
 import java.time.LocalDate;
@@ -44,7 +45,7 @@ public class FinanceDuesRepository {
 
     private static final String PLAN_SELECT = """
             SELECT
-                p.id, p.station_id, p.account_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
+                p.id, p.station_id, p.account_id, p.fund_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
                 p.source_event_id, p.source_event_date,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
@@ -64,7 +65,7 @@ public class FinanceDuesRepository {
                 e.waive_reason, e.unregistered,
                 e.amount_set,
                 e.document_id, e.created_at, e.updated_at,
-                p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id, p.source_event_id, p.source_event_date,
+                p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id, p.fund_id, p.source_event_id, p.source_event_date,
                 %s AS paid_cents
             FROM
                 finance_dues_entry e
@@ -151,6 +152,18 @@ public class FinanceDuesRepository {
                 .map(row -> row.getInt("id"))
                 .first()
                 .orElseThrow();
+    }
+
+    /**
+     * Sets the fund of a split account a plan's dues are paid into.
+     *
+     * @param id     the plan
+     * @param fundId the fund, or null on an account that is not split
+     */
+    public void setFund(int id, @Nullable Integer fundId) {
+        query("UPDATE finance_dues_plan SET fund_id = :fund_id WHERE id = :id;")
+                .single(call().bind("id", id).bind("fund_id", fundId))
+                .update();
     }
 
     /**

@@ -15,13 +15,15 @@ import {
     StatementOutcome,
     StatementStatus,
     type FinanceDuesEntry,
+    type FinanceFund,
     type FinanceStatementLineView,
     type FinanceStatementView,
 } from '@/api/generated/schema'
-import {createFinanceCategory, createInvoiceView} from '@/test/mocks/factories'
+import {createFinanceCategory, createFinanceFund, createInvoiceView} from '@/test/mocks/factories'
 import StatementView from './StatementView.vue'
 
 const api = vi.hoisted(() => ({
+    listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
     getStatement: vi.fn(),
     listCategories: vi.fn(),
     listInvoices: vi.fn(),
@@ -50,7 +52,7 @@ function line(id: number, amountCents: number, action: StatementAction, parts: P
         },
         suggestion: outcome ? null : {
             action, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, byReference: false, ...parts,
+            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, ...parts,
         },
         duesEntryId: null,
     }
@@ -69,7 +71,7 @@ function statement(lines: FinanceStatementLineView[], status: StatementStatus = 
 function duesEntry(id: number, accountId: number, amountCents: number, paidCents: number): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: 'station', memberId: 7, memberName: 'Paul Becker', amountCents, minimumCents: amountCents, reference: 'B7K3F9Q', paidCents, status: DuesStatus.OPEN, waiveReason: '',
-        unregistered: false, amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId, sourceEventId: null, sourceEventDate: null, documentId: null,
+        unregistered: false, amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null,
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     }
 }
@@ -92,6 +94,7 @@ async function page(loaded: FinanceStatementView): Promise<VueWrapper> {
 describe('StatementView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        api.listFunds.mockResolvedValue([])
         api.listCategories.mockResolvedValue([GEAR, DUES])
         api.listInvoices.mockResolvedValue([
             createInvoiceView({id: 8, status: InvoiceStatus.OPEN, accountId: 1, amountCents: 1190, counterpartyName: 'Ausstatter', invoiceNumber: 'RE-1'}),
@@ -138,6 +141,21 @@ describe('StatementView', () => {
         await flushPromises()
 
         expect(api.confirmStatement.mock.calls[0]?.[1]).toEqual([expect.objectContaining({lineId: 1, action: StatementAction.DUES, duesEntryId: 12, invoiceId: null})])
+    })
+
+    it('books a line of a split account on the fund it starts from or the one chosen', async () => {
+        api.listFunds.mockResolvedValue([createFinanceFund({id: 31, name: 'Förderverein'}), createFinanceFund({id: 32, name: 'Jugend'})])
+        const loaded = statement([line(1, -500, StatementAction.BOOK, {categoryId: 2, fundId: 32}), line(2, -300, StatementAction.BOOK, {categoryId: 2})])
+        const wrapper = await page(loaded)
+        api.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
+
+        expect((wrapper.get('[data-testid="finance-statement-fund-1"]').element as HTMLSelectElement).value).toBe('32')
+        await wrapper.get('[data-testid="finance-statement-fund-2"]').setValue('32')
+        await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
+        await flushPromises()
+
+        const decisions = api.confirmStatement.mock.calls[0]?.[1] ?? []
+        expect(decisions.map((decision: {fundId: number | null}) => decision.fundId)).toEqual([32, 32])
     })
 
     it('shows a done statement without actions, and how many lines were read before', async () => {

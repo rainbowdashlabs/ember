@@ -149,9 +149,10 @@ public class FinanceInvoicePaymentService {
                 invoice.counterpartyId(),
                 invoice.memberId(),
                 invoice.counterpartyName(),
-                text);
+                text,
+                invoice.fundId());
         var booking = Transactions.call(() -> {
-            var created = bookingService.create(account, draft, createdBy);
+            var created = bookingService.createForInvoice(account, draft, createdBy);
             if (!invoices.markPaid(invoice, created.id(), created.bookedOn())) {
                 throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
             }

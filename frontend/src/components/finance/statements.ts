@@ -26,6 +26,8 @@ export interface StatementChoice {
     invoiceId: number | null
     bookingId: number | null
     duesEntryId: number | null
+    /** The fund of a split account a new booking goes to, or null for the first fund and on an account that is not split. */
+    fundId: number | null
 }
 
 /** The actions in the order the review offers them. */
@@ -50,6 +52,7 @@ export function choiceOf(view: FinanceStatementLineView): StatementChoice {
         invoiceId: suggestion?.invoiceId ?? null,
         bookingId: suggestion?.bookingId ?? null,
         duesEntryId: suggestion?.duesEntryId ?? null,
+        fundId: suggestion?.fundId ?? null,
     }
 }
 
@@ -91,6 +94,7 @@ export function decisionsOf(lines: readonly FinanceStatementLineView[], choices:
             invoiceId: choice.action === StatementAction.PAY ? choice.invoiceId : null,
             bookingId: choice.action === StatementAction.LINK ? choice.bookingId : null,
             duesEntryId: choice.action === StatementAction.DUES ? choice.duesEntryId : null,
+            fundId: choice.action === StatementAction.BOOK ? choice.fundId : null,
         })
     }
     return decisions

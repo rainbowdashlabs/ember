@@ -93,7 +93,8 @@ export interface FinanceSource {
     yearState(accountId: number, year: number): Promise<FinanceYearState>
     /** Closes a year; missing for an account a partner station shares, whose years that station closes. */
     closeYear?: (accountId: number, year: number, countedCents: number) => Promise<FinanceYearState>
-    yearReport(accountId: number, year: number, kind: 'report' | 'archive'): Promise<Blob>
+    /** The year report of an account, or of one fund of it. */
+    yearReport(accountId: number, year: number, kind: 'report' | 'archive', fundId?: number | null): Promise<Blob>
     openStatements(accountId: number): Promise<FinanceStatement[]>
     statementFormat(accountId: number): Promise<FinanceCsvFormat>
     uploadStatement(accountId: number, file: File, layout: StatementLayout): Promise<FinanceStatementView>
@@ -164,7 +165,7 @@ export function localFinanceSource(): FinanceSource {
         statementHref: statementId => `/station/finance/statements/${statementId}`,
         yearState: (accountId, year) => local.getYearState(accountId, year),
         closeYear: (accountId, year, countedCents) => local.closeYear(accountId, year, countedCents),
-        yearReport: (accountId, year, kind) => local.getYearReport(accountId, year, kind),
+        yearReport: (accountId, year, kind, fundId) => local.getYearReport(accountId, year, kind, fundId),
         openStatements: accountId => local.listOpenStatements(accountId),
         statementFormat: accountId => local.getStatementFormat(accountId),
         uploadStatement: (accountId, file, layout) => local.uploadStatement(accountId, file, layout),

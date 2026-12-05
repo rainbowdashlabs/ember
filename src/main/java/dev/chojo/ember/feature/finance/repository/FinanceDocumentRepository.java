@@ -267,7 +267,7 @@ public class FinanceDocumentRepository {
 
     /**
      * The donations of one donor to a holder in a calendar year that no receipt confirms yet: income bookings in
-     * a category of donations on any account of the holder, naming the member or the address book entry.
+     * a category of donations on any account of the holder, or in a fund of the holder on a split account, naming the member or the address book entry.
      *
      * @param holderId       the holder
      * @param memberId       the donor as a member, or null
@@ -283,8 +283,9 @@ public class FinanceDocumentRepository {
                        b.created_at, b.updated_at
                 FROM finance_booking b
                      JOIN finance_account a ON a.id = b.account_id
+                     LEFT JOIN finance_fund f ON f.id = b.fund_id
                      JOIN finance_category c ON c.id = b.category_id
-                WHERE a.holder_id = :holder_id
+                WHERE COALESCE(f.holder_id, a.holder_id) = :holder_id
                   AND c.donation
                   AND b.amount_cents > 0
                   AND b.member_id IS NOT DISTINCT FROM :member_id

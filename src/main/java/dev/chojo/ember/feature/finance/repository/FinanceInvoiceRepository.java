@@ -34,7 +34,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceInvoiceRepository {
     private static final String COLUMNS = """
-            id, station_id, document_id, direction, status, account_id, category_id, counterparty_id, member_id,
+            id, station_id, document_id, direction, status, account_id, fund_id, category_id, counterparty_id, member_id,
             counterparty_name, invoice_number, invoice_date, due_date, amount_cents, vat_rate_permille, vat_cents,
             note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at, reading""";
     private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
@@ -311,6 +311,7 @@ public class FinanceInvoiceRepository {
                 UPDATE finance_invoice
                 SET direction = :direction,
                     account_id = :account_id,
+                    fund_id = :fund_id,
                     category_id = :category_id,
                     counterparty_id = :counterparty_id,
                     member_id = :member_id,
@@ -330,6 +331,7 @@ public class FinanceInvoiceRepository {
                         .bind("expected", expected)
                         .bind("direction", draft.direction())
                         .bind("account_id", draft.accountId())
+                        .bind("fund_id", draft.fundId())
                         .bind("category_id", draft.categoryId())
                         .bind("counterparty_id", draft.counterpartyId())
                         .bind("member_id", draft.memberId())

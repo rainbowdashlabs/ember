@@ -170,7 +170,12 @@ public class FinanceReimbursementRoutes implements Routes {
         var reimbursement = guards.requireReimbursement(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceReimbursementApproval.class);
         ctx.json(reimbursements.approve(
-                session, reimbursement, request.accountId(), request.categoryId(), request.amountCents()));
+                session,
+                reimbursement,
+                request.accountId(),
+                request.fundId(),
+                request.categoryId(),
+                request.amountCents()));
     }
 
     @OpenApi(
@@ -242,8 +247,13 @@ public class FinanceReimbursementRoutes implements Routes {
      * @param accountId   the account it is paid from, one the caller keeps the books of
      * @param categoryId  what the money was for, a category of spending or of both directions
      * @param amountCents the amount the caller saw; approval is refused when the reimbursement asks for another one
+     * @param fundId      the fund of a split account it is paid from, its first fund when left out
      */
-    public record FinanceReimbursementApproval(int accountId, int categoryId, long amountCents) {}
+    public record FinanceReimbursementApproval(
+            int accountId,
+            int categoryId,
+            long amountCents,
+            @Nullable Integer fundId) {}
 
     /**
      * Why a reimbursement is turned down.

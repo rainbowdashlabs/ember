@@ -23,6 +23,8 @@ export interface BudgetDraft {
     income: string
     /** Who owns the budget and so splits it further; nobody unless named. */
     owners: RestrictionSelection
+    /** The fund of a split account the budget is kept for, or null for the whole account. */
+    fundId: number | null
 }
 
 /**
@@ -44,6 +46,7 @@ export function budgetDraft(budget: FinanceBudget | null, parent: FinanceBudget 
             spending: budget.spendingCents > 0 ? centsAsInput(budget.spendingCents) : '',
             income: budget.incomeCents > 0 ? centsAsInput(budget.incomeCents) : '',
             owners: toRestriction(owners),
+            fundId: budget.fundId ?? null,
         }
     }
     return {
@@ -54,6 +57,7 @@ export function budgetDraft(budget: FinanceBudget | null, parent: FinanceBudget 
         spending: '',
         income: '',
         owners: toRestriction(),
+        fundId: parent?.fundId ?? null,
     }
 }
 
@@ -133,6 +137,7 @@ export function budgetRequest(draft: BudgetDraft, parentId: number | null, sides
     return {
         categoryId: draft.categoryId ?? undefined,
         accountId: draft.accountId,
+        fundId: draft.fundId,
         parentId,
         name: draft.name.trim() || null,
         year: draft.year,

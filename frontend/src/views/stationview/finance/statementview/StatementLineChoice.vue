@@ -14,7 +14,7 @@ import {
     InvoiceDirection,
     StatementAction,
     type FinanceCategory,
-    type FinanceDuesEntry,
+    type FinanceDuesEntry, type FinanceFund,
     type FinanceInvoice,
     type FinanceStatementLineView,
 } from '@/api/generated/schema'
@@ -36,10 +36,17 @@ const props = defineProps<{
   invoices: readonly FinanceInvoice[]
   /** The open dues paid into the statement's account. */
   dues: readonly FinanceDuesEntry[]
+  /** The funds of the statement's account, none when it is not split. */
+  funds?: readonly FinanceFund[]
 }>()
 
 const {t} = useI18n()
 const lineId = computed(() => props.view.line.id)
+const openFunds = computed(() => (props.funds ?? []).filter(fund => !fund.archived || fund.id === choice.value.fundId))
+const fundValue = computed({
+  get: () => choice.value.fundId ?? openFunds.value[0]?.id ?? '',
+  set: (value: string | number | null | undefined) => { choice.value = {...choice.value, fundId: numberOf(value)} },
+})
 const income = computed(() => props.view.line.amountCents > 0)
 const suggestion = computed(() => props.view.suggestion)
 
@@ -110,6 +117,11 @@ const categoryValue = computed({
       <SelectInput v-model="categoryValue" :data-testid="`finance-statement-category-${lineId}`">
         <option value="">{{ t('finance.statements.pickCategory') }}</option>
         <option v-for="category in categoryChoices" :key="category.id" :value="category.id">{{ category.name }}</option>
+      </SelectInput>
+    </LabelledField>
+    <LabelledField v-if="choice.action === StatementAction.BOOK && openFunds.length > 0" :label="t('finance.funds.fund')">
+      <SelectInput v-model="fundValue" :data-testid="`finance-statement-fund-${lineId}`">
+        <option v-for="fund in openFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
       </SelectInput>
     </LabelledField>
     <MutedText v-else-if="choice.action === StatementAction.LINK && suggestion" tag="p" size="sm" class="self-end"

@@ -273,7 +273,7 @@ const table = useDataTable<BookingLine>({
         <FailureAlert :failure="yearLoad.failure.value ?? removeFailure"/>
         <Alert v-if="shared" variant="info" data-testid="finance-account-shared-hint">{{ t('finance.federation.sharedHint') }}</Alert>
         <SummaryCards :summary="summary"/>
-        <YearClosePanel v-if="yearState && !fundOnly" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
+        <YearClosePanel v-if="yearState && !fundOnly" :fund="funds.find(fund => fund.id === selectedFund) ?? null" :account-id="readable.account.id" :account-name="readable.account.name" :state="yearState"
                         :keeps-books="keepsWhole" :manages-finances="managesFinances && !shared" :on-changed="yearLoad.reload" :source="source"/>
         <OpenStatements v-if="keepsWhole" :account-id="readable.account.id" :source="source"/>
         <OpenInvoices v-if="!fundOnly" :account-id="readable.account.id" :today="today" :source="source"/>

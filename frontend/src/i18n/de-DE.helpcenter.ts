@@ -2879,6 +2879,9 @@ volumes:
             fundsText: 'Ist das Konto in Töpfe aufgeteilt, wählst du oben zwischen dem ganzen Konto und einem Topf. Zahlen '
                 + 'und Buchungen gelten dann für den gewählten Topf. Jede Buchung gehört zu einem Topf; im Buchungsdialog '
                 + 'wählst du ihn, und eine Umbuchung verschiebt Geld auch zwischen zwei Töpfen desselben Kontos.',
+            fundsRecordsText: 'Beitragspläne, Rechnungen, Budgets und Zeilen eines Kontoauszugs gehören auf einem '
+                + 'aufgeteilten Konto zu einem Topf; ihre Zahlungen werden dort gebucht. Spendenbescheinigungen und Rechnungen '
+                + 'stellt der Inhaber des Topfs aus, und der Jahresbericht lässt sich für den gewählten Topf herunterladen.',
             fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
                 + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
                 + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
@@ -3172,6 +3175,14 @@ volumes:
             noticeText: 'Wer die Bücher des gewählten Kontos führt, wird über eine neue Erstattung benachrichtigt. Ohne '
                 + 'Konto, oder wenn bei dem Konto niemand die Bücher führt, sind es alle, die den Eingang sortieren. Das Mitglied erfährt, wenn sie freigegeben, ausgezahlt oder abgelehnt ist.',
             tip: 'Prüfe vor dem Freigeben den Beleg. Betrag und Zweck sollten zur Quittung passen.',
+        },
+        financeFunds: {
+            recordText: 'Ist das Konto in Töpfe aufgeteilt, wählst du zusätzlich den Topf. Ohne Wahl gilt der erste Topf des '
+                + 'Kontos, und Zahlungen werden in diesem Topf gebucht.',
+            budgetText: 'Auf einem in Töpfe aufgeteilten Konto gilt ein Budget für das ganze Konto oder für einen Topf; ein '
+                + 'Budget eines Topfs zählt nur dessen Buchungen, und seine Teile bleiben im selben Topf.',
+            statementText: 'Ist das Konto in Töpfe aufgeteilt, wählst du für eine neue Buchung den Topf. Vorgeschlagen wird '
+                + 'der Topf der letzten Buchung mit demselben Zahlungspartner.',
         },
         financeBudgets: {
             title: 'Haushaltsplan',

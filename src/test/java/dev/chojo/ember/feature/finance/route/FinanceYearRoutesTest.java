@@ -126,7 +126,8 @@ class FinanceYearRoutesTest {
     @Test
     void theReportAndTheArchiveAreDownloads() {
         var account = readable();
-        when(guards.requireAccount(any(), eq(3))).thenReturn(account);
+        when(guards.requireAccount(any(), eq(3), isNull())).thenReturn(account);
+        when(guards.requireAccount(any(), eq(3), eq(8))).thenReturn(account);
         when(reports.report(any(), eq(account), eq(2025), anyString()))
                 .thenReturn(new ExportedDocument(new byte[] {'%', 'P', 'D', 'F'}, "Kasse_Jahresbericht_2025.pdf"));
         when(reports.archive(any(), eq(account), eq(2025), anyString()))
@@ -135,6 +136,10 @@ class FinanceYearRoutesTest {
 
         var report = harness.request(client -> client.get(PREFIX + "/finance/accounts/3/years/2025/report", session));
         var archive = harness.request(client -> client.get(PREFIX + "/finance/accounts/3/years/2025/archive", session));
+        var ofFund = harness.request(
+                client -> client.get(PREFIX + "/finance/accounts/3/years/2025/report?fundId=8", session));
+        assertEquals(200, ofFund.code());
+        verify(guards).requireAccount(any(), eq(3), eq(8));
 
         assertTrue(String.valueOf(report.headers().get("Content-Type")).contains("application/pdf"));
         assertTrue(String.valueOf(report.headers().get("Content-Disposition")).contains("Jahresbericht_2025.pdf"));

@@ -413,7 +413,8 @@ public class FinanceInvoiceService {
         if (invoice.status() != InvoiceStatus.INBOX && !complete(draft)) {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
-        invoices.update(invoice.id(), invoice.status(), draft, name)
+        var placed = withFund(draft, fundFor(invoice, draft));
+        invoices.update(invoice.id(), invoice.status(), placed, name)
                 .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
         if (invoice.status() != InvoiceStatus.INBOX && !Objects.equals(invoice.amountCents(), draft.amountCents())) {
             eventBus.publish(new FinanceInvoiceAmountChanged(keeper.stationId(), invoice.id()));
@@ -617,6 +618,40 @@ public class FinanceInvoiceService {
             throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         }
         return payees.nameOf(stationId, draft.counterpartyId(), draft.memberId(), draft.counterpartyName());
+    }
+
+    /**
+     * The fund an invoice belongs to once its account is set: the one it names, the one it had where it keeps its
+     * account and names none, else the account's first fund on a split account.
+     */
+    private @Nullable Integer fundFor(FinanceInvoice invoice, InvoiceDraft draft) {
+        Integer accountId = draft.accountId();
+        if (accountId == null) return null;
+        Integer named = draft.fundId();
+        if (named == null && accountId.equals(invoice.accountId())) named = invoice.fundId();
+        if (named != null && named.equals(invoice.fundId()) && accountId.equals(invoice.accountId())) {
+            access.requireFundOf(accountId, named);
+            return named;
+        }
+        return access.fundOf(accountId, named);
+    }
+
+    private static InvoiceDraft withFund(InvoiceDraft draft, @Nullable Integer fundId) {
+        return new InvoiceDraft(
+                draft.direction(),
+                draft.accountId(),
+                draft.categoryId(),
+                draft.counterpartyId(),
+                draft.memberId(),
+                draft.counterpartyName(),
+                draft.invoiceNumber(),
+                draft.invoiceDate(),
+                draft.dueDate(),
+                draft.amountCents(),
+                draft.vatRatePermille(),
+                draft.vatCents(),
+                draft.note(),
+                fundId);
     }
 
     private static boolean complete(InvoiceDraft draft) {

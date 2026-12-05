@@ -12,7 +12,7 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import type {FinanceCategory, FinanceDuesEntry, FinanceInvoice, FinanceStatementLineView} from '@/api/generated/schema'
+import type {FinanceCategory, FinanceDuesEntry, FinanceFund, FinanceInvoice, FinanceStatementLineView} from '@/api/generated/schema'
 import {formatIban} from '@/components/finance/accounts'
 import {formatCents} from '@/components/finance/money'
 import {choiceComplete, type StatementChoice} from '@/components/finance/statements'
@@ -32,6 +32,8 @@ const props = defineProps<{
   invoices: readonly FinanceInvoice[]
   /** The open dues paid into the statement's account. */
   dues: readonly FinanceDuesEntry[]
+  /** The funds of the statement's account, none when it is not split. */
+  funds?: readonly FinanceFund[]
   /** Whether a payment is being taken back, which disables the button. */
   undoing?: boolean
 }>()
@@ -67,7 +69,7 @@ const editable = computed({
       </SecondaryButton>
     </div>
     <template v-else-if="choice">
-      <StatementLineChoice v-model="editable" :view="view" :categories="categories" :invoices="invoices" :dues="dues"/>
+      <StatementLineChoice v-model="editable" :view="view" :categories="categories" :invoices="invoices" :dues="dues" :funds="funds"/>
       <SecondaryBadge v-if="!choiceComplete(choice)" :data-testid="`finance-statement-incomplete-${line.id}`">
         {{ t('finance.statements.incomplete') }}
       </SecondaryBadge>

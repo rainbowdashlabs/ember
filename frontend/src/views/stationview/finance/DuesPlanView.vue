@@ -24,6 +24,7 @@ import {
   type FinanceCategory,
   type FinanceDuesEntry,
   type FinanceDuesPlan,
+    type FinanceFund,
   type ReadableAccount,
 } from '@/api/generated/schema'
 import {
@@ -34,6 +35,7 @@ import {
   issueDuesInvoice,
   listCategories,
   listDuesEntries,
+  listFunds,
   listReadableAccounts,
   removeDuesEntry,
   unwaiveDues,
@@ -86,7 +88,12 @@ const {target, payOpen, paymentsOpen, amountOpen, waiveOpen, openFor} = useDuesD
 
 const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
 const keepsBooks = computed(() => plan.value !== null && bookkeeping.value.some(account => account.id === plan.value?.accountId))
-const accountName = computed(() => accounts.value.find(readable => readable.account.id === plan.value?.accountId)?.account.name ?? '')
+const funds = ref<FinanceFund[]>([])
+const accountName = computed(() => {
+  const name = accounts.value.find(readable => readable.account.id === plan.value?.accountId)?.account.name ?? ''
+  const fund = funds.value.find(entry => entry.id === plan.value?.fundId)
+  return fund ? `${name} · ${fund.name}` : name
+})
 
 function booksOf(): boolean {
   return keepsBooks.value
@@ -102,6 +109,8 @@ const {loading, failure} = useAsyncLoader(async () => {
   const [readable, settings] = await Promise.all([listReadableAccounts().catch(() => []), getFinanceSettings().catch(() => null), reloadPlan()])
   accounts.value = readable
   startMonth.value = settings?.yearStartMonth ?? 1
+  const accountId = plan.value?.accountId
+  funds.value = accountId === undefined ? [] : await listFunds(accountId).catch(() => [])
   if (keepsBooks.value) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
       listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),

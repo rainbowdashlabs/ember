@@ -218,6 +218,7 @@ public class FinanceDuesService {
         var account = access.requireBookkeeper(session, accountId);
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         var checked = checked(session.stationId(), draft, true);
+        Integer fundId = access.fundOf(accountId, draft.fundId());
         requirePeople(session.stationId(), checked.rates(), RestrictionAudience.empty());
         var added = new ArrayList<Integer>();
         int planId = Transactions.call(() -> {
@@ -231,6 +232,7 @@ public class FinanceDuesService {
                     checked.dueOn(),
                     session.member().id());
             dues.setRates(id, checked.rates());
+            dues.setFund(id, fundId);
             dues.setMembersRaise(id, draft.membersRaise());
             if (source != null) dues.setSource(id, source.eventId(), source.date());
             added.addAll(addEntries(requireStored(session.stationId(), id), memberIds));
@@ -622,7 +624,8 @@ public class FinanceDuesService {
                     null,
                     memberId,
                     memberId == null ? current.memberName() : null,
-                    text);
+                    text,
+                    plan.fundId());
             var created = bookings.createForPlan(account, draft, createdBy);
             dues.addPayment(created.id(), current.id());
             if (reread(stationId, current).status() == DuesStatus.PAID) {

@@ -22,7 +22,10 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -96,6 +99,90 @@ public class FinanceAccessService {
     private static boolean grantsMore(AccountAccess fund, @Nullable AccountAccess whole) {
         if (whole == null) return true;
         return fund.books() && !whole.books();
+    }
+
+    /**
+     * The fund a record of an account, such as a dues plan or an invoice, belongs to: on an account that is not split
+     * none, and naming one is refused; on a split account the fund named, else its first fund. A fund that is archived
+     * takes no new record.
+     *
+     * @param accountId the account
+     * @param named     the fund named, or null
+     * @return the fund, null on an account that is not split
+     */
+    public @Nullable Integer fundOf(int accountId, @Nullable Integer named) {
+        var split = funds.findByAccount(accountId);
+        if (split.isEmpty()) {
+            if (named != null) throw FinanceRefusal.FUND_NOT_HERE.raise();
+            return null;
+        }
+        int wanted = named != null ? named : split.getFirst().id();
+        var fund = split.stream()
+                .filter(found -> found.id() == wanted)
+                .findFirst()
+                .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+        if (fund.archived()) throw FinanceRefusal.FUND_ARCHIVED.raise();
+        return fund.id();
+    }
+
+    /**
+     * The holder money on an account belongs to: the holder of the fund it sits in on a split account, else the
+     * account's holder.
+     *
+     * @param account the account
+     * @param fundId  the fund, or null
+     * @return the holder's id
+     */
+    public int holderOf(FinanceAccount account, @Nullable Integer fundId) {
+        if (fundId == null) return account.holderId();
+        return funds.findById(fundId).map(FinanceFund::holderId).orElse(account.holderId());
+    }
+
+    /**
+     * The holders of an account and of the funds it is split into.
+     *
+     * @param account the account
+     * @return the holders' ids
+     */
+    public Set<Integer> holdersOf(FinanceAccount account) {
+        var holders = new HashSet<Integer>();
+        holders.add(account.holderId());
+        funds.findByAccount(account.id()).forEach(fund -> holders.add(fund.holderId()));
+        return holders;
+    }
+
+    /**
+     * The names of every fund of a station's accounts.
+     *
+     * @param stationId the station
+     * @return the names by fund id
+     */
+    public Map<Integer, String> fundNames(int stationId) {
+        var names = new HashMap<Integer, String>();
+        funds.findByStation(stationId).forEach(fund -> names.put(fund.id(), fund.name()));
+        return names;
+    }
+
+    /**
+     * Whether a fund is archived and takes no new record.
+     *
+     * @param fundId the fund
+     * @return true for an archived fund
+     */
+    public boolean fundArchived(int fundId) {
+        return funds.findById(fundId).map(FinanceFund::archived).orElse(false);
+    }
+
+    /**
+     * Refuses a fund that is not part of an account.
+     *
+     * @param accountId the account
+     * @param fundId    the fund
+     */
+    public void requireFundOf(int accountId, int fundId) {
+        funds.findById(fundId)
+                .filter(fund -> fund.accountId() == accountId)
+                .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
     }
 
     /**

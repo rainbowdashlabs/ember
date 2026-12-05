@@ -132,6 +132,7 @@ public class FinanceBudgetService {
         var owners = budgets.ownersAt(stationId);
         var accountNames = new HashMap<Integer, String>();
         accounts.findByStation(stationId).forEach(account -> accountNames.put(account.id(), account.name()));
+        var fundNames = access.fundNames(stationId);
         var shown = tree.all().stream()
                 .filter(budget -> visible.contains(budget.id()))
                 .filter(budget -> year == null || budget.year() == year)
@@ -142,6 +143,7 @@ public class FinanceBudgetService {
                 .map(budget -> viewOf(
                         budget,
                         accountNames,
+                        fundNames,
                         reader.partner() ? Map.of() : owners,
                         tree,
                         settings,
@@ -164,6 +166,22 @@ public class FinanceBudgetService {
      * @return the budget with its name and year, empty when none fits or the caller may not read it
      */
     public Optional<BudgetMatch> budgetFor(StationSession session, int accountId, int categoryId, LocalDate day) {
+        return budgetFor(session, accountId, null, categoryId, day);
+    }
+
+    /**
+     * The budget money booked on a category, an account and one fund of it on a day would count against, for a reader
+     * of the budget.
+     *
+     * @param session    the caller
+     * @param accountId  the account
+     * @param fundId     the fund of a split account the money is booked on, or null
+     * @param categoryId the category
+     * @param day        the day the money is or would be booked
+     * @return the budget with its name and year, empty when none fits or the caller may not read it
+     */
+    public Optional<BudgetMatch> budgetFor(
+            StationSession session, int accountId, @Nullable Integer fundId, int categoryId, LocalDate day) {
         int stationId = session.stationId();
         var settings = categories.settings(stationId);
         int year = settings.yearOf(day).year();
@@ -172,7 +190,7 @@ public class FinanceBudgetService {
         var tree = new Tree(budgets.findByStation(stationId));
         var readable = visibleTo(readerOf(session), tree);
         return new BudgetUsage(tree.all(), byId)
-                .budgetOf(categoryId, accountId, year)
+                .budgetOf(categoryId, accountId, fundId, year)
                 .flatMap(budget -> nearestReadable(tree, budget, readable))
                 .map(budget -> new BudgetMatch(
                         budget.id(),
@@ -400,11 +418,13 @@ public class FinanceBudgetService {
             boolean manager = reader.manager();
             var parent = tree.parentOf(budget).orElse(null);
             if (!manager) requireMayChange(reader, tree, budget, parent);
-            var checked = checked(budget.stationId(), draft, parent);
+            Integer fallback = reader.partner() ? budget.fundId() : parent == null ? null : parent.fundId();
+            var checked = checked(budget.stationId(), draft, parent, budget.fundId(), fallback);
             var kept = restrictions.audienceOf(RestrictionType.FINANCE_BUDGET_OWNERS, budget.id());
             var owners = reader.partner() ? kept : ownersOf(budget.stationId(), draft.owners(), kept);
             boolean moves = checked.categoryId() != budget.categoryId()
                     || !Objects.equals(checked.accountId(), budget.accountId())
+                    || !Objects.equals(checked.fundId(), budget.fundId())
                     || !Objects.equals(checked.year(), budget.year());
             if (moves && tree.hasParts(budget.id())) throw FinanceRefusal.BUDGET_HAS_PARTS.raise();
             if (!manager) {
@@ -491,7 +511,8 @@ public class FinanceBudgetService {
                                         year,
                                         budget.spendingCents(),
                                         budget.incomeCents(),
-                                        null));
+                                        null,
+                                        budget.fundId()));
                         restrictions.setAudience(
                                 RestrictionType.FINANCE_BUDGET_OWNERS,
                                 copy.id(),
@@ -668,6 +689,24 @@ public class FinanceBudgetService {
     }
 
     private BudgetDraft checked(int stationId, BudgetDraft draft, @Nullable FinanceBudget parent) {
+        return checked(stationId, draft, parent, null, parent == null ? null : parent.fundId());
+    }
+
+    /**
+     * Checks a budget as entered.
+     *
+     * @param stationId the station
+     * @param draft     the budget entered
+     * @param parent    the frame it is a part of, or null
+     * @param kept      the fund the budget is kept for so far, which may stay although archived, or null
+     * @param fallback  the fund taken where the draft names none: the frame's, or for a partner's change the budget's own
+     */
+    private BudgetDraft checked(
+            int stationId,
+            BudgetDraft draft,
+            @Nullable FinanceBudget parent,
+            @Nullable Integer kept,
+            @Nullable Integer fallback) {
         if (draft.spendingCents() < 0 || draft.incomeCents() < 0) throw FinanceRefusal.BUDGET_AMOUNT_NEGATIVE.raise();
         if (draft.spendingCents() == 0 && draft.incomeCents() == 0) throw FinanceRefusal.BUDGET_AMOUNT_EMPTY.raise();
         Integer year = parent == null ? draft.year() : Integer.valueOf(parent.year());
@@ -686,7 +725,13 @@ public class FinanceBudgetService {
                     .filter(account -> account.stationId() == stationId)
                     .orElseThrow(FinanceRefusal.BUDGET_ACCOUNT_NOT_HERE::raise);
         }
-        if (parent != null && !fitsInto(category, accountId, parent)) {
+        Integer fundId = draft.fundId() != null ? draft.fundId() : fallback;
+        if (fundId != null) {
+            if (accountId == null) throw FinanceRefusal.FUND_NOT_HERE.raise();
+            access.requireFundOf(accountId, fundId);
+            if (!fundId.equals(kept) && access.fundArchived(fundId)) throw FinanceRefusal.FUND_ARCHIVED.raise();
+        }
+        if (parent != null && !fitsInto(category, accountId, fundId, parent)) {
             throw FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME.raise();
         }
         String name = Objects.requireNonNullElse(draft.name(), "").strip();
@@ -698,15 +743,19 @@ public class FinanceBudgetService {
                 year,
                 draft.spendingCents(),
                 draft.incomeCents(),
-                draft.owners());
+                draft.owners(),
+                fundId);
     }
 
-    private static boolean fitsInto(FinanceCategory category, @Nullable Integer accountId, FinanceBudget parent) {
+    private static boolean fitsInto(
+            FinanceCategory category, @Nullable Integer accountId, @Nullable Integer fundId, FinanceBudget parent) {
         boolean sameCategory = category.id() == parent.categoryId();
         boolean childCategory = Integer.valueOf(parent.categoryId()).equals(category.parentId());
         Integer parentAccount = parent.accountId();
         boolean accountFits = parentAccount == null || parentAccount.equals(accountId);
-        return (sameCategory || childCategory) && accountFits;
+        Integer parentFund = parent.fundId();
+        boolean fundFits = parentFund == null || parentFund.equals(fundId);
+        return (sameCategory || childCategory) && accountFits && fundFits;
     }
 
     private static List<FinanceBudget> readableByAccount(BudgetReader reader, List<FinanceBudget> all) {
@@ -720,6 +769,7 @@ public class FinanceBudgetService {
     private BudgetView viewOf(
             FinanceBudget budget,
             Map<Integer, String> accountNames,
+            Map<Integer, String> fundNames,
             Map<Integer, RestrictionAudience> ownersById,
             Tree tree,
             FinanceSettings settings,
@@ -736,6 +786,10 @@ public class FinanceBudgetService {
                 : RestrictionAudience.empty();
         Integer accountId = budget.accountId();
         String accountName = accountId == null ? null : accountNames.get(accountId);
+        Integer fundId = budget.fundId();
+        if (accountName != null && fundId != null && fundNames.containsKey(fundId)) {
+            accountName = accountName + " · " + fundNames.get(fundId);
+        }
         return new BudgetView(
                 budget,
                 accountName,

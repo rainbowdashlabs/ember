@@ -60,6 +60,7 @@ function keepsBooks(): boolean {
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeDues.planTitle')">
+      <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
       <p>{{ t('helpCenter.financeDues.planText') }}</p>
       <p>{{ t('helpCenter.financeDues.ratesText') }}</p>
       <div inert>

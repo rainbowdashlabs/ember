@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  * @param duesEntryId      the dues it pays, for {@link StatementAction#DUES}
  * @param duesPlanName     the plan of those dues
  * @param byReference      whether the line carries the reference of those dues, which books it on import
+ * @param fundId           the fund of a split account the line goes to, or null for the first fund or none
  */
 public record FinanceStatementSuggestion(
         StatementAction action,
@@ -39,7 +40,8 @@ public record FinanceStatementSuggestion(
         String counterpartyName,
         @Nullable Integer duesEntryId,
         @Nullable String duesPlanName,
-        boolean byReference) {
+        boolean byReference,
+        @Nullable Integer fundId) {
 
     /**
      * Paying an open invoice.
@@ -61,7 +63,8 @@ public record FinanceStatementSuggestion(
                 invoice.counterpartyName(),
                 null,
                 null,
-                false);
+                false,
+                invoice.fundId());
     }
 
     /**
@@ -84,7 +87,8 @@ public record FinanceStatementSuggestion(
                 booking.counterpartyName(),
                 null,
                 null,
-                false);
+                false,
+                booking.fundId());
     }
 
     /**
@@ -94,13 +98,15 @@ public record FinanceStatementSuggestion(
      * @param counterpartyId   the address book entry whose IBAN the line names, or null
      * @param memberId         the member whose IBAN the line names, or null
      * @param counterpartyName the name to book it with
+     * @param fundId           the fund the latest booking with that payee went to, or null
      * @return the suggestion
      */
     public static FinanceStatementSuggestion book(
             @Nullable Integer categoryId,
             @Nullable Integer counterpartyId,
             @Nullable Integer memberId,
-            String counterpartyName) {
+            String counterpartyName,
+            @Nullable Integer fundId) {
         return new FinanceStatementSuggestion(
                 StatementAction.BOOK,
                 null,
@@ -114,7 +120,8 @@ public record FinanceStatementSuggestion(
                 counterpartyName,
                 null,
                 null,
-                false);
+                false,
+                fundId);
     }
 
     /**
@@ -151,6 +158,7 @@ public record FinanceStatementSuggestion(
                 entry.memberName(),
                 entry.id(),
                 entry.planName(),
-                byReference);
+                byReference,
+                entry.fundId());
     }
 }

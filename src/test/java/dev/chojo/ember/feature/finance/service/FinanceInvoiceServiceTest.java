@@ -646,6 +646,59 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened));
     }
 
+    /**
+     * An invoice of a split account belongs to the fund it names, its first fund when it names none, keeps its fund
+     * when changed without naming one, and is paid on that fund; a fund of another account is refused.
+     */
+    @Test
+    void anInvoiceIsPaidOnItsFund() {
+        var keeperSession = stationSession(keeper);
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(account.holderId(), "Geteilt", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        only(viewer))
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), account.holderId(), "Verein", 0);
+        var youthFund = funds.create(split.id(), account.holderId(), "Jugend", 0);
+        var named = invoices.update(
+                keeperSession, upload(keeperSession), withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
+        var unnamed = invoices.update(keeperSession, upload(keeperSession), draft(split.id(), gear.id(), 300L));
+
+        var kept = invoices.update(keeperSession, named, draft(split.id(), gear.id(), 950L));
+        var booking =
+                payments.pay(keeperSession, invoices.approve(keeperSession, kept), LocalDate.of(2026, 4, 2), null);
+
+        assertEquals(youthFund.id(), kept.invoice().fundId());
+        assertEquals(first.id(), unnamed.invoice().fundId());
+        assertEquals(youthFund.id(), booking.fundId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        withFund(draft(account.id(), gear.id(), 1L), youthFund.id())));
+    }
+
+    private static InvoiceDraft withFund(InvoiceDraft draft, int fundId) {
+        return new InvoiceDraft(
+                draft.direction(),
+                draft.accountId(),
+                draft.categoryId(),
+                draft.counterpartyId(),
+                draft.memberId(),
+                draft.counterpartyName(),
+                draft.invoiceNumber(),
+                draft.invoiceDate(),
+                draft.dueDate(),
+                draft.amountCents(),
+                draft.vatRatePermille(),
+                draft.vatCents(),
+                draft.note(),
+                fundId);
+    }
+
     /** An outgoing invoice is paid as income; a closed year keeps its payment; viewers pay nothing. */
     @Test
     void paymentsFollowDirectionAndYears() {

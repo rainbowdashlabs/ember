@@ -188,6 +188,7 @@ class ChecklistRoutesTest {
                 id,
                 3,
                 2,
+                null,
                 5,
                 "Zeltlager",
                 2027,

@@ -83,6 +83,7 @@ final class BudgetUsage {
         }
         specificity = Comparator.comparingInt(this::depthOf)
                 .thenComparing(budget -> budget.accountId() != null)
+                .thenComparing(budget -> budget.fundId() != null)
                 .thenComparing(Comparator.comparingInt(FinanceBudget::id).reversed());
     }
 
@@ -143,7 +144,7 @@ final class BudgetUsage {
     Optional<FinanceBudget> budgetOf(FinanceBooking booking) {
         Integer categoryId = booking.categoryId();
         if (booking.isTransfer() || categoryId == null || booking.amountCents() == 0) return Optional.empty();
-        return budgetOf(categoryId, booking.accountId(), booking.year());
+        return budgetOf(categoryId, booking.accountId(), booking.fundId(), booking.year());
     }
 
     /**
@@ -152,23 +153,26 @@ final class BudgetUsage {
      *
      * @param categoryId the category
      * @param accountId  the account
+     * @param fundId     the fund of a split account the money is booked on, or null
      * @param year       the financial year
      * @return the most specific budget of that year fitting it, empty when none fits
      */
-    Optional<FinanceBudget> budgetOf(int categoryId, int accountId, int year) {
+    Optional<FinanceBudget> budgetOf(int categoryId, int accountId, @Nullable Integer fundId, int year) {
         var candidates = new ArrayList<>(byCategory.getOrDefault(categoryId, List.of()));
         var category = categories.get(categoryId);
         Integer parentId = category == null ? null : category.parentId();
         if (parentId != null) candidates.addAll(byCategory.getOrDefault(parentId, List.of()));
         return candidates.stream()
-                .filter(budget -> fits(budget, accountId, year))
+                .filter(budget -> fits(budget, accountId, fundId, year))
                 .max(specificity);
     }
 
-    private static boolean fits(FinanceBudget budget, int accountId, int year) {
+    private static boolean fits(FinanceBudget budget, int accountId, @Nullable Integer fundId, int year) {
         if (budget.year() != year) return false;
         Integer budgetAccount = budget.accountId();
-        return budgetAccount == null || budgetAccount == accountId;
+        if (budgetAccount != null && budgetAccount != accountId) return false;
+        Integer budgetFund = budget.fundId();
+        return budgetFund == null || budgetFund.equals(fundId);
     }
 
     private int depthOf(FinanceBudget budget) {

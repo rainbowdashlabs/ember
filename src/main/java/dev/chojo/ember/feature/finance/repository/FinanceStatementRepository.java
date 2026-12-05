@@ -357,32 +357,41 @@ public class FinanceStatementRepository {
     }
 
     /**
-     * The category of the latest booking on an account naming an address book entry or a member, with money going
-     * the same way.
+     * The category and fund of the latest booking on an account with the same payee going the same way, which a new
+     * booking of a statement line starts from.
      *
      * @param accountId      the account
      * @param counterpartyId the address book entry, or null
      * @param memberId       the member, or null
-     * @param income         whether money came in
-     * @return the category, empty when nothing like it was booked
+     * @param income         whether the money comes in
+     * @return the category and fund, empty without such a payee or booking
      */
-    public Optional<Integer> latestCategory(
+    public Optional<LatestBooked> latestBooked(
             int accountId, @Nullable Integer counterpartyId, @Nullable Integer memberId, boolean income) {
         if (counterpartyId == null && memberId == null) return Optional.empty();
         return query("""
-                SELECT category_id
-                FROM finance_booking
-                WHERE account_id = :account_id
-                  AND category_id IS NOT NULL
-                  AND (counterparty_id = :counterparty_id OR member_id = :member_id)
-                  AND (amount_cents > 0) = :income
-                ORDER BY booked_on DESC, id DESC
+                SELECT b.category_id, CASE WHEN f.archived THEN NULL ELSE b.fund_id END AS fund_id
+                FROM finance_booking b
+                         LEFT JOIN finance_fund f ON f.id = b.fund_id
+                WHERE b.account_id = :account_id
+                  AND b.category_id IS NOT NULL
+                  AND (b.counterparty_id = :counterparty_id OR b.member_id = :member_id)
+                  AND (b.amount_cents > 0) = :income
+                ORDER BY b.booked_on DESC, b.id DESC
                 LIMIT 1;""")
                 .single(call().bind("account_id", accountId)
                         .bind("counterparty_id", counterpartyId)
                         .bind("member_id", memberId)
                         .bind("income", income))
-                .map(row -> row.getInt("category_id"))
+                .map(row -> new LatestBooked(row.getInt("category_id"), row.getObject("fund_id", Integer.class)))
                 .first();
     }
+
+    /**
+     * What the latest booking with a payee was booked on.
+     *
+     * @param categoryId its category
+     * @param fundId     its fund, null on an account that is not split and where that fund is archived since
+     */
+    public record LatestBooked(int categoryId, @Nullable Integer fundId) {}
 }

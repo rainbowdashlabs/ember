@@ -278,6 +278,51 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
      * the member's name, and paid through the usual payment. The caller's own reimbursement is never suggested, and
      * paying it from a statement is refused, since another person pays it.
      */
+    /**
+     * On a split account a new booking for a line starts from the fund of the latest booking with the same payee, books
+     * on the fund the decision names, and the line remembers that fund.
+     */
+    @Test
+    void aLineOfASplitAccountGoesToAFund() {
+        var account = newAccount("Giro funds");
+        var funds = new FinanceFundRepository();
+        funds.create(account.id(), holder.id(), "Förderverein", 0);
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        String iban = "DE02100100109307118603";
+        var shop = addressBook.create(station.id(), new CounterpartyDraft("Zeltverleih", iban, null, null, null, null));
+        bookingService.create(
+                session(),
+                readable(account),
+                new BookingDraft(day(2, 1), -500, gear.id(), shop.id(), null, null, "", youthFund.id()));
+
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                06.03.2026;-80,00;Zelte;Zeltverleih;%s
+                """.formatted(iban));
+        var line = view.lines().getFirst();
+        var confirmed = statements.confirm(
+                session(),
+                view.statement(),
+                List.of(new FinanceStatementDecision(
+                        line.line().id(),
+                        StatementAction.BOOK,
+                        gear.id(),
+                        shop.id(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        line.suggestion().fundId())));
+
+        assertEquals(youthFund.id(), line.suggestion().fundId());
+        int bookingId =
+                Objects.requireNonNull(confirmed.lines().getFirst().line().bookingId());
+        assertEquals(
+                youthFund.id(), bookingRepo.findById(bookingId).orElseThrow().fundId());
+    }
+
     @Test
     void approvedReimbursementsAreSuggestedButNeverOnesOwn() {
         var account = newAccount("Giro reimbursements");

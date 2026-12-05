@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -615,6 +616,58 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
 
     private static StationSession foreignManager() {
         return stationSession(foreignMember, StationPermission.FINANCE_MANAGER);
+    }
+
+    /**
+     * A budget of a fund needs an account and a fund of it, not an archived one; a part takes its frame's fund and may
+     * not leave it; a frame with parts keeps its fund; a copy to the next year keeps the fund.
+     */
+    @Test
+    void aBudgetIsKeptForAFundOfItsAccount() {
+        var category = categories.create(station.id(), new CategoryDraft(null, "Fonds", CategoryDirection.EXPENSE));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Fund holder", null, null, null, null, null, null, null));
+        var account = setup.createAccount(station.id(), cash(holder.id(), "Fund account"), nobody(), nobody())
+                .account();
+        var other = setup.createAccount(station.id(), cash(holder.id(), "Fund other"), nobody(), nobody())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        var spare = funds.create(account.id(), holder.id(), "Rücklage", 0);
+        funds.setArchived(spare.id(), true);
+
+        var frame = budgets.create(manager(), inFund(category.id(), account.id(), null, 2029, youthFund.id()));
+        var part = budgets.create(manager(), inFund(category.id(), account.id(), frame.id(), null, null));
+
+        assertEquals(youthFund.id(), frame.fundId());
+        assertEquals(youthFund.id(), part.fundId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> budgets.create(manager(), inFund(category.id(), null, null, 2029, youthFund.id())));
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> budgets.create(manager(), inFund(category.id(), other.id(), null, 2029, youthFund.id())));
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED,
+                () -> budgets.create(manager(), inFund(category.id(), account.id(), null, 2029, spare.id())));
+        assertRefused(
+                FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME,
+                () -> budgets.create(manager(), inFund(category.id(), account.id(), frame.id(), null, first.id())));
+        assertRefused(
+                FinanceRefusal.BUDGET_HAS_PARTS,
+                () -> budgets.update(manager(), frame, inFund(category.id(), account.id(), null, 2029, first.id())));
+        var copied = budgets.copyPreviousYear(manager(), 2030).stream()
+                .filter(budget -> budget.categoryId() == category.id())
+                .toList();
+        assertEquals(
+                List.of(youthFund.id(), youthFund.id()),
+                copied.stream().map(FinanceBudget::fundId).toList());
+    }
+
+    private static BudgetDraft inFund(
+            int categoryId, Integer accountId, Integer parentId, Integer year, Integer fundId) {
+        return new BudgetDraft(categoryId, accountId, parentId, null, year, 500, 0, null, fundId);
     }
 
     private static StationMember stranger() {

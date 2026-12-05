@@ -16,7 +16,7 @@ function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineVi
         },
         suggestion: suggestion === null ? null : {
             action: StatementAction.BOOK, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null,
-            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', duesEntryId: null, duesPlanName: null, byReference: false, ...suggestion,
+            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, ...suggestion,
         },
         duesEntryId: null,
     }
@@ -45,8 +45,8 @@ describe('statement choices', () => {
         choices.set(4, {...choiceOf(lines[3]!), action: StatementAction.IGNORE, categoryId: 9})
 
         expect(decisionsOf(lines, choices)).toEqual([
-            {lineId: 1, action: StatementAction.BOOK, categoryId: 3, counterpartyId: 4, memberId: null, counterpartyName: 'Post', invoiceId: null, bookingId: null, duesEntryId: null},
-            {lineId: 4, action: StatementAction.IGNORE, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, invoiceId: null, bookingId: null, duesEntryId: null},
+            {lineId: 1, action: StatementAction.BOOK, categoryId: 3, counterpartyId: 4, memberId: null, counterpartyName: 'Post', invoiceId: null, bookingId: null, duesEntryId: null, fundId: null},
+            {lineId: 4, action: StatementAction.IGNORE, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, invoiceId: null, bookingId: null, duesEntryId: null, fundId: null},
         ])
     })
 })

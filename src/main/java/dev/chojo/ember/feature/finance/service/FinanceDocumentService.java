@@ -214,7 +214,7 @@ public class FinanceDocumentService {
         var holderIds = new HashSet<Integer>();
         access.readable(session).stream()
                 .filter(readable -> readable.access().books())
-                .forEach(readable -> holderIds.add(readable.account().holderId()));
+                .forEach(readable -> holderIds.addAll(access.holdersOf(readable.account())));
         return holders.findByStation(session.stationId()).stream()
                 .filter(holder -> holderIds.contains(holder.id()))
                 .filter(FinanceHolder::mayIssueDonationReceipts)
@@ -356,10 +356,12 @@ public class FinanceDocumentService {
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.INVOICE);
         var recipient = recipientOf(session.stationId(), request.recipient());
         var issuedOn = issuedOn(session, request.issuedOn());
+        Integer fundId = access.fundOf(account.id(), request.fundId());
         int id = Transactions.call(() -> fileInvoice(
                 session,
                 template,
                 account,
+                fundId,
                 categoryId,
                 recipient,
                 amount,
@@ -406,6 +408,7 @@ public class FinanceDocumentService {
                     session,
                     template,
                     account,
+                    plan.fundId() != null ? plan.fundId() : access.fundOf(account.id(), null),
                     plan.categoryId(),
                     recipient,
                     current.leftCents(),
@@ -437,7 +440,7 @@ public class FinanceDocumentService {
             StationSession session, FinanceBooking booking, FinanceReceiptIssue request) {
         var account = access.requireBookkeeper(session, booking.accountId());
         requireDonation(booking);
-        var holder = receiptHolder(account.holderId());
+        var holder = receiptHolder(access.holderOf(account, booking.fundId()));
         if (documents.confirms(booking.id())) throw FinanceRefusal.DONATION_ALREADY_CONFIRMED.raise();
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.DONATION_RECEIPT);
         var recipient = recipientOf(
@@ -512,7 +515,7 @@ public class FinanceDocumentService {
         var kept = bookkeptAccountIds(session);
         int id = Transactions.call(() -> {
             accounts.findByStation(session.stationId()).stream()
-                    .filter(account -> account.holderId() == holder.id())
+                    .filter(account -> access.holdersOf(account).contains(holder.id()))
                     .map(FinanceAccount::id)
                     .sorted()
                     .forEach(bookings::lockAccount);
@@ -574,13 +577,15 @@ public class FinanceDocumentService {
             StationSession session,
             DocumentTemplate template,
             FinanceAccount account,
+            @Nullable Integer fundId,
             int categoryId,
             Recipient recipient,
             long amount,
             String purpose,
             LocalDate issuedOn,
             @Nullable LocalDate dueDate) {
-        var holder = holders.findById(account.holderId()).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        var holder =
+                holders.findById(access.holderOf(account, fundId)).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
         var kind = FinanceDocumentKind.INVOICE;
         int year = issuedOn.getYear();
         int number = documents.nextNumber(holder.id(), kind.series(), year);
@@ -616,7 +621,8 @@ public class FinanceDocumentService {
                 amount,
                 null,
                 null,
-                purpose);
+                purpose,
+                fundId);
         invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, recipient.name())
                 .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
         if (!invoices.approve(invoice.id())) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
@@ -940,6 +946,8 @@ public class FinanceDocumentService {
      * @param purpose     what it is for
      * @param issuedOn    the day it is issued, today when left out
      * @param dueDate     the day it is due, or null
+     * @param fundId     the fund of a split account the invoice belongs to and whose holder issues it; the first
+     *                   fund when left out
      */
     public record FinanceInvoiceIssue(
             int templateId,
@@ -949,7 +957,8 @@ public class FinanceDocumentService {
             long amountCents,
             @Nullable String purpose,
             @Nullable LocalDate issuedOn,
-            @Nullable LocalDate dueDate) {}
+            @Nullable LocalDate dueDate,
+            @Nullable Integer fundId) {}
 
     /**
      * How an invoice for dues is issued.
