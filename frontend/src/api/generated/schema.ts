@@ -85150,6 +85150,8 @@ export interface components {
             memberId: number | null;
             memberName: string;
             /** Format: int64 */
+            minimumCents: number;
+            /** Format: int64 */
             paidCents: number;
             /** Format: int32 */
             planId: number;

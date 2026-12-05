@@ -43,17 +43,18 @@ public class FinanceDuesRepository {
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
-                COALESCE(sum(e.amount_cents - e.paid) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents), 0)
+                COALESCE(sum(GREATEST(e.minimum_cents - e.paid, 0)) FILTER (WHERE NOT e.waived), 0)
                     AS missing_cents,
                 COALESCE(sum(e.paid), 0) AS paid_cents
             FROM
                 finance_dues_plan p
-                LEFT JOIN (SELECT e.id, e.plan_id, e.amount_cents, e.waived, %s AS paid
+                LEFT JOIN (SELECT e.id, e.plan_id, e.amount_cents, e.minimum_cents, e.waived, %s AS paid
                            FROM finance_dues_entry e) e ON e.plan_id = p.id""".formatted(PAID);
 
     private static final String ENTRY_SELECT = """
             SELECT
-                e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.waived, e.waive_reason, e.amount_set,
+                e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.waived, e.waive_reason,
+                e.amount_set,
                 e.document_id, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id,
                 %s AS paid_cents
@@ -328,9 +329,9 @@ public class FinanceDuesRepository {
         return query("""
                 INSERT
                 INTO
-                    finance_dues_entry(plan_id, member_id, member_name, amount_cents)
+                    finance_dues_entry(plan_id, member_id, member_name, amount_cents, minimum_cents)
                 VALUES
-                    (:plan_id, :member_id, :member_name, :amount_cents)
+                    (:plan_id, :member_id, :member_name, :amount_cents, :amount_cents)
                 ON CONFLICT (plan_id, member_id) DO NOTHING
                 RETURNING id;""")
                 .single(call().bind("plan_id", planId)
@@ -342,23 +343,46 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * Sets by hand what a member owes, which a change of the plan's amounts then leaves alone.
+     * Sets by hand the least a member owes, which a change of the plan's amounts then leaves alone. A higher amount
+     * the member chose to pay stays where asked to.
      *
      * @param id          the entry
-     * @param amountCents what the member owes
+     * @param amountCents what the member owes at least
+     * @param keepChoice  whether a higher amount the member chose stays
      */
-    public void setAmount(int id, long amountCents) {
+    public void setAmount(int id, long amountCents, boolean keepChoice) {
         query("""
                 UPDATE finance_dues_entry
-                SET amount_cents = :amount_cents, amount_set = TRUE, updated_at = now()
+                SET amount_cents = CASE WHEN :keep AND amount_cents > minimum_cents
+                                        THEN GREATEST(amount_cents, :amount_cents)
+                                        ELSE :amount_cents END,
+                    minimum_cents = :amount_cents,
+                    amount_set = TRUE,
+                    updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id).bind("amount_cents", amountCents).bind("keep", keepChoice))
+                .update();
+    }
+
+    /**
+     * Sets what a member chose to pay on their dues, never below the least they owe, which stays as it is.
+     *
+     * @param id          the entry
+     * @param amountCents what the member chose to pay
+     */
+    public void chooseAmount(int id, long amountCents) {
+        query("""
+                UPDATE finance_dues_entry
+                SET amount_cents = :amount_cents, updated_at = now()
                 WHERE id = :id;""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents))
                 .update();
     }
 
     /**
-     * Gives dues the amount their plan now sets for their member, unless the amount was set by hand, the dues
-     * were let go, something was paid on them, or an invoice was issued for them.
+     * Gives dues the amount their plan now sets for their member as the least they owe, keeping a higher amount the
+     * member chose, unless the amount was set by hand, the dues were let go, something was paid on them, or an invoice
+     * was issued for them.
      *
      * @param id          the entry
      * @param amountCents what the plan sets for the member
@@ -367,7 +391,11 @@ public class FinanceDuesRepository {
     public boolean reprice(int id, long amountCents) {
         return query("""
                 UPDATE finance_dues_entry e
-                SET amount_cents = :amount_cents, updated_at = now()
+                SET amount_cents = CASE WHEN e.amount_cents > e.minimum_cents
+                                        THEN GREATEST(e.amount_cents, :amount_cents)
+                                        ELSE :amount_cents END,
+                    minimum_cents = :amount_cents,
+                    updated_at = now()
                 WHERE e.id = :id
                   AND NOT e.amount_set
                   AND NOT e.waived

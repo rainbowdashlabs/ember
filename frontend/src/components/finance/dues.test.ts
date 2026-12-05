@@ -6,7 +6,7 @@
 import {describe, expect, it} from 'vitest'
 import {DuesStatus} from '@/api/generated/schema'
 import {createFinanceDuesPlan} from '@/test/mocks/factories'
-import {duesLeft, duesOverdue, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest} from './dues'
+import {duesLeft, duesMissing, duesOverdue, duesPlanChange, duesPlanDraft, duesPlanProblem, duesPlanRequest} from './dues'
 
 /** Dues plans as the dialog edits them, and how far dues are paid. */
 describe('dues', () => {
@@ -62,5 +62,14 @@ describe('dues', () => {
         expect(duesOverdue(open, '2027-04-01')).toBe(true)
         expect(duesOverdue(open, '2027-03-31')).toBe(false)
         expect(duesOverdue(waived, '2027-04-01')).toBe(false)
+    })
+
+    it('counts as missing only what is left of the least owed, not what a member chose above it', () => {
+        const chosen = {status: DuesStatus.OPEN, amountCents: 2500, minimumCents: 1000, paidCents: 400}
+
+        expect(duesMissing(chosen)).toBe(600)
+        expect(duesLeft(chosen)).toBe(2100)
+        expect(duesMissing({...chosen, paidCents: 1000})).toBe(0)
+        expect(duesMissing({...chosen, status: DuesStatus.WAIVED})).toBe(0)
     })
 })

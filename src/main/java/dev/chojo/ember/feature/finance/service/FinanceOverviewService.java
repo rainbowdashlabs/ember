@@ -181,14 +181,18 @@ public class FinanceOverviewService {
                 summary.expenseCents());
     }
 
-    /** The dues not yet paid, the ones due first ahead, as far as the caller reads their plans' accounts. */
-    private static FinanceOverviewDues duesOf(List<FinanceDuesEntry> missing) {
+    /**
+     * The dues whose least amount is not yet paid, the ones due first ahead, as far as the caller reads their plans'
+     * accounts. What a member chose to pay above the least is not counted as missing.
+     */
+    private static FinanceOverviewDues duesOf(List<FinanceDuesEntry> open) {
+        var missing = open.stream().filter(entry -> entry.missingCents() > 0).toList();
         var first = missing.stream()
                 .sorted(Comparator.comparing(FinanceDuesEntry::dueOn)
                         .thenComparing(entry -> entry.memberName().toLowerCase(Locale.ROOT)))
                 .limit(FIRST_DUES)
                 .toList();
-        long left = missing.stream().mapToLong(FinanceDuesEntry::leftCents).sum();
+        long left = missing.stream().mapToLong(FinanceDuesEntry::missingCents).sum();
         return new FinanceOverviewDues(missing.size(), left, first);
     }
 

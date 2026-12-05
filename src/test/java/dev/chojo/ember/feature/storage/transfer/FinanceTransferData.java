@@ -295,7 +295,7 @@ record FinanceTransferData(
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", YEAR, 6000, DAY, memberId);
         int entry = dues.createEntry(plan, memberId, "Dora Donor", 6000).orElseThrow();
         dues.addPayment(duesPayment.id(), entry);
-        dues.setAmount(entry, 6000);
+        dues.setAmount(entry, 6000, false);
         dues.setRates(plan, List.of(new FinanceDuesRate(group, GROUP_RATE)));
 
         var template = templates.create(

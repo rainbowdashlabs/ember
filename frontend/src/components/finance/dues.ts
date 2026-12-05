@@ -117,6 +117,16 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
 }
 
 /**
+ * What is still missing of the least a member owes, which the planning counts: nothing on waived or paid dues.
+ *
+ * @param entry the dues
+ */
+export function duesMissing(entry: Pick<FinanceDuesEntry, 'status' | 'minimumCents' | 'paidCents'>): number {
+    if (entry.status !== DuesStatus.OPEN) return 0
+    return Math.max(0, entry.minimumCents - entry.paidCents)
+}
+
+/**
  * What is still owed on dues: nothing on waived or paid ones.
  *
  * @param entry the dues

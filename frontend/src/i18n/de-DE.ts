@@ -3366,6 +3366,8 @@ export default {
             membersRaiseHint: 'Mitglieder legen ihren Beitrag unter Meine Finanzen selbst fest, mindestens den Betrag des Plans.',
             setOwnAmount: 'Beitrag festlegen',
             atLeast: 'Mindestens {amount}',
+            chosenMore: 'Das Mitglied zahlt freiwillig {amount}.',
+            minimum: 'Mindestbetrag',
             planMenu: 'Beitragsplan bearbeiten oder löschen',
             removeEntry: 'Beitrag entfernen',
             removeEntryConfirm: 'Den Beitrag von {member} aus diesem Plan entfernen?',

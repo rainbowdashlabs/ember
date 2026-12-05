@@ -207,8 +207,10 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         accountRepo.delete(managerAccount.id());
     }
 
-    /** A viewer sees the accounts they read and the category sums of those accounts only. */
-    /** Missing dues show to the readers of their plan's account, the ones due first ahead. */
+    /**
+     * Missing dues show to the readers of their plan's account, the ones due first ahead; what a member chose to pay
+     * above the least they owe is not missing.
+     */
     @Test
     void missingDuesShowToTheReadersOfTheirPlansAccount() {
         var keeperSession = stationSession(keeper);
@@ -234,8 +236,18 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         assertEquals(1, viewerRead.count());
         assertEquals(6_000, viewerRead.leftCents());
         assertEquals(0, overview.overview(managerSession()).missingDues().count());
+
+        var free = duesService.create(
+                keeperSession,
+                kept.id(),
+                new DuesPlanDraft(dues.id(), "Frei 2026", 2026, 1000L, LocalDate.of(2026, 9, 30), List.of(), true),
+                only(viewer));
+        var chosen = duesService.entries(keeperSession, free).getFirst();
+        duesService.setOwnAmount(stationSession(viewer), chosen, 2500L);
+        assertEquals(10_000, overview.overview(keeperSession).missingDues().leftCents());
     }
 
+    /** A viewer sees the accounts they read and the category sums of those accounts only. */
     @Test
     void aViewerSeesTheirAccountsOnly() {
         var read = overview.overview(stationSession(viewer));

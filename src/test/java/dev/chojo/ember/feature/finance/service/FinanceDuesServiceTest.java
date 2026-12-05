@@ -672,6 +672,79 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         }
     }
 
+    /**
+     * The bookkeeper sets the least a member owes, the member pays that or more, and the plan counts only the least:
+     * what a member chose above it is not missing. A new amount of the plan, or one set by hand, keeps a higher
+     * choice of the member and raises a lower one; once the plan no longer lets members choose, a change by hand drops
+     * the choice.
+     */
+    @Test
+    void theBookkeeperSetsTheLeastAndThePlanCountsOnlyThat() {
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Mindest 2045", 2045, 2000L, DUE, List.of(), true),
+                payers(adult, youth, manager));
+        var entries = dues.entries(session(keeper), plan);
+        var adultEntry = entryOf(entries, adult);
+        var youthEntry = entryOf(entries, youth);
+
+        dues.changeAmount(session(keeper), adultEntry, 4000L);
+        assertRefused(FinanceRefusal.DUES_BELOW_PLAN, () -> dues.setOwnAmount(session(adult), adultEntry, 3000L));
+        var chosen = dues.setOwnAmount(session(adult), adultEntry, 5000L).entry();
+        assertEquals(5000L, chosen.amountCents());
+        assertEquals(4000L, chosen.minimumCents());
+
+        var managerEntry = entryOf(entries, manager);
+        dues.setOwnAmount(session(manager), managerEntry, 5000L);
+        dues.setOwnAmount(session(youth), youthEntry, 3500L);
+        dues.pay(session(keeper), reread(youthEntry), DUE, 2000L, null);
+        var counted = dues.plans(session(keeper)).stream()
+                .filter(found -> found.id() == plan.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(6000L, counted.missingCents());
+        assertEquals(DuesStatus.OPEN, reread(youthEntry).status());
+
+        var cheaper = dues.update(
+                session(keeper),
+                counted,
+                new DuesPlanDraft(fees.id(), "Mindest 2045", 2045, 2500L, DUE, List.of(), true));
+        assertEquals(4000L, reread(adultEntry).minimumCents());
+        assertEquals(3500L, reread(youthEntry).amountCents());
+        assertEquals(2000L, reread(youthEntry).minimumCents());
+        assertTrue(cheaper.membersRaise());
+        assertEquals(5000L, reread(managerEntry).amountCents());
+        assertEquals(2500L, reread(managerEntry).minimumCents());
+        var equal = dues.update(
+                session(keeper),
+                cheaper,
+                new DuesPlanDraft(fees.id(), "Mindest 2045", 2045, 5000L, DUE, List.of(), true));
+        assertEquals(5000L, reread(managerEntry).minimumCents());
+        assertRefused(FinanceRefusal.DUES_BELOW_PLAN, () -> dues.setOwnAmount(session(manager), managerEntry, 4000L));
+        dues.update(
+                session(keeper),
+                equal,
+                new DuesPlanDraft(fees.id(), "Mindest 2045", 2045, 6000L, DUE, List.of(), true));
+        assertEquals(6000L, reread(managerEntry).amountCents());
+
+        dues.setOwnAmount(session(manager), managerEntry, 9000L);
+        dues.changeAmount(session(keeper), reread(managerEntry), 7000L);
+        assertEquals(9000L, reread(managerEntry).amountCents());
+        assertEquals(7000L, reread(managerEntry).minimumCents());
+
+        var closed = dues.update(
+                session(keeper),
+                dues.plans(session(keeper)).stream()
+                        .filter(found -> found.id() == plan.id())
+                        .findFirst()
+                        .orElseThrow(),
+                new DuesPlanDraft(fees.id(), "Mindest 2045", 2045, 6000L, DUE, List.of()));
+        assertFalse(closed.membersRaise());
+        dues.changeAmount(session(keeper), reread(managerEntry), 7000L);
+        assertEquals(7000L, reread(managerEntry).amountCents());
+    }
+
     /** Changing a plan turns members setting their own dues on and off; a change that leaves it out turns it off. */
     @Test
     void aChangeOfThePlanTurnsOwnDuesOnAndOff() {

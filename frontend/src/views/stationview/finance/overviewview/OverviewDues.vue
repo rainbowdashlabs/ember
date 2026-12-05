@@ -10,7 +10,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
-import {duesLeft, duesOverdue} from '@/components/finance/dues'
+import {duesMissing, duesOverdue} from '@/components/finance/dues'
 import {formatCents} from '@/components/finance/money'
 import {formatDate} from '@/util/format'
 import type {FinanceOverviewDues} from '@/api/generated/schema'
@@ -46,7 +46,7 @@ const {t} = useI18n()
           </div>
           <div class="flex items-center gap-2">
             <DuesStatusBadge :status="entry.status" :overdue="duesOverdue(entry, today)"/>
-            <span class="font-mono">{{ formatCents(duesLeft(entry)) }}</span>
+            <span class="font-mono">{{ formatCents(duesMissing(entry)) }}</span>
           </div>
         </li>
       </ul>

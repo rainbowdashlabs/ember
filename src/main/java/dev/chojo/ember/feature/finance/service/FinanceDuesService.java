@@ -352,9 +352,24 @@ public class FinanceDuesService {
     public FinanceDuesEntry changeAmount(StationSession session, FinanceDuesEntry entry, long amountCents) {
         access.requireBookkeeper(session, entry.accountId());
         long amount = checkedAmount(amountCents);
-        var changed = Transactions.call(() -> storeAmount(session, lockedOpen(session, entry), amount));
+        var changed = Transactions.call(() -> {
+            var current = lockedOpen(session, entry);
+            boolean keepsChoice =
+                    requireStored(session.stationId(), current.planId()).membersRaise();
+            return storeAmount(session, current, amount, keepsChoice ? AmountChange.LEAST : AmountChange.LEAST_ONLY);
+        });
         announcePaid(session, changed);
         return changed;
+    }
+
+    /** How an amount set on dues relates to what the member chose to pay. */
+    private enum AmountChange {
+        /** The member's own choice above the least they owe. */
+        CHOICE,
+        /** The least, set by hand, keeping a higher choice of the member. */
+        LEAST,
+        /** The least, set by hand where the plan no longer lets members choose, which drops their choice. */
+        LEAST_ONLY
     }
 
     /** Locks the account and the entry of open dues and reads them again, refusing dues no longer open. */
@@ -368,11 +383,18 @@ public class FinanceDuesService {
 
     /**
      * Sets the amount of locked open dues, never below what was paid on them, and settles their invoice where the new
-     * amount is what was paid.
+     * amount is what was paid: by hand as the least the member owes, or as what the member chose to pay above it.
      */
-    private FinanceDuesEntry storeAmount(StationSession session, FinanceDuesEntry current, long amount) {
-        if (amount < current.paidCents()) throw FinanceRefusal.DUES_BELOW_PAID.raise();
-        dues.setAmount(current.id(), amount);
+    private FinanceDuesEntry storeAmount(
+            StationSession session, FinanceDuesEntry current, long amount, AmountChange change) {
+        boolean memberChoseMore = current.amountCents() > current.minimumCents();
+        long owed = change == AmountChange.LEAST && memberChoseMore ? Math.max(current.amountCents(), amount) : amount;
+        if (owed < current.paidCents()) throw FinanceRefusal.DUES_BELOW_PAID.raise();
+        switch (change) {
+            case CHOICE -> dues.chooseAmount(current.id(), amount);
+            case LEAST -> dues.setAmount(current.id(), amount, true);
+            case LEAST_ONLY -> dues.setAmount(current.id(), amount, false);
+        }
         var after = reread(session, current);
         if (after.status() == DuesStatus.PAID) {
             var last = dues.findPayments(after.id()).getLast();
@@ -574,14 +596,12 @@ public class FinanceDuesService {
         int me = session.member().id();
         var payees = new Payees(stationId);
         var household = guardians.household(session.user());
-        var members = restrictions.membersOf(household);
         var plans = new HashMap<Integer, FinanceDuesPlan>();
         return household.stream()
                 .flatMap(memberId -> dues.findByMember(stationId, memberId).stream()
                         .map(entry -> payees.of(
                                 entry,
                                 plans.computeIfAbsent(entry.planId(), id -> requireStored(stationId, id)),
-                                groupsOf(members.get(memberId)),
                                 memberId != me)))
                 .sorted(OPEN_FIRST_THEN_NEWEST)
                 .toList();
@@ -589,7 +609,7 @@ public class FinanceDuesService {
 
     /**
      * Sets the amount of open dues the caller owes or owes for a member in their care, where the plan lets members
-     * choose: never below what the plan asks of that member, nor below what was already paid, and not while an
+     * choose: never below the least the member owes, nor below what was already paid, and not while an
      * invoice issued for the dues is open, since the invoice keeps its amount. Where the new amount is what was paid,
      * the dues are paid in full.
      *
@@ -602,26 +622,20 @@ public class FinanceDuesService {
         if (!actsFor(session, entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         int memberId = Objects.requireNonNull(entry.memberId());
         long amount = checkedAmount(amountCents);
-        var groups = groupsOfMember(memberId);
         var changed = Transactions.call(() -> {
             var current = lockedOpen(session, entry);
             var plan = requireStored(session.stationId(), current.planId());
             if (!plan.membersRaise()) throw FinanceRefusal.DUES_RAISE_NOT_OFFERED.raise();
             if (current.documentId() != null) throw FinanceRefusal.DUES_INVOICED.raise();
-            if (amount < plan.amountFor(groups)) throw FinanceRefusal.DUES_BELOW_PLAN.raise();
-            return storeAmount(session, current, amount);
+            if (amount < current.minimumCents()) throw FinanceRefusal.DUES_BELOW_PLAN.raise();
+            return storeAmount(session, current, amount, AmountChange.CHOICE);
         });
         announcePaid(session, changed);
         return new Payees(session.stationId())
                 .of(
                         changed,
                         requireStored(session.stationId(), changed.planId()),
-                        groups,
                         memberId != session.member().id());
-    }
-
-    private List<Integer> groupsOfMember(int memberId) {
-        return groupsOf(restrictions.membersOf(List.of(memberId)).get(memberId));
     }
 
     /** Whether the caller owes these dues or looks after the member who does. */
@@ -686,9 +700,9 @@ public class FinanceDuesService {
             return of(entry, entry.amountCents(), false, false);
         }
 
-        FinanceOwnDues of(FinanceDuesEntry entry, FinanceDuesPlan plan, List<Integer> groups, boolean ward) {
+        FinanceOwnDues of(FinanceDuesEntry entry, FinanceDuesPlan plan, boolean ward) {
             boolean mayRaise = plan.membersRaise() && entry.status() == DuesStatus.OPEN && entry.documentId() == null;
-            return of(entry, plan.amountFor(groups), mayRaise, ward);
+            return of(entry, entry.minimumCents(), mayRaise, ward);
         }
 
         private FinanceOwnDues of(FinanceDuesEntry entry, long minimum, boolean mayRaise, boolean ward) {
@@ -727,7 +741,7 @@ public class FinanceDuesService {
                 .toList());
         for (var entry : unpaid) {
             long amount = plan.amountFor(groupsOf(members.get(entry.memberId())));
-            if (amount != entry.amountCents()) dues.reprice(entry.id(), amount);
+            if (amount != entry.minimumCents()) dues.reprice(entry.id(), amount);
         }
     }
 

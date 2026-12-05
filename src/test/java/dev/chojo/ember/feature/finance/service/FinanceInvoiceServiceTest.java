@@ -225,8 +225,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * The address book entry an invoice names pays before what was read from its file; an amount asked for is
-     * checked; an invoice without a known IBAN draws no code, and an outgoing one none either.
+     * The address book entry set as payee pays before what was read from its file, and a member set as payee is paid
+     * to their bank details; an amount asked for is checked; an invoice without a known IBAN draws no code, and an
+     * outgoing one none either.
      */
     @Test
     void thePaymentCodeTakesTheAddressBookFirst() {
@@ -295,6 +296,28 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                                 null,
                                 null)));
         assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> codes.codeFor(keeperSession, outgoing, null, null));
+
+        new FinanceAddressBookRepository().saveBank(member.id(), "Mia Mitglied", "DE75512108001245126199", null);
+        var toMember = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        new InvoiceDraft(
+                                InvoiceDirection.INCOMING,
+                                account.id(),
+                                gear.id(),
+                                null,
+                                member.id(),
+                                null,
+                                "A-2",
+                                null,
+                                null,
+                                800L,
+                                null,
+                                null,
+                                null)));
+        assertEquals("DE75512108001245126199", codes.payeeOf(toMember).iban());
     }
 
     /** An invoice goes into the inbox, is checked onto an account and waits for payment; its file is kept. */

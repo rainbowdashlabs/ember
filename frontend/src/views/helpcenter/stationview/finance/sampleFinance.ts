@@ -341,7 +341,7 @@ export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
 
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
-        id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, paidCents, status, waiveReason: '', amountSet: false,
+        id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, paidCents, status, waiveReason: '', amountSet: false,
         planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null, createdAt: CREATED, updatedAt: CREATED, ...parts,
     }
 }

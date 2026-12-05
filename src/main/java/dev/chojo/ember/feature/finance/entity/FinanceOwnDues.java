@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param iban         the IBAN of that account, null when none is kept
  * @param bic          the BIC of that account, null when none is kept
  * @param purpose      what to write on the transfer
- * @param minimumCents what the plan asks of the member, the least they may set their dues to
+ * @param minimumCents the least the member owes, set by the plan or by hand, which they may not go below
  * @param mayRaise     whether the member may set the amount of these dues themselves: the plan allows it and the
  *                     dues are open
  * @param ward         whether a member the reader looks after owes the dues, not the reader

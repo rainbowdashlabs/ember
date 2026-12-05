@@ -23,7 +23,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param rates        lower amounts for the members of some groups
  * @param entryCount   how many members owe dues under the plan
  * @param openCount    how many of them have not paid in full and were not let go
- * @param missingCents what those still owe together
+ * @param missingCents the least the members still owe together, counting only what each must pay at minimum
  * @param paidCents    what was paid under the plan so far
  */
 public record FinanceDuesPlan(

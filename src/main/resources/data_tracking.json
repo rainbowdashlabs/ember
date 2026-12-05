@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:5f642ec622873521a3bb07fc1fff2e0ff4871a15b7d106473810be091e1c3cef",
-  "generatedAt": "2026-12-05T11:19:37Z",
+  "schemaHash": "sha256:17a52eb7080081b1c895dd61f2dc0e1eefc54bc900f80ff454bef25cd53ca9f7",
+  "generatedAt": "2026-12-05T12:59:24Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18190,7 +18190,7 @@
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:0a9142ea63fb154dbb644a2af741f64a0dbb076e4630638a2dfff120999814cb",
+      "tableHash": "sha256:808d821e7fa54e07d4fcf8db696dc6a567b4626ef4967a7c82b81c253b17be66",
       "columns": [
         {
           "name": "id",
@@ -18225,7 +18225,14 @@
           "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "What the member owes in euro cents."
+          "description": "What the member owes in euro cents: the least they owe, or more where they chose to pay more."
+        },
+        {
+          "name": "minimum_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The least the member owes, in euro cents: the plan's amount for them or what was set by hand. The planning counts this amount; a member may choose to pay more where the plan allows it."
         },
         {
           "name": "waived",

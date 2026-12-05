@@ -566,7 +566,7 @@ public enum FinanceRefusal implements Refusal {
     DUES_RAISE_NOT_OFFERED(184, HttpStatus.FORBIDDEN, "This plan does not let members set their own dues"),
 
     /** A member setting their own dues below what the plan asks of them. */
-    DUES_BELOW_PLAN(185, HttpStatus.BAD_REQUEST, "Dues cannot go below what the plan asks of the member"),
+    DUES_BELOW_PLAN(185, HttpStatus.BAD_REQUEST, "Dues cannot go below the least the member owes"),
 
     /** A member setting their own dues while an invoice issued for them is open and keeps the old amount. */
     DUES_INVOICED(186, HttpStatus.CONFLICT, "These dues were invoiced, so their amount stays as invoiced"),

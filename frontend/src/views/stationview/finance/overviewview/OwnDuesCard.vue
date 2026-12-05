@@ -57,7 +57,7 @@ function pay(own: FinanceOwnDues) {
     <AsyncSection :loading="loading" :failure="failure" :empty="dues.length === 0" :empty-message="t('finance.dues.ownEmpty')" spinner-size="md">
       <OwnDuesList :dues="dues" :today="today" @pay="pay" @set-amount="setAmount"/>
     </AsyncSection>
-    <DuesAmountDialog v-model="amountOpen" :entry="setting?.entry ?? null" :minimum-cents="setting?.minimumCents ?? 1" :save="setOwnDuesAmount"
+    <DuesAmountDialog v-model="amountOpen" :entry="setting?.entry ?? null" :minimum-cents="setting?.minimumCents ?? 1" :save="setOwnDuesAmount" own
                       :on-changed="reload"/>
     <PaymentCodeDialog v-if="paying" v-model="codeOpen" :path="ownDuesPaymentCodePath(paying.entry.id)" :payee="paying.payee"
                        :initial-amount-cents="duesLeft(paying.entry)" :initial-purpose="paying.purpose"/>

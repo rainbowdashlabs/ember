@@ -3107,7 +3107,9 @@ volumes:
                 + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '
                 + 'kannst du entfernen.',
             raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag unter Meine Finanzen selbst fest, '
-                + 'mindestens den Betrag, den der Plan für sie vorsieht. So zahlt etwa jemand freiwillig mehr für den Verein.',
+                + 'mindestens den Betrag, den der Plan für sie vorsieht oder den die Kasse von Hand gesetzt hat. So zahlt '
+                + 'etwa jemand freiwillig mehr für den Verein. Was noch fehlt, rechnet der Plan nur mit diesem '
+                + 'Mindestbetrag; was jemand freiwillig mehr zahlt, ist ein Plus.',
             tip: 'Eine Zahlung lässt sich nur hier zurücknehmen, nicht auf der Seite des Kontos.',
         },
         financeReimbursements: {
