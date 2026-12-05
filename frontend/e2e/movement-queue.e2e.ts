@@ -229,7 +229,7 @@ test.describe('Movement queue', () => {
             expect(about(await page.request.get('/api/v1/movements', {headers}).then(r => r.json())),
                 'and nothing has been written yet').toEqual([])
 
-            await page.getByTestId('wizard-start').click()
+            await page.getByTestId('wizard-finish').click()
             await expect(page.getByTestId('movement-wizard')).toBeHidden()
 
             await expect(async () => {

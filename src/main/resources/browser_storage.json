@@ -386,6 +386,15 @@
       }
     },
     {
+      "key": "creation_wizard_drafts",
+      "necessity": "FUNCTIONAL",
+      "retention": "UNTIL_CLEARED",
+      "purpose": {
+        "de": "Angaben in einem Assistenten zum Erstellen, etwa eines Termins oder eines Inventars, die Sie begonnen, aber noch nicht erstellt haben, damit Sie in diesem Browser später dort weitermachen können. Sie verlassen Ihr Gerät nicht, bevor Sie erstellen, und werden beim Erstellen, beim Neubeginn und nach zwei Wochen gelöscht; es werden höchstens zehn behalten.",
+        "en": "Answers in a wizard that creates something, such as an appointment or an inventory, which you started but have not created yet, so you can continue later in this browser. They do not leave your device before you create the thing and are deleted when you create it, when you start over and after two weeks; at most ten are kept."
+      }
+    },
+    {
       "key": "push_endpoint",
       "necessity": "FUNCTIONAL",
       "retention": "UNTIL_CLEARED",

@@ -9197,8 +9197,6 @@ export default {
                 toFlows: 'Zu den Abläufen',
                 start: 'Vorgang starten',
             },
-            next: 'Weiter',
-            back: 'Zurück',
         },
     },
     inventoryDamaged: {
@@ -14302,6 +14300,25 @@ export default {
                 goDashboard: 'Zur Übersicht',
                 mailReminder: 'Hinweis: Die Mailing-Anbindung der Wache ist noch nicht eingerichtet - Benachrichtigungen werden bis dahin nicht versendet.',
             },
+        },
+    },
+    wizard: {
+        back: 'Zurück',
+        next: 'Weiter',
+        create: 'Erstellen',
+        progress: 'Schritt {position} von {total}',
+        steps: 'Schritte',
+        optional: 'Dieser Schritt ist freiwillig. Du kannst ihn leer lassen und weitergehen.',
+        draft: {
+            title: 'Angefangener Entwurf',
+            text: 'In diesem Browser liegt ein Entwurf, den du am {date} angefangen hast.',
+            resume: 'Weitermachen',
+            restart: 'Neu beginnen',
+        },
+        summary: {
+            edit: 'Ändern',
+            editStep: '{step} ändern',
+            empty: 'Nicht angegeben',
         },
     },
 }
