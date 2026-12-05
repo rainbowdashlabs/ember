@@ -5,7 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {defineComponent, nextTick} from 'vue'
+import {defineComponent, nextTick, ref} from 'vue'
 import {mount, type VueWrapper} from '@vue/test-utils'
 import {useWizard, type Wizard, type WizardOptions} from './useWizard'
 import {DRAFT_QUIET_MS} from '@/util/browserDrafts'
@@ -75,6 +75,37 @@ describe('useWizard', () => {
         wizard.answers.value.sized = true
 
         expect(wizard.steps.value.map(s => s.id)).toEqual(['name', 'sizes', 'summary'])
+    })
+
+    it('starts on a step that appears in front before the reader moved on, and not once they did', async () => {
+        const offered = ref(false)
+        let wizard: Wizard<Answers> | undefined
+        mounted.push(mount(defineComponent({
+            setup() {
+                wizard = useWizard<Answers>({
+                    initial: () => ({name: '', sized: false, sizes: []}),
+                    steps: [
+                        {id: 'template', label: 'Vorlage', applies: () => offered.value},
+                        {id: 'name', label: 'Name'},
+                        {id: 'summary', label: 'Übersicht'},
+                    ],
+                })
+                return () => null
+            },
+        })))
+        if (!wizard) throw new Error('wizard not set up')
+        expect(wizard.current.value.id).toBe('name')
+
+        offered.value = true
+        await nextTick()
+        expect(wizard.current.value.id).toBe('template')
+
+        wizard.next()
+        offered.value = false
+        await nextTick()
+        offered.value = true
+        await nextTick()
+        expect(wizard.current.value.id).toBe('name')
     })
 
     it('goes on only from a valid step and not past the last', () => {
@@ -167,6 +198,28 @@ describe('useWizard', () => {
         expect(second.answers.value.name).toBe('Jacken')
         expect(second.current.value.id).toBe('summary')
         expect(second.visited('name')).toBe(true)
+    })
+
+    it('hands the resumed answers to the wizard that keeps state of its own', async () => {
+        const first = mountWizard('inventory:1')
+        await nextTick()
+        first.answers.value.name = 'Jacken'
+        await settle()
+
+        const resumed: string[] = []
+        let wizard: Wizard<Answers> | undefined
+        mounted.push(mount(defineComponent({
+            setup() {
+                wizard = useWizard({...options('inventory:1'), onResume: answers => {
+                    resumed.push(answers.name)
+                }})
+                return () => null
+            },
+        })))
+        await nextTick()
+        wizard?.resumeDraft()
+
+        expect(resumed).toEqual(['Jacken'])
     })
 
     it('writes a waiting draft when the wizard is left', async () => {

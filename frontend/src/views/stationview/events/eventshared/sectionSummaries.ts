@@ -110,3 +110,8 @@ export function documentsSummary(documents: number, files: number, t: Translate)
     if (files > 0) parts.push(t('formSections.filesSet', {count: files}))
     return joined(parts, t)
 }
+
+/** The name of the attendance template an appointment is taken with, empty for none. */
+export function sheetNameOf(templates: readonly {id: number, name: string}[], templateId: string): string {
+    return templates.find(template => String(template.id) === templateId)?.name ?? ''
+}

@@ -9,6 +9,7 @@ import type {EventRoutes} from '@/composables/useEventRoutes'
 export const CLUSTER_EVENT_ROUTES: EventRoutes = {
     index: 'cluster-events',
     create: 'cluster-event-new',
+    createWizard: 'cluster-event-wizard',
     edit: 'cluster-event-edit',
     detail: 'cluster-event-detail',
     detailOnDate: 'cluster-event-detail-date',

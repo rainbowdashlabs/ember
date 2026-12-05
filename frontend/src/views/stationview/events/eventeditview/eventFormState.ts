@@ -49,3 +49,17 @@ export function eventTypeNamed(value: string | null | undefined): EventType | un
  * Shape of the event editor form state.
  */
 export type EventFormState = ReturnType<typeof createEventFormState>
+
+/**
+ * Whether an appointment ends before it begins. An appointment may run past midnight and over several days,
+ * so only the one order that cannot happen is refused. The form, its schedule fields and the creation wizard
+ * all check this one rule.
+ */
+export function endsBeforeStart(startTime: string, endTime: string): boolean {
+    return !!startTime && !!endTime && new Date(endTime) < new Date(startTime)
+}
+
+/** Whether an appointment has what it cannot be saved without: a name, a start and an end. */
+export function eventFormComplete(state: Pick<EventFormState, 'name' | 'startTime' | 'endTime'>): boolean {
+    return !!state.name && !!state.startTime && !!state.endTime
+}

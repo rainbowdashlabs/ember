@@ -1733,6 +1733,10 @@ export default {
             title: 'Neuer Termin',
             subtitle: 'Termin anlegen',
         },
+        'event-wizard': {
+            title: 'Termin mit Assistent erstellen',
+            subtitle: 'Schritt für Schritt, mit dem, was jede Antwort bedeutet',
+        },
         'event-edit': {
             title: 'Termin bearbeiten',
             titleNamed: '{name} bearbeiten',
@@ -11347,7 +11351,7 @@ export default {
                 },
                 firstEvent: {
                     0: 'Die Terminverwaltung.',
-                    1: 'Leg euren ersten Termin an.',
+                    1: 'Der Assistent fragt Schritt für Schritt, was euer erster Termin braucht.',
                 },
                 kbSeed: {
                     0: 'Euer Wiki.',
@@ -14395,8 +14399,9 @@ export default {
                 title: 'Erstes Event anlegen',
                 hint: 'Optional - lege gleich ein Beispiel-Event an, oder überspringe diesen Schritt.',
                 aboutTitle: 'Was passiert hier?',
-                aboutBody: 'Wir bringen dich zum vollständigen Event-Editor mit allen Optionen (Kategorien, Wiederholung, Föderation …). Nach dem Speichern landest du automatisch wieder hier im Assistenten.',
-                openEditor: 'Event-Editor öffnen',
+                aboutBody: 'Der Termin-Assistent fragt Schritt für Schritt, was der Termin braucht: was und wann, wo, wer '
+                    + 'ihn sieht, die Anmeldung und die Anwesenheit. Nach dem Anlegen landest du automatisch wieder hier.',
+                openEditor: 'Ersten Termin anlegen',
             },
             'kb-seed': {
                 label: 'Wiki',
@@ -14469,6 +14474,68 @@ export default {
                 firstSteps: 'Erste Schritte beginnen',
                 goDashboard: 'Zur Übersicht',
                 mailReminder: 'Hinweis: Die Mailing-Anbindung der Wache ist noch nicht eingerichtet - Benachrichtigungen werden bis dahin nicht versendet.',
+            },
+        },
+    },
+    eventWizard: {
+        open: 'Mit Assistent erstellen',
+        create: 'Termin erstellen',
+        noTemplate: 'Ohne Vorlage',
+        noTemplateHint: 'Alle Angaben werden neu eingetragen.',
+        changeStartHint: 'Wer hier später anders wählt, beginnt neu: Was schon eingetragen ist, wird dabei verworfen.',
+        noPlaces: 'Noch kein Ort angegeben. Ort und Treffpunkt sind freiwillig.',
+        createdPartly: 'Der Termin wurde angelegt, aber nicht alles dazu konnte gespeichert werden. Ergänze das '
+            + 'Fehlende im Termin, statt ihn noch einmal anzulegen.',
+        summary: {
+            when: 'Wann',
+            signUp: 'Mit Anmeldung',
+            noSignUp: 'Ohne Anmeldung',
+        },
+        steps: {
+            template: {
+                label: 'Vorlage',
+                title: 'Womit beginnen?',
+                explanation: 'Eine Vorlage füllt die nächsten Schritte vor, auch Fragen, Felder, Dokumente und Dateien. '
+                    + 'Jede Angabe lässt sich danach noch ändern.',
+            },
+            what: {
+                label: 'Was und wann',
+                title: 'Was findet wann statt?',
+                explanation: 'Name, Beginn und Ende braucht jeder Termin. Ein wiederkehrender Termin findet in einem '
+                    + 'festen Rhythmus statt, etwa jede Woche am selben Tag.',
+            },
+            where: {
+                label: 'Wo',
+                title: 'Wo findet der Termin statt?',
+                explanation: 'Ort und Treffpunkt stehen beim Termin und im Kalender. Ein eingetragener Ort lässt sich '
+                    + 'auf der Karte festlegen.',
+            },
+            who: {
+                label: 'Wer',
+                title: 'Wer darf den Termin sehen und sich anmelden?',
+                explanation: 'Ohne Einschränkung sehen ihn alle Mitglieder und dürfen sich anmelden.',
+            },
+            registration: {
+                label: 'Anmeldung',
+                title: 'Melden sich Mitglieder an?',
+                explanation: 'Mit Anmeldung sagen Mitglieder zu oder ab. Plätze, ein Anmeldeschluss und eine '
+                    + 'Mindestzahl sind freiwillig.',
+            },
+            attendance: {
+                label: 'Anwesenheit',
+                title: 'Wie wird die Anwesenheit erfasst?',
+                explanation: 'Die Anwesenheitsvorlage legt fest, mit welchem Bogen die Anwesenheit erfasst wird. '
+                    + 'Weitere Felder stehen beim Termin.',
+            },
+            partners: {
+                label: 'Partner',
+                title: 'Mit Partnerwachen teilen?',
+                explanation: 'Geteilte Termine sehen die gewählten Partnerwachen und können sich dazu anmelden.',
+            },
+            summary: {
+                label: 'Übersicht',
+                title: 'Alles richtig?',
+                explanation: 'Angelegt wird erst mit dem Knopf unten. Bis dahin lässt sich jede Angabe noch ändern.',
             },
         },
     },

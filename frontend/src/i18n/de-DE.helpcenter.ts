@@ -6368,6 +6368,30 @@ volumes:
             copyDatesText: 'Ein einmaliger Termin startet ohne Datum, damit die Kopie nicht aus Versehen auf dem Tag des Originals landet. Gib zuerst den Beginn ein, das Ende folgt mit der Dauer des Originals. Eine Terminreihe behält Wiederholung, Uhrzeiten und Ende und beginnt am nächsten passenden Tag ab heute. Ein Ende, das schon vorbei ist, entfällt; trag dann ein neues ein. Ein Anmeldeschluss als Zeitspanne vor Beginn kommt mit. Ein fester Zeitpunkt gehört zu den Terminen des Originals und entfällt.',
             tip: 'Wiederkehrende Termine werden automatisch während Pausen/Ferien ausgeblendet.',
         },
+        eventWizard: {
+            title: 'Termin mit Assistent erstellen',
+            subtitle: 'Einen einzelnen Termin Frage für Frage anlegen, mit denselben Feldern wie der Termin-Editor.',
+            permissionText: 'Zum Anlegen brauchst du das Recht, Termine zu bearbeiten.',
+            whatIs: 'Wofür ist der Assistent?',
+            whatIsText: 'Der Termin-Editor zeigt alles auf einer Seite. Der Assistent fragt dieselben Angaben '
+                + 'nacheinander, jede mit einem Satz dazu, was sie bewirkt. Angelegt wird erst am Ende, danach öffnet '
+                + 'sich der Editor des neuen Termins. Termine einer Terminreihe legt der Assistent nicht an.',
+            templateTitle: 'Mit einer Vorlage beginnen',
+            templateText: 'Eine Terminvorlage füllt die Schritte vor, auch Fragen, Felder, Dokumente, Dateien und das '
+                + 'Teilen mit Partnern. Danach lässt sich jede Angabe noch ändern.',
+            stepsTitle: 'Die Schritte',
+            stepsText: 'Was und wann, wo, wer den Termin sieht und sich anmelden darf, die Anmeldung mit Plätzen, '
+                + 'Anmeldeschluss und Mindestzahl, die Anwesenheit und, wo ihr Partnerwachen habt und du teilen darfst, '
+                + 'das Teilen. Bis auf den ersten sind alle Schritte freiwillig.',
+            createTitle: 'Anlegen',
+            createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
+                + 'Anlegen ein Teil nicht, steht der Termin trotzdem, und der Assistent führt zum Editor, damit du den '
+                + 'Rest dort nachträgst.',
+            draftText: 'Was du eingibst, bleibt in diesem Browser als Entwurf liegen, wenn du die Seite verlässt. Beim '
+                + 'nächsten Öffnen kannst du weitermachen oder neu beginnen.',
+            tip: 'Erinnerungen, Fragen und Dokumente einer Vorlage kommen mit, lassen sich im Assistenten aber nicht '
+                + 'ändern. Das geht im Editor, der sich nach dem Anlegen öffnet.',
+        },
         attendanceTemplateWizard: {
             title: 'Anwesenheitsvorlage mit Assistent erstellen',
             subtitle: 'Eine neue Vorlage Frage für Frage anlegen, mit allem, was sonst erst nach dem Speichern erscheint.',

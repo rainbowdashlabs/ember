@@ -15,6 +15,8 @@ import {inject, provide, type InjectionKey} from 'vue'
 export interface EventRoutes {
     index: string
     create: string
+    /** Where a single appointment is created one question at a time. */
+    createWizard: string
     edit: string
     detail: string
     detailOnDate: string
@@ -27,6 +29,7 @@ export interface EventRoutes {
 export const STATION_EVENT_ROUTES: EventRoutes = {
     index: 'events',
     create: 'event-new',
+    createWizard: 'event-wizard',
     edit: 'event-edit',
     detail: 'event-detail',
     detailOnDate: 'event-detail-date',

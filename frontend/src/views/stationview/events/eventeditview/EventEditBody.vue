@@ -38,6 +38,7 @@ import PartLimitCard from './PartLimitCard.vue'
 import {entryOf} from '../eventshared/eventQuestions'
 import RegistrationFieldsEditor from '../eventshared/RegistrationFieldsEditor.vue'
 import {useQuestionsRequireSignUp} from '../eventshared/useQuestionsRequireSignUp'
+import {eventFormComplete} from './eventFormState'
 import type {FieldDefaultValue} from './useEventFieldDefaults'
 import {documentsSummary, questionsSummary, sharingSummary} from '../eventshared/sectionSummaries'
 
@@ -115,7 +116,8 @@ const federationPlaces = defineModel<Record<number, {decides: boolean; budget: n
 
 const {t} = useI18n()
 
-const canSubmit = computed(() => !props.saving && !!name.value && !!startTime.value && !!endTime.value)
+const canSubmit = computed(() => !props.saving
+    && eventFormComplete({name: name.value, startTime: startTime.value, endTime: endTime.value}))
 
 /**
  * The date settings a part takes from its event group, which the inherited settings card shows: the

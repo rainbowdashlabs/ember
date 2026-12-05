@@ -7,7 +7,7 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import {QUICK_FIELDS, type QuickField} from './eventQuestions'
+import {isPlaceField, QUICK_FIELDS, type QuickField} from './eventQuestions'
 
 /**
  * The ways to add a field to an appointment: the fields nearly every appointment has, one click each,
@@ -20,9 +20,13 @@ const props = defineProps<{
   existingNames: Set<string>
   /** The names of the attendance sheet's fields, in lower case. */
   sheetNames?: Set<string>
+  /** Whether only the place fields are offered, without an empty field, for a step that asks only where. */
+  placesOnly?: boolean
 }>()
 
-const offered = computed(() => QUICK_FIELDS.filter(qf => !props.sheetNames?.has(qf.name.toLowerCase())))
+const offered = computed(() => QUICK_FIELDS
+    .filter(qf => !props.sheetNames?.has(qf.name.toLowerCase()))
+    .filter(qf => !props.placesOnly || isPlaceField(qf)))
 
 const emit = defineEmits<{
   add: []
@@ -42,7 +46,7 @@ const {t} = useI18n()
   >
     + {{ qf.name }}
   </SecondaryButton>
-  <SecondaryButton :icon="['fas', 'plus']" @click="emit('add')">
+  <SecondaryButton v-if="!placesOnly" :icon="['fas', 'plus']" @click="emit('add')">
     {{ t('eventFields.addField') }}
   </SecondaryButton>
 </template>

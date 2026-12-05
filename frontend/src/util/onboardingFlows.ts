@@ -192,7 +192,7 @@ export const ONBOARDING_FLOWS: Record<string, OnboardingStep[]> = {
     ],
     'station.firstEvent': [
         {target: 'nav.events', route: 'events', advance: 'route'},
-        {target: 'events.create', advance: 'click'},
+        {target: 'events.wizard', advance: 'click'},
     ],
     'station.kbSeed': [
         {target: 'nav.knowledge', route: 'kb-browse', advance: 'route'},
