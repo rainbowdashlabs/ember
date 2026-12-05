@@ -10,12 +10,14 @@ import SetupLayout from '@/views/stationview/setup/SetupLayout.vue'
 import InfoContainer from '@/components/container/InfoContainer.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import {nextStepHref} from '@/views/stationview/setup/steps'
+import {STATION_EVENT_ROUTES} from '@/composables/useEventRoutes'
 
 const {t} = useI18n()
 const router = useRouter()
 
+/** Opens the appointment wizard, which comes back to the next setup step once the appointment exists. */
 function goCreateEvent() {
-    router.push({path: '/station/events/new', query: {returnTo: nextStepHref(router, 'first-event')}})
+    router.push({name: STATION_EVENT_ROUTES.createWizard, query: {returnTo: nextStepHref(router, 'first-event')}})
 }
 </script>
 

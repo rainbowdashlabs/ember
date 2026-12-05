@@ -42,6 +42,11 @@ export interface WizardOptions<A> {
      * station, so a draft is offered again only for the same kind of thing in the same station.
      */
     draftKey?: string | null
+    /**
+     * Runs once a draft is resumed, with the answers it brought back, for a wizard that keeps part of its
+     * state outside the answers and has to fill that in again.
+     */
+    onResume?: (answers: A) => void | Promise<void>
 }
 
 /** What is kept of an unfinished wizard. */
@@ -100,7 +105,8 @@ export interface Wizard<A> {
  * The steps, answers and browser draft of a creation wizard.
  *
  * <p>Which steps there are follows from the answers: a step whose {@link WizardStep.applies} turns false
- * drops out of the bar and the count, and a wizard standing on it falls back to the step before. Going on
+ * drops out of the bar and the count, and a wizard standing on it falls back to the step before. A step
+ * that appears in front while the reader is still on the first step becomes the first step. Going on
  * needs the current step to be valid; the step bar jumps only to steps already reached.
  *
  * <p>The draft is read once the page is in the browser, so the server-drawn page and the first browser
@@ -137,6 +143,17 @@ export function useWizard<A extends object>(options: WizardOptions<A>): Wizard<A
     const isLast = computed(() => index.value === steps.value.length - 1)
     const canGoOn = computed(() => current.value.valid?.(answers.value) ?? true)
     const complete = computed(() => steps.value.every(step => step.valid?.(answers.value) ?? true))
+
+    /**
+     * Follows the first step while the reader has not moved on yet. Which steps there are can depend on data
+     * that arrives after the wizard is set up, such as templates to start from; a step that appears before the
+     * one the wizard opened on is then where it starts.
+     */
+    watch(() => steps.value[0]?.id, firstId => {
+        if (!firstId || visitedIds.value.length !== 1 || firstId === currentId.value) return
+        currentId.value = firstId
+        visitedIds.value = [firstId]
+    })
 
     function moveTo(stepId: string) {
         currentId.value = stepId
@@ -186,6 +203,7 @@ export function useWizard<A extends object>(options: WizardOptions<A>): Wizard<A
         answers.value = {...options.initial(), ...(draft.answers as Partial<A>)}
         visitedIds.value = draft.visited.length > 0 ? draft.visited : [currentId.value]
         currentId.value = draft.stepId
+        void options.onResume?.(answers.value)
     }
 
     function dropDraft() {

@@ -171,3 +171,34 @@ export const QUICK_FIELDS: readonly QuickField[] = [
     {name: 'Treffpunkt', fieldType: FieldType.LOCATION, overview: true, isPublic: true, calendarLocation: true},
     {name: 'Thema', fieldType: FieldType.TEXT, overview: true, isPublic: false},
 ]
+
+/**
+ * The fields with a quick field added at the end. A meeting point only becomes the calendar's location
+ * where no other field is. The field list and the creation wizard's place step both add quick fields
+ * through this.
+ */
+export function withQuickField(fields: EventFieldEntry[], quick: QuickField): EventFieldEntry[] {
+    const calendarLocation = Boolean(quick.calendarLocation)
+        && !fields.some(field => field.fieldType === FieldType.LOCATION && field.config?.calendarLocation)
+    return [...fields, {
+        ...blankQuestion(),
+        name: quick.name,
+        fieldType: quick.fieldType,
+        overview: quick.overview,
+        isPublic: quick.isPublic,
+        config: {...emptySettings(), calendarLocation},
+    }]
+}
+
+/** Whether a field holds where something happens, which is what the quick fields for places add. */
+export function isPlaceField(field: Pick<EventFieldEntry, 'fieldType'>): boolean {
+    return field.fieldType === FieldType.LOCATION
+}
+
+/** The fields with one replaced, keeping a single meeting point the calendar shows. */
+export function withFieldReplaced(fields: EventFieldEntry[], index: number, field: EventFieldEntry): EventFieldEntry[] {
+    const updated = [...fields]
+    const replaced = updated[index]
+    updated[index] = field
+    return withOneCalendarLocation(updated, index, replaced)
+}

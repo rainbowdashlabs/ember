@@ -18,7 +18,7 @@ import {
     type TemplateDetailResponse,
 } from '@/api/generated/schema'
 import {toRestriction} from '@/components/input/restriction'
-import {createEventFormState, eventTypeNamed} from './eventFormState'
+import {createEventFormState, endsBeforeStart, eventTypeNamed} from './eventFormState'
 import {modelBindings} from './modelBindings'
 import {instantToLocalInput} from '@/util/format'
 import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
@@ -143,8 +143,7 @@ export function useEventForm() {
    * cannot happen is refused. It reaches further than the appointment itself: an attendance sheet
    * takes its times from here, and a sheet running backwards counts everybody on it for nothing.
    */
-  const endsBeforeItStarts = computed(() =>
-      !!state.startTime && !!state.endTime && new Date(state.endTime) < new Date(state.startTime))
+  const endsBeforeItStarts = computed(() => endsBeforeStart(state.startTime, state.endTime))
 
   /**
    * Fills the form from an event template.
