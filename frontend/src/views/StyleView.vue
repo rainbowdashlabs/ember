@@ -23,6 +23,7 @@ import StyleBadges from '@/views/styleview/StyleBadges.vue'
 import StyleContainers from '@/views/styleview/StyleContainers.vue'
 import StyleTable from '@/views/styleview/StyleTable.vue'
 import StyleFeedback from '@/views/styleview/StyleFeedback.vue'
+import StyleWizard from '@/views/styleview/StyleWizard.vue'
 import StyleScanner from '@/views/styleview/StyleScanner.vue'
 import StyleEmoji from '@/views/styleview/StyleEmoji.vue'
 
@@ -64,6 +65,7 @@ watchEffect(() => {
       <StyleContainers/>
       <StyleTable/>
       <StyleFeedback/>
+      <StyleWizard/>
       <StyleScanner/>
       <StyleEmoji/>
     </div>

@@ -526,4 +526,23 @@ export default {
             changeAnswer: 'Change answer',
         },
     },
+    wizard: {
+        back: 'Back',
+        next: 'Next',
+        create: 'Create',
+        progress: 'Step {position} of {total}',
+        steps: 'Steps',
+        optional: 'This step is optional. You can leave it empty and go on.',
+        draft: {
+            title: 'Unfinished draft',
+            text: 'This browser holds a draft you started on {date}.',
+            resume: 'Continue',
+            restart: 'Start over',
+        },
+        summary: {
+            edit: 'Change',
+            editStep: 'Change {step}',
+            empty: 'Not given',
+        },
+    },
 }
