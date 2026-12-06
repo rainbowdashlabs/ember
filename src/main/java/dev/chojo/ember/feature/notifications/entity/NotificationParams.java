@@ -624,4 +624,41 @@ public sealed interface NotificationParams {
             return memberName == null ? null : "NAMED";
         }
     }
+
+    /**
+     * A member asks for money they laid out back.
+     *
+     * @param memberName  the member's name
+     * @param description what the money was laid out for
+     */
+    record ReimbursementSubmitted(String memberName, String description) implements NotificationParams {}
+
+    /**
+     * A reimbursement moved on for the member who filed it: approved or paid.
+     *
+     * @param description what the money was laid out for
+     */
+    record ReimbursementProgress(String description) implements NotificationParams {}
+
+    /**
+     * A reimbursement was turned down.
+     *
+     * @param description what the money was laid out for
+     * @param reason      why it was turned down
+     */
+    record ReimbursementRejected(String description, String reason) implements NotificationParams {}
+
+    /**
+     * A member owes dues under a plan.
+     *
+     * @param planName what the plan is called
+     */
+    record DuesOwed(String planName) implements NotificationParams {}
+
+    /**
+     * A member's dues are paid in full.
+     *
+     * @param planName what the plan is called
+     */
+    record DuesPaid(String planName) implements NotificationParams {}
 }

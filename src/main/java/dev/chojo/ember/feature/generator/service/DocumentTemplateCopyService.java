@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.generator.service;
 
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.content.entity.CellContentType;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
@@ -77,7 +78,7 @@ public class DocumentTemplateCopyService {
     }
 
     /**
-     * Copies a template for the owner.
+     * Copies a template for the owner, by somebody who does not set up the station's finances.
      *
      * @param owner      the station or the association the copy is for
      * @param templateId the template to copy
@@ -87,7 +88,28 @@ public class DocumentTemplateCopyService {
      * @return the copy, with what of it the owner cannot print
      */
     public DocumentTemplateCopy duplicate(Owner owner, int templateId, @Nullable String name, int authorId) {
+        return duplicate(owner, templateId, name, authorId, false);
+    }
+
+    /**
+     * Copies a template for the owner. A template for invoices or donation receipts is copied with its finance
+     * kind, and only by somebody who sets up the station's finances, as only they make a template draw finance
+     * documents.
+     *
+     * @param owner           the station or the association the copy is for
+     * @param templateId      the template to copy
+     * @param name            the name the screen worded for the copy, counted on where another template
+     *                        carries it
+     * @param authorId        the account that makes the copy
+     * @param managesFinances whether the author holds the permission to set up the station's finances
+     * @return the copy, with what of it the owner cannot print
+     */
+    public DocumentTemplateCopy duplicate(
+            Owner owner, int templateId, @Nullable String name, int authorId, boolean managesFinances) {
         var source = templates.requireCopyable(owner, templateId);
+        if (source.financeKind().drawsFinance() && !managesFinances) {
+            throw FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS.raise();
+        }
         var content = templates.contentOf(source);
         var selfService = selfServiceFor(owner, source);
         var issuer = issuerFor(owner, source);
@@ -108,7 +130,8 @@ public class DocumentTemplateCopyService {
                 issuer.function(),
                 content,
                 source.signing(),
-                templates.questionsOf(source));
+                templates.questionsOf(source),
+                source.financeKind());
         var copy = Transactions.call(() -> {
             var written = templates.write(owner, draft, selfService.audience(), authorId);
             pdfs.copyCurrent(source, owner, written.id(), authorId);

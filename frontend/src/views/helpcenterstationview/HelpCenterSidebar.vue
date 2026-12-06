@@ -13,6 +13,7 @@ import BaseButton from '@/components/button/BaseButton.vue'
 import SearchInput from '@/components/input/text/SearchInput.vue'
 import MembersSidebarGroup from '@/views/helpcenterstationview/MembersSidebarGroup.vue'
 import DocumentsSidebarGroup from '@/views/helpcenterstationview/DocumentsSidebarGroup.vue'
+import FinanceSidebarGroup from '@/views/helpcenterstationview/FinanceSidebarGroup.vue'
 import InventorySidebarGroup from '@/views/helpcenterstationview/InventorySidebarGroup.vue'
 import ModuleSidebarGroups from '@/views/helpcenterstationview/ModuleSidebarGroups.vue'
 import {useHelpSearch} from '@/composables/useHelpSearch'
@@ -260,6 +261,8 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
     <MembersSidebarGroup :close="close"/>
 
     <DocumentsSidebarGroup :close="close"/>
+
+    <FinanceSidebarGroup :close="close"/>
 
     <InventorySidebarGroup :close="close"/>
 

@@ -86,6 +86,17 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.inventoryProcurement.totalsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.inventoryProcurement.priceTitle')">
+      <p>{{ t('helpCenter.inventoryProcurement.priceText') }}</p>
+      <p>{{ t('helpCenter.inventoryProcurement.invoiceText') }}</p>
+      <p>{{ t('helpCenter.inventoryProcurement.handInText') }}</p>
+      <p>{{ t('helpCenter.inventoryProcurement.visibilityText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryProcurement.costsTitle')">
+      <p>{{ t('helpCenter.inventoryProcurement.costsText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.inventoryProcurement.replaceTitle')">
       <p>{{ t('helpCenter.inventoryProcurement.replaceText') }}</p>
     </HelpSection>

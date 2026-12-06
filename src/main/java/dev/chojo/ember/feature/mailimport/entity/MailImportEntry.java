@@ -28,6 +28,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param outcome        what became of it
  * @param reason         the readable half of why, pruned after a year
  * @param documentId     the document that resulted, where one did
+ * @param invoiceId      the invoice that document is, where the attachment went into the finance inbox
+ * @param target         where the entry belongs, which decides who reads it
  * @param pruned         whether the readable fields have been cleared, leaving the row as a key
  * @param createdAt      when it was looked at
  */
@@ -45,6 +47,8 @@ public record MailImportEntry(
         MailImportOutcome outcome,
         @Nullable String reason,
         @Nullable Integer documentId,
+        @Nullable Integer invoiceId,
+        MailLogTarget target,
         boolean pruned,
         Instant createdAt) {
 
@@ -63,6 +67,8 @@ public record MailImportEntry(
                 row.getEnum("outcome", MailImportOutcome.class),
                 row.getString("reason"),
                 row.getObject("document_id", Integer.class),
+                row.getObject("invoice_id", Integer.class),
+                row.getEnum("target", MailLogTarget.class),
                 row.getBoolean("pruned"),
                 row.get("created_at", INSTANT_TIMESTAMP));
     }

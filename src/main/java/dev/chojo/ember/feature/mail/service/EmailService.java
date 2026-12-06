@@ -351,6 +351,46 @@ public class EmailService implements TaskSource {
     }
 
     /**
+     * Sends an invoice or a donation receipt a holder issued through the station's outgoing mail, with its PDF
+     * attached. The station's providers and limits apply, as for any mail of the station.
+     *
+     * @param stationId    the station that sends it
+     * @param to           where it goes
+     * @param name         the recipient, for the greeting
+     * @param holderName   the holder that issued it
+     * @param kindLabel    what it is, in the mail's language, such as "Rechnung"
+     * @param reference    its number as printed
+     * @param attachment   the PDF
+     * @param locale       the language to write in
+     */
+    public void sendFinanceDocument(
+            int stationId,
+            String to,
+            String name,
+            String holderName,
+            String kindLabel,
+            String reference,
+            MailAttachment attachment,
+            String locale) {
+        var vars = baseVars(name, stationId);
+        putStationLogo(vars, stationId);
+        vars.put("holderName", holderName);
+        vars.put("kindLabel", kindLabel);
+        vars.put("reference", reference);
+        String subject = subject(
+                "finance-document",
+                locale,
+                Map.of("kindLabel", kindLabel, "reference", reference, "holderName", holderName));
+        String body = loadTemplate("finance-document.html", locale, vars);
+        if (demoConfig.enabled()) {
+            log.info("Demo mode: Suppressed finance document mail to={} subject={}", to, subject);
+            return;
+        }
+        queueRepository.enqueueWithAttachments(to, subject, body, List.of(attachment), stationId);
+        log.debug("Station {} finance document queued to={}", stationId, to);
+    }
+
+    /**
      * Queues a mail that belongs to no station, which goes out through the instance's own chain.
      *
      * <p>A cluster spans several stations and has no address of its own that a reader would

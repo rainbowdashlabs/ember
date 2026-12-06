@@ -1,0 +1,426 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.BookingLine;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FundDraft;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.TransferDraft;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.repository.RepositoryTestBase;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * Funds of an account: an account starts with one fund that takes its bookings and opening balance, every booking
+ * belongs to one fund, a fund's own people read and book that fund only, transfers move money between funds of one
+ * account, and only whoever keeps the books of the whole account moves bookings between funds of an open year.
+ */
+class FinanceFundServiceTest extends RepositoryTestBase {
+    private static final LocalDate DAY = LocalDate.of(2026, 3, 10);
+    private static final FinanceBookingRepository bookingRepo = new FinanceBookingRepository();
+    private static final FinanceAccountRepository financeAccounts = new FinanceAccountRepository();
+    private static final FinanceFundRepository fundRepo = new FinanceFundRepository();
+    private static FinanceBookingService bookings;
+    private static FinanceBookingGuards guards;
+    private static FinanceAccessService access;
+    private static FinanceSetupService setup;
+    private static FinanceFundService funds;
+
+    private static Station station;
+    private static Account keeperAccount;
+    private static Account youthAccount;
+    private static Account readerAccount;
+    private static StationMember keeper;
+    private static StationMember youthKeeper;
+    private static StationMember youthReader;
+    private static FinanceHolder association;
+    private static FinanceHolder youth;
+    private static FinanceCategory donations;
+
+    @BeforeAll
+    static void setup() {
+        access = new FinanceAccessService(financeAccounts, fundRepo, restrictionService, new FinanceBudgetRepository());
+        var categoryRepo = new FinanceCategoryRepository();
+        bookings = new FinanceBookingService(
+                bookingRepo,
+                financeAccounts,
+                categoryRepo,
+                new FinanceInvoiceRepository(),
+                new FinanceDuesRepository(),
+                access,
+                new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                fundRepo,
+                stationRepo);
+        guards = new FinanceBookingGuards(
+                access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
+        var holders = new FinanceHolderRepository();
+        setup = new FinanceSetupService(holders, financeAccounts, bookingRepo, restrictionService);
+        funds = new FinanceFundService(fundRepo, financeAccounts, holders, bookingRepo, access, restrictionService);
+        var categories = new FinanceCategoryService(
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookingRepo,
+                new FinanceInvoiceRepository(),
+                new FinanceDuesRepository(),
+                stationRepo);
+        station = stationRepo.create("Finance Fund Station");
+        keeperAccount = accountRepo.create("fund-keeper@test.com", "Kurt", "Keeper");
+        youthAccount = accountRepo.create("fund-youth@test.com", "Jana", "Youth");
+        readerAccount = accountRepo.create("fund-reader@test.com", "Rolf", "Reader");
+        keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
+        youthKeeper = stationMemberRepo.create(station.id(), youthAccount.id());
+        youthReader = stationMemberRepo.create(station.id(), readerAccount.id());
+        association = setup.createHolder(
+                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+        youth = setup.createHolder(
+                station.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null));
+        donations = categories.create(station.id(), new CategoryDraft(null, "Spenden", CategoryDirection.INCOME));
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(station.id());
+        accountRepo.delete(keeperAccount.id());
+        accountRepo.delete(youthAccount.id());
+        accountRepo.delete(readerAccount.id());
+    }
+
+    /**
+     * An account starts with one fund named after it and held by its holder, whose opening balance is the account's and
+     * which takes its bookings; adding a fund needs nothing before it, a booking naming no fund still lands in the
+     * first, and the account's opening balance then follows the shares of its funds.
+     */
+    @Test
+    void anAccountStartsWithOneFundHoldingItsBookings() {
+        var giro = newAccount("Giro Start");
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 50_000);
+        var before = bookings.create(session(keeper), whole, income(DAY, 1_000, null));
+
+        var started = fundRepo.findByAccount(giro.id());
+        assertEquals(1, started.size());
+        var first = started.getFirst();
+        var second = funds.create(giro, new FundDraft("Jugendfeuerwehr", youth.id(), 20_000L), nobody(), nobody())
+                .fund();
+        var after = bookings.create(session(keeper), whole, income(DAY, 300, null));
+
+        assertEquals(association.id(), first.holderId());
+        assertEquals("Giro Start", first.name());
+        assertEquals(50_000, first.openingBalanceCents());
+        assertEquals(first.id(), bookingRepo.findById(before.id()).orElseThrow().fundId());
+        assertEquals(first.id(), after.fundId());
+        assertEquals(70_000, financeAccounts.openingOf(giro.id()).balanceCents());
+        assertEquals(71_300, bookings.summary(whole, 2026).closingCents());
+        assertEquals(
+                20_000,
+                bookings.summary(guards.requireAccount(session(keeper), giro.id(), second.id()), 2026)
+                        .closingCents());
+        assertRefused(FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS, () -> setup.deleteHolder(youth.id()));
+        assertRefused(
+                FinanceRefusal.FUND_NAME_INVALID,
+                () -> funds.create(giro, new FundDraft("jugendfeuerwehr", youth.id(), null), nobody(), nobody()));
+        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.setArchived(first, true));
+        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(first));
+    }
+
+    /**
+     * A fund's own bookkeeper books on that fund and reads its bookings and balance only; another fund and the whole
+     * account stay closed, and a fund of another account is refused.
+     */
+    @Test
+    void aFundsPeopleKeepThatFundOnly() {
+        var giro = newAccount("Giro People");
+        var other = newAccount("Giro Other");
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
+        var youthFund = funds.create(
+                        giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), only(youthReader))
+                .fund();
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        bookings.create(session(keeper), whole, income(DAY, 500, first.id()));
+
+        var own = guards.requireBookkeeper(session(youthKeeper), giro.id(), youthFund.id());
+        var booked = bookings.create(session(youthKeeper), own, income(DAY, 200, null));
+        var read = guards.requireAccount(session(youthReader), giro.id(), youthFund.id());
+
+        assertEquals(youthFund.id(), booked.fundId());
+        assertEquals(AccountAccess.VIEWER, read.access());
+        assertEquals(List.of(booked.id()), idsOf(bookings.bookings(session(youthReader), read, 2026)));
+        assertEquals(200, bookings.summary(read, 2026).closingCents());
+        assertEquals(
+                List.of(youthFund.id()),
+                access.readableFunds(session(youthReader)).stream()
+                        .map(fund -> fund.fund().id())
+                        .toList());
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> guards.requireAccount(session(youthReader), giro.id()));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> guards.requireAccount(session(youthReader), giro.id(), first.id()));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> bookings.create(session(youthKeeper), own, income(DAY, 1, first.id())));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> guards.requireBookkeeper(session(youthReader), giro.id(), youthFund.id()));
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> bookings.create(
+                        session(keeper),
+                        guards.requireAccount(session(keeper), other.id()),
+                        income(DAY, 1, youthFund.id())));
+        funds.setArchived(youthFund, true);
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED,
+                () -> bookings.create(session(keeper), whole, income(DAY, 1, youthFund.id())));
+    }
+
+    /** A transfer moves money between two funds of one account, which leaves the account's balance as it is. */
+    @Test
+    void aTransferMovesMoneyBetweenFunds() {
+        var giro = newAccount("Giro Transfer");
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
+        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
+                .fund();
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        bookings.create(session(keeper), whole, income(DAY, 1_000, null));
+
+        var pair = bookings.transfer(
+                session(keeper),
+                new TransferDraft(giro.id(), giro.id(), DAY, 400, "Zuschuss", first.id(), youthFund.id()));
+
+        assertEquals(first.id(), pair.getFirst().fundId());
+        assertEquals(youthFund.id(), pair.getLast().fundId());
+        assertEquals(1_000, bookings.summary(whole, 2026).closingCents());
+        assertEquals(
+                400,
+                bookings.summary(guards.requireAccount(session(keeper), giro.id(), youthFund.id()), 2026)
+                        .closingCents());
+        assertRefused(
+                FinanceRefusal.TRANSFER_SAME_ACCOUNT,
+                () -> bookings.transfer(
+                        session(keeper),
+                        new TransferDraft(giro.id(), giro.id(), DAY, 1, null, first.id(), first.id())));
+    }
+
+    /**
+     * Whoever keeps the books of the whole account moves bookings between funds; the people of a fund do not, and a
+     * booking of a closed year stays where it is.
+     */
+    @Test
+    void bookingsMoveBetweenFundsOfAnOpenYear() {
+        var giro = newAccount("Giro Move");
+        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), nobody())
+                .fund();
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        var booking = bookings.create(session(keeper), whole, income(DAY, 700, null));
+        var old = bookings.create(session(keeper), whole, income(LocalDate.of(2025, 5, 1), 50, null));
+
+        assertRefused(
+                FinanceRefusal.FUND_MOVE_REFUSED,
+                () -> funds.moveBookings(session(youthKeeper), giro.id(), youthFund.id(), List.of(booking.id())));
+        int moved = funds.moveBookings(session(keeper), giro.id(), youthFund.id(), List.of(booking.id()));
+        bookingRepo.close(giro.id(), 2025, null);
+
+        assertEquals(1, moved);
+        assertEquals(
+                youthFund.id(), bookingRepo.findById(booking.id()).orElseThrow().fundId());
+        assertRefused(
+                FinanceRefusal.FUND_MOVE_REFUSED,
+                () -> funds.moveBookings(session(keeper), giro.id(), youthFund.id(), List.of(old.id())));
+    }
+
+    /** A booking naming no fund on an account with one fund lands in that fund, and another fund is added right away. */
+    @Test
+    void anAccountWithOneFundBooksIntoItAndTakesAnother() {
+        var cash = newAccount("Cash Plain");
+        var whole = guards.requireAccount(session(keeper), cash.id());
+        var only = fundRepo.findByAccount(cash.id()).getFirst();
+
+        assertEquals(
+                only.id(),
+                bookings.create(session(keeper), whole, income(DAY, 10, null)).fundId());
+        var added = funds.create(cash, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
+                .fund();
+        assertEquals(
+                List.of(only.id(), added.id()),
+                fundRepo.findByAccount(cash.id()).stream()
+                        .map(fund -> fund.id())
+                        .toList());
+    }
+
+    /**
+     * A fund with bookings stays, a share is not dropped once a year is closed, a holder of another station is refused,
+     * and moving refuses an archived target, a booking of another account and one half of a transfer between funds.
+     */
+    @Test
+    void fundsAndMovesAreChecked() {
+        var giro = newAccount("Giro Checked");
+        var other = newAccount("Giro Elsewhere");
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
+        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
+                .fund();
+        var spare = funds.create(giro, new FundDraft("Rücklage", association.id(), 3_000L), nobody(), nobody())
+                .fund();
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        var booked = bookings.create(session(keeper), whole, income(DAY, 100, youthFund.id()));
+        var foreign = bookings.create(
+                session(keeper), guards.requireAccount(session(keeper), other.id()), income(DAY, 100, null));
+        var pair = bookings.transfer(
+                session(keeper), new TransferDraft(giro.id(), giro.id(), DAY, 50, null, first.id(), youthFund.id()));
+        var elsewhere = stationRepo.create("Finance Fund Elsewhere");
+        var strange =
+                setup.createHolder(elsewhere.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
+
+        assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(youthFund));
+        assertRefused(
+                FinanceRefusal.HOLDER_NOT_HERE,
+                () -> funds.create(giro, new FundDraft("Fremd", strange.id(), null), nobody(), nobody()));
+        assertRefused(
+                FinanceRefusal.BOOKING_NOT_HERE,
+                () -> funds.moveBookings(session(keeper), giro.id(), first.id(), List.of(foreign.id())));
+        assertRefused(
+                FinanceRefusal.FUND_MOVE_REFUSED,
+                () -> funds.moveBookings(
+                        session(keeper),
+                        giro.id(),
+                        first.id(),
+                        List.of(pair.getLast().id())));
+        funds.setArchived(spare, true);
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED,
+                () -> funds.moveBookings(session(keeper), giro.id(), spare.id(), List.of(booked.id())));
+        bookingRepo.close(giro.id(), 2025, null);
+        assertRefused(FinanceRefusal.OPENING_AFTER_BOOKINGS, () -> funds.delete(spare));
+        stationRepo.delete(elsewhere.id());
+    }
+
+    /**
+     * Whoever keeps one fund changes and removes bookings of that fund only and reads no booking of another fund; a
+     * fund of an account the caller does not read is answered as an account that is not there.
+     */
+    @Test
+    void aFundsPeopleReachTheirOwnBookingsOnly() {
+        var giro = newAccount("Giro Reach");
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
+        var youthFund = funds.create(
+                        giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), only(youthReader))
+                .fund();
+        var whole = guards.requireAccount(session(keeper), giro.id());
+        var theirs = bookings.create(session(keeper), whole, income(DAY, 100, youthFund.id()));
+        var others = bookings.create(session(keeper), whole, income(DAY, 100, first.id()));
+
+        assertEquals(
+                theirs.id(),
+                guards.requireBooking(session(youthReader), theirs.id()).id());
+        assertRefused(FinanceRefusal.BOOKING_NOT_HERE, () -> guards.requireBooking(session(youthReader), others.id()));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> bookings.update(session(youthKeeper), others, income(DAY, 200, null)));
+        assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> bookings.delete(session(youthKeeper), others));
+        assertEquals(
+                300,
+                bookings.update(session(youthKeeper), theirs, income(DAY, 300, null))
+                        .amountCents());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> guards.requireAccount(
+                        session(youthReader), newAccount("Giro Closed").id(), first.id()));
+    }
+
+    /**
+     * On an account with several funds the start of the books takes its day from the opening, and its balance is the
+     * sum of the funds' shares; a reader of the whole account who keeps one fund's books finds that fund among their
+     * funds.
+     */
+    @Test
+    void theOpeningOfAnAccountWithSeveralFundsIsTheSumOfItsShares() {
+        var giro = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(association.id(), "Giro Opening", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        only(youthKeeper))
+                .account();
+        var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), 1_500L), only(youthKeeper), nobody())
+                .fund();
+
+        var opening = bookings.setOpening(
+                guards.requireAccount(session(keeper), giro.id()), LocalDate.of(2026, 1, 1), 99_999);
+
+        assertEquals(1_500, opening.balanceCents());
+        assertEquals(LocalDate.of(2026, 1, 1), opening.openingOn());
+        assertEquals(
+                List.of(youthFund.id()),
+                access.readableFunds(session(youthKeeper)).stream()
+                        .filter(fund -> fund.account().id() == giro.id())
+                        .map(fund -> fund.fund().id())
+                        .toList());
+    }
+
+    private static List<Integer> idsOf(List<BookingLine> lines) {
+        return lines.stream().map(line -> line.booking().id()).toList();
+    }
+
+    private static FinanceAccount newAccount(String name) {
+        return setup.createAccount(
+                        station.id(),
+                        new AccountDraft(association.id(), name, AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        nobody())
+                .account();
+    }
+
+    private static BookingDraft income(LocalDate day, long cents, Integer fundId) {
+        return new BookingDraft(day, cents, donations.id(), null, null, null, null, fundId);
+    }
+
+    private static StationSession session(StationMember member) {
+        return stationSession(member);
+    }
+
+    private static RestrictionAudience nobody() {
+        return RestrictionAudience.empty();
+    }
+
+    private static RestrictionAudience only(StationMember... members) {
+        return new RestrictionAudience(
+                List.of(),
+                List.of(),
+                List.of(),
+                Arrays.stream(members).map(StationMember::id).toList(),
+                RestrictionMode.OR);
+    }
+}

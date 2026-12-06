@@ -14,6 +14,8 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.entity.SidebarMode;
 import dev.chojo.ember.feature.account.repository.AccountPreferenceRepository;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.finance.entity.FinanceRoles;
+import dev.chojo.ember.feature.finance.service.FinanceRolesService;
 import dev.chojo.ember.feature.mail.service.MailChainService;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.Permission;
@@ -45,8 +47,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class SessionInfoServiceTest {
@@ -65,6 +71,7 @@ class SessionInfoServiceTest {
     private AccountPreferenceRepository preferences;
     private MailChainService mailChainService;
     private InstanceSettingsService instanceSettings;
+    private FinanceRolesService financeRoles;
     private SessionInfoService service;
 
     private static Account account(int id, String first, String last) {
@@ -102,6 +109,8 @@ class SessionInfoServiceTest {
         mailChainService = mock(MailChainService.class);
         instanceSettings = mock(InstanceSettingsService.class);
         when(instanceSettings.messagesEnabled()).thenReturn(true);
+        financeRoles = mock(FinanceRolesService.class);
+        when(financeRoles.rolesOf(any())).thenReturn(new FinanceRoles(true, true, false, false, true, false));
         when(mailChainService.forInstance()).thenReturn(List.of());
         service = new SessionInfoService(
                 stationService,
@@ -116,6 +125,7 @@ class SessionInfoServiceTest {
                 mock(MemberNameResolver.class),
                 preferences,
                 instanceSettings,
+                financeRoles,
                 new File());
     }
 
@@ -192,6 +202,28 @@ class SessionInfoServiceTest {
         assertEquals("ocean", info.theme().userTheme());
         assertEquals("dark", info.theme().userDarkMode());
         assertEquals(ThemeFeel.CORNERS, info.theme().defaultFeel());
+        assertEquals(new FinanceRoles(true, true, false, false, true, false), info.finance());
+        verify(financeRoles)
+                .rolesOf(argThat(
+                        asked -> asked.stationId() == 7 && asked.member().id() == 5));
+    }
+
+    @Test
+    void describe_leavesTheFinanceRolesOutWhileTheStationRunsNoFinances() {
+        var session = new UserSession(
+                account(1, "Max", "Meier"), 1, 7, STATION_UID, member(5, 7, 1, null), Set.of(), Set.of(), null);
+        when(stationService.findById(7)).thenReturn(Optional.empty());
+        when(stationService.findEffectiveDisabledModules(7)).thenReturn(Set.of(StationModule.FINANCE));
+
+        assertNull(service.describe(session).finance());
+        verify(financeRoles, never()).rolesOf(any());
+    }
+
+    @Test
+    void describe_leavesTheFinanceRolesOutWithoutAMember() {
+        var session = new UserSession(account(1, "Max", "Meier"), 1, null, null, null, Set.of(), Set.of(), null);
+
+        assertNull(service.describe(session).finance());
     }
 
     @Test

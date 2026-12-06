@@ -9,7 +9,7 @@ import {mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import ProcurementEntryDetails from './ProcurementEntryDetails.vue'
 import {testOrder} from './testOrders'
-import type {ItemOwner, ProcurementResponse} from '@/api/generated/schema'
+import {InvoiceStatus, type ItemOwner, type ProcurementResponse} from '@/api/generated/schema'
 
 const routes = vi.hoisted(() => ({member: 'station-member' as string | undefined, movement: 'station-movement'}))
 
@@ -78,5 +78,16 @@ describe('ProcurementEntryDetails', () => {
         })
 
         expect(replacing.find('[data-testid="procurement-replaces"]').text()).toBe('procurement.replacesLost')
+    })
+
+    it('shows the invoice of an order only where the station keeps its finances, and its price either way', () => {
+        const invoice = {status: InvoiceStatus.OPEN, procurements: 1, readable: false, id: null, invoiceNumber: null, counterpartyName: null, amountCents: null}
+        const entry = testOrder({priceCents: 4_590, invoice})
+        const withFinances = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry, withFinances: true}})
+        const without = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry}})
+
+        expect(withFinances.find('[data-testid="procurement-invoice"]').exists()).toBe(true)
+        expect(without.find('[data-testid="procurement-invoice"]').exists()).toBe(false)
+        expect(without.find('[data-testid="procurement-price-shown"]').exists()).toBe(true)
     })
 })

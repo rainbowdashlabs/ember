@@ -7,7 +7,9 @@ package dev.chojo.ember.feature.mailimport.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.conf.file.elements.MailImport;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
+import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailMailbox;
 import dev.chojo.ember.feature.mailimport.entity.MailRule;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
@@ -21,6 +23,8 @@ import dev.chojo.ember.feature.notifications.entity.NotificationParams;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.feature.notifications.entity.StationAudience;
 import dev.chojo.ember.feature.notifications.service.Notifier;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.feature.storage.credential.CredentialCipher;
 import dev.chojo.ember.feature.storage.service.StorageQuotaService;
 import jakarta.inject.Inject;
@@ -39,6 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * One visit to one mailbox.
@@ -54,6 +59,7 @@ public class MailImportService {
     private static final Logger log = LoggerFactory.getLogger(MailImportService.class);
     private static final String AUTH_FAILURE = "dmarc=fail";
     private static final String SPF_FAILURE = "spf=fail";
+    private static final String XML_AS_TEXT = "text/xml";
 
     private final MailMailboxRepository mailboxRepository;
     private final MailRuleRepository ruleRepository;
@@ -65,6 +71,7 @@ public class MailImportService {
     private final DkimVerification dkim;
     private final MailImport settings;
     private final Notifier notifier;
+    private final ModuleAvailability modules;
 
     @Inject
     public MailImportService(
@@ -77,7 +84,8 @@ public class MailImportService {
             MailHostPolicy hostPolicy,
             DkimVerification dkim,
             MailImport settings,
-            Notifier notifier) {
+            Notifier notifier,
+            ModuleAvailability modules) {
         this.mailboxRepository = mailboxRepository;
         this.ruleRepository = ruleRepository;
         this.logRepository = logRepository;
@@ -88,6 +96,7 @@ public class MailImportService {
         this.dkim = dkim;
         this.settings = settings;
         this.notifier = notifier;
+        this.modules = modules;
     }
 
     /**
@@ -107,6 +116,12 @@ public class MailImportService {
      * times in a row is taken out of the rotation. A single message the server cannot hand over is not
      * such a failure: it is skipped and the rest of the mailbox is read.
      *
+     * <p>Only the rules whose module the station has take part in choosing, so a rule of a switched-off module
+     * never shadows one that files. A mailbox where no enabled rule files is not read at all; the visit is
+     * still recorded, so it is not tried again every minute. Mail that only a rule of a switched-off module
+     * would take is written down once as taking nothing and is not marked as dealt with, so it is imported
+     * once the module is on again.
+     *
      * @param mailbox the mailbox to visit
      * @param now     the moment of the visit
      * @return what the visit came to
@@ -114,6 +129,11 @@ public class MailImportService {
     public Cycle run(MailMailbox mailbox, Instant now) {
         List<MailRule> rules = ruleRepository.findByMailbox(mailbox.id());
         if (rules.isEmpty()) {
+            mailboxRepository.recordSuccess(mailbox.id(), now);
+            return new Cycle(0, 0, 0);
+        }
+        Set<StationModule> disabled = modules.disabledAt(mailbox.stationId());
+        if (rules.stream().noneMatch(rule -> rule.enabled() && RuleSelection.files(rule, disabled))) {
             mailboxRepository.recordSuccess(mailbox.id(), now);
             return new Cycle(0, 0, 0);
         }
@@ -136,7 +156,7 @@ public class MailImportService {
             int budget = settings.maxAttachmentsPerCycle();
             for (Message message : reader.since(mailbox.importFrom(), budget)) {
                 if (budget <= 0) break;
-                var outcome = handleOrSkip(reader, mailbox, rules, message, ceiling);
+                var outcome = handleOrSkip(reader, mailbox, rules, disabled, message, ceiling);
                 looked++;
                 imported += outcome.imported();
                 refused += outcome.refused();
@@ -211,10 +231,15 @@ public class MailImportService {
      * fail the same way.
      */
     private Handled handleOrSkip(
-            MailboxReader reader, MailMailbox mailbox, List<MailRule> rules, Message message, long ceiling)
+            MailboxReader reader,
+            MailMailbox mailbox,
+            List<MailRule> rules,
+            Set<StationModule> disabled,
+            Message message,
+            long ceiling)
             throws Exception {
         try {
-            return handle(reader, mailbox, rules, message, ceiling);
+            return handle(reader, mailbox, rules, disabled, message, ceiling);
         } catch (MessagingException | IOException e) {
             if (MailboxReader.lostTheConnection(e)) throw e;
             log.warn(
@@ -234,7 +259,12 @@ public class MailImportService {
      * everything a second time.
      */
     private Handled handle(
-            MailboxReader reader, MailMailbox mailbox, List<MailRule> rules, Message message, long ceiling)
+            MailboxReader reader,
+            MailMailbox mailbox,
+            List<MailRule> rules,
+            Set<StationModule> disabled,
+            Message message,
+            long ceiling)
             throws Exception {
         var envelope = reader.read(message, anyWantsInline(rules), everyAcceptedType(rules), ceiling);
         var identity =
@@ -248,14 +278,16 @@ public class MailImportService {
                 .map(MailboxReader.Attachment::fileName)
                 .filter(java.util.Objects::nonNull)
                 .toList();
-        var chosen = RuleSelection.firstMatch(rules, envelope.sender(), envelope.subject(), names);
+        var chosen = RuleSelection.firstFiling(rules, disabled, envelope.sender(), envelope.subject(), names);
 
         if (chosen.isEmpty()) {
+            var switchedOff = RuleSelection.firstMatch(rules, envelope.sender(), envelope.subject(), names);
+            if (switchedOff.isPresent()) return waitForModule(mailbox, switchedOff.get(), envelope, identity.id());
             boolean trustedByAnybody =
                     rules.stream().anyMatch(rule -> SenderPatterns.accepts(rule.senderPatterns(), envelope.sender()));
-            filingService.recordRefusal(
+            filingService.recordUnmatched(
                     mailbox,
-                    null,
+                    MailLogTarget.unmatched(rules),
                     envelope,
                     identity.id(),
                     trustedByAnybody ? MailImportOutcome.NO_RULE_MATCHED : MailImportOutcome.SENDER_NOT_ALLOWED,
@@ -323,6 +355,24 @@ public class MailImportService {
     }
 
     /**
+     * Leaves a message only a rule of a switched-off module would take for later: it is written down once, and
+     * not marked as dealt with, so the visit after the module is switched on again imports it.
+     */
+    private Handled waitForModule(
+            MailMailbox mailbox, MailRule rule, MailboxReader.Envelope envelope, String messageId) {
+        if (logRepository.hasRecorded(mailbox.id(), messageId, MailImportOutcome.MODULE_OFF)) return new Handled(0, 0);
+        filingService.recordRefusal(
+                mailbox,
+                rule,
+                envelope,
+                messageId,
+                MailImportOutcome.MODULE_OFF,
+                "The station has switched off %s, where this rule files; the message waits until it is on again"
+                        .formatted(rule.target().module()));
+        return new Handled(0, 1);
+    }
+
+    /**
      * What becomes of the message once its attachments are dealt with.
      *
      * <p>A message whose disposal fails is still a message that was imported, so this is written down and
@@ -376,7 +426,8 @@ public class MailImportService {
      * The types any rule of this mailbox might want, used for the first cut before anything is fetched.
      *
      * <p>Wider than one rule on purpose: which rule takes the message is not known until its attachment
-     * names are, and the sniff after the download is the authority anyway.
+     * names are, and the sniff after the download is the authority anyway. A rule taking e-invoices as XML also
+     * gets the parts declared as {@code text/xml}, which is how plenty of senders declare the same file.
      */
     private static List<String> everyAcceptedType(List<MailRule> rules) {
         var types = new ArrayList<String>();
@@ -385,6 +436,7 @@ public class MailImportService {
                 if (!types.contains(type)) types.add(type);
             }
         }
+        if (types.contains(InvoiceFileReader.E_INVOICE_TYPE) && !types.contains(XML_AS_TEXT)) types.add(XML_AS_TEXT);
         return types;
     }
 

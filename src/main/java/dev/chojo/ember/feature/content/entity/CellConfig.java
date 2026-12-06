@@ -649,6 +649,15 @@ public sealed interface CellConfig {
     }
 
     /**
+     * The budgets a station runs, read live from its finances while the block is shown, and only while the
+     * station opens its budgets to the public. Shows amounts, use and period, never bookings or names.
+     *
+     * @param title the heading above the budgets, or null for none
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record FinanceBudgetsConfig(@Nullable String title) implements CellConfig {}
+
+    /**
      * A box in a letter that the signer of a signature line types into when they sign, with its label
      * printed above it. It becomes one empty text field for each signature field its signer has in the
      * member's letter, side by side like the lines of a signature block.

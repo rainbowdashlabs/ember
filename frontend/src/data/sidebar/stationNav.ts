@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {type Board, type EnrichedBookmark, type SidebarCounts, StationModule, StationPermission} from '@/api/generated/schema'
+import {type Board, type EnrichedBookmark, type FinanceRoles, type SidebarCounts, StationModule, StationPermission} from '@/api/generated/schema'
 import type {useSession} from '@/composables/useSession'
 import type {NavEntryDef, NavPageDef} from '@/data/sidebar/navTypes'
 
@@ -50,6 +50,17 @@ function either(first: Condition, second: Condition): Condition {
 
 /** Absences are read by appointments and by attendance; with both switched off nothing reads them. */
 const readsAbsences: Condition = either(runs(StationModule.EVENTS), runs(StationModule.ATTENDANCE))
+
+/** Mail rules file into the documents or into the finance inbox; with both switched off nothing takes mail in. */
+const filesMail: Condition = either(runs(StationModule.DOCUMENTS), runs(StationModule.FINANCE))
+
+/**
+ * Whether the reader holds a role in the station's finances, as the session carries it. A finance page is listed
+ * only where its reader has something there, so nobody opens a page that is empty or refuses them.
+ */
+function holdsFinance(role: keyof FinanceRoles): Condition {
+    return ({session}) => session.sessionInfo.value?.finance?.[role] === true
+}
 
 function both(first: Condition, second: Condition): Condition {
     return context => first(context) && second(context)
@@ -208,6 +219,30 @@ export const STATION_NAV: Entry[] = [
         ],
     },
     {
+        kind: 'group', key: 'finance', label: 'sidebar.finance', icon: 'coins', prefix: ['/station/finance'], visible: runs(StationModule.FINANCE),
+        children: [
+            {kind: 'page', key: 'finance-overview', label: 'sidebar.financeOwn', icon: 'wallet', to: '/station/finance'},
+            {kind: 'page', key: 'finance-budgets', label: 'sidebar.financeBudgets', icon: 'piggy-bank', to: '/station/finance/budgets', visible: holdsFinance('readsBudgetPlan')},
+            {kind: 'page', key: 'finance-accounts', label: 'sidebar.financeAccounts', icon: 'building-columns', to: '/station/finance/accounts', visible: either(holdsFinance('readsAccount'), can(StationPermission.FINANCE_MANAGER))},
+            {
+                kind: 'group', key: 'finance-bookkeeping', label: 'sidebar.financeBookkeeping', icon: 'book',
+                children: [
+                    {kind: 'page', key: 'finance-invoices', label: 'sidebar.financeInvoices', icon: 'file-invoice-dollar', to: '/station/finance/invoices', visible: either(either(holdsFinance('keepsBooks'), holdsFinance('keepsFundBooks')), can(StationPermission.FINANCE_MANAGER))},
+                    {kind: 'page', key: 'finance-reimbursements', label: 'sidebar.financeReimbursements', icon: 'hand-holding-dollar', to: '/station/finance/reimbursements', visible: either(holdsFinance('keepsBooks'), can(StationPermission.FINANCE_MANAGER))},
+                    {kind: 'page', key: 'finance-dues', label: 'sidebar.financeDues', icon: 'money-check', to: '/station/finance/dues', visible: holdsFinance('readsStationAccount')},
+                ],
+            },
+            {
+                kind: 'group', key: 'finance-filing', label: 'sidebar.financeFiling', icon: 'folder-open',
+                children: [
+                    {kind: 'page', key: 'finance-documents', label: 'sidebar.financeDocuments', icon: 'receipt', to: '/station/finance/documents', visible: holdsFinance('keepsBooks')},
+                    {kind: 'page', key: 'finance-address-book', label: 'sidebar.financeAddressBook', icon: 'address-book', to: '/station/finance/address-book', visible: holdsFinance('keepsBooks')},
+                ],
+            },
+            {kind: 'page', key: 'finance-setup', label: 'sidebar.financeSetup', icon: 'sliders', to: '/station/finance/setup', visible: can(StationPermission.FINANCE_MANAGER)},
+        ],
+    },
+    {
         kind: 'group', key: 'inventory', label: 'sidebar.inventory', icon: 'boxes-stacked', prefix: ['/station/inventory'], onboarding: 'nav.inventory',
         visible: runs(StationModule.INVENTORY),
         badge: ({counts, session}) =>
@@ -342,7 +377,7 @@ export const STATION_NAV: Entry[] = [
             {kind: 'page', key: 'station-manage', label: 'sidebar.general', icon: 'sliders', to: '/station/manage', onboarding: 'nav.manage', visible: can(StationPermission.STATION_GENERAL)},
             {kind: 'page', key: 'station-theme', label: 'sidebar.stationTheme', icon: 'palette', to: '/station/manage/theme', visible: can(StationPermission.STATION_LOOK_AND_FEEL)},
             {kind: 'page', key: 'station-mailing', label: 'sidebar.stationMailing', icon: 'envelope', to: '/station/manage/mailing', onboarding: 'nav.manage.mailing', visible: can(StationPermission.STATION_MAIL)},
-            {kind: 'page', key: 'station-mail-import', label: 'sidebar.stationMailImport', icon: 'envelope-open-text', to: '/station/manage/mail-import', visible: both(can(StationPermission.STATION_MAIL), runs(StationModule.DOCUMENTS))},
+            {kind: 'page', key: 'station-mail-import', label: 'sidebar.stationMailImport', icon: 'envelope-open-text', to: '/station/manage/mail-import', visible: both(can(StationPermission.STATION_MAIL), filesMail)},
             {kind: 'page', key: 'station-chats', label: 'sidebar.stationChats', icon: 'comments', to: '/station/manage/chats', visible: managesChats},
             {kind: 'page', key: 'station-modules', label: 'sidebar.stationModules', icon: 'puzzle-piece', to: '/station/manage/modules', visible: can(StationPermission.STATION_MODULES)},
             {kind: 'page', key: 'station-manage-cluster', label: 'sidebar.stationCluster', icon: 'sitemap', to: '/station/manage/cluster', visible: can(StationPermission.STATION_GENERAL)},

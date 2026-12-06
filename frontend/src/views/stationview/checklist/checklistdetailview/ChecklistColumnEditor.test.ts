@@ -12,14 +12,18 @@ import ChecklistColumnEditor from './ChecklistColumnEditor.vue'
 
 const getChecklist = vi.fn()
 const deleteColumn = vi.fn()
+const updateColumn = vi.fn()
+const tieColumn = vi.fn()
 vi.mock('@/api', () => ({
     checklists: {
         getChecklist: (id: number) => getChecklist(id),
         deleteColumn: (id: number, columnId: number) => deleteColumn(id, columnId),
+        updateColumn: (...args: unknown[]) => updateColumn(...args),
+        tieColumn: (...args: unknown[]) => tieColumn(...args),
     },
 }))
 
-const COLUMN = {id: 4, label: 'Helm', description: '', position: 0} as unknown as ColumnResponse
+const COLUMN: ColumnResponse = {id: 4, label: 'Helm', description: '', position: 0, duesPlanId: null}
 
 /** The editor's own handle on the question, as its delete button calls it. */
 interface Editor {
@@ -42,6 +46,22 @@ describe('ChecklistColumnEditor', () => {
         deleteColumn.mockReset().mockResolvedValue(undefined)
     })
     afterEach(() => holdShift(false))
+
+    it('ties a column of a checklist following an appointment to the fee chosen, then saves it', async () => {
+        updateColumn.mockReset().mockResolvedValue(COLUMN)
+        tieColumn.mockReset().mockResolvedValue(COLUMN)
+        const wrapper = shallowMount(ChecklistColumnEditor, {
+            props: {checklistId: 2, column: COLUMN, totalColumns: 1, source: {eventId: 17, eventDate: '2027-07-10', eventName: 'Zeltlager'}},
+            global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
+        })
+
+        wrapper.findComponent({name: 'ChecklistColumnFeeField'}).vm.$emit('update:modelValue', 8)
+        await (wrapper.vm as unknown as {save: () => Promise<void>}).save()
+        await flushPromises()
+
+        expect(tieColumn).toHaveBeenCalledWith(2, 4, 8)
+        expect(wrapper.emitted('changed')).toHaveLength(1)
+    })
 
     it('asks with the count of ticks and deletes once agreed', async () => {
         const wrapper = editor()

@@ -123,6 +123,22 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
     }
 
     /**
+     * Lets the members and the team file reimbursements and read the budget plan, and leaves the guardians
+     * without either, so the demo shows a member type kept out of the finances' self-service.
+     */
+    private void grantFinanceSelfService(int stationId) {
+        var selfService = List.of(StationPermission.FINANCE_REIMBURSE, StationPermission.FINANCE_BUDGET_READ).stream()
+                .map(permission -> stationMemberRepository
+                        .findPermissionByName(permission)
+                        .orElseThrow()
+                        .id())
+                .toList();
+        for (var userType : List.of(StationUserType.MEMBER, StationUserType.TEAM)) {
+            stationMemberRepository.setUserTypePermissions(stationId, userType, selfService);
+        }
+    }
+
+    /**
      * Seeds the groups, profile fields, team, guardians and kids of one station, with each guardian
      * managing the kids who share their last name.
      *
@@ -134,6 +150,7 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
      * own row. The first guardian and the first beginner are left with incomplete profiles.
      */
     public SeedResult seed(int stationId, String passwordHash, DemoStationProfile profile, Random rng) {
+        grantFinanceSelfService(stationId);
         var loginRole = stationMemberRepository
                 .findPermissionByName(StationPermission.LOGIN)
                 .orElseThrow();

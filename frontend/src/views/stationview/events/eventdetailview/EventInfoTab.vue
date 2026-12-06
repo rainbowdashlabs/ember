@@ -13,6 +13,7 @@ import CommentSection from '@/components/comment/CommentSection.vue'
 import NoteEditor from '@/components/comment/NoteEditor.vue'
 import EventGeneralInfoPanel from './EventGeneralInfoPanel.vue'
 import EventAttachmentsPanel from './EventAttachmentsPanel.vue'
+import EventFeePanel from './EventFeePanel.vue'
 import DocumentsToBringPanel from './DocumentsToBringPanel.vue'
 import {eventAttachmentReader} from './attachmentReaders'
 import {isRecurringEvent} from '@/api/events'
@@ -56,6 +57,7 @@ const attachmentReader = computed(() => eventAttachmentReader(props.eventId))
 
 const {isModuleEnabled} = useSession()
 const keepsDocuments = computed(() => isModuleEnabled(StationModule.DOCUMENTS))
+const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
 
 /**
  * Whoever writes the event, which is more than whoever runs it.
@@ -85,6 +87,9 @@ const canEditEvent = computed(() => props.canManageEvents || props.hasPermission
     <EventAttachmentsPanel :reader="attachmentReader"/>
 
     <DocumentsToBringPanel v-if="keepsDocuments && effectiveDate" :event-id="eventId" :date="effectiveDate"/>
+
+    <EventFeePanel v-if="keepsFinances && effectiveDate" :event-id="eventId" :date="effectiveDate" :event-name="event.name"
+                   :can-edit-event="canEditEvent"/>
 
     <NeutralContainer v-if="isRecurringEvent(event.eventType) && (canManageEvents || canManageAttendance)" class="space-y-3">
       <SubHeader>{{ t('eventDetail.absentMembers') }}</SubHeader>

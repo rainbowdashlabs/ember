@@ -58,6 +58,7 @@ const saved: DocumentTemplateResponse = {
     archivedAt: null,
     signing: {retentionMonths: 120, copyAttached: true},
     questions: [{key: 'grund', label: 'Grund', kind: TemplateQuestionKind.TEXT, suggestion: '', required: true, limits: NO_LIMITS}],
+    financeKind: 'NONE',
 }
 
 describe('template drafts', () => {

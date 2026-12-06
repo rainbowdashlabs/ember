@@ -1,0 +1,197 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.route;
+
+import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.TestSessions;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
+import dev.chojo.ember.feature.finance.service.EventDuesService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
+import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.refusalOf;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** Dues routes: the member's own dues and the missing list are not ids, and actions check the dues first. */
+class FinanceDuesRoutesTest {
+    private static final int STATION = 19;
+
+    private final FinanceDuesService dues = mock(FinanceDuesService.class);
+    private final FinanceDuesGuards guards = mock(FinanceDuesGuards.class);
+    private final EventDuesService eventDues = mock(EventDuesService.class);
+    private final RouteHarness harness = RouteHarness.serving(new FinanceDuesRoutes(dues, guards, eventDues));
+
+    /** The member's own dues and the missing list are read without any dues of the path. */
+    @Test
+    void theOwnAndMissingListsAreNotIds() {
+        when(dues.own(any())).thenReturn(List.of());
+        when(dues.missing(any())).thenReturn(List.of(entry()));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var own = harness.request(client -> client.get(PREFIX + "/finance/dues/mine", session));
+        var missing = harness.request(client -> client.get(PREFIX + "/finance/dues/missing", session));
+
+        assertEquals(200, own.code());
+        assertEquals(200, missing.code());
+        verify(guards, never()).requireEntry(any(), any(Integer.class));
+    }
+
+    /** A payment goes to the dues of the path, the amount left out to pay what is left; one out of reach is left alone. */
+    @Test
+    void paymentsCheckTheDuesFirst() {
+        var entry = entry();
+        when(guards.requireEntry(any(), eq(5))).thenReturn(entry);
+        when(dues.pay(any(), eq(entry), any(), any(), any())).thenReturn(booking());
+        when(guards.requireEntry(any(), eq(9))).thenThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE.raise());
+        var session = harness.as(TestSessions.member(STATION));
+
+        var paid = harness.request(client -> client.post(
+                PREFIX + "/finance/dues/entries/5/payments",
+                RouteHarness.body("{\"paidOn\":\"2027-03-01\"}"),
+                session));
+        var undone =
+                harness.request(client -> client.delete(PREFIX + "/finance/dues/entries/5/payments/12", null, session));
+        var outOfReach = harness.request(client -> client.post(
+                PREFIX + "/finance/dues/entries/9/payments",
+                RouteHarness.body("{\"paidOn\":\"2027-03-01\"}"),
+                session));
+
+        assertEquals(201, paid.code());
+        assertEquals(204, undone.code());
+        assertEquals(FinanceRefusal.DUES_ENTRY_NOT_HERE, refusalOf(outOfReach));
+        verify(dues).pay(any(), eq(entry), eq(LocalDate.of(2027, 3, 1)), isNull(), isNull());
+        verify(dues).undoPayment(any(), eq(entry), eq(12));
+    }
+
+    private static FinanceBooking booking() {
+        return new FinanceBooking(
+                12,
+                STATION,
+                3,
+                null,
+                2027,
+                1,
+                LocalDate.of(2027, 3, 1),
+                6000,
+                8,
+                null,
+                11,
+                "Dieter Adult",
+                "Beitrag 2027",
+                null,
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH);
+    }
+
+    /** A member sets their own dues through the dues of the path, checked first, with the amount in cents. */
+    @Test
+    void ownDuesAreSetThroughTheCheckedDues() {
+        var entry = entry();
+        when(guards.requireEntry(any(), eq(5))).thenReturn(entry);
+        when(dues.setOwnAmount(any(), eq(entry), eq(3000L)))
+                .thenReturn(new FinanceOwnDues(entry, "Verein", null, null, "Beitrag", 2400L, true, false));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var set = harness.request(client -> client.put(
+                PREFIX + "/finance/dues/mine/5/amount", RouteHarness.body("{\"amountCents\":3000}"), session));
+
+        assertEquals(200, set.code());
+        verify(dues).setOwnAmount(any(), eq(entry), eq(3000L));
+    }
+
+    /** A fee for an appointment is asked with its account, appointment and date; a request without a date is refused. */
+    @Test
+    void aFeeForAnAppointmentTakesItsDate() {
+        when(eventDues.createFor(
+                        any(), eq(FinanceDuesService.DuesTarget.own(3)), any(), eq(17), eq(LocalDate.of(2027, 7, 10))))
+                .thenReturn(new FinanceDuesPlan(
+                        8,
+                        STATION,
+                        3,
+                        null,
+                        5,
+                        "Zeltlager",
+                        2027,
+                        4000,
+                        LocalDate.of(2027, 6, 30),
+                        false,
+                        17,
+                        LocalDate.of(2027, 7, 10),
+                        List.of(),
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        Instant.EPOCH,
+                        Instant.EPOCH,
+                        null,
+                        null));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var asked = harness.request(
+                client -> client.post(PREFIX + "/finance/dues/plans/event", RouteHarness.body("""
+                        {"accountId":3,"eventId":17,"eventDate":"2027-07-10","categoryId":5,"name":"Zeltlager",
+                         "year":2027,"amountCents":4000,"dueOn":"2027-06-30"}"""), session));
+        var undated = harness.request(client -> client.post(
+                PREFIX + "/finance/dues/plans/event",
+                RouteHarness.body("{\"accountId\":3,\"eventId\":17,\"year\":2027,\"amountCents\":4000}"),
+                session));
+
+        assertEquals(201, asked.code());
+        verify(eventDues)
+                .createFor(
+                        any(), eq(FinanceDuesService.DuesTarget.own(3)), any(), eq(17), eq(LocalDate.of(2027, 7, 10)));
+        assertEquals(FinanceRefusal.DUES_EVENT_DATE_INVALID, RouteHarness.refusalOf(undated));
+    }
+
+    private static FinanceDuesEntry entry() {
+        return new FinanceDuesEntry(
+                5,
+                2,
+                STATION,
+                11,
+                "Dieter Adult",
+                6000,
+                6000,
+                "B7K3F9Q",
+                0,
+                DuesStatus.OPEN,
+                "",
+                false,
+                false,
+                "Beitrag 2027",
+                2027,
+                LocalDate.of(2027, 3, 31),
+                3,
+                null,
+                null,
+                null,
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null);
+    }
+}

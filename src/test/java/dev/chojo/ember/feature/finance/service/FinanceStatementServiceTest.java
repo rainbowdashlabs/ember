@@ -1,0 +1,1101 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.TestUploads;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.documents.service.DocumentIntake;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.CategoryDirection;
+import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
+import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
+import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
+import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.StatementAction;
+import dev.chojo.ember.feature.finance.entity.StatementEntry;
+import dev.chojo.ember.feature.finance.entity.StatementFileFormat;
+import dev.chojo.ember.feature.finance.entity.StatementOutcome;
+import dev.chojo.ember.feature.finance.entity.StatementStatus;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.repository.RepositoryTestBase;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Reading statements, what their lines are suggested as, confirming them all together, and leaving lines out that
+ * were read before.
+ */
+class FinanceStatementServiceTest extends RepositoryTestBase {
+    private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+    private static final String SUPPLIER_IBAN = "DE02120300000000202051";
+    private static final String OTHER_SUPPLIER_IBAN = "DE89370400440532013000";
+    private static final String MAPPING =
+            "{\"dateColumn\":\"Tag\",\"amountColumn\":\"Betrag\",\"purposeColumn\":\"Zweck\",\"nameColumn\":\"Name\","
+                    + "\"ibanColumn\":\"IBAN\"}";
+
+    private static FinanceStatementService statements;
+    private static FinanceStatementGuards guards;
+    private static FinanceInvoiceService invoices;
+    private static FinanceInvoiceGuards invoiceGuards;
+    private static FinanceBookingService bookingService;
+    private static FinanceSetupService setup;
+    private static final FinanceBookingRepository bookingRepo = new FinanceBookingRepository();
+    private static final FinanceAddressBookRepository addressBook = new FinanceAddressBookRepository();
+    private static final FinanceReimbursementRepository reimbursementRepo = new FinanceReimbursementRepository();
+    private static final FinanceDuesRepository duesRepo = new FinanceDuesRepository();
+    private static FinanceDuesService duesService;
+
+    private static Station station;
+    private static Station otherStation;
+    private static Account strangerAccount;
+    private static StationMember stranger;
+    private static Account keeperAccount;
+    private static Account viewerAccount;
+    private static StationMember keeper;
+    private static StationMember viewer;
+    private static FinanceHolder holder;
+    private static FinanceCategory gear;
+    private static FinanceCategory dues;
+
+    @BeforeAll
+    static void setup() {
+        var accounts = new FinanceAccountRepository();
+        var categoryRepo = new FinanceCategoryRepository();
+        var invoiceRepo = new FinanceInvoiceRepository();
+        var statementRepo = new FinanceStatementRepository();
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
+        var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
+        var documents = newDocumentService();
+        invoices = new FinanceInvoiceService(
+                invoiceRepo,
+                categoryRepo,
+                access,
+                payees,
+                memberDocumentRepo,
+                documents,
+                newDocumentIntake(),
+                stationRepo,
+                new InvoiceInbox(
+                        invoiceRepo,
+                        accounts,
+                        categoryRepo,
+                        documents,
+                        new InvoiceFileReader(),
+                        new FinanceAddressBookRepository()),
+                reimbursementRepo,
+                new ReimbursementHandlers(accounts, restrictionService),
+                new DomainEventBus(Set.of()));
+        invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
+        bookingService = new FinanceBookingService(
+                bookingRepo,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                duesRepo,
+                access,
+                payees,
+                new FinanceFundRepository(),
+                stationRepo);
+        var payments = new FinanceInvoicePaymentService(
+                invoiceRepo,
+                bookingService,
+                access,
+                memberDocumentRepo,
+                documents,
+                new PaidStamp(),
+                categoryRepo,
+                stationRepo,
+                reimbursementRepo,
+                new DomainEventBus(Set.of()));
+        duesService = new FinanceDuesService(
+                duesRepo,
+                invoiceRepo,
+                access,
+                accounts,
+                new FinanceHolderRepository(),
+                categoryRepo,
+                bookingService,
+                payees,
+                restrictionService,
+                privateTags,
+                new PaymentCodeService(),
+                new GuardianPolicy(stationMemberRepo),
+                new DomainEventBus(Set.of()));
+        statements = new FinanceStatementService(
+                statementRepo,
+                bookingRepo,
+                bookingService,
+                invoices,
+                payments,
+                new StatementSuggestions(statementRepo, addressBook, payees),
+                duesRepo,
+                duesService,
+                FinanceExpectedServices.withoutPartners(bookingService));
+        guards = new FinanceStatementGuards(statementRepo, access);
+        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+        var categories = new FinanceCategoryService(
+                categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, duesRepo, stationRepo);
+        station = stationRepo.create("Finance Statement Station");
+        keeperAccount = accountRepo.create("statement-keeper@test.com", "Sven", "Keeper");
+        viewerAccount = accountRepo.create("statement-viewer@test.com", "Vio", "Viewer");
+        keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
+        otherStation = stationRepo.create("Other Statement Station");
+        strangerAccount = accountRepo.create("statement-stranger@test.com", "Sam", "Stranger");
+        stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
+        viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
+        holder = setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
+        dues = categories.create(station.id(), new CategoryDraft(null, "Spenden", CategoryDirection.INCOME));
+    }
+
+    @AfterAll
+    static void cleanup() {
+        stationRepo.delete(station.id());
+        stationRepo.delete(otherStation.id());
+        accountRepo.delete(strangerAccount.id());
+        accountRepo.delete(keeperAccount.id());
+        accountRepo.delete(viewerAccount.id());
+    }
+
+    /**
+     * An open invoice named in the purpose is suggested to be paid, a booking entered by hand on the same day over
+     * the same amount to be matched, and a line with a known IBAN to be booked with that entry and the category of
+     * its latest booking. Confirming does all of it at once and finishes the statement.
+     */
+    @Test
+    void linesAreSuggestedAndConfirmed() {
+        var account = newAccount("Giro suggestions");
+        var supplier = addressBook.create(
+                station.id(), new CounterpartyDraft("Ausstatter GmbH", SUPPLIER_IBAN, null, null, null, null));
+        bookingService.create(
+                session(),
+                readable(account),
+                new BookingDraft(day(2, 1), -1000, gear.id(), supplier.id(), null, null, ""));
+        var handEntered = bookingService.create(
+                session(),
+                readable(account),
+                new BookingDraft(day(3, 5), 2500, dues.id(), null, null, "Bar", "Spende"));
+        var invoice = openInvoice(account, 119_000, "RE-4711");
+
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                02.03.2026;-1190,00;Rechnung RE-4711;Ausstatter GmbH;
+                05.03.2026;25,00;Spende;Bar;
+                06.03.2026;-80,00;Helme;Ausstatter;%s
+                07.03.2026;-3,00;Kaffee;;
+                """.formatted(SUPPLIER_IBAN));
+
+        assertEquals(StatementFileFormat.CSV, view.statement().format());
+        var lines = view.lines();
+        assertEquals(StatementAction.PAY, lines.get(0).suggestion().action());
+        assertEquals(invoice, lines.get(0).suggestion().invoiceId());
+        assertEquals(StatementAction.LINK, lines.get(1).suggestion().action());
+        assertEquals(handEntered.id(), lines.get(1).suggestion().bookingId());
+        assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
+        assertEquals(supplier.id(), lines.get(2).suggestion().counterpartyId());
+        assertEquals(gear.id(), lines.get(2).suggestion().categoryId());
+        assertNull(lines.get(3).suggestion().categoryId());
+
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(
+                        pay(lines.get(0).line().id(), invoice),
+                        link(lines.get(1).line().id(), handEntered.id()),
+                        book(lines.get(2).line().id(), gear.id(), supplier.id()),
+                        decision(lines.get(3).line().id(), StatementAction.IGNORE)));
+
+        assertEquals(StatementStatus.DONE, confirmed.statement().status());
+        assertEquals(
+                List.of(
+                        StatementOutcome.PAID,
+                        StatementOutcome.LINKED,
+                        StatementOutcome.BOOKED,
+                        StatementOutcome.IGNORED),
+                confirmed.lines().stream().map(line -> line.line().outcome()).toList());
+        assertEquals(handEntered.id(), confirmed.lines().get(1).line().bookingId());
+        assertEquals(
+                InvoiceStatus.PAID,
+                invoiceGuards.requireInvoice(session(), invoice).invoice().status());
+        var booked = bookingRepo
+                .findById(confirmed.lines().get(2).line().bookingId())
+                .orElseThrow();
+        assertEquals(-8000, booked.amountCents());
+        assertEquals("Ausstatter GmbH", booked.counterpartyName());
+    }
+
+    /**
+     * An approved reimbursement waits as its open receipt and is suggested for the line paying its member, found by
+     * the member's name, and paid through the usual payment. The caller's own reimbursement is never suggested, and
+     * paying it from a statement is refused, since another person pays it.
+     */
+    /**
+     * On a split account a new booking for a line starts from the fund of the latest booking with the same payee, books
+     * on the fund the decision names, and the line remembers that fund.
+     */
+    @Test
+    void aLineOfASplitAccountGoesToAFund() {
+        var account = newAccount("Giro funds");
+        var funds = new FinanceFundRepository();
+        funds.create(account.id(), holder.id(), "Förderverein", 0);
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        String iban = "DE02100100109307118603";
+        var shop = addressBook.create(station.id(), new CounterpartyDraft("Zeltverleih", iban, null, null, null, null));
+        bookingService.create(
+                session(),
+                readable(account),
+                new BookingDraft(day(2, 1), -500, gear.id(), shop.id(), null, null, "", youthFund.id()));
+
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                06.03.2026;-80,00;Zelte;Zeltverleih;%s
+                """.formatted(iban));
+        var line = view.lines().getFirst();
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(new FinanceStatementDecision(
+                        line.line().id(),
+                        StatementAction.BOOK,
+                        gear.id(),
+                        shop.id(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        line.suggestion().fundId())));
+
+        assertEquals(youthFund.id(), line.suggestion().fundId());
+        int bookingId =
+                Objects.requireNonNull(confirmed.lines().getFirst().line().bookingId());
+        assertEquals(
+                youthFund.id(), bookingRepo.findById(bookingId).orElseThrow().fundId());
+    }
+
+    @Test
+    void approvedReimbursementsAreSuggestedButNeverOnesOwn() {
+        var account = newAccount("Giro reimbursements");
+        var theirs = receipt(account, 2_380, viewer);
+        var own = receipt(account, 4_590, keeper);
+
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                04.05.2026;-23,80;Erstattung Handschuhe;Vio Viewer;
+                05.05.2026;-45,90;Erstattung Getraenke;Sven Keeper;
+                """);
+
+        var lines = view.lines();
+        assertEquals(StatementAction.PAY, lines.get(0).suggestion().action());
+        assertEquals(theirs, lines.get(0).suggestion().invoiceId());
+        assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
+
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_OWN,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(pay(lines.get(1).line().id(), own))));
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(pay(lines.get(0).line().id(), theirs)));
+        assertEquals(StatementOutcome.PAID, confirmed.lines().get(0).line().outcome());
+        assertEquals(
+                InvoiceStatus.PAID,
+                invoiceGuards.requireInvoice(session(), theirs).invoice().status());
+    }
+
+    /**
+     * Open dues are suggested for the line over what is left of them that names the member, for one line only, and
+     * a confirmed line pays them with its own amount, so a part payment leaves the rest open.
+     */
+    @Test
+    void duesAreSuggestedAndPaidInPart() {
+        var account = newAccount("Giro dues");
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Beitrag 2026", 2026, 6_000L, day(3, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+
+        var first = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                02.04.2026;20,00;Beitrag 2026 Rate;Vio Viewer;
+                """);
+        assertEquals(StatementAction.BOOK, first.lines().getFirst().suggestion().action());
+        statements.confirm(
+                financeActor(session()),
+                first.statement(),
+                List.of(dues(first.lines().getFirst().line().id(), entry.id())));
+        var paid = duesRepo.findEntry(station.id(), entry.id()).orElseThrow();
+        assertEquals(2_000, paid.paidCents());
+        assertEquals(DuesStatus.OPEN, paid.status());
+
+        var second = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                03.05.2026;40,00;Rest Beitrag;Vio Viewer;
+                04.05.2026;40,00;Rest Beitrag;Vio Viewer;
+                """);
+        var lines = second.lines();
+        assertEquals(StatementAction.DUES, lines.get(0).suggestion().action());
+        assertEquals(entry.id(), lines.get(0).suggestion().duesEntryId());
+        assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
+
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                second.statement(),
+                List.of(dues(lines.get(0).line().id(), entry.id())));
+        assertEquals(StatementOutcome.DUES, confirmed.lines().get(0).line().outcome());
+        assertEquals(
+                DuesStatus.PAID,
+                duesRepo.findEntry(station.id(), entry.id()).orElseThrow().status());
+    }
+
+    /**
+     * A line carrying the reference of dues pays them on import whatever its name, also as a part payment and
+     * written with spaces, and several lines pay one entry in parts; a line over more than is left after the lines
+     * before it, or with a mistyped reference, waits for review. Undoing such a payment opens the line again.
+     */
+    @Test
+    void aReferenceMatchesDuesWhateverTheName() {
+        var account = newAccount("Giro reference");
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Zeltlager 2026", 2026, 4_000L, day(5, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        String reference = entry.reference();
+        String spaced = reference.substring(0, 4) + " " + reference.substring(4);
+        String typo = reference.substring(0, 6) + (reference.charAt(6) == 'A' ? 'B' : 'A');
+
+        var read = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                02.04.2026;15,00;%s Lager Anzahlung;Erika Mustermann;
+                03.04.2026;90,00;%s;Erika Mustermann;
+                04.04.2026;15,00;%s;Erika Mustermann;
+                05.04.2026;20,00;%s zweite Rate;Erika Mustermann;
+                06.04.2026;10,00;%s dritte Rate;Erika Mustermann;
+                """.formatted(spaced.toLowerCase(), reference, typo, reference, reference));
+        var lines = read.lines();
+
+        assertEquals(StatementOutcome.DUES, lines.get(0).line().outcome());
+        assertTrue(lines.get(0).line().byReference());
+        assertEquals(entry.id(), lines.get(0).duesEntryId());
+        assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
+        assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
+        assertEquals(StatementOutcome.DUES, lines.get(3).line().outcome());
+        assertEquals(StatementAction.BOOK, lines.get(4).suggestion().action());
+        var paid = duesRepo.findEntry(station.id(), entry.id()).orElseThrow();
+        assertEquals(3_500, paid.paidCents());
+        assertEquals(DuesStatus.OPEN, paid.status());
+        assertTrue(FinanceDuesService.purposeOf(entry).startsWith(reference + " Zeltlager 2026"));
+
+        duesService.undoPayment(
+                session(), paid, Objects.requireNonNull(lines.get(0).line().bookingId()));
+        var again = statements.view(
+                financeActor(session()),
+                guards.requireStatement(session(), read.statement().id()));
+        var reopened = again.lines().getFirst();
+        assertTrue(reopened.line().open());
+        assertFalse(reopened.line().byReference());
+        assertTrue(reopened.suggestion().byReference());
+        assertEquals(
+                2_000,
+                duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
+    }
+
+    /**
+     * Each line carrying a reference is booked on its own, also for the people of a partner station keeping the
+     * books: a line before the account's opening stays for review and does not hold back the later one.
+     */
+    @Test
+    void aRefusedReferenceLineLeavesTheOthersBooked() {
+        var account = newAccount("Giro reference partner");
+        bookingService.setOpening(readable(account), day(4, 1), 0);
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Kurs 2026", 2026, 5_000L, day(5, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        String csv = """
+                Tag;Betrag;Zweck;Name;IBAN
+                20.03.2026;10,00;%s;Erika Mustermann;
+                10.04.2026;20,00;%s;Erika Mustermann;
+                """.formatted(entry.reference(), entry.reference());
+
+        var file = new DocumentIntake.Upload("auszug.csv", null, csv.getBytes(StandardCharsets.UTF_8));
+        var read = statements.upload(
+                FinanceActor.ofPartner(station.id(), List.of(readable(account)), List.of(), List.of()),
+                readable(account),
+                () -> file,
+                null,
+                MAPPING,
+                false);
+
+        assertTrue(read.lines().get(0).line().open());
+        assertEquals(StatementOutcome.DUES, read.lines().get(1).line().outcome());
+        assertTrue(read.lines().get(1).line().byReference());
+        assertEquals(
+                2_000,
+                duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
+    }
+
+    /** Paying more than is left of dues is refused, and the confirmation then books none of its lines. */
+    @Test
+    void overpaidDuesConfirmNothing() {
+        var account = newAccount("Giro dues over");
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Beitrag 2027", 2027, 3_000L, day(3, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                05.04.2026;-5,00;Porto;;
+                06.04.2026;50,00;Beitrag;Vio Viewer;
+                """);
+
+        assertRefused(
+                FinanceRefusal.DUES_OVERPAID,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(
+                                book(view.lines().get(0).line().id(), gear.id(), null),
+                                dues(view.lines().get(1).line().id(), entry.id()))));
+        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026, null).isEmpty());
+        assertEquals(
+                0, duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
+    }
+
+    /** A line dated in a year before a closed one is refused, since a closed year locks every year before it. */
+    @Test
+    void aLineBeforeAClosedYearIsRefused() {
+        var account = newAccount("Giro closed");
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                30.12.2025;-7,00;Porto;;
+                """);
+        assertTrue(new FinanceYearRepository().close(account.id(), 2026, null, 0));
+
+        assertRefused(
+                FinanceRefusal.YEAR_CLOSED,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(book(view.lines().getFirst().line().id(), gear.id(), null))));
+        assertTrue(statements
+                .view(financeActor(session()), view.statement())
+                .lines()
+                .getFirst()
+                .line()
+                .open());
+    }
+
+    /** A statement thrown away after one of its lines was confirmed is refused, since it records that line. */
+    @Test
+    void aPartlyConfirmedStatementIsNotThrownAway() {
+        var account = newAccount("Giro partly");
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                01.06.2026;-1,00;A;;
+                02.06.2026;-2,00;B;;
+                """);
+        statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(decision(view.lines().getFirst().line().id(), StatementAction.IGNORE)));
+
+        assertRefused(
+                FinanceRefusal.STATEMENT_PARTLY_CONFIRMED,
+                () -> statements.discard(
+                        guards.requireStatement(session(), view.statement().id())));
+        assertEquals(1, statements.open(readable(account)).size());
+    }
+
+    /** Invoices and dues of another account are never suggested, and paying them from the statement is refused. */
+    @Test
+    void invoicesAndDuesOfAnotherAccountDoNotFit() {
+        var account = newAccount("Giro mine");
+        var other = newAccount("Giro other");
+        int invoice = openInvoice(other, 4_200, "RE-9001");
+        var plan = duesService.create(
+                session(),
+                other.id(),
+                new DuesPlanDraft(dues.id(), "Beitrag Fremd", 2026, 1_500L, day(3, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                03.06.2026;-42,00;Rechnung RE-9001;Ausstatter GmbH;
+                04.06.2026;15,00;Beitrag Fremd;Vio Viewer;
+                05.06.2026;-15,00;Beitrag zurück;Vio Viewer;
+                """);
+        var lines = view.lines();
+
+        assertEquals(StatementAction.BOOK, lines.get(0).suggestion().action());
+        assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
+        assertRefused(
+                FinanceRefusal.STATEMENT_INVOICE_MISMATCH,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(pay(lines.get(0).line().id(), invoice))));
+        assertRefused(
+                FinanceRefusal.STATEMENT_DUES_MISMATCH,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(dues(lines.get(1).line().id(), entry.id()))));
+
+        var own = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Beitrag Eigen", 2026, 1_500L, day(3, 31), List.of()),
+                only(viewer));
+        var ownEntry = duesService.entries(session(), own).getFirst();
+        assertRefused(
+                FinanceRefusal.STATEMENT_DUES_MISMATCH,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(dues(lines.get(2).line().id(), ownEntry.id()))));
+    }
+
+    /** A line matches only a booking of its account that no other line stands for already. */
+    @Test
+    void aLineMatchesOnlyAFreeBookingOfItsAccount() {
+        var account = newAccount("Giro links");
+        var other = newAccount("Giro links other");
+        var booking = bookingService.create(
+                session(), readable(account), new BookingDraft(day(6, 6), -900, gear.id(), null, null, "Bar", "Porto"));
+        var elsewhere = bookingService.create(
+                session(), readable(other), new BookingDraft(day(6, 6), -900, gear.id(), null, null, "Bar", "Porto"));
+        var first = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n06.06.2026;-9,00;Porto;;\n");
+        statements.confirm(
+                financeActor(session()),
+                first.statement(),
+                List.of(link(first.lines().getFirst().line().id(), booking.id())));
+        var second = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n07.06.2026;-9,00;Porto;;\n");
+        int line = second.lines().getFirst().line().id();
+
+        assertRefused(
+                FinanceRefusal.STATEMENT_BOOKING_MISMATCH,
+                () -> statements.confirm(
+                        financeActor(session()), second.statement(), List.of(link(line, booking.id()))));
+        assertRefused(
+                FinanceRefusal.STATEMENT_BOOKING_MISMATCH,
+                () -> statements.confirm(
+                        financeActor(session()), second.statement(), List.of(link(line, elsewhere.id()))));
+    }
+
+    /**
+     * A decision for a line of another statement, or for a line confirmed in another statement already, is
+     * refused, and so is confirming a statement that is done.
+     */
+    @Test
+    void onlyOpenLinesOfAnOpenStatementAreConfirmed() {
+        var account = newAccount("Giro lines");
+        var first = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n08.06.2026;-3,00;A;;\n");
+        var second = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n09.06.2026;-4,00;B;;\n");
+        int firstLine = first.lines().getFirst().line().id();
+        assertRefused(
+                FinanceRefusal.STATEMENT_LINE_NOT_OPEN,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        second.statement(),
+                        List.of(decision(firstLine, StatementAction.IGNORE))));
+
+        var copy = new FinanceStatementRepository()
+                .create(
+                        station.id(),
+                        account.id(),
+                        "kopie.csv",
+                        StatementFileFormat.CSV,
+                        0,
+                        keeper.id(),
+                        List.of(new FinanceStatementRepository.FingerprintedEntry(
+                                entryOf(first.lines().getFirst().line()),
+                                first.lines().getFirst().line().fingerprint())));
+        statements.confirm(
+                financeActor(session()), first.statement(), List.of(decision(firstLine, StatementAction.IGNORE)));
+        var copied = statements.view(financeActor(session()), copy);
+        assertRefused(
+                FinanceRefusal.STATEMENT_LINE_NOT_OPEN,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        copy,
+                        List.of(decision(copied.lines().getFirst().line().id(), StatementAction.IGNORE))));
+
+        var done = guards.requireStatement(session(), first.statement().id());
+        assertEquals(StatementStatus.DONE, done.status());
+        assertRefused(
+                FinanceRefusal.STATEMENT_DONE,
+                () -> statements.confirm(
+                        financeActor(session()), done, List.of(decision(firstLine, StatementAction.IGNORE))));
+    }
+
+    /** A statement of another station is not there for its people, and an archived account takes no statement. */
+    @Test
+    void statementsStayWithTheirStationAndOpenAccounts() {
+        var account = newAccount("Giro station");
+        var view = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n10.06.2026;-5,00;A;;\n");
+        assertRefused(
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                () -> guards.requireStatement(
+                        stationSession(stranger), view.statement().id()));
+
+        var archived = setup.setArchived(account.id(), true).account();
+        assertRefused(
+                FinanceRefusal.ACCOUNT_ARCHIVED,
+                () -> statements.upload(
+                        financeActor(session()),
+                        readable(archived),
+                        FinanceStatementService.requestFile(
+                                TestUploads.of("a.csv", "text/csv", "Tag;Betrag\n".getBytes(StandardCharsets.UTF_8))),
+                        null,
+                        MAPPING,
+                        false));
+    }
+
+    /** Asked to detect, a file is read by the bank layout that fits, not by the columns kept, which it then replaces. */
+    @Test
+    void detectingPassesTheKeptLayoutOver() {
+        var account = newAccount("Giro detect");
+        upload(account, "Tag;Betrag;Zweck;Name;IBAN\n11.06.2026;-1,00;A;;\n");
+        String sparkasse = """
+                "Auftragskonto";"Buchungstag";"Valutadatum";"Buchungstext";"Verwendungszweck";"Beguenstigter/Zahlungspflichtiger";"Kontonummer/IBAN";"BIC (SWIFT-Code)";"Betrag";"Waehrung";"Kundenreferenz (End-to-End)"
+                "";"12.06.26";"12.06.26";"GUTSCHRIFT";"Spende";"Erika";"";"";"20,00";"EUR";""
+                """;
+
+        var view = statements.upload(
+                financeActor(session()),
+                readable(account),
+                FinanceStatementService.requestFile(
+                        TestUploads.of("auszug.csv", "text/csv", sparkasse.getBytes(StandardCharsets.UTF_8))),
+                null,
+                null,
+                true);
+
+        assertEquals(2_000, view.lines().getFirst().line().amountCents());
+        var kept = statements.format(readable(account));
+        assertEquals(FinanceCsvPreset.SPARKASSE, kept.preset());
+        assertNull(kept.mapping());
+    }
+
+    /**
+     * A line whose booking is removed waits for review again, and its statement with it; the category earlier
+     * bookings suggest comes from the statement's account only.
+     */
+    @Test
+    void aLineWhoseBookingIsRemovedIsOpenAgain() {
+        var account = newAccount("Giro reopen");
+        var other = newAccount("Giro reopen other");
+        var supplier = addressBook.create(
+                station.id(), new CounterpartyDraft("Reopen GmbH", OTHER_SUPPLIER_IBAN, null, null, null, null));
+        bookingService.create(
+                session(),
+                readable(other),
+                new BookingDraft(day(1, 5), -500, gear.id(), supplier.id(), null, null, ""));
+        var view = upload(
+                account,
+                "Tag;Betrag;Zweck;Name;IBAN\n13.06.2026;-6,00;Helm;Reopen;%s\n".formatted(OTHER_SUPPLIER_IBAN));
+        var line = view.lines().getFirst();
+        assertEquals(supplier.id(), line.suggestion().counterpartyId());
+        assertNull(line.suggestion().categoryId());
+
+        var confirmed = statements.confirm(
+                financeActor(session()),
+                view.statement(),
+                List.of(book(line.line().id(), gear.id(), supplier.id())));
+        assertEquals(StatementStatus.DONE, confirmed.statement().status());
+        var booking = bookingRepo
+                .findById(confirmed.lines().getFirst().line().bookingId())
+                .orElseThrow();
+        bookingService.delete(session(), booking);
+
+        var again = statements.view(
+                financeActor(session()),
+                guards.requireStatement(session(), view.statement().id()));
+        assertEquals(StatementStatus.OPEN, again.statement().status());
+        assertTrue(again.lines().getFirst().line().open());
+        assertNull(again.lines().getFirst().line().bookingId());
+    }
+
+    /** Two equal payments of different people on one day stay apart when a later file overlaps the first. */
+    @Test
+    void equalPaymentsOfDifferentPeopleAreBothRead() {
+        var account = newAccount("Giro people");
+        var first = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n14.06.2026;30,00;Beitrag;Anna;\n");
+        statements.confirm(
+                financeActor(session()),
+                first.statement(),
+                List.of(decision(first.lines().getFirst().line().id(), StatementAction.IGNORE)));
+
+        var second = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                14.06.2026;30,00;Beitrag;Anna;
+                14.06.2026;30,00;Beitrag;Ben;
+                """);
+
+        assertEquals(1, second.statement().knownLines());
+        assertEquals("Ben", second.lines().getFirst().line().counterpartyName());
+    }
+
+    /** A line paying an invoice that dues settle is refused, since that invoice is paid at the dues. */
+    @Test
+    void aDuesInvoiceIsNotPaidFromAStatement() {
+        var account = newAccount("Giro dues invoice");
+        int invoice = openInvoice(account, 2_500, "RE-2026-9001");
+        var file = newDocumentService()
+                .storeInvoice(station.id(), "RE", "re.pdf", "application/pdf", PDF, Uploader.member(keeper.id()));
+        var issued = new FinanceDocumentRepository();
+        int number = issued.nextNumber(holder.id(), FinanceDocumentKind.INVOICE, 2026);
+        int document = issued.create(new FinanceDocumentRepository.Issued(
+                station.id(),
+                holder.id(),
+                FinanceDocumentKind.INVOICE,
+                2026,
+                number,
+                FinanceDocumentKind.INVOICE.reference(2026, number),
+                file.id(),
+                invoice,
+                viewer.id(),
+                null,
+                "Vio Viewer",
+                "",
+                "",
+                2_500,
+                day(3, 1),
+                "Beitrag",
+                null,
+                keeper.id()));
+        int plan = duesRepo.createPlan(
+                station.id(), account.id(), dues.id(), "Beitrag", 2026, 2_500, day(3, 1), keeper.id());
+        int entry = duesRepo.createEntry(plan, viewer.id(), "Vio Viewer", 2_500).orElseThrow();
+        duesRepo.setDocument(entry, document);
+        var view = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n02.03.2026;-25,00;RE-2026-9001;Ausstatter GmbH;\n");
+
+        assertRefused(
+                FinanceRefusal.INVOICE_SETTLED_BY_DUES,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(pay(view.lines().getFirst().line().id(), invoice))));
+    }
+
+    /** Lines read before are left out of a later file that overlaps it, and only the new ones wait. */
+    @Test
+    void overlappingFilesLeaveKnownLinesOut() {
+        var account = newAccount("Giro overlap");
+        var first = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                10.03.2026;-3,00;Kaffee;;
+                10.03.2026;-3,00;Kaffee;;
+                """);
+        statements.confirm(
+                financeActor(session()),
+                first.statement(),
+                first.lines().stream()
+                        .map(line -> decision(line.line().id(), StatementAction.IGNORE))
+                        .toList());
+
+        var second = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                10.03.2026;-3,00;Kaffee;;
+                10.03.2026;-3,00;Kaffee;;
+                10.03.2026;-3,00;Kaffee;;
+                11.03.2026;-4,00;Tee;;
+                """);
+
+        assertEquals(2, second.statement().knownLines());
+        assertEquals(2, second.lines().size());
+    }
+
+    /** A confirmation that fails on one line confirms none, so nothing is half booked. */
+    @Test
+    void aConfirmationIsAllOrNothing() {
+        var account = newAccount("Giro atomic");
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                12.03.2026;-5,00;Porto;;
+                13.03.2026;-6,00;Porto;;
+                """);
+
+        assertRefused(
+                FinanceRefusal.STATEMENT_BOOKING_MISMATCH,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(
+                                book(view.lines().get(0).line().id(), gear.id(), null),
+                                link(view.lines().get(1).line().id(), Integer.MAX_VALUE))));
+        assertRefused(
+                FinanceRefusal.STATEMENT_DECISION_INCOMPLETE,
+                () -> statements.confirm(
+                        financeActor(session()),
+                        view.statement(),
+                        List.of(decision(view.lines().get(0).line().id(), StatementAction.BOOK))));
+
+        var after = statements.view(financeActor(session()), view.statement());
+        assertTrue(after.lines().stream().allMatch(line -> line.line().open()));
+        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026, null).isEmpty());
+    }
+
+    /**
+     * The columns given are kept for the account and read the next file; a statement is thrown away while nothing
+     * of it is confirmed.
+     */
+    @Test
+    void theColumnsAreKeptAndAnOpenStatementIsThrownAway() {
+        var account = newAccount("Giro kept");
+        upload(account, "Tag;Betrag;Zweck;Name;IBAN\n14.03.2026;-1,00;A;;\n");
+
+        var format = statements.format(readable(account));
+        assertEquals("Tag", format.mapping().dateColumn());
+        var view = statements.upload(
+                financeActor(session()),
+                readable(account),
+                FinanceStatementService.requestFile(TestUploads.of(
+                        "auszug.csv",
+                        "text/csv",
+                        "Tag;Betrag;Zweck;Name;IBAN\n15.03.2026;-2,00;B;;\n".getBytes(StandardCharsets.UTF_8))),
+                null,
+                null,
+                false);
+        assertEquals(-200, view.lines().getFirst().line().amountCents());
+        assertEquals(2, statements.open(readable(account)).size());
+
+        statements.discard(view.statement());
+        assertRefused(
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                () -> guards.requireStatement(session(), view.statement().id()));
+    }
+
+    /** Only the bookkeepers of the account read statements for it. */
+    @Test
+    void onlyBookkeepersReadStatements() {
+        var account = newAccount("Giro keepers");
+        var view = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n16.03.2026;-1,00;A;;\n");
+        var viewerSession = stationSession(viewer);
+
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> statements.upload(
+                        financeActor(viewerSession),
+                        new ReadableAccount(account, dev.chojo.ember.feature.finance.entity.AccountAccess.VIEWER),
+                        FinanceStatementService.requestFile(TestUploads.of("a.csv", "text/csv", new byte[] {1})),
+                        null,
+                        MAPPING,
+                        false));
+        assertRefused(
+                FinanceRefusal.STATEMENT_NOT_HERE,
+                () -> guards.requireStatement(viewerSession, view.statement().id()));
+        assertRefused(
+                FinanceRefusal.STATEMENT_FILE_MISSING,
+                () -> statements.upload(
+                        financeActor(session()),
+                        readable(account),
+                        FinanceStatementService.requestFile(null),
+                        null,
+                        MAPPING,
+                        false));
+        assertRefused(
+                FinanceRefusal.STATEMENT_MAPPING_INVALID,
+                () -> statements.upload(
+                        financeActor(session()),
+                        readable(account),
+                        FinanceStatementService.requestFile(TestUploads.of("a.csv", "text/csv", new byte[] {1})),
+                        null,
+                        "{",
+                        false));
+    }
+
+    private static StatementEntry entryOf(FinanceStatementLine line) {
+        return new StatementEntry(
+                line.bookedOn(),
+                line.amountCents(),
+                line.purpose(),
+                line.counterpartyName(),
+                line.counterpartyIban(),
+                line.bankReference());
+    }
+
+    private static FinanceStatementView upload(FinanceAccount account, String csv) {
+        return statements.upload(
+                financeActor(session()),
+                readable(account),
+                FinanceStatementService.requestFile(
+                        TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8))),
+                null,
+                MAPPING,
+                false);
+    }
+
+    private static int openInvoice(FinanceAccount account, long amount, String number) {
+        var inbox = invoices.upload(
+                financeActor(session()),
+                null,
+                null,
+                invoices.requestFile(session().stationId(), TestUploads.of("rechnung.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
+        var filled = invoices.update(
+                financeActor(session()),
+                inbox,
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        account.id(),
+                        gear.id(),
+                        null,
+                        null,
+                        "Ausstatter GmbH",
+                        number,
+                        null,
+                        null,
+                        amount,
+                        null,
+                        null,
+                        null));
+        return invoices.approve(financeActor(session()), filled).invoice().id();
+    }
+
+    private static int receipt(FinanceAccount account, long amount, StationMember member) {
+        var inbox = invoices.upload(
+                financeActor(session()),
+                null,
+                null,
+                invoices.requestFile(session().stationId(), TestUploads.of("beleg.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
+        var filled = invoices.update(
+                financeActor(session()),
+                inbox,
+                new InvoiceDraft(
+                        InvoiceDirection.INCOMING,
+                        account.id(),
+                        gear.id(),
+                        null,
+                        member.id(),
+                        null,
+                        "",
+                        null,
+                        null,
+                        amount,
+                        null,
+                        null,
+                        null));
+        int id = invoices.approve(financeActor(session()), filled).invoice().id();
+        reimbursementRepo.create(station.id(), member.id(), id, account.id(), "Auslage", amount);
+        return id;
+    }
+
+    private static FinanceAccount newAccount(String name) {
+        return setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holder.id(), name, AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        only(viewer))
+                .account();
+    }
+
+    private static ReadableAccount readable(FinanceAccount account) {
+        return new ReadableAccount(account, dev.chojo.ember.feature.finance.entity.AccountAccess.BOOKKEEPER);
+    }
+
+    private static StationSession session() {
+        return stationSession(keeper);
+    }
+
+    private static LocalDate day(int month, int day) {
+        return LocalDate.of(2026, month, day);
+    }
+
+    private static FinanceStatementDecision decision(int lineId, StatementAction action) {
+        return new FinanceStatementDecision(lineId, action, null, null, null, null, null, null, null, null);
+    }
+
+    private static FinanceStatementDecision book(int lineId, int categoryId, @Nullable Integer counterpartyId) {
+        return new FinanceStatementDecision(
+                lineId, StatementAction.BOOK, categoryId, counterpartyId, null, null, null, null, null, null);
+    }
+
+    private static FinanceStatementDecision link(int lineId, int bookingId) {
+        return new FinanceStatementDecision(
+                lineId, StatementAction.LINK, null, null, null, null, null, bookingId, null, null);
+    }
+
+    private static FinanceStatementDecision pay(int lineId, int invoiceId) {
+        return new FinanceStatementDecision(
+                lineId, StatementAction.PAY, null, null, null, null, null, null, invoiceId, null);
+    }
+
+    private static FinanceStatementDecision dues(int lineId, int entryId) {
+        return new FinanceStatementDecision(
+                lineId, StatementAction.DUES, null, null, null, null, null, null, null, entryId);
+    }
+
+    private static RestrictionAudience only(StationMember member) {
+        return new RestrictionAudience(List.of(), List.of(), List.of(), List.of(member.id()), RestrictionMode.AND);
+    }
+}

@@ -68,6 +68,10 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.checklist.noteText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.checklist.feeTitle')">
+      <p>{{ t('helpCenter.checklist.feeText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.checklist.columnsTitle')">
       <p>{{ t('helpCenter.checklist.columnsText') }}</p>
     </HelpSection>

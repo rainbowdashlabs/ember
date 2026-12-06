@@ -133,6 +133,14 @@ import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.form.repository.FormRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.service.PlaceholderCatalogue;
@@ -606,16 +614,22 @@ public abstract class RepositoryTestBase {
     protected static GdprDeletionService newGdprDeletionService() {
         var backend = localStorage();
         var storage = new StorageService(new StorageBackendResolver(backend), backend);
+        var documents = newDocumentService(storage);
         return new GdprDeletionService(
                 accountRepo,
                 stationMemberRepo,
                 memberLookupService,
                 new AvatarService(new ImageVariants(storage)),
-                newDocumentService(storage),
+                documents,
                 new SignatureImageService(new AccountSignatureRepository(), accountRepo, storage),
                 new AccountReach(accountRepo),
                 new MessageErasure(new ConversationRepository()),
-                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo));
+                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo),
+                new ReimbursementClosing(
+                        new FinanceReimbursementRepository(),
+                        new FinanceInvoiceRepository(),
+                        memberDocumentRepo,
+                        documents));
     }
 
     /**
@@ -1391,6 +1405,25 @@ public abstract class RepositoryTestBase {
      */
     protected static StationSession stationSession(StationMember member, StationPermission... permissions) {
         return StationSession.of(signedIn(member, permissions));
+    }
+
+    /** Who may do what with a station's finances, over the shared repositories. */
+    protected static FinanceAccessService financeAccess() {
+        return new FinanceAccessService(
+                new FinanceAccountRepository(),
+                new FinanceFundRepository(),
+                restrictionService,
+                new FinanceBudgetRepository());
+    }
+
+    /**
+     * Who a member acts as on their station's finances, read the way a route reads it.
+     *
+     * @param session the member
+     * @return the actor
+     */
+    protected static FinanceActor financeActor(StationSession session) {
+        return financeAccess().actorOf(session);
     }
 
     /**

@@ -1,0 +1,7 @@
+{
+  "stamp": {
+    "paid": "Paid on {date}",
+    "account": "{account}",
+    "booking": "Booking {year}-{number}"
+  }
+}

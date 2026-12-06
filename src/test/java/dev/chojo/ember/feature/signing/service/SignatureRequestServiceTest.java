@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.documents.service.DocumentAccessService;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.documents.service.SealedDocumentService;
 import dev.chojo.ember.feature.documents.service.SealedDocumentService.SealedFiling;
+import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.generator.entity.DocumentGeneration;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
@@ -1148,7 +1149,8 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                 mock(KbFileStorageService.class),
                 memberDocumentRepo,
                 documents,
-                mock(SignatureImageService.class));
+                mock(SignatureImageService.class),
+                mock(FinanceMemberFiles.class));
 
         var childTables = memberTables(export, child.id());
         var guardianTables = memberTables(export, guardian.id());
@@ -1182,7 +1184,8 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                 mock(KbFileStorageService.class),
                 memberDocumentRepo,
                 documents,
-                mock(SignatureImageService.class));
+                mock(SignatureImageService.class),
+                mock(FinanceMemberFiles.class));
 
         var childsEvidence =
                 memberTables(export, child.id()).get("signing_evidence").getFirst();

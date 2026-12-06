@@ -295,6 +295,27 @@ public class RestrictionService {
     }
 
     /**
+     * The current members of a station each of several audiences takes in, with no manager bypass, reading the
+     * station's members once.
+     *
+     * @param stationId the station
+     * @param audiences the audiences by key; one naming nobody takes in every current member
+     * @param <K>       what the audiences are keyed by
+     * @return the members' ids by the key of their audience
+     */
+    public <K> Map<K, List<Integer>> membersIn(int stationId, Map<K, RestrictionAudience> audiences) {
+        var members = restrictionRepository.findStationMembers(stationId);
+        var result = new HashMap<K, List<Integer>>();
+        audiences.forEach((key, audience) -> result.put(
+                key,
+                members.stream()
+                        .filter(audience::includes)
+                        .map(RestrictionMember::memberId)
+                        .toList()));
+        return result;
+    }
+
+    /**
      * What a restriction can name of several members, as {@link #memberOf(int)} reads it for one, in one
      * read.
      *

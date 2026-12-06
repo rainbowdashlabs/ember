@@ -13,4 +13,5 @@ export default {
     'B-004': 'Ein Wert in der Anfrage ist keiner, den diese Schnittstelle annimmt',
     'B-005': NOTHING_SAVED_UNUSABLE,
     'B-006': 'Die Einstellungen eines Blocks passen nicht zu seiner Art, es wurde nichts gespeichert',
+    'B-007': 'Die Anfrage ist größer, als diese Schnittstelle annimmt, es wurde nichts gespeichert',
 }

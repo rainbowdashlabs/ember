@@ -5,6 +5,7 @@
  */
 import {
     DocumentTemplateKind,
+    TemplateFinanceKind,
     type DocumentLanguage,
     type DocumentTemplateRequest,
     type DocumentTemplateResponse,
@@ -96,6 +97,7 @@ export function emptyDraft(kind: DocumentTemplateKind = DocumentTemplateKind.LET
         formBindings: [],
         signing: null,
         questions: [],
+        financeKind: TemplateFinanceKind.NONE,
     }
 }
 

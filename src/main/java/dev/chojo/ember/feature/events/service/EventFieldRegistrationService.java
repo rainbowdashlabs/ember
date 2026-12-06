@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.events.service;
 
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.EventRegistrationStatusChanged;
+import dev.chojo.ember.event.events.EventSignUpsChanged;
 import dev.chojo.ember.event.events.RegistrationPlacesFreed;
 import dev.chojo.ember.feature.events.entity.AppointmentField;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
@@ -135,6 +136,14 @@ public class EventFieldRegistrationService {
 
         if (confirmed > 0 || removed > 0) {
             log.info("Questions of event {} confirmed {} and released {} registrations", eventId, confirmed, removed);
+            var changed = new ArrayList<EventSignUpsChanged.SignUp>();
+            for (int i = 0; i < confirmMembers.size(); i++) {
+                changed.add(new EventSignUpsChanged.SignUp(confirmMembers.get(i), confirmDates.get(i)));
+            }
+            for (int i = 0; i < goneMembers.size(); i++) {
+                changed.add(new EventSignUpsChanged.SignUp(goneMembers.get(i), goneDates.get(i)));
+            }
+            eventBus.publish(new EventSignUpsChanged(event.stationId(), eventId, changed));
         }
         if (event.requiresRegistration()) {
             goneNames.forEach(memberId -> announceFreedPlace(event, memberId));

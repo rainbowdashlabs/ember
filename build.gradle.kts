@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.commons.codec)
     implementation(libs.zxing.core)
     implementation(libs.zxing.javase)
+    implementation(libs.iban4j)
     implementation(libs.webauthn.server)
 
     implementation(libs.angus)

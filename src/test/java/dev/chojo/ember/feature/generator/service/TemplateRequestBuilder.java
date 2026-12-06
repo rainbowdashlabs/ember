@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.generator.entity.FormBinding;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.PdfField;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -52,6 +53,7 @@ public final class TemplateRequestBuilder {
     private @Nullable List<FormBinding> formBindings;
     private @Nullable TemplateSigning signing;
     private @Nullable List<TemplateQuestion> questions;
+    private @Nullable TemplateFinanceKind financeKind;
 
     private TemplateRequestBuilder(@Nullable String name) {
         this.name = name;
@@ -287,6 +289,12 @@ public final class TemplateRequestBuilder {
         return this;
     }
 
+    /** Makes the template draw a finance document, or takes that away with {@link TemplateFinanceKind#NONE}. */
+    public TemplateRequestBuilder financeKind(TemplateFinanceKind kind) {
+        this.financeKind = kind;
+        return this;
+    }
+
     public DocumentTemplateRequest build() {
         return new DocumentTemplateRequest(
                 kind,
@@ -311,6 +319,7 @@ public final class TemplateRequestBuilder {
                 fields,
                 formBindings,
                 signing,
-                questions);
+                questions,
+                financeKind);
     }
 }
