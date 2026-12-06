@@ -33432,6 +33432,27 @@
         } ]
       }
     },
+    "/api/v1/finance/setup/receipt-templates" : {
+      "get" : {
+        "summary" : "List the station's collective receipt templates a holder can use for the receipts members draw",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceTemplateChoice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/share-partners" : {
       "get" : {
         "summary" : "The partner stations the finances can be shared with",

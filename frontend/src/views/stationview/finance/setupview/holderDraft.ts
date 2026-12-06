@@ -16,6 +16,8 @@ export interface HolderFormDraft {
     exemptPurposes: string
     signatory: string
     vatNote: string
+    /** The template members draw their own donation receipts from, or nothing for none yet. */
+    receiptTemplateId: number | null
 }
 
 /**
@@ -33,6 +35,7 @@ export function holderDraft(holder?: FinanceHolder | null): HolderFormDraft {
         exemptPurposes: holder?.exemptPurposes ?? '',
         signatory: holder?.signatory ?? '',
         vatNote: holder?.vatNote ?? '',
+        receiptTemplateId: holder?.receiptTemplateId ?? null,
     }
 }
 
@@ -42,11 +45,14 @@ function given(value: string): string | null {
 }
 
 /**
- * What is sent for a draft: every field trimmed, and a field left empty sent as not given.
+ * What is sent for a draft: every field trimmed, and a field left empty sent as not given. The receipt template is
+ * sent only where another one than the holder's was picked; otherwise nothing is sent, which keeps the holder's, so a
+ * holder whose template has since been archived can still be saved.
  *
- * @param draft the draft as the dialog holds it
+ * @param draft  the draft as the dialog holds it
+ * @param holder the holder being changed, or nothing for a new one
  */
-export function holderRequest(draft: HolderFormDraft): HolderDraft {
+export function holderRequest(draft: HolderFormDraft, holder?: FinanceHolder | null): HolderDraft {
     return {
         name: draft.name.trim(),
         address: given(draft.address),
@@ -56,5 +62,6 @@ export function holderRequest(draft: HolderFormDraft): HolderDraft {
         exemptPurposes: given(draft.exemptPurposes),
         signatory: given(draft.signatory),
         vatNote: given(draft.vatNote),
+        receiptTemplateId: draft.receiptTemplateId === (holder?.receiptTemplateId ?? null) ? null : draft.receiptTemplateId,
     }
 }

@@ -2635,6 +2635,20 @@ volumes:
                 + 'Nur wer bei einem Konto dieser Wache die Bücher führt, sieht es, und nur, um dir Geld zu überweisen.',
             bankChangeText: 'Mit „Bearbeiten“ änderst du die Bankverbindung, mit „Entfernen“ löschst du sie. Vorher '
                 + 'erscheint eine Rückfrage.',
+            donationsTitle: 'Zuwendungen',
+            donationsText: 'Hast du gespendet, erscheint der Kasten Zuwendungen. Je Kontoinhaber und Jahr steht dort, '
+                + 'wie viel du gegeben hast. Ein blaues Abzeichen zeigt, wie viel davon noch keine Bestätigung hat. '
+                + 'Ein grünes Abzeichen zeigt, dass alles bestätigt ist.',
+            donationsIssueText: 'Mit „Bestätigung erstellen“ bekommst du sofort eine Zuwendungsbestätigung für alles, was '
+                + 'noch offen ist. Darüber erscheint ein Knopf, mit dem du sie gleich speicherst. Die Bestätigung gibst du '
+                + 'dem Finanzamt. Spendest du im selben Jahr später noch einmal, erstellst du dafür eine weitere.',
+            donationsReceiptsText: 'Jede Bestätigung steht mit Nummer, Betrag und Datum bei ihrem Jahr. Mit dem Pfeil '
+                + 'speicherst du sie als PDF.',
+            donationsWardsText: 'Betreust du Kinder, stehen ihre Spenden unter ihrem Namen. Auf ihrer Bestätigung stehst du '
+                + 'als Zuwendender, weil du das Geld gegeben hast.',
+            donationsBlockedText: 'Fehlt deine Anschrift, steht beim Jahr, welche Felder du in deinem Profil ausfüllen '
+                + 'musst. Der Link führt direkt dorthin. Sind die Bestätigungen noch nicht fertig eingerichtet, steht das '
+                + 'ebenfalls dabei. Dann hilft dir, wer die Finanzen einrichtet.',
             accessTitle: 'Wer ein Konto sieht',
             accessText: 'Bei jedem Konto ist eingetragen, wer die Bücher führt und wer es nur einsehen darf. Nur '
                 + 'diese Personen sehen das Konto. Ist niemand eingetragen, sieht es niemand.',
@@ -2642,7 +2656,7 @@ volumes:
                 + 'trotzdem nur, wenn sie sich selbst dort einträgt.',
             pagesTitle: 'Die Seiten im Bereich Finanzen',
             pageOwn: 'Der Überblick über deine Konten, offene Rechnungen und Budgets, deine Beiträge, deine '
-                + 'Erstattungen und deine Bankverbindung.',
+                + 'Erstattungen, deine Spenden mit ihren Bestätigungen und deine Bankverbindung.',
             pageReimbursements: 'Erstattungen der Mitglieder freigeben, auszahlen oder ablehnen. Nur für alle, die Bücher führen.',
             pageDues: 'Mitgliedsbeiträge planen, Zahlungen buchen und sehen, wer noch fehlt. Für alle, die ein Konto lesen, auf das Beiträge gezahlt werden.',
             pageDocuments: 'Rechnungen schreiben, Zuwendungsbestätigungen ausstellen und beides per E-Mail verschicken. Für alle, die Bücher führen.',
@@ -2697,6 +2711,10 @@ volumes:
                 + 'Datum des Freistellungsbescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
             removeHolderText: 'Mit dem Stift änderst du einen Kontoinhaber, mit dem Papierkorb entfernst du ihn. '
                 + 'Solange ihm noch Konten gehören, lässt er sich nicht entfernen.',
+            receiptTemplateText: 'Unter „Vorlage für Zuwendungsbestätigungen der Mitglieder“ wählst du die Sammelbestätigung, '
+                + 'aus der Mitglieder ihre Bestätigungen selbst erstellen. Trägst du das Datum des Freistellungsbescheids '
+                + 'ein und wählst keine Vorlage, legt Ember die Startvorlage „Sammelbestätigung über Geldzuwendungen“ an '
+                + 'und wählt sie aus. Du passt sie unter den Dokumentvorlagen an oder wählst später eine andere.',
             accountsTitle: 'Konten',
             accountsText: 'Im Reiter Konten legst du mit „Konto anlegen“ ein Konto an. Wähle den Kontoinhaber, gib '
                 + 'dem Konto einen Namen und wähle seine Art.',
@@ -2746,8 +2764,13 @@ volumes:
             visibilityText: 'Daneben wählst du, wer die Budgets sieht: nur wer ein Konto einsieht, Mitglieder mit dem Recht '
                 + '„Haushaltsplan einsehen“ oder die Öffentlichkeit. Öffentlich zeigst du sie mit dem Baustein „Budgets“, den du im Seiteneditor '
                 + 'einer öffentlichen Seite hinzufügst.',
+            addressFieldsText: 'Darunter wählst du die Profilfelder, aus denen die Anschrift auf den Zuwendungsbestätigungen '
+                + 'kommt, die Mitglieder selbst erstellen. Jedes Feld wird eine Zeile, zum Beispiel Straße und Ort. Mit den '
+                + 'Pfeilen änderst du die Reihenfolge, mit dem Kreuz nimmst du ein Feld wieder heraus. Zur Wahl stehen nur '
+                + 'Textfelder, die die Mitglieder selbst ausfüllen. Ein gewähltes Feld, das es so nicht mehr gibt, trägt ein '
+                + 'rotes Abzeichen; nimm es heraus. Ist kein Feld gewählt, können Mitglieder keine Bestätigung selbst erstellen.',
             budgetPlanText: 'Die Budgets selbst legst du im Haushaltsplan an, für jedes Geschäftsjahr. Im Reiter Haushalt '
-                + 'stehen nur der Beginn des Geschäftsjahres und wer die Budgets sieht.',
+                + 'stehen nur der Beginn des Geschäftsjahres, wer die Budgets sieht und die Felder der Anschrift.',
             openText: 'Mit „Für alle Mitglieder einsehbar“ dürfen alle Mitglieder der Wache das Konto einsehen. '
                 + 'Buchen dürfen sie nicht, und öffentlich wird das Konto dadurch nie.',
             shareTitle: 'Konten mit Partnerwachen teilen',

@@ -39,7 +39,10 @@ import type {
     FinanceHolder,
     FinanceInvoiceIssue,
     FinanceOverview,
+    FinanceOwnDonations,
     FinanceOwnDues,
+    FinanceOwnReceipt,
+    FinanceOwnReceiptRequest,
     FinanceReceiptDonor,
     FinanceReceiptHolder,
     FinanceReceiptIssue,
@@ -540,6 +543,12 @@ export async function listFinanceDocuments(): Promise<FinanceDocument[]> {
     return res.data
 }
 
+/** The station's collective receipt templates in use, for the setup to give a holder one of them. */
+export async function listHolderReceiptTemplates(): Promise<FinanceTemplateChoice[]> {
+    const res = await client.get<FinanceTemplateChoice[]>('/finance/setup/receipt-templates')
+    return res.data
+}
+
 /** The station's templates in use that draw a kind of finance document. */
 export async function listFinanceTemplates(kind: FinanceDocumentKind): Promise<FinanceTemplateChoice[]> {
     const res = await client.get<FinanceTemplateChoice[]>('/finance/documents/templates', {params: {kind}})
@@ -597,5 +606,23 @@ export async function listReceiptGuardians(memberId: number): Promise<FinanceRec
 /** The holders that issue donation receipts and have an account the reader keeps the books of. */
 export async function listReceiptHolders(): Promise<FinanceReceiptHolder[]> {
     const res = await client.get<FinanceReceiptHolder[]>('/finance/documents/holders')
+    return res.data
+}
+
+/** What the reader and the children they look after donated, per holder and year, with the receipts issued. */
+export async function getOwnDonations(): Promise<FinanceOwnDonations> {
+    const res = await client.get<FinanceOwnDonations>('/finance/donations/mine')
+    return res.data
+}
+
+/** Issues the collective receipt for the unconfirmed donations of one holder and year, the reader named as donor. */
+export async function issueOwnReceipt(request: FinanceOwnReceiptRequest): Promise<FinanceOwnReceipt> {
+    const res = await client.post<FinanceOwnReceipt>('/finance/donations/mine/receipts', request)
+    return res.data
+}
+
+/** The PDF of a donation receipt addressed to the reader or a child they look after. */
+export async function getOwnReceiptFile(id: number): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/donations/mine/receipts/${id}/file`, {responseType: 'blob'}))
     return res.data
 }

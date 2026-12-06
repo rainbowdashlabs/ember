@@ -13,9 +13,11 @@ import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceTemplateChoice;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.HttpStatus;
@@ -56,6 +58,30 @@ class FinanceSetupRoutesTest {
         var listed = json(harness.request(client -> client.get(PREFIX + "/finance/holders", session)));
 
         assertEquals(1, listed.size());
+    }
+
+    /**
+     * The finance permission lists the station's own collective receipt templates for a holder, without keeping
+     * any books; without the permission, or with the finances switched off, they are refused.
+     */
+    @Test
+    void theFinancePermissionListsTheReceiptTemplatesOfItsStation() {
+        when(setup.receiptTemplates(STATION))
+                .thenReturn(List.of(
+                        new FinanceTemplateChoice(5, "Sammelbestätigung", FinanceDocumentKind.COLLECTIVE_RECEIPT)));
+        var manager = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_MANAGER));
+        var member = harness.as(TestSessions.member(STATION));
+
+        var listed = json(harness.request(client -> client.get(PREFIX + "/finance/setup/receipt-templates", manager)));
+        var refused = harness.request(client -> client.get(PREFIX + "/finance/setup/receipt-templates", member));
+
+        assertEquals(1, listed.size());
+        assertEquals("Sammelbestätigung", listed.get(0).get("name").asText());
+        assertEquals(HttpStatus.FORBIDDEN.getCode(), refused.code());
+        verify(setup).receiptTemplates(STATION);
+        harness.withModulesOff(StationModule.FINANCE);
+        var switchedOff = harness.request(client -> client.get(PREFIX + "/finance/setup/receipt-templates", manager));
+        assertEquals(GeneralRefusal.MODULE_SWITCHED_OFF, refusalOf(switchedOff));
     }
 
     /** Without the permission, setting up is refused. */

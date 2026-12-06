@@ -11,16 +11,16 @@ import {BudgetVisibility} from '@/api/generated/schema'
 import {categoryTree} from '@/components/finance/categories'
 import CategoryRow from '@/views/stationview/finance/setupview/CategoryRow.vue'
 import FinanceSettingsCard from '@/views/stationview/finance/setupview/FinanceSettingsCard.vue'
-import {SAMPLE_CATEGORIES} from '../sampleFinance'
+import {SAMPLE_ADDRESS_FIELDS, SAMPLE_CATEGORIES} from '../sampleFinance'
 
 /**
- * The planning half of the finance setup: the categories as a tree and the finance settings, which point to the
- * budget plan, where the budgets themselves are kept. Every sample sits in an inert block, so
- * nothing in it can be pressed and nothing reaches the server.
+ * The planning half of the finance setup: the categories as a tree and the finance settings with the address fields
+ * of self-drawn donation receipts, which point to the budget plan, where the budgets themselves are kept. Every
+ * sample sits in an inert block, so nothing in it can be pressed and nothing reaches the server.
  */
 const {t} = useI18n()
 
-const SETTINGS = {yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.MEMBERS, addressFieldIds: []}
+const SETTINGS = {yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.MEMBERS, addressFieldIds: [1, 2]}
 const tree = categoryTree(SAMPLE_CATEGORIES)
 
 /** The sample saves nothing: it sits in an inert block. */
@@ -46,8 +46,9 @@ function keepSample() {
     <p>{{ t('helpCenter.financeSetup.yearStartText') }}</p>
     <p>{{ t('helpCenter.financeSetup.visibilityText') }}</p>
     <div inert>
-      <FinanceSettingsCard :settings="SETTINGS" :on-saved="keepSample"/>
+      <FinanceSettingsCard :settings="SETTINGS" :text-fields="SAMPLE_ADDRESS_FIELDS" :on-saved="keepSample"/>
     </div>
+    <p>{{ t('helpCenter.financeSetup.addressFieldsText') }}</p>
     <p>{{ t('helpCenter.financeSetup.budgetPlanText') }}</p>
   </HelpSection>
 </template>

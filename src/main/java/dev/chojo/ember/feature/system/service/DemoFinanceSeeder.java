@@ -51,6 +51,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateRequest;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
+import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -87,7 +88,9 @@ import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
  * reads both as cash auditor. The station's administrator sets up the finances but holds no role on an account,
  * so the setup shows them the accounts without their money. The
  * association has its exemption notice on record, so it issues donation receipts, which confirm its dues as
- * membership fees. The budget plan is open to the members who may read it. Last year is closed on both
+ * membership fees. The finance settings read a member's address from the profile fields street and place, and Hans
+ * Berger, a guardian, gave a donation this year that no receipt confirms yet, so he draws his own receipt. The
+ * budget plan is open to the members who may read it. Last year is closed on both
  * accounts with the balance the bookings show. The current year holds what a treasurer has on the desk: an
  * invoice waiting in the inbox and one read from an e-invoice, an approved one not yet paid and a paid one with
  * its stamped copy, three reimbursements of Michael Wagner at each step, the year's dues of the young members
@@ -313,7 +316,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             statement();
         }
 
-        /** The association, its two accounts with their keepers and readers, and the categories it books on. */
+        /**
+         * The association, its two accounts with their keepers and readers, the categories it books on, and the
+         * profile fields the address on receipts members draw themselves is read from.
+         */
         private void setUp() {
             int stationId = station.stationId();
             holder = setup.createHolder(
@@ -348,7 +354,13 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             members(treasurer),
                             readers)
                     .account();
-            categories.saveSettings(stationId, 1, BudgetVisibility.MEMBERS);
+            categories.saveSettings(
+                    stationId,
+                    1,
+                    BudgetVisibility.MEMBERS,
+                    station.members().addressFields().stream()
+                            .map(ProfileField::id)
+                            .toList());
             fees = categories.create(
                     station.stationId(),
                     new CategoryDraft(
@@ -466,7 +478,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
         /**
          * The current year so far: the bank's fee of every month, the running month's on today at the latest, so
-         * there is always one to match a statement line to; a donation, new gear and change for the cash box.
+         * there is always one to match a statement line to; the car dealer's donation, one of Hans Berger's that no
+         * receipt confirms yet, so he draws one himself, new gear and change for the cash box.
          */
         private void currentYear() {
             for (int month = 1; month <= today.getMonthValue(); month++) {
@@ -474,6 +487,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                 book(giro, day.isAfter(today) ? today : day, -790, bankFees, bank, null, "Kontoführung");
             }
             book(giro, on(1, 6), 25000, donations, carDealer, null, "Spende Ausbildung");
+            book(giro, on(1, 3), 3000, donations, null, donor, "Spende Jugendfeuerwehr");
             book(giro, on(1, 4), -18990, gear, outfitter, null, "Handschuhe und Helmlampen");
             bookings.transfer(keeper, new TransferDraft(giro.id(), cash.id(), on(1, 3), 15000, "Wechselgeld"));
         }

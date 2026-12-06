@@ -11,6 +11,8 @@ import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceDonationYear;
+import dev.chojo.ember.feature.finance.entity.FinanceReceiptBlocker;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -31,6 +33,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceOwnDonationService;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.members.entity.Permission;
@@ -69,6 +72,7 @@ class DemoFinanceSeederTest extends DemoTestBase {
     private static DemoFinanceSeeder seeder;
     private static FinanceAccessService access;
     private static FinanceStatementService statementService;
+    private static FinanceOwnDonationService ownDonations;
 
     @BeforeAll
     static void seedTheTreasury() {
@@ -77,7 +81,36 @@ class DemoFinanceSeederTest extends DemoTestBase {
         seeder = demo.seeder();
         access = demo.access();
         statementService = demo.statements();
+        ownDonations = demo.ownDonations();
         seeder.seed(run);
+    }
+
+    /**
+     * Hans Berger, a guardian, finds his donation of this year not confirmed yet with his address at hand, and
+     * draws its receipt himself; last year's donations are confirmed already.
+     */
+    @Test
+    void aGuardianDrawsHisOwnReceipt() {
+        for (var station : run.stations()) {
+            var berger = station.members().eltern().getFirst();
+            var session = new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver)
+                    .of(station.station(), berger.id());
+            var own = ownDonations.donations(session);
+            assertEquals(List.of("Straße", "Ort"), own.addressFields());
+            assertTrue(own.missingAddressFields().isEmpty());
+            var years = own.donors().getFirst().years();
+            var past = years.stream()
+                    .filter(year -> year.year() == lastYear())
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(FinanceReceiptBlocker.NOTHING_TO_CONFIRM, past.blocker());
+            var current = years.stream()
+                    .filter(FinanceDonationYear::canIssue)
+                    .findFirst()
+                    .orElseThrow();
+            var receipt = ownDonations.issue(session, current.holderId(), current.year(), null);
+            assertEquals(current.unconfirmedCents(), receipt.amountCents());
+        }
     }
 
     /**

@@ -42,6 +42,7 @@ import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
+import dev.chojo.ember.feature.finance.service.FinanceOwnDonationService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
 import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
@@ -110,13 +111,15 @@ abstract class DemoTestBase extends RepositoryTestBase {
      * @param access        who reads and keeps which account
      * @param statements    the bank statements
      * @param shares        what a station shares with its partners
+     * @param ownDonations  what members donated and the receipts they draw themselves
      */
     protected record FinanceDemo(
             DemoFinanceSeeder seeder,
             DemoFinancePartnerSeeder partnerSeeder,
             FinanceAccessService access,
             FinanceStatementService statements,
-            FinanceShareService shares) {}
+            FinanceShareService shares,
+            FinanceOwnDonationService ownDonations) {}
 
     /**
      * The finance demo on a federation of its own, for a test that seeds no partner.
@@ -390,6 +393,14 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 collected,
                 demoSessions,
                 demoClock);
-        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares);
+        var ownDonations = new FinanceOwnDonationService(
+                new FinanceDocumentRepository(),
+                holders,
+                categoryRepo,
+                new ProfileFieldRepository(),
+                new GuardianPolicy(stationMemberRepo),
+                payees,
+                documents);
+        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares, ownDonations);
     }
 }

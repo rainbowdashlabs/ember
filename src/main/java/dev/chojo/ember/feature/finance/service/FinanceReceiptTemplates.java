@@ -12,9 +12,11 @@ import dev.chojo.ember.feature.content.entity.CellContentType;
 import dev.chojo.ember.feature.content.entity.ContentCell;
 import dev.chojo.ember.feature.content.route.BlockCellRequest;
 import dev.chojo.ember.feature.content.route.BlockRowRequest;
+import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
@@ -28,6 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The collective receipt template a holder's members draw their own donation receipts from.
@@ -169,11 +172,30 @@ public class FinanceReceiptTemplates {
         log.info("Set receipt template {} on finance holder {}", templateId, holder.id());
     }
 
-    private int starterOf(int stationId) {
+    /**
+     * The station's own collective receipt templates in use, which a holder can point to for the receipts its
+     * members draw themselves.
+     *
+     * @param stationId the station
+     * @return the templates, by their id and name
+     */
+    public List<FinanceDocumentService.FinanceTemplateChoice> choices(int stationId) {
+        return collectiveTemplatesOf(stationId)
+                .map(template -> new FinanceDocumentService.FinanceTemplateChoice(
+                        template.id(), template.name(), FinanceDocumentKind.COLLECTIVE_RECEIPT))
+                .toList();
+    }
+
+    private Stream<DocumentTemplate> collectiveTemplatesOf(int stationId) {
         var station = new Owner.Station(stationId);
         return templates.inUse(station).stream()
                 .filter(template -> template.owner().equals(station))
-                .filter(template -> template.financeKind() == TemplateFinanceKind.COLLECTIVE_RECEIPT)
+                .filter(template -> template.financeKind() == TemplateFinanceKind.COLLECTIVE_RECEIPT);
+    }
+
+    private int starterOf(int stationId) {
+        var station = new Owner.Station(stationId);
+        return collectiveTemplatesOf(stationId)
                 .filter(template -> STARTER_NAME.equals(template.name()))
                 .findFirst()
                 .map(template -> template.id())

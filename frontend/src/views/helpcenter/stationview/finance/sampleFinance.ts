@@ -10,6 +10,7 @@ import {
     ReceiptKind,
     DuesStatus,
     FinanceDocumentKind,
+    FinanceReceiptBlocker,
     InvoiceDirection,
     InvoiceStatus,
     ReadingSource,
@@ -35,7 +36,9 @@ import {
     type FinanceYearState,
     type FinanceOverview,
     type InvoiceReading,
+    type FinanceOwnDonations,
     type FinanceOwnDues,
+    type FinanceOwnReceipt,
     type FinanceReimbursement,
     type FinanceStatementLineView,
     type InvoiceView,
@@ -367,6 +370,34 @@ export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [
         payee: 'Förderverein der Feuerwehr Musterstadt e.V.', iban: 'DE89370400440532013000', bic: null, purpose: 'B3NE8VM Mitgliedsbeitrag 2025 Paul Becker',
         minimumCents: 6000, mayRaise: false, ward: false},
 ]
+
+function ownReceipt(id: number, reference: string, amountCents: number, donationYear: number, issuedOn: string): FinanceOwnReceipt {
+    return {id, reference, amountCents, donationYear, issuedOn, holderId: 1, kind: FinanceDocumentKind.COLLECTIVE_RECEIPT}
+}
+
+/**
+ * A member's donations as they read them: this year's partly confirmed, last year's confirmed in full, and their
+ * daughter's, which wait for the receipt setup to be finished.
+ */
+export const SAMPLE_OWN_DONATIONS: FinanceOwnDonations = {
+    addressFields: ['Straße', 'Ort'],
+    missingAddressFields: [],
+    donors: [
+        {memberId: 1, name: 'Paul Becker', ward: false, years: [
+            {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2026, totalCents: 15000, unconfirmedCents: 5000,
+                receipts: [ownReceipt(1, 'SP-2026-0004', 10000, 2026, '2026-05-12')], canIssue: true, blocker: null},
+            {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2025, totalCents: 12000, unconfirmedCents: 0,
+                receipts: [ownReceipt(2, 'SP-2025-0011', 12000, 2025, '2026-01-20')], canIssue: false, blocker: FinanceReceiptBlocker.NOTHING_TO_CONFIRM},
+        ]},
+        {memberId: 2, name: 'Mia Becker', ward: true, years: [
+            {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2026, totalCents: 2500, unconfirmedCents: 2500,
+                receipts: [], canIssue: false, blocker: FinanceReceiptBlocker.VALUES_MISSING},
+        ]},
+    ],
+}
+
+/** The text fields of the sample profile, which the address on a receipt is read from. */
+export const SAMPLE_ADDRESS_FIELDS = [{id: 1, name: 'Straße'}, {id: 2, name: 'Ort'}, {id: 3, name: 'Telefon'}]
 
 /** Last year of the sample account, over and ready to be closed. */
 export const SAMPLE_YEAR_STATE: FinanceYearState = {

@@ -68,6 +68,7 @@ const table = useDataTable<AccountSetup>({
         <HolderCard v-for="holder in SAMPLE_HOLDERS" :key="holder.id" :holder="holder" :accounts="holder.id === 1 ? 3 : 1"/>
       </div>
       <p>{{ t('helpCenter.financeSetup.removeHolderText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.receiptTemplateText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeSetup.accountsTitle')">

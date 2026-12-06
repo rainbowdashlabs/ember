@@ -17,10 +17,12 @@ import {createHolder, updateHolder} from '@/api/finance'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {holderDraft, holderRequest, type HolderFormDraft} from './holderDraft'
 import HintIcon from '@/components/typography/HintIcon.vue'
+import HolderReceiptTemplateField from './HolderReceiptTemplateField.vue'
 
 /**
- * Adds a holder, or changes one: its name and address, and the tax details its donation receipts and
- * invoices will print. Only the name is needed; the tax details can wait until the first receipt.
+ * Adds a holder, or changes one: its name and address, the tax details its donation receipts and invoices will
+ * print, and the template members draw their own donation receipts from. Only the name is needed; the tax details
+ * can wait until the first receipt.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -36,7 +38,7 @@ const draft = ref<HolderFormDraft>(holderDraft())
 const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   draft.value = holderDraft(props.holder)
 }, async () => {
-  const request = holderRequest(draft.value)
+  const request = holderRequest(draft.value, props.holder)
   if (props.holder) await updateHolder(props.holder.id, request)
   else await createHolder(request)
 }, () => props.onSaved())
@@ -76,5 +78,6 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
     <LabelledField help-as-hint :label="t('finance.holder.vatNote')" :help="t('finance.setup.holders.vatNoteHelp')" hint>
       <TextAreaInput v-model="draft.vatNote" :rows="2"/>
     </LabelledField>
+    <HolderReceiptTemplateField v-model="draft.receiptTemplateId" :current="holder?.receiptTemplateId ?? null"/>
   </FormDialog>
 </template>

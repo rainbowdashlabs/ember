@@ -25,6 +25,7 @@ import OverviewBudgets from './overviewview/OverviewBudgets.vue'
 import OverviewCategories from './overviewview/OverviewCategories.vue'
 import OwnDuesCard from './overviewview/OwnDuesCard.vue'
 import OwnReimbursementsCard from './overviewview/OwnReimbursementsCard.vue'
+import OwnDonationsCard from './overviewview/OwnDonationsCard.vue'
 import {rollUpCategories} from './overviewview/categorySums'
 
 /**
@@ -32,8 +33,9 @@ import {rollUpCategories} from './overviewview/categorySums'
  * accounts they read with their balance and the year's sums, the invoices still waiting, the reimbursements
  * waiting for them to approve or pay, the dues still missing under the plans of accounts they read, the running
  * budgets they see and the year's sums per category, each shown only where there is something in it;
- * then one card per matter of the reader's own: their dues, the reimbursements they asked for and the
- * bank details they are paid back to. A member who reads no account sees only their own part, never empty boxes.
+ * then one card per matter of the reader's own: their dues, the reimbursements they asked for, what they
+ * donated with the receipts for it, and the bank details they are paid back to. A member who reads no account
+ * sees only their own part, never empty boxes.
  */
 const {t} = useI18n()
 const {sessionInfo, stationTimezone} = useSession()
@@ -75,6 +77,7 @@ const categorySums = computed(() => overview.value ? rollUpCategories(overview.v
       </template>
       <OwnDuesCard/>
       <OwnReimbursementsCard/>
+      <OwnDonationsCard/>
       <OwnBankCard :name="name"/>
     </div>
   </ViewContent>

@@ -82,6 +82,17 @@ public class FinanceSetupService {
     }
 
     /**
+     * The station's collective receipt templates in use, which a holder can point to for the receipts its members
+     * draw themselves.
+     *
+     * @param stationId the station
+     * @return the templates, by their id and name
+     */
+    public List<FinanceDocumentService.FinanceTemplateChoice> receiptTemplates(int stationId) {
+        return receiptTemplates.choices(stationId);
+    }
+
+    /**
      * Adds a holder. One that may issue donation receipts and has no receipt template gets the station's starter
      * template.
      *

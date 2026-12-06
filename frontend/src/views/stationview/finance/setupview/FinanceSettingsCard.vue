@@ -13,17 +13,21 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import {BudgetVisibility, type FinanceSettingsResponse} from '@/api/generated/schema'
+import {BudgetVisibility, type FinanceSettingsResponse, type ProfileField} from '@/api/generated/schema'
 import {saveFinanceSettings} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {monthName} from '@/util/format'
+import AddressFieldsPicker from './AddressFieldsPicker.vue'
 
 /**
- * The station's finance settings: the month its financial years start in, and who sees the budget
- * plan. Both are saved together.
+ * The station's finance settings: the month its financial years start in, who sees the budget plan, and the
+ * profile fields, in order, that the address on the donation receipts members draw themselves is read from. All
+ * of it is saved together.
  */
 const props = defineProps<{
   settings: FinanceSettingsResponse
+  /** The station's text profile fields, the ones the address can be read from. */
+  textFields: readonly Pick<ProfileField, 'id' | 'name'>[]
   onSaved: (settings: FinanceSettingsResponse) => void
 }>()
 
@@ -32,10 +36,12 @@ const MONTHS = Array.from({length: 12}, (_, index) => index + 1)
 const VISIBILITIES = [BudgetVisibility.ACCOUNT_READERS, BudgetVisibility.MEMBERS, BudgetVisibility.PUBLIC]
 const month = ref(props.settings.yearStartMonth)
 const visibility = ref<BudgetVisibility>(props.settings.budgetVisibility)
+const addressFieldIds = ref<number[]>([...props.settings.addressFieldIds])
 
 watch(() => props.settings, settings => {
   month.value = settings.yearStartMonth
   visibility.value = settings.budgetVisibility
+  addressFieldIds.value = [...settings.addressFieldIds]
 })
 
 const monthValue = computed({
@@ -48,10 +54,11 @@ const visibilityValue = computed({
   set: (value: string | number | null | undefined) => { visibility.value = VISIBILITIES.find(option => option === value) ?? BudgetVisibility.ACCOUNT_READERS },
 })
 
-const changed = computed(() => month.value !== props.settings.yearStartMonth || visibility.value !== props.settings.budgetVisibility)
+const addressChanged = computed(() => addressFieldIds.value.join(',') !== props.settings.addressFieldIds.join(','))
+const changed = computed(() => month.value !== props.settings.yearStartMonth || visibility.value !== props.settings.budgetVisibility || addressChanged.value)
 
 const {running: saving, failure, run: save} = useAsyncAction(async () => {
-  props.onSaved(await saveFinanceSettings({yearStartMonth: month.value, budgetVisibility: visibility.value}))
+  props.onSaved(await saveFinanceSettings({yearStartMonth: month.value, budgetVisibility: visibility.value, addressFieldIds: addressFieldIds.value}))
 })
 </script>
 
@@ -72,6 +79,7 @@ const {running: saving, failure, run: save} = useAsyncAction(async () => {
     <Alert v-if="visibility === BudgetVisibility.PUBLIC" variant="info" data-testid="finance-budget-public-hint">
       {{ t('finance.settings.publicBlock') }}
     </Alert>
+    <AddressFieldsPicker v-model="addressFieldIds" :fields="textFields"/>
     <FailureAlert :failure="failure"/>
     <ButtonRow align="end">
       <PrimaryButton :icon="['fas', 'floppy-disk']" :disabled="saving || !changed" data-testid="finance-settings-save" @click="save">
