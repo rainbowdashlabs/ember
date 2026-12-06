@@ -275,6 +275,27 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         assertFalse(plans.hasPeriod(onSpare.id(), 2037));
     }
 
+    /** The hourly run reads every fee in use with its rates and leaves archived fees out. */
+    @Test
+    void theRunReadsTheFeesInUseWithTheirRates() {
+        var group = memberGroupRepo.create(station.id(), "Laufende Gebühren");
+        var youth = memberGroupRepo.create(station.id(), "Laufende Jugend");
+        var rates = List.of(FinanceDuesRate.group(youth.id(), 2400L));
+        var inUse = fee("In Gebrauch 2038", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account, rates);
+        var archived = fees.archive(
+                session(keeper), fee("Archiviert 2038", group, 1, 1, 1, 31, DuesJoinRule.DUE_DATE_CUTS_OFF, account));
+
+        var read = new FinanceDuesFeeRepository()
+                .findActive().stream()
+                        .filter(fee -> fee.stationId() == station.id())
+                        .toList();
+
+        var found =
+                read.stream().filter(fee -> fee.id() == inUse.id()).findFirst().orElseThrow();
+        assertEquals(rates, found.rates());
+        assertTrue(read.stream().noneMatch(fee -> fee.id() == archived.id()));
+    }
+
     /** Each payer is notified once of what they owe, with the payee, the IBAN and the purpose with the reference. */
     @Test
     void eachPayerIsNotifiedOnceWithWhereToPay() {
