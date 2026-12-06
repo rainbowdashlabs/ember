@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.service;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionConfigView;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.util.Json;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,8 @@ class QuizQuestionSanitizerTest {
                 config,
                 4,
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN);
     }
 
     private String json(QuizQuestionType type, QuestionConfig config) {
@@ -82,7 +84,8 @@ class QuizQuestionSanitizerTest {
                 new QuestionConfig.ImageText("img", "answer"),
                 0,
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN);
 
         var view = sanitizer.sanitize(question);
 

@@ -387,7 +387,13 @@ public enum QuizRefusal implements Refusal {
     QUIZ_GAP_TEXT_DOES_NOT_FIT(
             107,
             HttpStatus.BAD_REQUEST,
-            "Write every answer of the gap text in square brackets where it belongs and replace every [?] with its word, nothing was saved");
+            "Write every answer of the gap text in square brackets where it belongs and replace every [?] with its word, nothing was saved"),
+
+    /** A question written by an AI set to a person's question, or a person's question set to an AI one. */
+    QUIZ_QUESTION_SOURCE_FIXED(
+            108,
+            HttpStatus.BAD_REQUEST,
+            "Only a question written by an AI can be switched between checked and unchecked, nothing was saved");
 
     private final Definition definition;
 

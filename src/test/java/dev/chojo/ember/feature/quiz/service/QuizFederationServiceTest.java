@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.media.MediaLayoutFixtures;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -316,7 +317,8 @@ class QuizFederationServiceTest extends RepositoryTestBase {
                 3.0,
                 false,
                 "{\"correctAnswer\":true}",
-                0);
+                0,
+                QuizQuestionSource.AI_GENERATED_VERIFIED);
 
         var share = federationRepo.createQuizShare(localPartner.id(), source.id(), ShareScope.ALL_PARTNERS);
 
@@ -328,6 +330,9 @@ class QuizFederationServiceTest extends RepositoryTestBase {
         var copiedQuestions = questionService.findQuestions(copied.id());
         assertEquals(1, copiedQuestions.size());
         assertEquals("CopyQ1", copiedQuestions.getFirst().title());
+        assertEquals(
+                QuizQuestionSource.AI_GENERATED_VERIFIED,
+                copiedQuestions.getFirst().source());
 
         var targetCategories = catalogService.findCategories(station.id());
         var copiedCategory = targetCategories.stream()

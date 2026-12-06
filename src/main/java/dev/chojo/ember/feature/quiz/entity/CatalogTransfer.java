@@ -83,6 +83,7 @@ public record CatalogTransfer(
      *                         a plain catalog file and for a question without a picture
      * @param pictures         the further pictures the question's config names, each with its file inside
      *                         a catalog archive; absent in a plain catalog file
+     * @param source           the {@link QuizQuestionSource} name, a person's question when absent or unknown
      */
     public record CatalogTransferQuestion(
             @Nullable String categoryKey,
@@ -95,10 +96,19 @@ public record CatalogTransfer(
             JsonNode config,
             @Nullable Integer position,
             @Nullable String image,
-            @Nullable List<CatalogTransferPicture> pictures) {
+            @Nullable List<CatalogTransferPicture> pictures,
+            @Nullable String source) {
 
         public List<CatalogTransferPicture> picturesOrNone() {
             return pictures != null ? pictures : List.of();
+        }
+
+        /**
+         * Where the question comes from, a person's question when the file names no source or one this
+         * version does not know.
+         */
+        public QuizQuestionSource sourceOrHuman() {
+            return QuizQuestionSource.readOrHuman(source);
         }
     }
 

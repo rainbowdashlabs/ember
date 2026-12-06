@@ -62211,6 +62211,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/catalogs/{id}/questions/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizVerifyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizVerifyResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/catalogs/{id}/reports": {
         parameters: {
             query?: never;
@@ -75629,6 +75668,7 @@ export interface components {
             /** Format: int32 */
             position: number | null;
             quizQuestionType: string;
+            source: string | null;
             title: string;
         };
         CategoryRequest: {
@@ -83883,6 +83923,7 @@ export interface components {
             /** Format: int32 */
             position: number;
             quizQuestionType: components["schemas"]["QuizQuestionType"];
+            source: components["schemas"]["QuizQuestionSource"];
             title: string;
             updatedAt: components["schemas"]["Instant"];
         };
@@ -83917,8 +83958,11 @@ export interface components {
             /** Format: int32 */
             position?: number | null;
             quizQuestionType?: components["schemas"]["QuizQuestionType"];
+            source?: components["schemas"]["QuizQuestionSource"] | null;
             title?: string;
         };
+        /** @enum {string} */
+        QuizQuestionSource: "HUMAN" | "AI_GENERATED" | "AI_GENERATED_VERIFIED";
         /** @enum {string} */
         QuizQuestionType: "MULTIPLE_CHOICE" | "FILL_IN_THE_BLANK" | "FREE_ANSWER" | "CONNECT" | "IMAGE_TEXT" | "TRUE_FALSE" | "ORDERING" | "ENUMERATION" | "IMAGE_LABEL" | "IMAGE_MATCH";
         QuizQuestionView: {
@@ -84094,6 +84138,13 @@ export interface components {
             /** Format: int32 */
             attemptCount: number;
             test: components["schemas"]["QuizTest"];
+        };
+        QuizVerifyRequest: {
+            questionIds?: number[] | null;
+        };
+        QuizVerifyResponse: {
+            /** Format: int32 */
+            verified: number;
         };
         /** @enum {string} */
         QuotaOrigin: "CLUSTER_GRANT" | "CLUSTER_DEFAULT" | "INSTANCE_OVERRIDE" | "INSTANCE_DEFAULT" | "UNLIMITED";
@@ -89670,6 +89721,7 @@ export type QuizQuestionPicture = components['schemas']['QuizQuestionPicture'];
 export type QuizQuestionRead = components['schemas']['QuizQuestionRead'];
 export type QuizQuestionReport = components['schemas']['QuizQuestionReport'];
 export type QuizQuestionRequest = components['schemas']['QuizQuestionRequest'];
+export type QuizQuestionSource = components['schemas']['QuizQuestionSource'];
 export type QuizQuestionType = components['schemas']['QuizQuestionType'];
 export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];
@@ -89690,6 +89742,8 @@ export type QuizTestRestrictionsRequest = components['schemas']['QuizTestRestric
 export type QuizTestSection = components['schemas']['QuizTestSection'];
 export type QuizTestSectionSource = components['schemas']['QuizTestSectionSource'];
 export type QuizTestSummary = components['schemas']['QuizTestSummary'];
+export type QuizVerifyRequest = components['schemas']['QuizVerifyRequest'];
+export type QuizVerifyResponse = components['schemas']['QuizVerifyResponse'];
 export type QuotaOrigin = components['schemas']['QuotaOrigin'];
 export type QuotaUpdateRequest = components['schemas']['QuotaUpdateRequest'];
 export type QuoteConfig = components['schemas']['QuoteConfig'];
@@ -91434,6 +91488,12 @@ export const PublicKbMode = {
 export const QueueOrder = {
     FAIRNESS: "FAIRNESS",
     TIME: "TIME",
+} as const;
+
+export const QuizQuestionSource = {
+    AI_GENERATED: "AI_GENERATED",
+    AI_GENERATED_VERIFIED: "AI_GENERATED_VERIFIED",
+    HUMAN: "HUMAN",
 } as const;
 
 export const QuizQuestionType = {

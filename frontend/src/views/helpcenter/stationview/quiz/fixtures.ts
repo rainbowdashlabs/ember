@@ -13,6 +13,7 @@ import type {
     QuizTestAttempt,
 } from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
+import {QuizQuestionSource} from '@/api/generated/schema'
 
 const STATION_ID = '00000000-0000-0000-0000-000000000000'
 const CREATED_AT = '2026-03-02T18:00:00Z'
@@ -53,6 +54,7 @@ function question(id: number, title: string, quizQuestionType: QuizQuestion['qui
         imageUrl: null,
         createdAt: CREATED_AT,
         updatedAt: CREATED_AT,
+        source: QuizQuestionSource.HUMAN,
     }
 }
 

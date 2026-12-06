@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionRead;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
@@ -40,6 +41,7 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -91,6 +93,11 @@ public class QuizQuestionRoutes implements Routes {
         routes.post(
                 prefix + "/quiz/catalogs/{id}/questions",
                 this::createQuestion,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/catalogs/{id}/questions/verify",
+                this::verifyQuestions,
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
         routes.get(prefix + "/quiz/questions/{id}", this::getQuestion, StationPermission.USER, StationModule.QUIZ);
@@ -253,8 +260,22 @@ public class QuizQuestionRoutes implements Routes {
                 .autoPoints(req.autoPoints())
                 .configJson(req.configString())
                 .position(req.position())
+                .source(QuizQuestionSource.forCreation(req.source()))
                 .build());
         ctx.status(HttpStatus.CREATED).json(question);
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/questions/verify",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizVerifyRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizVerifyResponse.class)))
+    private void verifyQuestions(Context ctx) {
+        int catalogId = pathInt(ctx, "id");
+        guards.requireOwnedCatalog(ctx, catalogId);
+        var req = ctx.bodyAsClass(QuizVerifyRequest.class);
+        var ids = req.questionIds() != null ? req.questionIds() : List.<Integer>of();
+        ctx.json(new QuizVerifyResponse(questionService.verifyQuestions(catalogId, ids)));
     }
 
     @OpenApi(
@@ -266,6 +287,7 @@ public class QuizQuestionRoutes implements Routes {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
+        if (req.source() != null) questionService.requireSourceChange(id, req.source());
         if (!questionService.updateQuestion(
                 id,
                 req.categoryId(),
@@ -278,6 +300,7 @@ public class QuizQuestionRoutes implements Routes {
                 Objects.requireNonNullElse(req.position(), 0))) {
             throw QuizRefusal.QUIZ_QUESTION_NOT_CHANGED.raise();
         }
+        if (req.source() != null) questionService.updateSource(id, req.source());
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -442,12 +465,24 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable Double points,
             @Nullable Boolean autoPoints,
             @Nullable JsonNode config,
-            @Nullable Integer position) {
+            @Nullable Integer position,
+            @Nullable QuizQuestionSource source) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";
         }
     }
+
+    /**
+     * @param questionIds the questions to mark as checked; a person's question and one already checked
+     *                    among them stay as they are
+     */
+    public record QuizVerifyRequest(@Nullable List<Integer> questionIds) {}
+
+    /**
+     * @param verified how many questions were marked as checked
+     */
+    public record QuizVerifyResponse(int verified) {}
 
     /**
      * @param note what the member says is wrong with the question, in their own words

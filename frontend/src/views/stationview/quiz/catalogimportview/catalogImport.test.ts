@@ -21,6 +21,7 @@ function draft(title: string, image: string | null, included = true): ImportDraf
         image,
         imageUrl: null,
         pictures: null,
+        source: null,
     }
     return {question, rawAnswer: '', answerSeparator: ';', included}
 }

@@ -6,10 +6,12 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizQuestionPictureRepository;
@@ -93,7 +95,8 @@ public class QuizQuestionService {
                 effectivePoints,
                 command.autoPoints(),
                 configStr,
-                command.position());
+                command.position(),
+                command.source());
         log.info(
                 "Created quiz question {} in catalog {} (type {})",
                 question.id(),
@@ -136,6 +139,50 @@ public class QuizQuestionService {
         return updated;
     }
 
+    /**
+     * Sets where a stored question comes from, as a person editing it may: an AI question between checked
+     * and unchecked. A source the question already has changes nothing.
+     *
+     * @throws RefusalResponse when a person's question would become an AI question or the other way round
+     */
+    public void updateSource(int id, QuizQuestionSource target) {
+        var stored = catalogRepository.findQuestionById(id);
+        if (stored.isEmpty() || stored.get().source() == target) return;
+        if (!stored.get().source().mayBecome(target)) throw QuizRefusal.QUIZ_QUESTION_SOURCE_FIXED.raise();
+        catalogRepository.updateSource(id, target);
+    }
+
+    /**
+     * Refuses a source a person may not give a stored question, without changing anything, so an edit can be
+     * checked before any part of it is written.
+     *
+     * @throws RefusalResponse when a person's question would become an AI question or the other way round
+     */
+    public void requireSourceChange(int id, QuizQuestionSource target) {
+        var stored = catalogRepository.findQuestionById(id);
+        if (stored.isPresent() && !stored.get().source().mayBecome(target)) {
+            throw QuizRefusal.QUIZ_QUESTION_SOURCE_FIXED.raise();
+        }
+    }
+
+    /**
+     * Records that an AI rewrote a question, whatever it was before: it becomes an unchecked AI question.
+     */
+    public void markRewrittenByAi(int id) {
+        catalogRepository.updateSource(id, QuizQuestionSource.AI_GENERATED);
+    }
+
+    /**
+     * Marks the unchecked AI questions among the given ones of a catalog as checked.
+     *
+     * @return how many questions were marked
+     */
+    public int verifyQuestions(int catalogId, List<Integer> questionIds) {
+        int verified = catalogRepository.verifyQuestions(catalogId, questionIds);
+        log.info("Marked {} AI questions of catalog {} as checked", verified, catalogId);
+        return verified;
+    }
+
     public boolean deleteQuestion(int id) {
         boolean deleted = catalogRepository.deleteQuestion(id);
         if (deleted) {
@@ -173,7 +220,8 @@ public class QuizQuestionService {
                 command.points(),
                 command.autoPoints(),
                 QuizGapText.normalized(fill, command.title()),
-                command.position());
+                command.position(),
+                command.source());
     }
 
     /**

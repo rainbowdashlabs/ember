@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.quiz.entity.PaperSheetSnapshot.PrintedQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizPaperSheet;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.repository.QuizPaperSheetRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
@@ -269,7 +270,8 @@ public class QuizPaperEntryService {
                 question.typedConfig(),
                 question.number(),
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN);
     }
 
     /**

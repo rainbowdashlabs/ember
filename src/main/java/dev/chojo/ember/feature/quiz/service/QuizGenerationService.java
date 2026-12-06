@@ -162,6 +162,7 @@ public class QuizGenerationService {
                 question.autoPoints(),
                 config,
                 question.position());
+        questionService.markRewrittenByAi(question.id());
         return true;
     }
 

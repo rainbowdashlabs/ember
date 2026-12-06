@@ -49309,6 +49309,31 @@
         }
       }
     },
+    "/api/v1/quiz/catalogs/{id}/questions/verify" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizVerifyResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizVerifyRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/catalogs/{id}/reports" : {
       "get" : {
         "responses" : {
@@ -62496,9 +62521,12 @@
             "items" : {
               "$ref" : "#/components/schemas/CatalogTransferPicture"
             }
+          },
+          "source" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures" ]
+        "required" : [ "categoryKey", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "image", "pictures", "source" ]
       },
       "CategoryRequest" : {
         "type" : "object",
@@ -86694,9 +86722,12 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/QuizQuestionSource"
           }
         },
-        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt" ]
+        "required" : [ "id", "catalogId", "categoryId", "quizQuestionType", "title", "description", "imageUrl", "points", "autoPoints", "config", "position", "createdAt", "updatedAt", "source" ]
       },
       "QuizQuestionConfigView" : {
         "oneOf" : [ {
@@ -86799,8 +86830,19 @@
           "position" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "source" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuizQuestionSource"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
+      },
+      "QuizQuestionSource" : {
+        "type" : "string",
+        "enum" : [ "HUMAN", "AI_GENERATED", "AI_GENERATED_VERIFIED" ]
       },
       "QuizQuestionType" : {
         "type" : "string",
@@ -87352,6 +87394,28 @@
           }
         },
         "required" : [ "test", "attemptCount" ]
+      },
+      "QuizVerifyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "QuizVerifyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "verified" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "verified" ]
       },
       "QuotaOrigin" : {
         "type" : "string",

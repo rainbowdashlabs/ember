@@ -112,7 +112,8 @@ public class QuizCatalogTransferService {
                         configNode(question.config()),
                         question.position(),
                         null,
-                        null))
+                        null,
+                        question.source().name()))
                 .toList();
 
         var info = new CatalogTransferInfo(
@@ -239,6 +240,7 @@ public class QuizCatalogTransferService {
                     .autoPoints(entry.autoPoints())
                     .config(attached.config())
                     .position(positionOffset + question.position())
+                    .source(entry.sourceOrHuman())
                     .build());
             archivePictures.store(catalog.stationId(), created.id(), attached);
         }
@@ -288,7 +290,8 @@ public class QuizCatalogTransferService {
                     node.get("config"),
                     node.has("position") ? node.path("position").asInt() : null,
                     null,
-                    null));
+                    null,
+                    node.path("source").asString(null)));
         }
         return new CatalogTransfer(CatalogTransfer.FORMAT_VERSION, info, categories, questions);
     }

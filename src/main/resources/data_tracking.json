@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:e6cd97cefaa22cf1b85ba442f3ef7a3f939172e29ef92aa4c2363a24e9ec790a",
-  "generatedAt": "2026-12-04T10:46:26Z",
+  "schemaHash": "sha256:a28f2343975a6ec9ddac03995d68cf0720eb1a8e3fcb4b471487f53a6ea12168",
+  "generatedAt": "2026-12-06T14:00:06Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28767,7 +28767,7 @@
     "quiz_question": {
       "feature": "quiz",
       "scope": "STATION",
-      "tableHash": "sha256:2b1e2fcf6bc1bd8d82bf1e96bfbf8a67f85644362fbb1f395c87af56b7375018",
+      "tableHash": "sha256:809b451f0b20dc44af675738372f01c7d3384a3d632834b3cfa2152f583ebae8",
       "columns": [
         {
           "name": "id",
@@ -28859,6 +28859,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the question was last updated."
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "verified": false,
+          "description": "Where the question comes from: HUMAN when a person wrote it, AI_GENERATED when an AI wrote or rewrote it and nobody has checked it yet, AI_GENERATED_VERIFIED once a person checked it. An AI question never becomes HUMAN; a HUMAN question becomes AI_GENERATED when an AI rewrites it."
         }
       ],
       "foreignKeys": [
