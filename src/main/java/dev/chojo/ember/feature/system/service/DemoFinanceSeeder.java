@@ -461,8 +461,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * Last year from its opening balances to its close: the membership fee's period paid in full, a summer festival, the camp, gear, donations,
-         * cash taken to the cash box and the bank's fees every month.
+         * Last year from its opening balances to its close: the membership fee's period paid in full, a summer
+         * festival, the camp, gear, donations, cash taken to the cash box and the bank's fees every month.
          */
         private void lastYear() {
             var first = LocalDate.of(lastYear, 1, 1);
