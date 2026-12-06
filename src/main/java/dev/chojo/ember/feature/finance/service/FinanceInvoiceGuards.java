@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -34,8 +35,18 @@ public class FinanceInvoiceGuards {
      * @return the invoice with its file
      */
     public InvoiceView requireInvoice(StationSession session, int invoiceId) {
-        return invoices.findReadable(access.actorOf(session), invoiceId)
-                .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
+        return requireInvoice(access.actorOf(session), invoiceId);
+    }
+
+    /**
+     * The invoice of the path, read by whoever acts, for a route that hands the same actor on to the service.
+     *
+     * @param actor     who acts
+     * @param invoiceId the invoice
+     * @return the invoice with its file
+     */
+    public InvoiceView requireInvoice(FinanceActor actor, int invoiceId) {
+        return invoices.findReadable(actor, invoiceId).orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
 
     /**

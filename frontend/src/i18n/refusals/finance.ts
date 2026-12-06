@@ -180,4 +180,5 @@ export default {
     'FI-202': 'Das Konto der Partnerwache, auf das diese Beiträge gehen, ist nicht mehr mit eurer Wache geteilt',
     'FI-203': 'Diese Beiträge werden nicht auf einem Konto dieser Partnerwache kassiert',
     'FI-204': 'Für Beiträge, die auf dem Konto einer Partnerwache eingehen, stellt eure Wache keine Rechnung aus',
+    'FI-205': 'So viel hält der erste Topf zu Beginn der Bücher nicht',
 }

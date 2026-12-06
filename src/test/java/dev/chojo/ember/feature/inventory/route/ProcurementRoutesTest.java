@@ -6,11 +6,13 @@
 package dev.chojo.ember.feature.inventory.route;
 
 import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -60,6 +62,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -468,7 +471,9 @@ class ProcurementRoutesTest {
         when(procurements.ownerOf(any())).thenReturn(ItemOwner.STATION);
         when(procurementInvoices.linkedInvoices(any())).thenReturn(Map.of());
         when(procurementInvoices.onInvoice(STATION, 21)).thenReturn(List.of(bought));
-        when(invoiceGuards.requireInvoice(any(), eq(21)))
+        when(invoiceGuards.requireInvoice(any(StationSession.class), eq(21)))
+                .thenReturn(new InvoiceView(invoiceOf(21, 10_000L), "", "", "", 0, null, null, null, false, false));
+        when(invoiceGuards.requireInvoice(nullable(FinanceActor.class), eq(21)))
                 .thenReturn(new InvoiceView(invoiceOf(21, 10_000L), "", "", "", 0, null, null, null, false, false));
         var inventories = mock(InventoryService.class);
         when(inventories.findById(INVENTORY))

@@ -629,7 +629,11 @@ public enum FinanceRefusal implements Refusal {
 
     /** An invoice for dues collected on a partner's account, whose holder belongs to the partner. */
     DUES_INVOICE_PARTNER(
-            204, HttpStatus.CONFLICT, "Dues collected on a partner's account take no invoice from this station");
+            204, HttpStatus.CONFLICT, "Dues collected on a partner's account take no invoice from this station"),
+
+    /** A fund's opening share larger than what the first fund of its account holds at the start. */
+    FUND_SHARE_BEYOND_FIRST(
+            205, HttpStatus.CONFLICT, "The first fund does not hold that much at the start of the books");
 
     private final Definition definition;
 

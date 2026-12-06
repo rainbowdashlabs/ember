@@ -2712,7 +2712,9 @@ volumes:
             fundsText: 'Jedes Konto hat mindestens einen Topf. Der erste entsteht mit dem Konto, trägt seinen Namen und '
                 + 'gehört seinem Inhaber. Teilen sich zwei Inhaber ein Konto, etwa Förderverein und Jugendfeuerwehr, fügst '
                 + 'du über das Topf-Symbol in der Kontenliste einen weiteren Topf hinzu. Er bekommt einen Inhaber und einen '
-                + 'Anteil am Anfangsbestand. Solange ein Konto nur einen Topf hat, erscheinen auf den übrigen Seiten keine Töpfe.',
+                + 'Anteil am Anfangsbestand, der aus dem ersten Topf kommt: Der erste Topf behält, was übrig bleibt, und der '
+                + 'Anfangsbestand des Kontos bleibt gleich. Mehr, als der erste Topf hat, lässt sich nicht abgeben. Solange ein '
+                + 'Konto nur einen Topf hat, erscheinen auf den übrigen Seiten keine Töpfe.',
             fundsPeopleText: 'Je Topf trägst du Personen ein, die nur diesen Topf führen oder sehen. Sie sehen Stand und '
                 + 'Buchungen, Beitragspläne, Rechnungen und Budgets ihres Topfs, nie den Rest des Kontos. Kontoauszüge liest '
                 + 'nur ein, wer das ganze Konto führt. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '

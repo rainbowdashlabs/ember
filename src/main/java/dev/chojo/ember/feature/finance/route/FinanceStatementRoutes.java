@@ -143,8 +143,9 @@ public class FinanceStatementRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceStatementView.class)))
     private void get(Context ctx) {
         var session = StationSession.from(ctx);
-        var statement = guards.requireStatement(session, pathInt(ctx, "id"));
-        ctx.json(statements.view(access.actorOf(session), statement));
+        var actor = access.actorOf(session);
+        var statement = guards.requireStatement(actor, pathInt(ctx, "id"));
+        ctx.json(statements.view(actor, statement));
     }
 
     @OpenApi(
@@ -157,10 +158,10 @@ public class FinanceStatementRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceStatementView.class)))
     private void confirm(Context ctx) {
         var session = StationSession.from(ctx);
-        var statement = guards.requireStatement(session, pathInt(ctx, "id"));
+        var actor = access.actorOf(session);
+        var statement = guards.requireStatement(actor, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceStatementConfirmRequest.class);
-        ctx.json(statements.confirm(
-                access.actorOf(session), statement, Objects.requireNonNullElse(request.decisions(), List.of())));
+        ctx.json(statements.confirm(actor, statement, Objects.requireNonNullElse(request.decisions(), List.of())));
     }
 
     @OpenApi(

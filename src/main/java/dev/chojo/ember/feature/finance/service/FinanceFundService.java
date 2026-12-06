@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
@@ -38,7 +39,9 @@ import java.util.UUID;
  * <p>Every account has at least one fund. Its first fund comes with the account, named after it and held by its
  * holder, and takes every booking that names no fund. The first fund is never archived or removed. A booking
  * confirmed by a donation receipt and either half of a transfer between two funds of one account stay on their fund.
- * The account's opening balance is the sum of its funds' shares, kept in step whenever a share changes.
+ * The account's opening balance is the sum of its funds' shares. A share given to another fund comes out of the first
+ * fund's and returns to it when it is lowered or the fund is removed, so the account's opening stays as entered;
+ * only a change to the first fund's own share changes it.
  */
 @Singleton
 public class FinanceFundService {
@@ -107,7 +110,9 @@ public class FinanceFundService {
             var existing = funds.findByAccount(account.id());
             String name = checkedName(draft.name(), existing, null);
             long share = Objects.requireNonNullElse(draft.openingBalanceCents(), 0L);
+            FinanceAmounts.requireWithinLimit(share);
             if (share != 0 && bookings.anyClosed(account.id())) throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
+            takeFromFirst(existing, share);
             var fund = funds.create(account.id(), draft.holderId(), name, share);
             setAudiences(fund.id(), bookkeepers, viewers);
             syncOpening(account.id());
@@ -134,11 +139,15 @@ public class FinanceFundService {
         requireHolder(account.stationId(), draft.holderId());
         Transactions.run(() -> {
             bookings.lockAccount(account.id());
-            String name = checkedName(draft.name(), funds.findByAccount(account.id()), fund.id());
-            long share = Objects.requireNonNullElse(draft.openingBalanceCents(), fund.openingBalanceCents());
-            if (share != fund.openingBalanceCents() && bookings.anyClosed(account.id())) {
+            var parts = funds.findByAccount(account.id());
+            var current = currentOf(parts, fund.id());
+            String name = checkedName(draft.name(), parts, fund.id());
+            long share = Objects.requireNonNullElse(draft.openingBalanceCents(), current.openingBalanceCents());
+            FinanceAmounts.requireWithinLimit(share);
+            if (share != current.openingBalanceCents() && bookings.anyClosed(account.id())) {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
+            if (parts.getFirst().id() != current.id()) takeFromFirst(parts, share - current.openingBalanceCents());
             funds.update(fund.id(), draft.holderId(), name, share);
             setAudiences(fund.id(), bookkeepers, viewers);
             syncOpening(account.id());
@@ -170,10 +179,13 @@ public class FinanceFundService {
         if (isFirst(fund)) throw FinanceRefusal.FUND_IN_USE.raise();
         Transactions.run(() -> {
             bookings.lockAccount(fund.accountId());
-            if (fund.openingBalanceCents() != 0 && bookings.anyClosed(fund.accountId())) {
+            var parts = funds.findByAccount(fund.accountId());
+            var current = currentOf(parts, fund.id());
+            if (current.openingBalanceCents() != 0 && bookings.anyClosed(fund.accountId())) {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
             if (!funds.delete(fund.id())) throw FinanceRefusal.FUND_IN_USE.raise();
+            giveBackToFirst(parts, current.openingBalanceCents());
             syncOpening(fund.accountId());
         });
         log.info("Removed fund {}", fund.id());
@@ -250,6 +262,47 @@ public class FinanceFundService {
     private boolean isFirst(FinanceFund fund) {
         var all = funds.findByAccount(fund.accountId());
         return !all.isEmpty() && all.getFirst().id() == fund.id();
+    }
+
+    /**
+     * Moves an opening share between the first fund of an account and another one, so the account's opening stays as
+     * entered: a share given to another fund leaves the first fund, and one given back returns to it.
+     *
+     * <p>More than the first fund holds at the start is refused.
+     *
+     * @param parts the funds of the account, the first one first
+     * @param taken what the other fund takes at the start, negative for what it gives back
+     */
+    private void takeFromFirst(List<FinanceFund> parts, long taken) {
+        if (taken == 0) return;
+        var first = parts.getFirst();
+        long left = first.openingBalanceCents() - taken;
+        if (taken > 0 && left < 0) throw FinanceRefusal.FUND_SHARE_BEYOND_FIRST.raise();
+        FinanceAmounts.requireWithinLimit(left);
+        funds.update(first.id(), first.holderId(), first.name(), left);
+    }
+
+    /**
+     * Gives the share of a fund that goes back to the first fund of its account, whatever the first fund holds then, so
+     * removing a fund is never refused for what the first fund holds.
+     *
+     * @param parts    the funds of the account, the first one first
+     * @param returned the share of the fund that goes
+     */
+    private void giveBackToFirst(List<FinanceFund> parts, long returned) {
+        if (returned == 0) return;
+        var first = parts.getFirst();
+        long left = first.openingBalanceCents() + returned;
+        FinanceAmounts.requireWithinLimit(left);
+        funds.update(first.id(), first.holderId(), first.name(), left);
+    }
+
+    /** The fund as it stands now, under the account's lock, rather than as it was read before. */
+    private static FinanceFund currentOf(List<FinanceFund> parts, int fundId) {
+        return parts.stream()
+                .filter(part -> part.id() == fundId)
+                .findFirst()
+                .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
     }
 
     private void syncOpening(int accountId) {

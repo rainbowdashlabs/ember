@@ -3326,7 +3326,7 @@ export default {
             holder: 'Inhaber',
             pickHolder: 'Inhaber wählen',
             opening: 'Anteil am Anfangsbestand in Euro',
-            openingHelp: 'Der Anfangsbestand des Kontos ist die Summe der Anteile aller Töpfe.',
+            openingHelp: 'Der Anteil kommt aus dem ersten Topf, der behält, was übrig bleibt. Der Anfangsbestand des Kontos bleibt dabei gleich.',
             bookkeepers: 'Führen die Bücher nur dieses Topfs',
             bookkeepersHelp: 'Buchen in diesem Topf und sehen seine Buchungen, nicht den Rest des Kontos.',
             viewers: 'Sehen nur diesen Topf',
