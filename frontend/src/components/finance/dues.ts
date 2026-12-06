@@ -129,7 +129,7 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
         year: draft.year,
         amountCents: parseEuro(draft.amount) ?? 0,
         dueOn: draft.dueOn,
-        rates: draft.rates.map(rate => ({groupId: rate.groupId ?? 0, amountCents: parseEuro(rate.amount) ?? 0})),
+        rates: draft.rates.map(rate => ({groupId: rate.groupId ?? 0, tagId: null, amountCents: parseEuro(rate.amount) ?? 0})),
         membersRaise: draft.membersRaise,
     }
 }

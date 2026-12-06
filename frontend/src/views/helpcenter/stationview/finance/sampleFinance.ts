@@ -338,8 +338,8 @@ export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
 export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
         id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true, sourceEventId: null, sourceEventDate: null,
-        rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400,
-        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null,
+        rates: [{groupId: 1, tagId: null, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400,
+        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: null,
     },
 ]
 

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:09e32b7544292ffa79894d9672d026c713f0be3cb6747d8cc760c93fdb7302be",
-  "generatedAt": "2026-12-06T13:29:45Z",
+  "schemaHash": "sha256:131facc91def2f8355460b4850d090ce7e74056706aa650e731254f4214fec50",
+  "generatedAt": "2026-12-06T15:28:01Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18432,6 +18432,377 @@
       },
       "description": "What one member owes under a dues plan. It is open until its payments add up to its amount, paid then, or waived."
     },
+    "finance_dues_fee": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:b19a3af0dc7b3a5943f97c7d159b5ebd380bbd7dd711706434678fcab132bb8e",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that collects the fee."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the own account the fee is paid into, NULL where it is collected on a partner's account. An account with a fee is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the fund of that account the payments are booked on. NULL exactly for a fee collected on a partner's account."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the category of income the payments are booked on, NULL for a fee collected on a partner's account. A category with a fee cannot be removed."
+        },
+        {
+          "name": "partner_account_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the account or fund of a partner station the fee is collected on, instead of an own account. NULL for a fee paid into an own account, and for one whose partnership ended, which then opens no period."
+        },
+        {
+          "name": "partner_category_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The category at the partner station the payments are booked on, for a fee collected on a partner's account; NULL otherwise."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the fee is called, such as the membership fee; its periods carry it with the year."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The full amount a member owes in euro cents where none of the rates matches their groups or tags."
+        },
+        {
+          "name": "request_month",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The month of the day each year the period opens and the members are asked to pay."
+        },
+        {
+          "name": "request_day",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The day of the month the period opens. Only days every year has are taken, so the 29th of February is refused."
+        },
+        {
+          "name": "due_month",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The month of the day each year the fee is due, never before the request date."
+        },
+        {
+          "name": "due_day",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The day of the month the fee is due. Only days every year has are taken, so the 29th of February is refused."
+        },
+        {
+          "name": "payer_restriction_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How the payer restrictions combine: AND or OR."
+        },
+        {
+          "name": "join_rule",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a member joining after the due date pays from the next year (DUE_DATE_CUTS_OFF) or already in the year of joining (JOINING_YEAR)."
+        },
+        {
+          "name": "members_raise",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a member may set the amount of their own open dues higher, never below what the period asks of them."
+        },
+        {
+          "name": "active",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the fee still opens periods. An archived fee opens none; the periods it opened stay."
+        },
+        {
+          "name": "created_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who set the fee up, NULL when unknown."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the fee was set up."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the fee was last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "category_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "created_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "RESTRICT"
+        },
+        {
+          "column": "partner_account_id",
+          "refTable": "finance_partner_account",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The station's own standing fee, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "created_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the fee, who set it up unlinked"
+          }
+        ]
+      },
+      "description": "A fee the members owe every year, such as the membership fee. Each year on its request date it opens that year's period, a dues plan with one entry per member who pays then; amount, rates and due date are copied into the period, so a change of the fee reaches the next period only."
+    },
+    "finance_dues_fee_payer_restriction": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:2e7e5e12731cb592b5c369a88629ebf7483ab04c1be66eb2a00fbee0c3a46607",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "fee_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The fee the payers owe."
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Required user type. Exactly one of user_type/group_id/tag_id/member_id must be set."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required group membership."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Required tag."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Specific member (always OR-connected, bypasses AND/OR mode)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "fee_id",
+          "refTable": "finance_dues_fee",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "Who pays a standing fee. Empty means every member of the station."
+    },
+    "finance_dues_fee_rate": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:76e9dfab75c8c391fd35381cd59e647556d5520d64ebd2bb9e4d0f49525c9977",
+      "columns": [
+        {
+          "name": "fee_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the fee the rate belongs to."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the group whose members owe the rate. Exactly one of group_id and tag_id is set."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the tag whose carriers owe the rate. Exactly one of group_id and tag_id is set."
+        },
+        {
+          "name": "amount_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "What the members of the group or the carriers of the tag owe in euro cents."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "fee_id",
+          "refTable": "finance_dues_fee",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "An amount per group or tag, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "A different amount a standing fee sets for the members of a group or the carriers of a tag, copied into each period it opens. A member matching several rates owes the lowest of them, one matching none the fee's full amount."
+    },
     "finance_dues_payment": {
       "feature": "finance",
       "scope": "STATION",
@@ -18482,7 +18853,7 @@
     "finance_dues_plan": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:d581f8bf1318aaf2bd14f2a030ac9eac42ea1293cc63c14c6760f7abfdb67af3",
+      "tableHash": "sha256:6a3ffa06ded6a054a259786f3f741e7ca676f3fbf36ab410f1ca267efbbda690",
       "columns": [
         {
           "name": "id",
@@ -18531,7 +18902,7 @@
           "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "What a member owes in euro cents, unless a rate of one of their groups is lower."
+          "description": "What a member owes in euro cents where none of the rates matches their groups or tags."
         },
         {
           "name": "due_on",
@@ -18609,6 +18980,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the open dues of a plan collected on a partner's account still have to reach the partner station, which expects their payments by reference."
+        },
+        {
+          "name": "fee_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the standing fee the plan is the period of, for its year; NULL for a plan of its own. A fee opens at most one period a year. A fee with periods is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together."
         }
       ],
       "foreignKeys": [
@@ -18629,6 +19007,12 @@
           "refTable": "station_member",
           "refColumn": "id",
           "onDelete": "SET NULL"
+        },
+        {
+          "column": "fee_id",
+          "refTable": "finance_dues_fee",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
         },
         {
           "column": "fund_id",
@@ -18680,7 +19064,7 @@
     "finance_dues_rate": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:d15a048d84a9935c5f153a047154317a1591b1b31f3bbc4f2da1014c8ab8c571",
+      "tableHash": "sha256:1fc7017bb468645b8f06ae55b834990a50125a122187203de8c4664c421eb86c",
       "columns": [
         {
           "name": "plan_id",
@@ -18692,16 +19076,23 @@
         {
           "name": "group_id",
           "type": "int4",
-          "nullable": false,
+          "nullable": true,
           "verified": true,
-          "description": "References the group whose members owe the rate."
+          "description": "References the group whose members owe the rate. Exactly one of group_id and tag_id is set."
+        },
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the tag whose carriers owe the rate. Exactly one of group_id and tag_id is set."
         },
         {
           "name": "amount_cents",
           "type": "int8",
           "nullable": false,
           "verified": true,
-          "description": "What the members of the group owe in euro cents."
+          "description": "What the members of the group or the carriers of the tag owe in euro cents."
         }
       ],
       "foreignKeys": [
@@ -18716,6 +19107,12 @@
           "refTable": "finance_dues_plan",
           "refColumn": "id",
           "onDelete": "CASCADE"
+        },
+        {
+          "column": "tag_id",
+          "refTable": "user_tag",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
         }
       ],
       "stationTransfer": {
@@ -18723,13 +19120,13 @@
       },
       "gdprExport": {
         "status": "IGNORED",
-        "reason": "An amount per group, not data about a person"
+        "reason": "An amount per group or tag, not data about a person"
       },
       "gdprDeletion": {
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A lower amount a dues plan sets for the members of a group, such as the youth members. A member of several such groups owes the lowest."
+      "description": "A different amount a dues plan sets for the members of a group or the carriers of a tag, such as the youth members. A member matching several rates owes the lowest of them, one matching none the plan's amount."
     },
     "finance_dues_reported_payment": {
       "feature": "finance",

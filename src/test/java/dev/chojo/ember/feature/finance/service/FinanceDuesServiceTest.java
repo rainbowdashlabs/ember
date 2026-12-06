@@ -481,7 +481,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                                 2037,
                                 6000L,
                                 DUE,
-                                List.of(new FinanceDuesRate(foreignGroup.id(), 100L))),
+                                List.of(FinanceDuesRate.group(foreignGroup.id(), 100L))),
                         payers(adult)));
         assertRefused(
                 FinanceRefusal.DUES_PEOPLE_ELSEWHERE,
@@ -538,6 +538,89 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * Rates by tag count like rates by group: a member matching several rates owes the lowest, one matching a single
+     * rate owes it, and one matching none owes the plan's amount. A change of the rates reprices by tag as well.
+     */
+    @Test
+    void theLowestRateOfGroupsAndTagsWins() {
+        var helpers = userTagRepo.create(station.id(), "Helfer 2041");
+        userTagRepo.addMember(helpers.id(), adult.id());
+        userTagRepo.addMember(helpers.id(), youth.id());
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(
+                        fees.id(),
+                        "Staffel 2041",
+                        2041,
+                        6000L,
+                        DUE,
+                        List.of(
+                                FinanceDuesRate.group(youthGroup.id(), 2400L),
+                                FinanceDuesRate.tag(helpers.id(), 3000L))),
+                payers(keeper, adult, youth));
+
+        var entries = dues.entries(session(keeper), plan);
+        assertEquals(3000L, entryOf(entries, adult).amountCents());
+        assertEquals(2400L, entryOf(entries, youth).amountCents());
+        assertEquals(6000L, entryOf(entries, keeper).amountCents());
+        assertTrue(plan.rates().contains(FinanceDuesRate.tag(helpers.id(), 3000L)));
+
+        dues.update(
+                session(keeper),
+                plan,
+                new DuesPlanDraft(
+                        fees.id(),
+                        "Staffel 2041",
+                        2041,
+                        6000L,
+                        DUE,
+                        List.of(
+                                FinanceDuesRate.group(youthGroup.id(), 2400L),
+                                FinanceDuesRate.tag(helpers.id(), 2000L))));
+        var repriced = dues.entries(session(keeper), plan);
+        assertEquals(2000L, entryOf(repriced, adult).amountCents());
+        assertEquals(2000L, entryOf(repriced, youth).amountCents());
+        assertEquals(6000L, entryOf(repriced, keeper).amountCents());
+    }
+
+    /** A rate is for exactly one group or one tag, and a private tag is never a rate, since it would show who has it. */
+    @Test
+    void aRateIsForOneGroupOrOneTag() {
+        var secret = userTagRepo.create(station.id(), "Geheim 2042", null, TagVisibility.PRIVATE);
+
+        assertRefused(
+                FinanceRefusal.DUES_RATE_ONE_GROUP_OR_TAG,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(
+                                fees.id(), "Leer", 2042, 6000L, DUE, List.of(new FinanceDuesRate(null, null, 100L))),
+                        payers(adult)));
+        assertRefused(
+                FinanceRefusal.DUES_RATE_ONE_GROUP_OR_TAG,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(
+                                fees.id(),
+                                "Doppelt",
+                                2042,
+                                6000L,
+                                DUE,
+                                List.of(new FinanceDuesRate(youthGroup.id(), secret.id(), 100L))),
+                        payers(adult)));
+        assertRefused(
+                MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(
+                                fees.id(), "Geheim", 2042, 6000L, DUE, List.of(FinanceDuesRate.tag(secret.id(), 100L))),
+                        payers(adult)));
+    }
+
+    /**
      * Where a plan lets members choose, a member sets their own open dues, never below what the plan asks of them;
      * nobody sets another member's dues this way, and a plan that does not let members choose refuses it.
      */
@@ -552,7 +635,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         2040,
                         6000L,
                         DUE,
-                        List.of(new FinanceDuesRate(youthGroup.id(), 2400L)),
+                        List.of(FinanceDuesRate.group(youthGroup.id(), 2400L)),
                         true),
                 payers(adult, youth));
         var fixed = dues.create(
@@ -624,7 +707,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                             2043,
                             6000L,
                             DUE,
-                            List.of(new FinanceDuesRate(youthGroup.id(), 2400L)),
+                            List.of(FinanceDuesRate.group(youthGroup.id(), 2400L)),
                             true),
                     payers(youth));
             var entry = entryOf(dues.entries(session(keeper), plan), youth);
@@ -1144,7 +1227,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 session(keeper),
                 account.id(),
                 new DuesPlanDraft(
-                        fees.id(), name, 2027, 6000L, DUE, List.of(new FinanceDuesRate(youthGroup.id(), 2400L))),
+                        fees.id(), name, 2027, 6000L, DUE, List.of(FinanceDuesRate.group(youthGroup.id(), 2400L))),
                 payers);
     }
 

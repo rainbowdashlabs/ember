@@ -50,7 +50,7 @@ public class FinanceDuesRepository {
             SELECT
                 p.id, p.station_id, p.account_id, p.fund_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
                 p.source_event_id, p.source_event_date,
-                p.partner_account_id, p.partner_category_id,
+                p.partner_account_id, p.partner_category_id, p.fee_id,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
@@ -137,6 +137,27 @@ public class FinanceDuesRepository {
     }
 
     /**
+     * The periods standing fees of a station opened, each a plan naming its fee, the latest year first.
+     *
+     * @param stationId the station
+     * @param feeIds    the fees
+     * @return the plans with their rates
+     */
+    public List<FinanceDuesPlan> findPeriods(int stationId, Collection<Integer> feeIds) {
+        if (feeIds.isEmpty()) return List.of();
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE p.station_id = :station_id
+                  AND p.fee_id = ANY(:fee_ids)
+                GROUP BY p.id
+                ORDER BY p.year DESC, p.id DESC;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("fee_ids", List.copyOf(feeIds), PostgreSqlTypes.INTEGER))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
      * One plan of a station.
      *
      * @param stationId the station
@@ -212,6 +233,18 @@ public class FinanceDuesRepository {
     }
 
     /**
+     * Makes a plan the period of a standing fee for the plan's year.
+     *
+     * @param id    the plan
+     * @param feeId the fee, which has no period for that year yet
+     */
+    public void setFee(int id, int feeId) {
+        query("UPDATE finance_dues_plan SET fee_id = :fee_id, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", id).bind("fee_id", feeId))
+                .update();
+    }
+
+    /**
      * Sets whether the members of a plan may raise their own dues.
      *
      * @param id    the plan
@@ -253,7 +286,7 @@ public class FinanceDuesRepository {
      * Replaces the rates of a plan.
      *
      * @param planId the plan
-     * @param rates  the rates, one per group
+     * @param rates  the rates, one per group or tag
      */
     public void setRates(int planId, List<FinanceDuesRate> rates) {
         query("DELETE FROM finance_dues_rate WHERE plan_id = :plan_id;")
@@ -261,10 +294,11 @@ public class FinanceDuesRepository {
                 .delete();
         for (var rate : rates) {
             query("""
-                    INSERT INTO finance_dues_rate(plan_id, group_id, amount_cents)
-                    VALUES (:plan_id, :group_id, :amount_cents);""")
+                    INSERT INTO finance_dues_rate(plan_id, group_id, tag_id, amount_cents)
+                    VALUES (:plan_id, :group_id, :tag_id, :amount_cents);""")
                     .single(call().bind("plan_id", planId)
                             .bind("group_id", rate.groupId())
+                            .bind("tag_id", rate.tagId())
                             .bind("amount_cents", rate.amountCents()))
                     .insert();
         }
@@ -811,7 +845,8 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * Whether a plan with open dues books its payments on a category, which then stays in use.
+     * Whether a plan with open dues or an active standing fee books its payments on a category, which then stays in
+     * use.
      *
      * @param categoryId the category
      * @return true when such a plan uses it
@@ -822,17 +857,22 @@ public class FinanceDuesRepository {
                 FROM finance_dues_plan p JOIN finance_dues_entry e ON e.plan_id = p.id
                 WHERE p.category_id = :id
                   AND NOT e.waived
-                  AND %s < e.amount_cents;""".formatted(PAID), call().bind("id", categoryId));
+                  AND %s < e.amount_cents
+                UNION ALL
+                SELECT 1 FROM finance_dues_fee WHERE category_id = :id AND active;""".formatted(PAID), call().bind("id", categoryId));
     }
 
     /**
-     * Whether a plan books its payments on a category.
+     * Whether a plan or a standing fee books its payments on a category.
      *
      * @param categoryId the category
      * @return true when a plan uses it
      */
     public boolean categoryUsed(int categoryId) {
-        return exists("SELECT 1 FROM finance_dues_plan WHERE category_id = :id;", call().bind("id", categoryId));
+        return exists("""
+                SELECT 1 FROM finance_dues_plan WHERE category_id = :id
+                UNION ALL
+                SELECT 1 FROM finance_dues_fee WHERE category_id = :id;""", call().bind("id", categoryId));
     }
 
     private List<FinanceDuesPlan> withRates(List<FinanceDuesPlan> plans) {
@@ -840,14 +880,13 @@ public class FinanceDuesRepository {
         var ids = plans.stream().map(FinanceDuesPlan::id).toList();
         Map<Integer, List<FinanceDuesRate>> rates = new HashMap<>();
         query("""
-                SELECT plan_id, group_id, amount_cents
+                SELECT plan_id, group_id, tag_id, amount_cents
                 FROM finance_dues_rate
                 WHERE plan_id = ANY(:ids)
-                ORDER BY amount_cents, group_id;""")
+                ORDER BY amount_cents, group_id, tag_id;""")
                 .single(call().bind("ids", ids, PostgreSqlTypes.INTEGER))
-                .map(row -> new RateRow(
-                        row.getInt("plan_id"),
-                        new FinanceDuesRate(row.getInt("group_id"), row.getLong("amount_cents"))))
+                .map(row ->
+                        new RateRow(row.getInt("plan_id"), FinanceDuesRate.map().map(row)))
                 .all()
                 .forEach(row -> rates.computeIfAbsent(row.planId(), key -> new ArrayList<>())
                         .add(row.rate()));

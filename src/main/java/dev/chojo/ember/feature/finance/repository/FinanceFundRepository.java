@@ -123,7 +123,7 @@ public class FinanceFundRepository {
     }
 
     /**
-     * Removes a fund no booking, budget, dues plan or invoice belongs to.
+     * Removes a fund no booking, budget, dues plan, standing fee or invoice belongs to.
      *
      * @param id the fund
      * @return whether it was removed
@@ -135,6 +135,7 @@ public class FinanceFundRepository {
                   AND NOT EXISTS(SELECT 1 FROM finance_booking b WHERE b.fund_id = f.id)
                   AND NOT EXISTS(SELECT 1 FROM finance_budget x WHERE x.fund_id = f.id)
                   AND NOT EXISTS(SELECT 1 FROM finance_dues_plan p WHERE p.fund_id = f.id)
+                  AND NOT EXISTS(SELECT 1 FROM finance_dues_fee d WHERE d.fund_id = f.id)
                   AND NOT EXISTS(SELECT 1 FROM finance_invoice i WHERE i.fund_id = f.id);""").single(call().bind("id", id)).delete().changed();
     }
 

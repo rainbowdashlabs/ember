@@ -52,6 +52,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -74,7 +75,8 @@ import java.util.Optional;
  * settles that invoice with the booking that completed them, and undoing a payment opens it again.
  *
  * <p>Creating a plan makes an entry for every current member its payers take in, or for every current member
- * when it names nobody. A member in a group with a lower rate owes the lowest rate of their groups. Members are
+ * when no payers are given. A member matching rates of groups or tags owes the lowest of them, as
+ * {@link FinanceDuesRate#lowestFor} decides. Members are
  * notified of what they owe and of dues paid in full. Every write that locks entries takes the lock on the bookings
  * of the plan's account first, as paying dues does, so writers never wait on each other in a circle.
  */
@@ -369,11 +371,8 @@ public class FinanceDuesService {
             DuesPlanDraft draft,
             List<Integer> memberIds,
             @Nullable EventSource source) {
-        var account = access.requireBookkeeperOfFund(session, accountId, draft.fundId())
-                .account();
-        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        int fundId = requireOwnTarget(session, accountId, draft.fundId());
         var checked = checked(session.stationId(), draft, true, true);
-        Integer fundId = access.fundOf(accountId, draft.fundId());
         requirePeople(session.stationId(), checked.rates(), RestrictionAudience.empty());
         var added = new ArrayList<Integer>();
         int planId = Transactions.call(() -> {
@@ -396,6 +395,21 @@ public class FinanceDuesService {
         announceOwed(session.stationId(), planId, checked.name(), added);
         log.info("Set up dues plan {} on finance account {} for {} member(s)", planId, accountId, added.size());
         return requireStored(session.stationId(), planId);
+    }
+
+    /**
+     * Refuses an own account dues cannot be newly paid into: one whose books, or those of the fund named, the caller
+     * does not keep, or one that is archived.
+     *
+     * @param session   the caller
+     * @param accountId the account
+     * @param fundId    the fund named, or null for the account's first
+     * @return the fund the dues are paid into
+     */
+    int requireOwnTarget(StationSession session, int accountId, @Nullable Integer fundId) {
+        var account = access.requireBookkeeperOfFund(session, accountId, fundId).account();
+        if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
+        return access.fundOf(accountId, fundId);
     }
 
     /**
@@ -1039,7 +1053,7 @@ public class FinanceDuesService {
         var added = new ArrayList<Integer>();
         for (int memberId : fresh) {
             String name = Objects.requireNonNullElse(names.get(memberId), "");
-            long amount = plan.amountFor(groupsOf(members.get(memberId)));
+            long amount = amountFor(plan, members.get(memberId));
             dues.createEntry(plan.id(), memberId, name, amount).ifPresent(id -> added.add(memberId));
         }
         return added;
@@ -1055,7 +1069,7 @@ public class FinanceDuesService {
                 .filter(Objects::nonNull)
                 .toList());
         for (var entry : unpaid) {
-            long amount = plan.amountFor(groupsOf(members.get(entry.memberId())));
+            long amount = amountFor(plan, members.get(entry.memberId()));
             if (amount != entry.minimumCents()) dues.reprice(entry.id(), amount);
         }
     }
@@ -1090,8 +1104,10 @@ public class FinanceDuesService {
         return new HashSet<>(first).equals(new HashSet<>(second));
     }
 
-    private static List<Integer> groupsOf(@Nullable RestrictionMember member) {
-        return member == null ? List.of() : member.groupIds();
+    /** What a member owes under a plan by the groups and tags they have now; nothing matches a member not found. */
+    private static long amountFor(FinanceDuesPlan plan, @Nullable RestrictionMember member) {
+        if (member == null) return plan.amountFor(List.of(), List.of());
+        return plan.amountFor(member.groupIds(), member.tagIds());
     }
 
     private void announceOwed(int stationId, int planId, String planName, List<Integer> memberIds) {
@@ -1111,14 +1127,32 @@ public class FinanceDuesService {
         return dues.findEntry(stationId, entry.id()).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
     }
 
-    private void requirePeople(int stationId, List<FinanceDuesRate> rates, RestrictionAudience members) {
-        privateTags.requireChoosable(members.tagIds());
-        var groups = rates.stream().map(FinanceDuesRate::groupId).toList();
+    /**
+     * Refuses rates and payers naming a group, tag or member of another station, or a private tag, which would show
+     * who carries it.
+     *
+     * @param stationId the station
+     * @param rates     the rates, each naming one group or tag
+     * @param members   the payers
+     */
+    void requirePeople(int stationId, List<FinanceDuesRate> rates, RestrictionAudience members) {
+        var selection = members.toSelection();
+        var groups = rates.stream()
+                .map(FinanceDuesRate::groupId)
+                .filter(Objects::nonNull)
+                .toList();
+        var tags = concat(
+                rates.stream()
+                        .map(FinanceDuesRate::tagId)
+                        .filter(Objects::nonNull)
+                        .toList(),
+                selection.tagIds());
+        privateTags.requireChoosable(tags);
         var named = new RestrictionAudience(
-                members.userTypes(),
-                concat(groups, members.groupIds()),
-                members.tagIds(),
-                members.memberIds(),
+                selection.userTypes(),
+                concat(groups, selection.groupIds()),
+                tags,
+                selection.memberIds(),
                 RestrictionMode.OR);
         if (!restrictions.ofStation(stationId, named)) throw FinanceRefusal.DUES_PEOPLE_ELSEWHERE.raise();
     }
@@ -1134,36 +1168,67 @@ public class FinanceDuesService {
      * partner's account the category is the partner's, which the partner checks.
      */
     private CheckedPlan checked(int stationId, DuesPlanDraft draft, boolean newCategory, boolean ownCategory) {
-        String name = Texts.strip(draft.name());
-        if (name.isEmpty()) throw FinanceRefusal.DUES_NAME_MISSING.raise();
-        if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
+        String name = checkedName(draft.name());
         FinanceBookingService.requireYearInRange(draft.year());
         LocalDate dueOn = draft.dueOn();
         if (dueOn == null) throw FinanceRefusal.DUES_DUE_DATE_MISSING.raise();
         FinanceBookingService.requireYearInRange(dueOn.getYear());
         long amount = FinanceAmounts.requirePositive(draft.amountCents());
-        Integer categoryId = draft.categoryId();
+        int categoryId = checkedCategory(stationId, draft.categoryId(), newCategory, ownCategory);
+        var rates = checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
+        return new CheckedPlan(categoryId, name, draft.year(), amount, dueOn, rates);
+    }
+
+    /**
+     * The name of dues as entered, trimmed, refusing one missing or too long.
+     *
+     * @param entered the name entered
+     * @return the name
+     */
+    static String checkedName(@Nullable String entered) {
+        String name = Texts.strip(entered);
+        if (name.isEmpty()) throw FinanceRefusal.DUES_NAME_MISSING.raise();
+        if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
+        return name;
+    }
+
+    /**
+     * The category dues book their payments on. An own category must be an income category of the station, offered
+     * still where it is newly chosen; for dues collected on a partner's account the category is the partner's,
+     * which the partner checks.
+     *
+     * @param stationId   the station
+     * @param categoryId  the category entered
+     * @param newCategory whether it is newly chosen, which an archived category is refused for
+     * @param ownCategory whether it is a category of the station rather than of a partner
+     * @return the category's id
+     */
+    int checkedCategory(int stationId, @Nullable Integer categoryId, boolean newCategory, boolean ownCategory) {
         if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
-        if (!ownCategory) {
-            var rates = checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
-            return new CheckedPlan(categoryId, name, draft.year(), amount, dueOn, rates);
-        }
+        if (!ownCategory) return categoryId;
         var category = categories
                 .findById(categoryId)
                 .filter(found -> found.stationId() == stationId)
                 .orElseThrow(FinanceRefusal.CATEGORY_NOT_HERE::raise);
         if (category.direction() == CategoryDirection.EXPENSE) throw FinanceRefusal.BOOKING_CATEGORY_DIRECTION.raise();
         if (newCategory && category.archived()) throw FinanceRefusal.BOOKING_CATEGORY_ARCHIVED.raise();
-        var rates = checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
-        return new CheckedPlan(category.id(), name, draft.year(), amount, dueOn, rates);
+        return category.id();
     }
 
-    private static List<FinanceDuesRate> checkedRates(List<FinanceDuesRate> rates) {
-        var seen = new HashSet<Integer>();
+    /**
+     * The rates entered, each naming one group or one tag with an amount; a group or tag named twice keeps its first
+     * rate.
+     *
+     * @param rates the rates entered
+     * @return the rates
+     */
+    static List<FinanceDuesRate> checkedRates(List<FinanceDuesRate> rates) {
+        var seen = new HashSet<List<@Nullable Integer>>();
         var checked = new ArrayList<FinanceDuesRate>();
         for (var rate : rates) {
+            if (!rate.forOneGroupOrTag()) throw FinanceRefusal.DUES_RATE_ONE_GROUP_OR_TAG.raise();
             FinanceAmounts.requirePositive(rate.amountCents());
-            if (seen.add(rate.groupId())) checked.add(rate);
+            if (seen.add(Arrays.asList(rate.groupId(), rate.tagId()))) checked.add(rate);
         }
         return checked;
     }
@@ -1180,7 +1245,7 @@ public class FinanceDuesService {
      * @param manager whether the member sets up the station's finances, who alone reaches plans whose partner
      *                account is gone, to let their dues go or remove them
      */
-    private record DuesReach(FinanceReach own, Map<Integer, AccountAccess> partner, boolean manager) {
+    record DuesReach(FinanceReach own, Map<Integer, AccountAccess> partner, boolean manager) {
 
         boolean reads(FinanceDuesPlan plan) {
             return reads(plan.accountId(), plan.fundId(), plan.partnerAccountId());
@@ -1198,15 +1263,28 @@ public class FinanceDuesService {
             return partner.getOrDefault(partnerAccountId, AccountAccess.NONE).books();
         }
 
-        private boolean reads(
-                @Nullable Integer accountId, @Nullable Integer fundId, @Nullable Integer partnerAccountId) {
+        /**
+         * Whether a record of dues paid into an own account or fund, or collected on a partner's account, is read.
+         *
+         * @param accountId        the own account, or null
+         * @param fundId           the own fund, or null
+         * @param partnerAccountId the partner's account as this station knows it, or null
+         * @return true where it is; one without either is read by those setting up the finances only
+         */
+        boolean reads(@Nullable Integer accountId, @Nullable Integer fundId, @Nullable Integer partnerAccountId) {
             if (accountId != null) return own.reads(accountId, fundId);
             if (partnerAccountId == null) return manager;
             return partner.containsKey(partnerAccountId);
         }
     }
 
-    private DuesReach reachOf(StationSession session) {
+    /**
+     * What a member reaches of the station's dues.
+     *
+     * @param session the member
+     * @return the reach
+     */
+    DuesReach reachOf(StationSession session) {
         var partner = new HashMap<Integer, AccountAccess>();
         partnerAccounts
                 .reachedBy(session.stationId(), session.member().id())
@@ -1227,7 +1305,16 @@ public class FinanceDuesService {
         requireKeeps(session, entry.accountId(), entry.fundId(), entry.partnerAccountId());
     }
 
-    private void requireKeeps(
+    /**
+     * Refuses a caller who keeps the books of neither the own account or fund named nor of the partner's account as
+     * this station grants it to its people. Where neither is given, only those setting up the finances pass.
+     *
+     * @param session          the caller
+     * @param accountId        the own account, or null
+     * @param fundId           the own fund, or null
+     * @param partnerAccountId the partner's account as this station knows it, or null
+     */
+    void requireKeeps(
             StationSession session,
             @Nullable Integer accountId,
             @Nullable Integer fundId,
@@ -1266,7 +1353,12 @@ public class FinanceDuesService {
         Transactions.afterCommit(() -> service.changed(plan));
     }
 
-    private FinanceCollectedService collected() {
+    /**
+     * The service collecting dues on partners' accounts.
+     *
+     * @return the service; without one, dues on a partner's account are refused as out of reach
+     */
+    FinanceCollectedService collected() {
         if (collected == null) throw FinanceRefusal.DUES_TARGET_GONE.raise();
         return collected;
     }

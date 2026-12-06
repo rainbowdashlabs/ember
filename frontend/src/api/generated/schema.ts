@@ -38490,6 +38490,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/dues/fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the standing fees paid into the accounts the caller reads, each with its periods */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesFee"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set up a standing fee that opens one period a year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceDuesFeeRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesFee"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/dues/fees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One standing fee the caller reads, with its periods */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesFee"];
+                    };
+                };
+            };
+        };
+        /** Change a standing fee; the change reaches the next period it opens */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceDuesFeeChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesFee"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a standing fee that never opened a period */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/dues/fees/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a standing fee so it opens no more periods; the periods it opened stay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesFee"];
+                    };
+                };
+            };
+        };
+        /** Take an archived standing fee back into use */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesFee"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/dues/mine": {
         parameters: {
             query?: never;
@@ -83222,6 +83426,8 @@ export interface components {
             templateId?: number | null;
         };
         /** @enum {string} */
+        DuesJoinRule: "DUE_DATE_CUTS_OFF" | "JOINING_YEAR";
+        /** @enum {string} */
         DuesStatus: "OPEN" | "PAID" | "WAIVED";
         EditMessageRequest: {
             text?: string | null;
@@ -84841,6 +85047,85 @@ export interface components {
             /** Format: int32 */
             year: number;
         };
+        FinanceDuesFee: {
+            /** Format: int32 */
+            accountId: number | null;
+            active: boolean;
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int32 */
+            categoryId: number | null;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            dueDay: number;
+            /** Format: int32 */
+            dueMonth: number;
+            /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
+            id: number;
+            joinRule: components["schemas"]["DuesJoinRule"];
+            membersRaise: boolean;
+            name: string;
+            /** Format: int32 */
+            partnerAccountId: number | null;
+            /** Format: int32 */
+            partnerCategoryId: number | null;
+            payers: components["schemas"]["RestrictionAudience"];
+            periods: components["schemas"]["FinanceDuesPeriod"][];
+            rates: components["schemas"]["FinanceDuesRate"][];
+            /** Format: int32 */
+            requestDay: number;
+            /** Format: int32 */
+            requestMonth: number;
+            /** Format: uuid */
+            stationId: string;
+            updatedAt: components["schemas"]["Instant"];
+        };
+        FinanceDuesFeeChange: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            dueDay?: number;
+            /** Format: int32 */
+            dueMonth?: number;
+            joinRule?: components["schemas"]["DuesJoinRule"] | null;
+            membersRaise?: boolean | null;
+            name?: string | null;
+            payers?: components["schemas"]["RestrictionAudience"] | null;
+            rates?: components["schemas"]["FinanceDuesRate"][] | null;
+            /** Format: int32 */
+            requestDay?: number;
+            /** Format: int32 */
+            requestMonth?: number;
+        };
+        FinanceDuesFeeRequest: {
+            /** Format: int32 */
+            accountId?: number | null;
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            dueDay?: number;
+            /** Format: int32 */
+            dueMonth?: number;
+            /** Format: int32 */
+            fundId?: number | null;
+            joinRule?: components["schemas"]["DuesJoinRule"] | null;
+            membersRaise?: boolean | null;
+            name?: string | null;
+            /** Format: int32 */
+            partnerAccountId?: number | null;
+            payers?: components["schemas"]["RestrictionAudience"] | null;
+            rates?: components["schemas"]["FinanceDuesRate"][] | null;
+            /** Format: int32 */
+            requestDay?: number;
+            /** Format: int32 */
+            requestMonth?: number;
+        };
         FinanceDuesInvoiceIssue: {
             address?: string | null;
             dueDate?: components["schemas"]["LocalDate"] | null;
@@ -84869,6 +85154,23 @@ export interface components {
             paidOn?: components["schemas"]["LocalDate"] | null;
             purpose?: string | null;
         };
+        FinanceDuesPeriod: {
+            dueOn: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            entryCount: number;
+            /** Format: int64 */
+            missingCents: number;
+            /** Format: int32 */
+            openCount: number;
+            /** Format: int64 */
+            paidCents: number;
+            /** Format: int32 */
+            paidCount: number;
+            /** Format: int32 */
+            planId: number;
+            /** Format: int32 */
+            year: number;
+        };
         FinanceDuesPlan: {
             /** Format: int32 */
             accountId: number | null;
@@ -84880,6 +85182,8 @@ export interface components {
             dueOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             entryCount: number;
+            /** Format: int32 */
+            feeId: number | null;
             /** Format: int32 */
             fundId: number | null;
             /** Format: int32 */
@@ -84943,7 +85247,9 @@ export interface components {
             /** Format: int64 */
             amountCents: number;
             /** Format: int32 */
-            groupId: number;
+            groupId: number | null;
+            /** Format: int32 */
+            tagId: number | null;
         };
         FinanceDuesWaiver: {
             reason?: string | null;
@@ -92004,7 +92310,7 @@ export interface components {
             userTypes?: components["schemas"]["StationUserType"][] | null;
         };
         /** @enum {string} */
-        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "FINANCE_ACCOUNT_BOOKKEEPERS" | "FINANCE_ACCOUNT_VIEWERS" | "FINANCE_FUND_BOOKKEEPERS" | "FINANCE_FUND_VIEWERS" | "FINANCE_BUDGET_OWNERS" | "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS" | "FINANCE_PARTNER_ACCOUNT_VIEWERS" | "FINANCE_PARTNER_BUDGET_OWNERS";
+        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "FINANCE_ACCOUNT_BOOKKEEPERS" | "FINANCE_ACCOUNT_VIEWERS" | "FINANCE_FUND_BOOKKEEPERS" | "FINANCE_FUND_VIEWERS" | "FINANCE_BUDGET_OWNERS" | "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS" | "FINANCE_PARTNER_ACCOUNT_VIEWERS" | "FINANCE_PARTNER_BUDGET_OWNERS" | "FINANCE_DUES_FEE_PAYERS";
         ResultFieldCondition: {
             /** Format: int32 */
             fieldId?: number;
@@ -95906,6 +96212,7 @@ export type DocumentTemplateResponse = components['schemas']['DocumentTemplateRe
 export type DocumentTemplateSummary = components['schemas']['DocumentTemplateSummary'];
 export type DocumentTimestampCheck = components['schemas']['DocumentTimestampCheck'];
 export type DraftPreviewRequest = components['schemas']['DraftPreviewRequest'];
+export type DuesJoinRule = components['schemas']['DuesJoinRule'];
 export type DuesStatus = components['schemas']['DuesStatus'];
 export type EditMessageRequest = components['schemas']['EditMessageRequest'];
 export type EditScope = components['schemas']['EditScope'];
@@ -96104,9 +96411,13 @@ export type FinanceDonationYear = components['schemas']['FinanceDonationYear'];
 export type FinanceDonorDonations = components['schemas']['FinanceDonorDonations'];
 export type FinanceDuesAmount = components['schemas']['FinanceDuesAmount'];
 export type FinanceDuesEntry = components['schemas']['FinanceDuesEntry'];
+export type FinanceDuesFee = components['schemas']['FinanceDuesFee'];
+export type FinanceDuesFeeChange = components['schemas']['FinanceDuesFeeChange'];
+export type FinanceDuesFeeRequest = components['schemas']['FinanceDuesFeeRequest'];
 export type FinanceDuesInvoiceIssue = components['schemas']['FinanceDuesInvoiceIssue'];
 export type FinanceDuesPayment = components['schemas']['FinanceDuesPayment'];
 export type FinanceDuesPaymentRequest = components['schemas']['FinanceDuesPaymentRequest'];
+export type FinanceDuesPeriod = components['schemas']['FinanceDuesPeriod'];
 export type FinanceDuesPlan = components['schemas']['FinanceDuesPlan'];
 export type FinanceDuesPlanChange = components['schemas']['FinanceDuesPlanChange'];
 export type FinanceDuesPlanRequest = components['schemas']['FinanceDuesPlanRequest'];
@@ -97884,6 +98195,11 @@ export const DocumentTemplateKind = {
     PDF: "PDF",
 } as const;
 
+export const DuesJoinRule = {
+    DUE_DATE_CUTS_OFF: "DUE_DATE_CUTS_OFF",
+    JOINING_YEAR: "JOINING_YEAR",
+} as const;
+
 export const DuesStatus = {
     OPEN: "OPEN",
     PAID: "PAID",
@@ -98915,6 +99231,7 @@ export const RestrictionType = {
     FINANCE_ACCOUNT_BOOKKEEPERS: "FINANCE_ACCOUNT_BOOKKEEPERS",
     FINANCE_ACCOUNT_VIEWERS: "FINANCE_ACCOUNT_VIEWERS",
     FINANCE_BUDGET_OWNERS: "FINANCE_BUDGET_OWNERS",
+    FINANCE_DUES_FEE_PAYERS: "FINANCE_DUES_FEE_PAYERS",
     FINANCE_FUND_BOOKKEEPERS: "FINANCE_FUND_BOOKKEEPERS",
     FINANCE_FUND_VIEWERS: "FINANCE_FUND_VIEWERS",
     FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS: "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS",

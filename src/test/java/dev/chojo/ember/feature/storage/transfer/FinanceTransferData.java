@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
+import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
@@ -37,6 +38,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -88,7 +90,8 @@ import java.util.UUID;
  * confirmed with the CSV layout kept for the account, and a mail rule that files invoices for the bank account. Who
  * keeps the books of the accounts and who views the bank account is set by member, group and tag, a budget for gear
  * on the bank account has a part for boots and an owner, the dues plan charges a group a rate of its own, the dues
- * category has a sub-category, a one-time budget for a new station house runs above the range of an int, and the
+ * category has a sub-category, a standing membership fee paid by the group with a rate for the tag has opened its
+ * period of the year on the bank account, a one-time budget for a new station house runs above the range of an int, and the
  * station's financial year starts in July with its budgets visible to all members and the address of a donor read
  * from two text profile fields. The holder has the starter template for receipts members draw themselves. The mail
  * rule stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
@@ -130,6 +133,8 @@ record FinanceTransferData(
     static final String PART = "Stiefel 2026";
     static final String SUB_CATEGORY = "Jugendbeiträge";
     static final long GROUP_RATE = 2400;
+    static final String STANDING_FEE = "Mitgliedsbeitrag";
+    static final long TAG_RATE = 1200;
     static final FinanceSettings SETTINGS = new FinanceSettings(7, BudgetVisibility.MEMBERS);
     static final List<String> ADDRESS_FIELDS = List.of("Anschrift Straße", "Anschrift Ort");
     static final String BIG_BUDGET = "Neues Gerätehaus";
@@ -339,7 +344,22 @@ record FinanceTransferData(
         int entry = dues.createEntry(plan, memberId, "Dora Donor", 6000).orElseThrow();
         dues.addPayment(duesPayment.id(), entry);
         dues.setAmount(entry, 6000, false);
-        dues.setRates(plan, List.of(new FinanceDuesRate(group, GROUP_RATE)));
+        dues.setRates(plan, List.of(FinanceDuesRate.group(group, GROUP_RATE)));
+        var standing = new FinanceDuesFeeRepository();
+        int standingFee = standing.create(
+                stationId,
+                new FinanceDuesFeeRepository.Target(
+                        giro.id(), funds.findByAccount(giro.id()).getFirst().id(), fees.id(), null, null),
+                new FinanceDuesFeeRepository.Terms(STANDING_FEE, 6000, 1, 15, 3, 31, DuesJoinRule.JOINING_YEAR, true),
+                memberId);
+        standing.setRates(standingFee, List.of(FinanceDuesRate.tag(tag, TAG_RATE)));
+        restrictions.setAudience(
+                RestrictionType.FINANCE_DUES_FEE_PAYERS,
+                standingFee,
+                new RestrictionAudience(List.of(), List.of(group), List.of(), List.of(), RestrictionMode.OR));
+        int period =
+                dues.createPlan(stationId, giro.id(), fees.id(), STANDING_FEE + " " + YEAR, YEAR, 6000, DAY, memberId);
+        dues.setFee(period, standingFee);
 
         var template = templates.create(
                 new Owner.Station(stationId),

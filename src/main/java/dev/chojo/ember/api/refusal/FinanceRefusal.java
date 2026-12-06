@@ -655,7 +655,27 @@ public enum FinanceRefusal implements Refusal {
     DONOR_NOT_OWN(
             210,
             HttpStatus.FORBIDDEN,
-            "Receipts are drawn only for one's own donations and those of the children one looks after");
+            "Receipts are drawn only for one's own donations and those of the children one looks after"),
+
+    /** A rate of dues for no group and no tag, or for both at once. */
+    DUES_RATE_ONE_GROUP_OR_TAG(211, HttpStatus.BAD_REQUEST, "A rate is for exactly one group or one tag"),
+
+    /** A standing fee that is not at this station, or not on an account the reader reads. */
+    DUES_FEE_NOT_HERE(212, HttpStatus.NOT_FOUND, "That fee is not here"),
+
+    /** A request or due date of a standing fee on a day that not every year has, or on none at all. */
+    DUES_FEE_DATE_INVALID(
+            213, HttpStatus.BAD_REQUEST, "A fee's dates need a day every year has, so the 29th of February is out"),
+
+    /** A standing fee due before the day each year it asks for its payments. */
+    DUES_FEE_DUE_BEFORE_REQUEST(214, HttpStatus.BAD_REQUEST, "A fee falls due on or after the day it is requested"),
+
+    /** A change of a standing fee that is archived. */
+    DUES_FEE_ARCHIVED(215, HttpStatus.CONFLICT, "This fee is archived; take it back into use to change it"),
+
+    /** A standing fee removed after it opened a period, which keeps it; archiving it stops it instead. */
+    DUES_FEE_HAS_PERIODS(
+            216, HttpStatus.CONFLICT, "This fee has opened a period, so it stays; archive it to stop it instead");
 
     private final Definition definition;
 

@@ -31686,6 +31686,183 @@
         } ]
       }
     },
+    "/api/v1/finance/dues/fees" : {
+      "post" : {
+        "summary" : "Set up a standing fee that opens one period a year",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesFee"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesFeeRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the standing fees paid into the accounts the caller reads, each with its periods",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesFee"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/dues/fees/{id}" : {
+      "get" : {
+        "summary" : "One standing fee the caller reads, with its periods",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesFee"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Change a standing fee; the change reaches the next period it opens",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesFee"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceDuesFeeChange"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a standing fee that never opened a period",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/dues/fees/{id}/archive" : {
+      "post" : {
+        "summary" : "Archive a standing fee so it opens no more periods; the periods it opened stay",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesFee"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Take an archived standing fee back into use",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesFee"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/dues/mine" : {
       "get" : {
         "summary" : "The dues the caller and the members in their care owe or owed, with where to pay them",
@@ -72876,6 +73053,10 @@
           }
         }
       },
+      "DuesJoinRule" : {
+        "type" : "string",
+        "enum" : [ "DUE_DATE_CUTS_OFF", "JOINING_YEAR" ]
+      },
       "DuesStatus" : {
         "type" : "string",
         "enum" : [ "OPEN", "PAID", "WAIVED" ]
@@ -77542,6 +77723,215 @@
         },
         "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId" ]
       },
+      "FinanceDuesFee" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerCategoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requestMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requestDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "joinRule" : {
+            "$ref" : "#/components/schemas/DuesJoinRule"
+          },
+          "membersRaise" : {
+            "type" : "boolean"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "rates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          },
+          "payers" : {
+            "$ref" : "#/components/schemas/RestrictionAudience"
+          },
+          "periods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesPeriod"
+            }
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "updatedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "partnerAccountId", "partnerCategoryId", "name", "amountCents", "requestMonth", "requestDay", "dueMonth", "dueDay", "joinRule", "membersRaise", "active", "rates", "payers", "periods", "createdAt", "updatedAt" ]
+      },
+      "FinanceDuesFeeChange" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requestMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requestDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rates" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          },
+          "payers" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "joinRule" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DuesJoinRule"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
+      },
+      "FinanceDuesFeeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requestMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requestDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rates" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          },
+          "payers" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "joinRule" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DuesJoinRule"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
+      },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
         "properties" : {
@@ -77621,6 +78011,43 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "FinanceDuesPeriod" : {
+        "type" : "object",
+        "properties" : {
+          "planId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "entryCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "openCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missingCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "planId", "year", "dueOn", "entryCount", "openCount", "paidCount", "missingCents", "paidCents" ]
       },
       "FinanceDuesPlan" : {
         "type" : "object",
@@ -77712,9 +78139,13 @@
           "partnerCategoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "feeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -77811,7 +78242,11 @@
         "type" : "object",
         "properties" : {
           "groupId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "tagId" : {
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "amountCents" : {
@@ -77819,7 +78254,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "groupId", "amountCents" ]
+        "required" : [ "groupId", "tagId", "amountCents" ]
       },
       "FinanceDuesWaiver" : {
         "type" : "object",
@@ -98293,7 +98728,7 @@
       },
       "RestrictionType" : {
         "type" : "string",
-        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS", "FINANCE_FUND_BOOKKEEPERS", "FINANCE_FUND_VIEWERS", "FINANCE_BUDGET_OWNERS", "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS", "FINANCE_PARTNER_ACCOUNT_VIEWERS", "FINANCE_PARTNER_BUDGET_OWNERS" ]
+        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS", "FINANCE_FUND_BOOKKEEPERS", "FINANCE_FUND_VIEWERS", "FINANCE_BUDGET_OWNERS", "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS", "FINANCE_PARTNER_ACCOUNT_VIEWERS", "FINANCE_PARTNER_BUDGET_OWNERS", "FINANCE_DUES_FEE_PAYERS" ]
       },
       "ResultFieldCondition" : {
         "type" : "object",

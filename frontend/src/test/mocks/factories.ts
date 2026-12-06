@@ -330,7 +330,7 @@ export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}):
     return {
         id: nextId++, stationId: 'test-station', accountId: 1, fundId: null, categoryId: 1, name: 'Beitrag 2026', year: 2026, amountCents: 6000,
         dueOn: '2026-03-31', membersRaise: false, sourceEventId: null, sourceEventDate: null, rates: [], entryCount: 0, openCount: 0, paidCount: 0, missingCents: 0, paidCents: 0,
-        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, partnerCategoryId: null, ...overrides,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, partnerCategoryId: null, feeId: null, ...overrides,
     }
 }
 

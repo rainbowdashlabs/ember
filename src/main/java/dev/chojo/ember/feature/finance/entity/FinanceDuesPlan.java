@@ -21,11 +21,11 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param fundId       the fund of the account the dues are paid into, or null where they are collected on a partner's
  * @param categoryId   the category of income the payments are booked on, or null where they are collected on a
  *                     partner's account
- * @param amountCents  what a member owes, unless a rate of one of their groups is lower
+ * @param amountCents  what a member owes where none of the rates matches them
  * @param membersRaise whether a member may set their own open dues higher than the plan asks of them
  * @param sourceEventId   the appointment whose accepted sign-ups the plan follows as a payment request, or null
  * @param sourceEventDate the date of that appointment, or null
- * @param rates        lower amounts for the members of some groups
+ * @param rates        other amounts for the members of some groups or the carriers of some tags
  * @param entryCount   how many members owe dues under the plan
  * @param openCount    how many of them have not paid in full and were not let go
  * @param paidCount    how many of them paid in full and were not let go
@@ -34,6 +34,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param partnerAccountId  the account or fund of a partner station the dues are collected on, as this station
  *                          knows it, or null
  * @param partnerCategoryId the category at the partner station the payments are booked on, or null
+ * @param feeId        the standing fee the plan is the period of, for its year, or null for a plan of its own
  */
 public record FinanceDuesPlan(
         int id,
@@ -57,7 +58,8 @@ public record FinanceDuesPlan(
         Instant createdAt,
         Instant updatedAt,
         @Nullable Integer partnerAccountId,
-        @Nullable Integer partnerCategoryId) {
+        @Nullable Integer partnerCategoryId,
+        @Nullable Integer feeId) {
 
     /** Reads a plan row with its totals; the rates are added with {@link #withRates}. */
     public static RowMapping<FinanceDuesPlan> map() {
@@ -83,7 +85,8 @@ public record FinanceDuesPlan(
                 row.get("created_at", INSTANT_TIMESTAMP),
                 row.get("updated_at", INSTANT_TIMESTAMP),
                 row.getObject("partner_account_id", Integer.class),
-                row.getObject("partner_category_id", Integer.class));
+                row.getObject("partner_category_id", Integer.class),
+                row.getObject("fee_id", Integer.class));
     }
 
     /**
@@ -115,7 +118,8 @@ public record FinanceDuesPlan(
                 createdAt,
                 updatedAt,
                 partnerAccountId,
-                partnerCategoryId);
+                partnerCategoryId,
+                feeId);
     }
 
     /**
@@ -128,15 +132,13 @@ public record FinanceDuesPlan(
     }
 
     /**
-     * What a member owes under the plan: the lowest of the plan's amount and the rates of their groups.
+     * What a member owes under the plan: the lowest rate matching their groups and tags, else the plan's amount.
      *
      * @param groupIds the member's groups
+     * @param tagIds   the member's tags
      * @return the amount in euro cents
      */
-    public long amountFor(List<Integer> groupIds) {
-        return rates.stream()
-                .filter(rate -> groupIds.contains(rate.groupId()))
-                .mapToLong(FinanceDuesRate::amountCents)
-                .reduce(amountCents, Math::min);
+    public long amountFor(List<Integer> groupIds, List<Integer> tagIds) {
+        return FinanceDuesRate.lowestFor(amountCents, rates, groupIds, tagIds);
     }
 }

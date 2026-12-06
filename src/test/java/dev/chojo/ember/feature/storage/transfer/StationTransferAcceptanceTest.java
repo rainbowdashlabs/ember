@@ -44,6 +44,7 @@ import dev.chojo.ember.feature.federation.service.LendingUidClashes;
 import dev.chojo.ember.feature.federation.service.MovedStationSwitchover;
 import dev.chojo.ember.feature.federation.service.PartnersLeftBehind;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
@@ -58,6 +59,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
@@ -951,7 +953,10 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertEquals(giro.id(), reimbursement.suggestedAccountId());
 
         var dues = new FinanceDuesRepository();
-        var plan = dues.findPlans(destination, List.of(giro.id())).getFirst();
+        var plan = dues.findPlans(destination, List.of(giro.id())).stream()
+                .filter(found -> found.feeId() == null)
+                .findFirst()
+                .orElseThrow();
         var entry = dues.findEntries(plan.id()).getFirst();
         assertEquals(DuesStatus.PAID, entry.status());
         assertEquals(member, entry.memberId());
@@ -1029,7 +1034,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
     /**
      * Who reaches the accounts arrives named by the arrived member, group and tag, so the member still keeps their
      * books; the nested budget keeps its frame, its account and its owner, the dues rate keeps its group, the
-     * sub-category its parent, and the settings arrive. The shares with the partner station name the partner as it
+     * standing fee keeps its account, its tag rate and its paying group and its period points at it, the sub-category its
+     * parent, and the settings arrive. The shares with the partner station name the partner as it
      * arrived, found by its uid, and so do the accounts and budgets the partner shares, with their people, and the
      * record of what the partner's people changed.
      */
@@ -1089,10 +1095,28 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                         .audienceOf(RestrictionType.FINANCE_BUDGET_OWNERS, frame.id())
                         .memberIds());
 
-        var plan = new FinanceDuesRepository()
-                .findPlans(destination, List.of(giroId))
-                .getFirst();
-        assertEquals(List.of(new FinanceDuesRate(group, FinanceTransferData.GROUP_RATE)), plan.rates());
+        var arrivedPlans = new FinanceDuesRepository().findPlans(destination, List.of(giroId));
+        var plan = arrivedPlans.stream()
+                .filter(found -> found.feeId() == null)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(List.of(FinanceDuesRate.group(group, FinanceTransferData.GROUP_RATE)), plan.rates());
+        var fee = new FinanceDuesFeeRepository().findFees(destination).getFirst();
+        assertEquals(FinanceTransferData.STANDING_FEE, fee.name());
+        assertEquals(giroId, fee.accountId());
+        assertEquals(DuesJoinRule.JOINING_YEAR, fee.joinRule());
+        assertEquals(List.of(FinanceDuesRate.tag(tag, FinanceTransferData.TAG_RATE)), fee.rates());
+        assertEquals(
+                List.of(group),
+                restrictionService
+                        .audienceOf(RestrictionType.FINANCE_DUES_FEE_PAYERS, fee.id())
+                        .groupIds());
+        var period = arrivedPlans.stream()
+                .filter(found -> found.feeId() != null)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(fee.id(), period.feeId(), "the period points at the fee as it arrived");
+        assertEquals(FinanceTransferData.YEAR, period.year());
 
         var categories = new FinanceCategoryRepository().findByStation(destination);
         var fees = categories.stream()

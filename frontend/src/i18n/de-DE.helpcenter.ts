@@ -3128,8 +3128,9 @@ volumes:
             planText: 'Gib dem Plan einen Namen, ein Jahr, einen Betrag und ein Fälligkeitsdatum. Wähle das Konto und die '
                 + 'Kategorie, auf die die Zahlungen gebucht werden. Unter „Wer zahlt“ wählst du Gruppen, Merkmale oder '
                 + 'einzelne Mitglieder; ohne Auswahl zahlen alle aktuellen Mitglieder.',
-            ratesText: 'Mit einer Ermäßigung zahlen die Mitglieder einer Gruppe weniger, etwa die Jugend. Wer in mehreren '
-                + 'Gruppen mit Ermäßigung ist, zahlt den niedrigsten Betrag. Ein Klick auf den Namen öffnet den Plan.',
+            ratesText: 'Mit einem abweichenden Betrag zahlen die Mitglieder einer Gruppe stattdessen einen anderen Betrag, '
+                + 'etwa die Jugend. Wer zu mehreren dieser Gruppen gehört, zahlt den niedrigsten davon. Ein Klick auf den '
+                + 'Namen öffnet den Plan.',
             missingTitle: 'Wer noch fehlt',
             missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge aller Pläne, die noch nicht bezahlt sind. Eine '
                 + 'Zahlung buchst du direkt hier mit dem Geldschein.',
@@ -3172,7 +3173,7 @@ volumes:
             invoiceText: 'Für einen offenen Beitrag stellst du im Menü eine Rechnung aus. Sie gilt als bezahlt, '
                 + 'sobald der Beitrag ganz bezahlt ist; danach speicherst du sie aus demselben Menü.',
             changeTitle: 'Den Plan ändern',
-            changeText: 'Änderst du den Betrag oder die Ermäßigungen, übernehmen ihn alle Beiträge ohne Zahlung, die '
+            changeText: 'Änderst du den Betrag oder die abweichenden Beträge, übernehmen ihn alle Beiträge ohne Zahlung, die '
                 + 'weder erlassen noch einzeln geändert sind. Änderst du nur Name, Jahr oder Fälligkeit, bleiben '
                 + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
                 + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '

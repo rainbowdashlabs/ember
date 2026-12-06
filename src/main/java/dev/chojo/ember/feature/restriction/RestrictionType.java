@@ -239,6 +239,19 @@ public enum RestrictionType {
             "owner_restriction_mode",
             StationPermission.FINANCE_MANAGER,
             true,
+            true),
+    /**
+     * Who pays a standing fee. It guards nothing: it is only read for the members each period takes in, and an
+     * audience naming nobody takes in every member.
+     */
+    FINANCE_DUES_FEE_PAYERS(
+            "finance_dues_fee_payer_restriction",
+            "fee_id",
+            "finance_dues_fee",
+            "id",
+            "payer_restriction_mode",
+            StationPermission.FINANCE_MANAGER,
+            false,
             true);
 
     private final String table;
