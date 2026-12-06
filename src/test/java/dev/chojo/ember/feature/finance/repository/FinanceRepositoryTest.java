@@ -70,6 +70,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                         LocalDate.of(2025, 3, 1),
                         "Feuerwehr",
                         "Kassenwart",
+                        null,
                         null));
         assertEquals("", created.address());
         assertTrue(created.mayIssueDonationReceipts());
@@ -84,15 +85,17 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                                 null,
                                 null,
                                 null,
-                                "Kein Ausweis der Umsatzsteuer"))
+                                "Kein Ausweis der Umsatzsteuer",
+                                null))
                 .orElseThrow();
         assertEquals("Förderverein e.V.", changed.name());
         assertFalse(changed.mayIssueDonationReceipts());
         assertEquals("Kein Ausweis der Umsatzsteuer", changed.vatNote());
         assertTrue(holders.findById(created.id()).isPresent());
         assertTrue(holders.findByStation(station.id()).stream().anyMatch(holder -> holder.id() == created.id()));
-        assertTrue(holders.update(Integer.MAX_VALUE, new HolderDraft("x", null, null, null, null, null, null, null))
-                .isEmpty());
+        assertTrue(
+                holders.update(Integer.MAX_VALUE, new HolderDraft("x", null, null, null, null, null, null, null, null))
+                        .isEmpty());
 
         assertFalse(holders.delete(created.id(), Integer.MAX_VALUE), "a holder is not removed through another station");
         assertTrue(holders.delete(created.id(), station.id()));
@@ -105,9 +108,10 @@ class FinanceRepositoryTest extends RepositoryTestBase {
      */
     @Test
     void theOnlyFundFollowsItsAccount() {
-        var association =
-                holders.create(station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
-        var youth = holders.create(station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null));
+        var association = holders.create(
+                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null));
+        var youth =
+                holders.create(station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null));
         var account = accounts.create(
                 station.id(),
                 new AccountDraft(association.id(), "Handkasse", AccountKind.CASH, null, null, null, false));
@@ -141,7 +145,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     @Test
     void anAccountIsStoredArchivedAndRemoved() {
         var holder = holders.create(
-                station.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null));
         var account = accounts.create(
                 station.id(),
                 new AccountDraft(
@@ -178,7 +182,8 @@ class FinanceRepositoryTest extends RepositoryTestBase {
     /** An account is read by those named among its bookkeepers or viewers, and by nobody when it names nobody. */
     @Test
     void anAccountIsReadByItsAudiencesOnly() {
-        var holder = holders.create(station.id(), new HolderDraft("Station", null, null, null, null, null, null, null));
+        var holder = holders.create(
+                station.id(), new HolderDraft("Station", null, null, null, null, null, null, null, null));
         var kept = accounts.create(
                 station.id(), new AccountDraft(holder.id(), "Kept", AccountKind.CASH, null, null, null, false));
         var viewed = accounts.create(

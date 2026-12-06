@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /** The address book and members' bank details, and who reads and changes them. */
 class FinanceAddressBookServiceTest extends RepositoryTestBase {
@@ -60,7 +61,11 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         book = new FinanceAddressBookService(new FinanceAddressBookRepository(), access, new PaymentCodeService());
         guards = new FinanceAddressBookGuards(financeAccess(), new FinanceAddressBookRepository(), stationMemberRepo);
         var setup = new FinanceSetupService(
-                new FinanceHolderRepository(), accounts, new FinanceBookingRepository(), restrictionService);
+                new FinanceHolderRepository(),
+                accounts,
+                new FinanceBookingRepository(),
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         station = stationRepo.create("Finance Address Book Station");
         otherStation = stationRepo.create("Finance Address Book Other");
         keeperAccount = accountRepo.create("book-keeper@test.com", "Karla", "Keeper");
@@ -72,15 +77,15 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         strangerKeeper = stranger;
-        var holder =
-                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null));
         setup.createAccount(
                 station.id(),
                 new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false),
                 only(keeper),
                 only(viewer));
         var otherHolder = setup.createHolder(
-                otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
+                otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null, null));
         setup.createAccount(
                 otherStation.id(),
                 new AccountDraft(otherHolder.id(), "Fremd", AccountKind.CASH, null, null, null, false),

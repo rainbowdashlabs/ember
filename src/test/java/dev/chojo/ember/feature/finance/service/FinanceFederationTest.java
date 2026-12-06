@@ -74,6 +74,7 @@ import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedE
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -210,7 +211,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 bookingRepo,
                 invoiceRepo,
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -316,7 +318,12 @@ class FinanceFederationTest extends RepositoryTestBase {
                 stationRepo);
         federated = new FederatedFinanceService(partnerService, transport.transport());
         forwarded = new ForwardedFinanceCalls(federated);
-        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(),
+                accounts,
+                bookingRepo,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
 
         association = stationRepo.create("Förderverein Finanzen");
         youth = stationRepo.create("Jugendfeuerwehr Finanzen");
@@ -327,7 +334,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         warden = stationMemberRepo.create(youth.id(), wardenAccount.id());
         auditor = stationMemberRepo.create(youth.id(), auditorAccount.id());
         holder = setup.createHolder(
-                association.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+                association.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null));
         gear = categories.create(association.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         income = categories.create(association.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
     }

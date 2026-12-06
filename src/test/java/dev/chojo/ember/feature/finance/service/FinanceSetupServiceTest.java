@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /** Setting up holders and accounts, and what each member may then do on an account. */
 class FinanceSetupServiceTest extends RepositoryTestBase {
@@ -52,7 +53,11 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setup() {
         setup = new FinanceSetupService(
-                new FinanceHolderRepository(), financeAccounts, new FinanceBookingRepository(), restrictionService);
+                new FinanceHolderRepository(),
+                financeAccounts,
+                new FinanceBookingRepository(),
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         access = new FinanceAccessService(
                 financeAccounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         station = stationRepo.create("Finance Setup Station");
@@ -64,7 +69,7 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         holder = setup.createHolder(
-                station.id(), new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null));
+                station.id(), new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null, null));
     }
 
     @AfterAll
@@ -91,16 +96,17 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     void aHolderWithoutANameIsRefused() {
         assertRefused(
                 FinanceRefusal.HOLDER_NAME_MISSING,
-                () -> setup.createHolder(station.id(), new HolderDraft(" ", null, null, null, null, null, null, null)));
+                () -> setup.createHolder(
+                        station.id(), new HolderDraft(" ", null, null, null, null, null, null, null, null)));
     }
 
     /** A holder is changed, and one with accounts is not removed. */
     @Test
     void aHolderWithAccountsStays() {
-        var other =
-                setup.createHolder(station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null));
+        var other = setup.createHolder(
+                station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null));
         var renamed = setup.updateHolder(
-                other.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null));
+                other.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null));
         assertEquals("Jugendfeuerwehr", renamed.name());
         var account = setup.createAccount(station.id(), cash(other.id(), "Jugendkasse"), nobody(), nobody());
 
@@ -111,7 +117,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertTrue(setup.findHolder(other.id()).isEmpty());
         assertRefused(
                 FinanceRefusal.HOLDER_NOT_HERE,
-                () -> setup.updateHolder(other.id(), new HolderDraft("x", null, null, null, null, null, null, null)));
+                () -> setup.updateHolder(
+                        other.id(), new HolderDraft("x", null, null, null, null, null, null, null, null)));
     }
 
     /** A bank account keeps its IBAN compact; a cash box drops the bank values it was sent. */
@@ -148,7 +155,7 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     @Test
     void wrongAccountValuesAreRefused() {
         var foreign = setup.createHolder(
-                otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
+                otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null, null));
 
         assertRefused(
                 FinanceRefusal.IBAN_NOT_VALID,
@@ -303,7 +310,7 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.HOLDER_NAME_MISSING,
                 () -> setup.createHolder(
-                        station.id(), new HolderDraft(null, null, null, null, null, null, null, null)));
+                        station.id(), new HolderDraft(null, null, null, null, null, null, null, null, null)));
     }
 
     /** An archived account keeps its audiences and can be taken back into use. */

@@ -47,7 +47,9 @@ record FinanceFixture(int stationId, FinanceAccount account, FinanceCategory exp
     static FinanceFixture at(Station station) {
         int name = NAMES.incrementAndGet();
         var holder = new FinanceHolderRepository()
-                .create(station.id(), new HolderDraft("Verein " + name, null, null, null, null, null, null, null));
+                .create(
+                        station.id(),
+                        new HolderDraft("Verein " + name, null, null, null, null, null, null, null, null));
         var account = ACCOUNTS.create(
                 station.id(),
                 new AccountDraft(holder.id(), "Kasse " + name, AccountKind.CASH, null, null, null, false));

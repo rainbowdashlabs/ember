@@ -20,7 +20,7 @@ import {SAMPLE_CATEGORIES} from '../sampleFinance'
  */
 const {t} = useI18n()
 
-const SETTINGS = {yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.MEMBERS}
+const SETTINGS = {yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.MEMBERS, addressFieldIds: []}
 const tree = categoryTree(SAMPLE_CATEGORIES)
 
 /** The sample saves nothing: it sits in an inert block. */

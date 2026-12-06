@@ -182,23 +182,6 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             Musterstadt, {{finance.date}}\\
             {{finance.signatory}}""";
 
-    private static final String COLLECTIVE_TEXT = """
-            **Sammelbestätigung über Zuwendungen {{finance.number}}**
-
-            Name und Anschrift des Zuwendenden: {{finance.recipientName}}, {{finance.recipientAddress}}
-
-            Art der Zuwendungen: {{finance.receiptKind}}
-
-            Gesamtbetrag der Zuwendungen im Jahr {{finance.year}}: {{finance.amount}} ({{finance.amountInWords}})
-
-            {{finance.donations}}
-
-            Wir sind wegen {{finance.exemptPurposes}} nach dem Freistellungsbescheid des {{finance.taxOffice}}, \
-            Steuernummer {{finance.taxNumber}}, vom {{finance.exemptionNoticeDate}} von der Körperschaftsteuer befreit.
-
-            Musterstadt, {{finance.date}}\\
-            {{finance.signatory}}""";
-
     private final FinanceSetupService setup;
     private final FinanceCategoryService categories;
     private final FinanceBudgetService budgets;
@@ -343,7 +326,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             today.minusYears(1).withDayOfMonth(1),
                             "die Förderung der Jugendhilfe und des Feuerschutzes",
                             "Lisa Weber, Kassenwartin",
-                            "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
+                            "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+                            null));
             var readers = members(auditor);
             giro = setup.createAccount(
                             stationId,
@@ -561,9 +545,10 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * The templates for invoices, donation receipts and collective receipts, set up by the administrator,
-         * who sets up the finances; then a receipt for this year's donation of the car dealer, a collective
-         * receipt for Hans Berger's donations of last year, and the invoice for the billed dues.
+         * The templates for invoices and donation receipts, set up by the administrator, who sets up the finances,
+         * beside the starter template for collective receipts the association got with its exemption notice; then a
+         * receipt for this year's donation of the car dealer, a collective receipt for Hans Berger's donations of
+         * last year, and the invoice for the billed dues.
          */
         private void documents() {
             var owner = new Owner.Station(station.stationId());
@@ -579,13 +564,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             author,
                             true)
                     .id();
-            int collectiveTemplate = templates
-                    .create(
-                            owner,
-                            template("Sammelbestätigung", TemplateFinanceKind.COLLECTIVE_RECEIPT, COLLECTIVE_TEXT),
-                            author,
-                            true)
-                    .id();
+            int collectiveTemplate = Objects.requireNonNull(
+                    holder.receiptTemplateId(), "the association has its exemption notice, which gives it the starter");
             var gift = bookings.bookings(keeper, readable(giro), year).stream()
                     .map(line -> line.booking())
                     .filter(booking -> Integer.valueOf(carDealer.id()).equals(booking.counterpartyId()))

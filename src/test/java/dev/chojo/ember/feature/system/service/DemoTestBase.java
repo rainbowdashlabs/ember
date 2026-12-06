@@ -43,6 +43,7 @@ import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
+import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
 import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.finance.service.FinanceShareService;
@@ -61,6 +62,7 @@ import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
 import dev.chojo.ember.feature.members.repository.MemberGroupSetRepository;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.repository.StationFieldSetRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -247,9 +249,20 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 mail,
                 mock(MailTemplateRenderer.class),
                 stationRepo);
-        var setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
+        var setup = new FinanceSetupService(
+                holders,
+                accounts,
+                bookings,
+                restrictionService,
+                new FinanceReceiptTemplates(wiring.templates(), holders));
         var categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookings, invoiceRepo, duesRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookings,
+                invoiceRepo,
+                duesRepo,
+                stationRepo,
+                new ProfileFieldRepository());
         var budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,

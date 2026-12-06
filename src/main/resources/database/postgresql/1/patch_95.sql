@@ -12,6 +12,7 @@ CREATE TABLE ember_schema.finance_holder
     exempt_purposes       TEXT,
     signatory             TEXT,
     vat_note              TEXT,
+    receipt_template_id   INTEGER REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
     created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -29,6 +30,7 @@ COMMENT ON COLUMN ember_schema.finance_holder.exemption_notice_date IS 'The date
 COMMENT ON COLUMN ember_schema.finance_holder.exempt_purposes IS 'The purposes the holder is recognised for, as printed on donation receipts, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.signatory IS 'The person who signs the holder''s receipts and invoices, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.vat_note IS 'The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT.';
+COMMENT ON COLUMN ember_schema.finance_holder.receipt_template_id IS 'References the collective receipt template members draw their own donation receipts of this holder from, or NULL when none is set. NULL again once the template is gone.';
 COMMENT ON COLUMN ember_schema.finance_holder.created_at IS 'When the holder was added.';
 
 CREATE TABLE ember_schema.finance_account
@@ -133,6 +135,20 @@ COMMENT ON COLUMN ember_schema.finance_settings.year_start_month IS
     'The month the financial year starts in, 1 for January. A financial year is named after the calendar year it starts in.';
 COMMENT ON COLUMN ember_schema.finance_settings.budget_visibility IS
     'Who sees the station''s budgets: ACCOUNT_READERS for the people who read an account (each account''s budgets to its readers), MEMBERS for every member holding FINANCE_BUDGET_READ, PUBLIC also for anybody on the station''s public pages. Open budgets show amounts and use, never bookings or names.';
+
+CREATE TABLE ember_schema.finance_address_field
+(
+    station_id INTEGER NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    field_id   INTEGER NOT NULL REFERENCES ember_schema.profile_field (id) ON DELETE CASCADE,
+    position   INTEGER NOT NULL,
+    PRIMARY KEY (station_id, field_id)
+);
+
+COMMENT ON TABLE ember_schema.finance_address_field IS
+    'The profile fields a member''s postal address is read from for the donation receipts members draw themselves, in the order they are printed, one line each.';
+COMMENT ON COLUMN ember_schema.finance_address_field.station_id IS 'References the station whose setting it is.';
+COMMENT ON COLUMN ember_schema.finance_address_field.field_id IS 'References the profile field read for one line of the address.';
+COMMENT ON COLUMN ember_schema.finance_address_field.position IS 'Where the line stands in the address, the smallest first.';
 
 CREATE TABLE ember_schema.finance_category
 (

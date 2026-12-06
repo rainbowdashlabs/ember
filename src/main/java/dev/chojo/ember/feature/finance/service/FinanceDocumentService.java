@@ -40,6 +40,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
+import dev.chojo.ember.feature.generator.entity.MissingValue;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentGeneratorService;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
 import dev.chojo.ember.feature.mail.entity.MailAttachment;
@@ -66,6 +68,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -510,18 +513,128 @@ public class FinanceDocumentService {
                         null,
                         request.address(),
                         request.email()));
-        var issuedOn = issuedOn(session, request.issuedOn());
         var kept = bookkeptAccountIds(session);
+        return fileCollective(
+                session,
+                template,
+                holder,
+                recipient,
+                request.memberId(),
+                request.counterpartyId(),
+                request.year(),
+                issuedOn(session, request.issuedOn()),
+                donations -> donations.stream().map(FinanceBooking::accountId).allMatch(kept::contains));
+    }
+
+    /**
+     * Issues the collective donation receipt a member draws for themselves or for a child they look after: every
+     * donation of the donor to the holder in a calendar year that no receipt confirms yet, issued today on the
+     * holder's receipt template. For a child, the caller is the donor on the receipt. Nobody needs to keep the books
+     * of the accounts the donations are on; the receipt is filed and numbered like any other.
+     *
+     * @param session the caller, who is the donor or looks after them
+     * @param request the holder, the template, the donor, the year and the address printed
+     * @return the document
+     */
+    public FinanceDocument issueOwnCollectiveReceipt(StationSession session, OwnCollectiveReceipt request) {
+        int me = session.member().id();
+        int donor = request.donorId();
+        Integer guardian = donor == me ? null : Integer.valueOf(guardianOf(donor, me));
+        var holder = holders.findById(request.holderId())
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        receiptHolder(holder.id());
+        FinanceBookingService.requireYearInRange(request.year());
+        var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.COLLECTIVE_RECEIPT);
+        var recipient = recipientOf(
+                session.stationId(),
+                new FinanceDocumentRecipient(
+                        guardian == null ? Integer.valueOf(donor) : guardian, null, null, request.address(), null));
+        return fileCollective(
+                session,
+                template,
+                holder,
+                recipient,
+                donor,
+                null,
+                request.year(),
+                issuedOn(session, null),
+                donations -> true);
+    }
+
+    /**
+     * The receipt template members draw their own receipts of a holder from, while it is one of the station's own
+     * collective receipt templates in use.
+     *
+     * @param holder the holder
+     * @return the template, empty when the holder has none or it is archived or gone
+     */
+    public Optional<DocumentTemplate> ownReceiptTemplate(FinanceHolder holder) {
+        Integer templateId = holder.receiptTemplateId();
+        if (templateId == null) return Optional.empty();
+        return templates
+                .find(templateId)
+                .filter(template -> template.owner().equals(new Owner.Station(holder.stationId())))
+                .filter(template -> !template.archived())
+                .filter(template -> template.financeKind() == TemplateFinanceKind.COLLECTIVE_RECEIPT);
+    }
+
+    /**
+     * The values a receipt template uses that the holder or the station leave empty, which would refuse the
+     * receipt as incomplete, checked the same way issuing checks them, with every value of the donor and the
+     * donations given.
+     *
+     * @param session  the caller
+     * @param holder   the holder issuing the receipt
+     * @param template its receipt template
+     * @return the labels of the missing values, empty when nothing is missing
+     */
+    public List<String> missingForReceipt(StationSession session, FinanceHolder holder, DocumentTemplate template) {
+        var today = issuedOn(session, null);
+        var facts = new FinanceFacts(
+                FinanceDocumentKind.COLLECTIVE_RECEIPT.reference(today.getYear(), 1),
+                today,
+                null,
+                1,
+                "",
+                "-",
+                "-",
+                today.getYear(),
+                List.of(new FinanceFacts.Donation(today, 1, false)),
+                issuerOf(holder),
+                null,
+                null);
+        var context = GenerationContext.forFinance(session.member().id(), template.issuer(), facts);
+        return generator.prepareFinance(template, session.stationId(), context).missing().stream()
+                .map(MissingValue::label)
+                .toList();
+    }
+
+    /**
+     * Files a collective receipt for the donations of one donor that no receipt confirms yet, under the lock on the
+     * holder's accounts. No donations, or donations the caller may not confirm, are refused alike, so nobody learns
+     * from it who donated.
+     */
+    private FinanceDocument fileCollective(
+            StationSession session,
+            DocumentTemplate template,
+            FinanceHolder holder,
+            Recipient recipient,
+            @Nullable Integer memberId,
+            @Nullable Integer counterpartyId,
+            int year,
+            LocalDate issuedOn,
+            Predicate<List<FinanceBooking>> confirmable) {
         int id = Transactions.call(() -> {
             accounts.findByStation(session.stationId()).stream()
                     .filter(account -> access.holdersOf(account).contains(holder.id()))
                     .map(FinanceAccount::id)
                     .sorted()
                     .forEach(bookings::lockAccount);
-            var donations = documents.unconfirmedDonations(
-                    holder.id(), request.memberId(), request.counterpartyId(), request.year());
-            boolean allKept = donations.stream().map(FinanceBooking::accountId).allMatch(kept::contains);
-            if (donations.isEmpty() || !allKept) throw FinanceRefusal.NO_DONATIONS_TO_CONFIRM.raise();
+            var donations = documents.unconfirmedDonations(holder.id(), memberId, counterpartyId, year);
+            if (donations.isEmpty() || !confirmable.test(donations)) {
+                throw FinanceRefusal.NO_DONATIONS_TO_CONFIRM.raise();
+            }
             return fileReceipt(
                     session,
                     template,
@@ -531,7 +644,7 @@ public class FinanceDocumentService {
                     donations,
                     "",
                     issuedOn,
-                    request.year());
+                    year);
         });
         return reread(session, id);
     }
@@ -1025,4 +1138,15 @@ public class FinanceDocumentService {
             this(templateId, holderId, memberId, counterpartyId, year, issuedOn, address, email, null);
         }
     }
+
+    /**
+     * A collective donation receipt a member draws for themselves or for a child they look after.
+     *
+     * @param templateId the holder's receipt template
+     * @param holderId   the holder the donations went to
+     * @param donorId    the member who donated: the caller, or a child the caller looks after
+     * @param year       the calendar year of the donations
+     * @param address    the postal address printed, read from the caller's profile
+     */
+    public record OwnCollectiveReceipt(int templateId, int holderId, int donorId, int year, String address) {}
 }

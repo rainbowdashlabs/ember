@@ -10,7 +10,7 @@ import {BudgetVisibility, type FinanceSettingsResponse} from '@/api/generated/sc
 import BudgetSettingsPanel from './BudgetSettingsPanel.vue'
 
 const SETTINGS: FinanceSettingsResponse = {
-    yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS,
+    yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS, addressFieldIds: [],
 }
 
 const api = vi.hoisted(() => ({

@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -44,6 +45,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
 
 /**
  * Funds of an account: an account starts with one fund that takes its bookings and opening balance, every booking
@@ -89,7 +91,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         guards = new FinanceBookingGuards(
                 access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         var holders = new FinanceHolderRepository();
-        setup = new FinanceSetupService(holders, financeAccounts, bookingRepo, restrictionService);
+        setup = new FinanceSetupService(
+                holders, financeAccounts, bookingRepo, restrictionService, mock(FinanceReceiptTemplates.class));
         funds = new FinanceFundService(fundRepo, financeAccounts, holders, bookingRepo, access, restrictionService);
         var categories = new FinanceCategoryService(
                 categoryRepo,
@@ -97,7 +100,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 bookingRepo,
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Fund Station");
         keeperAccount = accountRepo.create("fund-keeper@test.com", "Kurt", "Keeper");
         youthAccount = accountRepo.create("fund-youth@test.com", "Jana", "Youth");
@@ -106,9 +110,9 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         youthKeeper = stationMemberRepo.create(station.id(), youthAccount.id());
         youthReader = stationMemberRepo.create(station.id(), readerAccount.id());
         association = setup.createHolder(
-                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null));
         youth = setup.createHolder(
-                station.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null));
         donations = categories.create(station.id(), new CategoryDraft(null, "Spenden", CategoryDirection.INCOME));
     }
 
@@ -304,8 +308,8 @@ class FinanceFundServiceTest extends RepositoryTestBase {
         var pair = bookings.transfer(
                 session(keeper), new TransferDraft(giro.id(), giro.id(), DAY, 50, null, first.id(), youthFund.id()));
         var elsewhere = stationRepo.create("Finance Fund Elsewhere");
-        var strange =
-                setup.createHolder(elsewhere.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
+        var strange = setup.createHolder(
+                elsewhere.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null, null));
 
         assertRefused(FinanceRefusal.FUND_IN_USE, () -> funds.delete(youthFund));
         assertRefused(

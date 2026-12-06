@@ -371,17 +371,36 @@ public class DocumentTemplateService {
     }
 
     /**
+     * Creates a template a station is given from the start, such as its starter template for donation receipts.
+     * Nobody is recorded as its author, and it may carry a finance kind.
+     *
+     * @param station the station that keeps it
+     * @param request the template
+     * @return the template as written
+     */
+    public DocumentTemplate createStarter(Owner.Station station, DocumentTemplateRequest request) {
+        requireAudienceAllowed(station, request);
+        var draft = checks.draft(station, request, null);
+        var template = Transactions.call(() -> write(station, draft, request.audience(), null));
+        log.info("Starter document template {} created for {}", template.id(), station);
+        return template;
+    }
+
+    /**
      * Writes a new template with its content and its audience, as it stands, for a caller
      * that has checked it and holds the transaction.
      *
      * @param owner    the station or the association that keeps it
      * @param draft    the template
      * @param audience for whom it is meant, everybody where null
-     * @param authorId the account that creates it
+     * @param authorId the account that creates it, or null for a template the product sets up itself
      * @return the template as written
      */
     DocumentTemplate write(
-            Owner owner, DocumentTemplateDraft draft, @Nullable RestrictionAudience audience, int authorId) {
+            Owner owner,
+            DocumentTemplateDraft draft,
+            @Nullable RestrictionAudience audience,
+            @Nullable Integer authorId) {
         var written = templates.create(owner, draft, authorId);
         writeContent(written.id(), draft.content());
         questions.write(written.id(), draft.questions());

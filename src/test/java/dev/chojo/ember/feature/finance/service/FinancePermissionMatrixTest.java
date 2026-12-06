@@ -67,6 +67,7 @@ import dev.chojo.ember.feature.finance.route.FinanceStatementRoutes.FinanceState
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceUpload;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteStatementUpload;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -231,7 +232,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 bookingRepo,
                 invoiceRepo,
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -339,7 +341,12 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
         statementGuards = new FinanceStatementGuards(statementRepo, access);
         reimbursementGuards = new FinanceReimbursementGuards(reimbursements, reimbursementRepo);
         duesGuards = new FinanceDuesGuards(dues, duesRepo);
-        var setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+        var setup = new FinanceSetupService(
+                new FinanceHolderRepository(),
+                accounts,
+                bookingRepo,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
 
         home = stationRepo.create("Wache Rechte");
         managingPartner = stationRepo.create("Partner verwaltet");
@@ -359,7 +366,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
         payer = memberOf("beitrag");
 
         holder = setup.createHolder(
-                home.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+                home.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null));
         gear = categories.create(home.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         income = categories.create(home.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         account = setup.createAccount(

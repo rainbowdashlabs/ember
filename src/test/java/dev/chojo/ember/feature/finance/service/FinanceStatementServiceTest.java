@@ -53,6 +53,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -73,6 +74,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * Reading statements, what their lines are suggested as, confirming them all together, and leaving lines out that
@@ -186,9 +188,20 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 duesService,
                 FinanceExpectedServices.withoutPartners(bookingService));
         guards = new FinanceStatementGuards(statementRepo, access);
-        setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
+        setup = new FinanceSetupService(
+                new FinanceHolderRepository(),
+                accounts,
+                bookingRepo,
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         var categories = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookingRepo, invoiceRepo, duesRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookingRepo,
+                invoiceRepo,
+                duesRepo,
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Statement Station");
         keeperAccount = accountRepo.create("statement-keeper@test.com", "Sven", "Keeper");
         viewerAccount = accountRepo.create("statement-viewer@test.com", "Vio", "Viewer");
@@ -197,7 +210,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         strangerAccount = accountRepo.create("statement-stranger@test.com", "Sam", "Stranger");
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
-        holder = setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         dues = categories.create(station.id(), new CategoryDraft(null, "Spenden", CategoryDirection.INCOME));
     }

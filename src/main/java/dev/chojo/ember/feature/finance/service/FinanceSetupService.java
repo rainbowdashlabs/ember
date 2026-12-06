@@ -45,17 +45,20 @@ public class FinanceSetupService {
     private final FinanceAccountRepository accounts;
     private final FinanceBookingRepository bookings;
     private final RestrictionService restrictions;
+    private final FinanceReceiptTemplates receiptTemplates;
 
     @Inject
     public FinanceSetupService(
             FinanceHolderRepository holders,
             FinanceAccountRepository accounts,
             FinanceBookingRepository bookings,
-            RestrictionService restrictions) {
+            RestrictionService restrictions,
+            FinanceReceiptTemplates receiptTemplates) {
         this.holders = holders;
         this.accounts = accounts;
         this.bookings = bookings;
         this.restrictions = restrictions;
+        this.receiptTemplates = receiptTemplates;
     }
 
     /**
@@ -79,27 +82,41 @@ public class FinanceSetupService {
     }
 
     /**
-     * Adds a holder.
+     * Adds a holder. One that may issue donation receipts and has no receipt template gets the station's starter
+     * template.
      *
      * @param stationId the station keeping it
      * @param draft     the values entered
      * @return the stored holder
      */
     public FinanceHolder createHolder(int stationId, HolderDraft draft) {
-        var created = holders.create(stationId, checked(draft));
+        var values = checked(draft);
+        receiptTemplates.requireReceiptTemplate(stationId, values.receiptTemplateId());
+        var created = Transactions.call(() -> withReceiptTemplate(holders.create(stationId, values)));
         log.info("Added finance holder {} at station {}", created.id(), stationId);
         return created;
     }
 
     /**
-     * Replaces the values of a holder.
+     * Replaces the values of a holder. A draft without a receipt template keeps the holder's current one; a holder
+     * that may issue donation receipts and still has no receipt template gets the station's starter template.
      *
      * @param holderId the holder, already known to be at the caller's station
      * @param draft    the values entered
      * @return the stored holder
      */
     public FinanceHolder updateHolder(int holderId, HolderDraft draft) {
-        return holders.update(holderId, checked(draft)).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        var holder = holders.findById(holderId).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        var asked = checked(draft);
+        receiptTemplates.requireReceiptTemplate(holder.stationId(), asked.receiptTemplateId());
+        var values = asked.receiptTemplateId() == null ? asked.withReceiptTemplate(holder.receiptTemplateId()) : asked;
+        return Transactions.call(() -> withReceiptTemplate(
+                holders.update(holderId, values).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise)));
+    }
+
+    private FinanceHolder withReceiptTemplate(FinanceHolder holder) {
+        receiptTemplates.giveStarter(holder);
+        return holders.findById(holder.id()).orElse(holder);
     }
 
     /**
@@ -244,7 +261,8 @@ public class FinanceSetupService {
                 draft.exemptionNoticeDate(),
                 Texts.strippedOrNull(draft.exemptPurposes()),
                 Texts.strippedOrNull(draft.signatory()),
-                Texts.strippedOrNull(draft.vatNote()));
+                Texts.strippedOrNull(draft.vatNote()),
+                draft.receiptTemplateId());
     }
 
     private AccountDraft checked(int stationId, AccountDraft draft) {

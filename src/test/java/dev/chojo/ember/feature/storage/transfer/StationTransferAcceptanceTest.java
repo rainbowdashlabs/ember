@@ -69,6 +69,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
+import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.finance.service.PayeeNames;
 import dev.chojo.ember.feature.generator.entity.FontStyle;
@@ -871,6 +872,22 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 .findFirst()
                 .orElseThrow();
         var holder = new FinanceHolderRepository().findByStation(destination).getFirst();
+        var receiptTemplate = templates
+                .find(Objects.requireNonNull(holder.receiptTemplateId()))
+                .orElseThrow();
+        assertEquals(new Owner.Station(destination), receiptTemplate.owner(), "the holder keeps its arrived template");
+        assertEquals(FinanceReceiptTemplates.STARTER_NAME, receiptTemplate.name());
+        var arrivedFields = profileFieldRepo.findByStation(destination);
+        var addressFields = new FinanceCategoryRepository()
+                .settings(destination).addressFieldIds().stream()
+                        .map(fieldId -> arrivedFields.stream()
+                                .filter(field -> field.id() == fieldId)
+                                .findFirst()
+                                .orElseThrow()
+                                .name())
+                        .toList();
+        assertEquals(
+                FinanceTransferData.ADDRESS_FIELDS, addressFields, "the address fields point at the arrived fields");
         assertEquals(2, accounts.size());
         assertTrue(new FinanceCategoryRepository()
                 .findByStation(destination).stream()
@@ -1085,7 +1102,9 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertTrue(categories.stream()
                 .anyMatch(found -> found.name().equals(FinanceTransferData.SUB_CATEGORY)
                         && Integer.valueOf(fees.id()).equals(found.parentId())));
-        assertEquals(FinanceTransferData.SETTINGS, new FinanceCategoryRepository().settings(destination));
+        var arrivedSettings = new FinanceCategoryRepository().settings(destination);
+        assertEquals(FinanceTransferData.SETTINGS.yearStartMonth(), arrivedSettings.yearStartMonth());
+        assertEquals(FinanceTransferData.SETTINGS.budgetVisibility(), arrivedSettings.budgetVisibility());
         assertEquals(7, new FinanceCategoryRepository().settings(destination).yearStartMonth());
         var partner = new FederationRepository()
                 .findPartners(destination).stream()

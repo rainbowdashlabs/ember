@@ -47,6 +47,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.TagVisibility;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -69,6 +70,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * Membership dues: a plan makes an entry per member at the lowest rate of their groups, payments add up and are
@@ -139,14 +141,16 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 new GuardianPolicy(stationMemberRepo),
                 eventBus);
         duesGuards = new FinanceDuesGuards(dues, new FinanceDuesRepository());
-        setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
+        setup = new FinanceSetupService(
+                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
                 bookings,
                 new FinanceInvoiceRepository(),
                 duesRepo,
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         station = stationRepo.create("Finance Dues Station");
         keeperAccount = accountRepo.create("dues-keeper@test.com", "Doris", "Keeper");
         adultAccount = accountRepo.create("dues-adult@test.com", "Dieter", "Adult");
@@ -169,7 +173,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         youthGroup = memberGroupRepo.create(station.id(), "Jugend");
         memberGroupRepo.addMember(youthGroup.id(), youth.id());
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null));
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(

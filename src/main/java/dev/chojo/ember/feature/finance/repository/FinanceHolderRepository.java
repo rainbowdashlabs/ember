@@ -24,7 +24,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 public class FinanceHolderRepository {
     private static final String COLUMNS = """
             id, station_id, name, address, tax_number, tax_office, exemption_notice_date, exempt_purposes,
-            signatory, vat_note, created_at""";
+            signatory, vat_note, receipt_template_id, created_at""";
 
     /**
      * The holders of a station, by name.
@@ -68,10 +68,10 @@ public class FinanceHolderRepository {
                 INSERT
                 INTO
                     finance_holder(station_id, name, address, tax_number, tax_office, exemption_notice_date,
-                                   exempt_purposes, signatory, vat_note)
+                                   exempt_purposes, signatory, vat_note, receipt_template_id)
                 VALUES
                     (:station_id, :name, :address, :tax_number, :tax_office, :exemption_notice_date,
-                     :exempt_purposes, :signatory, :vat_note)
+                     :exempt_purposes, :signatory, :vat_note, :receipt_template_id)
                 RETURNING %s;""", bindDraft(call().bind("station_id", stationId), draft), FinanceHolder.map(), COLUMNS);
     }
 
@@ -92,7 +92,8 @@ public class FinanceHolderRepository {
                     exemption_notice_date = :exemption_notice_date,
                     exempt_purposes = :exempt_purposes,
                     signatory = :signatory,
-                    vat_note = :vat_note
+                    vat_note = :vat_note,
+                    receipt_template_id = :receipt_template_id
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)
                 .single(bindDraft(call().bind("id", id), draft))
@@ -122,6 +123,24 @@ public class FinanceHolderRepository {
         return SqlSupport.exists("SELECT 1 FROM finance_document WHERE holder_id = :id;", call().bind("id", id));
     }
 
+    /**
+     * Sets the collective receipt template members draw their own donation receipts of a holder from.
+     *
+     * @param id         the holder
+     * @param templateId the template
+     * @return the stored holder, empty when there is none of that id
+     */
+    public Optional<FinanceHolder> setReceiptTemplate(int id, int templateId) {
+        return query("""
+                UPDATE finance_holder
+                SET receipt_template_id = :template_id
+                WHERE id = :id
+                RETURNING %s;""", COLUMNS)
+                .single(call().bind("id", id).bind("template_id", templateId))
+                .map(FinanceHolder.map())
+                .first();
+    }
+
     private static Call bindDraft(Call call, HolderDraft draft) {
         return call.bind("name", draft.name())
                 .bind("address", Objects.requireNonNullElse(draft.address(), ""))
@@ -130,6 +149,7 @@ public class FinanceHolderRepository {
                 .bind("exemption_notice_date", draft.exemptionNoticeDate())
                 .bind("exempt_purposes", draft.exemptPurposes())
                 .bind("signatory", draft.signatory())
-                .bind("vat_note", draft.vatNote());
+                .bind("vat_note", draft.vatNote())
+                .bind("receipt_template_id", draft.receiptTemplateId());
     }
 }

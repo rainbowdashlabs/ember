@@ -38066,6 +38066,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/donations/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List what the caller and the children they look after donated, per holder and year */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceOwnDonations"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/donations/mine/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw the collective donation receipt for the unconfirmed donations of one holder and year */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceOwnReceiptRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceOwnReceipt"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/donations/mine/receipts/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The PDF of a donation receipt addressed to the caller or a child they look after */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/dues/entries/{id}": {
         parameters: {
             query?: never;
@@ -40008,7 +40122,7 @@ export interface paths {
                 };
             };
         };
-        /** Set the month the financial year starts in */
+        /** Set the month the financial year starts in, who sees the budgets and where addresses are read */
         put: {
             parameters: {
                 query?: never;
@@ -84627,6 +84741,27 @@ export interface components {
         FinanceDocumentSend: {
             email?: string | null;
         };
+        FinanceDonationYear: {
+            blocker: components["schemas"]["FinanceReceiptBlocker"] | null;
+            canIssue: boolean;
+            /** Format: int32 */
+            holderId: number;
+            holderName: string;
+            receipts: components["schemas"]["FinanceOwnReceipt"][];
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unconfirmedCents: number;
+            /** Format: int32 */
+            year: number;
+        };
+        FinanceDonorDonations: {
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+            ward: boolean;
+            years: components["schemas"]["FinanceDonationYear"][];
+        };
         FinanceDuesAmount: {
             /** Format: int64 */
             amountCents?: number;
@@ -84861,6 +84996,8 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
+            /** Format: int32 */
+            receiptTemplateId: number | null;
             signatory: string | null;
             /** Format: uuid */
             stationId: string;
@@ -85009,6 +85146,11 @@ export interface components {
             /** Format: int64 */
             totalCents: number;
         };
+        FinanceOwnDonations: {
+            addressFields: string[];
+            donors: components["schemas"]["FinanceDonorDonations"][];
+            missingAddressFields: string[];
+        };
         FinanceOwnDues: {
             bic: string | null;
             entry: components["schemas"]["FinanceDuesEntry"];
@@ -85019,6 +85161,27 @@ export interface components {
             payee: string;
             purpose: string;
             ward: boolean;
+        };
+        FinanceOwnReceipt: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int32 */
+            donationYear: number;
+            /** Format: int32 */
+            holderId: number;
+            /** Format: int32 */
+            id: number;
+            issuedOn: components["schemas"]["LocalDate"];
+            kind: components["schemas"]["FinanceDocumentKind"];
+            reference: string;
+        };
+        FinanceOwnReceiptRequest: {
+            /** Format: int32 */
+            holderId?: number;
+            /** Format: int32 */
+            memberId?: number | null;
+            /** Format: int32 */
+            year?: number;
         };
         /** @enum {string} */
         FinancePartnerAction: "BOOKING_CREATED" | "BOOKING_CHANGED" | "BOOKING_REMOVED" | "OPENING_SET" | "INVOICE_UPLOADED" | "INVOICE_CHANGED" | "INVOICE_APPROVED" | "INVOICE_CANCELLED" | "INVOICE_REOPENED" | "INVOICE_REMOVED" | "INVOICE_PAID" | "INVOICE_PAYMENT_UNDONE" | "BUDGET_PART_CREATED" | "BUDGET_PART_CHANGED" | "BUDGET_PART_REMOVED" | "DUES_PAID" | "DUES_PAYMENT_UNDONE" | "STATEMENT_READ" | "STATEMENT_CONFIRMED" | "STATEMENT_DISCARDED";
@@ -85056,6 +85219,8 @@ export interface components {
             /** Format: uuid */
             stationUid: string;
         };
+        /** @enum {string} */
+        FinanceReceiptBlocker: "NOTHING_TO_CONFIRM" | "RECEIPTS_NOT_ALLOWED" | "TEMPLATE_MISSING" | "VALUES_MISSING" | "ADDRESS_FIELDS_NOT_SET" | "ADDRESS_MISSING";
         FinanceReceiptDonor: {
             /** Format: int32 */
             memberId: number;
@@ -85139,11 +85304,13 @@ export interface components {
             readsStationAccount: boolean;
         };
         FinanceSettingsRequest: {
+            addressFieldIds?: number[] | null;
             budgetVisibility?: components["schemas"]["BudgetVisibility"] | null;
             /** Format: int32 */
             yearStartMonth?: number;
         };
         FinanceSettingsResponse: {
+            addressFieldIds: number[];
             budgetVisibility: components["schemas"]["BudgetVisibility"];
             currentEnd: components["schemas"]["LocalDate"];
             currentStart: components["schemas"]["LocalDate"];
@@ -86042,6 +86209,8 @@ export interface components {
             exemptionNoticeDate?: components["schemas"]["LocalDate"] | null;
             exemptPurposes?: string | null;
             name?: string | null;
+            /** Format: int32 */
+            receiptTemplateId?: number | null;
             signatory?: string | null;
             taxNumber?: string | null;
             taxOffice?: string | null;
@@ -95895,6 +96064,8 @@ export type FinanceDocumentKind = components['schemas']['FinanceDocumentKind'];
 export type FinanceDocumentMail = components['schemas']['FinanceDocumentMail'];
 export type FinanceDocumentRecipient = components['schemas']['FinanceDocumentRecipient'];
 export type FinanceDocumentSend = components['schemas']['FinanceDocumentSend'];
+export type FinanceDonationYear = components['schemas']['FinanceDonationYear'];
+export type FinanceDonorDonations = components['schemas']['FinanceDonorDonations'];
 export type FinanceDuesAmount = components['schemas']['FinanceDuesAmount'];
 export type FinanceDuesEntry = components['schemas']['FinanceDuesEntry'];
 export type FinanceDuesInvoiceIssue = components['schemas']['FinanceDuesInvoiceIssue'];
@@ -95921,11 +96092,15 @@ export type FinanceOverviewDues = components['schemas']['FinanceOverviewDues'];
 export type FinanceOverviewInvoice = components['schemas']['FinanceOverviewInvoice'];
 export type FinanceOverviewInvoices = components['schemas']['FinanceOverviewInvoices'];
 export type FinanceOverviewReimbursements = components['schemas']['FinanceOverviewReimbursements'];
+export type FinanceOwnDonations = components['schemas']['FinanceOwnDonations'];
 export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
+export type FinanceOwnReceipt = components['schemas']['FinanceOwnReceipt'];
+export type FinanceOwnReceiptRequest = components['schemas']['FinanceOwnReceiptRequest'];
 export type FinancePartnerAction = components['schemas']['FinancePartnerAction'];
 export type FinancePartnerActivity = components['schemas']['FinancePartnerActivity'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
 export type FinanceReachedPartnerAccount = components['schemas']['FinanceReachedPartnerAccount'];
+export type FinanceReceiptBlocker = components['schemas']['FinanceReceiptBlocker'];
 export type FinanceReceiptDonor = components['schemas']['FinanceReceiptDonor'];
 export type FinanceReceiptHolder = components['schemas']['FinanceReceiptHolder'];
 export type FinanceReceiptIssue = components['schemas']['FinanceReceiptIssue'];
@@ -97869,6 +98044,15 @@ export const FinancePartnerAction = {
     STATEMENT_CONFIRMED: "STATEMENT_CONFIRMED",
     STATEMENT_DISCARDED: "STATEMENT_DISCARDED",
     STATEMENT_READ: "STATEMENT_READ",
+} as const;
+
+export const FinanceReceiptBlocker = {
+    ADDRESS_FIELDS_NOT_SET: "ADDRESS_FIELDS_NOT_SET",
+    ADDRESS_MISSING: "ADDRESS_MISSING",
+    NOTHING_TO_CONFIRM: "NOTHING_TO_CONFIRM",
+    RECEIPTS_NOT_ALLOWED: "RECEIPTS_NOT_ALLOWED",
+    TEMPLATE_MISSING: "TEMPLATE_MISSING",
+    VALUES_MISSING: "VALUES_MISSING",
 } as const;
 
 export const FinanceShareLevel = {

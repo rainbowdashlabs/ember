@@ -31331,6 +31331,78 @@
         }
       }
     },
+    "/api/v1/finance/donations/mine" : {
+      "get" : {
+        "summary" : "List what the caller and the children they look after donated, per holder and year",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceOwnDonations"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/donations/mine/receipts" : {
+      "post" : {
+        "summary" : "Draw the collective donation receipt for the unconfirmed donations of one holder and year",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceOwnReceipt"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceOwnReceiptRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/donations/mine/receipts/{id}/file" : {
+      "get" : {
+        "summary" : "The PDF of a donation receipt addressed to the caller or a child they look after",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/dues/entries/{id}" : {
       "put" : {
         "summary" : "Change what a member owes",
@@ -32932,7 +33004,7 @@
         }
       },
       "put" : {
-        "summary" : "Set the month the financial year starts in",
+        "summary" : "Set the month the financial year starts in, who sees the budgets and where addresses are read",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -77282,6 +77354,69 @@
           }
         }
       },
+      "FinanceDonationYear" : {
+        "type" : "object",
+        "properties" : {
+          "holderId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "holderName" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unconfirmedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receipts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceOwnReceipt"
+            }
+          },
+          "canIssue" : {
+            "type" : "boolean"
+          },
+          "blocker" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FinanceReceiptBlocker"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "holderId", "holderName", "year", "totalCents", "unconfirmedCents", "receipts", "canIssue", "blocker" ]
+      },
+      "FinanceDonorDonations" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ward" : {
+            "type" : "boolean"
+          },
+          "years" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDonationYear"
+            }
+          }
+        },
+        "required" : [ "memberId", "name", "ward", "years" ]
+      },
       "FinanceDuesAmount" : {
         "type" : "object",
         "properties" : {
@@ -77909,11 +78044,15 @@
           "vatNote" : {
             "type" : [ "string", "null" ]
           },
+          "receiptTemplateId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "createdAt" : {
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionNoticeDate", "exemptPurposes", "signatory", "vatNote", "createdAt" ]
+        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionNoticeDate", "exemptPurposes", "signatory", "vatNote", "receiptTemplateId", "createdAt" ]
       },
       "FinanceInvoice" : {
         "type" : "object",
@@ -78305,6 +78444,30 @@
         },
         "required" : [ "count", "totalCents", "first" ]
       },
+      "FinanceOwnDonations" : {
+        "type" : "object",
+        "properties" : {
+          "donors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDonorDonations"
+            }
+          },
+          "addressFields" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "missingAddressFields" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "donors", "addressFields", "missingAddressFields" ]
+      },
       "FinanceOwnDues" : {
         "type" : "object",
         "properties" : {
@@ -78335,6 +78498,54 @@
           }
         },
         "required" : [ "entry", "payee", "iban", "bic", "purpose", "minimumCents", "mayRaise", "ward" ]
+      },
+      "FinanceOwnReceipt" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "holderId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/FinanceDocumentKind"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "issuedOn" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "donationYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "holderId", "kind", "reference", "issuedOn", "amountCents", "donationYear" ]
+      },
+      "FinanceOwnReceiptRequest" : {
+        "type" : "object",
+        "properties" : {
+          "holderId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
       },
       "FinancePartnerAction" : {
         "type" : "string",
@@ -78427,6 +78638,10 @@
           }
         },
         "required" : [ "id", "stationUid", "stationName", "accountUid", "name", "access" ]
+      },
+      "FinanceReceiptBlocker" : {
+        "type" : "string",
+        "enum" : [ "NOTHING_TO_CONFIRM", "RECEIPTS_NOT_ALLOWED", "TEMPLATE_MISSING", "VALUES_MISSING", "ADDRESS_FIELDS_NOT_SET", "ADDRESS_MISSING" ]
       },
       "FinanceReceiptDonor" : {
         "type" : "object",
@@ -78650,6 +78865,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "addressFieldIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         }
       },
@@ -78672,9 +78894,16 @@
           },
           "currentEnd" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "addressFieldIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         },
-        "required" : [ "yearStartMonth", "budgetVisibility", "currentYear", "currentStart", "currentEnd" ]
+        "required" : [ "yearStartMonth", "budgetVisibility", "currentYear", "currentStart", "currentEnd", "addressFieldIds" ]
       },
       "FinanceShareLevel" : {
         "type" : "string",
@@ -81358,6 +81587,10 @@
           },
           "vatNote" : {
             "type" : [ "string", "null" ]
+          },
+          "receiptTemplateId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },

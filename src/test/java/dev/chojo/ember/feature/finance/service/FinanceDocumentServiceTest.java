@@ -54,6 +54,7 @@ import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -197,7 +198,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 texts,
                 stationRepo);
         documentGuards = new FinanceDocumentGuards(documents, new FinanceDocumentRepository(), stationMemberRepo);
-        setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
+        setup = new FinanceSetupService(
+                holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
         var statementRepo = new FinanceStatementRepository();
         var reimbursementRepo = new FinanceReimbursementRepository();
         invoiceService = new FinanceInvoiceService(
@@ -248,7 +250,13 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 newStationLogoService(),
                 new Api());
         categoryService = new FinanceCategoryService(
-                categoryRepo, new FinanceBudgetRepository(), bookings, invoiceRepo, duesRepo, stationRepo);
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                bookings,
+                invoiceRepo,
+                duesRepo,
+                stationRepo,
+                new ProfileFieldRepository());
         var categories = categoryService;
         keeper = stationMemberRepo.create(
                 stationId,
@@ -269,9 +277,10 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         LocalDate.of(2025, 5, 1),
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
+                        null,
                         null));
         var youth = setup.createHolder(
-                stationId, new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null));
+                stationId, new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null, null));
         giro = setup.createAccount(
                         stationId,
                         new AccountDraft(
@@ -522,6 +531,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         LocalDate.of(2025, 5, 1),
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
+                        null,
                         null));
         var account = setup.createAccount(
                         stationId,
@@ -566,7 +576,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     void issuedDocumentsAreForBookkeepersOnly() {
         int stationId = wiring.station().id();
         var holder = setup.createHolder(
-                stationId, new HolderDraft("Offener Verein", "Wachstraße 1", null, null, null, null, null, null));
+                stationId, new HolderDraft("Offener Verein", "Wachstraße 1", null, null, null, null, null, null, null));
         var open = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Offene Kasse", AccountKind.CASH, null, null, null, true),
@@ -623,6 +633,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         LocalDate.of(2025, 5, 1),
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
+                        null,
                         null));
         var first = setup.createAccount(
                         stationId,
@@ -838,7 +849,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         }
 
         var moving = setup.createHolder(
-                stationId, new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null));
+                stationId, new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null, null));
         var movingAccount = setup.createAccount(
                         stationId,
                         new AccountDraft(moving.id(), "Umzugskasse", AccountKind.CASH, null, null, null, false),

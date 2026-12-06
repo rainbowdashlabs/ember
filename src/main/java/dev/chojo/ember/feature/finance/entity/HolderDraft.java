@@ -9,7 +9,13 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 
-/** The values of a holder as somebody enters them, before they are checked and stored. */
+/**
+ * The values of a holder as somebody enters them, before they are checked and stored.
+ *
+ * @param receiptTemplateId the collective receipt template members draw their own donation receipts from; left
+ *                          out, a holder keeps the one it has, and one that may issue donation receipts and has none
+ *                          gets the station's starter template
+ */
 public record HolderDraft(
         @Nullable String name,
         @Nullable String address,
@@ -18,4 +24,25 @@ public record HolderDraft(
         @Nullable LocalDate exemptionNoticeDate,
         @Nullable String exemptPurposes,
         @Nullable String signatory,
-        @Nullable String vatNote) {}
+        @Nullable String vatNote,
+        @Nullable Integer receiptTemplateId) {
+
+    /**
+     * The same values with another receipt template.
+     *
+     * @param templateId the receipt template, or null for none
+     * @return the draft
+     */
+    public HolderDraft withReceiptTemplate(@Nullable Integer templateId) {
+        return new HolderDraft(
+                name,
+                address,
+                taxNumber,
+                taxOffice,
+                exemptionNoticeDate,
+                exemptPurposes,
+                signatory,
+                vatNote,
+                templateId);
+    }
+}

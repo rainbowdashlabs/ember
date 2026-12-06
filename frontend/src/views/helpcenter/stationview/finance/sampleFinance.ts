@@ -60,12 +60,12 @@ export const SAMPLE_HOLDERS: readonly FinanceHolder[] = [
         id: 1, stationId: STATION, name: 'Förderverein der Feuerwehr Musterstadt e.V.', address: 'Wachstraße 12\n12345 Musterstadt',
         taxNumber: '12/345/67890', taxOffice: 'Finanzamt Musterstadt', exemptionNoticeDate: '2025-03-14',
         exemptPurposes: 'Förderung des Feuerschutzes', signatory: 'Sabine Hoffmann', vatNote: null,
-        createdAt: CREATED,
+        receiptTemplateId: null, createdAt: CREATED,
     },
     {
         id: 2, stationId: STATION, name: 'Jugendfeuerwehr Musterstadt', address: 'Wachstraße 12\n12345 Musterstadt',
         taxNumber: null, taxOffice: null, exemptionNoticeDate: null, exemptPurposes: null, signatory: null, vatNote: null,
-        createdAt: CREATED,
+        receiptTemplateId: null, createdAt: CREATED,
     },
 ]
 

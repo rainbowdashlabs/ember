@@ -114,7 +114,25 @@ class FinancePlanningRoutesTest {
                 client.put(PREFIX + "/finance/settings", RouteHarness.body("{\"yearStartMonth\":7}"), session));
 
         assertEquals(403, refused.code());
-        verify(categories, never()).saveSettings(anyInt(), anyInt(), any());
+        verify(categories, never()).saveSettings(anyInt(), anyInt(), any(), any());
+    }
+
+    /** The finance manager sets the profile fields addresses are read from, and the answer shows them in order. */
+    @Test
+    void theAddressFieldsAreSetWithTheSettings() {
+        var saved = new FinanceSettings(1, BudgetVisibility.ACCOUNT_READERS, List.of(5, 3));
+        when(categories.saveSettings(STATION, 1, null, List.of(5, 3))).thenReturn(saved);
+        when(categories.currentYear(STATION, saved))
+                .thenReturn(new FinancialYear(2026, LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1)));
+        var session = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_MANAGER));
+
+        var read = json(harness.request(client -> client.put(
+                PREFIX + "/finance/settings",
+                RouteHarness.body("{\"yearStartMonth\":1,\"addressFieldIds\":[5,3]}"),
+                session)));
+
+        assertEquals(5, read.get("addressFieldIds").get(0).asInt());
+        assertEquals(3, read.get("addressFieldIds").get(1).asInt());
     }
 
     /** Every member asks for the budgets they read, each answered with its year and what it holds on either side. */

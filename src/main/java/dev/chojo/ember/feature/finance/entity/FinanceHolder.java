@@ -18,6 +18,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *
  * @param exemptionNoticeDate the date of the latest tax exemption notice; donation receipts need one
  * @param vatNote             what an invoice prints instead of a VAT rate, for a holder not subject to VAT
+ * @param receiptTemplateId   the collective receipt template members draw their own donation receipts from, or null
  */
 public record FinanceHolder(
         int id,
@@ -30,6 +31,7 @@ public record FinanceHolder(
         @Nullable String exemptPurposes,
         @Nullable String signatory,
         @Nullable String vatNote,
+        @Nullable Integer receiptTemplateId,
         Instant createdAt) {
 
     /** Reads a holder row. */
@@ -45,6 +47,7 @@ public record FinanceHolder(
                 row.getString("exempt_purposes"),
                 row.getString("signatory"),
                 row.getString("vat_note"),
+                row.getObject("receipt_template_id", Integer.class),
                 row.get("created_at", INSTANT_TIMESTAMP));
     }
 

@@ -79,7 +79,9 @@ class FinanceGdprDeletionTest extends RepositoryTestBase {
         int memberId = member.id();
 
         var holder = new FinanceHolderRepository()
-                .create(stationId, new HolderDraft("Förderverein", "Wachstraße 1", null, null, DAY, null, null, null));
+                .create(
+                        stationId,
+                        new HolderDraft("Förderverein", "Wachstraße 1", null, null, DAY, null, null, null, null));
         var giro = new FinanceAccountRepository()
                 .create(
                         stationId,

@@ -181,4 +181,9 @@ export default {
     'FI-203': 'Diese Beiträge werden nicht auf einem Konto dieser Partnerwache kassiert',
     'FI-204': 'Für Beiträge, die auf dem Konto einer Partnerwache eingehen, stellt eure Wache keine Rechnung aus',
     'FI-205': 'So viel hält der erste Topf zu Beginn der Bücher nicht',
+    'FI-206': 'Die Anschrift lässt sich nur aus eigenen Textfeldern im Profil der Wache lesen',
+    'FI-207': 'Für diesen Aussteller ist keine Vorlage für Zuwendungsbestätigungen hinterlegt, die Mitglieder selbst erstellen',
+    'FI-208': 'In den Finanzeinstellungen ist nicht festgelegt, aus welchen Profilfeldern die Anschrift gelesen wird',
+    'FI-209': 'Im Profil steht noch keine Anschrift. Diese Felder brauchen zuerst eine Antwort',
+    'FI-210': 'Bestätigungen gibt es nur für eigene Zuwendungen und die der Kinder, für die man erziehungsberechtigt ist',
 }

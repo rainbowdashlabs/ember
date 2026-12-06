@@ -84,7 +84,7 @@ beforeEach(() => {
     route.query = {}
     api.listFunds.mockResolvedValue([ONLY_FUND])
     api.listMyFunds.mockResolvedValue([])
-    api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS})
+    api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS, addressFieldIds: []})
     api.listCategories.mockResolvedValue([DUES, GEAR])
     ledger.bookings.mockResolvedValue(LINES)
     api.listReceiptHolders.mockResolvedValue([])

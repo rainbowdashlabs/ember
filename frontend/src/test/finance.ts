@@ -16,6 +16,7 @@ export const FINANCE_SETTINGS: FinanceSettingsResponse = {
     currentStart: '2026-04-01',
     currentEnd: '2027-04-01',
     budgetVisibility: BudgetVisibility.ACCOUNT_READERS,
+    addressFieldIds: [],
 }
 
 /**

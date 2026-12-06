@@ -46,6 +46,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.finance.service.FinanceReceiptTemplates;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
@@ -59,8 +60,11 @@ import dev.chojo.ember.feature.mailimport.entity.MailSecurity;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
 import dev.chojo.ember.feature.mailimport.repository.MailMailboxRepository;
 import dev.chojo.ember.feature.mailimport.repository.MailRuleRepository;
+import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.repository.UserTagRepository;
+import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionType;
@@ -77,30 +81,29 @@ import java.util.UUID;
 
 /**
  * The finances of a station as the transfer test builds them: a holder with a bank account and a cash box, two
- * categories, an address book entry, a member's bank details, bookings including a transfer, a paid invoice
- * with its stamped copy and what was read from it, a reimbursement with the account it suggests, a dues plan with
- * an entry paid in full at an amount set by hand and its invoice, an issued donation receipt with its number, a
- * closed year of the bank account that was reopened once before it was closed again, a bank statement whose only
- * line is confirmed with the CSV layout kept for the account, and a mail rule that files invoices for the bank
- * account. Who keeps the books of the accounts and who views the bank account is set by member, group and tag, a
- * budget for gear on the bank account has a part for boots and an owner, the dues plan charges a group a rate of its
- * own, the dues category has a sub-category, a one-time budget for a new station house runs above the range of an
- * int, and the station's financial year starts in July with its budgets visible to all members. The mail rule
- * stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
- * budget is given to it, an account and a budget that partner shares with the station have the member and the
- * group named for them, and a change the partner's people made is recorded on the bank account. The member's boots
- * were ordered as a procurement that names the paid invoice and carries its price. The cash box has two funds: the
- * first it started with takes the transfer, the youth fund has a share of the opening balance, a viewer named by tag and a
+ * categories, an address book entry, a member's bank details, bookings including a transfer, a paid invoice with its
+ * stamped copy and what was read from it, a reimbursement with the account it suggests, a dues plan with an entry
+ * paid in full at an amount set by hand and its invoice, an issued donation receipt with its number, a closed year
+ * of the bank account that was reopened once before it was closed again, a bank statement whose only line is
+ * confirmed with the CSV layout kept for the account, and a mail rule that files invoices for the bank account. Who
+ * keeps the books of the accounts and who views the bank account is set by member, group and tag, a budget for gear
+ * on the bank account has a part for boots and an owner, the dues plan charges a group a rate of its own, the dues
+ * category has a sub-category, a one-time budget for a new station house runs above the range of an int, and the
+ * station's financial year starts in July with its budgets visible to all members and the address of a donor read
+ * from two text profile fields. The holder has the starter template for receipts members draw themselves. The mail
+ * rule stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
+ * budget is given to it, an account and a budget that partner shares with the station have the member and the group
+ * named for them, and a change the partner's people made is recorded on the bank account. The member's boots were
+ * ordered as a procurement that names the paid invoice and carries its price. The cash box has two funds: the first
+ * it started with takes the transfer, the youth fund has a share of the opening balance, a viewer named by tag and a
  * booking of its own.
  *
- * @param invoiceFile     the bytes of the paid invoice's file
- * @param paidCopy        the bytes of its stamped copy
- * @param receiptFile     the bytes of the issued donation receipt
- * @param lastBooking     the highest booking number of the bank account in the year
- * @param lastReceipt     the highest receipt number of the holder in the year
- * @param statementEntries the lines of the confirmed bank statement, as its file listed them
- * @param transferId      the id the two bookings of the transfer from the bank account to the cash box share
- * @param partnerUid      the partner station the finances are shared with, found again by it
+ * @param invoiceFile     the bytes of the paid invoice's file @param paidCopy        the bytes of its stamped copy
+ * @param receiptFile     the bytes of the issued donation receipt @param lastBooking     the highest booking number
+ * of the bank account in the year @param lastReceipt     the highest receipt number of the holder in the year @param
+ * statementEntries the lines of the confirmed bank statement, as its file listed them @param transferId      the id
+ * the two bookings of the transfer from the bank account to the cash box share @param partnerUid      the partner
+ * station the finances are shared with, found again by it
  */
 record FinanceTransferData(
         byte[] invoiceFile,
@@ -128,6 +131,7 @@ record FinanceTransferData(
     static final String SUB_CATEGORY = "Jugendbeiträge";
     static final long GROUP_RATE = 2400;
     static final FinanceSettings SETTINGS = new FinanceSettings(7, BudgetVisibility.MEMBERS);
+    static final List<String> ADDRESS_FIELDS = List.of("Anschrift Straße", "Anschrift Ort");
     static final String BIG_BUDGET = "Neues Gerätehaus";
     static final long BIG_BUDGET_CENTS = 5_000_000_000L;
     static final UUID PARTNER_ACCOUNT = UUID.fromString("6f1d1c7e-2b9a-4d38-9c55-1f2e3d4c5b6a");
@@ -171,7 +175,9 @@ record FinanceTransferData(
 
         var holder = holders.create(
                 stationId,
-                new HolderDraft("Förderverein", "Wachstraße 1", "12/345", "Finanzamt", DAY, "Feuerschutz", null, null));
+                new HolderDraft(
+                        "Förderverein", "Wachstraße 1", "12/345", "Finanzamt", DAY, "Feuerschutz", null, null, null));
+        new FinanceReceiptTemplates(templates, holders).giveStarter(holder);
         var giro = accounts.create(
                 stationId,
                 new AccountDraft(
@@ -185,7 +191,15 @@ record FinanceTransferData(
                 stationId, new CounterpartyDraft("Bäckerei Korn", null, null, "Markt 1", "korn@example.org", ""));
         book.saveBank(memberId, "Dora Donor", "DE02120300000000202051", null);
         categories.create(stationId, new CategoryDraft(fees.id(), SUB_CATEGORY, CategoryDirection.INCOME));
-        categories.saveSettings(stationId, SETTINGS);
+        var profileFields = new ProfileFieldRepository();
+        var addressFieldIds = ADDRESS_FIELDS.stream()
+                .map(name -> profileFields
+                        .create(stationId, name, FieldType.TEXT, ProfileFieldConfig.empty(), false, false, null)
+                        .id())
+                .toList();
+        categories.saveSettings(
+                stationId,
+                new FinanceSettings(SETTINGS.yearStartMonth(), SETTINGS.budgetVisibility(), addressFieldIds));
 
         int group = groups.create(stationId, GROUP).id();
         groups.addMember(group, memberId);

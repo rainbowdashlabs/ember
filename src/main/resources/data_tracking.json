@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:380f2b792a80cec4f8bf26f7fe3f15be9cbf22d17b46ae3257163926a94f207c",
-  "generatedAt": "2026-12-06T07:03:25Z",
+  "schemaHash": "sha256:09e32b7544292ffa79894d9672d026c713f0be3cb6747d8cc760c93fdb7302be",
+  "generatedAt": "2026-12-06T13:29:45Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17007,6 +17007,63 @@
       },
       "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers."
     },
+    "finance_address_field": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:0b5b7b46cb1b0a370d5fe1c400e7660191835211df24dba3320af8ddfa6ee028",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station whose setting it is."
+        },
+        {
+          "name": "field_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the profile field read for one line of the address."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the line stands in the address, the smallest first."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "field_id",
+          "refTable": "profile_field",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "The profile fields a member's postal address is read from for the donation receipts members draw themselves, in the order they are printed, one line each."
+    },
     "finance_booking": {
       "feature": "finance",
       "scope": "STATION",
@@ -19360,7 +19417,7 @@
     "finance_holder": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:a7b880eef5cba07a9370a3d8ececb9d7b2ae39391f2c6f20bf87fb83d3971fca",
+      "tableHash": "sha256:e5c90998eb2838acf31f4203d5d571347118cc9656341172ca5201dfab93344f",
       "columns": [
         {
           "name": "id",
@@ -19433,6 +19490,13 @@
           "description": "The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT."
         },
         {
+          "name": "receipt_template_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the collective receipt template members draw their own donation receipts of this holder from, or NULL when none is set. NULL again once the template is gone."
+        },
+        {
           "name": "created_at",
           "type": "timestamptz",
           "nullable": false,
@@ -19441,6 +19505,12 @@
         }
       ],
       "foreignKeys": [
+        {
+          "column": "receipt_template_id",
+          "refTable": "document_template",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "station_id",
           "refTable": "station",

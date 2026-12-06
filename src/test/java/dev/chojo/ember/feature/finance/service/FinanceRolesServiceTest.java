@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -84,9 +85,14 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 new FinanceBookingRepository(),
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
-                stationRepo);
+                stationRepo,
+                new ProfileFieldRepository());
         setup = new FinanceSetupService(
-                new FinanceHolderRepository(), FINANCE_ACCOUNTS, new FinanceBookingRepository(), restrictionService);
+                new FinanceHolderRepository(),
+                FINANCE_ACCOUNTS,
+                new FinanceBookingRepository(),
+                restrictionService,
+                mock(FinanceReceiptTemplates.class));
         station = stationRepo.create("Finance Roles Station");
         manager = member("roles-manager@test.com");
     }
@@ -115,8 +121,8 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
     void readersAndBookkeepersOfAnAccount() {
         var viewer = member("roles-viewer@test.com");
         var keeper = member("roles-keeper@test.com");
-        var holder =
-                setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null));
         setup.createAccount(
                 station.id(),
                 new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false),

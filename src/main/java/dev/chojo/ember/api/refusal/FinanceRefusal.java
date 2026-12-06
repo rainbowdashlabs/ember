@@ -633,7 +633,29 @@ public enum FinanceRefusal implements Refusal {
 
     /** A fund's opening share larger than what the first fund of its account holds at the start. */
     FUND_SHARE_BEYOND_FIRST(
-            205, HttpStatus.CONFLICT, "The first fund does not hold that much at the start of the books");
+            205, HttpStatus.CONFLICT, "The first fund does not hold that much at the start of the books"),
+
+    /** A profile field for addresses that is not one of the station's own text fields. */
+    ADDRESS_FIELD_NOT_HERE(
+            206, HttpStatus.BAD_REQUEST, "Addresses are read only from the station's own text profile fields"),
+
+    /** A donation receipt a member draws themselves for a holder without a receipt template. */
+    RECEIPT_TEMPLATE_MISSING(
+            207, HttpStatus.CONFLICT, "This holder has no template for the donation receipts members draw themselves"),
+
+    /** A donation receipt a member draws themselves while no profile field is set for addresses. */
+    ADDRESS_FIELDS_NOT_SET(
+            208, HttpStatus.CONFLICT, "No profile field is set for the donor's address in the finance settings"),
+
+    /** A donation receipt a member draws themselves while every profile field for the address is empty. */
+    DONOR_ADDRESS_MISSING(
+            209, HttpStatus.CONFLICT, "The profile holds no address yet; these fields need an answer first"),
+
+    /** A donation receipt drawn for a member who is neither the caller nor a child the caller looks after. */
+    DONOR_NOT_OWN(
+            210,
+            HttpStatus.FORBIDDEN,
+            "Receipts are drawn only for one's own donations and those of the children one looks after");
 
     private final Definition definition;
 

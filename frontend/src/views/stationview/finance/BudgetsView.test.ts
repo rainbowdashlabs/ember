@@ -33,7 +33,7 @@ describe('BudgetsView', () => {
         sessionWriter().setInfo(null)
         api.listCategories.mockResolvedValue([createFinanceCategory({id: 1, name: 'Ausrüstung'})])
         api.getFinanceSettings.mockResolvedValue({
-            yearStartMonth: 9, currentYear: 2026, currentStart: '2026-09-01', currentEnd: '2027-09-01', budgetVisibility: BudgetVisibility.MEMBERS,
+            yearStartMonth: 9, currentYear: 2026, currentStart: '2026-09-01', currentEnd: '2027-09-01', budgetVisibility: BudgetVisibility.MEMBERS, addressFieldIds: [],
         })
     })
 
