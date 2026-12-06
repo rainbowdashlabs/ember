@@ -2,7 +2,11 @@
 
 ## v26.27.3
 
-Quizfragen bleiben nach dem Bearbeiten an ihrem Platz in der Fragenliste.
+Quizfragen bleiben nach dem Bearbeiten an ihrem Platz in der Fragenliste. Aufzählungen, Zuordnungen und Reihenfolgen beginnen mit einem halben Punkt je richtiger Antwort.
+
+### Änderungen
+
+- **Standardpunkte je richtiger Antwort.** Neue Aufzählungs-, Zuordnungs- und Reihenfolgefragen beginnen mit einem halben Punkt je richtiger Antwort, auch wenn eine KI sie erstellt oder sie importiert werden. Multiple Choice, Lückentext, Freitext, Wahr oder falsch und Bildfragen bleiben bei einem Punkt, importierte Multiple-Choice-Fragen bekommen jetzt einen Punkt statt eines halben. Bestehende Fragen behalten ihre Punkte.
 
 ### Fehlerbehebungen
 

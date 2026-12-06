@@ -22,6 +22,7 @@ import McConfigEditor from './McConfigEditor.vue'
 import TfConfigEditor from './TfConfigEditor.vue'
 import FillBlankConfigEditor from './FillBlankConfigEditor.vue'
 import FreeAnswerConfigEditor from './FreeAnswerConfigEditor.vue'
+import {pointsPerCorrectOf} from './catalogdetailview/questionsection/questionDefaultConfig'
 import ConnectConfigEditor from './ConnectConfigEditor.vue'
 import OrderingConfigEditor from './OrderingConfigEditor.vue'
 import ImageTextConfigEditor from './ImageTextConfigEditor.vue'
@@ -94,28 +95,28 @@ const calculatedPoints = computed(() => {
     case QuizQuestionType.MULTIPLE_CHOICE: {
       const opts = (cfg.options as { text: string; correct: boolean }[]) || []
       const correctCount = opts.filter(o => o.correct).length
-      const ppc = (cfg.pointsPerCorrect as number) || 1
+      const ppc = pointsPerCorrectOf(cfg, type)
       return correctCount * ppc
     }
     case QuizQuestionType.FILL_IN_THE_BLANK: {
       const answers = gapAnswersOf(cfg.text as string | undefined)
-      const ppcFill = (cfg.pointsPerCorrect as number) || 1
+      const ppcFill = pointsPerCorrectOf(cfg, type)
       return (answers.length || 1) * ppcFill
     }
     case QuizQuestionType.FREE_ANSWER:
     case QuizQuestionType.ENUMERATION: {
       const answers = (cfg.answers as string[]) || []
-      const ppcFree = (cfg.pointsPerCorrect as number) || 1
+      const ppcFree = pointsPerCorrectOf(cfg, type)
       return (answers.length || 1) * ppcFree
     }
     case QuizQuestionType.CONNECT: {
       const pairs = (cfg.pairs as { left: string; right: string }[]) || []
-      const ppcConn = (cfg.pointsPerCorrect as number) || 1
+      const ppcConn = pointsPerCorrectOf(cfg, type)
       return (pairs.length || 1) * ppcConn
     }
     case QuizQuestionType.ORDERING: {
       const items = (cfg.items as string[]) || []
-      const ppcOrd = (cfg.pointsPerCorrect as number) || 1
+      const ppcOrd = pointsPerCorrectOf(cfg, type)
       return (items.length || 1) * ppcOrd
     }
     case QuizQuestionType.TRUE_FALSE:
@@ -193,7 +194,7 @@ function onTypeChange(val: string | number | null | undefined) {
 
     <McConfigEditor v-if="questionType === QuizQuestionType.MULTIPLE_CHOICE" v-model:config="config" :question-title="title" />
     <FillBlankConfigEditor v-if="questionType === QuizQuestionType.FILL_IN_THE_BLANK" v-model:config="config" v-model:valid="configValid" />
-    <FreeAnswerConfigEditor v-if="questionType === QuizQuestionType.FREE_ANSWER || questionType === QuizQuestionType.ENUMERATION" v-model:config="config" />
+    <FreeAnswerConfigEditor v-if="questionType === QuizQuestionType.FREE_ANSWER || questionType === QuizQuestionType.ENUMERATION" v-model:config="config" :question-type="questionType" />
     <ConnectConfigEditor v-if="questionType === QuizQuestionType.CONNECT" v-model:config="config" />
     <ImageTextConfigEditor v-if="questionType === QuizQuestionType.IMAGE_TEXT" v-model:config="config" />
     <ImageMatchConfigEditor v-if="questionType === QuizQuestionType.IMAGE_MATCH" v-model:config="config" v-model:valid="configValid" />

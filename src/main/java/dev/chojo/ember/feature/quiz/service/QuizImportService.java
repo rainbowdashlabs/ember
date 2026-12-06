@@ -40,7 +40,6 @@ public class QuizImportService {
     private static final String DEFAULT_SEPARATOR = ",";
     private static final String DEFAULT_ANSWER_SEPARATOR = ";";
     private static final double DEFAULT_POINTS = 1;
-    private static final double MULTIPLE_CHOICE_POINTS_PER_CORRECT = 0.5;
     private static final int FREE_ANSWER_LINES = 3;
     private static final int ENUMERATION_REQUIRED_COUNT = 3;
     private static final String FALLBACK_CATEGORY_KEY = "category";
@@ -203,8 +202,7 @@ public class QuizImportService {
             answers.forEach(text -> options.add(new QuestionConfig.MultipleChoice.ChoiceOption(text, true)));
             distractors.forEach(text -> options.add(new QuestionConfig.MultipleChoice.ChoiceOption(text, false)));
         }
-        return new QuestionConfig.MultipleChoice(
-                options, pointsPerCorrect > 0 ? pointsPerCorrect : MULTIPLE_CHOICE_POINTS_PER_CORRECT);
+        return new QuestionConfig.MultipleChoice(options, pointsPerCorrect);
     }
 
     private QuestionConfig connect(List<String> parts, double pointsPerCorrect) {

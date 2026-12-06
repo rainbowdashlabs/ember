@@ -18,6 +18,10 @@ import java.util.List;
  * comes back as null rather than empty.
  */
 public sealed interface QuestionConfig {
+    /**
+     * Points per correct item of the types that ask for many small parts: enumerations, connections and orderings.
+     */
+    double PARTIAL_POINTS_PER_CORRECT = 0.5;
 
     default double pointsPerCorrect() {
         return 1;
@@ -50,7 +54,7 @@ public sealed interface QuestionConfig {
     record Connect(@Nullable List<Pair> pairs, double pointsPerCorrect) implements QuestionConfig {
         @Override
         public double pointsPerCorrect() {
-            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+            return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
         @Override
@@ -64,7 +68,7 @@ public sealed interface QuestionConfig {
     record Ordering(@Nullable List<String> items, double pointsPerCorrect) implements QuestionConfig {
         @Override
         public double pointsPerCorrect() {
-            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+            return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
         @Override
@@ -96,7 +100,7 @@ public sealed interface QuestionConfig {
             implements QuestionConfig {
         @Override
         public double pointsPerCorrect() {
-            return pointsPerCorrect > 0 ? pointsPerCorrect : 1;
+            return pointsPerCorrect > 0 ? pointsPerCorrect : PARTIAL_POINTS_PER_CORRECT;
         }
 
         @Override

@@ -2,7 +2,11 @@
 
 ## v26.27.3
 
-Quiz questions keep their place in the catalog list after being edited.
+Quiz questions keep their place in the catalog list after being edited. Enumeration, matching and ordering questions start at half a point per correct answer.
+
+### Changes
+
+- **Default points per correct answer.** New enumeration, matching and ordering questions start at half a point per correct answer, also when created by AI or imported. Multiple choice, fill-in-the-blank, free text, true or false and picture questions stay at one point, and imported multiple choice questions now get one point instead of half a point. Existing questions keep their points.
 
 ### Fixes
 

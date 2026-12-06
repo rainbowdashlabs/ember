@@ -34,6 +34,27 @@ class QuestionConfigTest {
     }
 
     @Test
+    void partialAnswerTypesDefaultToHalfAPointPerCorrect() {
+        var enumeration = QuizQuestionType.ENUMERATION.parseConfig("""
+                {"answers":["red","green"],"requiredCount":2,"orderedRequired":false}
+                """);
+        var connect = QuizQuestionType.CONNECT.parseConfig("""
+                {"pairs":[{"left":"A","right":"1"},{"left":"B","right":"2"}]}
+                """);
+        var ordering = QuizQuestionType.ORDERING.parseConfig("""
+                {"items":["first","second"]}
+                """);
+        var freeAnswer = QuizQuestionType.FREE_ANSWER.parseConfig("""
+                {"answers":["one","two"],"lines":1}
+                """);
+
+        assertEquals(0.5, enumeration.pointsPerCorrect());
+        assertEquals(0.5, connect.pointsPerCorrect());
+        assertEquals(0.5, ordering.pointsPerCorrect());
+        assertEquals(1.0, freeAnswer.pointsPerCorrect());
+    }
+
+    @Test
     void connectAutoPoints() {
         var config = QuizQuestionType.CONNECT.parseConfig("""
                 {"pairs":[{"left":"A","right":"1"},{"left":"B","right":"2"},{"left":"C","right":"3"}],"pointsPerCorrect":2}

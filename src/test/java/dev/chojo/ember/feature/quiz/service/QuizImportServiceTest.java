@@ -262,7 +262,7 @@ class QuizImportServiceTest {
         assertEquals("A", config.options().getFirst().text());
         assertTrue(config.options().getFirst().correct());
         assertFalse(config.options().get(1).correct());
-        assertEquals(0.5, config.pointsPerCorrect());
+        assertEquals(1, config.pointsPerCorrect());
     }
 
     /**

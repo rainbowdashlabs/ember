@@ -12,6 +12,8 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import PointsPerCorrectField from './PointsPerCorrectField.vue'
 import { useQuestionConfigList } from './useQuestionConfigList'
+import { QuizQuestionType } from '@/api/generated/schema'
+import {pointsPerCorrectOf} from './catalogdetailview/questionsection/questionDefaultConfig'
 
 const { t } = useI18n()
 
@@ -25,7 +27,7 @@ function updateConfig(patch: Record<string, unknown>) {
 </script>
 
 <template>
-  <PointsPerCorrectField :model-value="(config.pointsPerCorrect as number) || 1"
+  <PointsPerCorrectField :model-value="pointsPerCorrectOf(config, QuizQuestionType.ORDERING)"
                          @update:model-value="v => updateConfig({ pointsPerCorrect: v })"/>
   <SubHeader>{{ t('quiz.questions.config.items') }}</SubHeader>
   <p class="text-xs text-(--text-muted)">{{ t('quiz.questions.config.orderingHint') }}</p>

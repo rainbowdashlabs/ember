@@ -11,6 +11,8 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import DecimalInput from '@/components/input/number/DecimalInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
+import { QuizQuestionType } from '@/api/generated/schema'
+import {pointsPerCorrectOf} from './catalogdetailview/questionsection/questionDefaultConfig'
 
 const { t } = useI18n()
 
@@ -52,7 +54,7 @@ function updateConnectPairRight(idx: number, value: string) {
 <template>
   <div class="flex items-center gap-2">
     <FieldHint>{{ t('quiz.questions.config.pointsPerCorrect') }}</FieldHint>
-    <DecimalInput :model-value="(config.pointsPerCorrect as number) || 1" step="0.5" class="w-20" @update:model-value="(v: number | undefined) => updateConfig({ pointsPerCorrect: v ?? 1 })"/>
+    <DecimalInput :model-value="pointsPerCorrectOf(config, QuizQuestionType.CONNECT)" step="0.5" class="w-20" @update:model-value="(v: number | undefined) => updateConfig({ pointsPerCorrect: v ?? pointsPerCorrectOf(config, QuizQuestionType.CONNECT) })"/>
   </div>
   <SubHeader>{{ t('quiz.questions.config.pairs') }}</SubHeader>
   <div class="space-y-2">
