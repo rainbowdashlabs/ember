@@ -375,6 +375,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                         new FinanceFundRepository(), accounts, holders, bookings, access, restrictionService),
                 categories,
                 duesService,
+                collected,
                 demoSessions,
                 demoClock);
         return new FinanceDemo(seeder, partnerSeeder, access, statements, shares);

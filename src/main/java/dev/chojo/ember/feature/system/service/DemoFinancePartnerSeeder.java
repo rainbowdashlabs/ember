@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
+import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
@@ -47,7 +48,9 @@ import java.util.UUID;
  * <p>The giro account is also split into funds: the association's own first fund and one held by the Partnerwache,
  * which is shared on its own with it. The Partnerwache collects its summer camp into that fund: the
  * plan and its dues stay with its members, the association expects the payments by reference, and one member has
- * paid already through the share, booked on the youth fund and reported back.
+ * paid already through the share, booked on the youth fund and reported back. The plan is sent to the association
+ * before that payment rather than left to the queued send, because the association can only book a payment it
+ * already expects.
  */
 @Singleton
 public class DemoFinancePartnerSeeder implements DemoSeeder {
@@ -77,6 +80,7 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
     private final FinanceFundService funds;
     private final FinanceCategoryService categories;
     private final FinanceDuesService dues;
+    private final FinanceCollectedService collected;
     private final DemoSessions sessions;
     private final DemoClock clock;
 
@@ -92,6 +96,7 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
             FinanceFundService funds,
             FinanceCategoryService categories,
             FinanceDuesService dues,
+            FinanceCollectedService collected,
             DemoSessions sessions,
             DemoClock clock) {
         this.setup = setup;
@@ -104,6 +109,7 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
         this.funds = funds;
         this.categories = categories;
         this.dues = dues;
+        this.collected = collected;
         this.sessions = sessions;
         this.clock = clock;
     }
@@ -198,6 +204,7 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
                         false,
                         null),
                 RestrictionAudience.empty());
+        collected.sync(partnerStationId, plan.id());
         dues.entries(keeper, plan).stream().findFirst().ifPresent(entry -> dues.pay(keeper, entry, today, null, null));
         log.info("Demo: Station {} collects its camp into the youth fund of station {}", partnerStationId, stationId);
     }
