@@ -7,10 +7,10 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -42,63 +42,75 @@ final class QuizQuestionText {
 
     private static List<String> answers(QuestionConfig config) {
         return switch (config) {
-            case QuestionConfig.MultipleChoice choice ->
-                listed(choice.options()).stream()
-                        .map(option -> (option.correct() ? "- richtig: " : "- falsch: ") + option.text())
-                        .toList();
+            case QuestionConfig.MultipleChoice choice -> choices(choice.options());
             case QuestionConfig.TrueFalse trueFalse ->
                 List.of("Richtige Antwort: " + (trueFalse.correctAnswer() ? "wahr" : "falsch"));
             case QuestionConfig.FreeAnswer free -> prefixed("Musterantwort: ", free.answers());
             case QuestionConfig.Enumeration enumeration -> prefixed("Zu nennen: ", enumeration.answers());
-            case QuestionConfig.Connect connect ->
-                listed(connect.pairs()).stream()
-                        .map(pair -> "- " + pair.left() + " gehört zu " + pair.right())
-                        .toList();
-            case QuestionConfig.Ordering ordering -> {
-                var items = listed(ordering.items());
-                var lines = new ArrayList<String>();
-                lines.add("Richtige Reihenfolge:");
-                IntStream.range(0, items.size())
-                        .mapToObj(index -> (index + 1) + ". " + items.get(index))
-                        .forEach(lines::add);
-                yield lines;
-            }
-            case QuestionConfig.FillInTheBlank fill -> {
-                var lines = new ArrayList<String>();
-                lines.add("Lückentext, die richtigen Wörter stehen in eckigen Klammern: "
-                        + Objects.requireNonNullElse(fill.text(), ""));
-                lines.addAll(prefixed("Falsches Wort: ", fill.distractors()));
-                yield lines;
-            }
-            case QuestionConfig.ImageText image ->
-                image.answer() == null ? List.of() : List.of("Antwort zum Bild: " + image.answer());
-            case QuestionConfig.ImageLabel label ->
-                terms(
-                        label.terms(),
-                        listed(label.places()).stream()
-                                .map(QuestionConfig.ImageLabel.LabelPlace::termId)
-                                .collect(Collectors.toSet()));
-            case QuestionConfig.ImageMatch match ->
-                terms(
-                        match.terms(),
-                        listed(match.items()).stream()
-                                .map(QuestionConfig.ImageMatch.MatchItem::termId)
-                                .collect(Collectors.toSet()));
+            case QuestionConfig.Connect connect -> pairs(connect.pairs());
+            case QuestionConfig.Ordering ordering -> order(ordering.items());
+            case QuestionConfig.FillInTheBlank fill -> gaps(fill.text(), fill.distractors());
+            case QuestionConfig.ImageText image -> imageAnswer(image.answer());
+            case QuestionConfig.ImageLabel label -> terms(label.terms(), placedTerms(label.places()));
+            case QuestionConfig.ImageMatch match -> terms(match.terms(), matchedTerms(match.items()));
             case QuestionConfig.Unknown unknown -> List.of();
         };
     }
 
-    private static List<String> terms(List<QuestionConfig.ImageLabel.LabelTerm> terms, Set<String> named) {
-        return listed(terms).stream()
+    private static List<String> choices(@Nullable List<QuestionConfig.MultipleChoice.ChoiceOption> options) {
+        if (options == null) return List.of();
+        return options.stream()
+                .map(option -> (option.correct() ? "- richtig: " : "- falsch: ") + option.text())
+                .toList();
+    }
+
+    private static List<String> pairs(@Nullable List<QuestionConfig.Connect.Pair> pairs) {
+        if (pairs == null) return List.of();
+        return pairs.stream()
+                .map(pair -> "- " + pair.left() + " gehört zu " + pair.right())
+                .toList();
+    }
+
+    private static List<String> order(@Nullable List<String> items) {
+        var lines = new ArrayList<String>();
+        if (items == null) return lines;
+        lines.add("Richtige Reihenfolge:");
+        IntStream.range(0, items.size())
+                .mapToObj(index -> (index + 1) + ". " + items.get(index))
+                .forEach(lines::add);
+        return lines;
+    }
+
+    private static List<String> gaps(@Nullable String text, @Nullable List<String> distractors) {
+        var lines = new ArrayList<String>();
+        lines.add("Lückentext, die richtigen Wörter stehen in eckigen Klammern: " + (text != null ? text : ""));
+        lines.addAll(prefixed("Falsches Wort: ", distractors));
+        return lines;
+    }
+
+    private static Set<String> placedTerms(@Nullable List<QuestionConfig.ImageLabel.LabelPlace> places) {
+        if (places == null) return Set.of();
+        return places.stream().map(QuestionConfig.ImageLabel.LabelPlace::termId).collect(Collectors.toSet());
+    }
+
+    private static Set<String> matchedTerms(@Nullable List<QuestionConfig.ImageMatch.MatchItem> items) {
+        if (items == null) return Set.of();
+        return items.stream().map(QuestionConfig.ImageMatch.MatchItem::termId).collect(Collectors.toSet());
+    }
+
+    private static List<String> imageAnswer(@Nullable String answer) {
+        return answer == null ? List.of() : List.of("Antwort zum Bild: " + answer);
+    }
+
+    private static List<String> terms(@Nullable List<QuestionConfig.ImageLabel.LabelTerm> terms, Set<String> named) {
+        if (terms == null) return List.of();
+        return terms.stream()
                 .map(term -> (named.contains(term.id()) ? "- Begriff am Bild: " : "- falscher Begriff: ") + term.text())
                 .toList();
     }
 
-    private static List<String> prefixed(String prefix, List<String> values) {
-        return listed(values).stream().map(value -> prefix + value).toList();
-    }
-
-    private static <T> List<T> listed(List<T> values) {
-        return values != null ? values : List.of();
+    private static List<String> prefixed(String prefix, @Nullable List<String> values) {
+        if (values == null) return List.of();
+        return values.stream().map(value -> prefix + value).toList();
     }
 }

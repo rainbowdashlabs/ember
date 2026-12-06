@@ -295,7 +295,7 @@ public class QuizQuestionRoutes implements Routes {
         int catalogId = pathInt(ctx, "id");
         guards.requireOwnedCatalog(ctx, catalogId);
         var req = ctx.bodyAsClass(QuizVerifyRequest.class);
-        var ids = req.questionIds() != null ? req.questionIds() : List.<Integer>of();
+        List<Integer> ids = Objects.requireNonNullElse(req.questionIds(), List.of());
         ctx.json(new QuizVerifyResponse(questionService.verifyQuestions(catalogId, ids)));
     }
 
@@ -309,7 +309,8 @@ public class QuizQuestionRoutes implements Routes {
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
         boolean rewrittenByAi = Boolean.TRUE.equals(req.rewrittenByAi());
-        if (req.source() != null && !rewrittenByAi) questionService.requireSourceChange(id, req.source());
+        var source = req.source();
+        if (source != null && !rewrittenByAi) questionService.requireSourceChange(id, source);
         boolean typeChanged = changeTypeIfAsked(id, req);
         if (!questionService.updateQuestion(
                 id,
@@ -323,7 +324,7 @@ public class QuizQuestionRoutes implements Routes {
                 Objects.requireNonNullElse(req.position(), 0))) {
             throw QuizRefusal.QUIZ_QUESTION_NOT_CHANGED.raise();
         }
-        questionService.applyEditedSource(id, req.source(), rewrittenByAi);
+        questionService.applyEditedSource(id, source, rewrittenByAi);
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
