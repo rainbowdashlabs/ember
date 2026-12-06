@@ -39,6 +39,7 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceExpectedService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
+import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
@@ -174,6 +175,14 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 payees,
                 new FinanceFundRepository(),
                 stationRepo);
+        var collected = new FinanceCollectedService(
+                duesRepo,
+                new FinancePartnerRepository(),
+                new FederationRepository(),
+                federation,
+                transport.transport(),
+                new DomainEventBus(Set.of()),
+                Runnable::run);
         var duesService = new FinanceDuesService(
                 duesRepo,
                 invoiceRepo,
@@ -187,7 +196,9 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 privateTags,
                 new PaymentCodeService(),
                 new GuardianPolicy(stationMemberRepo),
-                bus);
+                bus,
+                new FinancePartnerRepository(),
+                collected);
         var payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -311,14 +322,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 reports,
                 documents,
                 expected,
-                new FinanceCollectedService(
-                        duesRepo,
-                        new FinancePartnerRepository(),
-                        new FederationRepository(),
-                        federation,
-                        transport.transport(),
-                        new DomainEventBus(Set.of()),
-                        Runnable::run),
+                collected,
                 holders));
         var shares = new FinanceShareService(shareRepo, federation, stationRepo);
         var partners = new FinancePartnerService(
@@ -328,6 +332,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 transport.transport(),
                 restrictionService,
                 stationRepo);
+        var demoSessions = new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver);
+        var demoClock = new DemoClock(clock);
         var seeder = new DemoFinanceSeeder(
                 setup,
                 categories,
@@ -355,10 +361,22 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 documents,
                 statements,
                 wiring.templates(),
-                new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver),
-                new DemoClock(clock));
+                demoSessions,
+                demoClock);
         var partnerSeeder = new DemoFinancePartnerSeeder(
-                setup, shares, partners, federation, stationRepo, accountRepo, stationMemberRepo);
+                setup,
+                shares,
+                partners,
+                federation,
+                stationRepo,
+                accountRepo,
+                stationMemberRepo,
+                new FinanceFundService(
+                        new FinanceFundRepository(), accounts, holders, bookings, access, restrictionService),
+                categories,
+                duesService,
+                demoSessions,
+                demoClock);
         return new FinanceDemo(seeder, partnerSeeder, access, statements, shares);
     }
 }

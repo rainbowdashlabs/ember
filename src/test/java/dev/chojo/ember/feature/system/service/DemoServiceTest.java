@@ -80,7 +80,10 @@ import dev.chojo.ember.feature.feed.service.StationCalendarFeedService;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.form.entity.Form;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -818,9 +821,39 @@ class DemoServiceTest extends DemoTestBase {
                 shared.id(),
                 memberOf(partner, DemoFinancePartnerSeeder.PARTNER_VIEWER)));
 
+        var giroFunds = new FinanceFundRepository().findByAccount(giro.id());
+        assertEquals(2, giroFunds.size(), "the giro account is split into the association's fund and the youth's");
+        var youthFund = giroFunds.stream()
+                .filter(fund -> "Jugendfeuerwehr".equals(fund.name()))
+                .findFirst()
+                .orElseThrow();
+        var fundShares = new FinanceShareRepository().sharesOfFund(youthFund.id());
+        assertEquals(1, fundShares.size());
+        assertEquals(FinanceShareLevel.MANAGER, fundShares.getFirst().level());
+        var youthMirror = new FinancePartnerRepository()
+                .accountsOf(partner.id()).stream()
+                        .filter(account -> account.name().endsWith(" · Jugendfeuerwehr"))
+                        .findFirst()
+                        .orElseThrow();
+        var campPlans = new FinanceDuesRepository()
+                .findPlans(partner.id(), List.of(), List.of(), List.of(youthMirror.id()), false);
+        assertEquals(1, campPlans.size(), "the Partnerwache collects its camp into the shared youth fund");
+        assertEquals(1, campPlans.getFirst().paidCount(), "one member paid through the share");
+        var expected = new FinanceExpectedRepository().findOn(giro.id());
+        assertEquals(campPlans.getFirst().entryCount(), expected.size());
+        assertTrue(
+                expected.stream().allMatch(payment -> payment.fundId() != null && payment.fundId() == youthFund.id()));
+        assertEquals(
+                1, expected.stream().filter(payment -> payment.paidCents() > 0).count());
+        assertTrue(restrictionService.restrictedTo(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
+                youthMirror.id(),
+                memberOf(partner, DemoFinancePartnerSeeder.PARTNER_BOOKKEEPER)));
+
         finance.partnerSeeder().share(primary.id(), partner.id());
 
         assertEquals(1, finance.shares().sharesOf(giro).size());
+        assertEquals(2, new FinanceFundRepository().findByAccount(giro.id()).size());
     }
 
     private static Station stationNamed(String name) {
