@@ -325,8 +325,8 @@ public class QuizPaperEntryService {
 
     /**
      * The pairs written on a matching question, keyed by the left entry's place among the left entries as grading
-     * reads them. A sheet entered before the keys were places names the left entry by its text, which is mapped to
-     * its place; a written number becomes the right entry printed at that position.
+     * reads them. An entry page loaded before the keys were places still sends the left entry's text, which is
+     * mapped to its place; a written number becomes the right entry printed at that position.
      */
     private static Map<String, String> connections(QuizSheetBody.SheetConnect connect, Written written) {
         var placeOfText = new HashMap<String, Integer>();

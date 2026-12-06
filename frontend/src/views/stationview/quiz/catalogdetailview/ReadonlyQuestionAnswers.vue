@@ -60,6 +60,10 @@ const imageText = computed(() => isQuizQuestionOf(props.question, QuizQuestionTy
         <font-awesome-icon :icon="['fas', 'arrow-right']" class="w-3 h-3 text-(--text-muted)" />
         <span>{{ p.right }}</span>
       </div>
+      <div v-if="connect.distractors?.length" class="flex flex-wrap items-center gap-1" data-testid="connect-distractor-list">
+        <MutedText>{{ t('quiz.questions.config.connectDistractors') }} ({{ connect.distractorSide === 'LEFT' ? t('quiz.questions.config.left') : t('quiz.questions.config.right') }}):</MutedText>
+        <span v-for="(a, i) in connect.distractors" :key="i" class="inline-block bg-error/10 text-error rounded px-2 py-0.5 text-xs">{{ a }}</span>
+      </div>
     </template>
     <template v-else-if="ordering?.items">
       <div v-for="(item, i) in ordering.items" :key="i" class="flex items-center gap-2">

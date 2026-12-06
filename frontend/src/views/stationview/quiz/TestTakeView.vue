@@ -66,7 +66,7 @@ const timeLimit = computed(() => test.value?.timeLimit ?? null)
 const attemptStartedAt = computed(() => attempt.value?.startedAt ?? null)
 
 const attemptOrders = computed(() => attemptDetail.value?.orders ?? [])
-const { currentConfig, mcDisplayOrder, connectLeftItems, connectRightItems } =
+const { currentConfig, mcDisplayOrder, connectLeftItems, connectLeftOrder, connectRightItems } =
   useQuizQuestionOptions(currentQuestion, currentQuestionDetail, attemptOrders)
 
 const {
@@ -199,6 +199,7 @@ watch(loaded, (isLoaded) => {
         :config="currentConfig"
         :answer-parsed="currentAnswerParsed"
         :connect-left-items="connectLeftItems"
+        :connect-left-order="connectLeftOrder"
         :connect-right-items="connectRightItems"
         :mc-display-order="mcDisplayOrder"
         @navigate="navigateToQuestion"

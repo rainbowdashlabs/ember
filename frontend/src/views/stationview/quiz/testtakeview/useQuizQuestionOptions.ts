@@ -52,10 +52,14 @@ export function useQuizQuestionOptions(
     return indexOrder(currentOrder.value?.indices, raw.length).map(i => raw[i] as string)
   })
 
+  /** The config places of the left entries of a matching question in the attempt's order. */
+  const connectLeftOrder = computed<number[]>(() => currentOrder.value?.left ?? [])
+
   return {
     currentConfig,
     mcDisplayOrder,
     connectLeftItems,
+    connectLeftOrder,
     connectRightItems,
   }
 }

@@ -15,6 +15,7 @@ const props = defineProps<{
   config: Record<string, unknown>
   answerParsed: Record<string, unknown>
   connectLeftItems: string[]
+  connectLeftOrder: number[]
   connectRightItems: string[]
   mcDisplayOrder?: number[]
 }>()
@@ -104,6 +105,7 @@ function handleFreeAnswer(text: string) {
     :fill-gaps="fillGaps"
     :order-items="orderItems"
     :connect-pairs="connectPairs"
+    :connect-left-order="connectLeftOrder"
     :image-label-answer="imageLabelAnswer"
     :image-match-answer="imageMatchAnswer"
     :mc-display-order="mcDisplayOrder"

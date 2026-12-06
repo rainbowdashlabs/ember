@@ -195,7 +195,7 @@ function onTypeChange(val: string | number | null | undefined) {
     <McConfigEditor v-if="questionType === QuizQuestionType.MULTIPLE_CHOICE" v-model:config="config" :question-title="title" />
     <FillBlankConfigEditor v-if="questionType === QuizQuestionType.FILL_IN_THE_BLANK" v-model:config="config" v-model:valid="configValid" />
     <FreeAnswerConfigEditor v-if="questionType === QuizQuestionType.FREE_ANSWER || questionType === QuizQuestionType.ENUMERATION" v-model:config="config" :question-type="questionType" />
-    <ConnectConfigEditor v-if="questionType === QuizQuestionType.CONNECT" v-model:config="config" />
+    <ConnectConfigEditor v-if="questionType === QuizQuestionType.CONNECT" v-model:config="config" :question-title="title" />
     <ImageTextConfigEditor v-if="questionType === QuizQuestionType.IMAGE_TEXT" v-model:config="config" />
     <ImageMatchConfigEditor v-if="questionType === QuizQuestionType.IMAGE_MATCH" v-model:config="config" v-model:valid="configValid" />
     <ImageLabelConfigEditor v-if="questionType === QuizQuestionType.IMAGE_LABEL" v-model:config="config" v-model:valid="configValid" :local-src="imagePreview" :auth-src="authImageSrc" />

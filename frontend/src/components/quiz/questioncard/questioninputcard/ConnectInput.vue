@@ -7,31 +7,46 @@
 import { computed, ref, watch, nextTick, onMounted } from 'vue'
 import ConnectLeftColumn from './ConnectLeftColumn.vue'
 import ConnectRightColumn from './ConnectRightColumn.vue'
+import {leftEntriesOf, orderedPlaces, rightEntriesOf} from '../../connectEntries'
 
 const props = defineProps<{
   config: Record<string, unknown>
   disabled: boolean
   connectPairs: Record<string, string>
   connectRightOrder?: number[]
+  /** The config places of the left entries in the order shown; config order when left out. */
+  connectLeftOrder?: number[]
 }>()
 
 const emit = defineEmits<{
   setConnectPair: [leftIndex: number, rightValue: string]
 }>()
 
-const connectLeftItems = computed<string[]>(() => {
-  const pairs = props.config.pairs as { left: string; right: string }[] | undefined
-  if (pairs) return pairs.map(p => p.left)
-  return (props.config.leftItems as string[]) ?? []
-})
+const leftEntries = computed(() => leftEntriesOf(props.config))
+
+/** The config place of each left entry by the position it is shown at; answers name entries by config place. */
+const leftPlaces = computed(() => orderedPlaces(props.connectLeftOrder, leftEntries.value.length))
+
+const connectLeftItems = computed<string[]>(() => leftPlaces.value.map(place => leftEntries.value[place] ?? ''))
 
 const connectRightItems = computed<string[]>(() => {
-  const pairs = props.config.pairs as { left: string; right: string }[] | undefined
-  const raw = pairs ? pairs.map(p => p.right) : ((props.config.rightItems as string[]) ?? [])
-  const order = props.connectRightOrder
-  if (order && order.length === raw.length) return order.map(i => raw[i] ?? '')
-  return raw
+  const raw = rightEntriesOf(props.config)
+  return orderedPlaces(props.connectRightOrder, raw.length).map(i => raw[i] ?? '')
 })
+
+/** The given pairs keyed by the position the left entry is shown at. */
+const shownPairs = computed<Record<string, string>>(() => {
+  const shown: Record<string, string> = {}
+  leftPlaces.value.forEach((place, position) => {
+    const right = props.connectPairs[String(place)]
+    if (right) shown[String(position)] = right
+  })
+  return shown
+})
+
+function emitPair(position: number, right: string) {
+  emit('setConnectPair', leftPlaces.value[position] ?? position, right)
+}
 
 const connectContainer = ref<HTMLElement | null>(null)
 const selectedLeftIdx = ref<number | null>(null)
@@ -40,7 +55,7 @@ const connectDragOver = ref<number | null>(null)
 
 const reverseConnectMap = computed<Record<string, number>>(() => {
   const map: Record<string, number> = {}
-  for (const [leftIdx, rightVal] of Object.entries(props.connectPairs)) {
+  for (const [leftIdx, rightVal] of Object.entries(shownPairs.value)) {
     if (rightVal) map[rightVal] = Number(leftIdx)
   }
   return map
@@ -53,9 +68,9 @@ function isRightConnected(right: string): boolean {
 function connectPair(leftIdx: number, right: string) {
   const oldLeftIdx = reverseConnectMap.value[right]
   if (oldLeftIdx !== undefined && oldLeftIdx !== leftIdx) {
-    emit('setConnectPair', oldLeftIdx, '')
+    emitPair(oldLeftIdx, '')
   }
-  emit('setConnectPair', leftIdx, right)
+  emitPair(leftIdx, right)
 }
 
 function onLeftClick(leftIdx: number) {
@@ -77,7 +92,7 @@ function onRightClick(rightIdx: number) {
   } else {
     const connectedLeftIdx = reverseConnectMap.value[right]
     if (connectedLeftIdx !== undefined) {
-      emit('setConnectPair', connectedLeftIdx, '')
+      emitPair(connectedLeftIdx, '')
     }
   }
 }
@@ -116,7 +131,7 @@ function onConnectDragEnd() {
 
 function removeConnection(leftIdx: number) {
   if (props.disabled) return
-  emit('setConnectPair', leftIdx, '')
+  emitPair(leftIdx, '')
 }
 
 interface ConnectLine {
@@ -133,7 +148,7 @@ function getLinePoints(): ConnectLine[] {
   const containerRect = container.getBoundingClientRect()
   const lines: ConnectLine[] = []
 
-  for (const [leftIdxStr, rightVal] of Object.entries(props.connectPairs)) {
+  for (const [leftIdxStr, rightVal] of Object.entries(shownPairs.value)) {
     if (!rightVal) continue
     const leftIdx = Number(leftIdxStr)
     const rightIdx = connectRightItems.value.indexOf(rightVal)
@@ -165,7 +180,7 @@ function updateConnectLines() {
   })
 }
 
-watch(() => props.connectPairs, () => nextTick(updateConnectLines), { deep: true })
+watch(shownPairs, () => nextTick(updateConnectLines), { deep: true })
 onMounted(() => nextTick(updateConnectLines))
 </script>
 
@@ -187,7 +202,7 @@ onMounted(() => nextTick(updateConnectLines))
         :items="connectLeftItems"
         :disabled="disabled"
         :selected-left-idx="selectedLeftIdx"
-        :connect-pairs="connectPairs"
+        :connect-pairs="shownPairs"
         @left-click="onLeftClick"
         @drag-start="onConnectDragStart"
         @drag-end="onConnectDragEnd"

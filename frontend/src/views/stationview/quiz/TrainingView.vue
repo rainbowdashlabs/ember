@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import {hasLeftDistractors, leftEntriesOf, rightEntriesOf} from '@/components/quiz/connectEntries'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
@@ -41,6 +42,7 @@ const userConnectPairs = ref<Record<string, string>>({})
 const userFillGaps = ref<Record<string, string>>({})
 const mcDisplayOrder = ref<number[]>([])
 const connectRightOrder = ref<number[]>([])
+const connectLeftOrder = ref<number[]>([])
 
 const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
 const progress = computed(() => `${currentIndex.value + 1} / ${questions.value.length}`)
@@ -76,9 +78,13 @@ function initQuestionState(question: QuizQuestion) {
     userOrderItems.value = shuffle((question.config.items ?? []).map((_, i) => i))
   } else if (isQuizQuestionOf(question, QuizQuestionType.CONNECT)) {
     userConnectPairs.value = {}
-    connectRightOrder.value = shuffle((question.config.pairs ?? []).map((_, i) => i))
+    connectRightOrder.value = shuffle(rightEntriesOf(question.config).map((_, i) => i))
+    connectLeftOrder.value = hasLeftDistractors(question.config)
+      ? shuffle(leftEntriesOf(question.config).map((_, i) => i))
+      : []
   } else {
     connectRightOrder.value = []
+    connectLeftOrder.value = []
   }
 }
 
@@ -204,6 +210,7 @@ function restart() {
         :user-fill-gaps="userFillGaps"
         :mc-display-order="mcDisplayOrder"
         :connect-right-order="connectRightOrder"
+        :connect-left-order="connectLeftOrder"
         @toggle-mc-option="toggleMcOption"
         @reorder-items="reorderItems"
         @set-connect-pair="setConnectPair"

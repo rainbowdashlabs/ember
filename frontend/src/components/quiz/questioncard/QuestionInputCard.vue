@@ -36,6 +36,8 @@ defineProps<{
   connectPairs: Record<string, string>
   mcDisplayOrder?: number[]
   connectRightOrder?: number[]
+  /** The config places of the left entries of a matching question in the order shown. */
+  connectLeftOrder?: number[]
   /**
    * When provided, the question image is rendered with a plain {@code <img>} pointing at this
    * URL instead of going through the authenticated image loader. Used by public surfaces
@@ -133,6 +135,7 @@ const { t } = useI18n()
         :disabled="disabled"
         :connect-pairs="connectPairs"
         :connect-right-order="connectRightOrder"
+        :connect-left-order="connectLeftOrder"
         @set-connect-pair="(leftIdx, rightVal) => emit('setConnectPair', leftIdx, rightVal)"
       />
     </template>

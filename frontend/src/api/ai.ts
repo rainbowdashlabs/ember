@@ -5,6 +5,7 @@
  */
 import client from './client'
 import type {
+    ConnectDistractorRequest,
     AiCredentialRequest,
     AiCredentialSummary,
     AiGenerateRequest,
@@ -68,6 +69,12 @@ export async function fetchModels(provider: AiVendor, apiKey?: string | null): P
     const request: TransientKeyRequest = {apiKey: apiKey ?? null}
     const res = await client.post<ModelInfo[]>(`/ai/providers/${provider}/models`, request)
     return res.data
+}
+
+/** Suggests entries for the distractor side of a matching question as it is being written. */
+export async function connectDistractors(data: ConnectDistractorRequest): Promise<string[]> {
+    const res = await client.post<AiGenerateResponse>('/ai/connect-distractors', data)
+    return res.data.answers
 }
 
 export async function generate(data: AiGenerateRequest): Promise<string[]> {

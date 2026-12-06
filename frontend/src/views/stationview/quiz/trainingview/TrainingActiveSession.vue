@@ -29,6 +29,7 @@ defineProps<{
   userFillGaps: Record<string, string>
   mcDisplayOrder: number[]
   connectRightOrder: number[]
+  connectLeftOrder: number[]
 }>()
 
 defineEmits<{
@@ -66,6 +67,7 @@ const showReport = ref(false)
     :user-fill-gaps="userFillGaps"
     :mc-display-order="mcDisplayOrder"
     :connect-right-order="connectRightOrder"
+    :connect-left-order="connectLeftOrder"
     @toggle-mc-option="(idx: number) => $emit('toggleMcOption', idx)"
     @reorder-items="(from: number, to: number) => $emit('reorderItems', from, to)"
     @set-connect-pair="(left: number, right: string) => $emit('setConnectPair', left, right)"

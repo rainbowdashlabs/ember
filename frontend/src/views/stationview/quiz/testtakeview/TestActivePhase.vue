@@ -27,6 +27,7 @@ const props = defineProps<{
   config: Record<string, unknown>
   answerParsed: Record<string, unknown>
   connectLeftItems: string[]
+  connectLeftOrder: number[]
   connectRightItems: string[]
   mcDisplayOrder: number[]
 }>()
@@ -84,6 +85,7 @@ const { t } = useI18n()
     :config="props.config"
     :answer-parsed="props.answerParsed"
     :connect-left-items="props.connectLeftItems"
+    :connect-left-order="props.connectLeftOrder"
     :connect-right-items="props.connectRightItems"
     :mc-display-order="props.mcDisplayOrder"
     @set-m-c-answer="(i, m) => emit('setMCAnswer', i, m)"
