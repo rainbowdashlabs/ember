@@ -26,7 +26,6 @@ import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.jspecify.annotations.Nullable;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 
@@ -77,8 +76,7 @@ public class FinanceDonationRoutes implements Routes {
     private void issue(Context ctx) {
         var request = ctx.bodyAsClass(FinanceOwnReceiptRequest.class);
         ctx.status(HttpStatus.CREATED)
-                .json(donations.issue(
-                        StationSession.from(ctx), request.holderId(), request.year(), request.memberId()));
+                .json(donations.issue(StationSession.from(ctx), request.holderId(), request.year()));
     }
 
     @OpenApi(
@@ -94,12 +92,10 @@ public class FinanceDonationRoutes implements Routes {
     }
 
     /**
-     * A collective donation receipt a member draws.
+     * A collective donation receipt a member draws for their own donations and those of the children in their care.
      *
      * @param holderId the holder the donations went to
      * @param year     the calendar year of the donations
-     * @param memberId the child the receipt is for, the caller when left out
      */
-    public record FinanceOwnReceiptRequest(
-            int holderId, int year, @Nullable Integer memberId) {}
+    public record FinanceOwnReceiptRequest(int holderId, int year) {}
 }

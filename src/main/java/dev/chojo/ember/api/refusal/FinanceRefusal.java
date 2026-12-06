@@ -651,12 +651,6 @@ public enum FinanceRefusal implements Refusal {
     DONOR_ADDRESS_MISSING(
             209, HttpStatus.CONFLICT, "The profile holds no address yet; these fields need an answer first"),
 
-    /** A donation receipt drawn for a member who is neither the caller nor a child the caller looks after. */
-    DONOR_NOT_OWN(
-            210,
-            HttpStatus.FORBIDDEN,
-            "Receipts are drawn only for one's own donations and those of the children one looks after"),
-
     /** A rate of dues for no group and no tag, or for both at once. */
     DUES_RATE_ONE_GROUP_OR_TAG(211, HttpStatus.BAD_REQUEST, "A rate is for exactly one group or one tag"),
 

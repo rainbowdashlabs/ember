@@ -84983,6 +84983,16 @@ export interface components {
         FinanceDocumentSend: {
             email?: string | null;
         };
+        FinanceDonationShare: {
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unconfirmedCents: number;
+            ward: boolean;
+        };
         FinanceDonationYear: {
             blocker: components["schemas"]["FinanceReceiptBlocker"] | null;
             canIssue: boolean;
@@ -84990,19 +85000,13 @@ export interface components {
             holderId: number;
             holderName: string;
             receipts: components["schemas"]["FinanceOwnReceipt"][];
+            shares: components["schemas"]["FinanceDonationShare"][];
             /** Format: int64 */
             totalCents: number;
             /** Format: int64 */
             unconfirmedCents: number;
             /** Format: int32 */
             year: number;
-        };
-        FinanceDonorDonations: {
-            /** Format: int32 */
-            memberId: number;
-            name: string;
-            ward: boolean;
-            years: components["schemas"]["FinanceDonationYear"][];
         };
         FinanceDuesAmount: {
             /** Format: int64 */
@@ -85498,8 +85502,8 @@ export interface components {
         };
         FinanceOwnDonations: {
             addressFields: string[];
-            donors: components["schemas"]["FinanceDonorDonations"][];
             missingAddressFields: string[];
+            years: components["schemas"]["FinanceDonationYear"][];
         };
         FinanceOwnDues: {
             bic: string | null;
@@ -85528,8 +85532,6 @@ export interface components {
         FinanceOwnReceiptRequest: {
             /** Format: int32 */
             holderId?: number;
-            /** Format: int32 */
-            memberId?: number | null;
             /** Format: int32 */
             year?: number;
         };
@@ -96415,8 +96417,8 @@ export type FinanceDocumentKind = components['schemas']['FinanceDocumentKind'];
 export type FinanceDocumentMail = components['schemas']['FinanceDocumentMail'];
 export type FinanceDocumentRecipient = components['schemas']['FinanceDocumentRecipient'];
 export type FinanceDocumentSend = components['schemas']['FinanceDocumentSend'];
+export type FinanceDonationShare = components['schemas']['FinanceDonationShare'];
 export type FinanceDonationYear = components['schemas']['FinanceDonationYear'];
-export type FinanceDonorDonations = components['schemas']['FinanceDonorDonations'];
 export type FinanceDuesAmount = components['schemas']['FinanceDuesAmount'];
 export type FinanceDuesEntry = components['schemas']['FinanceDuesEntry'];
 export type FinanceDuesFee = components['schemas']['FinanceDuesFee'];

@@ -34,7 +34,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -79,18 +78,16 @@ class FinanceDonationRoutesTest {
         assertEquals(401, listed.code());
         assertEquals(401, drawn.code());
         verify(donations, never()).donations(any());
-        verify(donations, never()).issue(any(), anyInt(), anyInt(), any());
+        verify(donations, never()).issue(any(), anyInt(), anyInt());
     }
 
-    /**
-     * A receipt is drawn for the holder, year and child of the request, for the caller when the request has no child.
-     */
+    /** A receipt is drawn for the holder and year of the request, and a refusal of the service reaches the caller. */
     @Test
     void aReceiptIsDrawnForTheRequest() {
         var receipt = new FinanceOwnReceipt(
                 5, 2, FinanceDocumentKind.COLLECTIVE_RECEIPT, "SP-2026-0003", LocalDate.of(2026, 12, 6), 7500, 2026);
-        when(donations.issue(any(), eq(2), eq(2026), isNull())).thenReturn(receipt);
-        when(donations.issue(any(), eq(2), eq(2026), eq(44))).thenThrow(FinanceRefusal.DONOR_NOT_OWN.raise());
+        when(donations.issue(any(), eq(2), eq(2026))).thenReturn(receipt);
+        when(donations.issue(any(), eq(3), eq(2026))).thenThrow(FinanceRefusal.HOLDER_NOT_HERE.raise());
         var session = harness.as(TestSessions.member(STATION));
 
         var own = harness.request(client -> client.post(
@@ -99,11 +96,12 @@ class FinanceDonationRoutesTest {
                 session));
         var foreign = harness.request(client -> client.post(
                 PREFIX + "/finance/donations/mine/receipts",
-                RouteHarness.body("{\"holderId\":2,\"year\":2026,\"memberId\":44}"),
+                RouteHarness.body("{\"holderId\":3,\"year\":2026}"),
                 session));
 
         assertEquals(201, own.code());
-        assertEquals(FinanceRefusal.DONOR_NOT_OWN, refusalOf(foreign));
+        assertEquals(7500, json(own).get("amountCents").asLong());
+        assertEquals(FinanceRefusal.HOLDER_NOT_HERE, refusalOf(foreign));
     }
 
     /**

@@ -122,6 +122,30 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 receipt(DocumentLanguage.EN, List.of(fee, gift)).get("finance.receiptKind"));
     }
 
+    /**
+     * The list of donations adds whom a line was given for only where it is not the receipt's donor, such as a child
+     * of the guardian who is the donor; a list without such lines keeps its shape.
+     */
+    @Test
+    void aDonationGivenForAChildShowsTheChild() {
+        var own = new FinanceFacts.Donation(LocalDate.of(2026, 3, 1), 5000, false);
+        var forChild = new FinanceFacts.Donation(LocalDate.of(2026, 4, 1), 3000, true, "Kim Kind");
+
+        var lines = receipt(DocumentLanguage.DE, List.of(own, forChild))
+                .get("finance.donations")
+                .split("\n");
+        var plain = receipt(DocumentLanguage.DE, List.of(own)).get("finance.donations");
+
+        assertEquals(2, lines.length);
+        assertFalse(lines[0].contains("für"), lines[0]);
+        assertTrue(lines[1].endsWith("  für Kim Kind"), lines[1]);
+        assertTrue(lines[1].startsWith("01.04.2026  Mitgliedsbeitrag  "), lines[1]);
+        assertEquals(lines[0], plain);
+        assertTrue(receipt(DocumentLanguage.EN, List.of(forChild))
+                .get("finance.donations")
+                .endsWith("  for Kim Kind"));
+    }
+
     private static Map<String, String> receipt(DocumentLanguage language, List<FinanceFacts.Donation> donations) {
         var facts = new FinanceFacts(
                 "ZB-2026-0001",

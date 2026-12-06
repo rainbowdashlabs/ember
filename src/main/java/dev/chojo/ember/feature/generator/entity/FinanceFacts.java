@@ -50,8 +50,20 @@ public record FinanceFacts(
      * @param day           the day the money came in
      * @param amountCents   what came in, in euro cents
      * @param membershipFee whether it is a membership fee rather than a gift of money
+     * @param givenFor      the name of the person the money was given for where it is not the receipt's donor, such
+     *                      as a child whose guardian is the donor; null where it is the donor
      */
-    public record Donation(LocalDate day, long amountCents, boolean membershipFee) {}
+    public record Donation(
+            LocalDate day,
+            long amountCents,
+            boolean membershipFee,
+            @Nullable String givenFor) {
+
+        /** A donation given for the receipt's donor themselves. */
+        public Donation(LocalDate day, long amountCents, boolean membershipFee) {
+            this(day, amountCents, membershipFee, null);
+        }
+    }
 
     /**
      * The holder that issues a document, with what a donation receipt has to state of it.

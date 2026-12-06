@@ -54,6 +54,12 @@ public class FinanceDocumentRepository {
                                    ORDER BY sent_at DESC, id DESC
                                    LIMIT 1) m ON TRUE""";
 
+    /** The columns of a donation booking, as a booking row reads them. */
+    private static final String BOOKING_COLUMNS = """
+            b.id, b.station_id, b.account_id, b.fund_id, b.year, b.number, b.booked_on, b.amount_cents,
+            b.category_id, b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id,
+            b.created_by, b.created_at, b.updated_at""";
+
     /**
      * Income bookings in a category of donations, with the account and fund that show whose holder the money went to.
      */
@@ -299,19 +305,43 @@ public class FinanceDocumentRepository {
     public List<FinanceBooking> unconfirmedDonations(
             int holderId, @Nullable Integer memberId, @Nullable Integer counterpartyId, int year) {
         return query("""
-                SELECT b.id, b.station_id, b.account_id, b.fund_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
-                       b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id, b.created_by,
-                       b.created_at, b.updated_at
+                SELECT %s
                 %s
                   AND %s = :holder_id
                   AND b.member_id IS NOT DISTINCT FROM :member_id
                   AND b.counterparty_id IS NOT DISTINCT FROM :counterparty_id
                   AND extract(YEAR FROM b.booked_on) = :year
                   AND %s
-                ORDER BY b.booked_on, b.id;""", DONATIONS, DONATION_HOLDER, UNCONFIRMED)
+                ORDER BY b.booked_on, b.id;""", BOOKING_COLUMNS, DONATIONS, DONATION_HOLDER, UNCONFIRMED)
                 .single(call().bind("holder_id", holderId)
                         .bind("member_id", memberId)
                         .bind("counterparty_id", counterpartyId)
+                        .bind("year", year))
+                .map(FinanceBooking.map())
+                .all();
+    }
+
+    /**
+     * The donations of several members to a holder in a calendar year that no receipt confirms yet, as
+     * {@link #unconfirmedDonations} reads them for one donor.
+     *
+     * @param holderId  the holder
+     * @param memberIds the members the donations were given for
+     * @param year      the calendar year the money came in
+     * @return the bookings, the earliest first
+     */
+    public List<FinanceBooking> unconfirmedDonationsOf(int holderId, Collection<Integer> memberIds, int year) {
+        if (memberIds.isEmpty()) return List.of();
+        return query("""
+                SELECT %s
+                %s
+                  AND %s = :holder_id
+                  AND b.member_id = ANY(:member_ids)
+                  AND extract(YEAR FROM b.booked_on) = :year
+                  AND %s
+                ORDER BY b.booked_on, b.id;""", BOOKING_COLUMNS, DONATIONS, DONATION_HOLDER, UNCONFIRMED)
+                .single(call().bind("holder_id", holderId)
+                        .bind("member_ids", List.copyOf(memberIds), PostgreSqlTypes.INTEGER)
                         .bind("year", year))
                 .map(FinanceBooking.map())
                 .all();
@@ -342,15 +372,14 @@ public class FinanceDocumentRepository {
     }
 
     /**
-     * The donation receipts that confirm donations of a member and are addressed to one of the given members, each
-     * with the year of the donations it confirms.
+     * The donation receipts addressed to one of the given members, whoever the donations they confirm were given
+     * for, each with the year of the donations it confirms.
      *
-     * @param stationId the station that issued them
-     * @param donorId   the member whose donations they confirm
-     * @param addressedTo the members they may be addressed to
+     * @param stationId   the station that issued them
+     * @param addressedTo the members they are addressed to
      * @return the receipts, the earliest first
      */
-    public List<FinanceOwnReceipt> receiptsFor(int stationId, int donorId, Collection<Integer> addressedTo) {
+    public List<FinanceOwnReceipt> receiptsAddressedTo(int stationId, Collection<Integer> addressedTo) {
         if (addressedTo.isEmpty()) return List.of();
         return query("""
                 SELECT f.id, f.holder_id, f.kind, f.reference, f.issued_on, f.amount_cents,
@@ -361,11 +390,9 @@ public class FinanceDocumentRepository {
                 WHERE f.station_id = :station_id
                   AND f.kind IN ('DONATION_RECEIPT', 'COLLECTIVE_RECEIPT')
                   AND f.member_id = ANY(:addressed_to)
-                  AND b.member_id = :donor_id
                 GROUP BY f.id
                 ORDER BY f.issued_on, f.id;""")
                 .single(call().bind("station_id", stationId)
-                        .bind("donor_id", donorId)
                         .bind("addressed_to", List.copyOf(addressedTo), PostgreSqlTypes.INTEGER))
                 .map(FinanceOwnReceipt.map())
                 .all();

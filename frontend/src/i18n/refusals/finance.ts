@@ -185,7 +185,6 @@ export default {
     'FI-207': 'Für diesen Aussteller ist keine Vorlage für Zuwendungsbestätigungen hinterlegt, die Mitglieder selbst erstellen',
     'FI-208': 'In den Finanzeinstellungen ist nicht festgelegt, aus welchen Profilfeldern die Anschrift gelesen wird',
     'FI-209': 'Im Profil steht noch keine Anschrift. Diese Felder brauchen zuerst eine Antwort',
-    'FI-210': 'Bestätigungen gibt es nur für eigene Zuwendungen und die der Kinder, für die man erziehungsberechtigt ist',
     'FI-211': 'Ein abweichender Betrag gilt für genau eine Gruppe oder einen Tag',
     'FI-212': 'Diesen wiederkehrenden Beitrag gibt es hier nicht',
     'FI-213': 'Anforderungs- und Fälligkeitsdatum eines wiederkehrenden Beitrags brauchen einen Tag, den es jedes Jahr gibt, also nicht den 29. Februar',

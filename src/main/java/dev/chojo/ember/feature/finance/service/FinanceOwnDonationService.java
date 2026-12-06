@@ -8,9 +8,8 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
-import dev.chojo.ember.feature.finance.entity.FinanceDonationTotal;
+import dev.chojo.ember.feature.finance.entity.FinanceDonationShare;
 import dev.chojo.ember.feature.finance.entity.FinanceDonationYear;
-import dev.chojo.ember.feature.finance.entity.FinanceDonorDonations;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDonations;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnReceipt;
@@ -45,10 +44,11 @@ import java.util.stream.Collectors;
  *
  * <p>A donation is a booking recorded for the member in a category of donations, on a holder that may issue
  * donation receipts. Whether the money is one was decided when its category was set up and when it was booked, so
- * drawing the receipt needs nobody's approval. The receipt is the holder's collective receipt for that donor and
- * year, drawn on the holder's receipt template, issued today and addressed to the caller with the address their
- * profile holds in the profile fields set for the address in the finance settings; for a child, the caller is the
- * donor on the receipt. A receipt in the running year covers what came in so far, and later donations get a
+ * drawing the receipt needs nobody's approval. A guardian is the donor on their children's receipts, so one
+ * collective receipt per holder and year covers the caller's own donations and those of every child in their care,
+ * drawn on the holder's receipt template, issued today and addressed to the caller with the address their profile
+ * holds in the profile fields set for the address in the finance settings. Its attachment shows a child's name on
+ * the lines given for them. A receipt in the running year covers what came in so far, and later donations get a
  * further one.
  *
  * <p>Nothing here takes a member from outside the session other than a child the caller looks after.
@@ -82,12 +82,12 @@ public class FinanceOwnDonationService {
     }
 
     /**
-     * What the caller and the children they look after gave, per holder and year, with the receipts issued and
-     * whether a receipt can be drawn now. A holder that no longer issues receipts keeps the years it already issued
-     * receipts for, so they stay at hand, but takes no new one.
+     * What the caller and the children they look after gave, per holder and year, each person's part shown, with
+     * the receipts issued and whether a receipt can be drawn now. A holder that no longer issues receipts keeps the
+     * years it already issued receipts for, so they stay at hand, but takes no new one.
      *
      * @param session the caller
-     * @return their donations, the caller first
+     * @return their donations, the latest year first
      */
     public FinanceOwnDonations donations(StationSession session) {
         int stationId = session.stationId();
@@ -95,36 +95,71 @@ public class FinanceOwnDonationService {
         var address = addressOf(stationId, me);
         var stationHolders = holders.findByStation(stationId).stream()
                 .collect(Collectors.toMap(FinanceHolder::id, Function.identity()));
-        var readiness = new HashMap<Integer, Optional<FinanceReceiptBlocker>>();
-        var donors = new ArrayList<FinanceDonorDonations>();
-        for (int donorId : guardians.householdOf(me)) {
-            var years = yearsOf(
-                    session,
-                    donorId,
-                    stationHolders,
-                    holder -> readiness.computeIfAbsent(
-                            holder.id(), id -> Optional.ofNullable(holderBlocker(session, holder))),
-                    address.blocker());
-            donors.add(new FinanceDonorDonations(
-                    donorId, names.nameOf(stationId, null, donorId, null), donorId != me, years));
+        var household = guardians.householdOf(me);
+        var receipts = documents.receiptsAddressedTo(stationId, household).stream()
+                .filter(receipt -> stationHolders.containsKey(receipt.holderId()))
+                .collect(Collectors.groupingBy(
+                        receipt -> new HolderYear(receipt.holderId(), receipt.donationYear()),
+                        LinkedHashMap::new,
+                        Collectors.toList()));
+        var shares = new LinkedHashMap<HolderYear, List<FinanceDonationShare>>();
+        for (int giver : household) {
+            String name = names.nameOf(stationId, null, giver, null);
+            for (var total : documents.donationTotals(stationId, giver)) {
+                if (!stationHolders.containsKey(total.holderId())) continue;
+                shares.computeIfAbsent(new HolderYear(total.holderId(), total.year()), key -> new ArrayList<>())
+                        .add(new FinanceDonationShare(
+                                giver, name, giver != me, total.totalCents(), total.unconfirmedCents()));
+            }
         }
-        return new FinanceOwnDonations(donors, address.fieldNames(), address.missingFields());
+        var keys = new TreeSet<>(HolderYear.LATEST_FIRST);
+        shares.keySet().stream()
+                .filter(key ->
+                        stationHolders.get(key.holderId()).mayIssueDonationReceipts() || receipts.containsKey(key))
+                .forEach(keys::add);
+        keys.addAll(receipts.keySet());
+        var readiness = new HashMap<Integer, Optional<FinanceReceiptBlocker>>();
+        var years = keys.stream()
+                .map(key -> {
+                    var holder = stationHolders.get(key.holderId());
+                    var parts = shares.getOrDefault(key, List.of());
+                    long unconfirmed = parts.stream()
+                            .mapToLong(FinanceDonationShare::unconfirmedCents)
+                            .sum();
+                    var blocker = unconfirmed <= 0
+                            ? FinanceReceiptBlocker.NOTHING_TO_CONFIRM
+                            : readiness
+                                    .computeIfAbsent(
+                                            holder.id(), id -> Optional.ofNullable(holderBlocker(session, holder)))
+                                    .orElse(address.blocker());
+                    return new FinanceDonationYear(
+                            holder.id(),
+                            holder.name(),
+                            key.year(),
+                            parts,
+                            parts.stream()
+                                    .mapToLong(FinanceDonationShare::totalCents)
+                                    .sum(),
+                            unconfirmed,
+                            receipts.getOrDefault(key, List.of()),
+                            blocker == null,
+                            blocker);
+                })
+                .toList();
+        return new FinanceOwnDonations(years, address.fieldNames(), address.missingFields());
     }
 
     /**
-     * Draws the collective receipt for the donations of the caller, or of a child they look after, to one holder
-     * in one calendar year that no receipt confirms yet.
+     * Draws the collective receipt for the donations of the caller and of every child in their care to one holder in
+     * one calendar year that no receipt confirms yet, with the caller as donor.
      *
      * @param session  the caller
      * @param holderId the holder the donations went to
      * @param year     the calendar year of the donations
-     * @param memberId the child the receipt is for, the caller when left out
      * @return the receipt
      */
-    public FinanceOwnReceipt issue(StationSession session, int holderId, int year, @Nullable Integer memberId) {
+    public FinanceOwnReceipt issue(StationSession session, int holderId, int year) {
         int me = session.member().id();
-        int donor = memberId == null ? me : memberId;
-        if (!guardians.mayActFor(session.user(), donor)) throw FinanceRefusal.DONOR_NOT_OWN.raise();
         var holder = holders.findById(holderId)
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
@@ -141,7 +176,7 @@ public class FinanceOwnDonationService {
                     RefusalDetail.text(String.join(", ", address.missingFields())));
         }
         var document = issuer.issueOwnCollectiveReceipt(
-                session, new OwnCollectiveReceipt(template.id(), holder.id(), donor, year, address.text()));
+                session, new OwnCollectiveReceipt(template.id(), holder.id(), year, address.text()));
         return new FinanceOwnReceipt(
                 document.id(),
                 document.holderId(),
@@ -150,52 +185,6 @@ public class FinanceOwnDonationService {
                 document.issuedOn(),
                 document.amountCents(),
                 year);
-    }
-
-    private List<FinanceDonationYear> yearsOf(
-            StationSession session,
-            int donorId,
-            Map<Integer, FinanceHolder> stationHolders,
-            Function<FinanceHolder, Optional<FinanceReceiptBlocker>> holderBlocker,
-            @Nullable FinanceReceiptBlocker addressBlocker) {
-        int stationId = session.stationId();
-        int me = session.member().id();
-        var receipts = documents.receiptsFor(stationId, donorId, List.of(me, donorId)).stream()
-                .filter(receipt -> stationHolders.containsKey(receipt.holderId()))
-                .collect(Collectors.groupingBy(
-                        receipt -> new HolderYear(receipt.holderId(), receipt.donationYear()),
-                        LinkedHashMap::new,
-                        Collectors.toList()));
-        var totals = documents.donationTotals(stationId, donorId).stream()
-                .filter(total -> stationHolders.containsKey(total.holderId()))
-                .collect(
-                        Collectors.toMap(total -> new HolderYear(total.holderId(), total.year()), Function.identity()));
-        var keys = new TreeSet<>(HolderYear.LATEST_FIRST);
-        totals.keySet().stream()
-                .filter(key ->
-                        stationHolders.get(key.holderId()).mayIssueDonationReceipts() || receipts.containsKey(key))
-                .forEach(keys::add);
-        keys.addAll(receipts.keySet());
-        return keys.stream()
-                .map(key -> {
-                    var holder = stationHolders.get(key.holderId());
-                    var total = Optional.ofNullable(totals.get(key));
-                    long unconfirmed =
-                            total.map(FinanceDonationTotal::unconfirmedCents).orElse(0L);
-                    var blocker = unconfirmed <= 0
-                            ? FinanceReceiptBlocker.NOTHING_TO_CONFIRM
-                            : holderBlocker.apply(holder).orElse(addressBlocker);
-                    return new FinanceDonationYear(
-                            holder.id(),
-                            holder.name(),
-                            key.year(),
-                            total.map(FinanceDonationTotal::totalCents).orElse(0L),
-                            unconfirmed,
-                            receipts.getOrDefault(key, List.of()),
-                            blocker == null,
-                            blocker);
-                })
-                .toList();
     }
 
     /** What keeps a holder from taking a receipt a member draws, whoever the donor: null when nothing does. */

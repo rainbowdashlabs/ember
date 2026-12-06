@@ -12,9 +12,9 @@ import OwnDonationsList from '@/views/stationview/finance/overviewview/OwnDonati
 import {SAMPLE_OWN_DONATIONS} from '../sampleFinance'
 
 /**
- * The donations card of the reader's own finances: the sums per holder and year, the receipts issued, drawing a
- * receipt for what is not confirmed yet, the donations of children the reader looks after, and why a receipt can be
- * out of reach. The sample sits in an inert block.
+ * The donations card of the reader's own finances: the sums per holder and year with a line per person, the
+ * receipts issued, drawing one receipt for the reader's and the children's donations that are not confirmed yet, and
+ * why a receipt can be out of reach. The sample sits in an inert block.
  */
 const {t} = useI18n()
 </script>

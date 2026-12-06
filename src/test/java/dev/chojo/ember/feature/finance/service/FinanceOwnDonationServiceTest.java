@@ -17,9 +17,11 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.entity.FinanceDonationShare;
 import dev.chojo.ember.feature.finance.entity.FinanceDonationYear;
-import dev.chojo.ember.feature.finance.entity.FinanceDonorDonations;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnDonations;
+import dev.chojo.ember.feature.finance.entity.FinanceOwnReceipt;
 import dev.chojo.ember.feature.finance.entity.FinanceReceiptBlocker;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -51,8 +53,12 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.node.StringNode;
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.row;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.text;
@@ -292,15 +298,19 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         book(donor, 2500, donations);
         book(stranger, 9900, donations);
 
-        var listed = only(own.donations(session(donor)).donors());
+        var listed = own.donations(session(donor));
         var year = listed.years().getFirst();
         assertEquals(1, listed.years().size());
+        assertEquals(
+                List.of(donor.id()),
+                year.shares().stream().map(FinanceDonationShare::memberId).toList());
+        assertFalse(year.shares().getFirst().ward());
         assertEquals(YEAR, year.year());
         assertEquals(7500, year.totalCents());
         assertEquals(7500, year.unconfirmedCents());
         assertTrue(year.canIssue());
 
-        var receipt = own.issue(session(donor), association.id(), YEAR, null);
+        var receipt = own.issue(session(donor), association.id(), YEAR);
 
         assertEquals(FinanceDocumentKind.COLLECTIVE_RECEIPT, receipt.kind());
         assertEquals(7500, receipt.amountCents());
@@ -308,19 +318,19 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         assertEquals(donor.id(), document.memberId());
         assertEquals("Lindenweg 4\n12345 Musterstadt", document.recipientAddress());
         assertTrue(wiring.textOf(document.documentId()).contains("Lindenweg 4"));
-        var after = only(own.donations(session(donor)).donors()).years().getFirst();
+        var after = own.donations(session(donor)).years().getFirst();
+        assertFalse(wiring.textOf(document.documentId()).contains("für Doris"));
         assertEquals(0, after.unconfirmedCents());
         assertFalse(after.canIssue());
         assertEquals(FinanceReceiptBlocker.NOTHING_TO_CONFIRM, after.blocker());
         assertEquals(
                 List.of(receipt.id()),
                 after.receipts().stream().map(found -> found.id()).toList());
-        assertRefused(
-                FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> own.issue(session(donor), association.id(), YEAR, null));
+        assertRefused(FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> own.issue(session(donor), association.id(), YEAR));
 
         book(donor, 1000, donations);
         profileFieldRepo.deleteValue(donor.id(), street);
-        var further = own.issue(session(donor), association.id(), YEAR, null);
+        var further = own.issue(session(donor), association.id(), YEAR);
 
         assertEquals(1000, further.amountCents());
         assertEquals(
@@ -332,41 +342,162 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
     }
 
     /**
-     * A guardian sees their child's donations next to their own and draws the child's receipt with themselves as
-     * donor with their own address; another member's child is refused, and so is another adult.
+     * A guardian with two children draws one receipt for their own donations and those of both children, with the
+     * children's names in the attachment; a child no longer in their care and a stranger's child stay out, nothing is
+     * left afterwards, a later donation of a child goes on a further receipt, and the receipts stay on the card once
+     * the children have left the guardian's care.
      */
     @Test
-    void aGuardianDrawsTheReceiptOfTheirChild() {
+    void aGuardianDrawsOneReceiptForTheirOwnAndTheirChildren() {
+        int stationId = wiring.station().id();
+        var first = member(stationId, "own-first-child@test.com", "Finn", "Erster");
+        var second = member(stationId, "own-second-child@test.com", "Mia", "Zweite");
+        var formerWard = member(stationId, "own-former-ward@test.com", "Ole", "Ehemals");
+        stationMemberRepo.addManager(parent.id(), first.id());
+        stationMemberRepo.addManager(parent.id(), second.id());
+        stationMemberRepo.addManager(parent.id(), formerWard.id());
+        stationMemberRepo.removeManager(parent.id(), formerWard.id());
         answer(parent, street, "Gartenstraße 9");
         answer(parent, place, "12345 Musterstadt");
-        book(child, 3000, donations);
-        book(strangersChild, 4000, donations);
+        book(parent, 1000, donations);
+        book(first, 2000, donations);
+        book(second, 3000, donations);
+        book(formerWard, 4000, donations);
+        book(strangersChild, 4500, donations);
 
-        var donors = own.donations(session(parent)).donors();
+        var year = yearOf(own.donations(session(parent)));
+        var givers = year.shares().stream().map(FinanceDonationShare::memberId).toList();
+        assertTrue(givers.containsAll(List.of(parent.id(), first.id(), second.id())));
+        assertEquals(parent.id(), givers.getFirst());
+        assertFalse(givers.contains(formerWard.id()));
+        assertFalse(givers.contains(strangersChild.id()));
+        assertTrue(year.shares().stream()
+                .filter(share -> share.memberId() != parent.id())
+                .allMatch(FinanceDonationShare::ward));
         assertEquals(
-                List.of(parent.id(), child.id()),
-                donors.stream().map(FinanceDonorDonations::memberId).toList());
-        var ofChild = donors.get(1);
-        assertTrue(ofChild.ward());
-        assertEquals(3000, ofChild.years().getFirst().unconfirmedCents());
+                year.totalCents(),
+                year.shares().stream()
+                        .mapToLong(FinanceDonationShare::totalCents)
+                        .sum());
+        assertTrue(year.canIssue());
 
-        assertRefused(
-                FinanceRefusal.DONOR_NOT_OWN,
-                () -> own.issue(session(parent), association.id(), YEAR, strangersChild.id()));
-        assertRefused(
-                FinanceRefusal.DONOR_NOT_OWN, () -> own.issue(session(parent), association.id(), YEAR, stranger.id()));
-        var receipt = own.issue(session(parent), association.id(), YEAR, child.id());
+        long unconfirmed = year.unconfirmedCents();
+        var receipt = own.issue(session(parent), association.id(), YEAR);
 
+        assertEquals(unconfirmed, receipt.amountCents());
         var document = guards.requireOwnReceipt(session(parent), receipt.id());
         assertEquals(parent.id(), document.memberId());
         assertEquals("Gartenstraße 9\n12345 Musterstadt", document.recipientAddress());
-        var childYear = own.donations(session(parent)).donors().get(1).years().getFirst();
-        assertEquals(
-                List.of(receipt.id()),
-                childYear.receipts().stream().map(found -> found.id()).toList());
+        String text = wiring.textOf(document.documentId());
+        assertTrue(text.contains("für Finn Erster"), text);
+        assertTrue(text.contains("für Mia Zweite"), text);
+        assertFalse(text.contains("für Paula Parent"), text);
+        assertFalse(text.contains("Ole Ehemals"), text);
+        var confirmed = new FinanceDocumentRepository().bookingsOf(receipt.id());
+        assertEquals(confirmedFor(List.of(parent, first, second)), Set.copyOf(confirmed));
+        var after = yearOf(own.donations(session(parent)));
+        assertEquals(0, after.unconfirmedCents());
+        assertEquals(FinanceReceiptBlocker.NOTHING_TO_CONFIRM, after.blocker());
+        assertTrue(after.receipts().stream().anyMatch(found -> found.id() == receipt.id()));
+        assertRefused(FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> own.issue(session(parent), association.id(), YEAR));
+
+        book(first, 500, donations);
+        var further = own.issue(session(parent), association.id(), YEAR);
+
+        assertEquals(500, further.amountCents());
+        assertTrue(wiring.textOf(
+                        guards.requireOwnReceipt(session(parent), further.id()).documentId())
+                .contains("für Finn Erster"));
         assertRefused(
                 FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
                 () -> guards.requireOwnReceipt(session(stranger), receipt.id()));
+
+        stationMemberRepo.removeManager(parent.id(), first.id());
+        stationMemberRepo.removeManager(parent.id(), second.id());
+
+        var kept = yearOf(own.donations(session(parent))).receipts().stream()
+                .map(found -> found.id())
+                .toList();
+        assertTrue(kept.containsAll(List.of(receipt.id(), further.id())), "receipts stay once the children left care");
+    }
+
+    /**
+     * A child with two guardians is confirmed once: the first guardian's receipt takes the child's donation along
+     * with their own, the second guardian then sees the child's part as confirmed and confirms only their own, no
+     * booking is on two receipts, and neither guardian downloads the other's receipt.
+     */
+    @Test
+    void twoGuardiansNeverConfirmAChildTwice() {
+        int stationId = wiring.station().id();
+        var mother = member(stationId, "own-mother@test.com", "Anna", "Mutter");
+        var father = member(stationId, "own-father@test.com", "Bernd", "Vater");
+        var kid = member(stationId, "own-kid@test.com", "Lea", "Kind");
+        stationMemberRepo.addManager(mother.id(), kid.id());
+        stationMemberRepo.addManager(father.id(), kid.id());
+        answer(mother, street, "Mutterweg 1");
+        answer(father, street, "Vaterweg 2");
+        book(mother, 1100, donations);
+        book(father, 1200, donations);
+        book(kid, 1300, donations);
+
+        var ofMother = own.issue(session(mother), association.id(), YEAR);
+
+        assertEquals(2400, ofMother.amountCents());
+        var fatherYear = yearOf(own.donations(session(father)));
+        var kidShare = fatherYear.shares().stream()
+                .filter(share -> share.memberId() == kid.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1300, kidShare.totalCents());
+        assertEquals(0, kidShare.unconfirmedCents());
+        assertEquals(1200, fatherYear.unconfirmedCents());
+        assertTrue(fatherYear.receipts().isEmpty());
+        var ofFather = own.issue(session(father), association.id(), YEAR);
+        assertEquals(1200, ofFather.amountCents());
+        var stored = new FinanceDocumentRepository();
+        var mothers = Set.copyOf(stored.bookingsOf(ofMother.id()));
+        var fathers = Set.copyOf(stored.bookingsOf(ofFather.id()));
+        assertTrue(mothers.stream().noneMatch(fathers::contains));
+        assertEquals(confirmedFor(List.of(mother, father, kid)), union(mothers, fathers));
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> guards.requireOwnReceipt(session(father), ofMother.id()));
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> guards.requireOwnReceipt(session(mother), ofFather.id()));
+    }
+
+    /**
+     * Two guardians drawing at the same moment still confirm the child's donation once: the lock on the holder's
+     * accounts lets one go first, and the other confirms what is left.
+     */
+    @Test
+    void twoGuardiansDrawingAtOnceConfirmEachDonationOnce() throws Exception {
+        int stationId = wiring.station().id();
+        var one = member(stationId, "own-parallel-one@test.com", "Uwe", "Eins");
+        var other = member(stationId, "own-parallel-two@test.com", "Zoe", "Zwei");
+        var kid = member(stationId, "own-parallel-kid@test.com", "Tim", "Parallel");
+        stationMemberRepo.addManager(one.id(), kid.id());
+        stationMemberRepo.addManager(other.id(), kid.id());
+        answer(one, street, "Einsweg 1");
+        answer(other, street, "Zweiweg 2");
+        book(one, 700, donations);
+        book(other, 800, donations);
+        book(kid, 900, donations);
+
+        var first = CompletableFuture.supplyAsync(() -> own.issue(session(one), association.id(), YEAR));
+        var second = CompletableFuture.supplyAsync(() -> own.issue(session(other), association.id(), YEAR));
+        var receipts = List.of(first.get(), second.get());
+
+        var stored = new FinanceDocumentRepository();
+        var confirmed = receipts.stream()
+                .flatMap(receipt -> stored.bookingsOf(receipt.id()).stream())
+                .toList();
+        assertEquals(confirmed.size(), Set.copyOf(confirmed).size(), "no booking is on two receipts");
+        assertEquals(confirmedFor(List.of(one, other, kid)), Set.copyOf(confirmed));
+        assertEquals(
+                2400,
+                receipts.stream().mapToLong(FinanceOwnReceipt::amountCents).sum());
     }
 
     /**
@@ -382,21 +513,17 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         var empty = own.donations(session(donor));
         assertEquals(List.of("Straße", "Ort"), empty.addressFields());
         assertEquals(List.of("Straße", "Ort"), empty.missingAddressFields());
-        assertEquals(
-                FinanceReceiptBlocker.ADDRESS_MISSING, yearOf(empty.donors()).blocker());
+        assertEquals(FinanceReceiptBlocker.ADDRESS_MISSING, yearOf(empty).blocker());
         var refused = assertRefused(
-                FinanceRefusal.DONOR_ADDRESS_MISSING, () -> own.issue(session(donor), association.id(), YEAR, null));
+                FinanceRefusal.DONOR_ADDRESS_MISSING, () -> own.issue(session(donor), association.id(), YEAR));
         assertEquals(RefusalDetail.text("Straße, Ort"), refused.detail());
 
         categories.saveSettings(stationId, 1, null, List.of());
 
         var unset = own.donations(session(donor));
         assertEquals(List.of(), unset.addressFields());
-        assertEquals(
-                FinanceReceiptBlocker.ADDRESS_FIELDS_NOT_SET,
-                yearOf(unset.donors()).blocker());
-        assertRefused(
-                FinanceRefusal.ADDRESS_FIELDS_NOT_SET, () -> own.issue(session(donor), association.id(), YEAR, null));
+        assertEquals(FinanceReceiptBlocker.ADDRESS_FIELDS_NOT_SET, yearOf(unset).blocker());
+        assertRefused(FinanceRefusal.ADDRESS_FIELDS_NOT_SET, () -> own.issue(session(donor), association.id(), YEAR));
     }
 
     /** A holder without a receipt template takes no receipt drawn by a member, and the listing shows why. */
@@ -414,11 +541,11 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         answer(donor, street, "Bahnhofstraße 1");
         bookOn(account, donor, 1500, donations);
 
-        var listed = only(own.donations(session(donor)).donors()).years().getFirst();
+        var listed = own.donations(session(donor)).years().getFirst();
 
         assertEquals(bare.id(), listed.holderId());
         assertEquals(FinanceReceiptBlocker.TEMPLATE_MISSING, listed.blocker());
-        assertRefused(FinanceRefusal.RECEIPT_TEMPLATE_MISSING, () -> own.issue(session(donor), bare.id(), YEAR, null));
+        assertRefused(FinanceRefusal.RECEIPT_TEMPLATE_MISSING, () -> own.issue(session(donor), bare.id(), YEAR));
     }
 
     /** Money in a category that takes no donation receipts, such as a camp fee, never shows as a donation. */
@@ -428,9 +555,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         answer(donor, street, "Zeltplatz 1");
         book(donor, 12000, camp);
 
-        assertEquals(List.of(), only(own.donations(session(donor)).donors()).years());
-        assertRefused(
-                FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> own.issue(session(donor), association.id(), YEAR, null));
+        assertEquals(List.of(), own.donations(session(donor)).years());
+        assertRefused(FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> own.issue(session(donor), association.id(), YEAR));
     }
 
     /** Saving a holder without a receipt template keeps the one it has instead of going back to the starter. */
@@ -462,9 +588,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
 
         assertEquals(
                 FinanceReceiptBlocker.TEMPLATE_MISSING,
-                yearOf(own.donations(session(donor)).donors()).blocker());
-        assertRefused(
-                FinanceRefusal.RECEIPT_TEMPLATE_MISSING, () -> own.issue(session(donor), holder.id(), YEAR, null));
+                yearOf(own.donations(session(donor))).blocker());
+        assertRefused(FinanceRefusal.RECEIPT_TEMPLATE_MISSING, () -> own.issue(session(donor), holder.id(), YEAR));
         assertRefused(
                 DocumentRefusal.DOCUMENT_TEMPLATE_ARCHIVED,
                 () -> setup.createHolder(stationId, withTemplate("Archiviert gewählt", chosen)));
@@ -497,9 +622,9 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
 
         assertEquals(
                 FinanceReceiptBlocker.VALUES_MISSING,
-                yearOf(own.donations(session(donor)).donors()).blocker());
+                yearOf(own.donations(session(donor))).blocker());
         var refused = assertRefused(
-                FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE, () -> own.issue(session(donor), holder.id(), YEAR, null));
+                FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE, () -> own.issue(session(donor), holder.id(), YEAR));
         assertNotNull(refused.detail());
     }
 
@@ -515,11 +640,11 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         var donor = member(stationId, "own-former@test.com", "Fritz", "Former");
         answer(donor, street, "Altweg 2");
         bookOn(account, donor, 1400, donations);
-        var receipt = own.issue(session(donor), holder.id(), YEAR, null);
+        var receipt = own.issue(session(donor), holder.id(), YEAR);
         bookOn(account, donor, 600, donations);
         holders.update(holder.id(), new HolderDraft("Ehemals befreit", null, null, null, null, null, null, null, null));
 
-        var year = yearOf(own.donations(session(donor)).donors());
+        var year = yearOf(own.donations(session(donor)));
 
         assertEquals(holder.id(), year.holderId());
         assertEquals(
@@ -569,13 +694,9 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         return Objects.requireNonNull(member.accountId(), "the member is seeded with an account");
     }
 
-    private static FinanceDonorDonations only(List<FinanceDonorDonations> donors) {
-        assertEquals(1, donors.size());
-        return donors.getFirst();
-    }
-
-    private static FinanceDonationYear yearOf(List<FinanceDonorDonations> donors) {
-        return only(donors).years().getFirst();
+    private static FinanceDonationYear yearOf(FinanceOwnDonations donations) {
+        assertEquals(1, donations.years().size());
+        return donations.years().getFirst();
     }
 
     private static HolderDraft exempt(String name) {
@@ -616,6 +737,23 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
     private static StationMember member(int stationId, String email, String first, String last) {
         return stationMemberRepo.create(
                 stationId, accountRepo.create(email, first, last).id());
+    }
+
+    private static Set<Integer> confirmedFor(List<StationMember> givers) {
+        var ids = givers.stream().map(StationMember::id).collect(Collectors.toSet());
+        return new FinanceBookingRepository()
+                .findByAccountAndYear(giro.id(), YEAR, null).stream()
+                        .map(line -> line.booking())
+                        .filter(booking -> booking.memberId() != null && ids.contains(booking.memberId()))
+                        .filter(booking -> booking.categoryId() != null && booking.categoryId() == donations.id())
+                        .map(booking -> booking.id())
+                        .collect(Collectors.toSet());
+    }
+
+    private static Set<Integer> union(Set<Integer> first, Set<Integer> second) {
+        var all = new HashSet<>(first);
+        all.addAll(second);
+        return all;
     }
 
     private static void answer(StationMember member, int fieldId, String value) {

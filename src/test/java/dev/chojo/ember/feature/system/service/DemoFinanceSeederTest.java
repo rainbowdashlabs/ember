@@ -11,9 +11,8 @@ import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
-import dev.chojo.ember.feature.finance.entity.FinanceDonationYear;
+import dev.chojo.ember.feature.finance.entity.FinanceDonationShare;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
-import dev.chojo.ember.feature.finance.entity.FinanceReceiptBlocker;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -88,8 +87,9 @@ class DemoFinanceSeederTest extends DemoTestBase {
     }
 
     /**
-     * Hans Berger, a guardian, finds his donation of this year not confirmed yet with his address at hand, and
-     * draws its receipt himself; last year's donations are confirmed already.
+     * Hans Berger, a guardian, finds last year's own donations confirmed and his children's membership fees of that
+     * year still open, and draws one receipt for all of the children's fees at once; then he draws the receipt for
+     * his own donation of this year, both with his address at hand.
      */
     @Test
     void aGuardianDrawsHisOwnReceipt() {
@@ -100,17 +100,31 @@ class DemoFinanceSeederTest extends DemoTestBase {
             var own = ownDonations.donations(session);
             assertEquals(List.of("Straße", "Ort"), own.addressFields());
             assertTrue(own.missingAddressFields().isEmpty());
-            var years = own.donors().getFirst().years();
+            var years = own.years();
             var past = years.stream()
                     .filter(year -> year.year() == lastYear())
                     .findFirst()
                     .orElseThrow();
-            assertEquals(FinanceReceiptBlocker.NOTHING_TO_CONFIRM, past.blocker());
+            var ownShare = past.shares().getFirst();
+            assertEquals(berger.id(), ownShare.memberId());
+            assertEquals(0, ownShare.unconfirmedCents());
+            assertEquals(1, past.receipts().size());
+            var children =
+                    past.shares().stream().filter(FinanceDonationShare::ward).toList();
+            assertTrue(children.size() > 1, "his children paid membership fees last year");
+            assertTrue(past.canIssue());
+            var forChildren = ownDonations.issue(session, past.holderId(), past.year());
+            assertEquals(
+                    children.stream()
+                            .mapToLong(FinanceDonationShare::unconfirmedCents)
+                            .sum(),
+                    forChildren.amountCents());
             var current = years.stream()
-                    .filter(FinanceDonationYear::canIssue)
+                    .filter(year -> year.year() == lastYear() + 1)
                     .findFirst()
                     .orElseThrow();
-            var receipt = ownDonations.issue(session, current.holderId(), current.year(), null);
+            assertTrue(current.canIssue());
+            var receipt = ownDonations.issue(session, current.holderId(), current.year());
             assertEquals(current.unconfirmedCents(), receipt.amountCents());
         }
     }

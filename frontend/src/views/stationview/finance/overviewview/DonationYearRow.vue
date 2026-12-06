@@ -15,13 +15,14 @@ import OwnReceiptChip from './OwnReceiptChip.vue'
 import ReceiptBlockerHint from './ReceiptBlockerHint.vue'
 
 /**
- * What one donor gave one holder in one year: the sum, a badge with the part no receipt confirms yet or that all of
- * it is confirmed, the receipts issued so far to save, and the button that draws a receipt for the rest. Where no
- * receipt can be drawn, a short line shows why.
+ * What the reader and the children they look after gave one holder in one year: one line per person, the reader
+ * first, a child by name and marked as looked after; the total, a badge with the part no receipt confirms yet or
+ * that all of it is confirmed, the receipts issued so far to save, and the one button that draws a receipt for the
+ * rest of everybody's donations. Where no receipt can be drawn, a short line shows why.
  */
 defineProps<{
   year: FinanceDonationYear
-  /** The names of the profile fields the donor's address is read from and that are empty. */
+  /** The names of the profile fields the reader's address is read from and that are empty. */
   missingFields: readonly string[]
   /** Set while a receipt is being drawn, so a second one is not asked for. */
   issuing?: boolean
@@ -53,6 +54,16 @@ const {t} = useI18n()
         </PrimaryButton>
       </div>
     </div>
+    <ul class="space-y-0.5 text-sm">
+      <li v-for="share in year.shares" :key="share.memberId" class="flex items-center justify-between gap-2"
+          :data-testid="`finance-donation-share-${share.memberId}`">
+        <span class="flex min-w-0 flex-wrap items-center gap-2">
+          <span>{{ share.ward ? share.name : t('finance.donations.me') }}</span>
+          <InfoBadge v-if="share.ward" :data-testid="`finance-donation-ward-${share.memberId}`">{{ t('finance.donations.ward') }}</InfoBadge>
+        </span>
+        <span class="font-mono">{{ formatCents(share.totalCents) }}</span>
+      </li>
+    </ul>
     <ReceiptBlockerHint v-if="!year.canIssue && year.blocker" :blocker="year.blocker" :missing-fields="missingFields"/>
     <ul v-if="year.receipts.length > 0" class="flex flex-wrap gap-2">
       <OwnReceiptChip v-for="receipt in year.receipts" :key="receipt.id" :receipt="receipt" @download="emit('download', receipt)"/>

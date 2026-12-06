@@ -9,8 +9,8 @@ import {mountFinancePage} from '@/test/finance'
 import {
     FinanceDocumentKind,
     FinanceReceiptBlocker,
+    type FinanceDonationShare,
     type FinanceDonationYear,
-    type FinanceDonorDonations,
     type FinanceOwnDonations,
     type FinanceOwnReceipt,
 } from '@/api/generated/schema'
@@ -36,19 +36,19 @@ function receipt(id: number, reference: string, amountCents: number): FinanceOwn
     return {id, reference, amountCents, holderId: 1, donationYear: 2026, issuedOn: '2026-11-02', kind: FinanceDocumentKind.COLLECTIVE_RECEIPT}
 }
 
+function share(memberId: number, name: string, totalCents: number, ward = false): FinanceDonationShare {
+    return {memberId, name, ward, totalCents, unconfirmedCents: totalCents}
+}
+
 function year(parts: Partial<FinanceDonationYear> = {}): FinanceDonationYear {
     return {
         holderId: 1, holderName: 'Förderverein', year: 2026, totalCents: 15000, unconfirmedCents: 5000,
-        receipts: [], canIssue: true, blocker: null, ...parts,
+        shares: [share(7, 'Paul Becker', 15000)], receipts: [], canIssue: true, blocker: null, ...parts,
     }
 }
 
-function donor(memberId: number, name: string, years: FinanceDonationYear[], ward = false): FinanceDonorDonations {
-    return {memberId, name, ward, years}
-}
-
-function donations(donors: FinanceDonorDonations[], missingAddressFields: string[] = []): FinanceOwnDonations {
-    return {donors, addressFields: ['Straße', 'Ort'], missingAddressFields}
+function donations(years: FinanceDonationYear[], missingAddressFields: string[] = []): FinanceOwnDonations {
+    return {years, addressFields: ['Straße', 'Ort'], missingAddressFields}
 }
 
 async function card(answer: FinanceOwnDonations): Promise<VueWrapper> {
@@ -59,17 +59,19 @@ async function card(answer: FinanceOwnDonations): Promise<VueWrapper> {
 
 beforeEach(() => vi.clearAllMocks())
 
-/** What a member and the children they look after donated, and the receipts the member draws for it. */
+/** What a member and the children they look after donated, and the one receipt the member draws for it. */
 describe('the donations of a member', () => {
     it('lists the sum per holder and year, the part not confirmed yet and the receipts issued, to save', async () => {
-        const wrapper = await card(donations([donor(7, 'Paul Becker', [
+        const wrapper = await card(donations([
             year({receipts: [receipt(31, 'SP-2026-0004', 10000)]}),
             year({year: 2025, totalCents: 8000, unconfirmedCents: 0, canIssue: false, blocker: FinanceReceiptBlocker.NOTHING_TO_CONFIRM}),
-        ])]))
+        ]))
 
         const current = wrapper.get('[data-testid="finance-donation-1-2026"]')
         expect(current.get('[data-testid="finance-donation-total"]').text()).toContain('150,00')
         expect(current.get('[data-testid="finance-donation-unconfirmed"]').text()).toMatch(/^50,00\s€ unbestätigt$/)
+        expect(current.get('[data-testid="finance-donation-share-7"]').text()).toContain('Ich')
+        expect(current.find('[data-testid="finance-donation-ward-7"]').exists()).toBe(false)
         expect(current.get('[data-testid="finance-own-receipt-31"]').text()).toContain('SP-2026-0004')
         const past = wrapper.get('[data-testid="finance-donation-1-2025"]')
         expect(past.find('[data-testid="finance-donation-confirmed"]').exists()).toBe(true)
@@ -83,16 +85,16 @@ describe('the donations of a member', () => {
     })
 
     it('issues a receipt for the unconfirmed donations, then offers its file', async () => {
-        const wrapper = await card(donations([donor(7, 'Paul Becker', [year()])]))
+        const wrapper = await card(donations([year()]))
         api.issueOwnReceipt.mockResolvedValue(receipt(32, 'SP-2026-0005', 5000))
-        api.getOwnDonations.mockResolvedValue(donations([donor(7, 'Paul Becker', [
+        api.getOwnDonations.mockResolvedValue(donations([
             year({unconfirmedCents: 0, canIssue: false, blocker: FinanceReceiptBlocker.NOTHING_TO_CONFIRM, receipts: [receipt(32, 'SP-2026-0005', 5000)]}),
-        ])]))
+        ]))
 
         await wrapper.get('[data-testid="finance-donation-issue"]').trigger('click')
         await flushPromises()
 
-        expect(api.issueOwnReceipt).toHaveBeenCalledWith({holderId: 1, year: 2026, memberId: null})
+        expect(api.issueOwnReceipt).toHaveBeenCalledWith({holderId: 1, year: 2026})
         expect(wrapper.get('[data-testid="finance-donation-issued"]').text()).toContain('SP-2026-0005')
         expect(wrapper.find('[data-testid="finance-own-receipt-32"]').exists()).toBe(true)
         await wrapper.get('[data-testid="finance-donation-issued-download"]').trigger('click')
@@ -101,26 +103,32 @@ describe('the donations of a member', () => {
         expect(api.getOwnReceiptFile).toHaveBeenCalledWith(32)
     })
 
-    it('draws the receipt for a child they look after', async () => {
-        const wrapper = await card(donations([
-            donor(7, 'Paul Becker', []),
-            donor(9, 'Mia Becker', [year({holderId: 2, holderName: 'Jugendfeuerwehr'})], true),
-        ]))
-        api.issueOwnReceipt.mockResolvedValue(receipt(33, 'SP-2026-0006', 5000))
+    it('shows the children on their own lines and draws one receipt for everybody', async () => {
+        const wrapper = await card(donations([year({
+            holderId: 2, holderName: 'Jugendfeuerwehr', totalCents: 9000, unconfirmedCents: 9000,
+            shares: [share(7, 'Paul Becker', 4000), share(9, 'Mia Becker', 3000, true), share(10, 'Tom Becker', 2000, true)],
+        })]))
+        api.issueOwnReceipt.mockResolvedValue(receipt(33, 'SP-2026-0006', 9000))
 
-        expect(wrapper.find('[data-testid="finance-donor-7"]').exists()).toBe(false)
-        expect(wrapper.get('[data-testid="finance-donor-9"]').text()).toContain('Mia Becker')
-        expect(wrapper.find('[data-testid="finance-donor-ward-9"]').exists()).toBe(true)
-        await wrapper.get('[data-testid="finance-donation-2-2026"] [data-testid="finance-donation-issue"]').trigger('click')
+        const row = wrapper.get('[data-testid="finance-donation-2-2026"]')
+        expect(row.get('[data-testid="finance-donation-share-7"]').text()).toContain('Ich')
+        expect(row.get('[data-testid="finance-donation-share-9"]').text()).toContain('Mia Becker')
+        expect(row.get('[data-testid="finance-donation-share-9"]').text()).toContain('30,00')
+        expect(row.find('[data-testid="finance-donation-ward-9"]').exists()).toBe(true)
+        expect(row.find('[data-testid="finance-donation-ward-10"]').exists()).toBe(true)
+        expect(row.get('[data-testid="finance-donation-total"]').text()).toContain('90,00')
+        expect(row.findAll('[data-testid="finance-donation-issue"]')).toHaveLength(1)
+        await row.get('[data-testid="finance-donation-issue"]').trigger('click')
         await flushPromises()
 
-        expect(api.issueOwnReceipt).toHaveBeenCalledWith({holderId: 2, year: 2026, memberId: 9})
+        expect(api.issueOwnReceipt).toHaveBeenCalledTimes(1)
+        expect(api.issueOwnReceipt).toHaveBeenCalledWith({holderId: 2, year: 2026})
     })
 
     it('shows the profile fields to fill where the address is missing, with a link to the profile', async () => {
-        const wrapper = await card(donations([donor(7, 'Paul Becker', [
+        const wrapper = await card(donations([
             year({canIssue: false, blocker: FinanceReceiptBlocker.ADDRESS_MISSING}),
-        ])], ['Straße', 'Ort']))
+        ], ['Straße', 'Ort']))
 
         const hint = wrapper.get('[data-testid="finance-donation-address-missing"]')
         expect(hint.text()).toContain('Straße, Ort')
@@ -129,20 +137,20 @@ describe('the donations of a member', () => {
     })
 
     it('shows a receipt setup the station has not finished, for every such cause', async () => {
-        const wrapper = await card(donations([donor(7, 'Paul Becker', [
+        const wrapper = await card(donations([
             year({year: 2026, canIssue: false, blocker: FinanceReceiptBlocker.TEMPLATE_MISSING}),
             year({year: 2025, canIssue: false, blocker: FinanceReceiptBlocker.ADDRESS_FIELDS_NOT_SET}),
             year({year: 2024, canIssue: false, blocker: FinanceReceiptBlocker.VALUES_MISSING}),
-        ])]))
+        ]))
 
         expect(wrapper.findAll('[data-testid="finance-donation-not-set-up"]')).toHaveLength(3)
         expect(wrapper.find('[data-testid="finance-donation-issue"]').exists()).toBe(false)
     })
 
     it('shows that a holder no longer confirms donations, and offers no receipt', async () => {
-        const wrapper = await card(donations([donor(7, 'Paul Becker', [
+        const wrapper = await card(donations([
             year({canIssue: false, blocker: FinanceReceiptBlocker.RECEIPTS_NOT_ALLOWED, receipts: [receipt(31, 'SP-2026-0004', 10000)]}),
-        ])]))
+        ]))
 
         expect(wrapper.find('[data-testid="finance-donation-not-allowed"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-donation-issue"]').exists()).toBe(false)
@@ -150,7 +158,7 @@ describe('the donations of a member', () => {
     })
 
     it('is left out while nobody has donated anything', async () => {
-        const wrapper = await card(donations([donor(7, 'Paul Becker', []), donor(9, 'Mia Becker', [], true)]))
+        const wrapper = await card(donations([]))
 
         expect(wrapper.find('[data-testid="finance-own-donations"]').exists()).toBe(false)
     })

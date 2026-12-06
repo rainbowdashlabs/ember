@@ -2644,8 +2644,9 @@ volumes:
                 + 'dem Finanzamt. Spendest du im selben Jahr später noch einmal, erstellst du dafür eine weitere.',
             donationsReceiptsText: 'Jede Bestätigung steht mit Nummer, Betrag und Datum bei ihrem Jahr. Mit dem Pfeil '
                 + 'speicherst du sie als PDF.',
-            donationsWardsText: 'Betreust du Kinder, stehen ihre Spenden unter ihrem Namen. Auf ihrer Bestätigung stehst du '
-                + 'als Zuwendender, weil du das Geld gegeben hast.',
+            donationsWardsText: 'Betreust du Kinder, steht unter deiner eigenen Zeile jedes Kind mit Namen und Betrag. '
+                + 'Eine Bestätigung umfasst deine Zuwendungen und die der Kinder. Darauf stehst du als Zuwendender, weil du '
+                + 'das Geld gegeben hast. In der Anlage steht bei den Zeilen eines Kindes, für wen sie waren.',
             donationsBlockedText: 'Fehlt deine Anschrift, steht beim Jahr, welche Felder du in deinem Profil ausfüllen '
                 + 'musst. Der Link führt direkt dorthin. Sind die Bestätigungen noch nicht fertig eingerichtet, steht das '
                 + 'ebenfalls dabei. Dann hilft dir, wer die Finanzen einrichtet.',

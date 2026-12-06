@@ -3540,7 +3540,8 @@ export default {
         },
         donations: {
             ownTitle: 'Zuwendungen',
-            ownHint: 'Was du und die Mitglieder, die du betreust, gespendet habt, je Kontoinhaber und Jahr. Für Zuwendungen ohne Bestätigung erstellst du hier selbst die Zuwendungsbestätigung für das Finanzamt, mit dir als Zuwendendem.',
+            ownHint: 'Was du und die Mitglieder, die du betreust, gespendet habt, je Kontoinhaber und Jahr. Für Zuwendungen ohne Bestätigung erstellst du hier selbst eine Zuwendungsbestätigung für das Finanzamt, mit dir als Zuwendendem. Sie umfasst deine Zuwendungen und die der Kinder, die du betreust.',
+            me: 'Ich',
             ward: 'Betreut',
             unconfirmed: '{amount} unbestätigt',
             allConfirmed: 'Alles bestätigt',

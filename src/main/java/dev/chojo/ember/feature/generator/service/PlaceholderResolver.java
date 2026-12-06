@@ -697,15 +697,26 @@ public class PlaceholderResolver {
             return text == null || text.isBlank() ? null : text;
         }
 
-        /** The donations of a receipt, one line each: the day, the kind and the amount. */
+        /**
+         * The donations of a receipt, one line each: the day, the kind and the amount, and whom the money was given
+         * for where that is not the receipt's donor.
+         */
         private String donationList(FinanceFacts facts) {
             var day = DateFormat.of(DateKind.DATE.standard());
             return facts.donations().stream()
                     .map(donation ->
                             day.format(donation.day(), documentLanguage).orElse("")
                                     + "  " + kindOf(donation)
-                                    + "  " + EuroAmounts.figures(donation.amountCents(), documentLanguage))
+                                    + "  " + EuroAmounts.figures(donation.amountCents(), documentLanguage)
+                                    + givenFor(donation))
                     .collect(Collectors.joining("\n"));
+        }
+
+        /** Whom a donation was given for, as the end of its line, empty where it was given for the donor. */
+        private String givenFor(FinanceFacts.Donation donation) {
+            String name = donation.givenFor();
+            if (name == null || name.isBlank()) return "";
+            return (documentLanguage == DocumentLanguage.DE ? "  für " : "  for ") + name;
         }
 
         /**

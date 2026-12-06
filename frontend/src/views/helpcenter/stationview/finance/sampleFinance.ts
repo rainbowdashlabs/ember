@@ -403,23 +403,22 @@ function ownReceipt(id: number, reference: string, amountCents: number, donation
 }
 
 /**
- * A member's donations as they read them: this year's partly confirmed, last year's confirmed in full, and their
- * daughter's, which wait for the receipt setup to be finished.
+ * A member's donations as they read them: this year their own and their daughter's, partly confirmed, and last
+ * year's own, confirmed in full.
  */
 export const SAMPLE_OWN_DONATIONS: FinanceOwnDonations = {
     addressFields: ['Straße', 'Ort'],
     missingAddressFields: [],
-    donors: [
-        {memberId: 1, name: 'Paul Becker', ward: false, years: [
-            {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2026, totalCents: 15000, unconfirmedCents: 5000,
-                receipts: [ownReceipt(1, 'SP-2026-0004', 10000, 2026, '2026-05-12')], canIssue: true, blocker: null},
-            {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2025, totalCents: 12000, unconfirmedCents: 0,
-                receipts: [ownReceipt(2, 'SP-2025-0011', 12000, 2025, '2026-01-20')], canIssue: false, blocker: FinanceReceiptBlocker.NOTHING_TO_CONFIRM},
-        ]},
-        {memberId: 2, name: 'Mia Becker', ward: true, years: [
-            {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2026, totalCents: 2500, unconfirmedCents: 2500,
-                receipts: [], canIssue: false, blocker: FinanceReceiptBlocker.VALUES_MISSING},
-        ]},
+    years: [
+        {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2026, totalCents: 17500, unconfirmedCents: 7500,
+            shares: [
+                {memberId: 1, name: 'Paul Becker', ward: false, totalCents: 15000, unconfirmedCents: 5000},
+                {memberId: 2, name: 'Mia Becker', ward: true, totalCents: 2500, unconfirmedCents: 2500},
+            ],
+            receipts: [ownReceipt(1, 'SP-2026-0004', 10000, 2026, '2026-05-12')], canIssue: true, blocker: null},
+        {holderId: 1, holderName: 'Förderverein der Feuerwehr Musterstadt e.V.', year: 2025, totalCents: 12000, unconfirmedCents: 0,
+            shares: [{memberId: 1, name: 'Paul Becker', ward: false, totalCents: 12000, unconfirmedCents: 0}],
+            receipts: [ownReceipt(2, 'SP-2025-0011', 12000, 2025, '2026-01-20')], canIssue: false, blocker: FinanceReceiptBlocker.NOTHING_TO_CONFIRM},
     ],
 }
 

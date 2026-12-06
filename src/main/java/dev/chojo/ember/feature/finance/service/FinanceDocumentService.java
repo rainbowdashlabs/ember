@@ -62,6 +62,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -69,6 +70,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -519,46 +521,45 @@ public class FinanceDocumentService {
                 template,
                 holder,
                 recipient,
-                request.memberId(),
-                request.counterpartyId(),
                 request.year(),
                 issuedOn(session, request.issuedOn()),
+                () -> documents.unconfirmedDonations(
+                        holder.id(), request.memberId(), request.counterpartyId(), request.year()),
                 donations -> donations.stream().map(FinanceBooking::accountId).allMatch(kept::contains));
     }
 
     /**
-     * Issues the collective donation receipt a member draws for themselves or for a child they look after: every
-     * donation of the donor to the holder in a calendar year that no receipt confirms yet, issued today on the
-     * holder's receipt template. For a child, the caller is the donor on the receipt. Nobody needs to keep the books
-     * of the accounts the donations are on; the receipt is filed and numbered like any other.
+     * Issues the collective donation receipt a member draws for themselves: every donation of the caller and of every
+     * child in their care who has not left, to the holder in a calendar year, that no receipt confirms yet, on one
+     * receipt with the caller as donor, issued today on the holder's receipt template. The attachment shows a
+     * child's name on the lines given for them. Nobody needs to keep the books of the accounts the donations are on;
+     * the receipt is filed and numbered like any other.
      *
-     * @param session the caller, who is the donor or looks after them
-     * @param request the holder, the template, the donor, the year and the address printed
+     * @param session the caller, who is the donor
+     * @param request the holder, the template, the year and the address printed
      * @return the document
      */
     public FinanceDocument issueOwnCollectiveReceipt(StationSession session, OwnCollectiveReceipt request) {
         int me = session.member().id();
-        int donor = request.donorId();
-        Integer guardian = donor == me ? null : Integer.valueOf(guardianOf(donor, me));
+        var givers = new ArrayList<Integer>();
+        givers.add(me);
+        members.findManaged(me).forEach(ward -> givers.add(ward.id()));
         var holder = holders.findById(request.holderId())
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
         receiptHolder(holder.id());
         FinanceBookingService.requireYearInRange(request.year());
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.COLLECTIVE_RECEIPT);
-        var recipient = recipientOf(
-                session.stationId(),
-                new FinanceDocumentRecipient(
-                        guardian == null ? Integer.valueOf(donor) : guardian, null, null, request.address(), null));
+        var recipient =
+                recipientOf(session.stationId(), new FinanceDocumentRecipient(me, null, null, request.address(), null));
         return fileCollective(
                 session,
                 template,
                 holder,
                 recipient,
-                donor,
-                null,
                 request.year(),
                 issuedOn(session, null),
+                () -> documents.unconfirmedDonationsOf(holder.id(), givers, request.year()),
                 donations -> true);
     }
 
@@ -611,19 +612,18 @@ public class FinanceDocumentService {
     }
 
     /**
-     * Files a collective receipt for the donations of one donor that no receipt confirms yet, under the lock on the
-     * holder's accounts. No donations, or donations the caller may not confirm, are refused alike, so nobody learns
-     * from it who donated.
+     * Files a collective receipt for the donations no receipt confirms yet, read under the lock on the holder's
+     * accounts. No donations, or donations the caller may not confirm, are refused alike, so nobody learns from it
+     * who donated.
      */
     private FinanceDocument fileCollective(
             StationSession session,
             DocumentTemplate template,
             FinanceHolder holder,
             Recipient recipient,
-            @Nullable Integer memberId,
-            @Nullable Integer counterpartyId,
             int year,
             LocalDate issuedOn,
+            Supplier<List<FinanceBooking>> unconfirmed,
             Predicate<List<FinanceBooking>> confirmable) {
         int id = Transactions.call(() -> {
             accounts.findByStation(session.stationId()).stream()
@@ -631,7 +631,7 @@ public class FinanceDocumentService {
                     .map(FinanceAccount::id)
                     .sorted()
                     .forEach(bookings::lockAccount);
-            var donations = documents.unconfirmedDonations(holder.id(), memberId, counterpartyId, year);
+            var donations = unconfirmed.get();
             if (donations.isEmpty() || !confirmable.test(donations)) {
                 throw FinanceRefusal.NO_DONATIONS_TO_CONFIRM.raise();
             }
@@ -787,7 +787,8 @@ public class FinanceDocumentService {
                         .map(booking -> new FinanceFacts.Donation(
                                 booking.bookedOn(),
                                 booking.amountCents(),
-                                membershipFeeCategories.contains(booking.categoryId())))
+                                membershipFeeCategories.contains(booking.categoryId()),
+                                givenFor(session.stationId(), booking, recipient)))
                         .toList(),
                 issuerOf(holder),
                 null,
@@ -812,6 +813,16 @@ public class FinanceDocumentService {
         }
         log.info("Issued donation receipt {} as finance document {}", reference, id);
         return id;
+    }
+
+    /**
+     * The name of the member a donation was given for, where that member is not the receipt's donor, such as a child
+     * whose guardian is the donor; null otherwise.
+     */
+    private @Nullable String givenFor(int stationId, FinanceBooking booking, Recipient recipient) {
+        Integer memberId = booking.memberId();
+        if (memberId == null || memberId.equals(recipient.memberId())) return null;
+        return payees.nameOf(stationId, null, memberId, null);
     }
 
     /** Draws a document from its template, refusing one with values missing, and files its PDF. */
@@ -1140,13 +1151,12 @@ public class FinanceDocumentService {
     }
 
     /**
-     * A collective donation receipt a member draws for themselves or for a child they look after.
+     * A collective donation receipt a member draws for their own donations and those of the children in their care.
      *
      * @param templateId the holder's receipt template
      * @param holderId   the holder the donations went to
-     * @param donorId    the member who donated: the caller, or a child the caller looks after
      * @param year       the calendar year of the donations
      * @param address    the postal address printed, read from the caller's profile
      */
-    public record OwnCollectiveReceipt(int templateId, int holderId, int donorId, int year, String address) {}
+    public record OwnCollectiveReceipt(int templateId, int holderId, int year, String address) {}
 }

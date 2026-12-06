@@ -77556,6 +77556,30 @@
           }
         }
       },
+      "FinanceDonationShare" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ward" : {
+            "type" : "boolean"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unconfirmedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "memberId", "name", "ward", "totalCents", "unconfirmedCents" ]
+      },
       "FinanceDonationYear" : {
         "type" : "object",
         "properties" : {
@@ -77569,6 +77593,12 @@
           "year" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "shares" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDonationShare"
+            }
           },
           "totalCents" : {
             "type" : "integer",
@@ -77595,29 +77625,7 @@
             } ]
           }
         },
-        "required" : [ "holderId", "holderName", "year", "totalCents", "unconfirmedCents", "receipts", "canIssue", "blocker" ]
-      },
-      "FinanceDonorDonations" : {
-        "type" : "object",
-        "properties" : {
-          "memberId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "ward" : {
-            "type" : "boolean"
-          },
-          "years" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/FinanceDonationYear"
-            }
-          }
-        },
-        "required" : [ "memberId", "name", "ward", "years" ]
+        "required" : [ "holderId", "holderName", "year", "shares", "totalCents", "unconfirmedCents", "receipts", "canIssue", "blocker" ]
       },
       "FinanceDuesAmount" : {
         "type" : "object",
@@ -78929,10 +78937,10 @@
       "FinanceOwnDonations" : {
         "type" : "object",
         "properties" : {
-          "donors" : {
+          "years" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/FinanceDonorDonations"
+              "$ref" : "#/components/schemas/FinanceDonationYear"
             }
           },
           "addressFields" : {
@@ -78948,7 +78956,7 @@
             }
           }
         },
-        "required" : [ "donors", "addressFields", "missingAddressFields" ]
+        "required" : [ "years", "addressFields", "missingAddressFields" ]
       },
       "FinanceOwnDues" : {
         "type" : "object",
@@ -79021,10 +79029,6 @@
           },
           "year" : {
             "type" : "integer",
-            "format" : "int32"
-          },
-          "memberId" : {
-            "type" : [ "integer", "null" ],
             "format" : "int32"
           }
         }

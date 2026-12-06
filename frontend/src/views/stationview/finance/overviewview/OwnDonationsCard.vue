@@ -12,7 +12,7 @@ import HintIcon from '@/components/typography/HintIcon.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import type {FinanceDonationYear, FinanceDonorDonations, FinanceOwnDonations, FinanceOwnReceipt} from '@/api/generated/schema'
+import type {FinanceDonationYear, FinanceOwnDonations, FinanceOwnReceipt} from '@/api/generated/schema'
 import {getOwnDonations, getOwnReceiptFile, issueOwnReceipt} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -21,8 +21,9 @@ import OwnDonationsList from './OwnDonationsList.vue'
 
 /**
  * What the reader and the children they look after donated, per holder and year, with the receipts issued so far.
- * Where donations are not confirmed yet, the reader draws the receipt here, with themselves as donor also for a
- * child, and saves it right away. The card is left out while nobody of them has donated anything.
+ * Where donations are not confirmed yet, the reader draws one receipt for everybody's donations of that holder and
+ * year, with themselves as donor, and saves it right away. The card is left out while nobody of them has donated
+ * anything.
  */
 const {t} = useI18n()
 const donations = ref<FinanceOwnDonations | null>(null)
@@ -32,15 +33,15 @@ const {failure, reload} = useAsyncLoader(async () => {
   donations.value = await getOwnDonations()
 })
 
-const hasDonations = computed(() => donations.value?.donors.some(donor => donor.years.length > 0) ?? false)
+const hasDonations = computed(() => (donations.value?.years.length ?? 0) > 0)
 
 const download = useAsyncAction(async (receipt: FinanceOwnReceipt) => {
   await saveBlob(await getOwnReceiptFile(receipt.id), `${receipt.reference}.pdf`)
 })
 
-const issue = useAsyncAction(async (donor: FinanceDonorDonations, year: FinanceDonationYear) => {
+const issue = useAsyncAction(async (year: FinanceDonationYear) => {
   issued.value = null
-  issued.value = await issueOwnReceipt({holderId: year.holderId, year: year.year, memberId: donor.ward ? donor.memberId : null})
+  issued.value = await issueOwnReceipt({holderId: year.holderId, year: year.year})
   await reload()
 })
 
