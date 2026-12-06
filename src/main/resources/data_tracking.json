@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a28f2343975a6ec9ddac03995d68cf0720eb1a8e3fcb4b471487f53a6ea12168",
-  "generatedAt": "2026-12-06T14:00:06Z",
+  "schemaHash": "sha256:48f605c6a053ca03ebdbff87bc8eaa2c9ae5d7fa11f55fcdf8dbfe9fa5f47bdd",
+  "generatedAt": "2026-12-06T22:59:13Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -8763,7 +8763,7 @@
       "description": "What the form fields an uploaded PDF brings are filled with. Form fields without a row keep what they show; all of them are flattened."
     },
     "document_template_letter": {
-      "tableHash": "sha256:8e830741016d942b94158a575712e61bbedf61b71bc2535e27fa58b1680371b2",
+      "tableHash": "sha256:d93346aab8d8b7c04870fa577aa4f517d24cb8097dbfe3cbdf474ceb508e6ddd",
       "columns": [
         {
           "name": "template_id",
@@ -8799,9 +8799,35 @@
           "nullable": false,
           "verified": true,
           "description": "The page margins in millimetres, the body font size in points, and the family names of the uploaded fonts the body, the header and the footer are set in (absent for the default font, Liberation Sans). The paper is always A4."
+        },
+        {
+          "name": "header_edge_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The shared header the letter prints, or NULL where it prints its own header column. While set, the header column is empty and the variant's font replaces headerFont of the page."
+        },
+        {
+          "name": "footer_edge_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The shared footer the letter prints, or NULL where it prints its own footer column. While set, the footer column is empty and the variant's font replaces footerFont of the page."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "footer_edge_id",
+          "refTable": "letter_edge",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "header_edge_id",
+          "refTable": "letter_edge",
+          "refColumn": "id",
+          "onDelete": "NO ACTION"
+        },
         {
           "column": "template_id",
           "refTable": "document_template",
@@ -21828,6 +21854,108 @@
         "reason": "Lending metadata of the station, no personal data"
       },
       "description": "One thing in a station's cart: a count of a partner's inventory or of one of its kinds, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance."
+    },
+    "letter_edge": {
+      "tableHash": "sha256:b3221d7631bf5b87ea99d75ae2fe84177e798cc6e1051704537f7402e6988718",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The station that keeps the variant, or NULL for one of an association."
+        },
+        {
+          "name": "cluster_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The association that keeps the variant, or NULL for one of a station. Its stations may use it in their own templates."
+        },
+        {
+          "name": "part",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where it prints: HEADER at the top of every page, FOOTER at the bottom."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the variant is called, unique per owner and part without regard to case."
+        },
+        {
+          "name": "rows",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The rows it prints, shaped like the header column of document_template_letter. Pictures come from the media library of the owning station, or of the association's home station."
+        },
+        {
+          "name": "font",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The family of uploaded fonts it prints in, or NULL for the default font, Liberation Sans."
+        },
+        {
+          "name": "is_default",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether new templates of the owner start with this variant; at most one per owner and part."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the variant was created."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the variant was last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "cluster_id",
+          "refTable": "cluster",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "A station's own headers and footers (station_id) go with it, and its letters keep pointing at them. An association's (cluster_id) stay with the association; a station that belongs to one cannot move, and one that leaves it keeps the association's variants as rows of its own letters."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Letter content written by the station or the association, not per-member data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Letter content written by the station or the association, not per-member data"
+      },
+      "description": "A header or a footer a station or an association keeps once, in one of several named variants. A letter template points at one instead of carrying its own rows, and prints it as it stands when a document is generated."
     },
     "lost_and_found_item": {
       "feature": "lostandfound",

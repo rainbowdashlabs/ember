@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.generator.entity.TemplateSort;
 import dev.chojo.ember.feature.generator.entity.TextFormat;
 import dev.chojo.ember.feature.generator.repository.DocumentGenerationRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.TemplateStationUseRepository;
 import dev.chojo.ember.feature.generator.service.font.DefaultFont;
@@ -208,7 +209,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         var checks = new TemplateChecks(
                 templateRepository,
                 pdfTemplates,
-                new LetterChecks(contentBlocks(), media),
+                new LetterChecks(contentBlocks(), media, new LetterEdgeRepository()),
                 stationRepo,
                 catalogue,
                 fonts,

@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.generator.entity.TextAlign;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentGenerationRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.TemplateStationUseRepository;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService.DocumentTemplateResponse;
@@ -139,7 +140,7 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
         var uses = new TemplateStationUseRepository();
         var catalogue = newPlaceholderCatalogue();
         var fonts = newFontLibrary(storage);
-        var letters = new LetterChecks(contentBlocks(), media);
+        var letters = new LetterChecks(contentBlocks(), media, new LetterEdgeRepository());
         var issuers = new DocumentIssuerService(stationMemberRepo, uses);
         var checks = new TemplateChecks(
                 templateRepository, pdfTemplates, letters, stationRepo, catalogue, fonts, newOwnerStores(), issuers);

@@ -56,6 +56,8 @@ import java.util.List;
  *                        what the template had
  * @param questions       what the template asks the person generating a document, in the order it asks;
  *                        left out, it asks nothing
+ * @param headerEdgeId    the shared header a letter prints instead of {@code header}, or null for its own
+ * @param footerEdgeId    the shared footer a letter prints instead of {@code footer}, or null for its own
  */
 public record DocumentTemplateRequest(
         @Nullable DocumentTemplateKind kind,
@@ -80,7 +82,62 @@ public record DocumentTemplateRequest(
         @Nullable List<PdfField> fields,
         @Nullable List<FormBinding> formBindings,
         @Nullable TemplateSigning signing,
-        @Nullable List<TemplateQuestion> questions) {
+        @Nullable List<TemplateQuestion> questions,
+        @Nullable Integer headerEdgeId,
+        @Nullable Integer footerEdgeId) {
+
+    /** A request whose letter prints its own header and footer. */
+    public DocumentTemplateRequest(
+            @Nullable DocumentTemplateKind kind,
+            @Nullable String name,
+            @Nullable String titlePattern,
+            @Nullable String fileNamePattern,
+            @Nullable List<String> tags,
+            boolean hidden,
+            @Nullable Boolean keepOnArchive,
+            boolean legal,
+            boolean forAppointments,
+            boolean selfService,
+            @Nullable Integer cooldownDays,
+            @Nullable RestrictionAudience audience,
+            @Nullable DocumentLanguage language,
+            @Nullable Integer issuerId,
+            @Nullable String issuerFunction,
+            @Nullable List<BlockRowRequest> header,
+            @Nullable List<BlockRowRequest> footer,
+            @Nullable List<BlockRowRequest> body,
+            @Nullable LetterPage page,
+            @Nullable List<PdfField> fields,
+            @Nullable List<FormBinding> formBindings,
+            @Nullable TemplateSigning signing,
+            @Nullable List<TemplateQuestion> questions) {
+        this(
+                kind,
+                name,
+                titlePattern,
+                fileNamePattern,
+                tags,
+                hidden,
+                keepOnArchive,
+                legal,
+                forAppointments,
+                selfService,
+                cooldownDays,
+                audience,
+                language,
+                issuerId,
+                issuerFunction,
+                header,
+                footer,
+                body,
+                page,
+                fields,
+                formBindings,
+                signing,
+                questions,
+                null,
+                null);
+    }
 
     /** A request that asks nothing. */
     public DocumentTemplateRequest(

@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.content.entity.CellContentType;
 import dev.chojo.ember.feature.content.entity.ContentCell;
 import dev.chojo.ember.feature.content.entity.ContentRow;
 import dev.chojo.ember.feature.content.entity.ContentRows;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -21,18 +22,103 @@ import java.util.stream.Stream;
  * holds up to three columns, a column a text, a picture, a line, a gap, or blocks stacked in it, and the
  * body also signature lines.
  *
- * @param header the rows across the top of every page
- * @param footer the rows across the bottom of every page
- * @param body   the rows of the letter itself
- * @param page   the margins and the size of the body text
+ * <p>The header and the footer may be a shared variant ({@link LetterEdge}) rather than rows of the
+ * letter's own. Read from the database, such a letter holds the variant's rows and prints in its font,
+ * so whatever reads a letter sees what prints; the link only shows where they came from and is what is
+ * written back.
+ *
+ * @param header     the rows across the top of every page
+ * @param footer     the rows across the bottom of every page
+ * @param body       the rows of the letter itself
+ * @param page       the margins and the size of the body text
+ * @param headerEdge the shared header the letter prints, or null where the header is its own
+ * @param footerEdge the shared footer the letter prints, or null where the footer is its own
  */
-public record LetterContent(List<ContentRow> header, List<ContentRow> footer, List<ContentRow> body, LetterPage page)
+public record LetterContent(
+        List<ContentRow> header,
+        List<ContentRow> footer,
+        List<ContentRow> body,
+        LetterPage page,
+        @Nullable LetterEdgeLink headerEdge,
+        @Nullable LetterEdgeLink footerEdge)
         implements TemplateContent {
 
     public LetterContent {
         header = List.copyOf(header);
         footer = List.copyOf(footer);
         body = List.copyOf(body);
+    }
+
+    /** A letter whose header and footer are its own. */
+    public LetterContent(List<ContentRow> header, List<ContentRow> footer, List<ContentRow> body, LetterPage page) {
+        this(header, footer, body, page, null, null);
+    }
+
+    /**
+     * @param part a part
+     * @return the shared variant the part prints, or null where it is the letter's own
+     */
+    public @Nullable LetterEdgeLink edge(LetterEdgePart part) {
+        return part == LetterEdgePart.HEADER ? headerEdge : footerEdge;
+    }
+
+    /**
+     * @param part a part
+     * @return the rows the part prints
+     */
+    public List<ContentRow> rows(LetterEdgePart part) {
+        return part == LetterEdgePart.HEADER ? header : footer;
+    }
+
+    /**
+     * @param part a part
+     * @return the rows the part keeps as the letter's own: none while it prints a shared variant
+     */
+    public List<ContentRow> ownRows(LetterEdgePart part) {
+        return edge(part) == null ? rows(part) : List.of();
+    }
+
+    /**
+     * @param part a part
+     * @return the id of the shared variant the part prints, or null where it is the letter's own
+     */
+    public @Nullable Integer edgeId(LetterEdgePart part) {
+        var link = edge(part);
+        return link == null ? null : link.id();
+    }
+
+    /**
+     * @return the page as the letter keeps it: a part printing a shared variant keeps no font of its own,
+     *         since it prints in the variant's
+     */
+    public LetterPage ownPage() {
+        var own = page;
+        for (var part : LetterEdgePart.values()) {
+            if (edge(part) != null) own = own.withEdgeFont(part, null);
+        }
+        return own;
+    }
+
+    /**
+     * @param part the part
+     * @param edge the variant it prints from now on
+     * @return the letter printing the variant's rows in the variant's font there
+     */
+    public LetterContent printing(LetterEdgePart part, LetterEdge edge) {
+        var linkedPage = page.withEdgeFont(part, edge.font());
+        return part == LetterEdgePart.HEADER
+                ? new LetterContent(edge.rows(), footer, body, linkedPage, edge.link(), footerEdge)
+                : new LetterContent(header, edge.rows(), body, linkedPage, headerEdge, edge.link());
+    }
+
+    /**
+     * @param part the part
+     * @return the letter keeping what the part prints as rows of its own, no longer pointing at a variant
+     */
+    public LetterContent detached(LetterEdgePart part) {
+        return part == LetterEdgePart.HEADER
+                ? new LetterContent(header, footer, body, page, null, footerEdge)
+                : new LetterContent(header, footer, body, page, headerEdge, null);
     }
 
     /** An empty letter on the default page. */
@@ -82,11 +168,37 @@ public record LetterContent(List<ContentRow> header, List<ContentRow> footer, Li
                 .map(ContentCell::content);
     }
 
+    /**
+     * Reads a letter with its variants filled in: {@code header} and {@code footer} hold the variant's rows
+     * where the letter points at one, and {@code header_edge_id}, {@code header_edge_station_id},
+     * {@code header_edge_cluster_id} and {@code header_edge_font} (the same for the footer) name it.
+     */
     public static RowMapping<LetterContent> map() {
-        return row -> new LetterContent(
-                ContentRows.read(row.getString("header")),
-                ContentRows.read(row.getString("footer")),
-                ContentRows.read(row.getString("body")),
-                LetterPage.parse(row.getString("page")));
+        return row -> {
+            var page = LetterPage.parse(row.getString("page"));
+            var headerEdge = linkOf(
+                    row.getObject("header_edge_id", Integer.class),
+                    row.getObject("header_edge_station_id", Integer.class),
+                    row.getObject("header_edge_cluster_id", Integer.class));
+            var footerEdge = linkOf(
+                    row.getObject("footer_edge_id", Integer.class),
+                    row.getObject("footer_edge_station_id", Integer.class),
+                    row.getObject("footer_edge_cluster_id", Integer.class));
+            if (headerEdge != null) page = page.withEdgeFont(LetterEdgePart.HEADER, row.getString("header_edge_font"));
+            if (footerEdge != null) page = page.withEdgeFont(LetterEdgePart.FOOTER, row.getString("footer_edge_font"));
+            return new LetterContent(
+                    ContentRows.read(row.getString("header")),
+                    ContentRows.read(row.getString("footer")),
+                    ContentRows.read(row.getString("body")),
+                    page,
+                    headerEdge,
+                    footerEdge);
+        };
+    }
+
+    private static @Nullable LetterEdgeLink linkOf(
+            @Nullable Integer id, @Nullable Integer stationId, @Nullable Integer clusterId) {
+        if (id == null) return null;
+        return new LetterEdgeLink(id, DocumentTemplate.ownerOf(stationId, clusterId));
     }
 }

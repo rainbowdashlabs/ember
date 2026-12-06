@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.generator.entity.SignerCaptions;
 import dev.chojo.ember.feature.generator.entity.TextAlign;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.TemplateStationUseRepository;
 import dev.chojo.ember.feature.generator.service.font.BundledFont;
@@ -137,7 +138,7 @@ class DocumentFontServiceTest extends RepositoryTestBase {
         var checks = new TemplateChecks(
                 templateRepository,
                 pdfTemplates,
-                new LetterChecks(contentBlocks(), mock(MediaLibraryService.class)),
+                new LetterChecks(contentBlocks(), mock(MediaLibraryService.class), new LetterEdgeRepository()),
                 stationRepo,
                 catalogue,
                 library,

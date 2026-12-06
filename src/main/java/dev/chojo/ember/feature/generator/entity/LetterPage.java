@@ -90,6 +90,33 @@ public record LetterPage(
                 tidy(footerFont));
     }
 
+    /**
+     * @param part   a part printed from a shared variant
+     * @param family the variant's family, or null for the default font
+     * @return the page printing that part in the family
+     */
+    public LetterPage withEdgeFont(LetterEdgePart part, @Nullable String family) {
+        return part == LetterEdgePart.HEADER
+                ? new LetterPage(
+                        marginTopMm,
+                        marginBottomMm,
+                        marginLeftMm,
+                        marginRightMm,
+                        fontSizePt,
+                        bodyFont,
+                        family,
+                        footerFont)
+                : new LetterPage(
+                        marginTopMm,
+                        marginBottomMm,
+                        marginLeftMm,
+                        marginRightMm,
+                        fontSizePt,
+                        bodyFont,
+                        headerFont,
+                        family);
+    }
+
     private static @Nullable String tidy(@Nullable String family) {
         return family == null || family.isBlank() ? null : family.strip();
     }

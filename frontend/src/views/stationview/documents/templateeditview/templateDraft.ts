@@ -96,6 +96,8 @@ export function emptyDraft(kind: DocumentTemplateKind = DocumentTemplateKind.LET
         formBindings: [],
         signing: null,
         questions: [],
+        headerEdgeId: null,
+        footerEdgeId: null,
     }
 }
 
@@ -116,6 +118,8 @@ export function draftOf(template: DocumentTemplateResponse): TemplateDraft {
         formBindings: template.formBindings.map(binding => ({...binding})),
         signing: {...template.signing},
         questions: template.questions.map(question => ({...question})),
+        headerEdgeId: template.headerEdgeId ?? null,
+        footerEdgeId: template.footerEdgeId ?? null,
     }
 }
 

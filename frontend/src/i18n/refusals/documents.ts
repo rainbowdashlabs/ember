@@ -223,4 +223,12 @@ export default {
     'D-328': 'Dieses Feld wird nicht vor einer Zeugin oder einem Zeugen unterschrieben',
     'D-329': 'Dieses Feld fragt diese Person nicht nach einer Unterschrift',
     'D-330': 'Diese Vorlage ist nicht für dieses Mitglied gedacht',
+    'D-331': 'Diese Kopf- oder Fußzeile gibt es nicht',
+    'D-332': 'Eine Kopf- oder Fußzeile braucht einen Namen',
+    'D-333': 'Eine andere Kopf- oder Fußzeile trägt schon diesen Namen',
+    'D-334': 'Vorlagen in Verwendung drucken diese Kopf- oder Fußzeile; wähle dort zuerst eine andere',
+    'D-335': 'Diese Variante gehört in den anderen Teil des Briefs',
+    'D-336': 'Diese Kopf- oder Fußzeile ändert nur der Verband',
+    'D-337': 'Eine neue Variante ist entweder eine Kopfzeile oder eine Fußzeile',
+    'D-338': 'Der Name dieser Kopf- oder Fußzeile ist zu lang',
 }

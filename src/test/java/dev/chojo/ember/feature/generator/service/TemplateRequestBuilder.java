@@ -52,6 +52,8 @@ public final class TemplateRequestBuilder {
     private @Nullable List<FormBinding> formBindings;
     private @Nullable TemplateSigning signing;
     private @Nullable List<TemplateQuestion> questions;
+    private @Nullable Integer headerEdgeId;
+    private @Nullable Integer footerEdgeId;
 
     private TemplateRequestBuilder(@Nullable String name) {
         this.name = name;
@@ -252,6 +254,18 @@ public final class TemplateRequestBuilder {
         return this;
     }
 
+    /** Prints the shared header in place of rows of the letter's own. */
+    TemplateRequestBuilder headerEdge(@Nullable Integer edgeId) {
+        this.headerEdgeId = edgeId;
+        return this;
+    }
+
+    /** Prints the shared footer in place of rows of the letter's own. */
+    TemplateRequestBuilder footerEdge(@Nullable Integer edgeId) {
+        this.footerEdgeId = edgeId;
+        return this;
+    }
+
     TemplateRequestBuilder footer(List<BlockRowRequest> rows) {
         this.footer = rows;
         return this;
@@ -311,6 +325,8 @@ public final class TemplateRequestBuilder {
                 fields,
                 formBindings,
                 signing,
-                questions);
+                questions,
+                headerEdgeId,
+                footerEdgeId);
     }
 }

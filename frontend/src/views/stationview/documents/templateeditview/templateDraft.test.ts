@@ -58,6 +58,8 @@ const saved: DocumentTemplateResponse = {
     archivedAt: null,
     signing: {retentionMonths: 120, copyAttached: true},
     questions: [{key: 'grund', label: 'Grund', kind: TemplateQuestionKind.TEXT, suggestion: '', required: true, limits: NO_LIMITS}],
+    headerEdgeId: null,
+    footerEdgeId: 7,
 }
 
 describe('template drafts', () => {
@@ -105,6 +107,8 @@ describe('template drafts', () => {
         expect(cells[0]?.guardianCondition).toBeUndefined()
         expect(cells[1]?.guardianCondition).toBe(GuardianCondition.SECOND_GUARDIAN)
         expect(request.questions).toEqual(saved.questions)
+        expect(request.headerEdgeId).toBeNull()
+        expect(request.footerEdgeId).toBe(7)
     })
 
     it('start a new template asking nothing', () => {

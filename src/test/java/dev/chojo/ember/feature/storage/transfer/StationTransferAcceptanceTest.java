@@ -47,6 +47,7 @@ import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.generator.entity.FontStyle;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
+import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.TemplateStationUseRepository;
 import dev.chojo.ember.feature.generator.service.DocumentIssuerService;
@@ -325,7 +326,10 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         var checks = new TemplateChecks(
                 templateRepository,
                 pdfRepository,
-                new LetterChecks(contentBlocks(), org.mockito.Mockito.mock(MediaLibraryService.class)),
+                new LetterChecks(
+                        contentBlocks(),
+                        org.mockito.Mockito.mock(MediaLibraryService.class),
+                        new LetterEdgeRepository()),
                 stationRepo,
                 catalogue,
                 fontLibrary,

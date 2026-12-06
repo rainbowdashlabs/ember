@@ -14085,6 +14085,136 @@
         }
       }
     },
+    "/api/v1/cluster/letter-edges" : {
+      "post" : {
+        "summary" : "Create a shared header or footer of the association",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterEdgeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LetterEdgeRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The shared headers and footers of the association",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LetterEdgeResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cluster/letter-edges/{id}" : {
+      "put" : {
+        "summary" : "Change a shared header or footer of the association, which every template printing it takes",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterEdgeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LetterEdgeRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Delete a shared header or footer of the association that no template in use prints",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/cluster/link-requests" : {
       "get" : {
         "summary" : "The association's requests that wait, were declined or ran out",
@@ -37759,6 +37889,136 @@
             "description" : "No Content"
           }
         }
+      }
+    },
+    "/api/v1/letter-edges" : {
+      "post" : {
+        "summary" : "Create a shared header or footer of the station",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterEdgeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LetterEdgeRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The shared headers and footers the station's letter templates may print",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LetterEdgeResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/letter-edges/{id}" : {
+      "put" : {
+        "summary" : "Change a shared header or footer of the station, which every template printing it takes",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterEdgeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LetterEdgeRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Delete a shared header or footer of the station that no template in use prints",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/lost-and-found" : {
@@ -67488,6 +67748,14 @@
             "items" : {
               "$ref" : "#/components/schemas/TemplateQuestion"
             }
+          },
+          "headerEdgeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "footerEdgeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -67610,9 +67878,17 @@
             "items" : {
               "$ref" : "#/components/schemas/TemplateQuestion"
             }
+          },
+          "headerEdgeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "footerEdgeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "name", "kind", "titlePattern", "fileNamePattern", "tags", "hidden", "keepOnArchive", "legal", "forAppointments", "selfService", "cooldownDays", "audience", "language", "issuerId", "issuerFunction", "header", "footer", "body", "page", "pdf", "fields", "formBindings", "version", "updatedAt", "archivedAt", "signing", "questions" ]
+        "required" : [ "id", "name", "kind", "titlePattern", "fileNamePattern", "tags", "hidden", "keepOnArchive", "legal", "forAppointments", "selfService", "cooldownDays", "audience", "language", "issuerId", "issuerFunction", "header", "footer", "body", "page", "pdf", "fields", "formBindings", "version", "updatedAt", "archivedAt", "signing", "questions", "headerEdgeId", "footerEdgeId" ]
       },
       "DocumentTemplateSummary" : {
         "type" : "object",
@@ -76914,6 +77190,75 @@
           }
         },
         "required" : [ "requestItemId", "requestId", "itemId", "quantity", "assignedItemId", "status", "dateFrom", "dateTo", "requestingStationName" ]
+      },
+      "LetterEdgePart" : {
+        "type" : "string",
+        "enum" : [ "HEADER", "FOOTER" ]
+      },
+      "LetterEdgeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "part" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LetterEdgePart"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "rows" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/BlockRowRequest"
+            }
+          },
+          "font" : {
+            "type" : [ "string", "null" ]
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "LetterEdgeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "part" : {
+            "$ref" : "#/components/schemas/LetterEdgePart"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContentRow"
+            }
+          },
+          "font" : {
+            "type" : [ "string", "null" ]
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "ofAssociation" : {
+            "type" : "boolean"
+          },
+          "uses" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "updatedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "part", "name", "rows", "font", "isDefault", "ofAssociation", "uses", "updatedAt" ]
       },
       "LetterImport" : {
         "type" : "object",

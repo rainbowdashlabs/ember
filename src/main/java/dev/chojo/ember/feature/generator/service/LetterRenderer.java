@@ -13,6 +13,8 @@ import dev.chojo.ember.feature.content.entity.ContentCell;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.FillInField;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LetterEdgeLink;
+import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
 import dev.chojo.ember.feature.generator.entity.SignerCaptions;
@@ -154,10 +156,24 @@ public class LetterRenderer {
      * drawn from it.
      *
      * @param library         the station whose media library holds the owner's pictures
+     * @param headerLibrary   the station whose media library holds the header's pictures: the owner's, or
+     *                        that of the owner of the shared header the letter prints
+     * @param footerLibrary   the same for the footer
      * @param fonts           the fonts the letter is set in
      * @param fontDirectories the directories Typst searches for them, the letter's own fonts first
      */
-    public record Setting(int library, LetterFonts fonts, List<Path> fontDirectories) {}
+    public record Setting(
+            int library, int headerLibrary, int footerLibrary, LetterFonts fonts, List<Path> fontDirectories) {
+
+        /**
+         * @param edge a header or a footer, or null for the body
+         * @return the station whose media library holds that part's pictures
+         */
+        int libraryOf(@Nullable LetterEdgePart edge) {
+            if (edge == null) return library;
+            return edge == LetterEdgePart.HEADER ? headerLibrary : footerLibrary;
+        }
+    }
 
     /**
      * Reads what the letters of a template are printed with.
@@ -172,7 +188,17 @@ public class LetterRenderer {
         var directories = new ArrayList<Path>();
         directories.add(fonts.directoryOf(typeset.files()));
         directories.addAll(typeset.directories());
-        return new Setting(library, typeset, List.copyOf(directories));
+        return new Setting(
+                library,
+                libraryOf(letter.headerEdge(), library),
+                libraryOf(letter.footerEdge(), library),
+                typeset,
+                List.copyOf(directories));
+    }
+
+    /** The library a part's pictures come from: its shared variant's owner's, or the letter's own. */
+    private int libraryOf(@Nullable LetterEdgeLink edge, int own) {
+        return edge == null ? own : stores.libraryOf(edge.owner());
     }
 
     /**
@@ -199,6 +225,13 @@ public class LetterRenderer {
         var resources = new HashMap<String, String>();
         var fillIns = new HashMap<String, FillInField>();
         var layout = new LetterLayout(job.view(), new LetterLayout.Blocks() {
+                    private int current = library;
+
+                    @Override
+                    public void entering(@Nullable LetterEdgePart edge) {
+                        current = setting.libraryOf(edge);
+                    }
+
                     @Override
                     public Map<String, Object> text(int index, ContentCell cell) {
                         return Map.of("kind", "text", "file", textFile(index, cell));
@@ -206,7 +239,7 @@ public class LetterRenderer {
 
                     @Override
                     public @Nullable Map<String, Object> image(ContentCell cell) {
-                        return picture(new PictureSource(library, logoStation), cell, files);
+                        return picture(new PictureSource(current, logoStation), cell, files);
                     }
 
                     @Override
@@ -238,7 +271,7 @@ public class LetterRenderer {
 
                     private String textFile(int index, ContentCell cell) {
                         String file = "block-" + index + ".typ";
-                        var text = convert(library, cell.content(), "b" + index + "-");
+                        var text = convert(current, cell.content(), "b" + index + "-");
                         resources.put(file, text.typst());
                         files.putAll(text.pictures());
                         return file;
