@@ -19,6 +19,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 defineProps<{
   selectedCount: number
   hasMultipleChoice: boolean
+  hasUncheckedAi: boolean
 }>()
 
 const emit = defineEmits<{
@@ -47,6 +48,9 @@ const { t } = useI18n()
       </DropdownMenuItem>
       <DropdownMenuItem :icon="['fas', 'tag']" @click="emit('action', 'setCategory')">
         {{ t('quiz.batch.setCategory') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="hasUncheckedAi" :icon="['fas', 'circle-check']" @click="emit('action', 'verify')">
+        {{ t('quiz.batch.verify') }}
       </DropdownMenuItem>
       <DropdownMenuItem :icon="['fas', 'brain']" @click="emit('action', 'generate')">
         {{ t('quiz.batch.generate') }}

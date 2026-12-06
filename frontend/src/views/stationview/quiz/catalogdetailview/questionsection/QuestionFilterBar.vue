@@ -9,10 +9,11 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import type { QuizCategory } from '@/api/generated/schema'
+import { QuizQuestionSource, type QuizCategory } from '@/api/generated/schema'
 
 const type = defineModel<string>('type', {required: true})
 const category = defineModel<string>('category', {required: true})
+const source = defineModel<string>('source', {required: true})
 const showAnswers = defineModel<boolean>('showAnswers', {required: true})
 
 defineProps<{
@@ -35,6 +36,10 @@ const { t } = useI18n()
       <option value="">{{ t('quiz.questions.allCategories') }}</option>
       <option value="none">{{ t('quiz.questions.noCategory') }}</option>
       <option v-for="cat in categories" :key="cat.id" :value="String(cat.id)">{{ cat.name }}</option>
+    </SelectInput>
+    <SelectInput v-model="source" class="w-auto text-sm" data-testid="quiz-source-filter">
+      <option value="">{{ t('quiz.questions.allSources') }}</option>
+      <option v-for="value in Object.values(QuizQuestionSource)" :key="value" :value="value">{{ t(`quiz.questions.source.${value}`) }}</option>
     </SelectInput>
     <MutedText size="sm">{{ filteredCount }}/{{ totalCount }}</MutedText>
     <FieldLabel inline class="col-span-2 sm:col-span-1 sm:ml-auto">

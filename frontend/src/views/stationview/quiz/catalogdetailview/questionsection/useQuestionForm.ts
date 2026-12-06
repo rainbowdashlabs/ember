@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { defaultConfigFor } from './questionDefaultConfig'
 import { useQuestionImage } from './useQuestionImage'
@@ -46,6 +46,7 @@ export function useQuestionForm(
   const questionPoints = ref(1)
   const questionAutoPoints = ref(true)
   const questionConfig = ref<Record<string, unknown>>({})
+  const questionSource = ref<QuizQuestionSource>(QuizQuestionSource.HUMAN)
   const questionExists = computed(() => editingQuestion.value !== null)
   const pristine = ref<string | null>(null)
   const questionDirty = computed(() => expandedQuestion.value !== null
@@ -62,6 +63,7 @@ export function useQuestionForm(
       questionPoints.value,
       questionAutoPoints.value,
       questionConfig.value,
+      questionSource.value,
       image.hasImage.value,
       image.preview.value,
       Object.keys(matchPictures.pending.value).sort(),
@@ -90,6 +92,7 @@ export function useQuestionForm(
     questionCategoryId.value = null
     questionPoints.value = 1
     questionAutoPoints.value = true
+    questionSource.value = QuizQuestionSource.HUMAN
     image.reset()
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
@@ -109,6 +112,7 @@ export function useQuestionForm(
     questionCategoryId.value = q.categoryId
     questionPoints.value = q.points
     questionAutoPoints.value = q.autoPoints
+    questionSource.value = q.source
     image.hydrate(q)
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
@@ -124,6 +128,16 @@ export function useQuestionForm(
 
   function collapseQuestion() {
     expandedQuestion.value = null
+  }
+
+  /**
+   * The source a save sends: a new question's own, and for a stored one only a change made in this editor, so a
+   * question checked elsewhere while the editor was open keeps that mark.
+   */
+  function sourceToSend(): QuizQuestionSource | null {
+    const stored = editingQuestion.value
+    if (!stored) return questionSource.value
+    return questionSource.value !== stored.source ? questionSource.value : null
   }
 
   function removeImage() {
@@ -148,6 +162,7 @@ export function useQuestionForm(
       autoPoints: questionAutoPoints.value,
       imageUrl: image.hasImage.value ? 'uploaded' : null,
       config: questionConfig.value,
+      source: sourceToSend(),
     }
     let questionId: number
     if (editingQuestion.value) {
@@ -183,6 +198,7 @@ export function useQuestionForm(
     questionAuthImageSrc: image.authSrc,
     questionHasImage: image.hasImage,
     questionConfig,
+    questionSource,
     questionExists,
     questionDirty,
     expandNewQuestion,

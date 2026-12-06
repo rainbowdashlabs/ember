@@ -300,7 +300,7 @@ public class QuizQuestionRoutes implements Routes {
                 Objects.requireNonNullElse(req.position(), 0))) {
             throw QuizRefusal.QUIZ_QUESTION_NOT_CHANGED.raise();
         }
-        if (req.source() != null) questionService.updateSource(id, req.source());
+        questionService.applyEditedSource(id, req.source(), Boolean.TRUE.equals(req.rewrittenByAi()));
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -456,6 +456,12 @@ public class QuizQuestionRoutes implements Routes {
         }
     }
 
+    /**
+     * @param source        where the question comes from: on creation a person's or an unchecked AI question, on
+     *                      update an AI question checked or unchecked; absent keeps what is stored
+     * @param rewrittenByAi set when an AI wrote the answers sent, which makes the question an unchecked AI
+     *                      question whatever it was; it can only lower the trust in a question, never raise it
+     */
     public record QuizQuestionRequest(
             QuizQuestionType quizQuestionType,
             @Nullable Integer categoryId,
@@ -466,7 +472,8 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable Boolean autoPoints,
             @Nullable JsonNode config,
             @Nullable Integer position,
-            @Nullable QuizQuestionSource source) {
+            @Nullable QuizQuestionSource source,
+            @Nullable Boolean rewrittenByAi) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";

@@ -9,7 +9,7 @@ import BareButton from '@/components/button/BareButton.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import QuestionEditor from '../QuestionEditor.vue'
-import type { QuizCategory, QuizQuestionType } from '@/api/generated/schema'
+import type { QuizCategory, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
 
 const title = defineModel<string>('title', {required: true})
 const description = defineModel<string>('description', {required: true})
@@ -18,6 +18,7 @@ const categoryId = defineModel<number | null>('categoryId', {required: true})
 const points = defineModel<number>('points', {required: true})
 const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
+const source = defineModel<QuizQuestionSource>('source', {required: true})
 
 defineProps<{
   isEditing: boolean
@@ -58,6 +59,7 @@ const { t } = useI18n()
       v-model:points="points"
       v-model:auto-points="autoPoints"
       v-model:config="config"
+      v-model:source="source"
       :image-preview="imagePreview"
       :auth-image-src="authImageSrc"
       :has-image="hasImage"

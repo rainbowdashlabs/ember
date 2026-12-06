@@ -7,6 +7,7 @@
 import { onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirmAction } from '@/composables/useConfirmAction'
+import { useAsyncAction } from '@/composables/useAsyncAction'
 import ReadonlyQuestionList from './ReadonlyQuestionList.vue'
 import QuestionCard from './QuestionCard.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
@@ -57,6 +58,7 @@ const {
   questionAuthImageSrc,
   questionHasImage,
   questionConfig,
+  questionSource,
   questionExists,
   questionDirty,
   expandNewQuestion,
@@ -71,6 +73,7 @@ const {
 const {
   filterType,
   filterCategory,
+  filterSource,
   filteredQuestions,
   questionTypeOptions,
   selectedIds,
@@ -80,6 +83,7 @@ const {
   selectedQuestions,
   hasSelection,
   selectedHasMc,
+  selectedHasUncheckedAi,
 } = useQuestionListState(toRef(props, 'questions'), type => t(`quiz.questionTypes.${type}`))
 
 const {
@@ -141,7 +145,23 @@ function getCategoryName(catId: number | null): string {
 const showBatchModal = ref(false)
 const batchAction = ref('')
 
+const {failure: verifyFailure, run: runVerify} = useAsyncAction(async () => {
+  await quiz.verifyQuestions(props.catalogId, selectedQuestions.value.map(question => question.id))
+  emit('updated')
+  return true
+})
+
+/** Marks the selected AI questions as checked at once; there is nothing to ask for first. */
+async function verifySelected() {
+  const verified = await runVerify()
+  if (!verified && verifyFailure.value) emit('error', verifyFailure.value)
+}
+
 function openBatchAction(action: string) {
+  if (action === 'verify') {
+    void verifySelected()
+    return
+  }
   batchAction.value = action
   showBatchModal.value = true
 }
@@ -163,6 +183,7 @@ function onBatchDone() {
         v-model:points="questionPoints"
         v-model:auto-points="questionAutoPoints"
         v-model:config="questionConfig"
+        v-model:source="questionSource"
         :is-editing="questionExists"
         :question-type="questionType"
         :image-preview="questionImagePreview"
@@ -181,6 +202,7 @@ function onBatchDone() {
       v-if="questions.length > 0"
       v-model:type="filterType"
       v-model:category="filterCategory"
+      v-model:source="filterSource"
       v-model:show-answers="showAnswers"
       :categories="categories"
       :type-options="questionTypeOptions"
@@ -192,6 +214,7 @@ function onBatchDone() {
       v-if="hasSelection"
       :selected-count="selectedIds.size"
       :has-multiple-choice="selectedHasMc"
+      :has-unchecked-ai="selectedHasUncheckedAi"
       @select-all="selectAll"
       @deselect-all="deselectAll"
       @action="openBatchAction"
@@ -209,6 +232,7 @@ function onBatchDone() {
         v-model:editor-points="questionPoints"
         v-model:editor-auto-points="questionAutoPoints"
         v-model:editor-config="questionConfig"
+        v-model:editor-source="questionSource"
         :question="q"
         :expanded="expandedQuestion === q.id"
         :show-answers="showAnswers"

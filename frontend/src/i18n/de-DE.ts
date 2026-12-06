@@ -11344,6 +11344,14 @@ export default {
             discardMessage: 'Die Frage hat Änderungen, die noch nicht gespeichert sind. Beim Schließen gehen sie verloren.',
             discardConfirm: 'Verwerfen',
             showAnswers: 'Antworten anzeigen',
+            verified: 'Geprüft',
+            verifiedHint: 'Eine KI hat diese Frage geschrieben. Markiere sie als geprüft, sobald du Frage und Antworten kontrolliert hast.',
+            allSources: 'Alle Herkünfte',
+            source: {
+                HUMAN: 'Von Menschen',
+                AI_GENERATED: 'KI, ungeprüft',
+                AI_GENERATED_VERIFIED: 'KI, geprüft',
+            },
             type: 'Fragetyp',
             config: {
                 options: 'Antwortmöglichkeiten',
@@ -11813,6 +11821,7 @@ export default {
             setPointsPerCorrect: 'Punkte/korrekt',
             setCategory: 'Kategorie ändern',
             generate: 'Generieren',
+            verify: 'Als geprüft markieren',
             autoPointsLabel: 'Punkte automatisch berechnen',
             correctCount: 'Korrekte',
             wrongCount: 'Falsche',

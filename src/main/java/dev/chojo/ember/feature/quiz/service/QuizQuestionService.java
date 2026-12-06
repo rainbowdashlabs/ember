@@ -166,6 +166,20 @@ public class QuizQuestionService {
     }
 
     /**
+     * Sets the source an edit of a stored question asks for, once the edit itself is saved. Answers an AI wrote
+     * make it an unchecked AI question whatever the edit names; otherwise a named source is set as a person may,
+     * and none keeps what is stored.
+     *
+     * @param id            the question
+     * @param source        the source the edit names, or null
+     * @param rewrittenByAi whether an AI wrote the answers of the edit
+     */
+    public void applyEditedSource(int id, @Nullable QuizQuestionSource source, boolean rewrittenByAi) {
+        if (rewrittenByAi) markRewrittenByAi(id);
+        else if (source != null) updateSource(id, source);
+    }
+
+    /**
      * Records that an AI rewrote a question, whatever it was before: it becomes an unchecked AI question.
      */
     public void markRewrittenByAi(int id) {

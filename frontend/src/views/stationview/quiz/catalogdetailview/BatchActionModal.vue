@@ -163,6 +163,7 @@ async function regenerateQuestion(q: QuizQuestion, prompt: string, credentials: 
         title: gen.title, description: q.description, categoryId: q.categoryId,
         quizQuestionType: type, points: q.points, autoPoints: q.autoPoints,
         config: ai.generatedConfig(gen.config),
+        rewrittenByAi: true,
       })
     }
     if (poll.done) break

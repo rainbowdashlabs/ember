@@ -2,7 +2,11 @@
 
 ## v26.27.2
 
-The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.
+Quiz questions written by an AI are marked, and the mark shows whether somebody has checked them. The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.
+
+### New Features
+
+- **Origin of quiz questions.** Every quiz question records whether a person or an AI wrote it. Questions taken over from AI generation, rewritten by it or given wrong answers by it carry the mark "AI, unchecked" in the question list. A switch "Checked" in the question marks them as checked, and several selected questions can be marked at once. A filter above the list shows the questions of one origin. Existing questions count as written by a person.
 
 ### Improvements
 

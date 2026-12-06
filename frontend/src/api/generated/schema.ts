@@ -83958,6 +83958,7 @@ export interface components {
             /** Format: int32 */
             position?: number | null;
             quizQuestionType?: components["schemas"]["QuizQuestionType"];
+            rewrittenByAi?: boolean | null;
             source?: components["schemas"]["QuizQuestionSource"] | null;
             title?: string;
         };

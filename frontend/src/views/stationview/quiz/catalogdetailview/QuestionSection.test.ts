@@ -10,18 +10,29 @@ import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import QuestionSection from './QuestionSection.vue'
 import QuestionFilterBar from './questionsection/QuestionFilterBar.vue'
 import QuestionSectionToolbar from './questionsection/QuestionSectionToolbar.vue'
+import QuestionBatchBar from './questionsection/QuestionBatchBar.vue'
+import QuestionInlineEditor from './QuestionInlineEditor.vue'
+import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import {useQuestionForm} from './questionsection/useQuestionForm'
-import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 import {acceptStorage, StorageNecessity} from '@/api/storage'
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/composables/useBreakpoint', () => ({useBreakpoint: () => ({isMobile: ref(false)})}))
-vi.mock('@/api', () => ({quiz: {deleteQuestion: vi.fn(), updateQuestion: vi.fn(), createQuestion: vi.fn()}}))
+const api = vi.hoisted(() => ({
+    deleteQuestion: vi.fn(),
+    updateQuestion: vi.fn(),
+    createQuestion: vi.fn(),
+    verifyQuestions: vi.fn(),
+}))
+
+vi.mock('@/api', () => ({quiz: api}))
 
 const STORAGE_KEY = 'quizCatalog.showAnswers'
 
-function choiceQuestion(id: number, title: string, wrong: string): QuizQuestion {
+function choiceQuestion(id: number, title: string, wrong: string,
+                        source: QuizQuestionSource = QuizQuestionSource.HUMAN): QuizQuestion {
     return {
         id,
         catalogId: 2,
@@ -33,6 +44,7 @@ function choiceQuestion(id: number, title: string, wrong: string): QuizQuestion 
         points: 1,
         autoPoints: true,
         position: id,
+        source,
         config: {
             options: [
                 {text: `${title} richtig`, correct: true},
@@ -45,6 +57,8 @@ function choiceQuestion(id: number, title: string, wrong: string): QuizQuestion 
 
 const psa = choiceQuestion(7, 'Wofür steht PSA?', 'Pflicht-Schutzanzug')
 const uvv = choiceQuestion(8, 'Wofür steht UVV?', 'Umwelt- und Verkehrsvorschrift')
+const rtw = choiceQuestion(9, 'Wofür steht RTW?', 'Rüst- und Transportwagen', QuizQuestionSource.AI_GENERATED)
+const dlk = choiceQuestion(10, 'Wofür steht DLK?', 'Drehleiter mit Kran', QuizQuestionSource.AI_GENERATED_VERIFIED)
 
 let view: VueWrapper | null = null
 
@@ -55,10 +69,10 @@ afterEach(() => {
     document.body.innerHTML = ''
 })
 
-async function mountSection(): Promise<VueWrapper> {
+async function mountSection(questions: QuizQuestion[] = [psa, uvv]): Promise<VueWrapper> {
     view = mount(QuestionSection, {
         attachTo: document.body,
-        props: {catalogId: 2, questions: [psa, uvv], reports: [], categories: [], isFederated: false},
+        props: {catalogId: 2, questions, reports: [], categories: [], isFederated: false},
     })
     await flushPromises()
     return view
@@ -169,6 +183,120 @@ describe('QuestionSection', () => {
         await flushPromises()
 
         expect(discardDialogShown()).toBe(true)
+    })
+})
+
+/** Questions an AI wrote carry a mark, can be filtered by it and are checked one by one or in a batch. */
+describe('QuestionSection sources', () => {
+    it('marks an unchecked AI question and leaves a person\'s question unmarked', async () => {
+        const section = await mountSection([psa, rtw])
+
+        const badges = section.findAll('[data-testid="question-source-badge"]')
+        expect(badges).toHaveLength(1)
+        expect(badges.at(0)?.text()).toContain('quiz.questions.source.AI_GENERATED')
+    })
+
+    it('lists only the questions of the chosen source', async () => {
+        const section = await mountSection([psa, rtw])
+
+        section.findComponent(QuestionFilterBar).vm.$emit('update:source', QuizQuestionSource.AI_GENERATED)
+        await flushPromises()
+
+        expect(section.text()).toContain('Wofür steht RTW?')
+        expect(section.text()).not.toContain('Wofür steht PSA?')
+    })
+
+    it('offers the checked switch for an AI question only and saves it with the question', async () => {
+        api.updateQuestion.mockResolvedValue(rtw)
+        const section = await mountSection([psa, rtw])
+        await openEditor(section, 0)
+        expect(section.find('[data-testid="question-verified"]').exists()).toBe(false)
+
+        await section.find('[data-testid="question-editor-close"]').trigger('click')
+        await flushPromises()
+        await openEditor(section, 1)
+        const toggle = section.findAllComponents(ToggleInput)
+            .find(candidate => candidate.attributes('data-testid') === 'question-verified')
+        expect(toggle).toBeDefined()
+
+        toggle?.vm.$emit('update:modelValue', true)
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        expect(api.updateQuestion).toHaveBeenCalledWith(9, expect.objectContaining({source: QuizQuestionSource.AI_GENERATED_VERIFIED}))
+    })
+
+    it('marks the selected AI questions as checked in one go', async () => {
+        api.verifyQuestions.mockResolvedValue(1)
+        const section = await mountSection([psa, rtw])
+        await section.findAll('input[type="checkbox"]').at(1)?.setValue(true)
+        await flushPromises()
+
+        section.findComponent(QuestionBatchBar).vm.$emit('action', 'verify')
+        await flushPromises()
+
+        expect(api.verifyQuestions).toHaveBeenCalledWith(2, [9])
+        expect(section.emitted('updated')).toHaveLength(1)
+    })
+})
+
+async function selectEverything(section: VueWrapper) {
+    await section.find('input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    section.findComponent(QuestionBatchBar).vm.$emit('selectAll')
+    await flushPromises()
+}
+
+describe('QuestionSection source edits', () => {
+    async function saveAfterToggle(question: QuizQuestion, checked: boolean | null) {
+        api.updateQuestion.mockResolvedValue(question)
+        const section = await mountSection([question])
+        await openEditor(section)
+        if (checked !== null) {
+            section.findAllComponents(ToggleInput)
+                .find(candidate => candidate.attributes('data-testid') === 'question-verified')
+                ?.vm.$emit('update:modelValue', checked)
+        }
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+        return api.updateQuestion.mock.calls.at(-1)?.[1]
+    }
+
+    it('takes the checked mark back when the switch is turned off', async () => {
+        expect(await saveAfterToggle(dlk, false)).toEqual(expect.objectContaining({source: QuizQuestionSource.AI_GENERATED}))
+    })
+
+    it('sends no source when the editor did not change it, so a mark set elsewhere stays', async () => {
+        expect(await saveAfterToggle(dlk, null)).toEqual(expect.objectContaining({source: null}))
+    })
+
+    it('sends every selected question and leaves picking the AI ones to the server', async () => {
+        api.verifyQuestions.mockResolvedValue(1)
+        const section = await mountSection([psa, rtw])
+        await selectEverything(section)
+
+        section.findComponent(QuestionBatchBar).vm.$emit('action', 'verify')
+        await flushPromises()
+
+        expect(api.verifyQuestions).toHaveBeenLastCalledWith(2, [7, 9])
+    })
+
+    it('offers marking as checked only where an unchecked AI question is selected', async () => {
+        const section = await mountSection([psa, dlk])
+        await selectEverything(section)
+
+        expect(section.findComponent(QuestionBatchBar).props('hasUncheckedAi')).toBe(false)
+    })
+
+    it('reports a refused marking', async () => {
+        api.verifyQuestions.mockRejectedValue(new Error('offline'))
+        const section = await mountSection([rtw])
+        await selectEverything(section)
+
+        section.findComponent(QuestionBatchBar).vm.$emit('action', 'verify')
+        await flushPromises()
+
+        expect(section.emitted('error')).toHaveLength(1)
     })
 })
 

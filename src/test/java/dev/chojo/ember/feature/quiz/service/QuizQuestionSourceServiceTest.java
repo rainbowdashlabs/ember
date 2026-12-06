@@ -117,6 +117,29 @@ class QuizQuestionSourceServiceTest extends RepositoryTestBase {
     }
 
     @Test
+    void anEditWithAnswersFromAnAiMakesTheQuestionAnUncheckedAiQuestion() {
+        var human = create(catalogId, QuizQuestionSource.HUMAN);
+        var checked = create(catalogId, QuizQuestionSource.AI_GENERATED);
+        service.updateSource(checked.id(), QuizQuestionSource.AI_GENERATED_VERIFIED);
+
+        service.applyEditedSource(human.id(), null, true);
+        service.applyEditedSource(checked.id(), QuizQuestionSource.AI_GENERATED_VERIFIED, true);
+
+        assertEquals(QuizQuestionSource.AI_GENERATED, stored(human));
+        assertEquals(QuizQuestionSource.AI_GENERATED, stored(checked));
+    }
+
+    @Test
+    void anEditNamingNoSourceKeepsTheStoredOne() {
+        var checked = create(catalogId, QuizQuestionSource.AI_GENERATED);
+        service.updateSource(checked.id(), QuizQuestionSource.AI_GENERATED_VERIFIED);
+
+        service.applyEditedSource(checked.id(), null, false);
+
+        assertEquals(QuizQuestionSource.AI_GENERATED_VERIFIED, stored(checked));
+    }
+
+    @Test
     void verifyingMarksOnlyUncheckedAiQuestionsOfTheCatalog() {
         var unchecked = create(catalogId, QuizQuestionSource.AI_GENERATED);
         var human = create(catalogId, QuizQuestionSource.HUMAN);

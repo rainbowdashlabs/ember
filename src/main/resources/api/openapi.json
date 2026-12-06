@@ -86837,6 +86837,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "rewrittenByAi" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

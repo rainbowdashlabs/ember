@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
+import QuestionSourceBadge from '@/components/quiz/QuestionSourceBadge.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type { QuizCategory, QuizQuestion } from '@/api/generated/schema'
@@ -36,6 +37,7 @@ const categoryName = computed(() => {
           <span class="font-medium">{{ question.title }}</span>
           <InfoBadge>{{ t(`quiz.questionTypes.${question.quizQuestionType}`) }}</InfoBadge>
           <SecondaryBadge v-if="question.categoryId">{{ categoryName }}</SecondaryBadge>
+          <QuestionSourceBadge :source="question.source"/>
         </div>
         <p v-if="question.description" class="text-xs text-(--text-muted)">{{ question.description }}</p>
       </div>

@@ -17,7 +17,7 @@ import NumberInput from '@/components/input/number/NumberInput.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import ImageUploadField from './ImageUploadField.vue'
 import {isQuizQuestionType} from '@/api/quiz'
-import {QuizQuestionType, type QuizCategory} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type QuizCategory} from '@/api/generated/schema'
 import McConfigEditor from './McConfigEditor.vue'
 import TfConfigEditor from './TfConfigEditor.vue'
 import FillBlankConfigEditor from './FillBlankConfigEditor.vue'
@@ -42,6 +42,15 @@ const categoryId = defineModel<number | null>('categoryId', {required: true})
 const points = defineModel<number>('points', {required: true})
 const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
+const source = defineModel<QuizQuestionSource>('source', {default: QuizQuestionSource.HUMAN})
+
+const writtenByAi = computed(() => source.value !== QuizQuestionSource.HUMAN)
+const verified = computed({
+  get: () => source.value === QuizQuestionSource.AI_GENERATED_VERIFIED,
+  set: (checked: boolean) => {
+    source.value = checked ? QuizQuestionSource.AI_GENERATED_VERIFIED : QuizQuestionSource.AI_GENERATED
+  },
+})
 
 defineProps<{
   imagePreview: string | null
@@ -169,6 +178,13 @@ function onTypeChange(val: string | number | null | undefined) {
         <FieldHint>{{ t('quiz.questions.points') }}</FieldHint>
         <NumberInput :model-value="points" class="w-20" @update:model-value="(v: number | undefined) => points = v ?? 1" />
       </div>
+    </div>
+    <div v-if="writtenByAi" class="space-y-1">
+      <FieldLabel inline>
+        <ToggleInput v-model="verified" data-testid="question-verified" />
+        {{ t('quiz.questions.verified') }}
+      </FieldLabel>
+      <FieldHint>{{ t('quiz.questions.verifiedHint') }}</FieldHint>
     </div>
 
     <ImageUploadField v-if="takesPicture" :image-preview="imagePreview" :auth-src="authImageSrc" @select-image="(e: Event) => emit('selectImage', e)" @remove-image="emit('removeImage')" />

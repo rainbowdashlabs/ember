@@ -10,7 +10,7 @@ import QuestionCardCollapsedDesktop from './QuestionCardCollapsedDesktop.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
 import QuestionReportList from './QuestionReportList.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
-import type { QuizCategory, QuizQuestion, QuizQuestionReport, QuizQuestionType } from '@/api/generated/schema'
+import type { QuizCategory, QuizQuestion, QuizQuestionReport, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
 import type { Failure } from '@/util/failure'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 
@@ -21,6 +21,7 @@ const editorCategoryId = defineModel<number | null>('editorCategoryId', {require
 const editorPoints = defineModel<number>('editorPoints', {required: true})
 const editorAutoPoints = defineModel<boolean>('editorAutoPoints', {required: true})
 const editorConfig = defineModel<Record<string, unknown>>('editorConfig', {required: true})
+const editorSource = defineModel<QuizQuestionSource>('editorSource', {required: true})
 
 defineProps<{
   question: QuizQuestion
@@ -89,6 +90,7 @@ const { isMobile } = useBreakpoint()
       v-model:points="editorPoints"
       v-model:auto-points="editorAutoPoints"
       v-model:config="editorConfig"
+      v-model:source="editorSource"
       :is-editing="true"
       :image-preview="editorImagePreview"
       :auth-image-src="editorAuthImageSrc"
