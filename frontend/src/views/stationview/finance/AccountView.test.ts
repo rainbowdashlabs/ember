@@ -20,7 +20,7 @@ const SUMMARY: AccountSummary = {
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     getReadableAccount: vi.fn(),
     listCounterparties: vi.fn(async () => []),
-    listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
+    listFunds: vi.fn(async (_accountId: number): Promise<FinanceFund[]> => []),
     moveBookingsToFund: vi.fn(async () => 1),
     createTransfer: vi.fn(async () => []),
     updateTransfer: vi.fn(async () => []),
@@ -232,6 +232,52 @@ describe('the account page', () => {
         await flushPromises()
 
         expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({fromAccountId: 1, toAccountId: 2, amountCents: 30000}))
+    })
+
+    it('moves money into a fund the reader keeps on an account they do not keep as a whole', async () => {
+        const youth = createFinanceAccount({id: 3, name: 'Jugend'})
+        const camp = createFinanceFund({id: 41, accountId: 3, name: 'Zeltlager'})
+        api.listReadableAccounts.mockResolvedValue([{account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null}])
+        api.listMyFunds.mockResolvedValue([{account: youth, fund: camp, access: AccountAccess.BOOKKEEPER}])
+        api.listFunds.mockImplementation(async (accountId: number) => {
+            if (accountId === 3) throw new Error('not the whole account')
+            return [ONLY_FUND]
+        })
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-transfer-create"]').trigger('click')
+
+        const offered = wrapper.get('[data-testid="finance-transfer-target"]').findAll('option').map(option => option.text())
+        expect(offered).toEqual(['Konto wählen', 'Jugend'])
+        await wrapper.get('[data-testid="finance-transfer-target"]').setValue('3')
+        await flushPromises()
+        await wrapper.get('[data-testid="finance-transfer-amount"]').setValue('50')
+        await wrapper.get('[data-testid="finance-transfer-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({toAccountId: 3, toFundId: 41, amountCents: 5000}))
+    })
+
+    it('offers only the kept fund of an account the reader reads as a whole', async () => {
+        const youth = createFinanceAccount({id: 3, name: 'Jugend'})
+        const camp = createFinanceFund({id: 41, accountId: 3, name: 'Zeltlager'})
+        const other = createFinanceFund({id: 40, accountId: 3, name: 'Jugend'})
+        api.listReadableAccounts.mockResolvedValue([
+            {account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: youth, access: AccountAccess.VIEWER, fundId: null},
+        ])
+        api.listMyFunds.mockResolvedValue([{account: youth, fund: camp, access: AccountAccess.BOOKKEEPER}])
+        api.listFunds.mockImplementation(async (accountId: number) => accountId === 3 ? [other, camp] : [ONLY_FUND])
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+        await wrapper.get('[data-testid="finance-transfer-create"]').trigger('click')
+        await wrapper.get('[data-testid="finance-transfer-target"]').setValue('3')
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="finance-transfer-to-fund"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-transfer-amount"]').setValue('20')
+        await wrapper.get('[data-testid="finance-transfer-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(api.createTransfer).toHaveBeenCalledWith(expect.objectContaining({toAccountId: 3, toFundId: 41}))
     })
 
     it('opens the opening balance with the stored amount in any year', async () => {
