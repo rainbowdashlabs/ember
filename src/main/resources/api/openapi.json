@@ -78525,6 +78525,14 @@
               "type" : "null"
             } ]
           },
+          "exemptionPeriodFrom" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "exemptionPeriodTo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "exemptPurposes" : {
             "type" : [ "string", "null" ]
           },
@@ -78542,7 +78550,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionNoticeDate", "exemptPurposes", "signatory", "vatNote", "receiptTemplateId", "createdAt" ]
+        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionNoticeDate", "exemptionPeriodFrom", "exemptionPeriodTo", "exemptPurposes", "signatory", "vatNote", "receiptTemplateId", "createdAt" ]
       },
       "FinanceInvoice" : {
         "type" : "object",
@@ -79127,7 +79135,7 @@
       },
       "FinanceReceiptBlocker" : {
         "type" : "string",
-        "enum" : [ "NOTHING_TO_CONFIRM", "RECEIPTS_NOT_ALLOWED", "TEMPLATE_MISSING", "VALUES_MISSING", "ADDRESS_FIELDS_NOT_SET", "ADDRESS_MISSING" ]
+        "enum" : [ "NOTHING_TO_CONFIRM", "RECEIPTS_NOT_ALLOWED", "EXEMPTION_EXPIRED", "TEMPLATE_MISSING", "VALUES_MISSING", "ADDRESS_FIELDS_NOT_SET", "ADDRESS_MISSING" ]
       },
       "FinanceReceiptDonor" : {
         "type" : "object",
@@ -82064,6 +82072,14 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "exemptionPeriodFrom" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "exemptionPeriodTo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           },
           "exemptPurposes" : {
             "type" : [ "string", "null" ]

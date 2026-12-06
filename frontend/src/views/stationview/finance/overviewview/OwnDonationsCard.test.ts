@@ -141,9 +141,10 @@ describe('the donations of a member', () => {
             year({year: 2026, canIssue: false, blocker: FinanceReceiptBlocker.TEMPLATE_MISSING}),
             year({year: 2025, canIssue: false, blocker: FinanceReceiptBlocker.ADDRESS_FIELDS_NOT_SET}),
             year({year: 2024, canIssue: false, blocker: FinanceReceiptBlocker.VALUES_MISSING}),
+            year({year: 2023, canIssue: false, blocker: FinanceReceiptBlocker.EXEMPTION_EXPIRED}),
         ]))
 
-        expect(wrapper.findAll('[data-testid="finance-donation-not-set-up"]')).toHaveLength(3)
+        expect(wrapper.findAll('[data-testid="finance-donation-not-set-up"]')).toHaveLength(4)
         expect(wrapper.find('[data-testid="finance-donation-issue"]').exists()).toBe(false)
     })
 

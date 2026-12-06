@@ -69,7 +69,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         holder = setup.createHolder(
-                station.id(), new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("  Förderverein  ", " ", null, null, null, null, null, null, null, null, null));
     }
 
     @AfterAll
@@ -97,16 +98,47 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.HOLDER_NAME_MISSING,
                 () -> setup.createHolder(
-                        station.id(), new HolderDraft(" ", null, null, null, null, null, null, null, null)));
+                        station.id(),
+                        new HolderDraft(" ", null, null, null, null, null, null, null, null, null, null)));
+    }
+
+    /**
+     * An assessment period is saved with both years, a single year as the same first and last year; one year alone
+     * or a last year before the first is refused before anything is stored.
+     */
+    @Test
+    void anAssessmentPeriodNeedsBothYearsInOrder() {
+        assertRefused(
+                FinanceRefusal.EXEMPTION_PERIOD_INVALID,
+                () -> setup.createHolder(
+                        station.id(),
+                        new HolderDraft("Nur von", null, null, null, null, 2022, null, null, null, null, null)));
+        assertRefused(
+                FinanceRefusal.EXEMPTION_PERIOD_INVALID,
+                () -> setup.createHolder(
+                        station.id(),
+                        new HolderDraft("Nur bis", null, null, null, null, null, 2024, null, null, null, null)));
+        assertRefused(
+                FinanceRefusal.EXEMPTION_PERIOD_INVALID,
+                () -> setup.updateHolder(
+                        holder.id(),
+                        new HolderDraft("Förderverein", null, null, null, null, 2024, 2022, null, null, null, null)));
+
+        var period = setup.createHolder(
+                station.id(), new HolderDraft("Zeitraum", null, null, null, null, 2022, 2024, null, null, null, null));
+        assertEquals(2022, period.exemptionPeriodFrom());
+        assertEquals(2024, period.exemptionPeriodTo());
+        setup.deleteHolder(period.id());
     }
 
     /** A holder is changed, and one with accounts is not removed. */
     @Test
     void aHolderWithAccountsStays() {
         var other = setup.createHolder(
-                station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null, null, null, null));
         var renamed = setup.updateHolder(
-                other.id(), new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null));
+                other.id(),
+                new HolderDraft("Jugendfeuerwehr", null, null, null, null, null, null, null, null, null, null));
         assertEquals("Jugendfeuerwehr", renamed.name());
         var account = setup.createAccount(station.id(), cash(other.id(), "Jugendkasse"), nobody(), nobody());
 
@@ -118,7 +150,7 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.HOLDER_NOT_HERE,
                 () -> setup.updateHolder(
-                        other.id(), new HolderDraft("x", null, null, null, null, null, null, null, null)));
+                        other.id(), new HolderDraft("x", null, null, null, null, null, null, null, null, null, null)));
     }
 
     /** A bank account keeps its IBAN compact; a cash box drops the bank values it was sent. */
@@ -155,7 +187,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
     @Test
     void wrongAccountValuesAreRefused() {
         var foreign = setup.createHolder(
-                otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null, null));
+                otherStation.id(),
+                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
 
         assertRefused(
                 FinanceRefusal.IBAN_NOT_VALID,
@@ -310,7 +343,8 @@ class FinanceSetupServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.HOLDER_NAME_MISSING,
                 () -> setup.createHolder(
-                        station.id(), new HolderDraft(null, null, null, null, null, null, null, null, null)));
+                        station.id(),
+                        new HolderDraft(null, null, null, null, null, null, null, null, null, null, null)));
     }
 
     /** An archived account keeps its audiences and can be taken back into use. */

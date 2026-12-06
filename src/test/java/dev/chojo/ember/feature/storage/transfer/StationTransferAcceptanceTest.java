@@ -874,6 +874,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 .findFirst()
                 .orElseThrow();
         var holder = new FinanceHolderRepository().findByStation(destination).getFirst();
+        assertEquals(FinanceTransferData.PERIOD_FROM, holder.exemptionPeriodFrom());
+        assertEquals(FinanceTransferData.PERIOD_TO, holder.exemptionPeriodTo());
         var receiptTemplate = templates
                 .find(Objects.requireNonNull(holder.receiptTemplateId()))
                 .orElseThrow();

@@ -2710,6 +2710,13 @@ volumes:
                 + 'Klicke dazu im Reiter Kontoinhaber auf „Kontoinhaber anlegen“. Nur der Name muss ausgefüllt sein.',
             taxText: 'Die steuerlichen Angaben brauchst du erst für Spendenquittungen und Rechnungen. Ist das '
                 + 'Datum des Freistellungsbescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
+            exemptionText: 'Unter „Veranlagungszeitraum von / bis“ trägst du den letzten Veranlagungszeitraum aus dem '
+                + 'Freistellungsbescheid ein, zum Beispiel 2022 bis 2024. Für ein einzelnes Jahr steht in beiden Feldern '
+                + 'dasselbe. Zuwendungsbestätigungen drucken den Zeitraum ab.',
+            exemptionAgeText: 'Ein Freistellungsbescheid trägt Zuwendungsbestätigungen fünf Jahre lang. Ein halbes Jahr '
+                + 'vorher zeigt der Kontoinhaber ein gelbes Abzeichen „Freistellungsbescheid läuft bald ab“, danach ein '
+                + 'rotes „Freistellungsbescheid zu alt“. Dann stellt er keine Bestätigungen mehr aus, bis du das Datum '
+                + 'eines neueren Bescheids einträgst.',
             removeHolderText: 'Mit dem Stift änderst du einen Kontoinhaber, mit dem Papierkorb entfernst du ihn. '
                 + 'Solange ihm noch Konten gehören, lässt er sich nicht entfernen.',
             receiptTemplateText: 'Unter „Vorlage für Zuwendungsbestätigungen der Mitglieder“ wählst du die Sammelbestätigung, '

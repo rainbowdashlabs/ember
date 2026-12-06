@@ -13,8 +13,8 @@ import {FinanceReceiptBlocker} from '@/api/generated/schema'
 
 /**
  * Why no donation receipt can be drawn for one holder and year. A missing address shows the profile fields to
- * fill and links to the own profile. A receipt setup the station has not finished, and a holder that no longer
- * confirms donations, each get one short line. Everything confirmed shows nothing here, because the year's badge
+ * fill and links to the own profile. A receipt setup the station has not finished, an exemption notice more than
+ * five years old, and a holder that no longer confirms donations each get one short line. Everything confirmed shows nothing here, because the year's badge
  * already shows it.
  */
 const props = defineProps<{
@@ -27,6 +27,7 @@ const {t} = useI18n()
 
 const SETUP_BLOCKERS: readonly FinanceReceiptBlocker[] = [
   FinanceReceiptBlocker.TEMPLATE_MISSING, FinanceReceiptBlocker.ADDRESS_FIELDS_NOT_SET, FinanceReceiptBlocker.VALUES_MISSING,
+  FinanceReceiptBlocker.EXEMPTION_EXPIRED,
 ]
 
 const notSetUp = computed(() => SETUP_BLOCKERS.includes(props.blocker))

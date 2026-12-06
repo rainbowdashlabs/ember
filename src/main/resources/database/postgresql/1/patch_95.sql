@@ -9,11 +9,18 @@ CREATE TABLE ember_schema.finance_holder
     tax_number            TEXT,
     tax_office            TEXT,
     exemption_notice_date DATE,
+    exemption_period_from INTEGER,
+    exemption_period_to   INTEGER,
     exempt_purposes       TEXT,
     signatory             TEXT,
     vat_note              TEXT,
     receipt_template_id   INTEGER REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
-    created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT finance_holder_exemption_period CHECK (
+        (exemption_period_from IS NULL) = (exemption_period_to IS NULL)
+            AND exemption_period_from BETWEEN 1900 AND 2999
+            AND exemption_period_to BETWEEN 1900 AND 2999
+            AND exemption_period_from <= exemption_period_to)
 );
 
 CREATE INDEX idx_finance_holder_station ON ember_schema.finance_holder (station_id);
@@ -26,7 +33,9 @@ COMMENT ON COLUMN ember_schema.finance_holder.name IS 'The holder''s legal name 
 COMMENT ON COLUMN ember_schema.finance_holder.address IS 'The holder''s postal address, several lines, empty when not entered.';
 COMMENT ON COLUMN ember_schema.finance_holder.tax_number IS 'The holder''s tax number, or NULL when it has none on record.';
 COMMENT ON COLUMN ember_schema.finance_holder.tax_office IS 'The tax office that issued the holder''s exemption notice, or NULL.';
-COMMENT ON COLUMN ember_schema.finance_holder.exemption_notice_date IS 'The date of the holder''s latest tax exemption notice, or NULL. Donation receipts are only offered for a holder that has one.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_notice_date IS 'The date of the holder''s latest tax exemption notice, or NULL. Donation receipts are only issued for a holder that has one, and only while it is at most five years old on the day of issue.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_period_from IS 'The first year of the assessment period the exemption notice covers, or NULL with the last year. Donation receipts print the period.';
+COMMENT ON COLUMN ember_schema.finance_holder.exemption_period_to IS 'The last year of the assessment period the exemption notice covers, not before the first, or NULL with the first year.';
 COMMENT ON COLUMN ember_schema.finance_holder.exempt_purposes IS 'The purposes the holder is recognised for, as printed on donation receipts, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.signatory IS 'The person who signs the holder''s receipts and invoices, or NULL.';
 COMMENT ON COLUMN ember_schema.finance_holder.vat_note IS 'The note an invoice of a holder not subject to VAT prints instead of a VAT rate, or NULL when the holder charges VAT.';

@@ -443,7 +443,8 @@ public class FinanceDocumentService {
             StationSession session, FinanceBooking booking, FinanceReceiptIssue request) {
         var account = access.requireBookkeeper(session, booking.accountId());
         requireDonation(booking);
-        var holder = receiptHolder(access.holderOf(account, booking.fundId()));
+        var issuedOn = issuedOn(session, request.issuedOn());
+        var holder = receiptHolder(access.holderOf(account, booking.fundId()), issuedOn);
         if (documents.confirms(booking.id())) throw FinanceRefusal.DONATION_ALREADY_CONFIRMED.raise();
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.DONATION_RECEIPT);
         var recipient = recipientOf(
@@ -463,7 +464,6 @@ public class FinanceDocumentService {
                                 null,
                                 request.address(),
                                 request.email()));
-        var issuedOn = issuedOn(session, request.issuedOn());
         int id = Transactions.call(() -> {
             bookings.lockAccount(booking.accountId());
             var current = bookings.findById(booking.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
@@ -498,7 +498,8 @@ public class FinanceDocumentService {
         var holder = holders.findById(request.holderId())
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
-        receiptHolder(holder.id());
+        var issuedOn = issuedOn(session, request.issuedOn());
+        receiptHolder(holder.id(), issuedOn);
         FinanceBookingService.requireYearInRange(request.year());
         if ((request.memberId() == null) == (request.counterpartyId() == null)) {
             throw FinanceRefusal.FINANCE_RECIPIENT_MISSING.raise();
@@ -522,7 +523,7 @@ public class FinanceDocumentService {
                 holder,
                 recipient,
                 request.year(),
-                issuedOn(session, request.issuedOn()),
+                issuedOn,
                 () -> documents.unconfirmedDonations(
                         holder.id(), request.memberId(), request.counterpartyId(), request.year()),
                 donations -> donations.stream().map(FinanceBooking::accountId).allMatch(kept::contains));
@@ -544,10 +545,8 @@ public class FinanceDocumentService {
         var givers = new ArrayList<Integer>();
         givers.add(me);
         members.findManaged(me).forEach(ward -> givers.add(ward.id()));
-        var holder = holders.findById(request.holderId())
-                .filter(found -> found.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
-        receiptHolder(holder.id());
+        var issuedOn = issuedOn(session, null);
+        var holder = requireReceiptHolder(session, request.holderId(), issuedOn);
         FinanceBookingService.requireYearInRange(request.year());
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.COLLECTIVE_RECEIPT);
         var recipient =
@@ -558,7 +557,7 @@ public class FinanceDocumentService {
                 holder,
                 recipient,
                 request.year(),
-                issuedOn(session, null),
+                issuedOn,
                 () -> documents.unconfirmedDonationsOf(holder.id(), givers, request.year()),
                 donations -> true);
     }
@@ -904,9 +903,41 @@ public class FinanceDocumentService {
         if (!donation) throw FinanceRefusal.BOOKING_NOT_A_DONATION.raise();
     }
 
-    private FinanceHolder receiptHolder(int holderId) {
+    /**
+     * A holder of the caller's station that issues donation receipts on a day: one with an exemption notice that is at
+     * most five years old then.
+     *
+     * @param session  the caller
+     * @param holderId the holder
+     * @param issuedOn the day the receipt is issued
+     * @return the holder
+     */
+    public FinanceHolder requireReceiptHolder(StationSession session, int holderId, LocalDate issuedOn) {
+        var holder = holders.findById(holderId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+        return receiptHolder(holder.id(), issuedOn);
+    }
+
+    /**
+     * The day a receipt drawn now is issued on: today in the station's time zone.
+     *
+     * @param session the caller
+     * @return the day
+     */
+    public LocalDate today(StationSession session) {
+        return issuedOn(session, null);
+    }
+
+    /**
+     * Refuses a holder that issues no donation receipts on a day: one without an exemption notice, or with one more
+     * than five years old on that day. Every receipt path, a bookkeeper's single and collective ones and a member's
+     * own, goes through here.
+     */
+    private FinanceHolder receiptHolder(int holderId, LocalDate issuedOn) {
         var holder = holders.findById(holderId).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
         if (!holder.mayIssueDonationReceipts()) throw FinanceRefusal.DONATION_RECEIPTS_NOT_ALLOWED.raise();
+        if (!holder.exemptionCurrentOn(issuedOn)) throw FinanceRefusal.EXEMPTION_NOTICE_EXPIRED.raise();
         return holder;
     }
 
@@ -995,6 +1026,8 @@ public class FinanceDocumentService {
                 holder.taxNumber(),
                 holder.taxOffice(),
                 holder.exemptionNoticeDate(),
+                holder.exemptionPeriodFrom(),
+                holder.exemptionPeriodTo(),
                 holder.exemptPurposes(),
                 holder.signatory(),
                 holder.vatNote());

@@ -38,6 +38,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -146,6 +147,41 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 .endsWith("  for Kim Kind"));
     }
 
+    /**
+     * The assessment period prints as its first and last year joined in the template's language, as one year where it
+     * starts and ends in the same, and as missing where the holder has none.
+     */
+    @Test
+    void theAssessmentPeriodPrintsItsYears() {
+        assertEquals("2022 bis 2024", period(DocumentLanguage.DE, 2022, 2024));
+        assertEquals("2022 to 2024", period(DocumentLanguage.EN, 2022, 2024));
+        assertEquals("2024", period(DocumentLanguage.DE, 2024, 2024));
+        assertNull(period(DocumentLanguage.DE, null, null));
+    }
+
+    private static @Nullable String period(DocumentLanguage language, @Nullable Integer from, @Nullable Integer to) {
+        var facts = new FinanceFacts(
+                "SP-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                null,
+                100,
+                "",
+                "Max Muster",
+                "",
+                2026,
+                List.of(),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, from, to, null, null, null),
+                null,
+                null);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of("finance.exemptionPeriod"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values()
+                .get("finance.exemptionPeriod");
+    }
+
     private static Map<String, String> receipt(DocumentLanguage language, List<FinanceFacts.Donation> donations) {
         var facts = new FinanceFacts(
                 "ZB-2026-0001",
@@ -157,7 +193,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 "",
                 2026,
                 donations,
-                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null),
                 null,
                 null);
         return resolver.forFinance(

@@ -48,7 +48,6 @@ public class FinanceReceiptTemplates {
     private static final Logger log = LoggerFactory.getLogger(FinanceReceiptTemplates.class);
     private static final LetterPage PAGE = new LetterPage(15, 10, 22, 20, 10, null, null, null);
     private static final String LETTERHEAD = "**{{station.name}}**";
-    // TODO the assessment period of the exemption notice ("für den letzten Veranlagungszeitraum") has no field yet
     private static final String BODY = """
             **Aussteller:** {{finance.holderName}}, {{finance.holderAddress}}
 
@@ -65,10 +64,10 @@ public class FinanceReceiptTemplates {
 
             **Zeitraum der Sammelbestätigung:** {{finance.year}}
 
-            Wir sind wegen {{finance.exemptPurposes}} nach dem Freistellungsbescheid bzw. nach der Anlage zum \
-            Körperschaftsteuerbescheid des Finanzamtes {{finance.taxOffice}}, StNr. {{finance.taxNumber}}, vom \
-            {{finance.exemptionNoticeDate}} nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der \
-            Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.
+            Wir sind wegen {{finance.exemptPurposes}} nach dem Freistellungsbescheid des Finanzamtes \
+            {{finance.taxOffice}}, StNr. {{finance.taxNumber}}, vom {{finance.exemptionNoticeDate}} für den letzten \
+            Veranlagungszeitraum {{finance.exemptionPeriod}} nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes \
+            von der Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.
 
             Es wird bestätigt, dass die Zuwendung nur für {{finance.exemptPurposes}} verwendet wird.
 

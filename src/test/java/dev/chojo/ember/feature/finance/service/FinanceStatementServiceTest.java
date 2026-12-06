@@ -211,7 +211,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         viewer = stationMemberRepo.create(station.id(), viewerAccount.id());
         holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
         gear = categories.create(station.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         dues = categories.create(station.id(), new CategoryDraft(null, "Spenden", CategoryDirection.INCOME));
     }

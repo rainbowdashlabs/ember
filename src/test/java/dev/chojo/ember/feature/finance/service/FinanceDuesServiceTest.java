@@ -173,7 +173,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         youthGroup = memberGroupRepo.create(station.id(), "Jugend");
         memberGroupRepo.addMember(youthGroup.id(), youth.id());
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(

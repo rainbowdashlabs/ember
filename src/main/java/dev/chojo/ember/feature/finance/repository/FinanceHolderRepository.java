@@ -23,7 +23,8 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceHolderRepository {
     private static final String COLUMNS = """
-            id, station_id, name, address, tax_number, tax_office, exemption_notice_date, exempt_purposes,
+            id, station_id, name, address, tax_number, tax_office, exemption_notice_date, exemption_period_from,
+            exemption_period_to, exempt_purposes,
             signatory, vat_note, receipt_template_id, created_at""";
 
     /**
@@ -68,9 +69,11 @@ public class FinanceHolderRepository {
                 INSERT
                 INTO
                     finance_holder(station_id, name, address, tax_number, tax_office, exemption_notice_date,
+                                   exemption_period_from, exemption_period_to,
                                    exempt_purposes, signatory, vat_note, receipt_template_id)
                 VALUES
                     (:station_id, :name, :address, :tax_number, :tax_office, :exemption_notice_date,
+                     :exemption_period_from, :exemption_period_to,
                      :exempt_purposes, :signatory, :vat_note, :receipt_template_id)
                 RETURNING %s;""", bindDraft(call().bind("station_id", stationId), draft), FinanceHolder.map(), COLUMNS);
     }
@@ -90,6 +93,8 @@ public class FinanceHolderRepository {
                     tax_number = :tax_number,
                     tax_office = :tax_office,
                     exemption_notice_date = :exemption_notice_date,
+                    exemption_period_from = :exemption_period_from,
+                    exemption_period_to = :exemption_period_to,
                     exempt_purposes = :exempt_purposes,
                     signatory = :signatory,
                     vat_note = :vat_note,
@@ -147,6 +152,8 @@ public class FinanceHolderRepository {
                 .bind("tax_number", draft.taxNumber())
                 .bind("tax_office", draft.taxOffice())
                 .bind("exemption_notice_date", draft.exemptionNoticeDate())
+                .bind("exemption_period_from", draft.exemptionPeriodFrom())
+                .bind("exemption_period_to", draft.exemptionPeriodTo())
                 .bind("exempt_purposes", draft.exemptPurposes())
                 .bind("signatory", draft.signatory())
                 .bind("vat_note", draft.vatNote())

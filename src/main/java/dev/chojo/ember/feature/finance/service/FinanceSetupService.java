@@ -24,6 +24,7 @@ import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,6 +41,8 @@ import java.util.Optional;
 @Singleton
 public class FinanceSetupService {
     private static final Logger log = LoggerFactory.getLogger(FinanceSetupService.class);
+    private static final int FIRST_PERIOD_YEAR = 1900;
+    private static final int LAST_PERIOD_YEAR = 2999;
 
     private final FinanceHolderRepository holders;
     private final FinanceAccountRepository accounts;
@@ -261,15 +264,28 @@ public class FinanceSetupService {
         if (!restrictions.ofStation(stationId, audience)) throw FinanceRefusal.ACCOUNT_AUDIENCE_ELSEWHERE.raise();
     }
 
+    /**
+     * Refuses an assessment period with only one of its years, a last year before the first, or a year outside
+     * the range a tax year can have.
+     */
+    private static void requirePeriod(@Nullable Integer from, @Nullable Integer to) {
+        if (from == null && to == null) return;
+        boolean valid = from != null && to != null && from >= FIRST_PERIOD_YEAR && to <= LAST_PERIOD_YEAR && from <= to;
+        if (!valid) throw FinanceRefusal.EXEMPTION_PERIOD_INVALID.raise();
+    }
+
     private static HolderDraft checked(HolderDraft draft) {
         String name = Texts.strip(draft.name());
         if (name.isEmpty()) throw FinanceRefusal.HOLDER_NAME_MISSING.raise();
+        requirePeriod(draft.exemptionPeriodFrom(), draft.exemptionPeriodTo());
         return new HolderDraft(
                 name,
                 Texts.strippedOrNull(draft.address()),
                 Texts.strippedOrNull(draft.taxNumber()),
                 Texts.strippedOrNull(draft.taxOffice()),
                 draft.exemptionNoticeDate(),
+                draft.exemptionPeriodFrom(),
+                draft.exemptionPeriodTo(),
                 Texts.strippedOrNull(draft.exemptPurposes()),
                 Texts.strippedOrNull(draft.signatory()),
                 Texts.strippedOrNull(draft.vatNote()),

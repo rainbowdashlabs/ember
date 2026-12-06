@@ -9,7 +9,7 @@ import {AccountKind} from '@/api/generated/schema'
 import {createAccountSetup, createAudience, createFinanceAccount, createFinanceHolder} from '@/test/mocks/factories'
 import {emptyRestriction} from '@/components/input/restriction'
 import {accountDraft, accountRequest, namesNobody} from './accountDraft'
-import {holderDraft, holderRequest} from './holderDraft'
+import {exemptionAge, holderDraft, holderRequest, yearOf} from './holderDraft'
 
 describe('holderRequest', () => {
     it('trims every field and sends one left empty as not given', () => {
@@ -17,7 +17,8 @@ describe('holderRequest', () => {
 
         expect(holderRequest(draft)).toEqual({
             name: 'Förderverein', address: null, taxNumber: null, taxOffice: null, exemptionNoticeDate: '2025-03-14',
-            exemptPurposes: null, signatory: 'Sabine', vatNote: null, receiptTemplateId: null,
+            exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: 'Sabine', vatNote: null,
+            receiptTemplateId: null,
         })
     })
 
@@ -73,5 +74,27 @@ describe('namesNobody', () => {
         expect(namesNobody({bookkeepers: emptyRestriction(), viewers: emptyRestriction()})).toBe(true)
         expect(namesNobody({bookkeepers: emptyRestriction(), viewers: {...emptyRestriction(), tagIds: [2]}})).toBe(false)
         expect(namesNobody({bookkeepers: {...emptyRestriction(), memberIds: [3]}, viewers: emptyRestriction()})).toBe(false)
+    })
+})
+
+describe('yearOf', () => {
+    it('takes a whole number and nothing else', () => {
+        expect(yearOf(2024)).toBe(2024)
+        expect(yearOf('2023')).toBe(2023)
+        expect(yearOf('')).toBeNull()
+        expect(yearOf(undefined)).toBeNull()
+        expect(yearOf(2024.5)).toBeNull()
+    })
+})
+
+describe('exemptionAge', () => {
+    it('is current up to four and a half years, then runs out soon, and is too old a day after five years', () => {
+        expect(exemptionAge(null, '2026-12-06')).toBe('none')
+        expect(exemptionAge('2022-06-06', '2026-12-06')).toBe('current')
+        expect(exemptionAge('2022-06-05', '2026-12-06')).toBe('expiring')
+        expect(exemptionAge('2021-12-06', '2026-12-06')).toBe('expiring')
+        expect(exemptionAge('2021-12-05', '2026-12-06')).toBe('expired')
+        expect(exemptionAge('2020-02-29', '2025-02-28')).toBe('expiring')
+        expect(exemptionAge('2020-02-29', '2025-03-01')).toBe('expired')
     })
 })

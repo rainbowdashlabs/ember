@@ -46,6 +46,7 @@ import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -222,8 +223,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         assertEquals(TemplateFinanceKind.COLLECTIVE_RECEIPT, template.financeKind());
 
         var second = setup.createHolder(stationId, exempt("Jugendfeuerwehr"));
-        var plain =
-                setup.createHolder(stationId, new HolderDraft("Kasse", null, null, null, null, null, null, null, null));
+        var plain = setup.createHolder(
+                stationId, new HolderDraft("Kasse", null, null, null, null, null, null, null, null, null, null));
         var exemptLater = setup.updateHolder(plain.id(), exempt("Kasse"));
 
         assertEquals(starter, second.receiptTemplateId());
@@ -317,7 +318,11 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         var document = guards.requireOwnReceipt(session(donor), receipt.id());
         assertEquals(donor.id(), document.memberId());
         assertEquals("Lindenweg 4\n12345 Musterstadt", document.recipientAddress());
-        assertTrue(wiring.textOf(document.documentId()).contains("Lindenweg 4"));
+        String printed = wiring.textOf(document.documentId());
+        assertTrue(printed.contains("Lindenweg 4"));
+        assertTrue(
+                printed.replaceAll("\\s+", " ").contains("für den letzten Veranlagungszeitraum 2021 bis 2023 nach"),
+                printed);
         var after = own.donations(session(donor)).years().getFirst();
         assertFalse(wiring.textOf(document.documentId()).contains("für Doris"));
         assertEquals(0, after.unconfirmedCents());
@@ -611,6 +616,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         complete.taxNumber(),
                         complete.taxOffice(),
                         complete.exemptionNoticeDate(),
+                        complete.exemptionPeriodFrom(),
+                        complete.exemptionPeriodTo(),
                         complete.exemptPurposes(),
                         null,
                         null,
@@ -642,7 +649,9 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         bookOn(account, donor, 1400, donations);
         var receipt = own.issue(session(donor), holder.id(), YEAR);
         bookOn(account, donor, 600, donations);
-        holders.update(holder.id(), new HolderDraft("Ehemals befreit", null, null, null, null, null, null, null, null));
+        holders.update(
+                holder.id(),
+                new HolderDraft("Ehemals befreit", null, null, null, null, null, null, null, null, null, null));
 
         var year = yearOf(own.donations(session(donor)));
 
@@ -681,6 +690,83 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         .addressFieldIds());
     }
 
+    /**
+     * A holder whose exemption notice is a day more than five years old today takes no receipt drawn by a member, and
+     * the listing shows why; a notice dated exactly five years ago still carries one.
+     */
+    @Test
+    void anExemptionNoticeOlderThanFiveYearsTakesNoReceipt() {
+        int stationId = wiring.station().id();
+        var today = StationFormat.today(wiring.station());
+        var expired = exempt("Abgelaufen");
+        var holder = setup.createHolder(
+                stationId, withNotice(expired, today.minusYears(5).minusDays(1)));
+        var account = accountOf(holder, "Kasse abgelaufen");
+        var donor = member(stationId, "own-expired@test.com", "Elke", "Expired");
+        answer(donor, street, "Altweg 9");
+        bookOn(account, donor, 1600, donations);
+
+        assertEquals(
+                FinanceReceiptBlocker.EXEMPTION_EXPIRED,
+                yearOf(own.donations(session(donor))).blocker());
+        assertRefused(FinanceRefusal.EXEMPTION_NOTICE_EXPIRED, () -> own.issue(session(donor), holder.id(), YEAR));
+
+        setup.updateHolder(holder.id(), withNotice(expired, today.minusYears(5)));
+
+        assertTrue(yearOf(own.donations(session(donor))).canIssue());
+        assertEquals(1600, own.issue(session(donor), holder.id(), YEAR).amountCents());
+    }
+
+    /**
+     * The starter template prints the assessment period of the exemption notice, so a holder without one takes no
+     * receipt: the listing shows values missing, and issuing is refused with the period among them.
+     */
+    @Test
+    void aMissingAssessmentPeriodTakesNoReceipt() {
+        int stationId = wiring.station().id();
+        var full = exempt("Ohne Zeitraum");
+        var holder = setup.createHolder(
+                stationId,
+                new HolderDraft(
+                        full.name(),
+                        full.address(),
+                        full.taxNumber(),
+                        full.taxOffice(),
+                        full.exemptionNoticeDate(),
+                        null,
+                        null,
+                        full.exemptPurposes(),
+                        full.signatory(),
+                        null,
+                        null));
+        var account = accountOf(holder, "Kasse ohne Zeitraum");
+        var donor = member(stationId, "own-no-period@test.com", "Pia", "Period");
+        answer(donor, street, "Zeitweg 3");
+        bookOn(account, donor, 1700, donations);
+
+        assertEquals(
+                FinanceReceiptBlocker.VALUES_MISSING,
+                yearOf(own.donations(session(donor))).blocker());
+        var refused = assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE, () -> own.issue(session(donor), holder.id(), YEAR));
+        assertTrue(String.valueOf(refused.detail()).contains("Veranlagungszeitraum"), String.valueOf(refused.detail()));
+    }
+
+    private static HolderDraft withNotice(HolderDraft draft, LocalDate notice) {
+        return new HolderDraft(
+                draft.name(),
+                draft.address(),
+                draft.taxNumber(),
+                draft.taxOffice(),
+                notice,
+                draft.exemptionPeriodFrom(),
+                draft.exemptionPeriodTo(),
+                draft.exemptPurposes(),
+                draft.signatory(),
+                draft.vatNote(),
+                draft.receiptTemplateId());
+    }
+
     private static FinanceAccount accountOf(FinanceHolder holder, String name) {
         return setup.createAccount(
                         wiring.station().id(),
@@ -706,6 +792,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 "12/345/67890",
                 "Finanzamt Musterstadt",
                 LocalDate.of(2025, 5, 1),
+                2021,
+                2023,
                 "die Förderung des Feuerschutzes",
                 "Karla Keeper",
                 null,
@@ -720,6 +808,8 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 exempt.taxNumber(),
                 exempt.taxOffice(),
                 exempt.exemptionNoticeDate(),
+                exempt.exemptionPeriodFrom(),
+                exempt.exemptionPeriodTo(),
                 exempt.exemptPurposes(),
                 exempt.signatory(),
                 null,

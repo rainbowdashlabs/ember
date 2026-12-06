@@ -12,6 +12,8 @@ import java.time.LocalDate;
 /**
  * The values of a holder as somebody enters them, before they are checked and stored.
  *
+ * @param exemptionPeriodFrom the first year of the assessment period the exemption notice covers, or null
+ * @param exemptionPeriodTo   the last year of that period, not before the first, or null; both are given or neither
  * @param receiptTemplateId the collective receipt template members draw their own donation receipts from; left
  *                          out, a holder keeps the one it has, and one that may issue donation receipts and has none
  *                          gets the station's starter template
@@ -22,6 +24,8 @@ public record HolderDraft(
         @Nullable String taxNumber,
         @Nullable String taxOffice,
         @Nullable LocalDate exemptionNoticeDate,
+        @Nullable Integer exemptionPeriodFrom,
+        @Nullable Integer exemptionPeriodTo,
         @Nullable String exemptPurposes,
         @Nullable String signatory,
         @Nullable String vatNote,
@@ -40,6 +44,8 @@ public record HolderDraft(
                 taxNumber,
                 taxOffice,
                 exemptionNoticeDate,
+                exemptionPeriodFrom,
+                exemptionPeriodTo,
                 exemptPurposes,
                 signatory,
                 vatNote,

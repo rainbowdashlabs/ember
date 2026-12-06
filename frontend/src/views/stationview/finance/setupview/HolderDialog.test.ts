@@ -89,3 +89,28 @@ describe('the receipt template of a holder', () => {
         expect(api.createHolder).toHaveBeenCalledWith(expect.objectContaining({name: 'Jugendfeuerwehr', receiptTemplateId: null}))
     })
 })
+
+/** The assessment period of the exemption notice, two years next to the notice's date. */
+describe('the assessment period of a holder', () => {
+    it('opens with the holder\'s period and saves the years as entered', async () => {
+        const wrapper = await dialog(createFinanceHolder({id: 3, name: 'Förderverein', exemptionPeriodFrom: 2021, exemptionPeriodTo: 2023}))
+        const from = wrapper.get<HTMLInputElement>('[data-testid="finance-holder-period-from"] input, input[data-testid="finance-holder-period-from"]')
+        const to = wrapper.get<HTMLInputElement>('[data-testid="finance-holder-period-to"] input, input[data-testid="finance-holder-period-to"]')
+
+        expect(from.element.value).toBe('2021')
+        expect(to.element.value).toBe('2023')
+        await from.setValue('2022')
+        await to.setValue('2024')
+        await submit(wrapper)
+
+        expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({exemptionPeriodFrom: 2022, exemptionPeriodTo: 2024}))
+    })
+
+    it('sends no period while both years are empty', async () => {
+        const wrapper = await dialog(null)
+        await wrapper.get('[data-testid="finance-holder-name"]').setValue('Jugendfeuerwehr')
+        await submit(wrapper)
+
+        expect(api.createHolder).toHaveBeenCalledWith(expect.objectContaining({exemptionPeriodFrom: null, exemptionPeriodTo: null}))
+    })
+})

@@ -11,6 +11,8 @@ public enum FinanceReceiptBlocker {
     NOTHING_TO_CONFIRM,
     /** The holder no longer issues donation receipts; the receipts it issued stay at hand. */
     RECEIPTS_NOT_ALLOWED,
+    /** The holder's exemption notice is more than five years old today; a newer one is needed. */
+    EXEMPTION_EXPIRED,
     /** The holder has no receipt template in use for receipts members draw themselves. */
     TEMPLATE_MISSING,
     /** Values the receipt template uses are empty, such as the holder's tax number or signatory. */

@@ -160,10 +160,7 @@ public class FinanceOwnDonationService {
      */
     public FinanceOwnReceipt issue(StationSession session, int holderId, int year) {
         int me = session.member().id();
-        var holder = holders.findById(holderId)
-                .filter(found -> found.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
-        if (!holder.mayIssueDonationReceipts()) throw FinanceRefusal.DONATION_RECEIPTS_NOT_ALLOWED.raise();
+        var holder = issuer.requireReceiptHolder(session, holderId, issuer.today(session));
         var template = issuer.ownReceiptTemplate(holder).orElseThrow(FinanceRefusal.RECEIPT_TEMPLATE_MISSING::raise);
         var missing = issuer.missingForReceipt(session, holder, template);
         if (!missing.isEmpty()) {
@@ -190,6 +187,7 @@ public class FinanceOwnDonationService {
     /** What keeps a holder from taking a receipt a member draws, whoever the donor: null when nothing does. */
     private @Nullable FinanceReceiptBlocker holderBlocker(StationSession session, FinanceHolder holder) {
         if (!holder.mayIssueDonationReceipts()) return FinanceReceiptBlocker.RECEIPTS_NOT_ALLOWED;
+        if (!holder.exemptionCurrentOn(issuer.today(session))) return FinanceReceiptBlocker.EXEMPTION_EXPIRED;
         var template = issuer.ownReceiptTemplate(holder);
         if (template.isEmpty()) return FinanceReceiptBlocker.TEMPLATE_MISSING;
         var missing = issuer.missingForReceipt(session, holder, template.get());

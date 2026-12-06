@@ -341,6 +341,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             "12/345/67890",
                             "Finanzamt Musterstadt",
                             today.minusYears(1).withDayOfMonth(1),
+                            year - 4,
+                            year - 2,
                             "die Förderung der Jugendhilfe und des Feuerschutzes",
                             "Lisa Weber, Kassenwartin",
                             "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",

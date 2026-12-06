@@ -623,6 +623,7 @@ public class PlaceholderResolver {
                         FINANCE_HOLDER_ADDRESS,
                         FINANCE_TAX_NUMBER,
                         FINANCE_TAX_OFFICE,
+                        FINANCE_EXEMPTION_PERIOD,
                         FINANCE_EXEMPT_PURPOSES,
                         FINANCE_SIGNATORY,
                         FINANCE_VAT_NOTE,
@@ -687,6 +688,7 @@ public class PlaceholderResolver {
                         case FINANCE_HOLDER_ADDRESS -> holder.address();
                         case FINANCE_TAX_NUMBER -> holder.taxNumber();
                         case FINANCE_TAX_OFFICE -> holder.taxOffice();
+                        case FINANCE_EXEMPTION_PERIOD -> exemptionPeriod(holder);
                         case FINANCE_EXEMPT_PURPOSES -> holder.exemptPurposes();
                         case FINANCE_SIGNATORY -> holder.signatory();
                         case FINANCE_VAT_NOTE -> holder.vatNote();
@@ -695,6 +697,18 @@ public class PlaceholderResolver {
                         default -> null;
                     };
             return text == null || text.isBlank() ? null : text;
+        }
+
+        /**
+         * The assessment period an exemption notice covers: one year where it starts and ends in the same, else the
+         * first and the last year joined in the template's language, such as {@code 2022 bis 2024}.
+         */
+        private @Nullable String exemptionPeriod(FinanceFacts.Issuer holder) {
+            Integer from = holder.exemptionPeriodFrom();
+            Integer to = holder.exemptionPeriodTo();
+            if (from == null || to == null) return null;
+            if (from.equals(to)) return String.valueOf(from);
+            return from + (documentLanguage == DocumentLanguage.DE ? " bis " : " to ") + to;
         }
 
         /**

@@ -688,7 +688,19 @@ public enum FinanceRefusal implements Refusal {
     DUES_PERIOD_PAYERS_FROM_FEE(
             221,
             HttpStatus.CONFLICT,
-            "Who owes under a period follows the fee's payers; change them there, or let a member's dues go");
+            "Who owes under a period follows the fee's payers; change them there, or let a member's dues go"),
+
+    /** An assessment period of an exemption notice with one year only, or a last year before the first. */
+    EXEMPTION_PERIOD_INVALID(
+            222,
+            HttpStatus.BAD_REQUEST,
+            "An assessment period needs a first and a last year, the last not before the first"),
+
+    /** A donation receipt of a holder whose exemption notice is more than five years old on the day of issue. */
+    EXEMPTION_NOTICE_EXPIRED(
+            223,
+            HttpStatus.CONFLICT,
+            "The holder's exemption notice is more than five years old; donation receipts need a newer one");
 
     private final Definition definition;
 

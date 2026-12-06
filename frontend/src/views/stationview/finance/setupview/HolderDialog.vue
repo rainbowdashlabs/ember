@@ -12,10 +12,11 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
+import NumberInput from '@/components/input/number/NumberInput.vue'
 import type {FinanceHolder} from '@/api/generated/schema'
 import {createHolder, updateHolder} from '@/api/finance'
 import {useDialogForm} from '@/composables/useDialogForm'
-import {holderDraft, holderRequest, type HolderFormDraft} from './holderDraft'
+import {holderDraft, holderRequest, yearOf, type HolderFormDraft} from './holderDraft'
 import HintIcon from '@/components/typography/HintIcon.vue'
 import HolderReceiptTemplateField from './HolderReceiptTemplateField.vue'
 
@@ -67,6 +68,15 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
       </LabelledField>
       <LabelledField :label="t('finance.holder.exemptionNoticeDate')" hint>
         <DateInput v-model="draft.exemptionNoticeDate"/>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.holder.exemptionPeriod')" :help="t('finance.setup.holders.exemptionPeriodHelp')" hint>
+        <div class="flex items-center gap-2">
+          <NumberInput :model-value="draft.exemptionPeriodFrom ?? undefined" :placeholder="t('finance.setup.holders.periodFrom')"
+                       data-testid="finance-holder-period-from" @update:model-value="draft.exemptionPeriodFrom = yearOf($event)"/>
+          <span aria-hidden="true">–</span>
+          <NumberInput :model-value="draft.exemptionPeriodTo ?? undefined" :placeholder="t('finance.setup.holders.periodTo')"
+                       data-testid="finance-holder-period-to" @update:model-value="draft.exemptionPeriodTo = yearOf($event)"/>
+        </div>
       </LabelledField>
       <LabelledField help-as-hint :label="t('finance.holder.signatory')" :help="t('finance.setup.holders.signatoryHelp')" hint>
         <TextInput v-model="draft.signatory"/>

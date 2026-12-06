@@ -73,6 +73,8 @@ public record FinanceFacts(
      * @param taxNumber           its tax number, or null
      * @param taxOffice           the tax office that granted its exemption, or null
      * @param exemptionNoticeDate the day of its exemption notice, or null
+     * @param exemptionPeriodFrom the first year of the assessment period the notice covers, or null
+     * @param exemptionPeriodTo   the last year of that period, or null
      * @param exemptPurposes      the purposes it is exempt for, or null
      * @param signatory           who signs its receipts, or null
      * @param vatNote             what its invoices state about VAT, or null
@@ -83,6 +85,8 @@ public record FinanceFacts(
             @Nullable String taxNumber,
             @Nullable String taxOffice,
             @Nullable LocalDate exemptionNoticeDate,
+            @Nullable Integer exemptionPeriodFrom,
+            @Nullable Integer exemptionPeriodTo,
             @Nullable String exemptPurposes,
             @Nullable String signatory,
             @Nullable String vatNote) {}

@@ -196,4 +196,6 @@ export default {
     'FI-219': 'Ein wiederkehrender Beitrag beginnt in diesem oder im nächsten Jahr',
     'FI-220': 'Ein wiederkehrender Beitrag, der schon einen Zeitraum eröffnet hat, behält sein erstes Jahr',
     'FI-221': 'Wer in einem Zeitraum zahlt, folgt den Zahlenden des wiederkehrenden Beitrags. Ändere sie dort, oder erlasse den Beitrag eines Mitglieds, das nicht zahlen soll',
+    'FI-222': 'Ein Veranlagungszeitraum braucht ein erstes und ein letztes Jahr, das letzte nicht vor dem ersten',
+    'FI-223': 'Der Freistellungsbescheid ist älter als fünf Jahre. Für Zuwendungsbestätigungen braucht es einen neueren',
 }

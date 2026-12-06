@@ -140,7 +140,8 @@ class FinanceDuesMembershipTest extends RepositoryTestBase {
         keeperAccount = accountRepo.create("membership-keeper@test.com", "Marta", "Keeper");
         keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(

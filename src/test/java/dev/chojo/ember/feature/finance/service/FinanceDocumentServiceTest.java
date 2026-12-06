@@ -275,12 +275,15 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "12/345/67890",
                         "Finanzamt Musterstadt",
                         LocalDate.of(2025, 5, 1),
+                        null,
+                        null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         null,
                         null));
         var youth = setup.createHolder(
-                stationId, new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null, null));
+                stationId,
+                new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
         giro = setup.createAccount(
                         stationId,
                         new AccountDraft(
@@ -529,6 +532,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "12/345/67891",
                         "Finanzamt Musterstadt",
                         LocalDate.of(2025, 5, 1),
+                        null,
+                        null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         null,
@@ -576,7 +581,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     void issuedDocumentsAreForBookkeepersOnly() {
         int stationId = wiring.station().id();
         var holder = setup.createHolder(
-                stationId, new HolderDraft("Offener Verein", "Wachstraße 1", null, null, null, null, null, null, null));
+                stationId,
+                new HolderDraft(
+                        "Offener Verein", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
         var open = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Offene Kasse", AccountKind.CASH, null, null, null, true),
@@ -631,6 +638,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "12/345/67892",
                         "Finanzamt Musterstadt",
                         LocalDate.of(2025, 5, 1),
+                        null,
+                        null,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         null,
@@ -849,7 +858,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         }
 
         var moving = setup.createHolder(
-                stationId, new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null, null));
+                stationId,
+                new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
         var movingAccount = setup.createAccount(
                         stationId,
                         new AccountDraft(moving.id(), "Umzugskasse", AccountKind.CASH, null, null, null, false),
@@ -1128,6 +1138,66 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertRefused(
                 FinanceRefusal.DONATION_RECEIPTS_NOT_ALLOWED,
                 () -> documents.issueDonationReceipt(session(keeper), toYouth, receipt()));
+    }
+
+    /**
+     * A bookkeeper's receipts follow the five-year limit of the exemption notice on the day they are issued: a notice
+     * dated exactly five years before still carries a single and a collective receipt, one day later it carries
+     * neither.
+     */
+    @Test
+    void anExemptionNoticeCarriesReceiptsForFiveYears() {
+        var notice = ISSUED.minusYears(5);
+        var aged = setup.createHolder(
+                wiring.station().id(),
+                new HolderDraft(
+                        "Alter Bescheid",
+                        "Wachstraße 1",
+                        "12/345/67890",
+                        "Finanzamt Musterstadt",
+                        notice,
+                        2018,
+                        2020,
+                        "Förderung des Feuerschutzes",
+                        "Karla Keeper",
+                        null,
+                        null));
+        var account = setup.createAccount(
+                        wiring.station().id(),
+                        new AccountDraft(aged.id(), "Kasse alter Bescheid", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var first = book(account, 1000, donations);
+        var second = book(account, 2000, donations);
+        var dayAfter = ISSUED.plusDays(1);
+
+        assertRefused(
+                FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
+                () -> documents.issueDonationReceipt(
+                        session(keeper), first, new FinanceReceiptIssue(receiptTemplate, dayAfter, null, null)));
+        assertRefused(
+                FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
+                () -> documents.issueCollectiveReceipt(
+                        session(keeper),
+                        new FinanceCollectiveReceiptIssue(
+                                collectiveTemplate,
+                                aged.id(),
+                                donor.id(),
+                                null,
+                                ISSUED.getYear(),
+                                dayAfter,
+                                null,
+                                null)));
+        var single = documents.issueDonationReceipt(
+                session(keeper), first, new FinanceReceiptIssue(receiptTemplate, ISSUED, null, null));
+        var collective = documents.issueCollectiveReceipt(
+                session(keeper),
+                new FinanceCollectiveReceiptIssue(
+                        collectiveTemplate, aged.id(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
+
+        assertEquals(1000, single.amountCents());
+        assertEquals(second.amountCents(), collective.amountCents());
     }
 
     private static FinanceBooking bookOnFund(FinanceAccount account, int fundId) {

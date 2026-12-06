@@ -93,12 +93,13 @@ import java.util.UUID;
  * sub-category, a standing membership fee paid by the group with a rate for the tag has opened its period of the year
  * on the bank account, a one-time budget for a new station house runs above the range of an int, and the station's
  * financial year starts in July with its budgets visible to all members and the address of a donor read from two text
- * profile fields. The holder has the starter template for receipts members draw themselves. The mail rule stays behind
- * with its mailbox. The bank account is shared with a partner station to keep its books, the gear budget is given to
- * it, an account and a budget that partner shares with the station have the member and the group named for them, and a
- * change the partner's people made is recorded on the bank account. The member's boots were ordered as a procurement
- * that names the paid invoice and carries its price. The cash box has two funds: the first it started with takes the
- * transfer, the youth fund has a share of the opening balance, a viewer named by tag and a booking of its own.
+ * profile fields. The holder has the starter template for receipts members draw themselves, and its exemption notice
+ * covers the assessment period 2022 to 2024. The mail rule stays behind with its mailbox. The bank account is shared
+ * with a partner station to keep its books, the gear budget is given to it, an account and a budget that partner shares
+ * with the station have the member and the group named for them, and a change the partner's people made is recorded on
+ * the bank account. The member's boots were ordered as a procurement that names the paid invoice and carries its price.
+ * The cash box has two funds: the first it started with takes the transfer, the youth fund has a share of the opening
+ * balance, a viewer named by tag and a booking of its own.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
  * @param paidCopy        the bytes of its stamped copy
@@ -137,6 +138,8 @@ record FinanceTransferData(
     static final String STANDING_FEE = "Mitgliedsbeitrag";
     static final long TAG_RATE = 1200;
     static final FinanceSettings SETTINGS = new FinanceSettings(7, BudgetVisibility.MEMBERS);
+    static final int PERIOD_FROM = 2022;
+    static final int PERIOD_TO = 2024;
     static final List<String> ADDRESS_FIELDS = List.of("Anschrift Straße", "Anschrift Ort");
     static final String BIG_BUDGET = "Neues Gerätehaus";
     static final long BIG_BUDGET_CENTS = 5_000_000_000L;
@@ -182,7 +185,17 @@ record FinanceTransferData(
         var holder = holders.create(
                 stationId,
                 new HolderDraft(
-                        "Förderverein", "Wachstraße 1", "12/345", "Finanzamt", DAY, "Feuerschutz", null, null, null));
+                        "Förderverein",
+                        "Wachstraße 1",
+                        "12/345",
+                        "Finanzamt",
+                        DAY,
+                        PERIOD_FROM,
+                        PERIOD_TO,
+                        "Feuerschutz",
+                        null,
+                        null,
+                        null));
         new FinanceReceiptTemplates(templates, holders).giveStarter(holder);
         var giro = accounts.create(
                 stationId,

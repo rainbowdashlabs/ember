@@ -112,7 +112,8 @@ class FinanceGdprExportTest extends RepositoryTestBase {
         var holder = new FinanceHolderRepository()
                 .create(
                         stationId,
-                        new HolderDraft("Förderverein", "Wachstraße 1", null, null, DAY, null, null, null, null));
+                        new HolderDraft(
+                                "Förderverein", "Wachstraße 1", null, null, DAY, null, null, null, null, null, null));
         var giro = new FinanceAccountRepository()
                 .create(
                         stationId,

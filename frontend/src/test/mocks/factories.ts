@@ -193,6 +193,8 @@ export function createFinanceHolder(overrides: Partial<FinanceHolder> = {}): Fin
         taxNumber: null,
         taxOffice: null,
         exemptionNoticeDate: null,
+        exemptionPeriodFrom: null,
+        exemptionPeriodTo: null,
         exemptPurposes: null,
         signatory: null,
         receiptTemplateId: null,

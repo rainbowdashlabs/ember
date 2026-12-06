@@ -85346,6 +85346,10 @@ export interface components {
             address: string;
             createdAt: components["schemas"]["Instant"];
             exemptionNoticeDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            exemptionPeriodFrom: number | null;
+            /** Format: int32 */
+            exemptionPeriodTo: number | null;
             exemptPurposes: string | null;
             /** Format: int32 */
             id: number;
@@ -85572,7 +85576,7 @@ export interface components {
             stationUid: string;
         };
         /** @enum {string} */
-        FinanceReceiptBlocker: "NOTHING_TO_CONFIRM" | "RECEIPTS_NOT_ALLOWED" | "TEMPLATE_MISSING" | "VALUES_MISSING" | "ADDRESS_FIELDS_NOT_SET" | "ADDRESS_MISSING";
+        FinanceReceiptBlocker: "NOTHING_TO_CONFIRM" | "RECEIPTS_NOT_ALLOWED" | "EXEMPTION_EXPIRED" | "TEMPLATE_MISSING" | "VALUES_MISSING" | "ADDRESS_FIELDS_NOT_SET" | "ADDRESS_MISSING";
         FinanceReceiptDonor: {
             /** Format: int32 */
             memberId: number;
@@ -86559,6 +86563,10 @@ export interface components {
         HolderDraft: {
             address?: string | null;
             exemptionNoticeDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            exemptionPeriodFrom?: number | null;
+            /** Format: int32 */
+            exemptionPeriodTo?: number | null;
             exemptPurposes?: string | null;
             name?: string | null;
             /** Format: int32 */
@@ -98411,6 +98419,7 @@ export const FinancePartnerAction = {
 export const FinanceReceiptBlocker = {
     ADDRESS_FIELDS_NOT_SET: "ADDRESS_FIELDS_NOT_SET",
     ADDRESS_MISSING: "ADDRESS_MISSING",
+    EXEMPTION_EXPIRED: "EXEMPTION_EXPIRED",
     NOTHING_TO_CONFIRM: "NOTHING_TO_CONFIRM",
     RECEIPTS_NOT_ALLOWED: "RECEIPTS_NOT_ALLOWED",
     TEMPLATE_MISSING: "TEMPLATE_MISSING",
