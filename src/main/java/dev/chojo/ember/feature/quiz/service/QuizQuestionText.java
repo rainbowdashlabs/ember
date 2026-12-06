@@ -66,9 +66,8 @@ final class QuizQuestionText {
 
     private static List<String> pairs(QuestionConfig.Connect connect) {
         var lines = new ArrayList<String>();
-        if (connect.pairs() != null) {
-            connect.pairs().forEach(pair -> lines.add("- " + pair.left() + " gehört zu " + pair.right()));
-        }
+        var pairs = connect.pairs();
+        if (pairs != null) pairs.forEach(pair -> lines.add("- " + pair.left() + " gehört zu " + pair.right()));
         var side = connect.sideOrDefault() == QuestionConfig.Connect.Side.LEFT ? "links" : "rechts";
         connect.distractors().forEach(term -> lines.add("- passt zu nichts (" + side + "): " + term));
         return lines;

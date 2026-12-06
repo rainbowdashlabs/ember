@@ -87,7 +87,7 @@ public sealed interface QuestionConfig {
         }
 
         public Connect(@Nullable List<Pair> pairs, double pointsPerCorrect) {
-            this(pairs, null, null, pointsPerCorrect);
+            this(pairs, List.of(), null, pointsPerCorrect);
         }
 
         @Override
