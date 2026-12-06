@@ -772,7 +772,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRegistrationRepo,
                 stationMemberRepo,
                 occurrenceCalendar);
-        var signUps = newEventServices(new DomainEventBus(Set.of(new EventDuesAnswerHandler(eventDues))))
+        var signUps = newEventServices(new DomainEventBus(Set.of(new EventDuesAnswerHandler(() -> eventDues))))
                 .registration();
         var date = LocalDate.of(2046, 7, 10);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
@@ -798,14 +798,17 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 FinanceRefusal.DUES_EVENT_NOT_RUN,
-                () -> eventDues.createFor(session(keeper), account.id(), draft, camp.id(), date));
+                () -> eventDues.createFor(
+                        session(keeper), FinanceDuesService.DuesTarget.own(account.id()), draft, camp.id(), date));
         assertRefused(
                 FinanceRefusal.DUES_EVENT_NOT_HERE,
-                () -> eventDues.createFor(runner, account.id(), draft, Integer.MAX_VALUE, date));
+                () -> eventDues.createFor(
+                        runner, FinanceDuesService.DuesTarget.own(account.id()), draft, Integer.MAX_VALUE, date));
         assertRefused(
                 FinanceRefusal.DUES_EVENT_DATE_INVALID,
-                () -> eventDues.createFor(runner, account.id(), draft, camp.id(), date.plusDays(1)));
-        var plan = eventDues.createFor(runner, account.id(), draft, camp.id(), date);
+                () -> eventDues.createFor(
+                        runner, FinanceDuesService.DuesTarget.own(account.id()), draft, camp.id(), date.plusDays(1)));
+        var plan = eventDues.createFor(runner, FinanceDuesService.DuesTarget.own(account.id()), draft, camp.id(), date);
         assertEquals(camp.id(), plan.sourceEventId());
         assertEquals(date, plan.sourceEventDate());
         assertEquals(List.of(adult.id()), memberIdsOf(dues.entries(session(keeper), plan)));

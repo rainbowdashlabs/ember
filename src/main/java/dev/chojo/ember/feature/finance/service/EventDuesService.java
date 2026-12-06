@@ -64,14 +64,18 @@ public class EventDuesService {
      * accepted on that date, and from then on whoever is accepted there.
      *
      * @param session   the caller, who runs appointments and keeps the books of the account
-     * @param accountId the account the fee is paid into
+     * @param target    where the fee is paid: an own account, or a partner's it is collected on
      * @param draft     the plan entered
      * @param eventId   the appointment
      * @param date      its date
      * @return the plan
      */
     public FinanceDuesPlan createFor(
-            StationSession session, int accountId, DuesPlanDraft draft, int eventId, LocalDate date) {
+            StationSession session,
+            FinanceDuesService.DuesTarget target,
+            DuesPlanDraft draft,
+            int eventId,
+            LocalDate date) {
         if (!session.hasPermission(StationPermission.EVENT_EDIT)) throw FinanceRefusal.DUES_EVENT_NOT_RUN.raise();
         var event = events.findById(eventId)
                 .filter(found -> found.stationId() == session.stationId())
@@ -80,7 +84,7 @@ public class EventDuesService {
         if (!stationCalendar.occursOn(event, date)) throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
         var plan = dues.createFor(
                 session,
-                accountId,
+                target,
                 draft,
                 current(session.stationId(), acceptedOn(eventId, date)),
                 new FinanceDuesService.EventSource(eventId, date));

@@ -29,6 +29,7 @@ import type {
     FinanceDocumentKind,
     FinanceDocumentMail,
     FinanceDuesEntry,
+    FinanceExpectedPayment,
     FinanceDuesPayment,
     FinanceDuesInvoiceIssue,
     FinanceDuesPaymentRequest,
@@ -574,6 +575,17 @@ export async function listDuesEntries(planId: number): Promise<FinanceDuesEntry[
 export async function addDuesMembers(planId: number, audience: RestrictionAudience): Promise<FinanceDuesEntry[]> {
     const res = await client.post<FinanceDuesEntry[]>(`/finance/dues/plans/${planId}/entries`, audience)
     return res.data
+}
+
+/** The payments partner stations expect on an account, open ones first. */
+export async function listExpectedPayments(accountId: number): Promise<FinanceExpectedPayment[]> {
+    const res = await client.get<FinanceExpectedPayment[]>(`/finance/accounts/${accountId}/expected`)
+    return res.data
+}
+
+/** Takes back a booking that paid what a partner station expects; the partner is told. */
+export async function undoExpectedPayment(accountId: number, expectedId: number, bookingId: number): Promise<void> {
+    await client.delete(`/finance/accounts/${accountId}/expected/${expectedId}/payments/${bookingId}`)
 }
 
 /** The open dues of every plan the reader reads. */

@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param invoiceId        the invoice it pays, needed to {@link StatementAction#PAY}
  * @param duesEntryId      the dues it pays, needed to {@link StatementAction#DUES}
  * @param fundId           the fund of a split account a new booking goes to, the first fund when left out
+ * @param expectedId       the payment a partner station expects that the line pays, for {@link StatementAction#EXPECTED}
  */
 public record FinanceStatementDecision(
         int lineId,
@@ -33,7 +34,8 @@ public record FinanceStatementDecision(
         @Nullable Integer bookingId,
         @Nullable Integer invoiceId,
         @Nullable Integer duesEntryId,
-        @Nullable Integer fundId) {
+        @Nullable Integer fundId,
+        @Nullable Integer expectedId) {
 
     /**
      * A decision naming no fund.
@@ -71,7 +73,62 @@ public record FinanceStatementDecision(
                 bookingId,
                 invoiceId,
                 duesEntryId,
+                null,
                 null);
+    }
+
+    /**
+     * A decision without a payment a partner station expects, as a person confirming a line by hand makes it.
+     *
+     * @param lineId           the line
+     * @param action           what to do with it
+     * @param categoryId       the category of a new booking
+     * @param counterpartyId   the address book entry of a new booking
+     * @param memberId         the member of a new booking
+     * @param counterpartyName the name of a new booking's counterparty
+     * @param purpose          the purpose of a new booking
+     * @param bookingId        the booking a line is matched to
+     * @param invoiceId        the invoice it pays
+     * @param duesEntryId      the dues it pays
+     * @param fundId           the fund of a new booking
+     */
+    public FinanceStatementDecision(
+            int lineId,
+            @Nullable StatementAction action,
+            @Nullable Integer categoryId,
+            @Nullable Integer counterpartyId,
+            @Nullable Integer memberId,
+            @Nullable String counterpartyName,
+            @Nullable String purpose,
+            @Nullable Integer bookingId,
+            @Nullable Integer invoiceId,
+            @Nullable Integer duesEntryId,
+            @Nullable Integer fundId) {
+        this(
+                lineId,
+                action,
+                categoryId,
+                counterpartyId,
+                memberId,
+                counterpartyName,
+                purpose,
+                bookingId,
+                invoiceId,
+                duesEntryId,
+                fundId,
+                null);
+    }
+
+    /**
+     * Pays with a line what a partner station expects on the account.
+     *
+     * @param lineId     the line
+     * @param expectedId the expected payment
+     * @return the decision
+     */
+    public static FinanceStatementDecision expected(int lineId, int expectedId) {
+        return new FinanceStatementDecision(
+                lineId, StatementAction.EXPECTED, null, null, null, null, null, null, null, null, null, expectedId);
     }
 
     /**

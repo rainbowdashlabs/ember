@@ -27,7 +27,7 @@ class EventDuesHandlerTest {
     @Test
     void aRecordedAnswerFollowsItsMemberAndDate() {
         var eventDues = mock(EventDuesService.class);
-        var answer = new EventDuesAnswerHandler(eventDues);
+        var answer = new EventDuesAnswerHandler(() -> eventDues);
 
         answer.handle(new EventAnswerRecorded(4, 17, 9, DAY, RegistrationStatus.ACCEPTED));
 
@@ -39,8 +39,8 @@ class EventDuesHandlerTest {
     @Test
     void placesChangedTogetherAndMovedDatesFollow() {
         var eventDues = mock(EventDuesService.class);
-        var signUps = new EventDuesSignUpsHandler(eventDues);
-        var moved = new EventDuesDateMovedHandler(eventDues);
+        var signUps = new EventDuesSignUpsHandler(() -> eventDues);
+        var moved = new EventDuesDateMovedHandler(() -> eventDues);
 
         signUps.handle(new EventSignUpsChanged(
                 4,

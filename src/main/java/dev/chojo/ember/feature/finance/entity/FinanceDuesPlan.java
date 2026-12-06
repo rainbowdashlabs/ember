@@ -17,9 +17,10 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
 /**
  * What the members owe as dues for one year, with how far the entries under it are paid.
  *
- * @param accountId    the account the dues are paid into
+ * @param accountId    the own account the dues are paid into, or null where they are collected on a partner's
  * @param fundId       the fund of the split account the dues are paid into, or null for the first fund or none
- * @param categoryId   the category of income the payments are booked on
+ * @param categoryId   the category of income the payments are booked on, or null where they are collected on a
+ *                     partner's account
  * @param amountCents  what a member owes, unless a rate of one of their groups is lower
  * @param membersRaise whether a member may set their own open dues higher than the plan asks of them
  * @param sourceEventId   the appointment whose accepted sign-ups the plan follows as a payment request, or null
@@ -30,13 +31,16 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param paidCount    how many of them paid in full and were not let go
  * @param missingCents the least the members still owe together, counting only what each must pay at minimum
  * @param paidCents    what was paid under the plan so far
+ * @param partnerAccountId  the account or fund of a partner station the dues are collected on, as this station
+ *                          knows it, or null
+ * @param partnerCategoryId the category at the partner station the payments are booked on, or null
  */
 public record FinanceDuesPlan(
         int id,
         int stationId,
-        int accountId,
+        @Nullable Integer accountId,
         @Nullable Integer fundId,
-        int categoryId,
+        @Nullable Integer categoryId,
         String name,
         int year,
         long amountCents,
@@ -51,16 +55,18 @@ public record FinanceDuesPlan(
         long missingCents,
         long paidCents,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        @Nullable Integer partnerAccountId,
+        @Nullable Integer partnerCategoryId) {
 
     /** Reads a plan row with its totals; the rates are added with {@link #withRates}. */
     public static RowMapping<FinanceDuesPlan> map() {
         return row -> new FinanceDuesPlan(
                 row.getInt("id"),
                 row.getInt("station_id"),
-                row.getInt("account_id"),
+                row.getObject("account_id", Integer.class),
                 row.getObject("fund_id", Integer.class),
-                row.getInt("category_id"),
+                row.getObject("category_id", Integer.class),
                 row.getString("name"),
                 row.getInt("year"),
                 row.getLong("amount_cents"),
@@ -75,7 +81,9 @@ public record FinanceDuesPlan(
                 row.getLong("missing_cents"),
                 row.getLong("paid_cents"),
                 row.get("created_at", INSTANT_TIMESTAMP),
-                row.get("updated_at", INSTANT_TIMESTAMP));
+                row.get("updated_at", INSTANT_TIMESTAMP),
+                row.getObject("partner_account_id", Integer.class),
+                row.getObject("partner_category_id", Integer.class));
     }
 
     /**
@@ -105,7 +113,18 @@ public record FinanceDuesPlan(
                 missingCents,
                 paidCents,
                 createdAt,
-                updatedAt);
+                updatedAt,
+                partnerAccountId,
+                partnerCategoryId);
+    }
+
+    /**
+     * Whether the dues are collected on an account of a partner station rather than an own account.
+     *
+     * @return true for a plan without an own account
+     */
+    public boolean collectedByPartner() {
+        return accountId == null;
     }
 
     /**

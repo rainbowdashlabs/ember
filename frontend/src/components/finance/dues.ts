@@ -37,6 +37,8 @@ export interface DuesPlanDraft {
     membersRaise: boolean
     /** The fund of a split account the dues are paid into, or null for its first fund and on an account that is not split. */
     fundId: number | null
+    /** The account of a partner station the dues are collected on instead of an own account, or null. */
+    partnerAccountId: number | null
 }
 
 /** What keeps a plan from being saved, one problem at a time. */
@@ -53,7 +55,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
     if (plan) {
         return {
             accountId: plan.accountId,
-            categoryId: plan.categoryId,
+            categoryId: plan.partnerAccountId !== null ? plan.partnerCategoryId : plan.categoryId,
             name: plan.name,
             year: plan.year,
             amount: centsAsInput(plan.amountCents),
@@ -62,6 +64,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
             payers: emptyRestriction(),
             fundId: plan.fundId ?? null,
             membersRaise: plan.membersRaise,
+            partnerAccountId: plan.partnerAccountId,
         }
     }
     const year = Number(today.slice(0, 4))
@@ -76,6 +79,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
         payers: emptyRestriction(),
         membersRaise: false,
         fundId: null,
+        partnerAccountId: null,
     }
 }
 
@@ -86,7 +90,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
  */
 export function duesPlanProblem(draft: DuesPlanDraft): DuesPlanProblem | null {
     if (draft.name.trim() === '') return 'name'
-    if (draft.accountId === null) return 'account'
+    if (draft.accountId === null && draft.partnerAccountId === null) return 'account'
     if (draft.categoryId === null) return 'category'
     if (!positive(draft.amount)) return 'amount'
     if (draft.dueOn === '') return 'dueOn'
@@ -100,7 +104,17 @@ export function duesPlanProblem(draft: DuesPlanDraft): DuesPlanProblem | null {
  * @param draft the plan as edited, without a problem
  */
 export function duesPlanRequest(draft: DuesPlanDraft): FinanceDuesPlanRequest {
-    return {...duesPlanChange(draft), accountId: draft.accountId ?? undefined, payers: draft.payers, fundId: draft.fundId}
+    return {...duesPlanChange(draft), ...duesTargetOf(draft), payers: draft.payers}
+}
+
+/**
+ * Where a new plan's dues are paid, as the server takes it: an own account with its fund, or a partner's account.
+ *
+ * @param draft the plan as edited
+ */
+export function duesTargetOf(draft: DuesPlanDraft): {accountId?: number; fundId: number | null; partnerAccountId: number | null} {
+    if (draft.partnerAccountId !== null) return {fundId: null, partnerAccountId: draft.partnerAccountId}
+    return {accountId: draft.accountId ?? undefined, fundId: draft.fundId, partnerAccountId: null}
 }
 
 /**

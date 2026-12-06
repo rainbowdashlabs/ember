@@ -12,7 +12,7 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import type {FinanceCategory, FinanceDuesEntry, FinanceFund, FinanceInvoice, FinanceStatementLineView} from '@/api/generated/schema'
+import type {FinanceCategory, FinanceDuesEntry, FinanceFund, FinanceInvoice, FinanceStatementLineView, FinanceExpectedPayment} from '@/api/generated/schema'
 import {formatIban} from '@/components/finance/accounts'
 import {formatCents} from '@/components/finance/money'
 import {choiceComplete, type StatementChoice} from '@/components/finance/statements'
@@ -32,10 +32,14 @@ const props = defineProps<{
   invoices: readonly FinanceInvoice[]
   /** The open dues paid into the statement's account. */
   dues: readonly FinanceDuesEntry[]
+  /** The open payments partner stations expect on the statement's account. */
+  expected?: readonly FinanceExpectedPayment[]
   /** The funds of the statement's account, none when it is not split. */
   funds?: readonly FinanceFund[]
   /** Whether a payment is being taken back, which disables the button. */
   undoing?: boolean
+  /** Whether a line that paid what a partner station expects can be taken back here, which only the keeping station does. */
+  undoesExpected?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -63,13 +67,13 @@ const editable = computed({
     <div v-if="line.outcome" class="flex flex-wrap items-center gap-2">
       <SuccessBadge :data-testid="`finance-statement-outcome-${line.id}`">{{ t(`finance.statements.outcome.${line.outcome}`) }}</SuccessBadge>
       <InfoBadge v-if="line.byReference" :data-testid="`finance-statement-by-reference-${line.id}`">{{ t('finance.statements.byReference') }}</InfoBadge>
-      <SecondaryButton v-if="line.byReference && view.duesEntryId !== null && line.bookingId !== null" :icon="['fas', 'rotate-left']"
+      <SecondaryButton v-if="line.byReference && line.bookingId !== null && (view.duesEntryId !== null || (undoesExpected && view.expectedId !== null))" :icon="['fas', 'rotate-left']"
                        :disabled="undoing" :data-testid="`finance-statement-undo-${line.id}`" @click="emit('undo', view)">
         {{ t('finance.statements.undo') }}
       </SecondaryButton>
     </div>
     <template v-else-if="choice">
-      <StatementLineChoice v-model="editable" :view="view" :categories="categories" :invoices="invoices" :dues="dues" :funds="funds"/>
+      <StatementLineChoice v-model="editable" :view="view" :categories="categories" :invoices="invoices" :dues="dues" :expected="expected ?? []" :funds="funds"/>
       <SecondaryBadge v-if="!choiceComplete(choice)" :data-testid="`finance-statement-incomplete-${line.id}`">
         {{ t('finance.statements.incomplete') }}
       </SecondaryBadge>

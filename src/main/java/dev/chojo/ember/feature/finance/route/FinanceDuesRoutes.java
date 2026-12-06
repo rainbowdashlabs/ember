@@ -112,7 +112,11 @@ public class FinanceDuesRoutes implements Routes {
     private void create(Context ctx) {
         var request = ctx.bodyAsClass(FinanceDuesPlanRequest.class);
         ctx.status(HttpStatus.CREATED)
-                .json(dues.create(StationSession.from(ctx), request.accountId(), request.draft(), request.payers()));
+                .json(dues.create(
+                        StationSession.from(ctx),
+                        FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId()),
+                        request.draft(),
+                        request.payers()));
     }
 
     @OpenApi(
@@ -128,7 +132,7 @@ public class FinanceDuesRoutes implements Routes {
         ctx.status(HttpStatus.CREATED)
                 .json(eventDues.createFor(
                         StationSession.from(ctx),
-                        request.accountId(),
+                        FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId()),
                         request.draft(),
                         request.eventId(),
                         request.eventDate()));
@@ -379,8 +383,9 @@ public class FinanceDuesRoutes implements Routes {
     /**
      * A new dues plan.
      *
-     * @param accountId    the account the dues are paid into, one the caller keeps the books of
-     * @param categoryId   the category of income the payments are booked on
+     * @param accountId    the own account the dues are paid into, one the caller keeps the books of; left out where
+     *                     they are collected on a partner's account
+     * @param categoryId   the category of income the payments are booked on, the partner's where collected there
      * @param name         what the plan is called
      * @param year         the year the dues are for
      * @param amountCents  what a member owes, in euro cents
@@ -389,9 +394,11 @@ public class FinanceDuesRoutes implements Routes {
      * @param payers       who owes the dues; naming nobody means every current member
      * @param membersRaise whether a member may set their own open dues higher, no when left out
      * @param fundId       the fund of a split account the dues are paid into, its first fund when left out
+     * @param partnerAccountId the account of a partner station the dues are collected on instead, as this station
+     *                         knows it; one shared as manager whose books the caller keeps
      */
     public record FinanceDuesPlanRequest(
-            int accountId,
+            @Nullable Integer accountId,
             @Nullable Integer categoryId,
             @Nullable String name,
             int year,
@@ -400,7 +407,8 @@ public class FinanceDuesRoutes implements Routes {
             @Nullable List<FinanceDuesRate> rates,
             @Nullable RestrictionAudience payers,
             @Nullable Boolean membersRaise,
-            @Nullable Integer fundId) {
+            @Nullable Integer fundId,
+            @Nullable Integer partnerAccountId) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
                     categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);
@@ -410,7 +418,8 @@ public class FinanceDuesRoutes implements Routes {
     /**
      * A fee asked for one date of an appointment.
      *
-     * @param accountId    the account the fee is paid into, one the caller keeps the books of
+     * @param accountId    the own account the fee is paid into, one the caller keeps the books of; left out where
+     *                     it is collected on a partner's account
      * @param eventId      the appointment
      * @param eventDate    the date of it whose accepted sign-ups owe the fee
      * @param categoryId   the category of income the payments are booked on
@@ -421,9 +430,11 @@ public class FinanceDuesRoutes implements Routes {
      * @param rates        lower amounts for the members of some groups
      * @param membersRaise whether a participant may set their own fee higher, no when left out
      * @param fundId       the fund of a split account the fee is paid into, its first fund when left out
+     * @param partnerAccountId the account of a partner station the fee is collected on instead, as this station
+     *                         knows it
      */
     public record FinanceEventDuesRequest(
-            int accountId,
+            @Nullable Integer accountId,
             int eventId,
             @Nullable LocalDate eventDate,
             @Nullable Integer categoryId,
@@ -433,7 +444,8 @@ public class FinanceDuesRoutes implements Routes {
             @Nullable LocalDate dueOn,
             @Nullable List<FinanceDuesRate> rates,
             @Nullable Boolean membersRaise,
-            @Nullable Integer fundId) {
+            @Nullable Integer fundId,
+            @Nullable Integer partnerAccountId) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
                     categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);

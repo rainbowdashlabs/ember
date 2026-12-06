@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvMapping;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
+import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
@@ -91,6 +92,7 @@ public class FinanceStatementService {
     private final StatementSuggestions suggestions;
     private final FinanceDuesRepository dues;
     private final FinanceDuesService duesService;
+    private final FinanceExpectedService expected;
 
     @Inject
     public FinanceStatementService(
@@ -102,7 +104,8 @@ public class FinanceStatementService {
             FinanceInvoicePaymentService payments,
             StatementSuggestions suggestions,
             FinanceDuesRepository dues,
-            FinanceDuesService duesService) {
+            FinanceDuesService duesService,
+            FinanceExpectedService expected) {
         this.statements = statements;
         this.bookings = bookings;
         this.access = access;
@@ -112,6 +115,7 @@ public class FinanceStatementService {
         this.suggestions = suggestions;
         this.dues = dues;
         this.duesService = duesService;
+        this.expected = expected;
     }
 
     /**
@@ -258,6 +262,12 @@ public class FinanceStatementService {
                 .filter(Objects::nonNull)
                 .toList();
         var paidEntries = dues.entriesPaidBy(duesBookings);
+        var expectedBookings = lines.stream()
+                .filter(line -> line.outcome() == StatementOutcome.EXPECTED)
+                .map(FinanceStatementLine::bookingId)
+                .filter(Objects::nonNull)
+                .toList();
+        var paidExpected = expected.expectedOfBookings(expectedBookings);
         return new FinanceStatementView(
                 statement,
                 lines.stream()
@@ -266,6 +276,9 @@ public class FinanceStatementService {
                                 line.open() ? suggested.get(line.id()) : null,
                                 line.outcome() == StatementOutcome.DUES && line.bookingId() != null
                                         ? paidEntries.get(line.bookingId())
+                                        : null,
+                                line.outcome() == StatementOutcome.EXPECTED && line.bookingId() != null
+                                        ? paidExpected.get(line.bookingId())
                                         : null))
                         .toList());
     }
@@ -278,7 +291,10 @@ public class FinanceStatementService {
                 statement.accountId(),
                 lines,
                 payable(keeper),
-                dues.findOpenOn(stationId, List.of(statement.accountId())));
+                dues.findOpenOn(stationId, List.of(statement.accountId())),
+                expected.expectedOn(keeper.account()).stream()
+                        .filter(FinanceExpectedPayment::open)
+                        .toList());
     }
 
     /**
@@ -301,6 +317,7 @@ public class FinanceStatementService {
             if (bookOneByReference(keeper, line, Objects.requireNonNull(suggested.get(line.id())))) booked++;
         }
         Transactions.run(() -> statements.completeIfSettled(statement.id()));
+        expected.reportSoon();
         log.info("Booked {} of {} lines of statement {} by their reference", booked, referenced.size(), statement.id());
     }
 
@@ -315,8 +332,10 @@ public class FinanceStatementService {
             return Transactions.call(() -> {
                 bookings.lockAccount(line.accountId());
                 if (statements.confirmedElsewhere(line)) return false;
-                var decision =
-                        FinanceStatementDecision.dues(line.id(), Objects.requireNonNull(suggestion.duesEntryId()));
+                Integer expectedId = suggestion.expectedId();
+                var decision = expectedId != null
+                        ? FinanceStatementDecision.expected(line.id(), expectedId)
+                        : FinanceStatementDecision.dues(line.id(), Objects.requireNonNull(suggestion.duesEntryId()));
                 apply(keeper, line, decision);
                 statements.markByReference(line.id());
                 return true;
@@ -385,6 +404,7 @@ public class FinanceStatementService {
             statements.completeIfSettled(statement.id());
         });
         log.info("Confirmed {} lines of statement {}", decisions.size(), statement.id());
+        expected.reportSoon();
         var current = statements.findById(statement.id()).orElseThrow(FinanceRefusal.STATEMENT_NOT_HERE::raise);
         return viewAs(keeper, current);
     }
@@ -444,7 +464,7 @@ public class FinanceStatementService {
             case DUES -> {
                 int entryId = Objects.requireNonNull(decision.duesEntryId(), "a checked dues payment names its entry");
                 var entry = dues.findEntry(stationId, entryId)
-                        .filter(found -> found.accountId() == line.accountId())
+                        .filter(found -> Objects.equals(found.accountId(), line.accountId()))
                         .orElseThrow(FinanceRefusal.STATEMENT_DUES_MISMATCH::raise);
                 if (line.amountCents() <= 0) throw FinanceRefusal.STATEMENT_DUES_MISMATCH.raise();
                 var booking = duesService.payOn(
@@ -455,6 +475,19 @@ public class FinanceStatementService {
                         purposeOf(line, decision),
                         keeper.memberId());
                 settle(line, StatementOutcome.DUES, booking.id());
+            }
+            case EXPECTED -> {
+                int expectedId = Objects.requireNonNull(decision.expectedId(), "a checked payment names what it pays");
+                if (line.amountCents() <= 0) throw FinanceRefusal.STATEMENT_DUES_MISMATCH.raise();
+                var payment = expected.requireOn(account, expectedId);
+                var booking = expected.payOn(
+                        account,
+                        payment,
+                        line.bookedOn(),
+                        line.amountCents(),
+                        purposeOf(line, decision),
+                        keeper.memberId());
+                settle(line, StatementOutcome.EXPECTED, booking.id());
             }
         }
     }
@@ -550,6 +583,7 @@ public class FinanceStatementService {
                     case LINK -> decision.bookingId() != null;
                     case PAY -> decision.invoiceId() != null;
                     case DUES -> decision.duesEntryId() != null;
+                    case EXPECTED -> decision.expectedId() != null;
                     case IGNORE -> true;
                 };
         if (!complete) throw FinanceRefusal.STATEMENT_DECISION_INCOMPLETE.raise();

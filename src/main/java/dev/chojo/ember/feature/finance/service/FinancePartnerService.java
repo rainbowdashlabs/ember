@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.FinanceGivenBudgetSetup;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceReachedPartnerAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceSharedAccountSetup;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
@@ -34,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -102,7 +104,15 @@ public class FinancePartnerService {
             for (var listed : accounts.items()) {
                 var partner = listed.partner();
                 for (var account : listed.accounts()) {
-                    partners.noteAccount(stationId, partner.id(), account.uid(), account.name(), account.level());
+                    partners.noteAccount(
+                            stationId,
+                            partner.id(),
+                            account.uid(),
+                            account.name(),
+                            account.level(),
+                            account.iban(),
+                            account.bic(),
+                            Objects.requireNonNullElse(account.holderName(), ""));
                 }
                 partners.forgetAccountsBut(
                         partner.id(),
@@ -317,6 +327,24 @@ public class FinancePartnerService {
     public String nameOf(FederationPartner partner) {
         return FederationDisplayNames.partnerName(
                 stations, partner, partner.partnerStationId().toString());
+    }
+
+    /**
+     * The shared accounts a member reaches, as this station knows them, without asking the partners.
+     *
+     * @param session the member
+     * @return the accounts with the member's access
+     */
+    public List<FinanceReachedPartnerAccount> reachedAccounts(StationSession session) {
+        return reached(session).stream()
+                .map(reached -> new FinanceReachedPartnerAccount(
+                        reached.account().id(),
+                        reached.partner().partnerStationId(),
+                        nameOf(reached.partner()),
+                        reached.account().remoteUid(),
+                        reached.account().name(),
+                        reached.access()))
+                .toList();
     }
 
     private Map<Integer, String> partnerNames(int stationId) {

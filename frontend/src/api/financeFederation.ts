@@ -15,6 +15,7 @@ import type {
     BudgetRequest,
     Counterparty,
     FederatedFinanceAccount,
+    FinanceReachedPartnerAccount,
     FederatedFinanceBudgets,
     FederatedOverviewAccount,
     FinanceAccountShare,
@@ -135,7 +136,13 @@ export async function setGivenBudgetOwners(id: number, owners: RestrictionAudien
     await client.put(`/federated/finance/given-budgets/${id}`, {owners})
 }
 
-/** The accounts partner stations share that the reader reaches. */
+/** The accounts partner stations share that the reader reaches, as this station knows them, without asking the partners. */
+export async function listReachedPartnerAccounts(): Promise<FinanceReachedPartnerAccount[]> {
+    const res = await client.get<FinanceReachedPartnerAccount[]>('/federated/finance/reached-accounts')
+    return res.data
+}
+
+/** The accounts partner stations share that the reader reaches, as their stations name them now. */
 export async function listFederatedAccounts(): Promise<FederatedFinanceAccount[]> {
     const res = await client.get<FederatedFinanceAccount[]>('/federated/finance/accounts')
     return res.data

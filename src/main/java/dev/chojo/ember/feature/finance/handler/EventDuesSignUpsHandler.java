@@ -10,18 +10,21 @@ import dev.chojo.ember.event.events.EventSignUpsChanged;
 import dev.chojo.ember.feature.finance.service.EventDuesService;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 
 /**
  * Brings the payment requests of an appointment in line once places a question gave or took back, or places on
  * dates the appointment left, are stored.
+ *
+ * <p>The dues are reached through a provider, since the event bus calling this handler is built before them.
  */
 @Singleton
 public class EventDuesSignUpsHandler implements DomainEventHandler<EventSignUpsChanged> {
-    private final EventDuesService eventDues;
+    private final Provider<EventDuesService> eventDues;
 
     @Inject
-    public EventDuesSignUpsHandler(EventDuesService eventDues) {
+    public EventDuesSignUpsHandler(Provider<EventDuesService> eventDues) {
         this.eventDues = eventDues;
     }
 
@@ -34,6 +37,6 @@ public class EventDuesSignUpsHandler implements DomainEventHandler<EventSignUpsC
     public void handle(EventSignUpsChanged event) {
         Transactions.afterCommit(() -> event.signUps()
                 .forEach(signUp ->
-                        eventDues.follow(event.stationId(), event.eventId(), signUp.memberId(), signUp.date())));
+                        eventDues.get().follow(event.stationId(), event.eventId(), signUp.memberId(), signUp.date())));
     }
 }

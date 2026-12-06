@@ -27165,6 +27165,27 @@
         }
       }
     },
+    "/api/v1/federated/finance/reached-accounts" : {
+      "get" : {
+        "summary" : "The accounts partner stations share that the caller reaches, as this station knows them",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceReachedPartnerAccount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/federated/finance/shared-accounts" : {
       "get" : {
         "summary" : "The accounts partner stations share with this station, with who of it reaches them",
@@ -31033,6 +31054,72 @@
         },
         "parameters" : [ {
           "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/expected" : {
+      "get" : {
+        "summary" : "The payments partner stations expect on an account, open ones first",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceExpectedPayment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/expected/{expectedId}/payments/{bookingId}" : {
+      "delete" : {
+        "summary" : "Take back a booking that paid what a partner station expects, and tell the partner",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "expectedId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "bookingId",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -78612,7 +78699,7 @@
             "$ref" : "#/components/schemas/LocalDate"
           },
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "fundId" : {
@@ -78639,9 +78726,13 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId" ]
       },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
@@ -78697,9 +78788,12 @@
           "number" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "reported" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "bookingId", "entryId", "bookedOn", "amountCents", "year", "number" ]
+        "required" : [ "bookingId", "entryId", "bookedOn", "amountCents", "year", "number", "reported" ]
       },
       "FinanceDuesPaymentRequest" : {
         "type" : "object",
@@ -78732,7 +78826,7 @@
             "format" : "uuid"
           },
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "fundId" : {
@@ -78740,7 +78834,7 @@
             "format" : "int32"
           },
           "categoryId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "name" : {
@@ -78802,9 +78896,17 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerCategoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -78846,7 +78948,7 @@
         "type" : "object",
         "properties" : {
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "categoryId" : {
@@ -78890,6 +78992,10 @@
           "fundId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78919,7 +79025,7 @@
         "type" : "object",
         "properties" : {
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "eventId" : {
@@ -78967,8 +79073,80 @@
           "fundId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
+      },
+      "FinanceExpectedPayment" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remotePlanId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remoteEntryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "planName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookingIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "id", "partnerId", "partnerStationUid", "partnerName", "accountId", "fundId", "categoryId", "remotePlanId", "remoteEntryId", "planName", "reference", "amountCents", "purpose", "open", "paidCents", "bookingIds" ]
       },
       "FinanceFund" : {
         "type" : "object",
@@ -79638,6 +79816,33 @@
         },
         "required" : [ "categoryName", "name", "spending", "income", "yearStart", "yearEnd" ]
       },
+      "FinanceReachedPartnerAccount" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "accountUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "access" : {
+            "$ref" : "#/components/schemas/AccountAccess"
+          }
+        },
+        "required" : [ "id", "stationUid", "stationName", "accountUid", "name", "access" ]
+      },
       "FinanceReceiptDonor" : {
         "type" : "object",
         "properties" : {
@@ -80055,6 +80260,10 @@
           "fundId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "expectedId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -80132,9 +80341,13 @@
           "duesEntryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "expectedId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "line", "suggestion", "duesEntryId" ]
+        "required" : [ "line", "suggestion", "duesEntryId", "expectedId" ]
       },
       "FinanceStatementSuggestion" : {
         "type" : "object",
@@ -80189,9 +80402,13 @@
           "fundId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "expectedId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName", "byReference", "fundId" ]
+        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName", "byReference", "fundId", "expectedId" ]
       },
       "FinanceStatementView" : {
         "type" : "object",
@@ -103374,7 +103591,7 @@
       },
       "StatementAction" : {
         "type" : "string",
-        "enum" : [ "BOOK", "LINK", "PAY", "DUES", "IGNORE" ]
+        "enum" : [ "BOOK", "LINK", "PAY", "DUES", "EXPECTED", "IGNORE" ]
       },
       "StatementFileFormat" : {
         "type" : "string",
@@ -103382,7 +103599,7 @@
       },
       "StatementOutcome" : {
         "type" : "string",
-        "enum" : [ "BOOKED", "LINKED", "PAID", "DUES", "IGNORED" ]
+        "enum" : [ "BOOKED", "LINKED", "PAID", "DUES", "EXPECTED", "IGNORED" ]
       },
       "StatementStatus" : {
         "type" : "string",

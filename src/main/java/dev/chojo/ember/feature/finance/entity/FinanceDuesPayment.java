@@ -17,10 +17,11 @@ import java.time.LocalDate;
  * @param bookedOn    the day the money came in
  * @param amountCents what came in, in euro cents
  * @param year        the financial year of the booking
- * @param number      the booking's number within its account and year
+ * @param number      the booking's number within its account and year, 0 for a payment a partner reported
+ * @param reported    whether a partner station collecting the dues reported it; its booking is the partner's
  */
 public record FinanceDuesPayment(
-        int bookingId, int entryId, LocalDate bookedOn, long amountCents, int year, int number) {
+        int bookingId, int entryId, LocalDate bookedOn, long amountCents, int year, int number, boolean reported) {
 
     /** Reads a payment row joined with its booking. */
     public static RowMapping<FinanceDuesPayment> map() {
@@ -30,6 +31,7 @@ public record FinanceDuesPayment(
                 row.getObject("booked_on", LocalDate.class),
                 row.getLong("amount_cents"),
                 row.getInt("year"),
-                row.getInt("number"));
+                row.getInt("number"),
+                row.getBoolean("reported"));
     }
 }

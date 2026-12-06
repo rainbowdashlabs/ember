@@ -21,9 +21,12 @@ public record FinanceStatementView(FinanceStatement statement, List<FinanceState
      *
      * @param suggestion  what the line most likely is, null once it is confirmed
      * @param duesEntryId the dues a confirmed line paid, so the payment can be undone there, null otherwise
+     * @param expectedId  the payment a partner station expects that a line marked EXPECTED took, which undoing
+     *                    goes through; null otherwise
      */
     public record FinanceStatementLineView(
             FinanceStatementLine line,
             @Nullable FinanceStatementSuggestion suggestion,
-            @Nullable Integer duesEntryId) {}
+            @Nullable Integer duesEntryId,
+            @Nullable Integer expectedId) {}
 }

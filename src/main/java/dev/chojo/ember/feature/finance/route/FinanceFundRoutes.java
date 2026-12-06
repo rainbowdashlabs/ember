@@ -199,7 +199,7 @@ public class FinanceFundRoutes implements Routes {
         var request = ctx.bodyAsClass(FundMoveRequest.class);
         int moved = funds.moveBookings(
                 StationSession.from(ctx),
-                pathInt(ctx, "id"),
+                account(ctx).id(),
                 pathInt(ctx, "fundId"),
                 Objects.requireNonNullElse(request.bookingIds(), List.of()));
         ctx.json(new FundMoveResponse(moved));

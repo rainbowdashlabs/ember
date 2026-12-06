@@ -305,7 +305,10 @@ public class FinancePlanningRoutes implements Routes {
             pathParams = @OpenApiParam(name = "year", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBudget[].class)))
     private void copyPreviousYear(Context ctx) {
-        ctx.status(HttpStatus.CREATED).json(budgets.copyPreviousYear(StationSession.from(ctx), pathInt(ctx, "year")));
+        var session = StationSession.from(ctx);
+        int year = pathInt(ctx, "year");
+        budgets.requirePlannableYear(session.stationId(), year);
+        ctx.status(HttpStatus.CREATED).json(budgets.copyPreviousYear(session, year));
     }
 
     private FinanceSettingsResponse settingsOf(int stationId, FinanceSettings settings) {

@@ -89,6 +89,7 @@ class FinanceFundRoutesTest {
     /** Moving bookings hands the account, the fund and the bookings to the service, which decides who may. */
     @Test
     void bookingsMoveThroughTheService() {
+        when(setup.findAccount(4)).thenReturn(Optional.of(account(4, STATION)));
         when(funds.moveBookings(any(), eq(4), eq(9), eq(List.of(1, 2)))).thenReturn(2);
         var member = harness.as(TestSessions.member(STATION));
 

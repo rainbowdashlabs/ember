@@ -184,13 +184,25 @@ public class FinanceDocumentService {
      */
     public List<FinanceReceiptDonor> receiptGuardians(StationSession session, int memberId) {
         access.requireKeepsBooks(session);
-        members.findById(memberId)
-                .filter(member -> member.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.FINANCE_RECIPIENT_MISSING::raise);
+        requireRecipient(session, memberId);
         return members.findManagers(memberId).stream()
                 .map(guardian -> new FinanceReceiptDonor(
                         guardian.id(), payees.nameOf(session.stationId(), null, guardian.id(), null)))
                 .toList();
+    }
+
+    /**
+     * A member of the caller's station a receipt may be addressed to.
+     *
+     * @param session  the caller
+     * @param memberId the member
+     * @return the member's id
+     */
+    public int requireRecipient(StationSession session, int memberId) {
+        return members.findById(memberId)
+                .filter(member -> member.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.FINANCE_RECIPIENT_MISSING::raise)
+                .id();
     }
 
     /**
@@ -373,7 +385,7 @@ public class FinanceDocumentService {
 
     /**
      * Issues an invoice for dues, for what is still owed, addressed to the member. Paying the dues in full
-     * settles it.
+     * settles it. Dues collected on a partner's account take no invoice here, since its holder is the partner's.
      *
      * @param session the caller, who keeps the books of the plan's account
      * @param entry   the dues, already checked by {@link FinanceDuesGuards}
@@ -382,7 +394,9 @@ public class FinanceDocumentService {
      */
     public FinanceDocument issueDuesInvoice(
             StationSession session, FinanceDuesEntry entry, FinanceDuesInvoiceIssue request) {
-        var account = access.requireBookkeeper(session, entry.accountId());
+        Integer accountId = entry.accountId();
+        if (accountId == null) throw FinanceRefusal.DUES_INVOICE_PARTNER.raise();
+        var account = access.requireBookkeeper(session, accountId);
         requireBillable(entry);
         var plan = dues.findPlan(session.stationId(), entry.planId())
                 .orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
@@ -399,7 +413,7 @@ public class FinanceDocumentService {
         var issuedOn = issuedOn(session, request.issuedOn());
         LocalDate dueDate = request.dueDate() != null ? request.dueDate() : laterOf(plan.dueOn(), issuedOn);
         int id = Transactions.call(() -> {
-            bookings.lockAccount(entry.accountId());
+            bookings.lockAccount(accountId);
             dues.lockEntry(entry.id());
             var current = dues.findEntry(session.stationId(), entry.id())
                     .orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);

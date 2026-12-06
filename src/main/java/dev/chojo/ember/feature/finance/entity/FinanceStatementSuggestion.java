@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.finance.entity;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.Objects;
+
 /**
  * What a statement line most likely is: an open invoice it pays, open dues it pays, a booking already entered for
  * it, or a new booking with what earlier bookings of the same IBAN suggest.
@@ -26,6 +28,7 @@ import org.jspecify.annotations.Nullable;
  * @param duesPlanName     the plan of those dues
  * @param byReference      whether the line carries the reference of those dues, which books it on import
  * @param fundId           the fund of a split account the line goes to, or null for the first fund or none
+ * @param expectedId      the payment a partner station expects that the line pays, for {@link StatementAction#EXPECTED}
  */
 public record FinanceStatementSuggestion(
         StatementAction action,
@@ -41,7 +44,8 @@ public record FinanceStatementSuggestion(
         @Nullable Integer duesEntryId,
         @Nullable String duesPlanName,
         boolean byReference,
-        @Nullable Integer fundId) {
+        @Nullable Integer fundId,
+        @Nullable Integer expectedId) {
 
     /**
      * Paying an open invoice.
@@ -64,7 +68,8 @@ public record FinanceStatementSuggestion(
                 null,
                 null,
                 false,
-                invoice.fundId());
+                invoice.fundId(),
+                null);
     }
 
     /**
@@ -88,7 +93,8 @@ public record FinanceStatementSuggestion(
                 null,
                 null,
                 false,
-                booking.fundId());
+                booking.fundId(),
+                null);
     }
 
     /**
@@ -121,7 +127,8 @@ public record FinanceStatementSuggestion(
                 null,
                 null,
                 false,
-                fundId);
+                fundId,
+                null);
     }
 
     /**
@@ -144,6 +151,31 @@ public record FinanceStatementSuggestion(
         return dues(entry, true);
     }
 
+    /**
+     * Pays what a partner station expects on the account, by the reference the line carries.
+     *
+     * @param payment the expected payment
+     * @return the suggestion
+     */
+    public static FinanceStatementSuggestion expectedByReference(FinanceExpectedPayment payment) {
+        return new FinanceStatementSuggestion(
+                StatementAction.EXPECTED,
+                null,
+                null,
+                null,
+                null,
+                null,
+                payment.categoryId(),
+                null,
+                null,
+                Objects.requireNonNullElse(payment.partnerName(), ""),
+                null,
+                payment.planName(),
+                true,
+                payment.fundId(),
+                payment.id());
+    }
+
     private static FinanceStatementSuggestion dues(FinanceDuesEntry entry, boolean byReference) {
         return new FinanceStatementSuggestion(
                 StatementAction.DUES,
@@ -159,6 +191,7 @@ public record FinanceStatementSuggestion(
                 entry.id(),
                 entry.planName(),
                 byReference,
-                entry.fundId());
+                entry.fundId(),
+                null);
     }
 }

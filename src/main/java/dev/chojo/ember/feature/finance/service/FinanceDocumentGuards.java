@@ -34,4 +34,15 @@ public class FinanceDocumentGuards {
     public FinanceDocument requireDocument(StationSession session, int documentId) {
         return documents.requireReadable(session, documentId);
     }
+
+    /**
+     * The member of the path, one of the caller's station a receipt may be addressed to.
+     *
+     * @param session  the caller
+     * @param memberId the member
+     * @return the member's id
+     */
+    public int requireRecipient(StationSession session, int memberId) {
+        return documents.requireRecipient(session, memberId);
+    }
 }

@@ -23,9 +23,10 @@ import {
   type FinanceCategory,
   type FinanceDuesEntry,
   type FinanceDuesPlan,
-    type FinanceFund,
-    type ReadableFund,
+  type FinanceFund,
+  type FinanceReachedPartnerAccount,
   type ReadableAccount,
+  type ReadableFund,
 } from '@/api/generated/schema'
 import {
   deleteDuesPlan,
@@ -39,7 +40,7 @@ import {
   unwaiveDues,
 } from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
-import {accountNameIn, bookableAccounts, booksOn, loadReach, type FinanceReachView} from '@/components/finance/reach'
+import {bookableAccounts, booksOn, booksTarget, type FinanceReachView, loadReach, targetNameIn} from '@/components/finance/reach'
 import {localFinanceSource} from '@/components/finance/financeSource'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
@@ -63,6 +64,8 @@ import DuesPlanDialog from './duesview/DuesPlanDialog.vue'
 import PayDuesDialog from './duesview/PayDuesDialog.vue'
 import WaiveDuesDialog from './duesview/WaiveDuesDialog.vue'
 import {useDuesDialogs} from './duesview/useDuesDialogs'
+import {usePermissions} from '@/composables/usePermissions'
+import {StationModule, StationPermission} from '@/api/generated/schema'
 
 /**
  * One dues plan: what it asks of whom, and how far each member has paid. Whoever keeps the books of its
@@ -87,18 +90,23 @@ const addOpen = ref(false)
 const {target, payOpen, paymentsOpen, amountOpen, waiveOpen, openFor} = useDuesDialogs()
 
 const myFunds = ref<ReadableFund[]>([])
-const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const partners = ref<FinanceReachedPartnerAccount[]>([])
+const {hasPermission, isModuleEnabled} = usePermissions()
+const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
+const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value, partners: partners.value, managesFinances: managesFinances.value}))
 const bookkeeping = computed(() => bookableAccounts(reach.value))
-const keepsBooks = computed(() => plan.value !== null && booksOn(reach.value, plan.value.accountId, plan.value.fundId))
+const keepsBooks = computed(() => plan.value !== null && booksTarget(reach.value, plan.value))
 const funds = ref<FinanceFund[]>([])
 const accountName = computed(() => {
-  const name = accountNameIn(reach.value, plan.value?.accountId) ?? ''
+  const current = plan.value
+  const gone = current !== null && current.accountId === null && current.partnerAccountId === null
+  const name = current ? targetNameIn(reach.value, current) ?? (gone ? t('finance.dues.targetGone') : '') : ''
   const fund = funds.value.find(entry => entry.id === plan.value?.fundId)
   return fund ? `${name} · ${fund.name}` : name
 })
 
-function keepsWholeOf(accountId: number): boolean {
-  return booksOn({accounts: accounts.value, funds: []}, accountId, null)
+function keepsWholeOf(accountId: number | null): boolean {
+  return accountId !== null && booksOn({accounts: accounts.value, funds: []}, accountId, null)
 }
 
 function booksOf(): boolean {
@@ -116,8 +124,9 @@ const {loading, failure} = useAsyncLoader(async () => {
   accounts.value = [...loadedReach.accounts]
   myFunds.value = [...loadedReach.funds]
   startMonth.value = settings?.yearStartMonth ?? 1
+  partners.value = [...(loadedReach.partners ?? [])]
   const accountId = plan.value?.accountId
-  funds.value = accountId === undefined
+  funds.value = accountId === undefined || accountId === null
     ? []
     : await localFinanceSource().funds(accountId).catch(() => myFunds.value.filter(entry => entry.account.id === accountId).map(entry => entry.fund))
   if (keepsBooks.value) {
@@ -214,7 +223,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
       </div>
     </AsyncSection>
     <template v-if="plan">
-      <DuesPlanDialog v-model="editOpen" :plan="plan" :accounts="bookkeeping" :categories="categories" :choices="choices" :today="today"
+      <DuesPlanDialog v-model="editOpen" :plan="plan" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices" :today="today"
                       :on-saved="reloadPlan"/>
       <AddDuesMembersDialog v-model="addOpen" :plan="plan" :choices="choices" :on-added="reloadPlan"/>
     </template>

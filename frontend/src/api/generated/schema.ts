@@ -35735,6 +35735,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federated/finance/reached-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The accounts partner stations share that the caller reaches, as this station knows them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceReachedPartnerAccount"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/federated/finance/shared-accounts": {
         parameters: {
             query?: never;
@@ -37313,6 +37349,82 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The payments partner stations expect on an account, open ones first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceExpectedPayment"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/expected/{expectedId}/payments/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a booking that paid what a partner station expects, and tell the partner */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                    expectedId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -85691,7 +85803,7 @@ export interface components {
         };
         FinanceDuesEntry: {
             /** Format: int32 */
-            accountId: number;
+            accountId: number | null;
             /** Format: int64 */
             amountCents: number;
             amountSet: boolean;
@@ -85710,6 +85822,8 @@ export interface components {
             minimumCents: number;
             /** Format: int64 */
             paidCents: number;
+            /** Format: int32 */
+            partnerAccountId: number | null;
             /** Format: int32 */
             planId: number;
             planName: string;
@@ -85744,6 +85858,7 @@ export interface components {
             entryId: number;
             /** Format: int32 */
             number: number;
+            reported: boolean;
             /** Format: int32 */
             year: number;
         };
@@ -85755,11 +85870,11 @@ export interface components {
         };
         FinanceDuesPlan: {
             /** Format: int32 */
-            accountId: number;
+            accountId: number | null;
             /** Format: int64 */
             amountCents: number;
             /** Format: int32 */
-            categoryId: number;
+            categoryId: number | null;
             createdAt: components["schemas"]["Instant"];
             dueOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
@@ -85778,6 +85893,10 @@ export interface components {
             paidCents: number;
             /** Format: int32 */
             paidCount: number;
+            /** Format: int32 */
+            partnerAccountId: number | null;
+            /** Format: int32 */
+            partnerCategoryId: number | null;
             rates: components["schemas"]["FinanceDuesRate"][];
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
@@ -85802,7 +85921,7 @@ export interface components {
         };
         FinanceDuesPlanRequest: {
             /** Format: int32 */
-            accountId?: number;
+            accountId?: number | null;
             /** Format: int64 */
             amountCents?: number;
             /** Format: int32 */
@@ -85812,6 +85931,8 @@ export interface components {
             fundId?: number | null;
             membersRaise?: boolean | null;
             name?: string | null;
+            /** Format: int32 */
+            partnerAccountId?: number | null;
             payers?: components["schemas"]["RestrictionAudience"] | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
             /** Format: int32 */
@@ -85828,7 +85949,7 @@ export interface components {
         };
         FinanceEventDuesRequest: {
             /** Format: int32 */
-            accountId?: number;
+            accountId?: number | null;
             /** Format: int64 */
             amountCents?: number;
             /** Format: int32 */
@@ -85841,9 +85962,39 @@ export interface components {
             fundId?: number | null;
             membersRaise?: boolean | null;
             name?: string | null;
+            /** Format: int32 */
+            partnerAccountId?: number | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
             /** Format: int32 */
             year?: number;
+        };
+        FinanceExpectedPayment: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: int64 */
+            amountCents: number;
+            bookingIds: number[];
+            /** Format: int32 */
+            categoryId: number;
+            /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
+            id: number;
+            open: boolean;
+            /** Format: int64 */
+            paidCents: number;
+            /** Format: int32 */
+            partnerId: number;
+            partnerName: string | null;
+            /** Format: uuid */
+            partnerStationUid: string;
+            planName: string;
+            purpose: string;
+            reference: string;
+            /** Format: int32 */
+            remoteEntryId: number;
+            /** Format: int32 */
+            remotePlanId: number;
         };
         FinanceFund: {
             /** Format: int32 */
@@ -86088,6 +86239,17 @@ export interface components {
             yearEnd: components["schemas"]["LocalDate"];
             yearStart: components["schemas"]["LocalDate"];
         };
+        FinanceReachedPartnerAccount: {
+            access: components["schemas"]["AccountAccess"];
+            /** Format: uuid */
+            accountUid: string;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            stationName: string;
+            /** Format: uuid */
+            stationUid: string;
+        };
         FinanceReceiptDonor: {
             /** Format: int32 */
             memberId: number;
@@ -86241,6 +86403,8 @@ export interface components {
             /** Format: int32 */
             duesEntryId?: number | null;
             /** Format: int32 */
+            expectedId?: number | null;
+            /** Format: int32 */
             fundId?: number | null;
             /** Format: int32 */
             invoiceId?: number | null;
@@ -86275,6 +86439,8 @@ export interface components {
         FinanceStatementLineView: {
             /** Format: int32 */
             duesEntryId: number | null;
+            /** Format: int32 */
+            expectedId: number | null;
             line: components["schemas"]["FinanceStatementLine"];
             suggestion: components["schemas"]["FinanceStatementSuggestion"] | null;
         };
@@ -86295,6 +86461,8 @@ export interface components {
             /** Format: int32 */
             duesEntryId: number | null;
             duesPlanName: string | null;
+            /** Format: int32 */
+            expectedId: number | null;
             /** Format: int32 */
             fundId: number | null;
             /** Format: int32 */
@@ -94222,11 +94390,11 @@ export interface components {
             people?: string[] | null;
         };
         /** @enum {string} */
-        StatementAction: "BOOK" | "LINK" | "PAY" | "DUES" | "IGNORE";
+        StatementAction: "BOOK" | "LINK" | "PAY" | "DUES" | "EXPECTED" | "IGNORE";
         /** @enum {string} */
         StatementFileFormat: "CAMT053" | "CSV";
         /** @enum {string} */
-        StatementOutcome: "BOOKED" | "LINKED" | "PAID" | "DUES" | "IGNORED";
+        StatementOutcome: "BOOKED" | "LINKED" | "PAID" | "DUES" | "EXPECTED" | "IGNORED";
         /** @enum {string} */
         StatementStatus: "OPEN" | "DONE";
         StationAiProvider: {
@@ -96908,6 +97076,7 @@ export type FinanceDuesPlanRequest = components['schemas']['FinanceDuesPlanReque
 export type FinanceDuesRate = components['schemas']['FinanceDuesRate'];
 export type FinanceDuesWaiver = components['schemas']['FinanceDuesWaiver'];
 export type FinanceEventDuesRequest = components['schemas']['FinanceEventDuesRequest'];
+export type FinanceExpectedPayment = components['schemas']['FinanceExpectedPayment'];
 export type FinanceFund = components['schemas']['FinanceFund'];
 export type FinanceGivenBudgetSetup = components['schemas']['FinanceGivenBudgetSetup'];
 export type FinanceGiveRequest = components['schemas']['FinanceGiveRequest'];
@@ -96927,6 +97096,7 @@ export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
 export type FinancePartnerAction = components['schemas']['FinancePartnerAction'];
 export type FinancePartnerActivity = components['schemas']['FinancePartnerActivity'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
+export type FinanceReachedPartnerAccount = components['schemas']['FinanceReachedPartnerAccount'];
 export type FinanceReceiptDonor = components['schemas']['FinanceReceiptDonor'];
 export type FinanceReceiptHolder = components['schemas']['FinanceReceiptHolder'];
 export type FinanceReceiptIssue = components['schemas']['FinanceReceiptIssue'];
@@ -99947,6 +100117,7 @@ export const SmtpEncryption = {
 export const StatementAction = {
     BOOK: "BOOK",
     DUES: "DUES",
+    EXPECTED: "EXPECTED",
     IGNORE: "IGNORE",
     LINK: "LINK",
     PAY: "PAY",
@@ -99960,6 +100131,7 @@ export const StatementFileFormat = {
 export const StatementOutcome = {
     BOOKED: "BOOKED",
     DUES: "DUES",
+    EXPECTED: "EXPECTED",
     IGNORED: "IGNORED",
     LINKED: "LINKED",
     PAID: "PAID",

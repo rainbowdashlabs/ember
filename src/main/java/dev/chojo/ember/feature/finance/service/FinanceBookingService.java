@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -70,6 +71,7 @@ public class FinanceBookingService {
     private final PayeeNames payees;
     private final StationRepository stations;
     private final FinanceFundRepository funds;
+    private final FinanceExpectedRepository expected;
 
     @Inject
     public FinanceBookingService(
@@ -81,7 +83,8 @@ public class FinanceBookingService {
             FinanceAccessService access,
             PayeeNames payees,
             FinanceFundRepository funds,
-            StationRepository stations) {
+            StationRepository stations,
+            FinanceExpectedRepository expected) {
         this.funds = funds;
         this.bookings = bookings;
         this.accounts = accounts;
@@ -91,6 +94,43 @@ public class FinanceBookingService {
         this.access = access;
         this.payees = payees;
         this.stations = stations;
+        this.expected = expected;
+    }
+
+    /**
+     * Builds the service for a caller with no payments of partner stations to look at, as most tests are.
+     *
+     * @param bookings   the bookings
+     * @param accounts   the accounts
+     * @param categories the categories
+     * @param invoices   the invoices
+     * @param dues       the dues
+     * @param access     who reaches which account
+     * @param payees     the names of payees
+     * @param funds      the funds
+     * @param stations   the stations
+     */
+    public FinanceBookingService(
+            FinanceBookingRepository bookings,
+            FinanceAccountRepository accounts,
+            FinanceCategoryRepository categories,
+            FinanceInvoiceRepository invoices,
+            FinanceDuesRepository dues,
+            FinanceAccessService access,
+            PayeeNames payees,
+            FinanceFundRepository funds,
+            StationRepository stations) {
+        this(
+                bookings,
+                accounts,
+                categories,
+                invoices,
+                dues,
+                access,
+                payees,
+                funds,
+                stations,
+                new FinanceExpectedRepository());
     }
 
     /**
@@ -530,14 +570,15 @@ public class FinanceBookingService {
     }
 
     /**
-     * Refuses a booking that paid an invoice or dues, which change and go with the invoice or the dues only, and a
-     * donation a receipt confirms, which stays as confirmed.
+     * Refuses a booking that paid an invoice, dues or a payment a partner station expects, which change and go with
+     * those only, and a donation a receipt confirms, which stays as confirmed.
      *
      * @param booking the booking
      */
     private void requireNoPayment(FinanceBooking booking) {
         if (invoices.paidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
         if (dues.entryPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_DUES.raise();
+        if (expected.expectedPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_EXPECTED.raise();
         requireUnconfirmed(booking);
     }
 

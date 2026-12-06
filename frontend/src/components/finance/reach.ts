@@ -3,25 +3,73 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {AccountAccess, type FinanceAccount, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {AccountAccess, type FinanceAccount, type FinanceReachedPartnerAccount, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
 import {listMyFunds, listReadableAccounts} from '@/api/finance'
+import {listReachedPartnerAccounts} from '@/api/financeFederation'
 
 /**
- * What a reader reaches of the station's finances: the accounts they read or keep the books of as a whole, and the
- * funds they read or keep the books of on their own.
+ * What a reader reaches of the station's finances: the accounts they read or keep the books of as a whole, the
+ * funds they read or keep the books of on their own, and the accounts of partner stations dues may be collected on.
  */
 export interface FinanceReachView {
     accounts: readonly ReadableAccount[]
     funds: readonly ReadableFund[]
+    partners?: readonly FinanceReachedPartnerAccount[]
+    /** Whether the reader sets up the station's finances, who alone keeps dues whose partner account is gone. */
+    managesFinances?: boolean
+}
+
+/** Where a dues plan or its dues are paid: an own account and fund, or an account of a partner station. */
+export interface DuesTargetRef {
+    accountId: number | null
+    fundId: number | null
+    partnerAccountId: number | null
 }
 
 /** A reach of nothing, until it is loaded. */
-export const NO_REACH: FinanceReachView = {accounts: [], funds: []}
+export const NO_REACH: FinanceReachView = {accounts: [], funds: [], partners: []}
 
 /** Loads what the reader reaches; whatever cannot be read counts as nothing. */
 export async function loadReach(): Promise<FinanceReachView> {
-    const [accounts, funds] = await Promise.all([listReadableAccounts().catch(() => []), listMyFunds().catch(() => [])])
-    return {accounts, funds}
+    const [accounts, funds, partners] = await Promise.all([
+        listReadableAccounts().catch(() => []), listMyFunds().catch(() => []), listReachedPartnerAccounts().catch(() => []),
+    ])
+    return {accounts, funds, partners}
+}
+
+/**
+ * Whether the reader keeps the books of dues: of their own account or fund, or of the partner's account they are
+ * collected on.
+ *
+ * @param reach  what the reader reaches
+ * @param target where the dues are paid
+ */
+export function booksTarget(reach: FinanceReachView, target: DuesTargetRef): boolean {
+    if (target.accountId !== null) return booksOn(reach, target.accountId, target.fundId)
+    if (target.partnerAccountId === null) return reach.managesFinances === true
+    return (reach.partners ?? []).some(entry => entry.id === target.partnerAccountId && entry.access === AccountAccess.BOOKKEEPER)
+}
+
+/**
+ * The name of where dues are paid: an own account, or a partner's account with its station.
+ *
+ * @param reach  what the reader reaches
+ * @param target where the dues are paid
+ * @return the name, or nothing where the reader does not reach it or the partner account is gone
+ */
+export function targetNameIn(reach: FinanceReachView, target: DuesTargetRef): string | undefined {
+    if (target.accountId !== null) return accountNameIn(reach, target.accountId)
+    const partner = (reach.partners ?? []).find(entry => entry.id === target.partnerAccountId)
+    return partner ? `${partner.name} (${partner.stationName})` : undefined
+}
+
+/**
+ * The partners' accounts the reader keeps the books of, where dues may be collected.
+ *
+ * @param reach what the reader reaches
+ */
+export function bookablePartners(reach: FinanceReachView): FinanceReachedPartnerAccount[] {
+    return (reach.partners ?? []).filter(entry => entry.access === AccountAccess.BOOKKEEPER)
 }
 
 /**

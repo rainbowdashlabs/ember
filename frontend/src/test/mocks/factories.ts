@@ -329,7 +329,7 @@ export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}):
     return {
         id: nextId++, stationId: 'test-station', accountId: 1, fundId: null, categoryId: 1, name: 'Beitrag 2026', year: 2026, amountCents: 6000,
         dueOn: '2026-03-31', membersRaise: false, sourceEventId: null, sourceEventDate: null, rates: [], entryCount: 0, openCount: 0, paidCount: 0, missingCents: 0, paidCents: 0,
-        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, partnerCategoryId: null, ...overrides,
     }
 }
 
@@ -338,7 +338,7 @@ export function createFinanceDuesEntry(overrides: Partial<FinanceDuesEntry> = {}
     return {
         id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, minimumCents: 6000, reference: 'B7K3F9Q', paidCents: 0,
         status: DuesStatus.OPEN, waiveReason: '', unregistered: false, amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null,
-        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, ...overrides,
     }
 }
 

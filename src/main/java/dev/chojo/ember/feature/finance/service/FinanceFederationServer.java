@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
@@ -42,6 +43,7 @@ import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository.SharedAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
@@ -49,7 +51,10 @@ import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBookingRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBudgetRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCancelRequest;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteDuesPayment;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedResult;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceFile;
@@ -74,6 +79,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -114,6 +120,9 @@ public class FinanceFederationServer implements FederationServer {
     private final FinanceYearService years;
     private final FinanceYearReportService reports;
     private final FinanceDocumentService documentService;
+    private final FinanceExpectedService expected;
+    private final FinanceCollectedService collected;
+    private final FinanceHolderRepository holders;
 
     @Inject
     public FinanceFederationServer(
@@ -134,7 +143,10 @@ public class FinanceFederationServer implements FederationServer {
             FinanceStatementRepository statements,
             FinanceYearService years,
             FinanceYearReportService reports,
-            FinanceDocumentService documentService) {
+            FinanceDocumentService documentService,
+            FinanceExpectedService expected,
+            FinanceCollectedService collected,
+            FinanceHolderRepository holders) {
         this.shares = shares;
         this.federation = federation;
         this.stations = stations;
@@ -153,12 +165,73 @@ public class FinanceFederationServer implements FederationServer {
         this.years = years;
         this.reports = reports;
         this.documentService = documentService;
+        this.expected = expected;
+        this.collected = collected;
+        this.holders = holders;
     }
 
     @Override
     public void serveOn(FederationEndpoints endpoints) {
         serveBooks(endpoints);
+        serveCollecting(endpoints);
         serveDuesStatementsAndYears(endpoints);
+    }
+
+    private void serveCollecting(FederationEndpoints endpoints) {
+        endpoints.<RemoteExpectedSync, RemoteExpectedResult>serve(
+                RemoteFinanceRoutes.SYNC_EXPECTED, (partner, params, body) -> syncExpected(partner, params, body));
+        endpoints.<RemoteDuesPayment, FinanceBooking>serve(
+                RemoteFinanceRoutes.PAY_EXPECTED, (partner, params, body) -> payExpected(partner, params, body));
+        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.UNDO_EXPECTED, (partner, params, body) -> {
+            undoExpected(partner, params, body);
+            return null;
+        });
+        endpoints.<RemoteCollectedPayment, Void>serve(RemoteFinanceRoutes.REPORT_COLLECTED, (partner, params, body) -> {
+            collected.report(partner, body);
+            return null;
+        });
+    }
+
+    RemoteExpectedResult syncExpected(ServingPartner partner, PathParams params, RemoteExpectedSync request) {
+        return Transactions.call(() -> {
+            var shared = requireWritable(partner, params);
+            return expected.sync(
+                    partner.partnerId(), shared.account(), shared.fundId(), params.integer("planId"), request);
+        });
+    }
+
+    FinanceBooking payExpected(ServingPartner partner, PathParams params, RemoteDuesPayment request) {
+        var booking = Transactions.call(() -> {
+            var shared = requireWritable(partner, params);
+            var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
+            var created = expected.payOn(
+                    readable(shared), payment, request.paidOn(), request.amountCents(), request.purpose(), null);
+            record(partner, shared, request.actor(), FinancePartnerAction.DUES_PAID, expectedName(payment));
+            return created;
+        });
+        expected.reportSoon();
+        return booking;
+    }
+
+    void undoExpected(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
+        Transactions.run(() -> {
+            var shared = requireWritable(partner, params);
+            var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
+            expected.undoOn(readable(shared), payment, params.integer("bookingId"));
+            record(partner, shared, actor, FinancePartnerAction.DUES_PAYMENT_UNDONE, expectedName(payment));
+        });
+        expected.reportSoon();
+    }
+
+    private static String holderName(SharedAccount shared, Map<Integer, String> holderNames) {
+        int holderId = shared.fund() != null
+                ? shared.fund().holderId()
+                : shared.account().holderId();
+        return holderNames.getOrDefault(holderId, shared.account().name());
+    }
+
+    private static String expectedName(FinanceExpectedPayment payment) {
+        return payment.planName() + ", " + payment.reference();
     }
 
     private void serveDuesStatementsAndYears(FederationEndpoints endpoints) {
@@ -250,6 +323,9 @@ public class FinanceFederationServer implements FederationServer {
 
     List<RemoteFinanceAccount> accounts(ServingPartner partner) {
         requireSharing(partner);
+        var holderNames = new HashMap<Integer, String>();
+        holders.findByStation(partner.servingStationId())
+                .forEach(holder -> holderNames.put(holder.id(), holder.name()));
         return shares.sharedWith(partner.partnerId()).stream()
                 .map(shared -> new RemoteFinanceAccount(
                         shared.account().id(),
@@ -265,7 +341,8 @@ public class FinanceFederationServer implements FederationServer {
                         shared.account().archived()
                                 || (shared.fund() != null && shared.fund().archived()),
                         shared.level(),
-                        shared.fundId()))
+                        shared.fundId(),
+                        holderName(shared, holderNames)))
                 .toList();
     }
 

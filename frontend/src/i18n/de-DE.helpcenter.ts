@@ -2890,6 +2890,9 @@ volumes:
             fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
                 + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
                 + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
+            expectedText: 'Kassiert eine Partnerwache Beiträge auf diesem Konto, stehen sie unter „Beiträge von Partnerwachen“: '
+                + 'Referenz, Plan, Partnerwache und ein Balken, wie weit bezahlt ist. Eine Kontoauszugszeile mit der Referenz wird '
+                + 'beim Einlesen gebucht und an die Partnerwache gemeldet. Wer die Bücher führt, nimmt eine solche Buchung dort zurück.',
             yearCloseTitle: 'Jahresabschluss und Prüfung',
             yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es ab, wer die Bücher des Kontos führt. Dazu gibst du '
                 + 'den Kontostand zum Jahresende ein, wie ihn der Kontoauszug oder die gezählte Kasse zeigt. Passt er zu '
@@ -3118,6 +3121,13 @@ volumes:
             eventFollowText: 'Wer für das Datum zusagt, schuldet den Beitrag. Wer sich abmeldet und noch nichts bezahlt hat, '
                 + 'steht auf „Abgemeldet“ und zahlt nichts mehr; Bezahltes bleibt stehen. Wer einen Beitrag von Hand erlässt '
                 + 'oder wieder verlangt, behält die Entscheidung, bis das Mitglied seine Zusage ändert.',
+            partnerTitle: 'Auf dem Konto einer Partnerwache kassieren',
+            partnerText: 'Teilt eine Partnerwache ein Konto oder einen Topf mit euch, damit ihr dort die Bücher führt, steht es '
+                + 'beim Anlegen unter „Konten von Partnerwachen“. Der Plan und die Beiträge bleiben bei euch, mit euren Mitgliedern, '
+                + 'ihren Referenzen und dem Zahlcode. Die Kategorie ist die der Partnerwache.',
+            partnerPaidText: 'Die Partnerwache bucht eine Zahlung mit der Referenz beim Einlesen ihres Kontoauszugs und meldet sie '
+                + 'hierher zurück, dann steht der Beitrag als bezahlt da. Eine Barzahlung trägst du wie gewohnt ein; sie wird bei '
+                + 'der Partnerwache gebucht. Eine Rechnung zu solchen Beiträgen stellt eure Wache nicht aus.',
         },
         financeDuesPlan: {
             title: 'Beitragsplan',

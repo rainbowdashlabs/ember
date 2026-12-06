@@ -20,7 +20,7 @@ import {
     type FinanceFund,
     type FinanceInvoice,
     type FinanceStatementView,
-    type FinanceStatementLineView,
+    type FinanceStatementLineView, type FinanceExpectedPayment,
 } from '@/api/generated/schema'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {choiceOf, decisionsOf, type StatementChoice} from '@/components/finance/statements'
@@ -29,6 +29,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import StatementActions from './statementview/StatementActions.vue'
 import StatementLineCard from './statementview/StatementLineCard.vue'
+import {undoExpectedPayment} from '@/api/finance'
 
 /**
  * The review of a bank statement for the bookkeepers of its account. Every open line starts with what the
@@ -49,6 +50,7 @@ const view = ref<FinanceStatementView | null>(null)
 const categories = ref<FinanceCategory[]>([])
 const invoices = ref<FinanceInvoice[]>([])
 const dues = ref<FinanceDuesEntry[]>([])
+const expected = ref<FinanceExpectedPayment[]>([])
 const choices = ref(new Map<number, StatementChoice>())
 
 function take(loaded: FinanceStatementView) {
@@ -66,9 +68,11 @@ const {loading, failure} = useAsyncLoader(async () => {
   const from = source.value
   const loaded = await from.statement(statementId.value)
   const accountId = loaded.statement.accountId
-  const [loadedCategories, loadedInvoices, loadedDues, loadedFunds] = await Promise.all([
+  const [loadedCategories, loadedInvoices, loadedDues, loadedFunds, loadedExpected] = await Promise.all([
     from.categories(), from.invoices().catch(() => []), from.openDues(accountId).catch(() => []), from.funds(accountId).catch(() => []),
+    from.expectedPayments(accountId).catch(() => []),
   ])
+  expected.value = loadedExpected
   categories.value = loadedCategories
   funds.value = loadedFunds
   invoices.value = loadedInvoices.filter(entry => !entry.ownReceipt).map(entry => entry.invoice)
@@ -86,8 +90,11 @@ const {running, failure: confirmFailure, run: confirm} = useAsyncAction(async ()
 })
 
 const {running: undoing, failure: undoFailure, run: undo} = useAsyncAction(async (line: FinanceStatementLineView) => {
-  if (line.duesEntryId === null || line.line.bookingId === null) return
-  await source.value.undoDuesPayment(line.duesEntryId, line.line.bookingId)
+  const bookingId = line.line.bookingId
+  if (bookingId === null) return
+  if (line.duesEntryId !== null) await source.value.undoDuesPayment(line.duesEntryId, bookingId)
+  else if (line.expectedId !== null && source.value.partner === null) await undoExpectedPayment(line.line.accountId, line.expectedId, bookingId)
+  else return
   take(await source.value.statement(statementId.value))
 })
 
@@ -116,7 +123,7 @@ function setChoice(lineId: number, next: StatementChoice | undefined) {
                           :discardable="!anyConfirmed" @confirm="confirm" @discard="requestDelete(view.statement.id)"/>
         <FailureAlert :failure="confirmFailure ?? undoFailure ?? discardFailure"/>
         <StatementLineCard v-for="line in view.lines" :key="line.line.id" :model-value="choices.get(line.line.id)" :view="line"
-                           :categories="categories" :invoices="invoices" :dues="dues" :funds="funds" :undoing="undoing"
+                           :categories="categories" :invoices="invoices" :dues="dues" :expected="expected" :funds="funds" :undoing="undoing" :undoes-expected="source.partner === null"
                            @update:model-value="next => setChoice(line.line.id, next)" @undo="undo"/>
       </div>
     </AsyncSection>

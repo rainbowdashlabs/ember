@@ -10,6 +10,7 @@ import {INVOICE_MAX_BYTES, PARTNER_INVOICE_MAX_BYTES} from './uploads'
 import {DuesStatus} from '@/api/generated/schema'
 import type {
     AccountOpening,
+    FinanceExpectedPayment,
     AccountSummary,
     BookingLine,
     BookingRequest,
@@ -103,6 +104,8 @@ export interface FinanceSource {
     removeStatement(statementId: number): Promise<void>
     /** The open dues paid into an account, which statement lines can pay. */
     openDues(accountId: number): Promise<FinanceDuesEntry[]>
+    /** The open payments partner stations expect on an account, which this station books; none through a share. */
+    expectedPayments(accountId: number): Promise<FinanceExpectedPayment[]>
 }
 
 /** How a statement file is read: a bank layout, the columns named, or the layout found afresh. */
@@ -173,6 +176,7 @@ export function localFinanceSource(): FinanceSource {
         confirmStatement: (statementId, decisions) => local.confirmStatement(statementId, decisions),
         removeStatement: statementId => local.removeStatement(statementId),
         openDues: async accountId => (await local.listMissingDues()).filter(entry => entry.accountId === accountId),
+        expectedPayments: async accountId => (await local.listExpectedPayments(accountId)).filter(payment => payment.open && payment.paidCents < payment.amountCents),
     }
 }
 
@@ -230,6 +234,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         confirmStatement: (statementId, decisions) => partner.confirmFederatedStatement(stationUid, accountUid, statementId, decisions),
         removeStatement: statementId => partner.removeFederatedStatement(stationUid, accountUid, statementId),
         openDues: () => openPartnerDues(stationUid, accountUid),
+        expectedPayments: async () => [],
     }
 }
 

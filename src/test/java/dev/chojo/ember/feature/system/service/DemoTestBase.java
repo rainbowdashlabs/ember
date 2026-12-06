@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -33,8 +34,10 @@ import dev.chojo.ember.feature.finance.service.FinanceAddressBookService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
+import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import dev.chojo.ember.feature.finance.service.FinanceExpectedService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -254,6 +257,14 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 access,
                 stationRepo,
                 memberNameResolver);
+        var expected = new FinanceExpectedService(
+                new FinanceExpectedRepository(),
+                bookingService,
+                categoryRepo,
+                new FinanceFundRepository(),
+                new FederationRepository(),
+                transport.transport(),
+                Runnable::run);
         var statements = new FinanceStatementService(
                 statementRepo,
                 bookings,
@@ -263,7 +274,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
-                duesService);
+                duesService,
+                expected);
         var reports = new FinanceYearReportService(
                 bookingService,
                 years,
@@ -297,7 +309,17 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 statementRepo,
                 years,
                 reports,
-                documents));
+                documents,
+                expected,
+                new FinanceCollectedService(
+                        duesRepo,
+                        new FinancePartnerRepository(),
+                        new FederationRepository(),
+                        federation,
+                        transport.transport(),
+                        new DomainEventBus(Set.of()),
+                        Runnable::run),
+                holders));
         var shares = new FinanceShareService(shareRepo, federation, stationRepo);
         var partners = new FinancePartnerService(
                 new FinancePartnerRepository(),

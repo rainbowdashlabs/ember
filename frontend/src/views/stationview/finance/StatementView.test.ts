@@ -52,9 +52,10 @@ function line(id: number, amountCents: number, action: StatementAction, parts: P
         },
         suggestion: outcome ? null : {
             action, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, ...parts,
+            counterpartyId: null, memberId: null, counterpartyName: `Name ${id}`, duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, expectedId: null, ...parts,
         },
         duesEntryId: null,
+        expectedId: null,
     }
 }
 
@@ -72,7 +73,7 @@ function duesEntry(id: number, accountId: number, amountCents: number, paidCents
     return {
         id, planId: 1, stationId: 'station', memberId: 7, memberName: 'Paul Becker', amountCents, minimumCents: amountCents, reference: 'B7K3F9Q', paidCents, status: DuesStatus.OPEN, waiveReason: '',
         unregistered: false, amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null,
-        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', partnerAccountId: null,
     }
 }
 
@@ -168,7 +169,7 @@ describe('StatementView', () => {
 
     it('marks a line booked by reference and takes its payment back, reading the statement again', async () => {
         const booked = line(4, 3000, StatementAction.DUES, {}, StatementOutcome.DUES)
-        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9}
+        const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9, expectedId: null}
         const wrapper = await page(statement([byReference], StatementStatus.DONE, 0))
         api.getStatement.mockResolvedValue(statement([line(4, 3000, StatementAction.DUES, {duesEntryId: 9, byReference: true})], StatementStatus.OPEN, 0))
 

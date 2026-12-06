@@ -179,7 +179,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
-                duesService);
+                duesService,
+                FinanceExpectedServices.withoutPartners(bookingService));
         guards = new FinanceStatementGuards(statementRepo, access);
         setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
         var categories = new FinanceCategoryService(

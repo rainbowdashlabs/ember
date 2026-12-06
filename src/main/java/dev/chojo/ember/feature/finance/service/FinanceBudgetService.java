@@ -536,8 +536,13 @@ public class FinanceBudgetService {
                 || (budget.accountId() != null && archivedAccounts.contains(budget.accountId()));
     }
 
-    /** Refuses a year before 2000 or more than ten years after the financial year running at the station. */
-    private void requirePlannableYear(int stationId, int year) {
+    /**
+     * Refuses a year before 2000 or more than ten years after the financial year running at the station.
+     *
+     * @param stationId the station
+     * @param year      the financial year
+     */
+    public void requirePlannableYear(int stationId, int year) {
         int current = categories.settings(stationId).yearOf(todayAt(stationId)).year();
         if (year < FIRST_PLANNABLE_YEAR || year > current + YEARS_AHEAD) {
             throw FinanceRefusal.BUDGET_YEAR_INVALID.raise();

@@ -15,7 +15,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ProgressBar from '@/components/feedback/ProgressBar.vue'
 import type {FinanceCategory, FinanceDuesPlan} from '@/api/generated/schema'
 import {listCategories, listEventFees} from '@/api/finance'
-import {bookableAccounts, loadReach, NO_REACH, type FinanceReachView} from '@/components/finance/reach'
+import {bookableAccounts, bookablePartners, loadReach, NO_REACH, type FinanceReachView} from '@/components/finance/reach'
 import {listGroups} from '@/api/memberGroups'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {formatCents} from '@/components/finance/money'
@@ -48,7 +48,8 @@ const choices = ref<AudienceChoices>({groups: [], tags: [], members: []})
 const asking = ref(false)
 
 const bookkeeping = computed(() => bookableAccounts(reach.value))
-const mayAsk = computed(() => props.canEditEvent && bookkeeping.value.length > 0)
+const partners = computed(() => bookablePartners(reach.value))
+const mayAsk = computed(() => props.canEditEvent && (bookkeeping.value.length > 0 || partners.value.length > 0))
 const event = computed(() => ({eventId: props.eventId, date: props.date, name: props.eventName}))
 
 const {failure, reload} = useAsyncLoader(async () => {
@@ -92,7 +93,7 @@ async function asked(plan: FinanceDuesPlan) {
       </ul>
       <MutedText tag="p" size="sm">{{ t('finance.dues.event.hint') }}</MutedText>
     </NeutralContainer>
-    <DuesPlanDialog v-if="mayAsk" v-model="asking" :plan="null" :accounts="bookkeeping" :categories="categories" :choices="choices"
+    <DuesPlanDialog v-if="mayAsk" v-model="asking" :plan="null" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices"
                     :today="today" :event="event" :on-saved="asked"/>
   </div>
 </template>

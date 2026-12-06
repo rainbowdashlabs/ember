@@ -336,7 +336,7 @@ export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
         id: 1, stationId: STATION, accountId: 1, fundId: null, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true, sourceEventId: null, sourceEventDate: null,
         rates: [{groupId: 1, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400,
-        createdAt: CREATED, updatedAt: CREATED,
+        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null,
     },
 ]
 
@@ -346,7 +346,7 @@ const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5'
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', unregistered: false, amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, ...parts,
     }
 }
 
@@ -385,7 +385,7 @@ function statementLine(
 
 const NO_SUGGESTION = {
     invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null, categoryId: null,
-    counterpartyId: null, memberId: null, counterpartyName: '', duesEntryId: null, duesPlanName: null, byReference: false, fundId: null,
+    counterpartyId: null, memberId: null, counterpartyName: '', duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, expectedId: null,
 } as const
 
 /**
@@ -396,17 +396,17 @@ const NO_SUGGESTION = {
 export const SAMPLE_STATEMENT_LINES: readonly FinanceStatementLineView[] = [
     {line: statementLine(1, '2026-06-02', -59990, 'Feuerwehrbedarf Müller GmbH', 'Rechnung 2026-117'),
         suggestion: {...NO_SUGGESTION, action: StatementAction.PAY, invoiceId: 2, invoiceNumber: '2026-117', categoryId: 3,
-            counterpartyId: 1, counterpartyName: 'Feuerwehrbedarf Müller GmbH'}, duesEntryId: null},
+            counterpartyId: 1, counterpartyName: 'Feuerwehrbedarf Müller GmbH'}, duesEntryId: null, expectedId: null},
     {line: statementLine(2, '2026-06-03', 30000, 'Kasse Getränke', 'Einzahlung Wechselgeld'),
         suggestion: {...NO_SUGGESTION, action: StatementAction.LINK, bookingId: 5, bookingYear: 2026, bookingNumber: 5,
-            counterpartyName: 'Kasse Getränke'}, duesEntryId: null},
+            counterpartyName: 'Kasse Getränke'}, duesEntryId: null, expectedId: null},
     {line: statementLine(3, '2026-06-05', 5000, 'Autohaus Lange', 'Spende Jugendfeuerwehr', {counterpartyIban: 'DE02120300000000202051'}),
-        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, categoryId: 1, counterpartyId: 2, counterpartyName: 'Autohaus Lange'}, duesEntryId: null},
+        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, categoryId: 1, counterpartyId: 2, counterpartyName: 'Autohaus Lange'}, duesEntryId: null, expectedId: null},
     {line: statementLine(4, '2026-06-30', -790, 'Sparkasse', 'Kontoführung Juni'),
-        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, counterpartyName: 'Sparkasse'}, duesEntryId: null},
-    {line: statementLine(5, '2026-06-30', 12, 'Sparkasse', 'Zinsen', {outcome: StatementOutcome.IGNORED}), suggestion: null, duesEntryId: null},
+        suggestion: {...NO_SUGGESTION, action: StatementAction.BOOK, counterpartyName: 'Sparkasse'}, duesEntryId: null, expectedId: null},
+    {line: statementLine(5, '2026-06-30', 12, 'Sparkasse', 'Zinsen', {outcome: StatementOutcome.IGNORED}), suggestion: null, duesEntryId: null, expectedId: null},
     {line: statementLine(6, '2026-06-08', 3000, 'Petra Becker', 'B7K3F9Q Jahresbeitrag 2026 Mia Becker',
-        {outcome: StatementOutcome.DUES, bookingId: 41, byReference: true}), suggestion: null, duesEntryId: 1},
+        {outcome: StatementOutcome.DUES, bookingId: 41, byReference: true}), suggestion: null, duesEntryId: 1, expectedId: null},
 ]
 
 function financeDocument(id: number, kind: FinanceDocumentKind, reference: string, recipientName: string, amountCents: number, parts: Partial<FinanceDocument> = {}): FinanceDocument {

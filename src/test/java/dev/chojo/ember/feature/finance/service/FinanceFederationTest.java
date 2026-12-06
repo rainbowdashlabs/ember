@@ -30,10 +30,12 @@ import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
@@ -54,6 +56,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -65,6 +68,9 @@ import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBookingRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBudgetRequest;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedEntry;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemotePaymentRequest;
@@ -87,6 +93,7 @@ import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -119,6 +126,8 @@ class FinanceFederationTest extends RepositoryTestBase {
     private static FinanceCategoryService categories;
     private static FinanceBudgetService budgets;
     private static final FinanceShareRepository shareRepo = new FinanceShareRepository();
+    private static FinanceExpectedService expectedService;
+    private static FinanceCollectedService collectedService;
     private static final FinanceAddressBookRepository addressBook = new FinanceAddressBookRepository();
 
     private static Station association;
@@ -138,6 +147,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                     + "\"ibanColumn\":\"IBAN\"}";
     private static FinanceInvoiceService invoices;
     private static FinanceDuesService duesService;
+    private static FinanceStatementService statementService;
     private static FinanceFederationServer server;
     private static FinanceDocumentService documentService;
     private static FederatedFinanceRecordsService records;
@@ -211,6 +221,14 @@ class FinanceFederationTest extends RepositoryTestBase {
         var addressBookService =
                 new FinanceAddressBookService(addressBook, access, stationMemberRepo, new PaymentCodeService());
         var duesRepo = new FinanceDuesRepository();
+        collectedService = new FinanceCollectedService(
+                duesRepo,
+                new FinancePartnerRepository(),
+                federationRepo,
+                federationService,
+                transport.transport(),
+                eventBus,
+                Runnable::run);
         duesService = new FinanceDuesService(
                 duesRepo,
                 invoiceRepo,
@@ -224,9 +242,19 @@ class FinanceFederationTest extends RepositoryTestBase {
                 privateTags,
                 new PaymentCodeService(),
                 new GuardianPolicy(stationMemberRepo),
-                eventBus);
+                eventBus,
+                new FinancePartnerRepository(),
+                collectedService);
         var statementRepo = new FinanceStatementRepository();
-        var statementService = new FinanceStatementService(
+        expectedService = new FinanceExpectedService(
+                new FinanceExpectedRepository(),
+                bookingService,
+                categoryRepo,
+                new FinanceFundRepository(),
+                federationRepo,
+                transport.transport(),
+                Runnable::run);
+        statementService = new FinanceStatementService(
                 statementRepo,
                 bookingRepo,
                 access,
@@ -235,7 +263,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
-                duesService);
+                duesService,
+                expectedService);
         var years = new FinanceYearService(
                 yearRepo, bookingRepo, accounts, bookingService, categoryRepo, access, stationRepo, memberNameResolver);
         documentService = mock(FinanceDocumentService.class);
@@ -272,7 +301,10 @@ class FinanceFederationTest extends RepositoryTestBase {
                 statementRepo,
                 years,
                 reports,
-                documentService);
+                documentService,
+                expectedService,
+                collectedService,
+                new FinanceHolderRepository());
         transport.serve(server);
         shares = new FinanceShareService(shareRepo, federationService, stationRepo);
         partnerService = new FinancePartnerService(
@@ -636,6 +668,205 @@ class FinanceFederationTest extends RepositoryTestBase {
                         new ServingPartner(associationSide(), youth.uid()),
                         new PathParams(Map.of("accountUid", uid.toString()), Map.of()),
                         bookingRequest(DAY)));
+    }
+
+    /**
+     * Dues of the youth station collected on the fund the association shares with it: the association expects them
+     * by reference, books a statement line carrying one on import onto the fund and reports it back, so the youth
+     * station sees the dues paid; an undo there opens them again. The youth station's bookkeeper pays by hand through
+     * the share. A reference already carried by the association's own dues on the account is refused, and removing
+     * the plan lets the association expect nothing more.
+     */
+    @Test
+    void duesCollectedOnAPartnersFundAreBookedThereAndReportedBack() {
+        switchOn();
+        var fundRepo = new FinanceFundRepository();
+        var first = fundRepo.create(youthAccount.id(), holder.id(), "Förderverein", 0);
+        fundRepo.assignUnassigned(youthAccount.id(), first.id());
+        var camp = fundRepo.create(youthAccount.id(), holder.id(), "Jugendfeuerwehr", 0);
+        shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
+        var keeper = stationSession(warden);
+        var mirror = shared.getFirst().id();
+
+        var plan = duesService.create(
+                keeper,
+                new FinanceDuesService.DuesTarget(null, mirror),
+                new DuesPlanDraft(income.id(), "Zeltlager", DAY.getYear(), 4_000L, DAY, List.of(), false, null),
+                only(auditor));
+        assertTrue(plan.collectedByPartner());
+        var entry = duesService.entries(keeper, plan).getFirst();
+        var onAccount = new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER);
+        var expected = expectedService.expectedOn(onAccount);
+        assertEquals(1, expected.size());
+        assertEquals(entry.reference(), expected.getFirst().reference());
+        assertEquals(camp.id(), expected.getFirst().fundId());
+        assertEquals(4_000, expected.getFirst().amountCents());
+
+        String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;40,00;%s Zeltlager;Anke Prüfer;\n"
+                .formatted(DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")), entry.reference());
+        var view = statementService.upload(
+                stationSession(treasurer),
+                onAccount,
+                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                null,
+                MAPPING,
+                false);
+        var line = view.lines().getFirst().line();
+        assertEquals(StatementOutcome.EXPECTED, line.outcome());
+        var booking = new FinanceBookingRepository()
+                .findById(Objects.requireNonNull(line.bookingId()))
+                .orElseThrow();
+        assertEquals(camp.id(), booking.fundId());
+        assertEquals(income.id(), booking.categoryId());
+        var paid = duesService.requireEntry(keeper, entry.id());
+        assertEquals(DuesStatus.PAID, paid.status());
+        assertTrue(duesService.payments(paid).getFirst().reported());
+        assertRefused(
+                FinanceRefusal.BOOKING_PAYS_EXPECTED, () -> bookingService.delete(stationSession(treasurer), booking));
+
+        expectedService.undoOn(onAccount, expectedService.expectedOn(onAccount).getFirst(), booking.id());
+        expectedService.reportSoon();
+        assertEquals(
+                DuesStatus.OPEN, duesService.requireEntry(keeper, entry.id()).status());
+
+        var byHand = duesService.pay(keeper, duesService.requireEntry(keeper, entry.id()), DAY, 1_000L, null);
+        assertEquals(camp.id(), byHand.fundId());
+        assertEquals(1_000, duesService.requireEntry(keeper, entry.id()).paidCents());
+        assertEquals(1_000, expectedService.expectedOn(onAccount).getFirst().paidCents());
+        assertRefused(FinanceRefusal.DUES_HAVE_PAYMENTS, () -> duesService.delete(keeper, plan));
+        duesService.undoPayment(keeper, duesService.requireEntry(keeper, entry.id()), byHand.id());
+        assertEquals(0, duesService.requireEntry(keeper, entry.id()).paidCents());
+
+        var own = duesService.create(
+                stationSession(treasurer),
+                youthAccount.id(),
+                new DuesPlanDraft(income.id(), "Vereinsbeitrag", DAY.getYear(), 3_000L, DAY, List.of()),
+                only(treasurer));
+        var ownReference =
+                duesService.entries(stationSession(treasurer), own).getFirst().reference();
+        var clash = expectedService.sync(
+                associationSide().id(),
+                youthAccount,
+                camp.id(),
+                plan.id(),
+                new RemoteExpectedSync(
+                        income.id(),
+                        "Zeltlager",
+                        List.of(new RemoteExpectedEntry(entry.id(), ownReference, 4_000, ""))));
+        assertEquals(List.of(entry.id()), clash.takenEntryIds());
+        collectedService.sync(youth.id(), plan.id());
+        assertEquals(
+                entry.reference(),
+                expectedService.expectedOn(onAccount).getFirst().reference());
+
+        duesService.delete(keeper, plan);
+        assertTrue(expectedService.expectedOn(onAccount).stream().noneMatch(FinanceExpectedPayment::open));
+    }
+
+    /**
+     * Collecting on a partner's account keeps to the share and to the people named for it: a partner's report counts
+     * only from the partner the account belongs to and while the finances are imported; the keeping station takes a
+     * sync only to keep the books, with an income category and valid references; a member without the books of the
+     * shared account neither sees nor sets up such a plan; a statement line is assigned to an expected payment by
+     * hand, never over what is missing; and a reference is drawn again only within its own plan.
+     */
+    @Test
+    void collectingKeepsToTheShareAndItsPeople() {
+        switchOn();
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+        var shared = partnerService.sharedAccounts(youth.id());
+        partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), RestrictionAudience.empty());
+        var keeper = stationSession(warden);
+        var target = new FinanceDuesService.DuesTarget(null, shared.getFirst().id());
+        var draft = new DuesPlanDraft(income.id(), "Zeltlager", DAY.getYear(), 4_000L, DAY, List.of(), false, null);
+
+        assertRefused(
+                FinanceRefusal.DUES_PLAN_NOT_HERE,
+                () -> duesService.create(stationSession(auditor), target, draft, only(auditor)));
+        assertRefused(
+                FinanceRefusal.BOOKING_CATEGORY_DIRECTION,
+                () -> duesService.create(
+                        keeper,
+                        target,
+                        new DuesPlanDraft(gear.id(), "Zeltlager", DAY.getYear(), 4_000L, DAY, List.of(), false, null),
+                        only(auditor)));
+        var plan = duesService.create(keeper, target, draft, only(auditor));
+        assertTrue(duesService.plans(stationSession(auditor)).stream().noneMatch(found -> found.id() == plan.id()));
+        var entry = duesService.entries(keeper, plan).getFirst();
+        var onAccount = new ReadableAccount(youthAccount, AccountAccess.BOOKKEEPER);
+        var payment = expectedService.expectedOn(onAccount).getFirst();
+
+        var fromYouth = new ServingPartner(youthSide(), association.uid());
+        var fromAssociation = new ServingPartner(associationSide(), youth.uid());
+        var report = new RemoteCollectedPayment(entry.id(), 999_999, 1_000, DAY, false);
+        federationRepo.upsertCapability(associationSide().id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, true);
+        assertRefused(
+                FinanceRefusal.COLLECTED_PAYMENT_NOT_HERE, () -> collectedService.report(fromAssociation, report));
+        federationRepo.upsertCapability(youthSide().id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, false);
+        assertRefused(FinanceRefusal.FINANCE_NOT_SHARED, () -> collectedService.report(fromYouth, report));
+        federationRepo.upsertCapability(youthSide().id(), CapabilityType.FINANCE_SHARE, Direction.IMPORT, true);
+
+        var accountParams = new PathParams(
+                Map.of(
+                        "accountUid",
+                        shareRepo.uidOf(youthAccount.id()).orElseThrow().toString(),
+                        "planId",
+                        "77"),
+                Map.of());
+        assertRefused(
+                FinanceRefusal.EXPECTED_PAYMENT_INVALID,
+                () -> server.syncExpected(
+                        fromAssociation,
+                        accountParams,
+                        new RemoteExpectedSync(
+                                income.id(), "X", List.of(new RemoteExpectedEntry(1, "nope", 100, "")))));
+        assertRefused(
+                FinanceRefusal.BOOKING_CATEGORY_DIRECTION,
+                () -> server.syncExpected(
+                        fromAssociation, accountParams, new RemoteExpectedSync(gear.id(), "X", List.of())));
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
+        assertRefused(
+                FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
+                () -> server.syncExpected(
+                        fromAssociation, accountParams, new RemoteExpectedSync(income.id(), "X", List.of())));
+        shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
+
+        String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;50,00;Lager Anke;Anke Prüfer;\n%s;15,00;Lager Anke;Anke Prüfer;\n"
+                .formatted(
+                        DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")),
+                        DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+        var view = statementService.upload(
+                stationSession(treasurer),
+                onAccount,
+                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                null,
+                MAPPING,
+                false);
+        var tooMuch = view.lines().getFirst().line();
+        var fitting = view.lines().getLast().line();
+        assertRefused(
+                FinanceRefusal.DUES_OVERPAID,
+                () -> statementService.confirm(
+                        stationSession(treasurer),
+                        view.statement(),
+                        List.of(FinanceStatementDecision.expected(tooMuch.id(), payment.id()))));
+        var confirmed = statementService.confirm(
+                stationSession(treasurer),
+                view.statement(),
+                List.of(FinanceStatementDecision.expected(fitting.id(), payment.id())));
+        var line = confirmed.lines().stream()
+                .filter(found -> found.line().id() == fitting.id())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(StatementOutcome.EXPECTED, line.line().outcome());
+        assertEquals(payment.id(), line.expectedId());
+        assertEquals(1_500, duesService.requireEntry(keeper, entry.id()).paidCents());
+
+        String before = entry.reference();
+        new FinanceDuesRepository().redrawReference(plan.id() + 1, entry.id());
+        assertEquals(before, duesService.requireEntry(keeper, entry.id()).reference());
     }
 
     /**

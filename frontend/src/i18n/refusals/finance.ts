@@ -176,4 +176,10 @@ export default {
     'FI-196': 'Dieses Konto ist schon in Töpfe aufgeteilt',
     'FI-197': 'Teile das Konto zuerst auf, dann lassen sich Töpfe hinzufügen',
     'FI-198': 'Geteilt ist nur ein Topf dieses Kontos, und das gehört zum ganzen Konto',
+    'FI-199': 'Diese Zahlung wird auf diesem Konto nicht erwartet',
+    'FI-200': 'Diese Buchung hat eine Zahlung genommen, die eine Partnerwache erwartet; nimm sie dort zurück',
+    'FI-201': 'Eine erwartete Zahlung braucht eine gültige Referenz und einen Betrag',
+    'FI-202': 'Das Konto der Partnerwache, auf das diese Beiträge gehen, ist nicht mehr mit eurer Wache geteilt',
+    'FI-203': 'Diese Beiträge werden nicht auf einem Konto dieser Partnerwache kassiert',
+    'FI-204': 'Für Beiträge, die auf dem Konto einer Partnerwache eingehen, stellt eure Wache keine Rechnung aus',
 }

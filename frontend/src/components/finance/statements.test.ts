@@ -16,9 +16,10 @@ function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineVi
         },
         suggestion: suggestion === null ? null : {
             action: StatementAction.BOOK, invoiceId: null, invoiceNumber: null, bookingId: null, bookingYear: null, bookingNumber: null,
-            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, ...suggestion,
+            categoryId: null, counterpartyId: null, memberId: null, counterpartyName: 'Post', duesEntryId: null, duesPlanName: null, byReference: false, fundId: null, expectedId: null, ...suggestion,
         },
         duesEntryId: null,
+        expectedId: null,
     }
 }
 
@@ -33,10 +34,10 @@ describe('statement choices', () => {
         expect(choiceComplete(booking)).toBe(false)
         expect(choiceComplete({...booking, categoryId: 3})).toBe(true)
         expect(choiceComplete({...booking, action: StatementAction.IGNORE})).toBe(true)
-        const dues = choiceOf(line(3, {action: StatementAction.DUES, duesEntryId: 12}))
-        expect(dues).toMatchObject({action: StatementAction.DUES, duesEntryId: 12})
+        const dues = choiceOf(line(3, {action: StatementAction.DUES, duesEntryId: 12, expectedId: null}))
+        expect(dues).toMatchObject({action: StatementAction.DUES, duesEntryId: 12, expectedId: null})
         expect(choiceComplete(dues)).toBe(true)
-        expect(choiceComplete({...dues, duesEntryId: null})).toBe(false)
+        expect(choiceComplete({...dues, duesEntryId: null, expectedId: null})).toBe(false)
     })
 
     it('send only the complete choices of open lines, with only what their action takes', () => {
@@ -45,8 +46,8 @@ describe('statement choices', () => {
         choices.set(4, {...choiceOf(lines[3]!), action: StatementAction.IGNORE, categoryId: 9})
 
         expect(decisionsOf(lines, choices)).toEqual([
-            {lineId: 1, action: StatementAction.BOOK, categoryId: 3, counterpartyId: 4, memberId: null, counterpartyName: 'Post', invoiceId: null, bookingId: null, duesEntryId: null, fundId: null},
-            {lineId: 4, action: StatementAction.IGNORE, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, invoiceId: null, bookingId: null, duesEntryId: null, fundId: null},
+            {lineId: 1, action: StatementAction.BOOK, categoryId: 3, counterpartyId: 4, memberId: null, counterpartyName: 'Post', invoiceId: null, bookingId: null, duesEntryId: null, fundId: null, expectedId: null},
+            {lineId: 4, action: StatementAction.IGNORE, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, invoiceId: null, bookingId: null, duesEntryId: null, fundId: null, expectedId: null},
         ])
     })
 })
@@ -65,5 +66,16 @@ describe('csvHeadings', () => {
         expect(isCamt('\uFEFF  <?xml version="1.0"?>')).toBe(true)
         expect(isCamt('Datum;Betrag')).toBe(false)
         expect(decodeStatement(new Uint8Array([0x4d, 0xe4, 0x72, 0x7a]).buffer)).toBe('März')
+    })
+
+    it('pays what a partner station expects with a line, sending only the expected payment', () => {
+        const view = line(7, {action: StatementAction.EXPECTED, expectedId: 12, categoryId: 3, byReference: true})
+        const choice = choiceOf(view)
+        expect(choice.expectedId).toBe(12)
+        expect(choiceComplete(choice)).toBe(true)
+        expect(choiceComplete({...choice, expectedId: null})).toBe(false)
+        expect(decisionsOf([view], new Map([[7, choice]]))).toEqual([
+            {lineId: 7, action: StatementAction.EXPECTED, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: null, invoiceId: null, bookingId: null, duesEntryId: null, fundId: null, expectedId: 12},
+        ])
     })
 })

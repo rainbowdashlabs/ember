@@ -30,11 +30,13 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param planName     what the plan is called
  * @param year         the year the dues are for
  * @param dueOn        the day the dues are due
- * @param accountId    the account the dues are paid into
+ * @param accountId    the own account the dues are paid into, or null where they are collected on a partner's
  * @param fundId          the fund of the split account the dues are paid into, or null
  * @param sourceEventId   the appointment whose sign-ups the plan follows, or null
  * @param sourceEventDate the date of that appointment, or null
  * @param documentId   the invoice issued for the dues, null while none was
+ * @param partnerAccountId the account of a partner station the dues are collected on, as this station knows it,
+ *                         or null
  */
 public record FinanceDuesEntry(
         int id,
@@ -53,13 +55,14 @@ public record FinanceDuesEntry(
         String planName,
         int year,
         LocalDate dueOn,
-        int accountId,
+        @Nullable Integer accountId,
         @Nullable Integer fundId,
         @Nullable Integer sourceEventId,
         @Nullable LocalDate sourceEventDate,
         @Nullable Integer documentId,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        @Nullable Integer partnerAccountId) {
 
     /** Reads an entry row joined with its plan and the sum of its payments. */
     public static RowMapping<FinanceDuesEntry> map() {
@@ -83,13 +86,14 @@ public record FinanceDuesEntry(
                     row.getString("plan_name"),
                     row.getInt("year"),
                     row.getObject("due_on", LocalDate.class),
-                    row.getInt("account_id"),
+                    row.getObject("account_id", Integer.class),
                     row.getObject("fund_id", Integer.class),
                     row.getObject("source_event_id", Integer.class),
                     row.getObject("source_event_date", LocalDate.class),
                     row.getObject("document_id", Integer.class),
                     row.get("created_at", INSTANT_TIMESTAMP),
-                    row.get("updated_at", INSTANT_TIMESTAMP));
+                    row.get("updated_at", INSTANT_TIMESTAMP),
+                    row.getObject("partner_account_id", Integer.class));
         };
     }
 
@@ -122,7 +126,8 @@ public record FinanceDuesEntry(
                 sourceEventDate,
                 documentId,
                 createdAt,
-                updatedAt);
+                updatedAt,
+                partnerAccountId);
     }
 
     /**

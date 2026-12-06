@@ -26,13 +26,15 @@ export interface StatementChoice {
     invoiceId: number | null
     bookingId: number | null
     duesEntryId: number | null
+    /** The payment a partner station expects that the line pays. */
+    expectedId: number | null
     /** The fund of a split account a new booking goes to, or null for the first fund and on an account that is not split. */
     fundId: number | null
 }
 
 /** The actions in the order the review offers them. */
 export const STATEMENT_ACTIONS: readonly StatementAction[] = [
-    StatementAction.PAY, StatementAction.DUES, StatementAction.LINK, StatementAction.BOOK, StatementAction.IGNORE,
+    StatementAction.PAY, StatementAction.DUES, StatementAction.EXPECTED, StatementAction.LINK, StatementAction.BOOK, StatementAction.IGNORE,
 ]
 
 /**
@@ -52,6 +54,7 @@ export function choiceOf(view: FinanceStatementLineView): StatementChoice {
         invoiceId: suggestion?.invoiceId ?? null,
         bookingId: suggestion?.bookingId ?? null,
         duesEntryId: suggestion?.duesEntryId ?? null,
+        expectedId: suggestion?.expectedId ?? null,
         fundId: suggestion?.fundId ?? null,
     }
 }
@@ -67,6 +70,7 @@ export function choiceComplete(choice: StatementChoice): boolean {
         case StatementAction.LINK: return choice.bookingId !== null
         case StatementAction.PAY: return choice.invoiceId !== null
         case StatementAction.DUES: return choice.duesEntryId !== null
+        case StatementAction.EXPECTED: return choice.expectedId !== null
         case StatementAction.IGNORE: return true
         default: return false
     }
@@ -95,6 +99,7 @@ export function decisionsOf(lines: readonly FinanceStatementLineView[], choices:
             bookingId: choice.action === StatementAction.LINK ? choice.bookingId : null,
             duesEntryId: choice.action === StatementAction.DUES ? choice.duesEntryId : null,
             fundId: choice.action === StatementAction.BOOK ? choice.fundId : null,
+            expectedId: choice.action === StatementAction.EXPECTED ? choice.expectedId : null,
         })
     }
     return decisions

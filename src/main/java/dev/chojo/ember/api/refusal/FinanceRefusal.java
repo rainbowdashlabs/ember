@@ -610,7 +610,32 @@ public enum FinanceRefusal implements Refusal {
 
     /** Something only a whole shared account takes, asked of a fund shared on its own. */
     SHARED_FUND_ONLY(
-            198, HttpStatus.FORBIDDEN, "Only a fund of this account is shared, and this belongs to the whole account");
+            198, HttpStatus.FORBIDDEN, "Only a fund of this account is shared, and this belongs to the whole account"),
+
+    /** A payment a partner station expects that is not on this account, or not expected at all. */
+    EXPECTED_PAYMENT_NOT_HERE(199, HttpStatus.NOT_FOUND, "No such payment is expected on this account"),
+
+    /** A booking that took a payment a partner station expects, which changes and goes with that payment only. */
+    BOOKING_PAYS_EXPECTED(
+            200,
+            HttpStatus.CONFLICT,
+            "This booking took a payment a partner station expects; take it back there instead"),
+
+    /** A sync of expected payments that names an entry or reference which cannot be expected. */
+    EXPECTED_PAYMENT_INVALID(201, HttpStatus.BAD_REQUEST, "An expected payment needs a valid reference and an amount"),
+
+    /** Dues collected on a partner's account whose partnership ended or whose account is no longer shared. */
+    DUES_TARGET_GONE(
+            202,
+            HttpStatus.CONFLICT,
+            "The partner account these dues are collected on is no longer shared with this station"),
+
+    /** A partner station reported a payment for dues it does not collect for this station. */
+    COLLECTED_PAYMENT_NOT_HERE(203, HttpStatus.NOT_FOUND, "Those dues are not collected on that partner's account"),
+
+    /** An invoice for dues collected on a partner's account, whose holder belongs to the partner. */
+    DUES_INVOICE_PARTNER(
+            204, HttpStatus.CONFLICT, "Dues collected on a partner's account take no invoice from this station");
 
     private final Definition definition;
 
