@@ -7,6 +7,7 @@
 import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
 import { useI18n } from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
@@ -27,6 +28,7 @@ defineProps<{
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
+  convert: []
   delete: []
 }>()
 
@@ -49,6 +51,7 @@ const { t } = useI18n()
     </div>
     <slot name="answers"/>
     <div class="flex items-center justify-end gap-2 border-t border-bg-light-accent dark:border-bg-dark-accent pt-2 mt-2">
+      <MutedIconButton :icon="['fas', 'wand-magic-sparkles']" :label="t('quiz.convert.action')" @click="emit('convert')" />
       <SecondaryButton :icon="['fas', 'pen']" @click="emit('edit')">
         {{ t('common.edit') }}
       </SecondaryButton>

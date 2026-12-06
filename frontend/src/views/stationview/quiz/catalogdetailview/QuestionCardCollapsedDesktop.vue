@@ -28,6 +28,7 @@ defineProps<{
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
+  convert: []
   delete: []
 }>()
 
@@ -51,6 +52,7 @@ const { t } = useI18n()
         <MutedText v-if="question.description" tag="p" class="truncate">{{ question.description }}</MutedText>
       </div>
       <div class="flex items-center gap-2 shrink-0" @click.stop>
+        <MutedIconButton :icon="['fas', 'wand-magic-sparkles']" :label="t('quiz.convert.action')" @click="emit('convert')" />
         <MutedIconButton :icon="['fas', 'pen']" :label="t('common.edit')" @click="emit('edit')" />
         <DeleteButton @click="emit('delete')" />
       </div>

@@ -2,10 +2,11 @@
 
 ## v26.27.2
 
-Quizfragen, die eine KI geschrieben hat, sind gekennzeichnet, und die Kennzeichnung zeigt, ob jemand sie geprüft hat. Die Fragenliste eines Fragenkatalogs zeigt zu jeder Frage die Antworten, die falschen eingeschlossen. Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.
+Quizfragen, die eine KI geschrieben hat, sind gekennzeichnet, und die Kennzeichnung zeigt, ob jemand sie geprüft hat. Eine KI kann eine Quizfrage in einen anderen Fragetyp umwandeln. Die Fragenliste eines Fragenkatalogs zeigt zu jeder Frage die Antworten, die falschen eingeschlossen. Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.
 
 ### Neue Funktionen
 
+- **Quizfragen mit KI umwandeln.** Eine Frage in der Fragenliste lässt sich per KI in einen anderen Fragetyp umwandeln, etwa eine Freitextfrage in eine Multiple-Choice-Frage, und öffnet sich zum Prüfen im Editor, bevor sie gespeichert wird. Mehrere ausgewählte Fragen lassen sich auf einmal umwandeln, Fragen aus einem Test, einem Versuch oder einem gedruckten Bogen behalten dabei ihren Fragetyp.
 - **Herkunft von Quizfragen.** Jede Quizfrage hält fest, ob ein Mensch oder eine KI sie geschrieben hat. Fragen, die eine KI generiert, neu geschrieben oder um falsche Antworten ergänzt hat, tragen in der Fragenliste die Kennzeichnung „KI, ungeprüft“. Ein Schalter „Geprüft“ in der Frage markiert sie als geprüft, mehrere ausgewählte Fragen lassen sich auf einmal markieren. Ein Filter über der Liste zeigt die Fragen einer Herkunft. Bestehende Fragen gelten als von Menschen geschrieben.
 
 ### Verbesserungen

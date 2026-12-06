@@ -2,10 +2,11 @@
 
 ## v26.27.2
 
-Quiz questions written by an AI are marked, and the mark shows whether somebody has checked them. The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.
+Quiz questions written by an AI are marked, and the mark shows whether somebody has checked them. An AI can turn a quiz question into another question type. The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.
 
 ### New Features
 
+- **Converting quiz questions with AI.** A question in the catalog list can be turned into another question type by AI, for example a free-text question into a multiple choice question, and opens in the editor to be checked before it is saved. Several selected questions can be converted at once, while questions already part of a test, an attempt or a printed sheet keep their type.
 - **Origin of quiz questions.** Every quiz question records whether a person or an AI wrote it. Questions taken over from AI generation, rewritten by it or given wrong answers by it carry the mark "AI, unchecked" in the question list. A switch "Checked" in the question marks them as checked, and several selected questions can be marked at once. A filter above the list shows the questions of one origin. Existing questions count as written by a person.
 
 ### Improvements

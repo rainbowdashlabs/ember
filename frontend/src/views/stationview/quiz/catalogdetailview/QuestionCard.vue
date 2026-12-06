@@ -34,11 +34,13 @@ defineProps<{
   editorImagePreview: string | null
   editorAuthImageSrc: string | null
   editorHasImage: boolean
+  editorConverted: boolean
 }>()
 
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
+  convert: []
   delete: []
   'select-image': [event: Event]
   'remove-image': []
@@ -61,6 +63,7 @@ const { isMobile } = useBreakpoint()
         :category-name="categoryName"
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
+        @convert="emit('convert')"
         @delete="emit('delete')"
       >
         <template v-if="showAnswers" #answers>
@@ -74,6 +77,7 @@ const { isMobile } = useBreakpoint()
         :category-name="categoryName"
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
+        @convert="emit('convert')"
         @delete="emit('delete')"
       >
         <template v-if="showAnswers" #answers>
@@ -95,6 +99,7 @@ const { isMobile } = useBreakpoint()
       :image-preview="editorImagePreview"
       :auth-image-src="editorAuthImageSrc"
       :has-image="editorHasImage"
+      :converted="editorConverted"
       :categories="categories"
       @select-image="emit('select-image', $event)"
       @remove-image="emit('remove-image')"

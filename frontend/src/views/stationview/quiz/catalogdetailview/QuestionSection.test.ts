@@ -13,6 +13,7 @@ import QuestionSectionToolbar from './questionsection/QuestionSectionToolbar.vue
 import QuestionBatchBar from './questionsection/QuestionBatchBar.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
+import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import {useQuestionForm} from './questionsection/useQuestionForm'
 import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
@@ -27,7 +28,10 @@ const api = vi.hoisted(() => ({
     verifyQuestions: vi.fn(),
 }))
 
-vi.mock('@/api', () => ({quiz: api}))
+vi.mock('@/api', () => ({
+    quiz: api,
+    ai: {generatedConfig: (config: string) => JSON.parse(config) as Record<string, unknown>},
+}))
 
 const STORAGE_KEY = 'quizCatalog.showAnswers'
 
@@ -297,6 +301,75 @@ describe('QuestionSection source edits', () => {
         await flushPromises()
 
         expect(section.emitted('error')).toHaveLength(1)
+    })
+})
+
+/** A question an AI rewrote as another type opens unsaved in the editor and is saved as a conversion. */
+describe('QuestionSection conversion', () => {
+    const proposal = {
+        quizQuestionType: QuizQuestionType.TRUE_FALSE,
+        title: 'PSA steht für Persönliche Schutzausrüstung.',
+        config: '{"correctAnswer":true}',
+    }
+
+    async function openProposal(): Promise<VueWrapper> {
+        const section = await mountSection([psa])
+        section.findComponent(ConvertQuestionDialog).vm.$emit('proposed', psa, proposal)
+        await flushPromises()
+        return section
+    }
+
+    it('opens the proposal in the editor with a hint to check it', async () => {
+        const section = await openProposal()
+
+        expect(section.find('[data-testid="question-converted-hint"]').exists()).toBe(true)
+        expect(titleInput(section)?.value).toBe('PSA steht für Persönliche Schutzausrüstung.')
+    })
+
+    it('saves the proposal with its new type as rewritten by an AI', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await openProposal()
+
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({
+            quizQuestionType: QuizQuestionType.TRUE_FALSE,
+            config: {correctAnswer: true},
+            rewrittenByAi: true,
+            source: null,
+        }))
+    })
+
+    it('offers no checked switch for an unsaved proposal of an AI question', async () => {
+        const section = await mountSection([rtw])
+        section.findComponent(ConvertQuestionDialog).vm.$emit('proposed', rtw, proposal)
+        await flushPromises()
+
+        expect(section.find('[data-testid="question-converted-hint"]').exists()).toBe(true)
+        expect(section.find('[data-testid="question-verified"]').exists()).toBe(false)
+    })
+
+    it('saves a later plain edit without the rewrite mark', async () => {
+        api.updateQuestion.mockResolvedValue(psa)
+        const section = await openProposal()
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        await openEditor(section)
+        section.findComponent(QuestionInlineEditor).vm.$emit('save')
+        await flushPromises()
+
+        expect(api.updateQuestion).toHaveBeenLastCalledWith(7, expect.objectContaining({rewrittenByAi: null}))
+    })
+
+    it('asks before an unsaved proposal is thrown away', async () => {
+        const section = await openProposal()
+
+        await section.find('[data-testid="question-editor-close"]').trigger('click')
+        await flushPromises()
+
+        expect(discardDialogShown()).toBe(true)
     })
 })
 

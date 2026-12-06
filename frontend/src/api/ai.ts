@@ -13,8 +13,11 @@ import type {
     AiProviderRequest,
     AiSettingsResponse,
     AiVendor,
+    BatchConvertRequest,
     BatchGenerateRequest,
     BatchResult,
+    ConvertedQuestion,
+    ConvertQuestionRequest,
     GeneratedQuestionWithMeta,
     GenerateQuestionsRequest,
     GenerationPollResponse,
@@ -110,5 +113,17 @@ export function generatedConfig(config: string): Record<string, unknown> {
 
 export async function batchGenerate(catalogId: number, data: BatchGenerateRequest): Promise<BatchResult> {
     const res = await client.post<BatchResult>(`/ai/batch-generate/${catalogId}`, data)
+    return res.data
+}
+
+/** Has the AI rewrite one question as another type and hands back the proposal, which is not saved yet. */
+export async function convertQuestion(data: ConvertQuestionRequest): Promise<ConvertedQuestion> {
+    const res = await client.post<ConvertedQuestion>('/ai/convert', data)
+    return res.data
+}
+
+/** Has the AI rewrite the given questions of a catalog as another type and saves them. */
+export async function batchConvert(catalogId: number, data: BatchConvertRequest): Promise<BatchResult> {
+    const res = await client.post<BatchResult>(`/ai/batch-convert/${catalogId}`, data)
     return res.data
 }

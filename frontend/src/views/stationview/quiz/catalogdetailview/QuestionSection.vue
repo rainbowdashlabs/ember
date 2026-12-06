@@ -20,6 +20,7 @@ import EmptyState from '@/components/feedback/EmptyState.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import BatchActionModal from './BatchActionModal.vue'
+import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
 import { getItem, setItem } from '@/api/storage'
@@ -61,6 +62,8 @@ const {
   questionSource,
   questionExists,
   questionDirty,
+  questionConverted,
+  expandConvertedQuestion,
   expandNewQuestion,
   expandEditQuestion,
   onQuestionTypeChange,
@@ -114,6 +117,17 @@ onMounted(() => {
 })
 
 watch(showAnswers, shown => setItem(SHOW_ANSWERS_STORAGE_KEY, String(shown)))
+
+const showConvertDialog = ref(false)
+const convertingQuestion = ref<QuizQuestion | null>(null)
+
+/** Asks which type a question is to become, once the open editor has nothing left unsaved. */
+function openConversion(question: QuizQuestion) {
+  leaveEditor(() => {
+    convertingQuestion.value = question
+    showConvertDialog.value = true
+  })
+}
 
 const deleteFailure = ref<Failure | null>(null)
 
@@ -244,8 +258,10 @@ function onBatchDone() {
         :editor-image-preview="questionImagePreview"
         :editor-auth-image-src="questionAuthImageSrc"
         :editor-has-image="questionHasImage"
+        :editor-converted="questionConverted"
         @toggle-select="toggleSelect(q.id)"
         @edit="leaveEditor(() => expandEditQuestion(q))"
+        @convert="openConversion(q)"
         @delete="confirmDeleteQuestion(q)"
         @update:editor-question-type="onQuestionTypeChange"
         @select-image="onImageSelected"
@@ -274,6 +290,12 @@ function onBatchDone() {
       :confirm-label="t('quiz.questions.discardConfirm')"
       confirm-test-id="question-discard-confirm"
       @confirm="discardChanges"
+  />
+
+  <ConvertQuestionDialog
+      v-model:show="showConvertDialog"
+      :question="convertingQuestion"
+      @proposed="(question, proposal) => leaveEditor(() => expandConvertedQuestion(question, proposal))"
   />
 
   <BatchActionModal

@@ -44,7 +44,7 @@ const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
 const source = defineModel<QuizQuestionSource>('source', {default: QuizQuestionSource.HUMAN})
 
-const writtenByAi = computed(() => source.value !== QuizQuestionSource.HUMAN)
+const writtenByAi = computed(() => props.verifiable && source.value !== QuizQuestionSource.HUMAN)
 const verified = computed({
   get: () => source.value === QuizQuestionSource.AI_GENERATED_VERIFIED,
   set: (checked: boolean) => {
@@ -52,13 +52,15 @@ const verified = computed({
   },
 })
 
-defineProps<{
+const props = withDefaults(defineProps<{
   imagePreview: string | null
   authImageSrc?: string | null
   hasImage: boolean
   categories: QuizCategory[]
   isEditing: boolean
-}>()
+  /** Whether the checked switch is offered; a question an AI just rewrote is saved unchecked. */
+  verifiable?: boolean
+}>(), {authImageSrc: null, verifiable: true})
 
 const emit = defineEmits<{
   save: []

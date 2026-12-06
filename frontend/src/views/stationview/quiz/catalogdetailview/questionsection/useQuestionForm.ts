@@ -5,8 +5,8 @@
  */
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
-import { quiz } from '@/api'
+import {QuizQuestionSource, QuizQuestionType, type ConvertedQuestion, type QuizQuestion} from '@/api/generated/schema'
+import { ai, quiz } from '@/api'
 import { defaultConfigFor } from './questionDefaultConfig'
 import { useQuestionImage } from './useQuestionImage'
 import { provideMatchPictures, useMatchPictures } from './useMatchPictures'
@@ -49,9 +49,9 @@ export function useQuestionForm(
   const questionSource = ref<QuizQuestionSource>(QuizQuestionSource.HUMAN)
   const questionExists = computed(() => editingQuestion.value !== null)
   const pristine = ref<string | null>(null)
+  const questionConverted = ref(false)
   const questionDirty = computed(() => expandedQuestion.value !== null
-      && pristine.value !== null
-      && pristine.value !== editorState())
+      && (questionConverted.value || pristine.value !== null && pristine.value !== editorState()))
 
   /** Everything the open editor holds that saving would write, as one comparable text. */
   function editorState(): string {
@@ -96,6 +96,7 @@ export function useQuestionForm(
     image.reset()
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
+    questionConverted.value = false
     expandedQuestion.value = 'new'
     void rememberPristine()
   }
@@ -116,8 +117,24 @@ export function useQuestionForm(
     image.hydrate(q)
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
+    questionConverted.value = false
     expandedQuestion.value = q.id
     void rememberPristine()
+  }
+
+  /**
+   * Opens a question with what an AI rewrote it as: the new type, text and answers, unsaved. It counts as
+   * changed until it is saved, and saving it carries the mark that an AI wrote it, which also lets the type change.
+   * Opening a question that is open already closes it, so an open one is let go of first.
+   */
+  function expandConvertedQuestion(q: QuizQuestion, proposal: ConvertedQuestion) {
+    if (expandedQuestion.value === q.id) expandedQuestion.value = null
+    expandEditQuestion(q)
+    questionType.value = proposal.quizQuestionType
+    questionTitle.value = proposal.title
+    questionConfig.value = ai.generatedConfig(proposal.config)
+    matchPictures.reset()
+    questionConverted.value = true
   }
 
   function onQuestionTypeChange(val: QuizQuestionType) {
@@ -128,6 +145,7 @@ export function useQuestionForm(
 
   function collapseQuestion() {
     expandedQuestion.value = null
+    questionConverted.value = false
   }
 
   /**
@@ -162,7 +180,8 @@ export function useQuestionForm(
       autoPoints: questionAutoPoints.value,
       imageUrl: image.hasImage.value ? 'uploaded' : null,
       config: questionConfig.value,
-      source: sourceToSend(),
+      source: questionConverted.value ? null : sourceToSend(),
+      rewrittenByAi: questionConverted.value || null,
     }
     let questionId: number
     if (editingQuestion.value) {
@@ -176,6 +195,7 @@ export function useQuestionForm(
     await image.upload(questionId)
     await storeMatchPictures(questionId, data)
     expandedQuestion.value = null
+    questionConverted.value = false
     onUpdated()
     return true
   })
@@ -201,6 +221,8 @@ export function useQuestionForm(
     questionSource,
     questionExists,
     questionDirty,
+    questionConverted,
+    expandConvertedQuestion,
     expandNewQuestion,
     expandEditQuestion,
     onQuestionTypeChange,

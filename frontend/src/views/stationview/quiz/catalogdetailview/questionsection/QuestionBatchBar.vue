@@ -52,6 +52,9 @@ const { t } = useI18n()
       <DropdownMenuItem v-if="hasUncheckedAi" :icon="['fas', 'circle-check']" @click="emit('action', 'verify')">
         {{ t('quiz.batch.verify') }}
       </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'wand-magic-sparkles']" @click="emit('action', 'convert')">
+        {{ t('quiz.batch.convert') }}
+      </DropdownMenuItem>
       <DropdownMenuItem :icon="['fas', 'brain']" @click="emit('action', 'generate')">
         {{ t('quiz.batch.generate') }}
       </DropdownMenuItem>

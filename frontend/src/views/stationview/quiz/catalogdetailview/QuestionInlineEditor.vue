@@ -7,6 +7,7 @@
 import { useI18n } from 'vue-i18n'
 import BareButton from '@/components/button/BareButton.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
+import Alert from '@/components/feedback/Alert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import QuestionEditor from '../QuestionEditor.vue'
 import type { QuizCategory, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
@@ -20,13 +21,15 @@ const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
 const source = defineModel<QuizQuestionSource>('source', {required: true})
 
-defineProps<{
+withDefaults(defineProps<{
   isEditing: boolean
+  /** Whether the question shows what an AI rewrote it as, not saved yet. */
+  converted?: boolean
   imagePreview: string | null
   authImageSrc: string | null
   hasImage: boolean
   categories: QuizCategory[]
-}>()
+}>(), {converted: false})
 
 const emit = defineEmits<{
   'select-image': [event: Event]
@@ -51,6 +54,7 @@ const { t } = useI18n()
         <AppIcon :icon="['fas', 'xmark']" class="text-(--text-muted) group-hover:text-error" aria-hidden="true" />
       </BareButton>
     </SubHeader>
+    <Alert v-if="converted" variant="info" data-testid="question-converted-hint">{{ t('quiz.convert.editorHint') }}</Alert>
     <QuestionEditor
       v-model:title="title"
       v-model:description="description"
@@ -65,6 +69,7 @@ const { t } = useI18n()
       :has-image="hasImage"
       :categories="categories"
       :is-editing="isEditing"
+      :verifiable="!converted"
       @select-image="emit('select-image', $event)"
       @remove-image="emit('remove-image')"
       @save="emit('save')"
