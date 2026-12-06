@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {fundLabel} from '@/components/finance/accounts'
 import Modal from '@/components/feedback/Modal.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
@@ -36,7 +37,7 @@ const props = withDefaults(defineProps<{
 
 function sharesOfFund(fund: FinanceFund) {
   return {
-    name: `${props.account.name} · ${fund.name}`,
+    name: fundLabel(props.account.name, fund.name),
     list: () => listFundShares(fund.id),
     share: (partnerId: number, level: FinanceShareLevel) => shareFund(fund.id, partnerId, level),
     unshare: (partnerId: number) => unshareFund(fund.id, partnerId),

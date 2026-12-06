@@ -335,7 +335,7 @@ public class FinanceYearReportService {
         data.put("showInstanceUrl", StationFormat.showsInstanceUrl(station));
         data.put("hasLogo", false);
         String fundName = content.fundName();
-        data.put("accountName", fundName == null ? account.name() : account.name() + " · " + fundName);
+        data.put("accountName", fundName == null ? account.name() : FinanceFund.labelOn(account.name(), fundName));
         var holder = content.holder();
         data.put("holderName", holder == null ? "" : holder.name());
         String iban = account.iban();

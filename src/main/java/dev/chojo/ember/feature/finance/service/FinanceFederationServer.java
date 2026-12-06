@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
@@ -302,7 +303,9 @@ public class FinanceFederationServer implements FederationServer {
         return new RemoteFinanceAccount(
                 shared.account().id(),
                 shared.uid(),
-                fund == null ? shared.account().name() : shared.account().name() + " · " + fund.name(),
+                fund == null
+                        ? shared.account().name()
+                        : FinanceFund.labelOn(shared.account().name(), fund.name()),
                 shared.account().kind(),
                 shared.account().iban(),
                 shared.account().bic(),

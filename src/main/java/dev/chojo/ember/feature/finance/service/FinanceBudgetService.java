@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -716,7 +717,7 @@ public class FinanceBudgetService {
         String accountName = accountId == null ? null : accountNames.get(accountId);
         Integer fundId = budget.fundId();
         if (accountName != null && fundId != null && fundNames.containsKey(fundId)) {
-            accountName = accountName + " · " + fundNames.get(fundId);
+            accountName = FinanceFund.labelOn(accountName, fundNames.get(fundId));
         }
         return new BudgetView(
                 budget,

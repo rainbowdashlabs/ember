@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {fundLabel} from '@/components/finance/accounts'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
@@ -104,7 +105,7 @@ const accountName = computed(() => {
   const name = current ? targetNameIn(reach.value, current) ?? (gone ? t('finance.dues.targetGone') : '') : ''
   const fund = funds.value.find(entry => entry.id === plan.value?.fundId)
   const namesFund = fund !== undefined && (funds.value.length > 1 || !fundsOfWhole.value)
-  return namesFund ? `${name} · ${fund.name}` : name
+  return namesFund ? fundLabel(name, fund.name) : name
 })
 
 function keepsWholeOf(accountId: number | null): boolean {

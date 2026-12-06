@@ -32,6 +32,18 @@ public record FinanceFund(
         boolean archived,
         Instant createdAt) {
 
+    /**
+     * The name of a fund as it is shown beside its account: "account · fund", or the account's name alone for the fund
+     * that carries it, such as an account's first fund, so no name is shown twice.
+     *
+     * @param accountName the account's name
+     * @param fundName    the fund's name
+     * @return the label
+     */
+    public static String labelOn(String accountName, String fundName) {
+        return accountName.strip().equalsIgnoreCase(fundName.strip()) ? accountName : accountName + " · " + fundName;
+    }
+
     /** Reads a fund row. */
     public static RowMapping<FinanceFund> map() {
         return row -> new FinanceFund(

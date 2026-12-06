@@ -48,6 +48,14 @@ class FinanceHelpersTest {
         assertEquals("2099-00", FinancialYear.label(7, 2099, '-'));
     }
 
+    /** A fund is named beside its account, and the fund carrying the account's name by the account alone. */
+    @Test
+    void aFundIsNamedBesideItsAccountWithoutRepeatingIt() {
+        assertEquals("Girokonto · Jugendfeuerwehr", FinanceFund.labelOn("Girokonto", "Jugendfeuerwehr"));
+        assertEquals("Girokonto", FinanceFund.labelOn("Girokonto", "Girokonto"));
+        assertEquals("Girokonto", FinanceFund.labelOn("Girokonto", " girokonto "));
+    }
+
     private static void assertRefused(FinanceRefusal expected, Executable call) {
         assertEquals(expected, assertThrows(RefusalResponse.class, call).refusal());
     }
