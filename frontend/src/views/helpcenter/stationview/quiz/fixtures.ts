@@ -58,6 +58,15 @@ function question(id: number, title: string, quizQuestionType: QuizQuestion['qui
     }
 }
 
+/** A question as the catalog list shows it: written by an AI and not checked yet, its answers open. */
+export const sampleListQuestion: QuizQuestion = {
+    ...question(4, 'Was kann man mit Sand löschen?', 'MULTIPLE_CHOICE', 1, {
+        options: [{text: 'Metallbrände', correct: true}, {text: 'Brennende Gase', correct: false}],
+        pointsPerCorrect: 1,
+    }),
+    source: QuizQuestionSource.AI_GENERATED,
+}
+
 /** An active test, a draft and a closed one that the reader already sat. */
 export const sampleTests: QuizTest[] = [
     test(1, 'Brandschutz-Prüfung', 'Prüfung zum Thema Brandschutz', 'ACTIVE'),

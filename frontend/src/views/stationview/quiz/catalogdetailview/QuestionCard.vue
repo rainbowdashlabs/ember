@@ -54,7 +54,7 @@ const { isMobile } = useBreakpoint()
 </script>
 
 <template>
-  <NeutralContainer>
+  <NeutralContainer data-testid="quiz-question-card">
     <template v-if="!expanded">
       <QuestionCardCollapsedMobile
         v-if="isMobile"

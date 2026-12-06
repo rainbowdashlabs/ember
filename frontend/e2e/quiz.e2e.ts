@@ -424,3 +424,65 @@ test.describe('Quiz gap questions', () => {
         expect(answer?.points).toBe(1)
     })
 })
+
+test.describe('Quiz question list', () => {
+    /**
+     * The list shows every question with its answers, the wrong ones included, so a catalogue can be read
+     * without opening a question. Opening one is a click on its text; its header closes it again.
+     */
+    test('a question shows its answers in the list and closes by its header', async ({managerPage: page}) => {
+        const question = unique('Frage')
+        await openCatalogue(page, await createCatalogue(page))
+        await api(page, 'post', `/quiz/catalogs/${catalogueIdOf(page)}/questions`, {
+            quizQuestionType: 'MULTIPLE_CHOICE',
+            title: question,
+            config: {options: [{text: 'Metallbrände', correct: true}, {text: 'Brennende Gase', correct: false}], pointsPerCorrect: 1},
+        })
+        await page.reload()
+
+        await expect(page.getByText('Brennende Gase')).toBeVisible()
+
+        await page.getByText(question).first().click()
+        await expect(page.getByTestId('question-editor-close')).toBeVisible()
+        await page.getByTestId('question-editor-close').click()
+        await expect(page.getByTestId('question-editor-close')).toBeHidden()
+        await expect(page.getByText('Brennende Gase')).toBeVisible()
+    })
+
+    /**
+     * A question an AI wrote carries a mark until somebody has checked it; the filter shows the unchecked
+     * ones, and marking them as checked in a batch turns the mark green.
+     */
+    test('an AI question is marked until it is checked', async ({managerPage: page}) => {
+        const question = unique('KI-Frage')
+        const written = unique('Menschenfrage')
+        await openCatalogue(page, await createCatalogue(page))
+        const catalogueId = catalogueIdOf(page)
+        await api(page, 'post', `/quiz/catalogs/${catalogueId}/questions`, {
+            quizQuestionType: 'TRUE_FALSE',
+            title: question,
+            config: {correctAnswer: true},
+            source: 'AI_GENERATED',
+        })
+        await api(page, 'post', `/quiz/catalogs/${catalogueId}/questions`, {
+            quizQuestionType: 'TRUE_FALSE',
+            title: written,
+            config: {correctAnswer: false},
+        })
+        await page.reload()
+
+        await expect(page.getByTestId('question-source-badge')).toHaveText(/KI, ungeprüft/)
+        await page.getByTestId('quiz-source-filter').selectOption('AI_GENERATED')
+        await expect(page.getByText(question).first()).toBeVisible()
+        await expect(page.getByText(written)).toBeHidden()
+
+        await page.getByTestId('quiz-question-card').filter({hasText: question}).getByRole('checkbox').check()
+        await page.getByTestId('question-batch-actions-trigger').click()
+        await page.getByTestId('question-batch-actions').getByText('Als geprüft markieren').click()
+
+        await page.getByTestId('quiz-source-filter').selectOption('AI_GENERATED_VERIFIED')
+        await expect(page.getByTestId('question-source-badge')).toHaveText(/KI, geprüft/)
+        await page.getByTestId('quiz-source-filter').selectOption('')
+        await expect(page.getByText(written).first()).toBeVisible()
+    })
+})
