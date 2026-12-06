@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.27.3
+
+Quiz questions keep their place in the catalog list after being edited.
+
+### Fixes
+
+- **Order of quiz questions.** After a question was saved, it could jump to another place in the catalog list, and questions sharing a place showed in changing order. The list is now sorted by category and then by the order the questions were created in.
+
 ## v26.27.2
 
 Quiz questions written by an AI are marked, and the mark shows whether somebody has checked them. An AI can turn a quiz question into another question type. The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.

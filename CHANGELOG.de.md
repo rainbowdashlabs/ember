@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.27.3
+
+Quizfragen bleiben nach dem Bearbeiten an ihrem Platz in der Fragenliste.
+
+### Fehlerbehebungen
+
+- **Reihenfolge der Quizfragen.** Nach dem Speichern konnte eine Frage an eine andere Stelle der Fragenliste springen, und Fragen an derselben Stelle wechselten ihre Reihenfolge. Die Liste ist jetzt nach Kategorie und dann nach der Reihenfolge des Anlegens sortiert.
+
 ## v26.27.2
 
 Quizfragen, die eine KI geschrieben hat, sind gekennzeichnet, und die Kennzeichnung zeigt, ob jemand sie geprüft hat. Eine KI kann eine Quizfrage in einen anderen Fragetyp umwandeln. Die Fragenliste eines Fragenkatalogs zeigt zu jeder Frage die Antworten, die falschen eingeschlossen. Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.

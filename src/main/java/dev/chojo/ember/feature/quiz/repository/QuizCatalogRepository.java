@@ -214,7 +214,7 @@ public class QuizCatalogRepository {
 
     public List<QuizQuestion> findQuestions(int catalogId) {
         return query(
-                        "SELECT %s FROM quiz_question WHERE catalog_id = :catalog_id ORDER BY position;",
+                        "SELECT %s FROM quiz_question WHERE catalog_id = :catalog_id ORDER BY category_id, id;",
                         QUIZ_QUESTION_COLUMNS)
                 .single(call().bind("catalog_id", catalogId))
                 .map(QuizQuestion.map())
@@ -223,7 +223,7 @@ public class QuizCatalogRepository {
 
     public List<QuizQuestion> findQuestionsByCategory(int catalogId, int categoryId) {
         return query(
-                        "SELECT %s FROM quiz_question WHERE catalog_id = :catalog_id AND category_id = :category_id ORDER BY position;",
+                        "SELECT %s FROM quiz_question WHERE catalog_id = :catalog_id AND category_id = :category_id ORDER BY id;",
                         QUIZ_QUESTION_COLUMNS)
                 .single(call().bind("catalog_id", catalogId).bind("category_id", categoryId))
                 .map(QuizQuestion.map())

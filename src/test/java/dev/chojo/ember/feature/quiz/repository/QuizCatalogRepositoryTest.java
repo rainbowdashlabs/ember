@@ -222,6 +222,50 @@ class QuizCatalogRepositoryTest extends RepositoryTestBase {
         assertEquals(1, found.size());
     }
 
+    /**
+     * Questions are listed by category and then by creation, whatever position they carry, so saving a question
+     * never moves it in the list.
+     */
+    @Test
+    @Order(33)
+    void findQuestionsListsByCategoryThenCreation() {
+        int catalog = quizCatalogRepo
+                .create(station.id(), "Ordered Catalog", "", false, CatalogMetadata.none())
+                .id();
+        int first = quizCatalogRepo.createCategory(station.id(), "First", "", 0).id();
+        int second =
+                quizCatalogRepo.createCategory(station.id(), "Second", "", 1).id();
+        int inSecond = orderedQuestion(catalog, second, 0);
+        int earlyInFirst = orderedQuestion(catalog, first, 5);
+        int lateInFirst = orderedQuestion(catalog, first, 0);
+        int uncategorized = orderedQuestion(catalog, null, 0);
+
+        var listed =
+                quizCatalogRepo.findQuestions(catalog).stream().map(q -> q.id()).toList();
+        var listedInFirst = quizCatalogRepo.findQuestionsByCategory(catalog, first).stream()
+                .map(q -> q.id())
+                .toList();
+
+        assertEquals(List.of(earlyInFirst, lateInFirst, inSecond, uncategorized), listed);
+        assertEquals(List.of(earlyInFirst, lateInFirst), listedInFirst);
+    }
+
+    private static int orderedQuestion(int catalog, Integer category, int position) {
+        return quizCatalogRepo
+                .createQuestion(
+                        catalog,
+                        category,
+                        QuizQuestionType.TRUE_FALSE,
+                        "Question at " + position,
+                        "",
+                        null,
+                        1.0,
+                        true,
+                        "{\"correctAnswer\":true}",
+                        position)
+                .id();
+    }
+
     @Test
     @Order(90)
     void deleteQuestion() {
