@@ -23,7 +23,8 @@ import {useConfirmAction} from '@/composables/useConfirmAction'
 import {formatDate} from '@/util/format'
 
 /**
- * The bookings that paid one member's dues, each with its day, amount and booking number. Whoever keeps the
+ * The bookings that paid one member's dues, each with its day, amount and booking number; a payment the partner
+ * station collecting the dues booked is shown as booked there. Whoever keeps the
  * books takes a payment back here, which removes its booking.
  */
 const open = defineModel<boolean>({required: true})
@@ -65,7 +66,8 @@ watch(open, isOpen => {
         <ul class="divide-y divide-(--border)">
           <li v-for="payment in payments" :key="payment.bookingId" class="flex items-center justify-between gap-2 py-2"
               :data-testid="`finance-dues-payment-${payment.bookingId}`">
-            <span>{{ formatDate(payment.bookedOn) }} · {{ t('finance.dues.booking', {number: bookingReference(payment.year, payment.number, startMonth)}) }}</span>
+            <span v-if="payment.reported">{{ formatDate(payment.bookedOn) }} · {{ t('finance.dues.bookedByPartner') }}</span>
+            <span v-else>{{ formatDate(payment.bookedOn) }} · {{ t('finance.dues.booking', {number: bookingReference(payment.year, payment.number, startMonth)}) }}</span>
             <span class="flex items-center gap-1">
               <span class="font-mono">{{ formatCents(payment.amountCents) }}</span>
               <IconButton v-if="keepsBooks" :icon="['fas', 'rotate-left']" :label="t('finance.dues.undoPayment')"

@@ -19,6 +19,7 @@ import {
     type BookingLine,
     type BudgetSide, type BudgetView,
     type FinanceBooking,
+    type FinanceFund,
     type FinanceBudget,
     type FinanceCategory,
     type FinanceAccount,
@@ -242,7 +243,7 @@ export function createFinanceCategory(overrides: Partial<FinanceCategory> = {}):
 export function createFinanceBudget(overrides: Partial<FinanceBudget> = {}): FinanceBudget {
     const id = nextId++
     return {
-        id, stationId: 'test-station', categoryId: 1, accountId: null, parentId: null, name: '', year: 2026, spendingCents: 10000,
+        id, stationId: 'test-station', categoryId: 1, accountId: null, fundId: null, parentId: null, name: '', year: 2026, spendingCents: 10000,
         incomeCents: 0, ...overrides,
     }
 }
@@ -271,11 +272,17 @@ export function createBudgetView(budget: Partial<FinanceBudget> = {}, overrides:
     }
 }
 
+/** The first fund of the first account, belonging to the first holder, with nothing at its start. */
+export function createFinanceFund(overrides: Partial<FinanceFund> = {}): FinanceFund {
+    const id = nextId++
+    return {id, accountId: 1, holderId: 1, name: `Topf ${id}`, openingBalanceCents: 0, archived: false, createdAt: '2026-01-01T00:00:00Z', ...overrides}
+}
+
 /** A booking of fifty euros going out of the first account in 2026, to a name typed in. */
 export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): FinanceBooking {
     const id = nextId++
     return {
-        id, stationId: 'test-station', accountId: 1, year: 2026, number: id, bookedOn: '2026-03-01', amountCents: -5000,
+        id, stationId: 'test-station', accountId: 1, fundId: null, year: 2026, number: id, bookedOn: '2026-03-01', amountCents: -5000,
         categoryId: 1, counterpartyId: null, memberId: null, counterpartyName: 'Bäckerei Schmidt', purpose: '',
         transfer: false, transferId: null, createdBy: null, createdAt: '2026-03-01T10:00:00Z', updatedAt: '2026-03-01T10:00:00Z',
         ...overrides,
@@ -284,7 +291,7 @@ export function createFinanceBooking(overrides: Partial<FinanceBooking> = {}): F
 
 /** A booking as an account lists it, with no other account unless it is part of a transfer. */
 export function createBookingLine(booking: Partial<FinanceBooking> = {}, overrides: Partial<Omit<BookingLine, 'booking'>> = {}): BookingLine {
-    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, invoiceId: null, confirmedBy: null, ...overrides}
+    return {booking: createFinanceBooking(booking), otherAccountId: null, otherAccountName: null, otherFundId: null, invoiceId: null, confirmedBy: null, ...overrides}
 }
 
 /** A received invoice fresh in the inbox, with nothing known about it yet. */
@@ -292,7 +299,7 @@ export function createFinanceInvoice(overrides: Partial<FinanceInvoice> = {}): F
     const id = nextId++
     return {
         id, stationId: 'test-station', documentId: id, direction: InvoiceDirection.INCOMING, status: InvoiceStatus.INBOX,
-        accountId: null, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: '', invoiceNumber: '',
+        accountId: null, fundId: null, categoryId: null, counterpartyId: null, memberId: null, counterpartyName: '', invoiceNumber: '',
         invoiceDate: null, dueDate: null, amountCents: null, vatRatePermille: null, vatCents: null, note: '', bookingId: null, paidOn: null, paidCopy: false,
         createdBy: null, createdAt: '2026-06-01T10:00:00Z', updatedAt: '2026-06-01T10:00:00Z',
         ...overrides,
@@ -320,18 +327,18 @@ export function createInvoiceView(invoice: Partial<FinanceInvoice> = {}, overrid
 /** A plan of sixty euros for 2026, paid into account 1, due at the end of March, with nobody under it yet. */
 export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}): FinanceDuesPlan {
     return {
-        id: nextId++, stationId: 'test-station', accountId: 1, categoryId: 1, name: 'Beitrag 2026', year: 2026, amountCents: 6000,
-        dueOn: '2026-03-31', membersRaise: false, rates: [], entryCount: 0, openCount: 0, missingCents: 0, paidCents: 0,
-        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
+        id: nextId++, stationId: 'test-station', accountId: 1, fundId: null, categoryId: 1, name: 'Beitrag 2026', year: 2026, amountCents: 6000,
+        dueOn: '2026-03-31', membersRaise: false, sourceEventId: null, sourceEventDate: null, rates: [], entryCount: 0, openCount: 0, paidCount: 0, missingCents: 0, paidCents: 0,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, partnerCategoryId: null, ...overrides,
     }
 }
 
 /** A member's open dues of sixty euros under a plan on account 1, nothing paid yet. */
 export function createFinanceDuesEntry(overrides: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
-        id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, minimumCents: 6000, paidCents: 0,
-        status: DuesStatus.OPEN, waiveReason: '', amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, documentId: null,
-        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', ...overrides,
+        id: nextId++, planId: 1, stationId: 'test-station', memberId: 7, memberName: 'Paul Becker', amountCents: 6000, minimumCents: 6000, reference: 'B7K3F9Q', paidCents: 0,
+        status: DuesStatus.OPEN, waiveReason: '', unregistered: false, amountSet: false, planName: 'Beitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, ...overrides,
     }
 }
 

@@ -36,7 +36,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceBudgetRepository {
     private static final String COLUMNS = """
-            id, station_id, category_id, account_id, parent_id, name, year, spending_cents, income_cents""";
+            id, station_id, category_id, account_id, fund_id, parent_id, name, year, spending_cents, income_cents""";
 
     /**
      * Every budget of a station, parts included.
@@ -179,10 +179,10 @@ public class FinanceBudgetRepository {
                 """
                 INSERT
                 INTO
-                    finance_budget(station_id, category_id, account_id, parent_id, name, year, spending_cents,
+                    finance_budget(station_id, category_id, account_id, fund_id, parent_id, name, year, spending_cents,
                                    income_cents)
                 VALUES
-                    (:station_id, :category_id, :account_id, :parent_id, :name, :year, :spending_cents,
+                    (:station_id, :category_id, :account_id, :fund_id, :parent_id, :name, :year, :spending_cents,
                      :income_cents)
                 RETURNING %s;""",
                 bindDraft(call().bind("station_id", stationId).bind("parent_id", draft.parentId()), draft),
@@ -202,6 +202,7 @@ public class FinanceBudgetRepository {
                 UPDATE finance_budget
                 SET category_id = :category_id,
                     account_id = :account_id,
+                    fund_id = :fund_id,
                     name = :name,
                     year = :year,
                     spending_cents = :spending_cents,
@@ -227,6 +228,7 @@ public class FinanceBudgetRepository {
     private static Call bindDraft(Call call, BudgetDraft draft) {
         return call.bind("category_id", draft.categoryId())
                 .bind("account_id", draft.accountId())
+                .bind("fund_id", draft.fundId())
                 .bind("name", Objects.requireNonNullElse(draft.name(), ""))
                 .bind("year", Objects.requireNonNull(draft.year(), "a checked draft has a year"))
                 .bind("spending_cents", draft.spendingCents())

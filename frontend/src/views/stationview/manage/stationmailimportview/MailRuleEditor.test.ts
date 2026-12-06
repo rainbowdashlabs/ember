@@ -49,8 +49,8 @@ describe('MailRuleEditor', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         api.listReadableAccounts.mockResolvedValue([
-            {account: KASSE, access: AccountAccess.BOOKKEEPER},
-            {account: GIRO, access: AccountAccess.VIEWER},
+            {account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: GIRO, access: AccountAccess.VIEWER, fundId: null},
         ])
         api.listCategories.mockResolvedValue([GEAR, DUES])
     })

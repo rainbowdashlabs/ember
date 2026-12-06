@@ -17,7 +17,7 @@ import BudgetAmounts from './BudgetAmounts.vue'
 import BudgetDepthMarks from './BudgetDepthMarks.vue'
 import BudgetProgress from './BudgetProgress.vue'
 import BudgetRow from './BudgetRow.vue'
-import {budgetUsage, ownBudgetName, type BudgetNode} from './budgets'
+import {budgetUsage, depthIndent, ownBudgetName, type BudgetNode} from './budgets'
 import {formatCents} from './money'
 
 /**
@@ -62,10 +62,10 @@ const ownName = computed(() => ownBudgetName(budget.value.name, category.value?.
 
 <template>
   <TRow :data-testid="`finance-budget-${budget.id}`" class="align-top">
-    <Td>
-      <div class="flex items-stretch gap-1">
-        <BudgetDepthMarks :depth="depth"/>
-        <div class="min-w-0" :class="depth > 0 ? 'pl-1' : ''">
+    <Td class="relative">
+      <BudgetDepthMarks :depth="depth"/>
+      <div :style="depthIndent(depth)">
+        <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="font-semibold">{{ category?.name ?? t('finance.budgets.unknownCategory') }}</span>
             <span v-if="ownName" :data-testid="`finance-budget-name-${budget.id}`">{{ ownName }}</span>

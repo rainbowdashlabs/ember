@@ -18,6 +18,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *
  * @param documentId       the document holding its file
  * @param accountId        the account it is paid from or into, null while it is in the inbox without one
+ * @param fundId           the fund of the split account the invoice belongs to, which its payment is booked on, or null
  * @param categoryId       what the money is for, null while it is in the inbox without one
  * @param counterpartyName the name of whoever it is from or to as it was when entered
  * @param amountCents      the gross amount, null while it is in the inbox without one
@@ -34,6 +35,7 @@ public record FinanceInvoice(
         InvoiceDirection direction,
         InvoiceStatus status,
         @Nullable Integer accountId,
+        @Nullable Integer fundId,
         @Nullable Integer categoryId,
         @Nullable Integer counterpartyId,
         @Nullable Integer memberId,
@@ -61,6 +63,7 @@ public record FinanceInvoice(
                 row.getEnum("direction", InvoiceDirection.class),
                 row.getEnum("status", InvoiceStatus.class),
                 row.getObject("account_id", Integer.class),
+                row.getObject("fund_id", Integer.class),
                 row.getObject("category_id", Integer.class),
                 row.getObject("counterparty_id", Integer.class),
                 row.getObject("member_id", Integer.class),

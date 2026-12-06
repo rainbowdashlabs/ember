@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -101,7 +102,7 @@ class FinanceReimbursementRoutesTest {
     void actionsCheckTheReimbursementFirst() {
         var reimbursement = reimbursement();
         when(guards.requireReimbursement(any(), eq(5))).thenReturn(reimbursement);
-        when(reimbursements.approve(any(), eq(reimbursement), eq(2), eq(8), eq(4590L)))
+        when(reimbursements.approve(any(), eq(reimbursement), eq(2), isNull(), eq(8), eq(4590L)))
                 .thenReturn(reimbursement);
         when(guards.requireReimbursement(any(), eq(9))).thenThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE.raise());
         var session = harness.as(TestSessions.member(STATION));
@@ -120,7 +121,7 @@ class FinanceReimbursementRoutesTest {
         assertEquals(200, approved.code());
         assertEquals(204, rejected.code());
         assertEquals(FinanceRefusal.REIMBURSEMENT_NOT_HERE, refusalOf(outOfReach));
-        verify(reimbursements).approve(any(), eq(reimbursement), eq(2), eq(8), eq(4590L));
+        verify(reimbursements).approve(any(), eq(reimbursement), eq(2), isNull(), eq(8), eq(4590L));
         verify(reimbursements).reject(any(), eq(reimbursement), eq("Kein Beleg"));
     }
 

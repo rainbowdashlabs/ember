@@ -19,6 +19,7 @@ import java.time.LocalDate;
  * @param fingerprint       what recognises the line in a later file
  * @param outcome           what became of it, null while it waits for review
  * @param bookingId         the booking it was booked as, matched to or paid an invoice with, or null
+ * @param byReference whether the line was booked on import because it carries the reference of the dues it paid
  */
 public record FinanceStatementLine(
         int id,
@@ -33,7 +34,8 @@ public record FinanceStatementLine(
         String bankReference,
         String fingerprint,
         @Nullable StatementOutcome outcome,
-        @Nullable Integer bookingId) {
+        @Nullable Integer bookingId,
+        boolean byReference) {
 
     /** Reads a statement line row. */
     public static RowMapping<FinanceStatementLine> map() {
@@ -50,7 +52,8 @@ public record FinanceStatementLine(
                 row.getString("bank_reference"),
                 row.getString("fingerprint"),
                 row.getEnum("outcome", StatementOutcome.class),
-                row.getObject("booking_id", Integer.class));
+                row.getObject("booking_id", Integer.class),
+                row.getBoolean("by_reference"));
     }
 
     /**

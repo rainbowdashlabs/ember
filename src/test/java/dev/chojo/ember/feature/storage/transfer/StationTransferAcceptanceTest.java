@@ -59,6 +59,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
@@ -877,9 +878,34 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertTrue(new FinanceAddressBookRepository().bankOf(member).isPresent(), "the member's bank details arrived");
 
         var bookings = new FinanceBookingRepository();
-        var giroBookings = bookings.findByAccountAndYear(giro.id(), FinanceTransferData.YEAR);
+        var giroBookings = bookings.findByAccountAndYear(giro.id(), FinanceTransferData.YEAR, null);
         assertEquals(5, giroBookings.size(), "each booking arrives once, the transfer joined with its own half only");
         assertEquals(seeded.lastBooking() + 1, bookings.nextNumber(giro.id(), FinanceTransferData.YEAR));
+        var cash = accounts.stream()
+                .filter(found -> found.name().equals("Kasse"))
+                .findFirst()
+                .orElseThrow();
+        var cashFunds = new FinanceFundRepository().findByAccount(cash.id());
+        assertEquals(2, cashFunds.size(), "both funds of the cash box arrived");
+        var youthFund = cashFunds.getLast();
+        assertEquals(FinanceTransferData.YOUTH_FUND, youthFund.name());
+        assertEquals(FinanceTransferData.YOUTH_SHARE, youthFund.openingBalanceCents());
+        assertFalse(restrictionService
+                .audienceOf(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id())
+                .tagIds()
+                .isEmpty());
+        assertEquals(
+                1,
+                bookings.findByAccountAndYear(cash.id(), FinanceTransferData.YEAR, youthFund.id())
+                        .size());
+        assertEquals(
+                1,
+                bookings.findByAccountAndYear(
+                                cash.id(),
+                                FinanceTransferData.YEAR,
+                                cashFunds.getFirst().id())
+                        .size(),
+                "the transfer stays on the first fund");
 
         var arrivedInvoices = new FinanceInvoiceRepository().findByStation(destination);
         var view = arrivedInvoices.stream()
@@ -1012,7 +1038,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 restrictionService
                         .audienceOf(RestrictionType.FINANCE_ACCOUNT_VIEWERS, giroId)
                         .tagIds());
-        var readable = new FinanceAccessService(new FinanceAccountRepository(), restrictionService)
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
                 .readable(stationSession(stationMemberRepo.findById(member).orElseThrow()));
         assertEquals(accounts.size(), readable.size());
         assertTrue(readable.stream().allMatch(found -> found.access().books()));
@@ -1105,7 +1132,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         var arrived = bookings.findTransfer(destination, transferId);
         assertEquals(2, arrived.size());
         var accounts = new FinanceAccountRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var service = new FinanceBookingService(
                 bookings,
                 accounts,
@@ -1114,6 +1141,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 new FinanceDuesRepository(),
                 access,
                 new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                new FinanceFundRepository(),
                 stationRepo);
         var session = stationSession(stationMemberRepo.findById(member).orElseThrow());
         var out = arrived.getFirst();

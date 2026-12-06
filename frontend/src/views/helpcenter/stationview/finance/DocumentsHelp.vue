@@ -46,6 +46,7 @@ const table = useDataTable<FinanceDocument>({
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeDocuments.invoicesTitle')">
+      <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
       <p>{{ t('helpCenter.financeDocuments.invoicesText') }}</p>
       <p>{{ t('helpCenter.financeDocuments.duesText') }}</p>
     </HelpSection>

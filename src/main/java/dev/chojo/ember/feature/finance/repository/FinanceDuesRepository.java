@@ -10,16 +10,21 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
+import dev.chojo.ember.feature.finance.entity.PaymentReference;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -32,17 +37,24 @@ import static dev.chojo.ember.util.sql.SqlSupport.exists;
  */
 @Singleton
 public class FinanceDuesRepository {
+    private static final RandomGenerator RANDOM = new SecureRandom();
     private static final String PAID = """
-            COALESCE((SELECT sum(b.amount_cents)
-                      FROM finance_dues_payment dp JOIN finance_booking b ON b.id = dp.booking_id
-                      WHERE dp.entry_id = e.id), 0)""";
+            (COALESCE((SELECT sum(b.amount_cents)
+                       FROM finance_dues_payment dp JOIN finance_booking b ON b.id = dp.booking_id
+                       WHERE dp.entry_id = e.id), 0)
+             + COALESCE((SELECT sum(rp.amount_cents)
+                         FROM finance_dues_reported_payment rp
+                         WHERE rp.entry_id = e.id), 0))""";
 
     private static final String PLAN_SELECT = """
             SELECT
-                p.id, p.station_id, p.account_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
+                p.id, p.station_id, p.account_id, p.fund_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
+                p.source_event_id, p.source_event_date,
+                p.partner_account_id, p.partner_category_id,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
+                count(e.id) FILTER (WHERE NOT e.waived AND e.paid >= e.amount_cents) AS paid_count,
                 COALESCE(sum(GREATEST(e.minimum_cents - e.paid, 0)) FILTER (WHERE NOT e.waived), 0)
                     AS missing_cents,
                 COALESCE(sum(e.paid), 0) AS paid_cents
@@ -53,10 +65,12 @@ public class FinanceDuesRepository {
 
     private static final String ENTRY_SELECT = """
             SELECT
-                e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.waived, e.waive_reason,
+                e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.reference, e.waived,
+                e.waive_reason, e.unregistered,
                 e.amount_set,
                 e.document_id, e.created_at, e.updated_at,
-                p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id,
+                p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id, p.fund_id, p.source_event_id, p.source_event_date,
+                p.partner_account_id,
                 %s AS paid_cents
             FROM
                 finance_dues_entry e
@@ -70,15 +84,53 @@ public class FinanceDuesRepository {
      * @return the plans with their rates
      */
     public List<FinanceDuesPlan> findPlans(int stationId, Collection<Integer> accountIds) {
-        if (accountIds.isEmpty()) return List.of();
+        return findPlans(stationId, accountIds, List.of());
+    }
+
+    /**
+     * Like {@link #findPlans(int, Collection)}, also taking in what is kept for some funds on accounts not named.
+     *
+     * @param stationId  the station
+     * @param accountIds the accounts reached as a whole
+     * @param fundIds    the funds reached on their own
+     * @return the records
+     */
+    public List<FinanceDuesPlan> findPlans(int stationId, Collection<Integer> accountIds, Collection<Integer> fundIds) {
+        return findPlans(stationId, accountIds, fundIds, List.of(), false);
+    }
+
+    /**
+     * Like {@link #findPlans(int, Collection, Collection)}, also taking in the plans collected on some accounts of
+     * partner stations.
+     *
+     * @param stationId         the station
+     * @param accountIds        the own accounts reached as a whole
+     * @param fundIds           the own funds reached on their own
+     * @param partnerAccountIds the partners' accounts reached, as this station knows them
+     * @param withoutTarget     whether plans whose partner account is gone are taken in too
+     * @return the plans, the latest year first
+     */
+    public List<FinanceDuesPlan> findPlans(
+            int stationId,
+            Collection<Integer> accountIds,
+            Collection<Integer> fundIds,
+            Collection<Integer> partnerAccountIds,
+            boolean withoutTarget) {
+        if (accountIds.isEmpty() && fundIds.isEmpty() && partnerAccountIds.isEmpty() && !withoutTarget)
+            return List.of();
         var plans = query(PLAN_SELECT + """
 
                 WHERE p.station_id = :station_id
-                  AND p.account_id = ANY(:account_ids)
+                  AND (p.account_id = ANY(:account_ids) OR p.fund_id = ANY(:fund_ids)
+                       OR p.partner_account_id = ANY(:partner_ids)
+                       OR (:without_target AND p.account_id IS NULL AND p.partner_account_id IS NULL))
                 GROUP BY p.id
                 ORDER BY p.year DESC, p.due_on DESC, p.id DESC;""")
                 .single(call().bind("station_id", stationId)
-                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER))
+                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER)
+                        .bind("partner_ids", List.copyOf(partnerAccountIds), PostgreSqlTypes.INTEGER)
+                        .bind("without_target", withoutTarget))
                 .map(FinanceDuesPlan.map())
                 .all();
         return withRates(plans);
@@ -118,8 +170,8 @@ public class FinanceDuesRepository {
      */
     public int createPlan(
             int stationId,
-            int accountId,
-            int categoryId,
+            @Nullable Integer accountId,
+            @Nullable Integer categoryId,
             String name,
             int year,
             long amountCents,
@@ -146,6 +198,18 @@ public class FinanceDuesRepository {
     }
 
     /**
+     * Sets the fund of a split account a plan's dues are paid into.
+     *
+     * @param id     the plan
+     * @param fundId the fund, or null on an account that is not split
+     */
+    public void setFund(int id, @Nullable Integer fundId) {
+        query("UPDATE finance_dues_plan SET fund_id = :fund_id WHERE id = :id;")
+                .single(call().bind("id", id).bind("fund_id", fundId))
+                .update();
+    }
+
+    /**
      * Sets whether the members of a plan may raise their own dues.
      *
      * @param id    the plan
@@ -167,7 +231,8 @@ public class FinanceDuesRepository {
      * @param amountCents what a member owes
      * @param dueOn       the day the dues are due
      */
-    public void updatePlan(int id, int categoryId, String name, int year, long amountCents, LocalDate dueOn) {
+    public void updatePlan(
+            int id, @Nullable Integer categoryId, String name, int year, long amountCents, LocalDate dueOn) {
         query("""
                 UPDATE finance_dues_plan
                 SET category_id = :category_id, name = :name, year = :year, amount_cents = :amount_cents,
@@ -223,8 +288,10 @@ public class FinanceDuesRepository {
     public boolean planHasPayments(int planId) {
         return exists("""
                 SELECT 1
-                FROM finance_dues_payment dp JOIN finance_dues_entry e ON e.id = dp.entry_id
-                WHERE e.plan_id = :plan_id;""", call().bind("plan_id", planId));
+                FROM finance_dues_entry e
+                WHERE e.plan_id = :plan_id
+                  AND (EXISTS (SELECT 1 FROM finance_dues_payment dp WHERE dp.entry_id = e.id)
+                       OR EXISTS (SELECT 1 FROM finance_dues_reported_payment rp WHERE rp.entry_id = e.id));""", call().bind("plan_id", planId));
     }
 
     /**
@@ -269,16 +336,55 @@ public class FinanceDuesRepository {
      * @return the entries
      */
     public List<FinanceDuesEntry> findOpenOn(int stationId, Collection<Integer> accountIds) {
-        if (accountIds.isEmpty()) return List.of();
+        return findOpenOn(stationId, accountIds, List.of());
+    }
+
+    /**
+     * Like {@link #findOpenOn(int, Collection)}, also taking in what is kept for some funds on accounts not named.
+     *
+     * @param stationId  the station
+     * @param accountIds the accounts reached as a whole
+     * @param fundIds    the funds reached on their own
+     * @return the records
+     */
+    public List<FinanceDuesEntry> findOpenOn(
+            int stationId, Collection<Integer> accountIds, Collection<Integer> fundIds) {
+        return findOpenOn(stationId, accountIds, fundIds, List.of(), false);
+    }
+
+    /**
+     * Like {@link #findOpenOn(int, Collection, Collection)}, also taking in the dues collected on some accounts of
+     * partner stations.
+     *
+     * @param stationId         the station
+     * @param accountIds        the own accounts reached as a whole
+     * @param fundIds           the own funds reached on their own
+     * @param partnerAccountIds the partners' accounts reached, as this station knows them
+     * @param withoutTarget     whether dues of plans whose partner account is gone are taken in too
+     * @return the records
+     */
+    public List<FinanceDuesEntry> findOpenOn(
+            int stationId,
+            Collection<Integer> accountIds,
+            Collection<Integer> fundIds,
+            Collection<Integer> partnerAccountIds,
+            boolean withoutTarget) {
+        if (accountIds.isEmpty() && fundIds.isEmpty() && partnerAccountIds.isEmpty() && !withoutTarget)
+            return List.of();
         return query(ENTRY_SELECT + """
 
                 WHERE p.station_id = :station_id
-                  AND p.account_id = ANY(:account_ids)
+                  AND (p.account_id = ANY(:account_ids) OR p.fund_id = ANY(:fund_ids)
+                       OR p.partner_account_id = ANY(:partner_ids)
+                       OR (:without_target AND p.account_id IS NULL AND p.partner_account_id IS NULL))
                   AND NOT e.waived
                   AND %s < e.amount_cents
                 ORDER BY p.year DESC, p.due_on, lower(e.member_name), e.id;""".formatted(PAID))
                 .single(call().bind("station_id", stationId)
-                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER))
+                        .bind("account_ids", List.copyOf(accountIds), PostgreSqlTypes.INTEGER)
+                        .bind("fund_ids", List.copyOf(fundIds), PostgreSqlTypes.INTEGER)
+                        .bind("partner_ids", List.copyOf(partnerAccountIds), PostgreSqlTypes.INTEGER)
+                        .bind("without_target", withoutTarget))
                 .map(FinanceDuesEntry.map())
                 .all();
     }
@@ -329,17 +435,57 @@ public class FinanceDuesRepository {
         return query("""
                 INSERT
                 INTO
-                    finance_dues_entry(plan_id, member_id, member_name, amount_cents, minimum_cents)
+                    finance_dues_entry(plan_id, member_id, member_name, amount_cents, minimum_cents, reference)
                 VALUES
-                    (:plan_id, :member_id, :member_name, :amount_cents, :amount_cents)
+                    (:plan_id, :member_id, :member_name, :amount_cents, :amount_cents, :reference)
                 ON CONFLICT (plan_id, member_id) DO NOTHING
                 RETURNING id;""")
                 .single(call().bind("plan_id", planId)
                         .bind("member_id", memberId)
                         .bind("member_name", memberName)
-                        .bind("amount_cents", amountCents))
+                        .bind("amount_cents", amountCents)
+                        .bind("reference", freshReference()))
                 .map(row -> row.getInt("id"))
                 .first();
+    }
+
+    /**
+     * The dues of a station whose references a statement line carries, whatever their state.
+     *
+     * @param stationId  the station
+     * @param references the references found in the line's purpose
+     * @return the dues carrying one of them, none for no reference
+     */
+    public List<FinanceDuesEntry> findByReferences(int stationId, Collection<String> references) {
+        if (references.isEmpty()) return List.of();
+        return query(ENTRY_SELECT + """
+
+                WHERE p.station_id = :station_id
+                  AND e.reference = ANY(:references::TEXT[]);""")
+                .single(call().bind("station_id", stationId)
+                        .bind("references", List.copyOf(references), PostgreSqlTypes.TEXT))
+                .map(FinanceDuesEntry.map())
+                .all();
+    }
+
+    /** A reference no dues carry yet, drawn again on the rare clash. */
+    private String freshReference() {
+        String reference;
+        do {
+            reference = PaymentReference.draw(PaymentReference.DUES, RANDOM);
+        } while (referenceTaken(reference));
+        return reference;
+    }
+
+    private boolean referenceTaken(String reference) {
+        return query("""
+                        SELECT 1 FROM finance_dues_entry WHERE reference = :reference
+                        UNION ALL
+                        SELECT 1 FROM finance_expected_payment WHERE reference = :reference;""")
+                .single(call().bind("reference", reference))
+                .map(row -> true)
+                .first()
+                .isPresent();
     }
 
     /**
@@ -361,6 +507,87 @@ public class FinanceDuesRepository {
                     updated_at = now()
                 WHERE id = :id;""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents).bind("keep", keepChoice))
+                .update();
+    }
+
+    /**
+     * Ties a plan to the date of an appointment whose accepted sign-ups it follows.
+     *
+     * @param planId the plan
+     * @param eventId the appointment
+     * @param date    its date
+     */
+    public void setSource(int planId, int eventId, LocalDate date) {
+        query("""
+                UPDATE finance_dues_plan
+                SET source_event_id = :event_id, source_event_date = :event_date, updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", planId).bind("event_id", eventId).bind("event_date", date))
+                .update();
+    }
+
+    /**
+     * The plans that follow the sign-ups of an appointment on one of its dates.
+     *
+     * @param eventId the appointment
+     * @param date    the date
+     * @return the plans with their rates
+     */
+    public List<FinanceDuesPlan> findFollowing(int eventId, LocalDate date) {
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE p.source_event_id = :event_id AND p.source_event_date = :event_date
+                GROUP BY p.id
+                ORDER BY p.id;""")
+                .single(call().bind("event_id", eventId).bind("event_date", date))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
+     * Moves the plans that follow an appointment from one of its days to another, as the appointment moved.
+     *
+     * @param eventId the appointment
+     * @param from    the day it was on
+     * @param to      the day it is on now
+     */
+    public void moveDate(int eventId, LocalDate from, LocalDate to) {
+        query("""
+                UPDATE finance_dues_plan
+                SET source_event_date = :to, updated_at = now()
+                WHERE source_event_id = :event_id AND source_event_date = :from;""")
+                .single(call().bind("event_id", eventId).bind("from", from).bind("to", to))
+                .update();
+    }
+
+    /**
+     * The entry of a member under a plan.
+     *
+     * @param planId   the plan
+     * @param memberId the member
+     * @return the entry, empty when the member owes nothing under the plan
+     */
+    public Optional<FinanceDuesEntry> findEntryOf(int planId, int memberId) {
+        return query(ENTRY_SELECT + """
+
+                WHERE e.plan_id = :plan_id AND e.member_id = :member_id;""")
+                .single(call().bind("plan_id", planId).bind("member_id", memberId))
+                .map(FinanceDuesEntry.map())
+                .first();
+    }
+
+    /**
+     * Lets go of dues, or owes them again, because the member left or came back to the appointment the plan follows.
+     *
+     * @param id           the entry
+     * @param unregistered whether the member is no longer signed up
+     */
+    public void setUnregistered(int id, boolean unregistered) {
+        query("""
+                UPDATE finance_dues_entry
+                SET waived = :unregistered, unregistered = :unregistered, waive_reason = '', updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id).bind("unregistered", unregistered))
                 .update();
     }
 
@@ -400,7 +627,8 @@ public class FinanceDuesRepository {
                   AND NOT e.amount_set
                   AND NOT e.waived
                   AND e.document_id IS NULL
-                  AND NOT EXISTS (SELECT 1 FROM finance_dues_payment dp WHERE dp.entry_id = e.id);""")
+                  AND NOT EXISTS (SELECT 1 FROM finance_dues_payment dp WHERE dp.entry_id = e.id)
+                  AND NOT EXISTS (SELECT 1 FROM finance_dues_reported_payment rp WHERE rp.entry_id = e.id);""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents))
                 .update()
                 .changed();
@@ -429,7 +657,7 @@ public class FinanceDuesRepository {
     public void setWaived(int id, boolean waived, String reason) {
         query("""
                 UPDATE finance_dues_entry
-                SET waived = :waived, waive_reason = :reason, updated_at = now()
+                SET waived = :waived, waive_reason = :reason, unregistered = FALSE, updated_at = now()
                 WHERE id = :id;""")
                 .single(call().bind("id", id).bind("waived", waived).bind("reason", reason))
                 .update();
@@ -510,10 +738,15 @@ public class FinanceDuesRepository {
      */
     public List<FinanceDuesPayment> findPayments(int entryId) {
         return query("""
-                SELECT dp.booking_id, dp.entry_id, b.booked_on, b.amount_cents, b.year, b.number
+                SELECT dp.booking_id, dp.entry_id, b.booked_on, b.amount_cents, b.year, b.number, FALSE AS reported
                 FROM finance_dues_payment dp JOIN finance_booking b ON b.id = dp.booking_id
                 WHERE dp.entry_id = :entry_id
-                ORDER BY b.booked_on, b.id;""")
+                UNION ALL
+                SELECT rp.remote_booking_id, rp.entry_id, rp.paid_on, rp.amount_cents,
+                       EXTRACT(YEAR FROM rp.paid_on)::INT, 0, TRUE
+                FROM finance_dues_reported_payment rp
+                WHERE rp.entry_id = :entry_id
+                ORDER BY booked_on, booking_id;""")
                 .single(call().bind("entry_id", entryId))
                 .map(FinanceDuesPayment.map())
                 .all();
@@ -529,6 +762,24 @@ public class FinanceDuesRepository {
         query("INSERT INTO finance_dues_payment(booking_id, entry_id) VALUES (:booking_id, :entry_id);")
                 .single(call().bind("booking_id", bookingId).bind("entry_id", entryId))
                 .insert();
+    }
+
+    /**
+     * The dues several bookings paid, read at once.
+     *
+     * @param bookingIds the bookings
+     * @return the entry each booking paid, by booking; bookings that paid no dues are left out
+     */
+    public Map<Integer, Integer> entriesPaidBy(Collection<Integer> bookingIds) {
+        if (bookingIds.isEmpty()) return Map.of();
+        var paid = new HashMap<Integer, Integer>();
+        query("""
+                SELECT booking_id, entry_id FROM finance_dues_payment WHERE booking_id = ANY(:ids::INT[]);""")
+                .single(call().bind("ids", List.copyOf(bookingIds), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("booking_id"), row.getInt("entry_id")))
+                .all()
+                .forEach(entry -> paid.put(entry.getKey(), entry.getValue()));
+        return paid;
     }
 
     /**
@@ -551,8 +802,10 @@ public class FinanceDuesRepository {
      * @return true when a booking paid it
      */
     public boolean entryHasPayments(int entryId) {
-        return exists(
-                "SELECT 1 FROM finance_dues_payment WHERE entry_id = :entry_id;", call().bind("entry_id", entryId));
+        return exists("""
+                        SELECT 1 FROM finance_dues_payment WHERE entry_id = :entry_id
+                        UNION ALL
+                        SELECT 1 FROM finance_dues_reported_payment WHERE entry_id = :entry_id;""", call().bind("entry_id", entryId));
     }
 
     /**
@@ -602,4 +855,135 @@ public class FinanceDuesRepository {
     }
 
     private record RateRow(int planId, FinanceDuesRate rate) {}
+
+    /**
+     * The members whose dues under each of the plans are paid in full, as their status counts it: not waived, and
+     * payments covering the amount they owe.
+     *
+     * @param planIds the plans
+     * @return the paying members per plan; a plan nobody paid is missing
+     */
+    public Map<Integer, Set<Integer>> paidMembers(Collection<Integer> planIds) {
+        if (planIds.isEmpty()) return Map.of();
+        var paid = new HashMap<Integer, Set<Integer>>();
+        query("""
+                SELECT e.plan_id, e.member_id
+                FROM finance_dues_entry e
+                WHERE e.plan_id = ANY(:plan_ids)
+                  AND e.member_id IS NOT NULL
+                  AND NOT e.waived
+                  AND e.amount_cents <= %s;""".formatted(PAID))
+                .single(call().bind("plan_ids", List.copyOf(planIds), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("plan_id"), row.getInt("member_id")))
+                .all()
+                .forEach(pair -> paid.computeIfAbsent(pair.getKey(), key -> new HashSet<>())
+                        .add(pair.getValue()));
+        return paid;
+    }
+
+    /**
+     * Points a plan at an account of a partner station, where its dues are collected instead of an own account.
+     *
+     * @param id                the plan
+     * @param partnerAccountId  the partner's account as this station knows it
+     * @param partnerCategoryId the partner's category the payments are booked on
+     */
+    public void setPartnerTarget(int id, int partnerAccountId, int partnerCategoryId) {
+        query("""
+                UPDATE finance_dues_plan
+                SET partner_account_id = :account_id, partner_category_id = :category_id,
+                    partner_sync_pending = TRUE, updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("account_id", partnerAccountId)
+                        .bind("category_id", partnerCategoryId))
+                .update();
+    }
+
+    /**
+     * Notes whether the open dues of a plan collected on a partner's account still have to reach the partner.
+     *
+     * @param id      the plan
+     * @param pending whether they have
+     */
+    public void setSyncPending(int id, boolean pending) {
+        query(
+                        "UPDATE finance_dues_plan SET partner_sync_pending = :pending WHERE id = :id AND partner_account_id IS NOT NULL;")
+                .single(call().bind("id", id).bind("pending", pending))
+                .update();
+    }
+
+    /**
+     * The plans collected on partners' accounts whose open dues have not reached the partner yet.
+     *
+     * @return the plans' ids and stations
+     */
+    public List<PendingSync> pendingSyncs() {
+        return query("""
+                SELECT id, station_id FROM finance_dues_plan
+                WHERE partner_sync_pending AND partner_account_id IS NOT NULL
+                ORDER BY id;""")
+                .single(call())
+                .map(row -> new PendingSync(row.getInt("id"), row.getInt("station_id")))
+                .all();
+    }
+
+    /**
+     * A plan whose open dues still have to reach the partner it is collected by.
+     *
+     * @param planId    the plan
+     * @param stationId its station
+     */
+    public record PendingSync(int planId, int stationId) {}
+
+    /**
+     * Gives an entry of a plan a new reference, for one the partner station collecting it found taken.
+     *
+     * @param planId  the plan
+     * @param entryId the entry, of that plan
+     */
+    public void redrawReference(int planId, int entryId) {
+        query("""
+                UPDATE finance_dues_entry SET reference = :reference, updated_at = now()
+                WHERE id = :id AND plan_id = :plan_id;""")
+                .single(call().bind("id", entryId).bind("plan_id", planId).bind("reference", freshReference()))
+                .update();
+    }
+
+    /**
+     * Records a payment a partner station reported for dues it collects. Reported twice, it is taken once.
+     *
+     * @param entryId         the entry
+     * @param remoteBookingId the booking at the partner
+     * @param amountCents     what was paid
+     * @param paidOn          the day it was booked on
+     */
+    public void addReportedPayment(int entryId, int remoteBookingId, long amountCents, LocalDate paidOn) {
+        query("""
+                INSERT INTO finance_dues_reported_payment(entry_id, remote_booking_id, amount_cents, paid_on)
+                VALUES (:entry_id, :booking_id, :amount, :paid_on)
+                ON CONFLICT (entry_id, remote_booking_id) DO UPDATE
+                    SET amount_cents = excluded.amount_cents, paid_on = excluded.paid_on;""")
+                .single(call().bind("entry_id", entryId)
+                        .bind("booking_id", remoteBookingId)
+                        .bind("amount", amountCents)
+                        .bind("paid_on", paidOn))
+                .insert();
+    }
+
+    /**
+     * Removes a payment a partner station reported, as its undo asks.
+     *
+     * @param entryId         the entry
+     * @param remoteBookingId the booking at the partner
+     * @return whether there was one
+     */
+    public boolean removeReportedPayment(int entryId, int remoteBookingId) {
+        return query("""
+                DELETE FROM finance_dues_reported_payment
+                WHERE entry_id = :entry_id AND remote_booking_id = :booking_id;""")
+                .single(call().bind("entry_id", entryId).bind("booking_id", remoteBookingId))
+                .delete()
+                .changed();
+    }
 }

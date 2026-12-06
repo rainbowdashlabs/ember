@@ -7,10 +7,12 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementSuggestion;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.PaymentReference;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import jakarta.inject.Inject;
@@ -73,6 +75,27 @@ public class StatementSuggestions {
             List<FinanceStatementLine> lines,
             List<FinanceInvoice> payable,
             List<FinanceDuesEntry> openDues) {
+        return suggest(stationId, accountId, lines, payable, openDues, List.of());
+    }
+
+    /**
+     * Suggests what each open line is, payments partner stations expect on the account included.
+     *
+     * @param stationId the station
+     * @param accountId the account of the statement
+     * @param lines     the lines of the statement
+     * @param payable   the open invoices the caller may pay, approved reimbursements among them as their receipts
+     * @param openDues  the open dues paid into the statement's account
+     * @param expected  the open payments partner stations expect on the account
+     * @return the suggestion per open line id
+     */
+    public Map<Integer, FinanceStatementSuggestion> suggest(
+            int stationId,
+            int accountId,
+            List<FinanceStatementLine> lines,
+            List<FinanceInvoice> payable,
+            List<FinanceDuesEntry> openDues,
+            List<FinanceExpectedPayment> expected) {
         var open = lines.stream().filter(FinanceStatementLine::open).toList();
         var suggested = new HashMap<Integer, FinanceStatementSuggestion>();
         if (open.isEmpty()) return suggested;
@@ -101,11 +124,25 @@ public class StatementSuggestions {
         var takenInvoices = new HashSet<Integer>();
         var takenBookings = new HashSet<Integer>();
         var takenDues = new HashSet<Integer>();
+        var assignedByReference = new HashMap<Integer, Long>();
+        var assignedToExpected = new HashMap<Integer, Long>();
         var duesOnAccount = openDues.stream()
-                .filter(entry -> entry.accountId() == accountId)
+                .filter(entry -> Objects.equals(entry.accountId(), accountId))
                 .toList();
-        var categories = new HashMap<String, Optional<Integer>>();
+        var categories = new HashMap<String, Optional<FinanceStatementRepository.LatestBooked>>();
         for (var line : open) {
+            var referenced = duesByReference(line, duesOnAccount, takenDues, assignedByReference);
+            if (referenced.isPresent()) {
+                assignedByReference.merge(referenced.get().id(), line.amountCents(), Long::sum);
+                suggested.put(line.id(), FinanceStatementSuggestion.duesByReference(referenced.get()));
+                continue;
+            }
+            var partnerReferenced = expectedByReference(line, expected, assignedToExpected);
+            if (partnerReferenced.isPresent()) {
+                assignedToExpected.merge(partnerReferenced.get().id(), line.amountCents(), Long::sum);
+                suggested.put(line.id(), FinanceStatementSuggestion.expectedByReference(partnerReferenced.get()));
+                continue;
+            }
             var invoice = openInvoices.stream()
                     .filter(candidate -> !takenInvoices.contains(candidate.id()))
                     .filter(candidate -> amountFits(candidate, line))
@@ -116,7 +153,9 @@ public class StatementSuggestions {
                 suggested.put(line.id(), FinanceStatementSuggestion.pay(invoice.get()));
                 continue;
             }
-            var entry = duesFor(line, duesOnAccount, takenDues, parties);
+            var paidInParts = new HashSet<>(takenDues);
+            paidInParts.addAll(assignedByReference.keySet());
+            var entry = duesFor(line, duesOnAccount, paidInParts, parties);
             if (entry.isPresent()) {
                 takenDues.add(entry.get().id());
                 suggested.put(line.id(), FinanceStatementSuggestion.dues(entry.get()));
@@ -134,6 +173,43 @@ public class StatementSuggestions {
             suggested.put(line.id(), newBooking(accountId, line, parties, categories));
         }
         return suggested;
+    }
+
+    /**
+     * The open dues whose reference a line carries in its purpose, whatever its name or IBAN: over what is left of
+     * them or less, as a part payment, so several lines of one statement may pay one entry in parts. A line over more
+     * than is left after the lines before it is left for a person.
+     */
+    private static Optional<FinanceDuesEntry> duesByReference(
+            FinanceStatementLine line,
+            List<FinanceDuesEntry> entries,
+            Set<Integer> taken,
+            Map<Integer, Long> assigned) {
+        if (line.amountCents() <= 0) return Optional.empty();
+        var references = PaymentReference.foundIn(line.purpose());
+        if (references.isEmpty()) return Optional.empty();
+        return entries.stream()
+                .filter(entry -> !taken.contains(entry.id()))
+                .filter(entry -> references.contains(entry.reference()))
+                .filter(entry -> line.amountCents() <= entry.leftCents() - assigned.getOrDefault(entry.id(), 0L))
+                .findFirst();
+    }
+
+    /**
+     * The payment a partner station expects whose reference a line carries, over what is left of it or less, as
+     * for own dues. A line over more is left for a person.
+     */
+    private static Optional<FinanceExpectedPayment> expectedByReference(
+            FinanceStatementLine line, List<FinanceExpectedPayment> expected, Map<Integer, Long> assigned) {
+        if (line.amountCents() <= 0 || expected.isEmpty()) return Optional.empty();
+        var references = PaymentReference.foundIn(line.purpose());
+        if (references.isEmpty()) return Optional.empty();
+        return expected.stream()
+                .filter(FinanceExpectedPayment::open)
+                .filter(payment -> references.contains(payment.reference()))
+                .filter(payment ->
+                        line.amountCents() <= payment.missingCents() - assigned.getOrDefault(payment.id(), 0L))
+                .findFirst();
     }
 
     /**
@@ -173,7 +249,10 @@ public class StatementSuggestions {
     }
 
     private FinanceStatementSuggestion newBooking(
-            int accountId, FinanceStatementLine line, Parties parties, Map<String, Optional<Integer>> categories) {
+            int accountId,
+            FinanceStatementLine line,
+            Parties parties,
+            Map<String, Optional<FinanceStatementRepository.LatestBooked>> categories) {
         String iban = line.counterpartyIban();
         Integer counterpartyId =
                 iban == null ? null : parties.counterpartyByIban().get(iban);
@@ -182,11 +261,15 @@ public class StatementSuggestions {
                 : parties.memberByIban().get(iban);
         boolean income = line.amountCents() > 0;
         String key = counterpartyId + "/" + memberId + "/" + income;
-        Integer categoryId = categories
-                .computeIfAbsent(key, ignored -> statements.latestCategory(accountId, counterpartyId, memberId, income))
-                .orElse(null);
+        var latest = categories.computeIfAbsent(
+                key, ignored -> statements.latestBooked(accountId, counterpartyId, memberId, income));
         String name = parties.nameOf(counterpartyId, memberId, line.counterpartyName());
-        return FinanceStatementSuggestion.book(categoryId, counterpartyId, memberId, name);
+        return FinanceStatementSuggestion.book(
+                latest.map(FinanceStatementRepository.LatestBooked::categoryId).orElse(null),
+                counterpartyId,
+                memberId,
+                name,
+                latest.map(FinanceStatementRepository.LatestBooked::fundId).orElse(null));
     }
 
     private static boolean amountFits(FinanceInvoice invoice, FinanceStatementLine line) {

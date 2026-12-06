@@ -20,6 +20,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
@@ -32,9 +34,12 @@ import dev.chojo.ember.feature.finance.service.FinanceAddressBookService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
+import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import dev.chojo.ember.feature.finance.service.FinanceExpectedService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
+import dev.chojo.ember.feature.finance.service.FinanceFundService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
@@ -158,10 +163,26 @@ abstract class DemoTestBase extends RepositoryTestBase {
         var statementRepo = new FinanceStatementRepository();
         var shareRepo = new FinanceShareRepository();
         var bus = new DomainEventBus(Set.of());
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var bookingService = new FinanceBookingService(
-                bookings, accounts, categoryRepo, invoiceRepo, duesRepo, access, payees, stationRepo);
+                bookings,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                duesRepo,
+                access,
+                payees,
+                new FinanceFundRepository(),
+                stationRepo);
+        var collected = new FinanceCollectedService(
+                duesRepo,
+                new FinancePartnerRepository(),
+                new FederationRepository(),
+                federation,
+                transport.transport(),
+                new DomainEventBus(Set.of()),
+                Runnable::run);
         var duesService = new FinanceDuesService(
                 duesRepo,
                 invoiceRepo,
@@ -175,7 +196,9 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 privateTags,
                 new PaymentCodeService(),
                 new GuardianPolicy(stationMemberRepo),
-                bus);
+                bus,
+                new FinancePartnerRepository(),
+                collected);
         var payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -245,6 +268,14 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 access,
                 stationRepo,
                 memberNameResolver);
+        var expected = new FinanceExpectedService(
+                new FinanceExpectedRepository(),
+                bookingService,
+                categoryRepo,
+                new FinanceFundRepository(),
+                new FederationRepository(),
+                transport.transport(),
+                Runnable::run);
         var statements = new FinanceStatementService(
                 statementRepo,
                 bookings,
@@ -254,7 +285,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
-                duesService);
+                duesService,
+                expected);
         var reports = new FinanceYearReportService(
                 bookingService,
                 years,
@@ -288,7 +320,10 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 statementRepo,
                 years,
                 reports,
-                documents));
+                documents,
+                expected,
+                collected,
+                holders));
         var shares = new FinanceShareService(shareRepo, federation, stationRepo);
         var partners = new FinancePartnerService(
                 new FinancePartnerRepository(),
@@ -297,6 +332,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 transport.transport(),
                 restrictionService,
                 stationRepo);
+        var demoSessions = new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver);
+        var demoClock = new DemoClock(clock);
         var seeder = new DemoFinanceSeeder(
                 setup,
                 categories,
@@ -324,10 +361,23 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 documents,
                 statements,
                 wiring.templates(),
-                new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver),
-                new DemoClock(clock));
+                demoSessions,
+                demoClock);
         var partnerSeeder = new DemoFinancePartnerSeeder(
-                setup, shares, partners, federation, stationRepo, accountRepo, stationMemberRepo);
+                setup,
+                shares,
+                partners,
+                federation,
+                stationRepo,
+                accountRepo,
+                stationMemberRepo,
+                new FinanceFundService(
+                        new FinanceFundRepository(), accounts, holders, bookings, access, restrictionService),
+                categories,
+                duesService,
+                collected,
+                demoSessions,
+                demoClock);
         return new FinanceDemo(seeder, partnerSeeder, access, statements, shares);
     }
 }

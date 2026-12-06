@@ -18,13 +18,13 @@ function money<T>(key: string, label: string, cents: (row: T) => number): TableC
  * how many members owe under it, how many are still open, and what is missing and paid.
  *
  * @param t           translates the labels
- * @param accountName the name of an account by its id
+ * @param accountName the name of where a plan's dues are paid
  */
-export function duesPlanColumns(t: Translate, accountName: (id: number) => string): TableColumn<FinanceDuesPlan>[] {
+export function duesPlanColumns(t: Translate, accountName: (plan: FinanceDuesPlan) => string): TableColumn<FinanceDuesPlan>[] {
     return [
         {key: 'name', label: t('finance.dues.name'), type: ColumnTypes.TEXT, value: plan => plan.name, pinned: true},
         {key: 'year', label: t('finance.dues.year'), type: ColumnTypes.NUMBER, value: plan => plan.year},
-        {key: 'account', label: t('finance.dues.account'), type: ColumnTypes.TEXT, value: plan => accountName(plan.accountId)},
+        {key: 'account', label: t('finance.dues.account'), type: ColumnTypes.TEXT, value: plan => accountName(plan)},
         {key: 'dueOn', label: t('finance.dues.dueDate'), type: ColumnTypes.DATE, value: plan => plan.dueOn},
         {key: 'members', label: t('finance.dues.members'), type: ColumnTypes.NUMBER, value: plan => plan.entryCount},
         {key: 'open', label: t('finance.dues.openCount'), type: ColumnTypes.NUMBER, value: plan => plan.openCount},
@@ -49,6 +49,7 @@ export function duesEntryColumns(t: Translate, withPlan: boolean): TableColumn<F
         : []
     return [
         {key: 'member', label: t('finance.dues.member'), type: ColumnTypes.TEXT, value: entry => entry.memberName, pinned: true},
+        {key: 'reference', label: t('finance.dues.reference'), type: ColumnTypes.TEXT, value: entry => entry.reference},
         ...plan,
         money('amount', t('finance.dues.amount'), entry => entry.amountCents),
         money('minimum', t('finance.dues.minimum'), entry => entry.minimumCents),

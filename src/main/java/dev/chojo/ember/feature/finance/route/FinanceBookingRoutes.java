@@ -80,39 +80,61 @@ public class FinanceBookingRoutes implements Routes {
                 StationModule.FINANCE);
     }
 
+    private static @Nullable Integer fundOf(Context ctx) {
+        String value = ctx.queryParam("fundId");
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw FinanceRefusal.FUND_NOT_HERE.raise();
+        }
+    }
+
     @OpenApi(
             path = "/api/v1/finance/accounts/{id}/bookings",
             methods = HttpMethod.GET,
-            summary = "The bookings of an account in one financial year",
+            summary = "The bookings of an account, or of one fund of it, in one financial year",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            queryParams =
-                    @OpenApiParam(
-                            name = "year",
-                            type = Integer.class,
-                            description = "The financial year, the current one when left out"),
+            queryParams = {
+                @OpenApiParam(
+                        name = "year",
+                        type = Integer.class,
+                        description = "The financial year, the current one when left out"),
+                @OpenApiParam(
+                        name = "fundId",
+                        type = Integer.class,
+                        description =
+                                "One fund of a split account, for its bookings only; required for whoever reads that fund only")
+            },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BookingLine[].class)))
     private void list(Context ctx) {
         var session = StationSession.from(ctx);
-        var account = guards.requireAccount(session, pathInt(ctx, "id"));
+        var account = guards.requireAccount(session, pathInt(ctx, "id"), fundOf(ctx));
         ctx.json(bookings.bookings(session, account, yearOf(ctx, session)));
     }
 
     @OpenApi(
             path = "/api/v1/finance/accounts/{id}/summary",
             methods = HttpMethod.GET,
-            summary = "What an account held and moved in one financial year",
+            summary = "What an account, or one fund of it, held and moved in one financial year",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            queryParams =
-                    @OpenApiParam(
-                            name = "year",
-                            type = Integer.class,
-                            description = "The financial year, the current one when left out"),
+            queryParams = {
+                @OpenApiParam(
+                        name = "year",
+                        type = Integer.class,
+                        description = "The financial year, the current one when left out"),
+                @OpenApiParam(
+                        name = "fundId",
+                        type = Integer.class,
+                        description =
+                                "One fund of a split account, for its bookings only; required for whoever reads that fund only")
+            },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AccountSummary.class)))
     private void summary(Context ctx) {
         var session = StationSession.from(ctx);
-        var account = guards.requireAccount(session, pathInt(ctx, "id"));
+        var account = guards.requireAccount(session, pathInt(ctx, "id"), fundOf(ctx));
         ctx.json(bookings.summary(account, yearOf(ctx, session)));
     }
 
@@ -141,8 +163,8 @@ public class FinanceBookingRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBooking.class)))
     private void create(Context ctx) {
         var session = StationSession.from(ctx);
-        var account = guards.requireAccount(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(BookingRequest.class);
+        var account = guards.requireBookkeeper(session, pathInt(ctx, "id"), request.fundId());
         ctx.status(HttpStatus.CREATED).json(bookings.create(session, account, request.draft()));
     }
 
@@ -234,10 +256,11 @@ public class FinanceBookingRoutes implements Routes {
             @Nullable Integer counterpartyId,
             @Nullable Integer memberId,
             @Nullable String counterpartyName,
-            @Nullable String purpose) {
+            @Nullable String purpose,
+            @Nullable Integer fundId) {
         BookingDraft draft() {
             return new BookingDraft(
-                    bookedOn, amountCents, categoryId, counterpartyId, memberId, counterpartyName, purpose);
+                    bookedOn, amountCents, categoryId, counterpartyId, memberId, counterpartyName, purpose, fundId);
         }
     }
 
@@ -251,9 +274,11 @@ public class FinanceBookingRoutes implements Routes {
             int toAccountId,
             @Nullable LocalDate bookedOn,
             long amountCents,
-            @Nullable String purpose) {
+            @Nullable String purpose,
+            @Nullable Integer fromFundId,
+            @Nullable Integer toFundId) {
         TransferDraft draft() {
-            return new TransferDraft(fromAccountId, toAccountId, bookedOn, amountCents, purpose);
+            return new TransferDraft(fromAccountId, toAccountId, bookedOn, amountCents, purpose, fromFundId, toFundId);
         }
     }
 }

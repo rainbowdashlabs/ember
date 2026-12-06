@@ -11,18 +11,21 @@ package dev.chojo.ember.feature.finance.entity;
  *
  * @param readsAccount        whether they read or keep the books of at least one account, of the station or
  *                            shared by a partner station
- * @param readsStationAccount whether they read or keep the books of at least one account of the station itself,
- *                            which the dues plans are paid into
+ * @param readsStationAccount whether they read or keep the books of at least one account of the station itself or
+ *                            of a fund of one, which the dues plans are paid into
  * @param keepsBooks          whether they keep the books of at least one account of the station itself, which
  *                            the inbox, the reimbursements, the address book and the issued documents take
  * @param ownsBudget          whether they own a budget, of the station or given to it by a partner station
  * @param readsBudgetPlan     whether the budget plan shows them anything by their roles: as a finance manager,
  *                            an owner, a reader of an account, or as somebody allowed to read a plan the station
  *                            opens to its members
+ * @param keepsFundBooks      whether they keep the books of a fund of a station account they do not keep as a
+ *                            whole, which takes them to the invoices and dues of that fund
  */
 public record FinanceRoles(
         boolean readsAccount,
         boolean readsStationAccount,
         boolean keepsBooks,
         boolean ownsBudget,
-        boolean readsBudgetPlan) {}
+        boolean readsBudgetPlan,
+        boolean keepsFundBooks) {}

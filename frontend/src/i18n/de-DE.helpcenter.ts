@@ -2708,6 +2708,16 @@ volumes:
                 + 'Mitgliedstypen und einzelne Mitglieder wählen.',
             nobodyText: 'Ist bei einem Konto niemand eingetragen, sieht es niemand, auch du nicht. Der Dialog '
                 + 'weist dann rot darauf hin, und in der Liste trägt das Konto ein rotes Abzeichen.',
+            fundsTitle: 'Ein Konto in Töpfe aufteilen',
+            fundsText: 'Teilen sich zwei Inhaber ein Konto, etwa Förderverein und Jugendfeuerwehr, teilst du es über das '
+                + 'Topf-Symbol in der Kontenliste in Töpfe auf. Der erste Topf gehört dem Inhaber des Kontos und übernimmt alle '
+                + 'bisherigen Buchungen und den Anfangsbestand. Weitere Töpfe bekommen einen Inhaber und einen Anteil am '
+                + 'Anfangsbestand.',
+            fundsPeopleText: 'Je Topf trägst du Personen ein, die nur diesen Topf führen oder sehen. Sie sehen Stand und '
+                + 'Buchungen, Beitragspläne, Rechnungen und Budgets ihres Topfs, nie den Rest des Kontos. Kontoauszüge liest '
+                + 'nur ein, wer das ganze Konto führt. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '
+                + 'ersten Topf kannst du weder archivieren noch löschen, einen anderen Topf nur löschen, solange keine '
+                + 'Buchung darin liegt.',
             archiveTitle: 'Archivieren und löschen',
             archiveText: 'Ein Konto, das nicht mehr genutzt wird, archivierst du mit dem Kistensymbol. Mit demselben '
                 + 'Knopf nimmst du es wieder in Verwendung.',
@@ -2748,6 +2758,10 @@ volumes:
             shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
                 + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen durch Partnerwachen“, mit '
                 + 'Wache und Person.',
+            shareFundText: 'Ist ein Konto in Töpfe aufgeteilt, teilst du auch einen einzelnen Topf: mit dem Teilen-Symbol '
+                + 'beim Topf im Topf-Dialog. Die Partnerwache sieht dann nur diesen Topf, unter dem Namen von Konto und Topf, '
+                + 'und bucht nur darauf. Kontoauszüge, Anfangsbestand, Jahresabschluss und die ausgestellten Dokumente '
+                + 'bleiben beim ganzen Konto.',
             giveText: 'Ein Budget gibst du im Haushaltsplan im Budget-Dialog unter „An Partnerwachen geben“ weiter. Wer dort '
                 + 'verantwortlich ist, spaltet Teile davon ab. Ein Budget der ganzen Wache sieht eine Partnerwache nur, '
                 + 'wenn du es ihr gibst.',
@@ -2768,7 +2782,7 @@ volumes:
             howTo: 'So benutzt du es',
             createText: 'Mit „Eintrag anlegen“ fügst du jemanden hinzu. Nur der Name muss ausgefüllt sein. Die IBAN '
                 + 'darfst du mit Leerzeichen eingeben, sie wird beim Speichern geprüft.',
-            actionsText: 'Rechts an jedem Eintrag zeigst du den Zahlcode, bearbeitest, archivierst oder löschst ihn. '
+            actionsText: 'Rechts an jedem Eintrag zeigst du den Zahlcode; im Menü mit den drei Punkten bearbeitest, archivierst oder löschst du ihn. '
                 + 'Ein archivierter Eintrag rückt nach unten und trägt ein graues Abzeichen. Die Liste hat zwei Reiter: '
                 + 'Einträge und Mitglieder.',
             membersTitle: 'Bankverbindungen der Mitglieder',
@@ -2866,6 +2880,19 @@ volumes:
                 + 'du buchst und was an diesem Tag auf dem Konto war.',
             statementText: 'Mit „Kontoauszug einlesen“ holst du die Umsätze aus einer Datei deiner Bank. Kontoauszüge, '
                 + 'die noch geprüft werden, stehen oben auf der Seite, bis alle ihre Zeilen bestätigt sind.',
+            fundsTitle: 'Töpfe',
+            fundsText: 'Ist das Konto in Töpfe aufgeteilt, wählst du oben zwischen dem ganzen Konto und einem Topf. Zahlen '
+                + 'und Buchungen gelten dann für den gewählten Topf. Jede Buchung gehört zu einem Topf; im Buchungsdialog '
+                + 'wählst du ihn, und eine Umbuchung verschiebt Geld auch zwischen zwei Töpfen desselben Kontos.',
+            fundsRecordsText: 'Beitragspläne, Rechnungen, Budgets und Zeilen eines Kontoauszugs gehören auf einem '
+                + 'aufgeteilten Konto zu einem Topf; ihre Zahlungen werden dort gebucht. Spendenbescheinigungen und Rechnungen '
+                + 'stellt der Inhaber des Topfs aus, und der Jahresbericht lässt sich für den gewählten Topf herunterladen.',
+            fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
+                + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
+                + 'Kontoauszüge, keinen Jahresabschluss und nicht den Beginn der Bücher.',
+            expectedText: 'Kassiert eine Partnerwache Beiträge auf diesem Konto, stehen sie unter „Beiträge von Partnerwachen“: '
+                + 'Referenz, Plan, Partnerwache und ein Balken, wie weit bezahlt ist. Eine Kontoauszugszeile mit der Referenz wird '
+                + 'beim Einlesen gebucht und an die Partnerwache gemeldet. Wer die Bücher führt, nimmt eine solche Buchung dort zurück.',
             yearCloseTitle: 'Jahresabschluss und Prüfung',
             yearCloseText: 'Ist ein Geschäftsjahr vorbei, schließt es ab, wer die Bücher des Kontos führt. Dazu gibst du '
                 + 'den Kontostand zum Jahresende ein, wie ihn der Kontoauszug oder die gezählte Kasse zeigt. Passt er zu '
@@ -2915,7 +2942,11 @@ volumes:
                 + 'Zahlungspartner steht in der Zeile. Bestätigt wird die Rechnung bezahlt, wie auf der Seite der Rechnung. '
                 + 'Eine freigegebene Erstattung wird so auch vorgeschlagen, erkannt am Namen oder an der IBAN des Mitglieds. '
                 + 'Die eigene Erstattung zahlt eine andere Person aus, deshalb wird sie dir nicht vorgeschlagen.',
-            duesText: 'Beitrag bezahlen: Ein offener Beitrag des Kontos passt zum Betrag, der noch offen ist, und in der '
+            duesText: 'Beitrag bezahlen: Steht das Kürzel eines offenen Beitrags im Verwendungszweck, wird die Zeile schon beim '
+                + 'Einlesen als Zahlung dieses Beitrags gebucht, gleich von wem und auch als Teilzahlung, und trägt den '
+                + 'Hinweis „Per Kürzel gebucht“. Mit „Rückgängig“ nimmst du die Zahlung zurück, die Zeile wartet dann auf '
+                + 'Durchsicht. Mehr als offen ist, bleibt zur Durchsicht. '
+                + 'Sonst passt ein offener Beitrag des Kontos zum Betrag, der noch offen ist, und in der '
                 + 'Zeile stehen der Name oder die IBAN des Mitglieds, der Verwendungszweck des Beitrags oder der Name des '
                 + 'Beitragsplans. Bestätigt wird der Beitrag mit dem Betrag der Zeile bezahlt. Ist er kleiner, bleibt der '
                 + 'Rest offen. Mehr als offen ist, lässt sich nicht zahlen.',
@@ -2963,7 +2994,7 @@ volumes:
             listTitle: 'Die Liste',
             tabsText: 'Die Reiter teilen die Rechnungen nach ihrem Stand: Eingang, Offen, Bezahlt, Storniert und Alle. '
                 + 'Im Eingang und bei den offenen liegt die Arbeit.',
-            columnsText: 'Ein Pfeil nach unten steht für eine erhaltene Rechnung, nach oben für eine gestellte. Ist eine '
+            columnsText: 'Ein roter Pfeil nach links steht für eine erhaltene Rechnung, ein grüner nach rechts für eine gestellte. Ist eine '
                 + 'offene Rechnung überfällig, steht ihr Fälligkeitstag rot da. Klicke auf den Namen, um sie zu öffnen.',
             tip: 'Lege eine Rechnung gleich nach dem Erhalt in den Eingang. So geht keine verloren, auch wenn sie erst '
                 + 'später geprüft wird.',
@@ -3051,7 +3082,7 @@ volumes:
                 + 'aus dem Adressbuch in einem Jahr zusammen, über alle Konten des Kontoinhabers. Ausstellen kann sie '
                 + 'nur, wer die Bücher all dieser Konten führt.',
             mailTitle: 'Verschicken und Aufbewahren',
-            mailText: 'Mit dem Umschlag geht ein Dokument als PDF über den E-Mail-Versand der Wache an den Empfänger oder '
+            mailText: 'Über das Menü mit den drei Punkten geht ein Dokument als PDF über den E-Mail-Versand der Wache an den Empfänger oder '
                 + 'an eine Adresse, die du eingibst. Jeder Versand wird mit Zeit und Adresse festgehalten.',
             keptText: 'Ausgestellte Dokumente bleiben gespeichert und lassen sich weder ändern noch löschen, wie es die '
                 + 'Aufbewahrungsfrist für Buchungsbelege verlangt. Eine ausgestellte Rechnung lässt sich nur endgültig '
@@ -3083,6 +3114,20 @@ volumes:
                 + 'ganz bezahlt ist.',
             tip: 'Hat das Konto des Plans eine IBAN, können die Mitglieder mit dem Zahlcode überweisen, ohne etwas '
                 + 'abzutippen.',
+            eventTitle: 'Teilnahmebeiträge',
+            eventText: 'Auf der Seite eines Termins verlangt, wer den Termin bearbeiten darf und die Bücher eines Kontos '
+                + 'führt, mit „Teilnahmebeitrag verlangen“ einen Beitrag für dieses Datum. Die Zahlungsaufforderung erscheint '
+                + 'hier als Beitragsplan mit einem Knopf zum Termin.',
+            eventFollowText: 'Wer für das Datum zusagt, schuldet den Beitrag. Wer sich abmeldet und noch nichts bezahlt hat, '
+                + 'steht auf „Abgemeldet“ und zahlt nichts mehr; Bezahltes bleibt stehen. Wer einen Beitrag von Hand erlässt '
+                + 'oder wieder verlangt, behält die Entscheidung, bis das Mitglied seine Zusage ändert.',
+            partnerTitle: 'Auf dem Konto einer Partnerwache kassieren',
+            partnerText: 'Teilt eine Partnerwache ein Konto oder einen Topf mit euch, damit ihr dort die Bücher führt, steht es '
+                + 'beim Anlegen unter „Konten von Partnerwachen“. Der Plan und die Beiträge bleiben bei euch, mit euren Mitgliedern, '
+                + 'ihren Referenzen und dem Zahlcode. Die Kategorie ist die der Partnerwache.',
+            partnerPaidText: 'Die Partnerwache bucht eine Zahlung mit der Referenz beim Einlesen ihres Kontoauszugs und meldet sie '
+                + 'hierher zurück, dann steht der Beitrag als bezahlt da. Eine Barzahlung trägst du wie gewohnt ein; sie wird bei '
+                + 'der Partnerwache gebucht. Eine Rechnung zu solchen Beiträgen stellt eure Wache nicht aus.',
         },
         financeDuesPlan: {
             title: 'Beitragsplan',
@@ -3106,6 +3151,10 @@ volumes:
                 + 'alle Beträge, wie sie sind. Neue Mitglieder kommen mit „Mitglieder hinzufügen“ dazu. Bearbeiten und Löschen '
                 + 'des Plans stehen im Menü daneben. Einen Beitrag oder einen ganzen Plan, auf den noch nichts gezahlt wurde, '
                 + 'kannst du entfernen.',
+            referenceText: 'Jeder Beitrag hat ein Kürzel wie B7K3F9Q. Es steht vorn im Verwendungszweck, den Mitglieder unter '
+                + 'Meine Finanzen und im Zahlcode sehen. Steht es in einer Zeile des Kontoauszugs, gehört die Zahlung zu '
+                + 'diesem Beitrag, gleich wer überwiesen hat, auch als Teilbetrag. Ein vertipptes Kürzel passt zu keinem '
+                + 'Beitrag; die Zeile wird dann wie bisher vorgeschlagen.',
             raiseText: 'Mit „Mitglieder dürfen mehr zahlen“ legen Mitglieder ihren Beitrag unter Meine Finanzen selbst fest, '
                 + 'mindestens den Betrag, den der Plan für sie vorsieht oder den die Kasse von Hand gesetzt hat. So zahlt '
                 + 'etwa jemand freiwillig mehr für den Verein. Was noch fehlt, rechnet der Plan nur mit diesem '
@@ -3133,14 +3182,22 @@ volumes:
                 + 'geändert, wird die Freigabe abgelehnt. Lade die Seite dann neu und prüfe den neuen Betrag.',
             payText: 'Ist das Geld überwiesen, zahlst du die Erstattung mit dem Geldschein aus. Wähle den Tag; die Zahlung '
                 + 'wird auf dem Konto gebucht.',
-            rejectText: 'Mit dem Verbotszeichen lehnst du eine Erstattung ab. Gib einen Grund an, das Mitglied sieht ihn. '
+            rejectText: 'Im Menü mit den drei Punkten lehnst du eine Erstattung ab. Gib einen Grund an, das Mitglied sieht ihn. '
                 + 'Der Beleg wird dabei gelöscht.',
             receiptTitle: 'Der Beleg',
-            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung im Bereich Rechnungen. Mit „Beleg“ öffnest du sie. '
+            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung im Bereich Rechnungen. Im Menü mit den drei Punkten öffnest du sie über „Beleg“. '
                 + 'Nimmst du dort die Zahlung zurück, ist die Erstattung wieder freigegeben.',
             noticeText: 'Wer die Bücher des gewählten Kontos führt, wird über eine neue Erstattung benachrichtigt. Ohne '
                 + 'Konto, oder wenn bei dem Konto niemand die Bücher führt, sind es alle, die den Eingang sortieren. Das Mitglied erfährt, wenn sie freigegeben, ausgezahlt oder abgelehnt ist.',
             tip: 'Prüfe vor dem Freigeben den Beleg. Betrag und Zweck sollten zur Quittung passen.',
+        },
+        financeFunds: {
+            recordText: 'Ist das Konto in Töpfe aufgeteilt, wählst du zusätzlich den Topf. Ohne Wahl gilt der erste Topf des '
+                + 'Kontos, und Zahlungen werden in diesem Topf gebucht.',
+            budgetText: 'Auf einem in Töpfe aufgeteilten Konto gilt ein Budget für das ganze Konto oder für einen Topf; ein '
+                + 'Budget eines Topfs zählt nur dessen Buchungen, und seine Teile bleiben im selben Topf.',
+            statementText: 'Ist das Konto in Töpfe aufgeteilt, wählst du für eine neue Buchung den Topf. Vorgeschlagen wird '
+                + 'der Topf der letzten Buchung mit demselben Zahlungspartner.',
         },
         financeBudgets: {
             title: 'Haushaltsplan',
@@ -4296,6 +4353,10 @@ volumes:
             attachmentsGroupText: 'Gehört der Termin zu einer Terminreihe, stehen deren Dateien zuerst und tragen das Zeichen „Terminreihe“. Genauso stehen die Dokumente zum Mitbringen der Terminreihe vor denen des Termins.',
             documentsToBringTitle: 'Mitzubringende Dokumente',
             documentsToBringText: 'Verlangt der Termin Dokumente, etwa eine Einverständniserklärung, nennt er sie unter „Mitzubringende Dokumente". Sobald du oder eines deiner Kinder angemeldet ist, gibt es dort für jede angemeldete Person eine eigene Kachel mit ihrem Namen. Darunter steht jedes Dokument mit den Knöpfen „Herunterladen“, „Hochladen“ und, wo es Unterschriftsfelder hat, „Online unterschreiben“, und darunter, wie es steht. Am einfachsten ist „Online unterschreiben“: Es öffnet die Unterschrift für alle Felder dieses Dokuments, die du für die Person unterschreiben kannst, in einem Durchgang. Wer die Anmeldungen verwaltet, sieht zusätzlich eine Kachel je Dokument und darunter für jedes Dokument den Bereich „Dokumente der Teilnehmenden".',
+            feeTitle: 'Teilnahmebeitrag',
+            feeText: 'Wird für den Termin ein Beitrag verlangt, siehst du hier deinen Beitrag und die deiner Kinder, mit '
+                + 'Stand und Zahlcode. Wer die Bücher des Kontos liest, sieht jede Zahlungsaufforderung mit der Zahl der '
+                + 'Bezahlten; wer den Termin bearbeiten darf und die Bücher eines Kontos führt, verlangt hier einen Beitrag.',
             documentsToBringDownloadText: '„Herunterladen" füllt das Dokument mit den Daten der Person und des Termins aus und legt es zusätzlich bei ihren Dokumenten ab. Drucke es aus, unterschreibe es und bring es zum Termin mit. Ändert die Wache die Vorlage, wird beim nächsten Herunterladen ein neues Dokument erstellt.',
             documentsToBringScanText: 'Statt das Papier mitzubringen, kannst du das unterschriebene Exemplar einscannen oder fotografieren und mit „Hochladen“ einreichen, für dich selbst und für jedes deiner Kinder. Danach bestätigt eine Meldung, dass der Scan angekommen ist. Dafür brauchst du kein Recht zum Hochladen von Dokumenten. Der Scan wird bei den Dokumenten der Person abgelegt und steht auf „Scan eingereicht, wartet auf Bestätigung", bis die Terminverwaltung ihn prüft. Solange er wartet, fragt niemand nach der Online-Unterschrift für dieses Dokument und es kommen keine Erinnerungen. Solange er wartet, heißt der Knopf „Ersetzen“: Ein neuer Scan ersetzt den wartenden. Mit „Scan zurückziehen“ wird ein wartender Scan entfernt, und die Unterschriften werden wieder angefragt. Ein bestätigter Scan lässt sich nicht mehr ersetzen.',
             documentsToBringPartnersText: 'Ist der Termin mit Partnerwachen geteilt, bekommen auch deren angemeldete Mitglieder eine Kachel, mit dem Namen ihrer Wache. Sie unterschreiben bei ihrer eigenen Wache, das versiegelte Exemplar kommt hierher zurück und lässt sich mit „Herunterladen" speichern. „Wird bei der Partnerwache unterschrieben" heißt, dass die Partnerwache das Dokument übernommen hat. „Unterschrift fehlt" heißt, dass die Partnerwache nicht unterschreiben kann, etwa mit einer älteren Version von Ember; die Anmeldung gilt trotzdem, und mit „Papierexemplar bestätigen" lässt sich ein unterschriebenes Papierexemplar bestätigen.',
@@ -4607,6 +4668,10 @@ volumes:
             bulkTip: 'Der aktive Filter steuert, welche Zeilen betroffen sind. Ohne Filter trifft die Aktion alle Mitglieder.',
             noteTitle: 'Notizen',
             noteText: 'Jede Zelle kann eine Notiz tragen. Änderungen werden mit Datum und Person mitgeschrieben.',
+            feeTitle: 'Bezahlt-Spalte',
+            feeText: 'Folgt die Checkliste einem Termin, für den ein Teilnahmebeitrag verlangt wird, lässt sich eine Spalte '
+                + 'beim Bearbeiten mit der Zahlungsaufforderung verknüpfen. Sie hakt sich selbst ab, sobald jemand vollständig '
+                + 'bezahlt hat, und lässt sich nicht von Hand abhaken.',
             columnsTitle: 'Spalten verwalten',
             columnsText: 'Über das Drei-Punkte-Menü einer Spalte kannst du sie umbenennen, beschreiben, umsortieren oder löschen. Beim Löschen wird die Anzahl der abgehakten Zellen angezeigt.',
         },

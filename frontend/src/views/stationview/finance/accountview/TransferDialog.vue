@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {BookingLine, FinanceAccount} from '@/api/generated/schema'
-import {createTransfer, updateTransfer} from '@/api/finance'
+import type {BookingLine, FinanceAccount, FinanceFund} from '@/api/generated/schema'
+import {createTransfer, listFunds, updateTransfer} from '@/api/finance'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -25,7 +25,8 @@ import {transferDraft, transferRequest, type TransferDraft} from './bookings'
 /**
  * Moves money from this account to another one the reader keeps the books of, or changes a transfer.
  * A transfer is booked on both accounts at once; changing it changes its day, amount and purpose on
- * both, while the accounts stay.
+ * both, while the accounts stay. On a split account a new transfer names the fund it leaves and, where the other
+ * account is split, the fund it reaches; a split account also moves money between two of its own funds.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -37,13 +38,40 @@ const props = defineProps<{
   targets: readonly FinanceAccount[]
   today: string
   onSaved: () => Promise<void> | void
+  /** The funds of this account, none when it is not split. */
+  funds?: readonly FinanceFund[]
+  /** The fund the money leaves unless another is chosen. */
+  fundId?: number | null
 }>()
 
 const {t} = useI18n()
 const draft = ref<TransferDraft>(transferDraft(null, props.today))
 const cents = computed(() => parseEuro(draft.value.amount))
 const complete = computed(() => draft.value.otherAccountId !== null && draft.value.bookedOn !== '' && cents.value !== null && cents.value > 0)
-const choices = computed(() => props.targets.filter(target => target.id !== props.account.id && (!target.archived || target.id === draft.value.otherAccountId)))
+const ownFunds = computed(() => (props.funds ?? []).filter(fund => !fund.archived))
+const choices = computed(() => [
+  ...(ownFunds.value.length > 1 ? [props.account] : []),
+  ...props.targets.filter(target => target.id !== props.account.id && (!target.archived || target.id === draft.value.otherAccountId)),
+])
+const targetFunds = ref<FinanceFund[]>([])
+
+function fundValue(key: 'fromFundId' | 'toFundId') {
+  return computed({
+    get: () => draft.value[key],
+    set: (value: string | number | null | undefined) => { draft.value[key] = value === null || value === undefined || value === '' ? null : Number(value) },
+  })
+}
+const fromFund = fundValue('fromFundId')
+const toFund = fundValue('toFundId')
+
+watch(() => draft.value.otherAccountId, async other => {
+  targetFunds.value = []
+  draft.value.toFundId = null
+  if (other === null || props.line) return
+  const loaded = other === props.account.id ? [...ownFunds.value] : await listFunds(other).catch(() => [])
+  targetFunds.value = loaded.filter(fund => !fund.archived)
+  draft.value.toFundId = targetFunds.value.find(fund => fund.id !== draft.value.fromFundId)?.id ?? null
+})
 
 const otherAccountId = computed({
   get: () => draft.value.otherAccountId,
@@ -63,6 +91,7 @@ watch(open, isOpen => {
   if (!isOpen) return
   clearError()
   draft.value = transferDraft(props.line, props.today)
+  if (!props.line) draft.value.fromFundId = props.fundId ?? ownFunds.value[0]?.id ?? null
 }, {immediate: true})
 </script>
 
@@ -78,6 +107,18 @@ watch(open, isOpen => {
           <option v-for="target in choices" :key="target.id" :value="target.id">{{ target.name }}</option>
         </SelectInput>
       </LabelledField>
+      <div v-if="!line && (ownFunds.length > 0 || targetFunds.length > 0)" class="grid gap-4 sm:grid-cols-2">
+        <LabelledField v-if="ownFunds.length > 0" :label="t('finance.funds.from')">
+          <SelectInput v-model="fromFund" data-testid="finance-transfer-from-fund">
+            <option v-for="fund in ownFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
+          </SelectInput>
+        </LabelledField>
+        <LabelledField v-if="targetFunds.length > 0" :label="t('finance.funds.to')">
+          <SelectInput v-model="toFund" data-testid="finance-transfer-to-fund">
+            <option v-for="fund in targetFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
+          </SelectInput>
+        </LabelledField>
+      </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.bookings.bookedOn')">
           <DateInput v-model="draft.bookedOn" data-testid="finance-transfer-day"/>

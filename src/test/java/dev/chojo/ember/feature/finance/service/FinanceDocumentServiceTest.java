@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -130,11 +131,19 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var duesRepo = new FinanceDuesRepository();
         var holders = new FinanceHolderRepository();
         var addressBook = new FinanceAddressBookRepository();
-        access = new FinanceAccessService(accounts, restrictionService);
+        access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var bus = new DomainEventBus(Set.of());
         bookingService = new FinanceBookingService(
-                bookings, accounts, categoryRepo, invoiceRepo, duesRepo, access, payees, stationRepo);
+                bookings,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                duesRepo,
+                access,
+                payees,
+                new FinanceFundRepository(),
+                stationRepo);
         duesService = new FinanceDuesService(
                 duesRepo,
                 invoiceRepo,
@@ -209,7 +218,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
-                duesService);
+                duesService,
+                FinanceExpectedServices.withoutPartners(bookingService));
         reports = new FinanceYearReportService(
                 bookingService,
                 new FinanceYearService(
@@ -323,7 +333,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 () -> documents.issueInvoice(
                         session(keeper),
                         new FinanceInvoiceIssue(
-                                receiptTemplate, giro.id(), fees.id(), recipient(), 100, "x", ISSUED, null)));
+                                receiptTemplate, giro.id(), fees.id(), recipient(), 100, "x", ISSUED, null, null)));
     }
 
     /** An invoice for dues is settled by paying the dues, and opened again when that payment is undone. */
@@ -518,7 +528,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var invoice = documents.issueInvoice(
                 session(keeper),
                 new FinanceInvoiceIssue(
-                        invoiceTemplate, account.id(), fees.id(), recipient(), 2000, "Saalmiete", ISSUED, null));
+                        invoiceTemplate, account.id(), fees.id(), recipient(), 2000, "Saalmiete", ISSUED, null, null));
         payments.pay(session(keeper), invoiceView(invoice.invoiceId()), ISSUED, null);
         String receiptFile = "Belege/"
                 + FinanceYearReportService.voucherName(
@@ -560,7 +570,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var issued = documents.issueInvoice(
                 session(keeper),
                 new FinanceInvoiceIssue(
-                        invoiceTemplate, open.id(), fees.id(), recipient(), 1500, "Miete", ISSUED, null));
+                        invoiceTemplate, open.id(), fees.id(), recipient(), 1500, "Miete", ISSUED, null, null));
         var invoiceGuards = new FinanceInvoiceGuards(invoiceService);
 
         for (var reader : List.of(other, donor)) {
@@ -784,12 +794,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE,
                 () -> documents.issueInvoice(
                         session(keeper),
-                        new FinanceInvoiceIssue(withIban, plain.id(), fees.id(), recipient(), 100, "x", ISSUED, null)));
+                        new FinanceInvoiceIssue(
+                                withIban, plain.id(), fees.id(), recipient(), 100, "x", ISSUED, null, null)));
         assertRefused(
                 FinanceRefusal.FINANCE_RECIPIENT_MISSING,
                 () -> documents.issueInvoice(
                         session(keeper),
-                        new FinanceInvoiceIssue(invoiceTemplate, giro.id(), fees.id(), null, 100, "x", ISSUED, null)));
+                        new FinanceInvoiceIssue(
+                                invoiceTemplate, giro.id(), fees.id(), null, 100, "x", ISSUED, null, null)));
 
         var nameOnly = documents.issueInvoice(
                 session(keeper),
@@ -801,6 +813,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         100,
                         "Saal",
                         ISSUED,
+                        null,
                         null));
         assertRefused(
                 FinanceRefusal.FINANCE_MAIL_ADDRESS_MISSING, () -> documents.send(session(keeper), nameOnly, null));
@@ -827,7 +840,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         documents.issueInvoice(
                 session(keeper),
                 new FinanceInvoiceIssue(
-                        invoiceTemplate, movingAccount.id(), fees.id(), recipient(), 100, "x", ISSUED, null));
+                        invoiceTemplate, movingAccount.id(), fees.id(), recipient(), 100, "x", ISSUED, null, null));
         setup.updateAccount(
                 stationId,
                 movingAccount.id(),
@@ -911,7 +924,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 stationId,
                 accountRepo.create("doc-parent@test.com", "Pia", "Parent").id());
         stationMemberRepo.addManager(parent.id(), child.id());
-        var readable = new FinanceAccessService(new FinanceAccountRepository(), restrictionService)
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
                 .requireReadable(session(keeper), giro.id());
         int year = ISSUED.getYear() - 1;
         bookingService.create(
@@ -966,6 +980,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         100,
                         "Saal",
                         ISSUED,
+                        null,
                         null));
 
         String text = wiring.textOf(issued.documentId());
@@ -1027,7 +1042,15 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
     private static FinanceInvoiceIssue invoice(long cents) {
         return new FinanceInvoiceIssue(
-                invoiceTemplate, giro.id(), fees.id(), recipient(), cents, "Saalmiete", ISSUED, ISSUED.plusDays(14));
+                invoiceTemplate,
+                giro.id(),
+                fees.id(),
+                recipient(),
+                cents,
+                "Saalmiete",
+                ISSUED,
+                ISSUED.plusDays(14),
+                null);
     }
 
     private static FinanceDocumentRecipient recipient() {
@@ -1038,8 +1061,66 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         return new FinanceReceiptIssue(receiptTemplate, ISSUED, null, null);
     }
 
+    /**
+     * A donation on a fund of a split account is confirmed by the fund's holder: one held by the association issues the
+     * receipt, one held by the youth fire brigade, which issues none, is refused, whoever holds the account. An invoice
+     * for a fund is issued by its holder, and a collective receipt of the holder gathers the donations on its funds.
+     */
+    @Test
+    void aDonationIsConfirmedByTheHolderOfItsFund() {
+        var shared = setup.createAccount(
+                        wiring.station().id(),
+                        new AccountDraft(plain.holderId(), "Gemeinsam", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var funds = new FinanceFundRepository();
+        var youthFund = funds.create(shared.id(), plain.holderId(), "Jugend", 0);
+        var associationFund = funds.create(shared.id(), giro.holderId(), "Förderverein", 0);
+        var toAssociation = bookOnFund(shared, associationFund.id());
+        var toYouth = bookOnFund(shared, youthFund.id());
+
+        var issued = documents.issueDonationReceipt(session(keeper), toAssociation, receipt());
+        var invoice = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(
+                        invoiceTemplate,
+                        shared.id(),
+                        fees.id(),
+                        recipient(),
+                        900,
+                        "Miete",
+                        ISSUED,
+                        null,
+                        associationFund.id()));
+        var later = bookOnFund(shared, associationFund.id());
+        var collective = documents.issueCollectiveReceipt(
+                session(keeper),
+                new FinanceCollectiveReceiptIssue(
+                        collectiveTemplate, giro.holderId(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
+
+        assertEquals(giro.holderId(), issued.holderId());
+        assertEquals(giro.holderId(), invoice.holderId());
+        assertEquals(giro.holderId(), collective.holderId());
+        assertTrue(new FinanceDocumentRepository().confirms(later.id()));
+        assertRefused(
+                FinanceRefusal.DONATION_RECEIPTS_NOT_ALLOWED,
+                () -> documents.issueDonationReceipt(session(keeper), toYouth, receipt()));
+    }
+
+    private static FinanceBooking bookOnFund(FinanceAccount account, int fundId) {
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
+                .requireReadable(session(keeper), account.id());
+        return bookingService.create(
+                session(keeper),
+                readable,
+                new BookingDraft(ISSUED.minusDays(5), 4000, donations.id(), null, donor.id(), null, "Spende", fundId));
+    }
+
     private static FinanceBooking book(FinanceAccount account, long cents, FinanceCategory category) {
-        var readable = new FinanceAccessService(new FinanceAccountRepository(), restrictionService)
+        var readable = new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
                 .requireReadable(session(keeper), account.id());
         return bookingService.create(
                 session(keeper),

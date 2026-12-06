@@ -37,6 +37,6 @@ class FinanceBudgetTest {
     }
 
     private static FinanceBudget budget(int year, long spending, long income) {
-        return new FinanceBudget(1, 1, 1, null, null, "", year, spending, income);
+        return new FinanceBudget(1, 1, 1, null, null, null, "", year, spending, income);
     }
 }

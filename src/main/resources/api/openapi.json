@@ -11849,6 +11849,50 @@
         }
       }
     },
+    "/api/v1/checklist/{id}/column/{columnId}/dues-plan" : {
+      "put" : {
+        "summary" : "Tie a column to a payment request whose payments tick it, or untie it",
+        "tags" : [ "Checklist" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColumnResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "columnId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ColumnTieRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/checklist/{id}/columns/reorder" : {
       "put" : {
         "summary" : "Rewrite the position of every column of the checklist",
@@ -27121,6 +27165,27 @@
         }
       }
     },
+    "/api/v1/federated/finance/reached-accounts" : {
+      "get" : {
+        "summary" : "The accounts partner stations share that the caller reaches, as this station knows them",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceReachedPartnerAccount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/federated/finance/shared-accounts" : {
       "get" : {
         "summary" : "The accounts partner stations share with this station, with who of it reaches them",
@@ -30926,7 +30991,7 @@
         }
       },
       "get" : {
-        "summary" : "The bookings of an account in one financial year",
+        "summary" : "The bookings of an account, or of one fund of it, in one financial year",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -30953,6 +31018,13 @@
           }
         }, {
           "name" : "year",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
           "in" : "query",
           "schema" : {
             "type" : "integer",
@@ -30989,6 +31061,146 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/expected" : {
+      "get" : {
+        "summary" : "The payments partner stations expect on an account, open ones first",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceExpectedPayment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/expected/{expectedId}/payments/{bookingId}" : {
+      "delete" : {
+        "summary" : "Take back a booking that paid what a partner station expects, and tell the partner",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "expectedId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "bookingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/funds" : {
+      "get" : {
+        "summary" : "The funds of an account the caller reads as a whole, none when it is not split",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceFund"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/accounts/{id}/funds/{fundId}/bookings" : {
+      "put" : {
+        "summary" : "Move bookings of an account to one of its funds",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FundMoveResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FundMoveRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/finance/accounts/{id}/opening" : {
@@ -31254,7 +31466,7 @@
     },
     "/api/v1/finance/accounts/{id}/summary" : {
       "get" : {
-        "summary" : "What an account held and moved in one financial year",
+        "summary" : "What an account, or one fund of it, held and moved in one financial year",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -31278,6 +31490,13 @@
           }
         }, {
           "name" : "year",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
           "in" : "query",
           "schema" : {
             "type" : "integer",
@@ -31349,6 +31568,13 @@
           "name" : "year",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -31465,6 +31691,13 @@
           "name" : "year",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -32826,6 +33059,68 @@
         }
       }
     },
+    "/api/v1/finance/dues/plans/event" : {
+      "post" : {
+        "summary" : "Ask a fee for one date of an appointment of those accepted there, following its sign-ups",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinanceDuesPlan"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceEventDuesRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The payment requests of one date of an appointment, paid into accounts the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceDuesPlan"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "eventId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        } ]
+      }
+    },
     "/api/v1/finance/dues/plans/{id}" : {
       "get" : {
         "summary" : "One dues plan the caller reads",
@@ -32970,6 +33265,27 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/finance/funds/mine" : {
+      "get" : {
+        "summary" : "The funds the caller reads or keeps the books of without reading the whole account",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReadableFund"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/finance/holders" : {
@@ -34096,6 +34412,300 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/finance/setup/accounts/{id}/funds" : {
+      "post" : {
+        "summary" : "Add a fund to a split account",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FundSetup"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FundRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The funds of an account with their people",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FundSetup"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/setup/accounts/{id}/split" : {
+      "post" : {
+        "summary" : "Split an account into funds; its first fund takes every booking and the opening balance",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FundSetup"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/setup/funds/{id}" : {
+      "put" : {
+        "summary" : "Change a fund's name, holder, opening share and people",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FundSetup"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FundRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Remove a fund no booking belongs to",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/setup/funds/{id}/archived" : {
+      "put" : {
+        "summary" : "Archive a fund or take it back into use",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FundSetup"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ArchiveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/setup/funds/{id}/shares" : {
+      "get" : {
+        "summary" : "The partner stations a fund is shared with on its own",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceAccountShare"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/finance/setup/funds/{id}/shares/{partnerId}" : {
+      "put" : {
+        "summary" : "Share a fund with a partner station, or change how far",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceAccountShare"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "partnerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinanceShareRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Stop sharing a fund with a partner station",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FinanceAccountShare"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "partnerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/finance/share-partners" : {
@@ -67217,6 +67827,10 @@
           "otherAccountName" : {
             "type" : [ "string", "null" ]
           },
+          "otherFundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "invoiceId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -67225,7 +67839,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "booking", "otherAccountId", "otherAccountName", "invoiceId", "confirmedBy" ]
+        "required" : [ "booking", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy" ]
       },
       "BookingRequest" : {
         "type" : "object",
@@ -67258,6 +67872,10 @@
           },
           "purpose" : {
             "type" : [ "string", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -67450,6 +68068,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -69907,9 +70529,13 @@
           },
           "description" : {
             "type" : "string"
+          },
+          "duesPlanId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "position", "label", "description" ]
+        "required" : [ "id", "position", "label", "description", "duesPlanId" ]
       },
       "ColumnSpecRequest" : {
         "type" : "object",
@@ -69919,6 +70545,15 @@
           },
           "description" : {
             "type" : "string"
+          }
+        }
+      },
+      "ColumnTieRequest" : {
+        "type" : "object",
+        "properties" : {
+          "duesPlanId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -77524,6 +78159,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "year" : {
             "type" : "integer",
             "format" : "int32"
@@ -77575,7 +78214,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "year", "number", "bookedOn", "amountCents", "categoryId", "counterpartyId", "memberId", "counterpartyName", "purpose", "transferId", "createdBy", "createdAt", "updatedAt", "transfer" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "year", "number", "bookedOn", "amountCents", "categoryId", "counterpartyId", "memberId", "counterpartyName", "purpose", "transferId", "createdBy", "createdAt", "updatedAt", "transfer" ]
       },
       "FinanceBudget" : {
         "type" : "object",
@@ -77593,6 +78232,10 @@
             "format" : "int32"
           },
           "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -77616,7 +78259,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "id", "stationId", "categoryId", "accountId", "parentId", "name", "year", "spendingCents", "incomeCents" ]
+        "required" : [ "id", "stationId", "categoryId", "accountId", "fundId", "parentId", "name", "year", "spendingCents", "incomeCents" ]
       },
       "FinanceBudgetsConfig" : {
         "type" : "object",
@@ -78026,6 +78669,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "reference" : {
+            "type" : "string"
+          },
           "paidCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -78035,6 +78681,9 @@
           },
           "waiveReason" : {
             "type" : "string"
+          },
+          "unregistered" : {
+            "type" : "boolean"
           },
           "amountSet" : {
             "type" : "boolean"
@@ -78050,8 +78699,23 @@
             "$ref" : "#/components/schemas/LocalDate"
           },
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "sourceEventId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "sourceEventDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
           },
           "documentId" : {
             "type" : [ "integer", "null" ],
@@ -78062,9 +78726,13 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "paidCents", "status", "waiveReason", "amountSet", "planName", "year", "dueOn", "accountId", "documentId", "createdAt", "updatedAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "createdAt", "updatedAt", "partnerAccountId" ]
       },
       "FinanceDuesInvoiceIssue" : {
         "type" : "object",
@@ -78120,9 +78788,12 @@
           "number" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "reported" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "bookingId", "entryId", "bookedOn", "amountCents", "year", "number" ]
+        "required" : [ "bookingId", "entryId", "bookedOn", "amountCents", "year", "number", "reported" ]
       },
       "FinanceDuesPaymentRequest" : {
         "type" : "object",
@@ -78155,11 +78826,15 @@
             "format" : "uuid"
           },
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "categoryId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "name" : {
@@ -78179,6 +78854,17 @@
           "membersRaise" : {
             "type" : "boolean"
           },
+          "sourceEventId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "sourceEventDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "rates" : {
             "type" : "array",
             "items" : {
@@ -78190,6 +78876,10 @@
             "format" : "int32"
           },
           "openCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidCount" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -78206,9 +78896,17 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerCategoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "rates", "entryCount", "openCount", "missingCents", "paidCents", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -78250,7 +78948,7 @@
         "type" : "object",
         "properties" : {
           "accountId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "categoryId" : {
@@ -78290,6 +78988,14 @@
           },
           "membersRaise" : {
             "type" : [ "boolean", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78314,6 +79020,164 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "FinanceEventDuesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "eventId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "eventDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "rates" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FinanceDuesRate"
+            }
+          },
+          "membersRaise" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "FinanceExpectedPayment" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remotePlanId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remoteEntryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "planName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookingIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "id", "partnerId", "partnerStationUid", "partnerName", "accountId", "fundId", "categoryId", "remotePlanId", "remoteEntryId", "planName", "reference", "amountCents", "purpose", "open", "paidCents", "bookingIds" ]
+      },
+      "FinanceFund" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accountId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "holderId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openingBalanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "accountId", "holderId", "name", "openingBalanceCents", "archived", "createdAt" ]
       },
       "FinanceGiveRequest" : {
         "type" : "object",
@@ -78424,6 +79288,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "categoryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
@@ -78496,7 +79364,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "documentId", "direction", "status", "accountId", "fundId", "categoryId", "counterpartyId", "memberId", "counterpartyName", "invoiceNumber", "invoiceDate", "dueDate", "amountCents", "vatRatePermille", "vatCents", "note", "bookingId", "paidOn", "paidCopy", "createdBy", "createdAt", "updatedAt" ]
       },
       "FinanceInvoiceIssue" : {
         "type" : "object",
@@ -78540,6 +79408,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78603,6 +79475,10 @@
           },
           "note" : {
             "type" : [ "string", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -78940,6 +79816,33 @@
         },
         "required" : [ "categoryName", "name", "spending", "income", "yearStart", "yearEnd" ]
       },
+      "FinanceReachedPartnerAccount" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "accountUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "access" : {
+            "$ref" : "#/components/schemas/AccountAccess"
+          }
+        },
+        "required" : [ "id", "stationUid", "stationName", "accountUid", "name", "access" ]
+      },
       "FinanceReceiptDonor" : {
         "type" : "object",
         "properties" : {
@@ -79083,6 +79986,10 @@
           "amountCents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -79138,9 +80045,12 @@
           },
           "readsBudgetPlan" : {
             "type" : "boolean"
+          },
+          "keepsFundBooks" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan" ]
+        "required" : [ "readsAccount", "readsStationAccount", "keepsBooks", "ownsBudget", "readsBudgetPlan", "keepsFundBooks" ]
       },
       "FinanceSettingsRequest" : {
         "type" : "object",
@@ -79346,6 +80256,14 @@
           "duesEntryId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "expectedId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -79400,9 +80318,12 @@
           "bookingId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "byReference" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "statementId", "accountId", "position", "bookedOn", "amountCents", "purpose", "counterpartyName", "counterpartyIban", "bankReference", "fingerprint", "outcome", "bookingId" ]
+        "required" : [ "id", "statementId", "accountId", "position", "bookedOn", "amountCents", "purpose", "counterpartyName", "counterpartyIban", "bankReference", "fingerprint", "outcome", "bookingId", "byReference" ]
       },
       "FinanceStatementLineView" : {
         "type" : "object",
@@ -79416,9 +80337,17 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "duesEntryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "expectedId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "line", "suggestion" ]
+        "required" : [ "line", "suggestion", "duesEntryId", "expectedId" ]
       },
       "FinanceStatementSuggestion" : {
         "type" : "object",
@@ -79466,9 +80395,20 @@
           },
           "duesPlanName" : {
             "type" : [ "string", "null" ]
+          },
+          "byReference" : {
+            "type" : "boolean"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "expectedId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName" ]
+        "required" : [ "action", "invoiceId", "invoiceNumber", "bookingId", "bookingYear", "bookingNumber", "categoryId", "counterpartyId", "memberId", "counterpartyName", "duesEntryId", "duesPlanName", "byReference", "fundId", "expectedId" ]
       },
       "FinanceStatementView" : {
         "type" : "object",
@@ -80941,6 +81881,73 @@
           }
         },
         "required" : [ "position", "sectionId", "question" ]
+      },
+      "FundMoveRequest" : {
+        "type" : "object",
+        "properties" : {
+          "bookingIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "FundMoveResponse" : {
+        "type" : "object",
+        "properties" : {
+          "moved" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "moved" ]
+      },
+      "FundRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "holderId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "openingBalanceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "bookkeepers" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "viewers" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "FundSetup" : {
+        "type" : "object",
+        "properties" : {
+          "fund" : {
+            "$ref" : "#/components/schemas/FinanceFund"
+          },
+          "bookkeepers" : {
+            "$ref" : "#/components/schemas/RestrictionAudience"
+          },
+          "viewers" : {
+            "$ref" : "#/components/schemas/RestrictionAudience"
+          }
+        },
+        "required" : [ "fund", "bookkeepers", "viewers" ]
       },
       "GalleryAspectMode" : {
         "type" : "string",
@@ -96059,9 +97066,28 @@
           },
           "access" : {
             "$ref" : "#/components/schemas/AccountAccess"
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "account", "access" ]
+        "required" : [ "account", "access", "fundId" ]
+      },
+      "ReadableFund" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "$ref" : "#/components/schemas/FinanceAccount"
+          },
+          "fund" : {
+            "$ref" : "#/components/schemas/FinanceFund"
+          },
+          "access" : {
+            "$ref" : "#/components/schemas/AccountAccess"
+          }
+        },
+        "required" : [ "account", "fund", "access" ]
       },
       "ReadingSource" : {
         "type" : "string",
@@ -98361,7 +99387,7 @@
       },
       "RestrictionType" : {
         "type" : "string",
-        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS", "FINANCE_BUDGET_OWNERS", "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS", "FINANCE_PARTNER_ACCOUNT_VIEWERS", "FINANCE_PARTNER_BUDGET_OWNERS" ]
+        "enum" : [ "EVENT", "EVENT_VIEW", "EVENT_TEMPLATE", "EVENT_TEMPLATE_VIEW", "EVENT_GROUP", "EVENT_GROUP_VIEW", "QUIZ_TEST", "FORM", "NEWS", "KB_FOLDER", "KB_FILE", "DOCUMENT_TEMPLATE", "DOCUMENT_TEMPLATE_STATION_USE", "WITNESS_REACH", "ATTENDANCE_TEMPLATE_TIME_RULE", "ATTENDANCE_SESSION_TIME_RULE", "PROCEDURE", "PROCEDURE_TEMPLATE", "STATION_CHAT", "FINANCE_ACCOUNT_BOOKKEEPERS", "FINANCE_ACCOUNT_VIEWERS", "FINANCE_FUND_BOOKKEEPERS", "FINANCE_FUND_VIEWERS", "FINANCE_BUDGET_OWNERS", "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS", "FINANCE_PARTNER_ACCOUNT_VIEWERS", "FINANCE_PARTNER_BUDGET_OWNERS" ]
       },
       "ResultFieldCondition" : {
         "type" : "object",
@@ -102565,7 +103591,7 @@
       },
       "StatementAction" : {
         "type" : "string",
-        "enum" : [ "BOOK", "LINK", "PAY", "DUES", "IGNORE" ]
+        "enum" : [ "BOOK", "LINK", "PAY", "DUES", "EXPECTED", "IGNORE" ]
       },
       "StatementFileFormat" : {
         "type" : "string",
@@ -102573,7 +103599,7 @@
       },
       "StatementOutcome" : {
         "type" : "string",
-        "enum" : [ "BOOKED", "LINKED", "PAID", "DUES", "IGNORED" ]
+        "enum" : [ "BOOKED", "LINKED", "PAID", "DUES", "EXPECTED", "IGNORED" ]
       },
       "StatementStatus" : {
         "type" : "string",
@@ -105912,6 +106938,14 @@
           },
           "purpose" : {
             "type" : [ "string", "null" ]
+          },
+          "fromFundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "toFundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },

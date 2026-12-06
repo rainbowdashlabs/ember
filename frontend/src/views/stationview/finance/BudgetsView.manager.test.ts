@@ -17,6 +17,7 @@ const SETTINGS: FinanceSettingsResponse = {
 }
 
 const api = vi.hoisted(() => ({
+    listFunds: vi.fn(async () => []),
     getFinanceSettings: vi.fn(),
     listBudgets: vi.fn(),
     listCategories: vi.fn(),

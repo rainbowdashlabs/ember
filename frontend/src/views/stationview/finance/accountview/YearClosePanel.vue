@@ -7,7 +7,7 @@
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
-import type {FinanceYearState} from '@/api/generated/schema'
+import type {FinanceFund, FinanceYearState} from '@/api/generated/schema'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -41,7 +41,9 @@ const props = withDefaults(defineProps<{
   onChanged: () => Promise<void> | void
   /** Where the finances come from, the station's own where left out. */
   source?: FinanceSource
-}>(), {source: () => localFinanceSource()})
+  /** The fund the page shows, whose year report is drawn instead of the whole account's. */
+  fund?: FinanceFund | null
+}>(), {source: () => localFinanceSource(), fund: null})
 
 const {t} = useI18n()
 const closing = ref(false)
@@ -50,8 +52,9 @@ const reopening = ref(false)
 const blockers = computed(() => yearBlockers(props.state))
 
 const download = useAsyncAction(async (kind: 'report' | 'archive') => {
-  const blob = await props.source.yearReport(props.accountId, props.state.year, kind)
-  await saveBlob(blob, yearReportName(props.accountName, t('finance.yearClose.fileWord'), props.state.year, kind))
+  const blob = await props.source.yearReport(props.accountId, props.state.year, kind, props.fund?.id ?? null)
+  const name = props.fund ? `${props.accountName} ${props.fund.name}` : props.accountName
+  await saveBlob(blob, yearReportName(name, t('finance.yearClose.fileWord'), props.state.year, kind))
 })
 </script>
 

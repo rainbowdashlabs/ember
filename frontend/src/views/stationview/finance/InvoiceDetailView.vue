@@ -22,9 +22,11 @@ import {
   StationPermission,
   type Counterparty,
   type FinanceCategory,
+  type FinanceFund,
   type InvoiceView,
   type MemberCompletion,
   type ReadableAccount,
+  type ReadableFund,
 } from '@/api/generated/schema'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
 import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceDraft} from '@/components/finance/invoices'
@@ -41,7 +43,8 @@ import InvoicePreview from './invoicedetailview/InvoicePreview.vue'
 import InvoicePayment from './invoicedetailview/InvoicePayment.vue'
 import PayInvoiceDialog from './invoicedetailview/PayInvoiceDialog.vue'
 import InvoiceBudgetLine from './invoicedetailview/InvoiceBudgetLine.vue'
-import {invoicePaymentCodePath} from '@/api/finance'
+import {invoicePaymentCodePath, listMyFunds} from '@/api/finance'
+import {accountNameIn, bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
 import {financialYearOf} from '@/components/finance/financialYear'
 import InvoiceReadingPanel from './invoicedetailview/InvoiceReadingPanel.vue'
 import InvoiceProcurements from './invoicedetailview/InvoiceProcurements.vue'
@@ -75,18 +78,30 @@ const counterparties = ref<Counterparty[]>([])
 
 const managesFinances = computed(() => source.value.partner === null
   && isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
-const bookkeeperOf = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account.id))
-const handles = computed(() => view.value !== null && !view.value.ownReceipt && mayHandle(view.value.invoice, bookkeeperOf.value, managesFinances.value))
-const accountChoices = computed(() => accounts.value
-  .filter(readable => readable.account.id === view.value?.invoice.accountId
-    || (bookkeeperOf.value.includes(readable.account.id) && !readable.account.archived))
-  .map(readable => readable.account))
-const approvable = computed(() => draft.value !== null && readyForApproval(draft.value) && bookkeeperOf.value.includes(draft.value.accountId ?? -1))
+const myFunds = ref<ReadableFund[]>([])
+const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const bookkeeperOf = computed(() => wholeBookkeeping(reach.value))
+function keepsFund(fundId: number | null | undefined): boolean {
+  return fundId != null && myFunds.value.some(entry => entry.fund.id === fundId && entry.access === AccountAccess.BOOKKEEPER)
+}
+function keepsBooksOf(accountId: number | null | undefined, fundId: number | null | undefined): boolean {
+  return accountId != null && booksOn(reach.value, accountId, fundId)
+}
+const handles = computed(() => view.value !== null && !view.value.ownReceipt
+  && mayHandle(view.value.invoice, bookkeeperOf.value, managesFinances.value, keepsFund))
+const accountChoices = computed(() => {
+  const invoiceAccount = view.value?.invoice.accountId
+  const current = accounts.value.find(readable => readable.account.id === invoiceAccount)?.account
+    ?? myFunds.value.find(entry => entry.account.id === invoiceAccount)?.account
+  const bookable = bookableAccounts(reach.value).filter(account => !account.archived)
+  return [...(current ? [current] : []), ...bookable.filter(account => account.id !== current?.id)]
+})
+const approvable = computed(() => draft.value !== null && readyForApproval(draft.value) && keepsBooksOf(draft.value.accountId, draft.value.fundId))
 const savable = computed(() => draft.value !== null && invoiceProblem(draft.value) === null)
 const keepsAccountBooks = computed(() => view.value?.invoice.accountId != null && !view.value.ownReceipt
-  && bookkeeperOf.value.includes(view.value.invoice.accountId))
+  && keepsBooksOf(view.value.invoice.accountId, view.value.invoice.fundId))
 const payable = computed(() => view.value?.invoice.status === InvoiceStatus.OPEN && keepsAccountBooks.value)
-const accountName = computed(() => accounts.value.find(readable => readable.account.id === view.value?.invoice.accountId)?.account.name ?? '')
+const accountName = computed(() => accountNameIn(reach.value, view.value?.invoice.accountId) ?? '')
 const today = computed(() => stationToday(stationTimezone.value))
 /**
  * The day an invoice's payment counts on: the day it was paid, else the invoice's day; an unpaid invoice dated in
@@ -116,9 +131,14 @@ const addingEntry = ref(false)
 const offersEntry = computed(() => handles.value && source.value.partner === null && bookkeeperOf.value.length > 0
   && offersAddressBookEntry(view.value?.reading ?? null, counterparties.value))
 
+const funds = ref<FinanceFund[]>([])
+
 function show(loaded: InvoiceView) {
   view.value = loaded
   draft.value = invoiceDraft(loaded.invoice)
+  const accountId = loaded.invoice.accountId
+  if (accountId === null) funds.value = []
+  else void source.value.funds(accountId).then(list => { funds.value = list }, () => { funds.value = [] })
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
@@ -128,6 +148,7 @@ const {loading, failure} = useAsyncLoader(async () => {
   ])
   startMonth.value = yearStart
   accounts.value = readables
+  myFunds.value = from.partner ? [] : await listMyFunds().catch(() => [])
   categories.value = loadedCategories
   show(loaded)
   if (handles.value) {
@@ -206,7 +227,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
             <InvoiceReadingPanel v-if="view.reading" :reading="view.reading" :invoice="view.invoice" :offers-entry="offersEntry"
                                  @add-entry="addingEntry = true"/>
             <template v-if="handles">
-              <InvoiceForm v-model="draft" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
+              <InvoiceForm v-model="draft" :source="source" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
                            :current-category="view.invoice.categoryId"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :category-id="draft.categoryId" :day="budgetDay"
                                  :start-month="startMonth"/>
@@ -223,7 +244,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               </Alert>
               <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
                               :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
-              <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts"/>
+              <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
               <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
             </template>

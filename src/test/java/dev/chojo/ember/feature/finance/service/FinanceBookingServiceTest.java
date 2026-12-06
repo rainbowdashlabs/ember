@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -74,7 +75,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        var access = new FinanceAccessService(financeAccounts, restrictionService);
+        var access = new FinanceAccessService(financeAccounts, new FinanceFundRepository(), restrictionService);
         addressBook = new FinanceAddressBookRepository();
         bookings = new FinanceBookingService(
                 bookingRepo,
@@ -84,6 +85,7 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 new FinanceDuesRepository(),
                 access,
                 new PayeeNames(addressBook, stationMemberRepo, memberNameResolver),
+                new FinanceFundRepository(),
                 stationRepo);
         guards = new FinanceBookingGuards(access, bookings);
         setup = new FinanceSetupService(

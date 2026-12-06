@@ -132,7 +132,8 @@ public class FinanceDocumentRoutes implements Routes {
             pathParams = @OpenApiParam(name = "memberId", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceReceiptDonor[].class)))
     private void guardians(Context ctx) {
-        ctx.json(documents.receiptGuardians(StationSession.from(ctx), pathInt(ctx, "memberId")));
+        var session = StationSession.from(ctx);
+        ctx.json(documents.receiptGuardians(session, guards.requireRecipient(session, pathInt(ctx, "memberId"))));
     }
 
     @OpenApi(

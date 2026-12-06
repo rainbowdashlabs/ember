@@ -226,6 +226,6 @@ class FinancePlanningRoutesTest {
     }
 
     private static FinanceBudget budget(int id, int stationId) {
-        return new FinanceBudget(id, stationId, 2, null, null, "", 2026, 500, 300);
+        return new FinanceBudget(id, stationId, 2, null, null, null, "", 2026, 500, 300);
     }
 }

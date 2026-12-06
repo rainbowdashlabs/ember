@@ -22,9 +22,9 @@ describe('ruleTarget', () => {
     })
 
     it('offers the accounts the reader keeps the books of, and keeps the current one whatever the access', () => {
-        const kept = {account: createFinanceAccount({id: 1, name: 'Kasse'}), access: AccountAccess.BOOKKEEPER}
-        const read = {account: createFinanceAccount({id: 2, name: 'Giro'}), access: AccountAccess.VIEWER}
-        const archived = {account: createFinanceAccount({id: 3, name: 'Alt', archived: true}), access: AccountAccess.BOOKKEEPER}
+        const kept = {account: createFinanceAccount({id: 1, name: 'Kasse'}), access: AccountAccess.BOOKKEEPER, fundId: null}
+        const read = {account: createFinanceAccount({id: 2, name: 'Giro'}), access: AccountAccess.VIEWER, fundId: null}
+        const archived = {account: createFinanceAccount({id: 3, name: 'Alt', archived: true}), access: AccountAccess.BOOKKEEPER, fundId: null}
 
         expect(ruleAccountChoices([kept, read, archived], null)).toEqual([{id: 1, name: 'Kasse'}])
         expect(ruleAccountChoices([kept, read, archived], 2)).toEqual([{id: 1, name: 'Kasse'}, {id: 2, name: 'Giro'}])

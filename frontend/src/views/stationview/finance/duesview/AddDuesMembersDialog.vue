@@ -15,11 +15,11 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {emptyRestriction} from '@/components/input/restriction'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Adds members to a plan: everybody the choice takes in who owes nothing under the plan yet, at the plan's
@@ -52,8 +52,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="md">
     <div class="space-y-4">
-      <SubHeader>{{ t('finance.dues.addMembers') }}</SubHeader>
-      <MutedText tag="p">{{ t('finance.dues.addMembersHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.dues.addMembers') }}</SubHeader>
+        <HintIcon :text="t('finance.dues.addMembersHint')"/>
+      </div>
       <RestrictionPicker v-model="members" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                          show-members :empty-text="t('finance.dues.everybody')" data-testid="finance-dues-add-members"/>
       <FailureAlert :failure="failure"/>

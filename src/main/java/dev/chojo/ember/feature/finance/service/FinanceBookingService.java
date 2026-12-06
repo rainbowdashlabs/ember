@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -14,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.TransferDraft;
@@ -21,6 +23,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -36,6 +40,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -65,6 +70,8 @@ public class FinanceBookingService {
     private final FinanceAccessService access;
     private final PayeeNames payees;
     private final StationRepository stations;
+    private final FinanceFundRepository funds;
+    private final FinanceExpectedRepository expected;
 
     @Inject
     public FinanceBookingService(
@@ -75,7 +82,10 @@ public class FinanceBookingService {
             FinanceDuesRepository dues,
             FinanceAccessService access,
             PayeeNames payees,
-            StationRepository stations) {
+            FinanceFundRepository funds,
+            StationRepository stations,
+            FinanceExpectedRepository expected) {
+        this.funds = funds;
         this.bookings = bookings;
         this.accounts = accounts;
         this.categories = categories;
@@ -84,6 +94,43 @@ public class FinanceBookingService {
         this.access = access;
         this.payees = payees;
         this.stations = stations;
+        this.expected = expected;
+    }
+
+    /**
+     * Builds the service for a caller with no payments of partner stations to look at, as most tests are.
+     *
+     * @param bookings   the bookings
+     * @param accounts   the accounts
+     * @param categories the categories
+     * @param invoices   the invoices
+     * @param dues       the dues
+     * @param access     who reaches which account
+     * @param payees     the names of payees
+     * @param funds      the funds
+     * @param stations   the stations
+     */
+    public FinanceBookingService(
+            FinanceBookingRepository bookings,
+            FinanceAccountRepository accounts,
+            FinanceCategoryRepository categories,
+            FinanceInvoiceRepository invoices,
+            FinanceDuesRepository dues,
+            FinanceAccessService access,
+            PayeeNames payees,
+            FinanceFundRepository funds,
+            StationRepository stations) {
+        this(
+                bookings,
+                accounts,
+                categories,
+                invoices,
+                dues,
+                access,
+                payees,
+                funds,
+                stations,
+                new FinanceExpectedRepository());
     }
 
     /**
@@ -124,12 +171,12 @@ public class FinanceBookingService {
      */
     public List<BookingLine> bookingsFor(Set<Integer> readable, ReadableAccount account, int year) {
         requireYearInRange(year);
-        return bookings.findByAccountAndYear(account.account().id(), year).stream()
+        return bookings.findByAccountAndYear(account.account().id(), year, account.fundId()).stream()
                 .map(line -> {
                     Integer other = line.otherAccountId();
                     return other == null || readable.contains(other)
                             ? line
-                            : new BookingLine(line.booking(), null, null, line.invoiceId(), line.confirmedBy());
+                            : new BookingLine(line.booking(), null, null, null, line.invoiceId(), line.confirmedBy());
                 })
                 .toList();
     }
@@ -145,17 +192,19 @@ public class FinanceBookingService {
     public AccountSummary summary(ReadableAccount readable, int year) {
         var account = readable.account();
         int accountId = account.id();
+        Integer fundId = readable.fundId();
         requireYearInRange(year);
         var span = settingsOf(account.stationId()).yearNamed(year);
-        var start = accounts.openingOf(accountId);
+        var start = openingOf(account, fundId);
         LocalDate openingOn = start.openingOn();
         boolean beforeBooks = openingOn != null && !span.end().isAfter(openingOn);
         long held = beforeBooks ? 0 : start.balanceCents();
-        long opening = held + bookings.sumBefore(accountId, span.start());
-        var moved = bookings.movements(accountId, span.start(), span.end());
+        long opening = held + bookings.sumBefore(accountId, fundId, span.start());
+        var moved = bookings.movements(accountId, fundId, span.start(), span.end());
         long closing = opening + moved[0] - moved[1] + moved[2];
         long balance = start.balanceCents()
-                + bookings.sumBefore(accountId, today(account.stationId()).plusDays(1));
+                + bookings.sumBefore(
+                        accountId, fundId, today(account.stationId()).plusDays(1));
         return new AccountSummary(
                 year,
                 span.start(),
@@ -172,7 +221,31 @@ public class FinanceBookingService {
     }
 
     /**
-     * Sets the day an account's books start and what it held then.
+     * Where the books of an account, or of one fund of it, start: the account's day, and the account's balance or
+     * the fund's share of it.
+     */
+    private AccountOpening openingOf(FinanceAccount account, @Nullable Integer fundId) {
+        var start = accounts.openingOf(account.id());
+        if (fundId == null) return start;
+        long share =
+                funds.findById(fundId).map(FinanceFund::openingBalanceCents).orElse(0L);
+        return new AccountOpening(start.openingOn(), share);
+    }
+
+    /**
+     * The fund an account is narrowed to.
+     *
+     * @param readable the account as the caller reads it
+     * @return the fund, empty for the whole account
+     */
+    public Optional<FinanceFund> fundOf(ReadableAccount readable) {
+        Integer fundId = readable.fundId();
+        return fundId == null ? Optional.empty() : funds.findById(fundId);
+    }
+
+    /**
+     * Sets the day an account's books start and what it held then. On a split account the balance is the sum of its
+     * funds' shares, which are set with the funds, and only the day is taken from here.
      *
      * @param readable     the account, already checked by {@link FinanceBookingGuards}; the caller keeps its books
      * @param openingOn    the day, or null for none
@@ -180,7 +253,7 @@ public class FinanceBookingService {
      * @return where the books start now
      */
     public AccountOpening setOpening(ReadableAccount readable, @Nullable LocalDate openingOn, long balanceCents) {
-        var account = keptBooks(readable);
+        var account = keptWhole(readable);
         int accountId = account.id();
         if (balanceCents > AMOUNT_LIMIT_CENTS || balanceCents < -AMOUNT_LIMIT_CENTS)
             throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
@@ -191,7 +264,11 @@ public class FinanceBookingService {
             if (openingOn != null && bookings.bookedBefore(accountId, openingOn)) {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
-            accounts.setOpening(accountId, openingOn, balanceCents);
+            var split = funds.findByAccount(accountId);
+            long balance = split.isEmpty()
+                    ? balanceCents
+                    : split.stream().mapToLong(FinanceFund::openingBalanceCents).sum();
+            accounts.setOpening(accountId, openingOn, balance);
             return accounts.openingOf(account.id());
         });
     }
@@ -209,8 +286,8 @@ public class FinanceBookingService {
     }
 
     /**
-     * Books a payment of dues on the category of its plan, which the plan keeps in use even after the category
-     * was archived, so dues opened again later can still be paid.
+     * Books a payment of dues on the category and fund of its plan, which the plan keeps in use even after they
+     * were archived, so dues opened again later can still be paid.
      *
      * @param readable the plan's account
      * @param draft    the payment on the plan's category
@@ -219,6 +296,19 @@ public class FinanceBookingService {
      */
     FinanceBooking createForPlan(ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy) {
         return create(readable, draft, createdBy, false);
+    }
+
+    /**
+     * Books the payment of an invoice on the fund it belongs to, which may have been archived since the invoice was
+     * kept for it.
+     *
+     * @param readable  the invoice's account; the caller keeps its books
+     * @param draft     the payment
+     * @param createdBy the member who books, or null for a partner station's person
+     * @return the stored booking
+     */
+    FinanceBooking createForInvoice(ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy) {
+        return create(readable, draft, createdBy, true, false);
     }
 
     /**
@@ -236,10 +326,19 @@ public class FinanceBookingService {
 
     private FinanceBooking create(
             ReadableAccount readable, BookingDraft draft, @Nullable Integer createdBy, boolean refuseArchivedCategory) {
+        return create(readable, draft, createdBy, refuseArchivedCategory, refuseArchivedCategory);
+    }
+
+    private FinanceBooking create(
+            ReadableAccount readable,
+            BookingDraft draft,
+            @Nullable Integer createdBy,
+            boolean refuseArchivedCategory,
+            boolean refuseArchivedFund) {
         var account = keptBooks(readable);
         int accountId = account.id();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-        var checked = checked(account, draft, refuseArchivedCategory);
+        var checked = checked(readable, draft, refuseArchivedCategory, refuseArchivedFund);
         return Transactions.call(() -> {
             bookings.lockAccount(accountId);
             requireAfterOpening(account, checked.bookedOn());
@@ -261,7 +360,8 @@ public class FinanceBookingService {
     public FinanceBooking update(StationSession session, FinanceBooking existing, BookingDraft draft) {
         if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
         requireNoPayment(existing);
-        return updateOn(access.requireBookkeeper(session, existing.accountId()), existing, draft);
+        var readable = access.requireBookkeeperOfFund(session, existing.accountId(), existing.fundId());
+        return updateOn(readable, existing, draft);
     }
 
     /**
@@ -273,11 +373,30 @@ public class FinanceBookingService {
      * @return the stored booking
      */
     public FinanceBooking updateOn(FinanceAccount account, FinanceBooking existing, BookingDraft draft) {
+        return updateOn(new ReadableAccount(account, AccountAccess.BOOKKEEPER), existing, draft);
+    }
+
+    /**
+     * Changes a booking that is not part of a transfer, for whoever keeps the books of its account or of the fund the
+     * account is narrowed to.
+     *
+     * @param readable the account as the caller keeps its books
+     * @param existing the booking, on that account
+     * @param draft    the booking entered
+     * @return the stored booking
+     */
+    public FinanceBooking updateOn(ReadableAccount readable, FinanceBooking existing, BookingDraft draft) {
+        var account = readable.account();
         if (existing.accountId() != account.id()) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
         if (existing.isTransfer()) throw FinanceRefusal.BOOKING_IS_TRANSFER.raise();
         requireNoPayment(existing);
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
-        var checked = checked(account, draft, !Objects.equals(draft.categoryId(), existing.categoryId()));
+        var kept = draft.fundId() == null ? withFund(draft, existing.fundId()) : draft;
+        var checked = checked(
+                readable,
+                kept,
+                !Objects.equals(draft.categoryId(), existing.categoryId()),
+                !Objects.equals(kept.fundId(), existing.fundId()));
         return Transactions.call(() -> {
             bookings.lockAccount(account.id());
             var current = bookings.findById(existing.id()).orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
@@ -300,7 +419,7 @@ public class FinanceBookingService {
     public void delete(StationSession session, FinanceBooking existing) {
         requireNoPayment(existing);
         var affected = affectedBy(existing);
-        affected.forEach(booking -> access.requireBookkeeper(session, booking.accountId()));
+        affected.forEach(booking -> access.requireBookkeeperOfFund(session, booking.accountId(), booking.fundId()));
         Transactions.run(() -> {
             affected.stream().map(FinanceBooking::accountId).distinct().sorted().forEach(bookings::lockAccount);
             for (var booking : affected) {
@@ -367,17 +486,21 @@ public class FinanceBookingService {
      * @return both bookings, the one taking the money out first
      */
     public List<FinanceBooking> transfer(StationSession session, TransferDraft draft) {
-        var from = access.requireBookkeeper(session, draft.fromAccountId());
-        var to = access.requireBookkeeper(session, draft.toAccountId());
-        var day = checkedTransfer(from, to, draft);
+        var fromSide = access.requireBookkeeperOfFund(session, draft.fromAccountId(), draft.fromFundId());
+        var toSide = access.requireBookkeeperOfFund(session, draft.toAccountId(), draft.toFundId());
+        var from = fromSide.account();
+        var to = toSide.account();
+        Integer fromFund = fundFor(fromSide, draft.fromFundId(), true);
+        Integer toFund = fundFor(toSide, draft.toFundId(), true);
+        var day = checkedTransfer(from, fromFund, to, toFund, draft);
         String purpose = checkedPurpose(draft.purpose());
         var transferId = UUID.randomUUID();
         return Transactions.call(() -> {
             lockBoth(from, to);
             requireAfterOpening(from, day);
             requireAfterOpening(to, day);
-            var out = book(from, day, -draft.amountCents(), purpose, transferId, session);
-            var in = book(to, day, draft.amountCents(), purpose, transferId, session);
+            var out = book(from, fromFund, day, -draft.amountCents(), purpose, transferId, session);
+            var in = book(to, toFund, day, draft.amountCents(), purpose, transferId, session);
             return List.of(out, in);
         });
     }
@@ -396,11 +519,15 @@ public class FinanceBookingService {
         var pair = bookings.findTransfer(existing.stationId(), transferId);
         var out = pair.getFirst();
         var in = pair.getLast();
-        var from = access.requireBookkeeper(session, out.accountId());
-        var to = access.requireBookkeeper(session, in.accountId());
+        var from = access.requireBookkeeperOfFund(session, out.accountId(), out.fundId())
+                .account();
+        var to = access.requireBookkeeperOfFund(session, in.accountId(), in.fundId())
+                .account();
         var day = checkedTransfer(
                 from,
+                out.fundId(),
                 to,
+                in.fundId(),
                 new TransferDraft(from.id(), to.id(), draft.bookedOn(), draft.amountCents(), draft.purpose()));
         String purpose = checkedPurpose(draft.purpose());
         return Transactions.call(() -> {
@@ -429,22 +556,29 @@ public class FinanceBookingService {
         var booking = bookings.findById(bookingId)
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
-        if (!access.accessOf(account(booking.accountId()), session.member().id())
-                .reads()) {
-            throw FinanceRefusal.BOOKING_NOT_HERE.raise();
+        var account = account(booking.accountId());
+        int memberId = session.member().id();
+        boolean reads = access.accessOf(account, memberId).reads();
+        Integer fundId = booking.fundId();
+        if (!reads && fundId != null) {
+            reads = funds.findById(fundId)
+                    .map(fund -> access.fundAccessOf(account, fund, memberId).reads())
+                    .orElse(false);
         }
+        if (!reads) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
         return booking;
     }
 
     /**
-     * Refuses a booking that paid an invoice or dues, which change and go with the invoice or the dues only, and a
-     * donation a receipt confirms, which stays as confirmed.
+     * Refuses a booking that paid an invoice, dues or a payment a partner station expects, which change and go with
+     * those only, and a donation a receipt confirms, which stays as confirmed.
      *
      * @param booking the booking
      */
     private void requireNoPayment(FinanceBooking booking) {
         if (invoices.paidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_INVOICE.raise();
         if (dues.entryPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_DUES.raise();
+        if (expected.expectedPaidBy(booking.id()).isPresent()) throw FinanceRefusal.BOOKING_PAYS_EXPECTED.raise();
         requireUnconfirmed(booking);
     }
 
@@ -459,6 +593,54 @@ public class FinanceBookingService {
     private static FinanceAccount keptBooks(ReadableAccount readable) {
         if (!readable.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
         return readable.account();
+    }
+
+    private static FinanceAccount keptWhole(ReadableAccount readable) {
+        if (!readable.whole()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+        return keptBooks(readable);
+    }
+
+    /**
+     * The fund a booking on an account goes to. On an account that is not split it is none, and naming one is
+     * refused. On a split account it is the fund named, else the one the caller is narrowed to, else the first fund;
+     * the people of one fund book on that fund only.
+     *
+     * @param readable  the account as the caller keeps its books
+     * @param named     the fund the booking names, or null
+     * @param newOnFund whether the booking newly lands on the fund, which an archived fund refuses
+     * @return the fund, or null on an account that is not split
+     */
+    private @Nullable Integer fundFor(ReadableAccount readable, @Nullable Integer named, boolean newOnFund) {
+        var split = funds.findByAccount(readable.account().id());
+        if (split.isEmpty()) {
+            if (named != null) throw FinanceRefusal.FUND_NOT_HERE.raise();
+            return null;
+        }
+        Integer narrowed = readable.fundId();
+        Integer wanted = named != null
+                ? named
+                : narrowed != null ? narrowed : split.getFirst().id();
+        var fund = split.stream()
+                .filter(found -> found.id() == wanted)
+                .findFirst()
+                .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+        if (!readable.whole() && !Objects.equals(readable.fundId(), fund.id())) {
+            throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
+        }
+        if (newOnFund && fund.archived()) throw FinanceRefusal.FUND_ARCHIVED.raise();
+        return fund.id();
+    }
+
+    private static BookingDraft withFund(BookingDraft draft, @Nullable Integer fundId) {
+        return new BookingDraft(
+                draft.bookedOn(),
+                draft.amountCents(),
+                draft.categoryId(),
+                draft.counterpartyId(),
+                draft.memberId(),
+                draft.counterpartyName(),
+                draft.purpose(),
+                fundId);
     }
 
     private FinanceAccount account(int accountId) {
@@ -477,6 +659,7 @@ public class FinanceBookingService {
 
     private FinanceBooking book(
             FinanceAccount account,
+            @Nullable Integer fundId,
             LocalDate day,
             long amount,
             String purpose,
@@ -487,6 +670,7 @@ public class FinanceBookingService {
                 0,
                 account.stationId(),
                 account.id(),
+                fundId,
                 year,
                 bookings.nextNumber(account.id(), year),
                 day,
@@ -511,6 +695,7 @@ public class FinanceBookingService {
                 existing.id(),
                 existing.stationId(),
                 existing.accountId(),
+                existing.fundId(),
                 year,
                 number,
                 day,
@@ -526,8 +711,15 @@ public class FinanceBookingService {
                 existing.updatedAt());
     }
 
-    private LocalDate checkedTransfer(FinanceAccount from, FinanceAccount to, TransferDraft draft) {
-        if (from.id() == to.id()) throw FinanceRefusal.TRANSFER_SAME_ACCOUNT.raise();
+    private LocalDate checkedTransfer(
+            FinanceAccount from,
+            @Nullable Integer fromFund,
+            FinanceAccount to,
+            @Nullable Integer toFund,
+            TransferDraft draft) {
+        if (from.id() == to.id() && Objects.equals(fromFund, toFund)) {
+            throw FinanceRefusal.TRANSFER_SAME_ACCOUNT.raise();
+        }
         if (from.archived() || to.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         if (draft.amountCents() <= 0) throw FinanceRefusal.TRANSFER_AMOUNT_NOT_POSITIVE.raise();
         if (draft.amountCents() > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
@@ -547,7 +739,10 @@ public class FinanceBookingService {
         return categories.settings(stationId);
     }
 
-    private FinanceBooking checked(FinanceAccount account, BookingDraft draft, boolean newCategory) {
+    private FinanceBooking checked(
+            ReadableAccount readable, BookingDraft draft, boolean newCategory, boolean newOnFund) {
+        var account = readable.account();
+        Integer fundId = fundFor(readable, draft.fundId(), newOnFund);
         if (draft.amountCents() == 0) throw FinanceRefusal.BOOKING_AMOUNT_ZERO.raise();
         if (draft.amountCents() > AMOUNT_LIMIT_CENTS || draft.amountCents() < -AMOUNT_LIMIT_CENTS)
             throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
@@ -573,6 +768,7 @@ public class FinanceBookingService {
                 0,
                 account.stationId(),
                 account.id(),
+                fundId,
                 0,
                 0,
                 day,
@@ -624,6 +820,7 @@ public class FinanceBookingService {
                 booking.id(),
                 booking.stationId(),
                 booking.accountId(),
+                booking.fundId(),
                 year,
                 number,
                 booking.bookedOn(),
@@ -644,6 +841,7 @@ public class FinanceBookingService {
                 existing.id(),
                 existing.stationId(),
                 existing.accountId(),
+                changed.fundId(),
                 changed.year(),
                 changed.number(),
                 changed.bookedOn(),

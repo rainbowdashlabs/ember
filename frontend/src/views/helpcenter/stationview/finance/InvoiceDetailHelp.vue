@@ -47,6 +47,7 @@ const accountName = SAMPLE_SETUPS[0]?.account.name ?? ''
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeInvoice.formTitle')">
+      <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.readingText') }}</p>
       <p>{{ t('helpCenter.financeInvoice.eInvoiceDocumentText') }}</p>
       <div v-if="sample" inert>

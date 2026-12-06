@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAccountShare;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FinanceSharePartner;
@@ -108,6 +109,48 @@ public class FinanceShareService {
             log.info("Stopped sharing finance account {} with partner {}", account.id(), partnerId);
         }
         return shares.sharesOf(account.id());
+    }
+
+    /**
+     * Who a fund is shared with on its own.
+     *
+     * @param fund the fund, already known to be at the caller's station
+     * @return the shares
+     */
+    public List<FinanceAccountShare> sharesOfFund(FinanceFund fund) {
+        return shares.sharesOfFund(fund.id());
+    }
+
+    /**
+     * Shares one fund of a split account with a partner station, or changes how far. The partner reaches that fund
+     * only, never the rest of the account.
+     *
+     * @param stationId the caller's station, which keeps the account
+     * @param fund      the fund, already known to be at the caller's station
+     * @param partnerId the station's partner row
+     * @param level     how far
+     * @return who the fund is shared with now
+     */
+    public List<FinanceAccountShare> shareFund(
+            int stationId, FinanceFund fund, int partnerId, FinanceShareLevel level) {
+        requireSharingPartner(stationId, partnerId);
+        shares.shareFund(fund.id(), partnerId, level);
+        log.info("Shared fund {} with partner {} as {}", fund.id(), partnerId, level);
+        return shares.sharesOfFund(fund.id());
+    }
+
+    /**
+     * Stops sharing a fund with a partner station. Its people lose the access at once.
+     *
+     * @param fund      the fund, already known to be at the caller's station
+     * @param partnerId the station's partner row
+     * @return who the fund is shared with now
+     */
+    public List<FinanceAccountShare> unshareFund(FinanceFund fund, int partnerId) {
+        if (shares.unshareFund(fund.id(), partnerId)) {
+            log.info("Stopped sharing fund {} with partner {}", fund.id(), partnerId);
+        }
+        return shares.sharesOfFund(fund.id());
     }
 
     /**

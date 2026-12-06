@@ -44,7 +44,8 @@ import static dev.chojo.ember.util.sql.SqlSupport.reorder;
 public class ChecklistRepository {
     private static final String CHECKLIST_COLUMNS =
             "id, station_id, name, description, restriction_mode, created_at, created_by, last_refreshed_at, source_event_id, source_event_date";
-    private static final String CHECKLIST_COLUMN_COLUMNS = "id, checklist_id, position, label, description";
+    private static final String CHECKLIST_COLUMN_COLUMNS =
+            "id, checklist_id, position, label, description, dues_plan_id";
     private static final String CHECKLIST_ENTRY_COLUMNS = "id, checklist_id, member_id, added_at, deleted_at";
     private static final String CHECKLIST_CELL_COLUMNS =
             "id, entry_id, column_id, checked, note, updated_at, updated_by";
@@ -182,6 +183,18 @@ public class ChecklistRepository {
                         .bind("description", description != null ? description : ""),
                 ChecklistColumn.map(),
                 CHECKLIST_COLUMN_COLUMNS);
+    }
+
+    /**
+     * Ties a column to a dues plan whose payments tick it, or unties it.
+     *
+     * @param columnId   the column
+     * @param duesPlanId the plan, or null to tick the column by hand again
+     */
+    public void tieColumn(int columnId, @Nullable Integer duesPlanId) {
+        query("UPDATE checklist_column SET dues_plan_id = :plan WHERE id = :id;")
+                .single(call().bind("id", columnId).bind("plan", duesPlanId))
+                .update();
     }
 
     public void updateColumn(int columnId, String label, String description, int position) {

@@ -77,7 +77,7 @@ watch(open, isOpen => {
   <Modal v-model="open" size="md">
     <div class="space-y-4">
       <SubHeader>{{ reimbursement ? t('finance.reimbursements.edit') : t('finance.reimbursements.create') }}</SubHeader>
-      <LabelledField :label="t('finance.reimbursements.description')" :help="t('finance.reimbursements.descriptionHelp')">
+      <LabelledField help-as-hint :label="t('finance.reimbursements.description')" :help="t('finance.reimbursements.descriptionHelp')">
         <TextInput v-model="description" maxlength="200" data-testid="finance-reimbursement-description"/>
       </LabelledField>
       <div class="grid gap-4 sm:grid-cols-2">

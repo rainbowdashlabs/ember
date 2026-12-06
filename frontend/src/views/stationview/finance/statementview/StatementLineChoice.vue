@@ -14,9 +14,9 @@ import {
     InvoiceDirection,
     StatementAction,
     type FinanceCategory,
-    type FinanceDuesEntry,
+    type FinanceDuesEntry, type FinanceFund,
     type FinanceInvoice,
-    type FinanceStatementLineView,
+    type FinanceStatementLineView, type FinanceExpectedPayment,
 } from '@/api/generated/schema'
 import {formatCents} from '@/components/finance/money'
 import {STATEMENT_ACTIONS, type StatementChoice} from '@/components/finance/statements'
@@ -36,10 +36,19 @@ const props = defineProps<{
   invoices: readonly FinanceInvoice[]
   /** The open dues paid into the statement's account. */
   dues: readonly FinanceDuesEntry[]
+  /** The open payments partner stations expect on the statement's account. */
+  expected?: readonly FinanceExpectedPayment[]
+  /** The funds of the statement's account, none when it is not split. */
+  funds?: readonly FinanceFund[]
 }>()
 
 const {t} = useI18n()
 const lineId = computed(() => props.view.line.id)
+const openFunds = computed(() => (props.funds ?? []).filter(fund => !fund.archived || fund.id === choice.value.fundId))
+const fundValue = computed({
+  get: () => choice.value.fundId ?? openFunds.value[0]?.id ?? '',
+  set: (value: string | number | null | undefined) => { choice.value = {...choice.value, fundId: numberOf(value)} },
+})
 const income = computed(() => props.view.line.amountCents > 0)
 const suggestion = computed(() => props.view.suggestion)
 
@@ -48,12 +57,16 @@ const fittingInvoices = computed(() => props.invoices.filter(invoice => invoice.
 const fittingDues = computed(() => income.value
   ? props.dues.filter(entry => entry.amountCents - entry.paidCents >= props.view.line.amountCents)
   : [])
+const fittingExpected = computed(() => income.value
+  ? (props.expected ?? []).filter(payment => payment.amountCents - payment.paidCents >= props.view.line.amountCents)
+  : [])
 const categoryChoices = computed(() => props.categories.filter(category => !category.archived
   && (category.direction === CategoryDirection.BOTH
     || category.direction === (income.value ? CategoryDirection.INCOME : CategoryDirection.EXPENSE))))
 const actions = computed(() => STATEMENT_ACTIONS.filter(action => {
   if (action === StatementAction.PAY) return fittingInvoices.value.length > 0
   if (action === StatementAction.DUES) return fittingDues.value.length > 0
+  if (action === StatementAction.EXPECTED) return fittingExpected.value.length > 0
   if (action === StatementAction.LINK) return suggestion.value?.action === StatementAction.LINK
   return true
 }))
@@ -72,6 +85,10 @@ const actionValue = computed({
 const invoiceValue = computed({
   get: () => choice.value.invoiceId ?? '',
   set: (value: string | number | null | undefined) => { choice.value = {...choice.value, invoiceId: numberOf(value)} },
+})
+const expectedValue = computed({
+  get: () => choice.value.expectedId ?? '',
+  set: (value: string | number | null | undefined) => { choice.value = {...choice.value, expectedId: numberOf(value)} },
 })
 const duesValue = computed({
   get: () => choice.value.duesEntryId ?? '',
@@ -106,10 +123,23 @@ const categoryValue = computed({
         </option>
       </SelectInput>
     </LabelledField>
+    <LabelledField v-else-if="choice.action === StatementAction.EXPECTED" :label="t('finance.statements.expected')">
+      <SelectInput v-model="expectedValue" :data-testid="`finance-statement-expected-${lineId}`">
+        <option value="">{{ t('finance.statements.pickExpected') }}</option>
+        <option v-for="payment in fittingExpected" :key="payment.id" :value="payment.id">
+          {{ payment.reference }}, {{ payment.planName }}, {{ payment.partnerName }} ({{ t('finance.statements.duesLeft', {amount: formatCents(payment.amountCents - payment.paidCents)}) }})
+        </option>
+      </SelectInput>
+    </LabelledField>
     <LabelledField v-else-if="choice.action === StatementAction.BOOK" :label="t('finance.statements.category')">
       <SelectInput v-model="categoryValue" :data-testid="`finance-statement-category-${lineId}`">
         <option value="">{{ t('finance.statements.pickCategory') }}</option>
         <option v-for="category in categoryChoices" :key="category.id" :value="category.id">{{ category.name }}</option>
+      </SelectInput>
+    </LabelledField>
+    <LabelledField v-if="choice.action === StatementAction.BOOK && openFunds.length > 0" :label="t('finance.funds.fund')">
+      <SelectInput v-model="fundValue" :data-testid="`finance-statement-fund-${lineId}`">
+        <option v-for="fund in openFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
       </SelectInput>
     </LabelledField>
     <MutedText v-else-if="choice.action === StatementAction.LINK && suggestion" tag="p" size="sm" class="self-end"

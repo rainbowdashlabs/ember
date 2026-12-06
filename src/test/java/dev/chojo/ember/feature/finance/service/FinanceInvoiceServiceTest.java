@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -50,6 +51,7 @@ import dev.chojo.ember.feature.inventory.service.ProcurementPrices;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -110,7 +112,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var accounts = new FinanceAccountRepository();
         var bookings = new FinanceBookingRepository();
         var categoryRepo = new FinanceCategoryRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         documents = newDocumentService();
         invoices = new FinanceInvoiceService(
                 invoiceRepo,
@@ -143,6 +145,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 new FinanceDuesRepository(),
                 access,
                 new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver),
+                new FinanceFundRepository(),
                 stationRepo);
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
@@ -203,7 +206,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     @Test
     void anOpenInvoiceDrawsAPaymentCodeForItsBookkeepers() {
         var codes = new InvoicePaymentCodes(
-                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService());
         var arrived = invoices.upload(
@@ -232,7 +236,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     @Test
     void thePaymentCodeTakesTheAddressBookFirst() {
         var codes = new InvoicePaymentCodes(
-                new FinanceAccessService(new FinanceAccountRepository(), restrictionService),
+                new FinanceAccessService(
+                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService());
         var keeperSession = stationSession(keeper);
@@ -640,6 +645,134 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertFalse(reopened.invoice().paidCopy());
         assertTrue(bookingRepo.findById(booking.id()).isEmpty());
         assertRefused(FinanceRefusal.INVOICE_NOT_PAYABLE, () -> payments.undo(keeperSession, reopened));
+    }
+
+    /**
+     * An invoice of a split account belongs to the fund it names, its first fund when it names none, keeps its fund
+     * when changed without naming one, and is paid on that fund; a fund of another account is refused.
+     */
+    @Test
+    void anInvoiceIsPaidOnItsFund() {
+        var keeperSession = stationSession(keeper);
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(account.holderId(), "Geteilt", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        only(viewer))
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), account.holderId(), "Verein", 0);
+        var youthFund = funds.create(split.id(), account.holderId(), "Jugend", 0);
+        var named = invoices.update(
+                keeperSession, upload(keeperSession), withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
+        var unnamed = invoices.update(keeperSession, upload(keeperSession), draft(split.id(), gear.id(), 300L));
+
+        var kept = invoices.update(keeperSession, named, draft(split.id(), gear.id(), 950L));
+        var booking =
+                payments.pay(keeperSession, invoices.approve(keeperSession, kept), LocalDate.of(2026, 4, 2), null);
+
+        assertEquals(youthFund.id(), kept.invoice().fundId());
+        assertEquals(first.id(), unnamed.invoice().fundId());
+        assertEquals(youthFund.id(), booking.fundId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        withFund(draft(account.id(), gear.id(), 1L), youthFund.id())));
+    }
+
+    /**
+     * Whoever keeps the books of one fund only reads and pays the invoices of that fund and reaches none of another
+     * fund of the same account.
+     */
+    @Test
+    void aFundsPeoplePayTheInvoicesOfTheirFund() {
+        var keeperSession = stationSession(keeper);
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(
+                                account.holderId(), "Geteilt Leute", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), account.holderId(), "Verein", 0);
+        var youthFund = funds.create(split.id(), account.holderId(), "Jugend", 0);
+        var fundKeeper = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("invoice-fund@test.com", "Fiona", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, youthFund.id(), only(fundKeeper));
+        var ours = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        withFund(draft(split.id(), gear.id(), 700L), youthFund.id())));
+        var theirs = invoices.approve(
+                keeperSession,
+                invoices.update(
+                        keeperSession,
+                        upload(keeperSession),
+                        withFund(draft(split.id(), gear.id(), 800L), first.id())));
+        var fundSession = stationSession(fundKeeper);
+
+        var read = invoices.requireReadable(fundSession, ours.invoice().id());
+        var booking = payments.pay(fundSession, read, LocalDate.of(2026, 4, 3), null);
+
+        assertEquals(youthFund.id(), booking.fundId());
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_HERE,
+                () -> invoices.requireReadable(fundSession, theirs.invoice().id()));
+        var another = invoices.update(
+                keeperSession, upload(keeperSession), withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
+        var mine = invoices.requireReadable(fundSession, another.invoice().id());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> invoices.update(fundSession, mine, withFund(draft(split.id(), gear.id(), 900L), first.id())));
+    }
+
+    /** Splitting an account puts its invoices into the first fund, and an invoice placed on it later takes that fund. */
+    @Test
+    void anInvoiceOfASplitAccountAlwaysHasAFund() {
+        var keeperSession = stationSession(keeper);
+        var later = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(
+                                account.holderId(), "Später geteilt", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var before = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 300L));
+        var funds = new FinanceFundRepository();
+        var first = funds.create(later.id(), account.holderId(), "Verein", 0);
+        funds.assignUnassigned(later.id(), first.id());
+        var after = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 400L));
+
+        assertEquals(
+                first.id(),
+                invoices.requireReadable(keeperSession, before.invoice().id())
+                        .invoice()
+                        .fundId());
+        assertEquals(first.id(), after.invoice().fundId());
+    }
+
+    private static InvoiceDraft withFund(InvoiceDraft draft, int fundId) {
+        return new InvoiceDraft(
+                draft.direction(),
+                draft.accountId(),
+                draft.categoryId(),
+                draft.counterpartyId(),
+                draft.memberId(),
+                draft.counterpartyName(),
+                draft.invoiceNumber(),
+                draft.invoiceDate(),
+                draft.dueDate(),
+                draft.amountCents(),
+                draft.vatRatePermille(),
+                draft.vatCents(),
+                draft.note(),
+                fundId);
     }
 
     /** An outgoing invoice is paid as income; a closed year keeps its payment; viewers pay nothing. */

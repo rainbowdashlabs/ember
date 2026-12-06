@@ -15,6 +15,7 @@ import type {
     BudgetRequest,
     Counterparty,
     FederatedFinanceAccount,
+    FinanceReachedPartnerAccount,
     FederatedFinanceBudgets,
     FederatedOverviewAccount,
     FinanceAccountShare,
@@ -77,6 +78,24 @@ export async function unshareAccount(accountId: number, partnerId: number): Prom
     return res.data
 }
 
+/** The partner stations a fund is shared with on its own. */
+export async function listFundShares(fundId: number): Promise<FinanceAccountShare[]> {
+    const res = await client.get<FinanceAccountShare[]>(`/finance/setup/funds/${fundId}/shares`)
+    return res.data
+}
+
+/** Shares one fund of a split account with a partner station, or changes how far. */
+export async function shareFund(fundId: number, partnerId: number, level: FinanceShareLevel): Promise<FinanceAccountShare[]> {
+    const res = await client.put<FinanceAccountShare[]>(`/finance/setup/funds/${fundId}/shares/${partnerId}`, {level})
+    return res.data
+}
+
+/** Stops sharing a fund with a partner station. */
+export async function unshareFund(fundId: number, partnerId: number): Promise<FinanceAccountShare[]> {
+    const res = await client.delete<FinanceAccountShare[]>(`/finance/setup/funds/${fundId}/shares/${partnerId}`)
+    return res.data
+}
+
 /** What the people of partner stations changed on an account, the latest first. */
 export async function listPartnerActivity(accountId: number): Promise<FinancePartnerActivity[]> {
     const res = await client.get<FinancePartnerActivity[]>(`/finance/accounts/${accountId}/partner-activity`)
@@ -117,7 +136,13 @@ export async function setGivenBudgetOwners(id: number, owners: RestrictionAudien
     await client.put(`/federated/finance/given-budgets/${id}`, {owners})
 }
 
-/** The accounts partner stations share that the reader reaches. */
+/** The accounts partner stations share that the reader reaches, as this station knows them, without asking the partners. */
+export async function listReachedPartnerAccounts(): Promise<FinanceReachedPartnerAccount[]> {
+    const res = await client.get<FinanceReachedPartnerAccount[]>('/federated/finance/reached-accounts')
+    return res.data
+}
+
+/** The accounts partner stations share that the reader reaches, as their stations name them now. */
 export async function listFederatedAccounts(): Promise<FederatedFinanceAccount[]> {
     const res = await client.get<FederatedFinanceAccount[]>('/federated/finance/accounts')
     return res.data

@@ -39,12 +39,15 @@ const props = defineProps<{
   invoiceHref?: (invoiceId: number) => string
   /** Whether transfers are changed here; an account a partner station shares leaves them to that station. */
   transfers?: boolean
+  /** Whether bookings can be moved to another fund of the split account, for whoever keeps the books of all of it. */
+  movable?: boolean
 }>()
 
 const emit = defineEmits<{
   edit: [line: BookingLine]
   remove: [line: BookingLine]
   receipt: [line: BookingLine]
+  move: [line: BookingLine]
 }>()
 
 const {t} = useI18n()
@@ -90,6 +93,8 @@ function reachable(row: BookingLine): boolean {
         <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :disabled="!canEdit" :data-testid="`finance-booking-edit-${row.booking.id}`"
                     @click="emit('edit', row)"/>
         <DeleteButton v-if="canRemove" :label="t('common.delete')" :data-testid="`finance-booking-remove-${row.booking.id}`" @click="emit('remove', row)"/>
+        <IconButton v-if="movable" :icon="['fas', 'arrow-right-arrow-left']" :label="t('finance.funds.moveTo')" :disabled="!canEdit"
+                    :data-testid="`finance-booking-move-${row.booking.id}`" @click="emit('move', row)"/>
         <IconButton v-if="donation(row)" :icon="['fas', 'receipt']" :label="t('finance.documents.issueReceipt')"
                     :data-testid="`finance-booking-receipt-${row.booking.id}`" @click="emit('receipt', row)"/>
       </div>

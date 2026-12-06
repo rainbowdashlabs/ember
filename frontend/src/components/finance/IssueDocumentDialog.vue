@@ -100,13 +100,13 @@ watch(open, isOpen => {
         <LabelledField :label="t('finance.documents.issuedOn')">
           <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
         </LabelledField>
-        <LabelledField v-if="asksDueDate" :label="t('finance.documents.dueDate')" :help="t('finance.documents.duesDueHelp')" hint>
+        <LabelledField v-if="asksDueDate" help-as-hint :label="t('finance.documents.dueDate')" :help="t('finance.documents.duesDueHelp')" hint>
           <DateInput v-model="dueDate" data-testid="finance-document-due"/>
         </LabelledField>
-        <LabelledField :label="t('finance.documents.address')" :help="t('finance.documents.addressHelp')" hint>
+        <LabelledField help-as-hint :label="t('finance.documents.address')" :help="t('finance.documents.addressHelp')" hint>
           <TextAreaInput v-model="address" :rows="3" maxlength="500" data-testid="finance-document-address"/>
         </LabelledField>
-        <LabelledField :label="t('finance.documents.email')" :help="t('finance.documents.emailHelp')" hint>
+        <LabelledField help-as-hint :label="t('finance.documents.email')" :help="t('finance.documents.emailHelp')" hint>
           <TextInput v-model="email" type="email" maxlength="254" data-testid="finance-document-email"/>
         </LabelledField>
       </div>

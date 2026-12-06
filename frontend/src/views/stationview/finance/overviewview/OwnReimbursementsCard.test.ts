@@ -61,7 +61,7 @@ describe('the reimbursements of a member', () => {
     })
 
     it('files a reimbursement with its receipt, its amount in cents and the account suggested', async () => {
-        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 4, name: 'Kasse'}), access: AccountAccess.VIEWER}])
+        api.listReadableAccounts.mockResolvedValue([{account: createFinanceAccount({id: 4, name: 'Kasse'}), access: AccountAccess.VIEWER, fundId: null}])
         const wrapper = await card()
         await wrapper.get('[data-testid="finance-reimbursement-create"]').trigger('click')
         await wrapper.get('[data-testid="finance-reimbursement-description"]').setValue(' Getränke ')

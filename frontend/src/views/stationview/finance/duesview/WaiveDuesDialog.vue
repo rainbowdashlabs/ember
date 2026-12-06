@@ -15,9 +15,9 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /** Lets open dues go, with a reason the member reads as well. */
 const open = defineModel<boolean>({required: true})
@@ -47,8 +47,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="md">
     <div v-if="entry" class="space-y-4">
-      <SubHeader>{{ t('finance.dues.waiveTitle') }}</SubHeader>
-      <MutedText tag="p">{{ t('finance.dues.waiveHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.dues.waiveTitle') }}</SubHeader>
+        <HintIcon :text="t('finance.dues.waiveHint')"/>
+      </div>
       <LabelledField :label="t('finance.dues.reason')" hint>
         <TextInput v-model="reason" maxlength="500" data-testid="finance-dues-waive-reason"/>
       </LabelledField>

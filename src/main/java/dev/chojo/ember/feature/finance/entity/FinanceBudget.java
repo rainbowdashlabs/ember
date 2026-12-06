@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  * parent's income.
  *
  * @param accountId     the account it is for, null for the whole station
+ * @param fundId        the fund of the account it is kept for, whose bookings alone it counts, or null
  * @param parentId      the budget it is a part of, null for one of its own
  * @param name          what it is for beyond its category, empty when nothing is added
  * @param year          the financial year, named after the calendar year it starts in
@@ -29,6 +30,7 @@ public record FinanceBudget(
         int stationId,
         int categoryId,
         @Nullable Integer accountId,
+        @Nullable Integer fundId,
         @Nullable Integer parentId,
         String name,
         int year,
@@ -42,6 +44,7 @@ public record FinanceBudget(
                 row.getInt("station_id"),
                 row.getInt("category_id"),
                 row.getObject("account_id", Integer.class),
+                row.getObject("fund_id", Integer.class),
                 row.getObject("parent_id", Integer.class),
                 row.getString("name"),
                 row.getInt("year"),

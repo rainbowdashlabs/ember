@@ -15,6 +15,8 @@ public enum StatementAction {
     PAY,
     /** Pay open dues with the line, in full or in part. */
     DUES,
+    /** Pay with the line what a partner station expects on the account, by the reference it carries. */
+    EXPECTED,
     /** Leave the line out; it is still recognised in later files. */
     IGNORE
 }

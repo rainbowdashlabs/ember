@@ -32,8 +32,8 @@ describe('AccountsView', () => {
 
     it('shows the IBAN of a bank account in blocks of four and whether the reader keeps its books', async () => {
         listReadableAccounts.mockResolvedValueOnce([
-            {account: createFinanceAccount({name: 'Girokonto', kind: AccountKind.BANK, iban: 'DE89370400440532013000'}), access: AccountAccess.BOOKKEEPER},
-            {account: createFinanceAccount({name: 'Kasse', archived: true}), access: AccountAccess.VIEWER},
+            {account: createFinanceAccount({name: 'Girokonto', kind: AccountKind.BANK, iban: 'DE89370400440532013000'}), access: AccountAccess.BOOKKEEPER, fundId: null},
+            {account: createFinanceAccount({name: 'Kasse', archived: true}), access: AccountAccess.VIEWER, fundId: null},
         ])
 
         const view = await mountSuspended(AccountsView)

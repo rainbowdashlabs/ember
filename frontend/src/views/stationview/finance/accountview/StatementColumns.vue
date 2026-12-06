@@ -49,7 +49,7 @@ function setPattern(value: string | undefined) {
         <option v-for="heading in headings" :key="heading" :value="heading">{{ heading }}</option>
       </SelectInput>
     </LabelledField>
-    <LabelledField :label="t('finance.statements.datePattern')" :help="t('finance.statements.datePatternHelp')" hint>
+    <LabelledField help-as-hint :label="t('finance.statements.datePattern')" :help="t('finance.statements.datePatternHelp')" hint>
       <TextInput :model-value="mapping.datePattern ?? ''" autocomplete="off" data-testid="finance-statement-date-pattern"
                  @update:model-value="setPattern"/>
     </LabelledField>

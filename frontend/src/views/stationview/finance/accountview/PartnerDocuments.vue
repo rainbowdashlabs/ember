@@ -18,6 +18,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {formatDate} from '@/util/format'
 import {saveBlob} from '@/util/saveBlob'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * The invoices and donation receipts the station keeping a shared account issued on it alone, for whoever keeps its
@@ -43,8 +44,10 @@ const download = useAsyncAction(async (document: FinanceDocument) => {
 
 <template>
   <NeutralContainer v-if="documents.length > 0" class="space-y-2" data-testid="finance-partner-documents">
-    <SubHeader>{{ t('finance.federation.documentsTitle') }}</SubHeader>
-    <MutedText tag="p" size="sm">{{ t('finance.federation.documentsHint') }}</MutedText>
+    <div class="flex items-center gap-1">
+      <SubHeader>{{ t('finance.federation.documentsTitle') }}</SubHeader>
+      <HintIcon :text="t('finance.federation.documentsHint')"/>
+    </div>
     <FailureAlert :failure="download.failure.value"/>
     <ul class="divide-y divide-(--border)">
       <li v-for="document in documents" :key="document.id" class="flex flex-wrap items-center justify-between gap-2 py-1.5"

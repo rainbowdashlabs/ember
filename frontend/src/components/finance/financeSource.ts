@@ -10,6 +10,7 @@ import {INVOICE_MAX_BYTES, PARTNER_INVOICE_MAX_BYTES} from './uploads'
 import {DuesStatus} from '@/api/generated/schema'
 import type {
     AccountOpening,
+    FinanceExpectedPayment,
     AccountSummary,
     BookingLine,
     BookingRequest,
@@ -24,6 +25,7 @@ import type {
     FinanceStatementView,
     FinanceYearState,
     FinanceCategory,
+    FinanceFund,
     FinanceInvoiceRequest,
     InvoiceDirection,
     InvoicePaymentRequest,
@@ -55,15 +57,18 @@ export interface FinanceSource {
     transfers: boolean
     /** The accounts the reader reaches through the source: the account itself for a shared one. */
     accounts(): Promise<ReadableAccount[]>
-    account(accountId: number): Promise<ReadableAccount>
+    /** The account, or for whoever reads one fund of it only, the account narrowed to that fund. */
+    account(accountId: number, fundId?: number | null): Promise<ReadableAccount>
+    /** The funds of a split account the reader reads as a whole; none for an account that is not split. */
+    funds(accountId: number): Promise<FinanceFund[]>
     yearStartMonth(): Promise<number>
     categories(): Promise<FinanceCategory[]>
     counterparties(): Promise<Counterparty[]>
     members(): Promise<MemberCompletion[]>
     /** The bank details of the members, for whoever keeps the books. */
     memberBanks(): Promise<MemberBankDetails[]>
-    summary(accountId: number, year?: number | null): Promise<AccountSummary>
-    bookings(accountId: number, year?: number | null): Promise<BookingLine[]>
+    summary(accountId: number, year?: number | null, fundId?: number | null): Promise<AccountSummary>
+    bookings(accountId: number, year?: number | null, fundId?: number | null): Promise<BookingLine[]>
     createBooking(accountId: number, request: BookingRequest): Promise<FinanceBooking>
     updateBooking(bookingId: number, request: BookingRequest): Promise<FinanceBooking>
     removeBooking(bookingId: number): Promise<void>
@@ -79,6 +84,8 @@ export interface FinanceSource {
     setInvoiceCancelled(invoiceId: number, cancelled: boolean): Promise<InvoiceView>
     removeInvoice(invoiceId: number): Promise<void>
     payInvoice(invoiceId: number, request: InvoicePaymentRequest): Promise<FinanceBooking>
+    /** Takes a payment of dues back, which opens the statement line that paid them again. */
+    undoDuesPayment(entryId: number, bookingId: number): Promise<void>
     undoInvoicePayment(invoiceId: number): Promise<void>
     /** Where the payment code for an address book entry or a member is drawn. */
     paymentCodePath(payee: {counterpartyId?: number, memberId?: number}): string
@@ -87,7 +94,8 @@ export interface FinanceSource {
     yearState(accountId: number, year: number): Promise<FinanceYearState>
     /** Closes a year; missing for an account a partner station shares, whose years that station closes. */
     closeYear?: (accountId: number, year: number, countedCents: number) => Promise<FinanceYearState>
-    yearReport(accountId: number, year: number, kind: 'report' | 'archive'): Promise<Blob>
+    /** The year report of an account, or of one fund of it. */
+    yearReport(accountId: number, year: number, kind: 'report' | 'archive', fundId?: number | null): Promise<Blob>
     openStatements(accountId: number): Promise<FinanceStatement[]>
     statementFormat(accountId: number): Promise<FinanceCsvFormat>
     uploadStatement(accountId: number, file: File, layout: StatementLayout): Promise<FinanceStatementView>
@@ -96,6 +104,8 @@ export interface FinanceSource {
     removeStatement(statementId: number): Promise<void>
     /** The open dues paid into an account, which statement lines can pay. */
     openDues(accountId: number): Promise<FinanceDuesEntry[]>
+    /** The open payments partner stations expect on an account, which this station books; none through a share. */
+    expectedPayments(accountId: number): Promise<FinanceExpectedPayment[]>
 }
 
 /** How a statement file is read: a bank layout, the columns named, or the layout found afresh. */
@@ -103,6 +113,18 @@ export interface StatementLayout {
     preset?: FinanceCsvPreset | null
     mapping?: FinanceCsvMapping | null
     detect?: boolean
+}
+
+/**
+ * An account for a reader who reads it whole, or narrowed to one fund: through the whole account when the reader reads
+ * it, else through the funds the reader reaches without it.
+ */
+async function fundOnlyAccount(accountId: number, fundId: number): Promise<ReadableAccount> {
+    const mine = await local.listMyFunds()
+    const own = mine.find(entry => entry.account.id === accountId && entry.fund.id === fundId)
+    if (own) return {account: own.account, access: own.access, fundId}
+    const whole = await local.getReadableAccount(accountId)
+    return {...whole, fundId}
 }
 
 /** The station's own finances. */
@@ -115,14 +137,15 @@ export function localFinanceSource(): FinanceSource {
         maxInvoiceBytes: INVOICE_MAX_BYTES,
         transfers: true,
         accounts: () => local.listReadableAccounts(),
-        account: accountId => local.getReadableAccount(accountId),
+        account: (accountId, fundId) => fundId ? fundOnlyAccount(accountId, fundId) : local.getReadableAccount(accountId),
+        funds: accountId => local.listFunds(accountId),
         yearStartMonth: async () => (await local.getFinanceSettings()).yearStartMonth,
         categories: () => local.listCategories(),
         counterparties: () => local.listCounterparties(),
         members: () => listCompletions(),
         memberBanks: () => local.listMemberBanks(),
-        summary: (accountId, year) => local.getAccountSummary(accountId, year),
-        bookings: (accountId, year) => local.listBookings(accountId, year),
+        summary: (accountId, year, fundId) => local.getAccountSummary(accountId, year, fundId),
+        bookings: (accountId, year, fundId) => local.listBookings(accountId, year, fundId),
         createBooking: (accountId, request) => local.createBooking(accountId, request),
         updateBooking: (bookingId, request) => local.updateBooking(bookingId, request),
         removeBooking: bookingId => local.removeBooking(bookingId),
@@ -137,6 +160,7 @@ export function localFinanceSource(): FinanceSource {
         setInvoiceCancelled: (invoiceId, cancelled) => local.setInvoiceCancelled(invoiceId, cancelled),
         removeInvoice: invoiceId => local.removeInvoice(invoiceId),
         payInvoice: (invoiceId, request) => local.payInvoice(invoiceId, request),
+        undoDuesPayment: (entryId, bookingId) => local.undoDuesPayment(entryId, bookingId),
         undoInvoicePayment: invoiceId => local.undoInvoicePayment(invoiceId),
         paymentCodePath: payee => payee.counterpartyId !== undefined
             ? local.counterpartyPaymentCodePath(payee.counterpartyId)
@@ -144,7 +168,7 @@ export function localFinanceSource(): FinanceSource {
         statementHref: statementId => `/station/finance/statements/${statementId}`,
         yearState: (accountId, year) => local.getYearState(accountId, year),
         closeYear: (accountId, year, countedCents) => local.closeYear(accountId, year, countedCents),
-        yearReport: (accountId, year, kind) => local.getYearReport(accountId, year, kind),
+        yearReport: (accountId, year, kind, fundId) => local.getYearReport(accountId, year, kind, fundId),
         openStatements: accountId => local.listOpenStatements(accountId),
         statementFormat: accountId => local.getStatementFormat(accountId),
         uploadStatement: (accountId, file, layout) => local.uploadStatement(accountId, file, layout),
@@ -152,6 +176,7 @@ export function localFinanceSource(): FinanceSource {
         confirmStatement: (statementId, decisions) => local.confirmStatement(statementId, decisions),
         removeStatement: statementId => local.removeStatement(statementId),
         openDues: async accountId => (await local.listMissingDues()).filter(entry => entry.accountId === accountId),
+        expectedPayments: async accountId => (await local.listExpectedPayments(accountId)).filter(payment => payment.open && payment.paidCents < payment.amountCents),
     }
 }
 
@@ -174,6 +199,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         transfers: false,
         accounts: async () => [await account()],
         account: () => account(),
+        funds: async () => [],
         yearStartMonth: async () => (await partner.getFederatedSettings(stationUid, accountUid)).yearStartMonth,
         categories: async () => (await partner.getFederatedSettings(stationUid, accountUid)).categories,
         counterparties: () => partner.listFederatedCounterparties(stationUid, accountUid),
@@ -195,6 +221,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         setInvoiceCancelled: (invoiceId, cancelled) => partner.setFederatedInvoiceCancelled(stationUid, accountUid, invoiceId, cancelled),
         removeInvoice: invoiceId => partner.removeFederatedInvoice(stationUid, accountUid, invoiceId),
         payInvoice: (invoiceId, request) => partner.payFederatedInvoice(stationUid, accountUid, invoiceId, request),
+        undoDuesPayment: (entryId, bookingId) => partner.undoFederatedDuesPayment(stationUid, accountUid, entryId, bookingId),
         undoInvoicePayment: invoiceId => partner.undoFederatedInvoicePayment(stationUid, accountUid, invoiceId),
         paymentCodePath: payee => partner.federatedPaymentCodePath(stationUid, accountUid, payee),
         statementHref: statementId => `${base}/statements/${statementId}`,
@@ -207,6 +234,7 @@ export function partnerFinanceSource(stationUid: string, accountUid: string): Fi
         confirmStatement: (statementId, decisions) => partner.confirmFederatedStatement(stationUid, accountUid, statementId, decisions),
         removeStatement: statementId => partner.removeFederatedStatement(stationUid, accountUid, statementId),
         openDues: () => openPartnerDues(stationUid, accountUid),
+        expectedPayments: async () => [],
     }
 }
 

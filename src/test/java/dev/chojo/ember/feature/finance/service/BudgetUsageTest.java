@@ -72,6 +72,42 @@ class BudgetUsageTest {
         assertEquals(Map.of(forAccount.id(), spent(40)), usage.used(List.of(booking(GEAR, -40, TODAY))));
     }
 
+    /**
+     * A budget kept for one fund of a split account counts that fund's bookings only, and wins over a budget of the
+     * whole account; a booking of another fund falls to the budget of the whole account.
+     */
+    @Test
+    void aFundBudgetCountsItsFundOnly() {
+        var wholeAccount = budget(10, GEAR, ACCOUNT, null, YEAR);
+        var forFund = new FinanceBudget(11, 1, GEAR.id(), ACCOUNT, 7, null, "", YEAR, 1000, 1000);
+        var usage = new BudgetUsage(List.of(wholeAccount, forFund), CATEGORIES);
+
+        var used = usage.used(List.of(onFund(booking(GEAR, -30, TODAY), 7), onFund(booking(GEAR, -20, TODAY), 8)));
+
+        assertEquals(Map.of(forFund.id(), spent(30), wholeAccount.id(), spent(20)), used);
+    }
+
+    private static FinanceBooking onFund(FinanceBooking booking, int fundId) {
+        return new FinanceBooking(
+                booking.id(),
+                booking.stationId(),
+                booking.accountId(),
+                fundId,
+                booking.year(),
+                booking.number(),
+                booking.bookedOn(),
+                booking.amountCents(),
+                booking.categoryId(),
+                booking.counterpartyId(),
+                booking.memberId(),
+                booking.counterpartyName(),
+                booking.purpose(),
+                booking.transferId(),
+                booking.createdBy(),
+                booking.createdAt(),
+                booking.updatedAt());
+    }
+
     /** Two equal budgets fitting alike: the one set aside first takes the booking. */
     @Test
     void theLowestIdBreaksATie() {
@@ -137,6 +173,7 @@ class BudgetUsageTest {
                 1,
                 1,
                 ACCOUNT,
+                null,
                 YEAR,
                 1,
                 TODAY,
@@ -175,7 +212,7 @@ class BudgetUsageTest {
 
     private static FinanceBudget budget(
             int id, FinanceCategory category, @Nullable Integer accountId, @Nullable Integer parentId, int year) {
-        return new FinanceBudget(id, 1, category.id(), accountId, parentId, "", year, 1000, 1000);
+        return new FinanceBudget(id, 1, category.id(), accountId, null, parentId, "", year, 1000, 1000);
     }
 
     private static FinanceBooking booking(FinanceCategory category, long amount, LocalDate day) {
@@ -183,6 +220,7 @@ class BudgetUsageTest {
                 0,
                 1,
                 ACCOUNT,
+                null,
                 day.getYear(),
                 1,
                 day,

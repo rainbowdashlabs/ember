@@ -15,6 +15,7 @@ import type {AudienceChoices} from '@/components/finance/audienceChoices'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import GivenBudgetOwners from './GivenBudgetOwners.vue'
 import SharedAccountRoles from './SharedAccountRoles.vue'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * What partner stations share with this station: the accounts they share, with who of this station reads them
@@ -40,16 +41,20 @@ const {loading, failure} = useAsyncLoader(async () => {
   <AsyncSection :loading="loading" :failure="failure">
     <div class="space-y-6" data-testid="finance-partner-panel">
       <section class="space-y-3">
-        <SubHeader>{{ t('finance.federation.sharedAccountsTitle') }}</SubHeader>
-        <MutedText tag="p" size="sm">{{ t('finance.federation.sharedAccountsHint') }}</MutedText>
+        <div class="flex items-center gap-1">
+          <SubHeader>{{ t('finance.federation.sharedAccountsTitle') }}</SubHeader>
+          <HintIcon :text="t('finance.federation.sharedAccountsHint')"/>
+        </div>
         <MutedText v-if="accounts.length === 0" tag="p" size="sm" data-testid="finance-shared-accounts-none">
           {{ t('finance.federation.noSharedAccounts') }}
         </MutedText>
         <SharedAccountRoles v-for="setup in accounts" :key="setup.id" :setup="setup" :choices="choices"/>
       </section>
       <section class="space-y-3">
-        <SubHeader>{{ t('finance.federation.givenBudgetsTitle') }}</SubHeader>
-        <MutedText tag="p" size="sm">{{ t('finance.federation.givenBudgetsHint') }}</MutedText>
+        <div class="flex items-center gap-1">
+          <SubHeader>{{ t('finance.federation.givenBudgetsTitle') }}</SubHeader>
+          <HintIcon :text="t('finance.federation.givenBudgetsHint')"/>
+        </div>
         <MutedText v-if="budgets.length === 0" tag="p" size="sm" data-testid="finance-given-budgets-none">
           {{ t('finance.federation.noGivenBudgets') }}
         </MutedText>

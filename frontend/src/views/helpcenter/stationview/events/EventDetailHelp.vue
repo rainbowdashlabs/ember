@@ -242,6 +242,10 @@ const sampleCancellation: CancellationNotice = {
       <p>{{ t('helpCenter.eventDetail.attachmentsGroupText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventDetail.feeTitle')">
+      <p>{{ t('helpCenter.eventDetail.feeText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventDetail.documentsToBringTitle')">
       <p>{{ t('helpCenter.eventDetail.documentsToBringText') }}</p>
       <p>{{ t('helpCenter.eventDetail.documentsToBringDownloadText') }}</p>

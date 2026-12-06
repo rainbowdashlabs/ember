@@ -1,0 +1,320 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.service;
+
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceBooking;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
+import dev.chojo.ember.feature.finance.entity.FundDraft;
+import dev.chojo.ember.feature.finance.entity.FundSetup;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionType;
+import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.util.sql.Transactions;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Splitting an account into funds and keeping them: whoever sets up the station's finances splits an account, adds,
+ * changes and archives its funds and names their people; whoever keeps the books of the whole account moves bookings
+ * between them.
+ *
+ * <p>Splitting an account makes a first fund of the account's holder, which takes every booking already on the
+ * account and its opening balance, and takes every later booking that names no fund. The first fund is never archived
+ * or removed. A booking confirmed by a donation receipt and either half of a transfer between two funds of one account
+ * stay on their fund. The account's opening balance is the sum of its funds' shares, kept in step whenever a share changes.
+ */
+@Singleton
+public class FinanceFundService {
+    private static final Logger log = LoggerFactory.getLogger(FinanceFundService.class);
+    private static final int NAME_LIMIT = 100;
+
+    private final FinanceFundRepository funds;
+    private final FinanceAccountRepository accounts;
+    private final FinanceHolderRepository holders;
+    private final FinanceBookingRepository bookings;
+    private final FinanceAccessService access;
+    private final RestrictionService restrictions;
+
+    @Inject
+    public FinanceFundService(
+            FinanceFundRepository funds,
+            FinanceAccountRepository accounts,
+            FinanceHolderRepository holders,
+            FinanceBookingRepository bookings,
+            FinanceAccessService access,
+            RestrictionService restrictions) {
+        this.funds = funds;
+        this.accounts = accounts;
+        this.holders = holders;
+        this.bookings = bookings;
+        this.access = access;
+        this.restrictions = restrictions;
+    }
+
+    /**
+     * The funds of an account, the first one first; none for an account that is not split.
+     *
+     * @param accountId the account, already known to be read by the caller
+     * @return the funds
+     */
+    public List<FinanceFund> funds(int accountId) {
+        return funds.findByAccount(accountId);
+    }
+
+    /**
+     * The funds of an account with their people.
+     *
+     * @param account the account, already known to be at the caller's station
+     * @return the funds with their people
+     */
+    public List<FundSetup> setups(FinanceAccount account) {
+        return funds.findByAccount(account.id()).stream().map(this::setupOf).toList();
+    }
+
+    /**
+     * Splits an account into funds: its first fund belongs to the account's holder, carries its name, and takes every
+     * booking and the opening balance of the account.
+     *
+     * @param account the account, already known to be at the caller's station
+     * @return the first fund
+     */
+    public FundSetup split(FinanceAccount account) {
+        var first = Transactions.call(() -> {
+            bookings.lockAccount(account.id());
+            if (!funds.findByAccount(account.id()).isEmpty()) throw FinanceRefusal.ACCOUNT_ALREADY_SPLIT.raise();
+            var holder = holders.findById(account.holderId()).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+            var opening = accounts.openingOf(account.id());
+            var fund = funds.create(account.id(), holder.id(), holder.name(), opening.balanceCents());
+            int moved = funds.assignUnassigned(account.id(), fund.id());
+            log.info(
+                    "Split finance account {} into funds; the first fund {} took {} bookings",
+                    account.id(),
+                    fund.id(),
+                    moved);
+            return fund;
+        });
+        return setupOf(first);
+    }
+
+    /**
+     * Adds a fund to a split account.
+     *
+     * @param account     the account, already known to be at the caller's station
+     * @param draft       the fund entered
+     * @param bookkeepers who keeps the books of the fund only
+     * @param viewers     who reads the fund only
+     * @return the fund with its people
+     */
+    public FundSetup create(
+            FinanceAccount account, FundDraft draft, RestrictionAudience bookkeepers, RestrictionAudience viewers) {
+        requireOfStation(account.stationId(), bookkeepers);
+        requireOfStation(account.stationId(), viewers);
+        requireHolder(account.stationId(), draft.holderId());
+        var created = Transactions.call(() -> {
+            bookings.lockAccount(account.id());
+            var existing = funds.findByAccount(account.id());
+            if (existing.isEmpty()) throw FinanceRefusal.ACCOUNT_NOT_SPLIT.raise();
+            String name = checkedName(draft.name(), existing, null);
+            long share = Objects.requireNonNullElse(draft.openingBalanceCents(), 0L);
+            if (share != 0 && bookings.anyClosed(account.id())) throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
+            var fund = funds.create(account.id(), draft.holderId(), name, share);
+            setAudiences(fund.id(), bookkeepers, viewers);
+            syncOpening(account.id());
+            return fund;
+        });
+        log.info("Added fund {} to finance account {}", created.id(), account.id());
+        return setupOf(created);
+    }
+
+    /**
+     * Changes a fund's name, holder, opening share and people.
+     *
+     * @param fund        the fund, already known to be at the caller's station
+     * @param draft       the fund entered; an opening share left out stays
+     * @param bookkeepers who keeps the books of the fund only
+     * @param viewers     who reads the fund only
+     * @return the fund with its people
+     */
+    public FundSetup update(
+            FinanceFund fund, FundDraft draft, RestrictionAudience bookkeepers, RestrictionAudience viewers) {
+        var account = accounts.findById(fund.accountId()).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+        requireOfStation(account.stationId(), bookkeepers);
+        requireOfStation(account.stationId(), viewers);
+        requireHolder(account.stationId(), draft.holderId());
+        Transactions.run(() -> {
+            bookings.lockAccount(account.id());
+            String name = checkedName(draft.name(), funds.findByAccount(account.id()), fund.id());
+            long share = Objects.requireNonNullElse(draft.openingBalanceCents(), fund.openingBalanceCents());
+            if (share != fund.openingBalanceCents() && bookings.anyClosed(account.id())) {
+                throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
+            }
+            funds.update(fund.id(), draft.holderId(), name, share);
+            setAudiences(fund.id(), bookkeepers, viewers);
+            syncOpening(account.id());
+        });
+        log.info("Changed fund {}", fund.id());
+        return setupOf(funds.findById(fund.id()).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise));
+    }
+
+    /**
+     * Archives a fund or takes it back into use. The first fund of an account stays in use.
+     *
+     * @param fund     the fund, already known to be at the caller's station
+     * @param archived whether it takes no new bookings from now on
+     * @return the fund with its people
+     */
+    public FundSetup setArchived(FinanceFund fund, boolean archived) {
+        if (archived && isFirst(fund)) throw FinanceRefusal.FUND_IN_USE.raise();
+        funds.setArchived(fund.id(), archived);
+        log.info("Set fund {} archived: {}", fund.id(), archived);
+        return setupOf(funds.findById(fund.id()).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise));
+    }
+
+    /**
+     * Removes a fund no booking belongs to. The first fund of an account stays.
+     *
+     * @param fund the fund, already known to be at the caller's station
+     */
+    public void delete(FinanceFund fund) {
+        if (isFirst(fund)) throw FinanceRefusal.FUND_IN_USE.raise();
+        Transactions.run(() -> {
+            bookings.lockAccount(fund.accountId());
+            if (fund.openingBalanceCents() != 0 && bookings.anyClosed(fund.accountId())) {
+                throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
+            }
+            if (!funds.delete(fund.id())) throw FinanceRefusal.FUND_IN_USE.raise();
+            syncOpening(fund.accountId());
+        });
+        log.info("Removed fund {}", fund.id());
+    }
+
+    /**
+     * Moves bookings of an account to another of its funds, for whoever keeps the books of the whole account. A booking
+     * of a closed year stays where it is, and so does the whole move.
+     *
+     * @param session    the caller
+     * @param accountId  the account
+     * @param fundId     the fund the bookings move to
+     * @param bookingIds the bookings
+     * @return how many moved
+     */
+    public int moveBookings(StationSession session, int accountId, int fundId, List<Integer> bookingIds) {
+        var whole = access.readable(session).stream()
+                .filter(readable -> readable.account().id() == accountId)
+                .findFirst();
+        if (whole.isEmpty() || !whole.get().access().books()) {
+            boolean readsFund = access.readableFunds(session).stream()
+                    .anyMatch(fund -> fund.account().id() == accountId);
+            if (whole.isPresent() || readsFund) throw FinanceRefusal.FUND_MOVE_REFUSED.raise();
+            throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
+        }
+        var target = funds.findById(fundId)
+                .filter(fund -> fund.accountId() == accountId)
+                .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+        if (target.archived()) throw FinanceRefusal.FUND_ARCHIVED.raise();
+        int moved = Transactions.call(() -> {
+            bookings.lockAccount(accountId);
+            for (int bookingId : bookingIds) {
+                var booking = bookings.findById(bookingId)
+                        .filter(found -> found.accountId() == accountId)
+                        .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
+                if (bookings.isLocked(accountId, booking.year())) throw FinanceRefusal.FUND_MOVE_REFUSED.raise();
+                if (bookings.confirmedByReceipt(booking.id())) {
+                    throw FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT.raise();
+                }
+                if (withinAccount(booking)) throw FinanceRefusal.FUND_MOVE_REFUSED.raise();
+            }
+            return funds.moveBookings(accountId, bookingIds, target.id());
+        });
+        log.info("Moved {} bookings of finance account {} to fund {}", moved, accountId, target.id());
+        return moved;
+    }
+
+    /**
+     * One fund of an account at a station.
+     *
+     * @param stationId the station
+     * @param fundId    the fund
+     * @return the fund
+     */
+    public FinanceFund requireFund(int stationId, int fundId) {
+        var fund = funds.findById(fundId).orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+        accounts.findById(fund.accountId())
+                .filter(account -> account.stationId() == stationId)
+                .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
+        return fund;
+    }
+
+    /**
+     * Whether a booking is one half of a transfer between two funds of its own account, which is entered again rather
+     * than moved half by half onto the fund of the other side.
+     */
+    private boolean withinAccount(FinanceBooking booking) {
+        UUID transferId = booking.transferId();
+        if (transferId == null) return false;
+        return bookings.findTransfer(booking.stationId(), transferId).stream()
+                .anyMatch(other -> other.id() != booking.id() && other.accountId() == booking.accountId());
+    }
+
+    private boolean isFirst(FinanceFund fund) {
+        var all = funds.findByAccount(fund.accountId());
+        return !all.isEmpty() && all.getFirst().id() == fund.id();
+    }
+
+    private void syncOpening(int accountId) {
+        long total = funds.findByAccount(accountId).stream()
+                .mapToLong(FinanceFund::openingBalanceCents)
+                .sum();
+        var opening = accounts.openingOf(accountId);
+        accounts.setOpening(accountId, opening.openingOn(), total);
+    }
+
+    private FundSetup setupOf(FinanceFund fund) {
+        return new FundSetup(
+                fund,
+                restrictions.audienceOf(RestrictionType.FINANCE_FUND_BOOKKEEPERS, fund.id()),
+                restrictions.audienceOf(RestrictionType.FINANCE_FUND_VIEWERS, fund.id()));
+    }
+
+    private void setAudiences(int fundId, RestrictionAudience bookkeepers, RestrictionAudience viewers) {
+        restrictions.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, fundId, bookkeepers.distinct());
+        restrictions.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, fundId, viewers.distinct());
+    }
+
+    private void requireOfStation(int stationId, RestrictionAudience audience) {
+        if (!restrictions.ofStation(stationId, audience)) throw FinanceRefusal.ACCOUNT_AUDIENCE_ELSEWHERE.raise();
+    }
+
+    private void requireHolder(int stationId, int holderId) {
+        holders.findById(holderId)
+                .filter(holder -> holder.stationId() == stationId)
+                .orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
+    }
+
+    private static String checkedName(@Nullable String typed, List<FinanceFund> existing, @Nullable Integer self) {
+        String name = Objects.requireNonNullElse(typed, "").strip();
+        if (name.isEmpty() || name.length() > NAME_LIMIT) throw FinanceRefusal.FUND_NAME_INVALID.raise();
+        boolean taken = existing.stream()
+                .anyMatch(
+                        fund -> !Objects.equals(fund.id(), self) && fund.name().equalsIgnoreCase(name));
+        if (taken) throw FinanceRefusal.FUND_NAME_INVALID.raise();
+        return name;
+    }
+}

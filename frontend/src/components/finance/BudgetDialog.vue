@@ -10,6 +10,7 @@ import type {BudgetView, FinanceAccount, FinanceCategory} from '@/api/generated/
 import {giveBudget} from '@/api/financeFederation'
 import {localBudgetStore, type BudgetStore} from './budgetStore'
 import BudgetPartnersField from './BudgetPartnersField.vue'
+import FundSelect from './FundSelect.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -121,6 +122,9 @@ function idOf(value: string | number | null | undefined): number | null {
 }
 
 const categoryId = computed({get: () => draft.value.categoryId, set: value => { draft.value.categoryId = idOf(value) }})
+/** Whether the budget's account is one of the station's own, whose funds can be chosen; a partner's never is here. */
+const ownsAccount = computed(() => props.accounts.some(account => account.id === draft.value.accountId))
+watch(ownsAccount, owns => { if (!owns && parentBudget.value?.fundId == null) draft.value.fundId = null })
 const accountId = computed({get: () => draft.value.accountId, set: value => { draft.value.accountId = idOf(value) }})
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
@@ -145,34 +149,36 @@ watch(open, isOpen => {
     <div class="space-y-4">
       <SubHeader>{{ view ? t('finance.budgets.edit') : parent ? t('finance.budgets.addPart') : t('finance.budgets.create') }}</SubHeader>
       <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.budgets.category')" :help="hasParts ? t('finance.budgets.keepsFrame') : undefined">
+        <LabelledField help-as-hint :label="t('finance.budgets.category')" :help="hasParts ? t('finance.budgets.keepsFrame') : undefined">
           <SelectInput v-model="categoryId" :disabled="hasParts" data-testid="finance-budget-category">
             <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
             <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
           </SelectInput>
         </LabelledField>
-        <LabelledField :label="t('finance.budgets.account')" :help="parentBudget?.accountId != null ? t('finance.budgets.accountOfFrame') : undefined" hint>
+        <LabelledField help-as-hint :label="t('finance.budgets.account')" :help="parentBudget?.accountId != null ? t('finance.budgets.accountOfFrame') : undefined" hint>
           <SelectInput v-model="accountId" :disabled="accountFixed" data-testid="finance-budget-account">
             <option :value="null">{{ t('finance.budgets.stationWide') }}</option>
             <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
           </SelectInput>
         </LabelledField>
+        <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :account-id="draft.accountId" allow-whole
+                    test-id="finance-budget-fund"/>
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>
+        <LabelledField help-as-hint :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>
           <TextInput v-model="draft.name" maxlength="200" data-testid="finance-budget-name"/>
         </LabelledField>
-        <LabelledField :label="t('finance.budgets.year')" :help="yearFixed ? (hasParts ? t('finance.budgets.keepsFrame') : t('finance.budgets.yearOfFrame')) : undefined"
+        <LabelledField help-as-hint :label="t('finance.budgets.year')" :help="yearFixed ? (hasParts ? t('finance.budgets.keepsFrame') : t('finance.budgets.yearOfFrame')) : undefined"
                        :error="yearError">
           <NumberInput v-model="draft.year" :disabled="yearFixed" data-testid="finance-budget-year"/>
         </LabelledField>
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.budgets.spending')" :help="sides.spending ? t('finance.budgets.spendingHelp') : t('finance.budgets.sideNotTaken')"
+        <LabelledField help-as-hint :label="t('finance.budgets.spending')" :help="sides.spending ? t('finance.budgets.spendingHelp') : t('finance.budgets.sideNotTaken')"
                        :error="spendingError">
           <TextInput v-model="draft.spending" inputmode="decimal" autocomplete="off" :disabled="!sides.spending" data-testid="finance-budget-spending"/>
         </LabelledField>
-        <LabelledField :label="t('finance.budgets.income')" :help="sides.income ? t('finance.budgets.incomeHelp') : t('finance.budgets.sideNotTaken')"
+        <LabelledField help-as-hint :label="t('finance.budgets.income')" :help="sides.income ? t('finance.budgets.incomeHelp') : t('finance.budgets.sideNotTaken')"
                        :error="incomeError">
           <TextInput v-model="draft.income" inputmode="decimal" autocomplete="off" :disabled="!sides.income" data-testid="finance-budget-income"/>
         </LabelledField>

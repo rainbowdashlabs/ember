@@ -25,6 +25,7 @@ import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -42,7 +43,7 @@ class FinanceBookingRoutesTest {
     @Test
     void bookingsAreListedByYear() {
         var account = readable();
-        when(guards.requireAccount(any(), eq(3))).thenReturn(account);
+        when(guards.requireAccount(any(), eq(3), isNull())).thenReturn(account);
         when(bookings.currentYear(any())).thenReturn(2026);
         when(bookings.bookings(any(), eq(account), eq(2026))).thenReturn(List.of());
         when(bookings.bookings(any(), eq(account), eq(2025))).thenReturn(List.of());
@@ -59,10 +60,28 @@ class FinanceBookingRoutesTest {
         verify(bookings).bookings(any(), eq(account), eq(2025));
     }
 
+    /** A fund named in the query narrows the account to it; a fund that is not a number is refused. */
+    @Test
+    void aFundNarrowsTheBookings() {
+        var account = readable();
+        when(guards.requireAccount(any(), eq(3), eq(7))).thenReturn(account);
+        when(bookings.currentYear(any())).thenReturn(2026);
+        when(bookings.bookings(any(), eq(account), eq(2026))).thenReturn(List.of());
+        var session = harness.as(TestSessions.member(STATION));
+
+        var listed = harness.request(client -> client.get(PREFIX + "/finance/accounts/3/bookings?fundId=7", session));
+        var refused =
+                harness.request(client -> client.get(PREFIX + "/finance/accounts/3/bookings?fundId=abc", session));
+
+        assertEquals(200, listed.code());
+        assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(refused));
+        verify(guards).requireAccount(any(), eq(3), eq(7));
+    }
+
     /** A year far outside any kept one is refused rather than failing. */
     @Test
     void aYearFarOutIsRefused() {
-        when(guards.requireAccount(any(), eq(3))).thenReturn(readable());
+        when(guards.requireAccount(any(), eq(3), isNull())).thenReturn(readable());
         when(bookings.summary(any(), eq(1_000_000_000))).thenThrow(FinanceRefusal.FINANCIAL_YEAR_INVALID.raise());
         var session = harness.as(TestSessions.member(STATION));
 
@@ -75,7 +94,7 @@ class FinanceBookingRoutesTest {
     /** A year that is not a number is refused. */
     @Test
     void aYearThatIsNoNumberIsRefused() {
-        when(guards.requireAccount(any(), eq(3))).thenReturn(readable());
+        when(guards.requireAccount(any(), eq(3), isNull())).thenReturn(readable());
         var session = harness.as(TestSessions.member(STATION));
 
         var refused = harness.request(client -> client.get(PREFIX + "/finance/accounts/3/summary?year=abc", session));

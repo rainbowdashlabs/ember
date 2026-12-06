@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -21,9 +22,21 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING
  * @param name      the account's name as the keeping station last named it
  * @param level     how far the keeping station lets this station in
  * @param seenAt    when the keeping station last listed it as shared
+ * @param iban       the account's IBAN as last listed, or null
+ * @param bic        its BIC as last listed, or null
+ * @param holderName who the money on it belongs to, as last listed, the payee of a payment code
  */
 public record FinancePartnerAccount(
-        int id, int stationId, int partnerId, UUID remoteUid, String name, FinanceShareLevel level, Instant seenAt) {
+        int id,
+        int stationId,
+        int partnerId,
+        UUID remoteUid,
+        String name,
+        FinanceShareLevel level,
+        Instant seenAt,
+        @Nullable String iban,
+        @Nullable String bic,
+        String holderName) {
 
     /** Reads a shared account row. */
     public static RowMapping<FinancePartnerAccount> map() {
@@ -34,6 +47,9 @@ public record FinancePartnerAccount(
                 row.get("remote_uid", UUID_STRING),
                 row.getString("name"),
                 row.getEnum("level", FinanceShareLevel.class),
-                row.get("seen_at", INSTANT_TIMESTAMP));
+                row.get("seen_at", INSTANT_TIMESTAMP),
+                row.getString("iban"),
+                row.getString("bic"),
+                row.getString("holder_name"));
     }
 }

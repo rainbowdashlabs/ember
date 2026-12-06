@@ -7,12 +7,13 @@
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import AppLink from '@/components/navigation/AppLink.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import type {FinanceDocument} from '@/api/generated/schema'
 import type {DataTableApi} from '@/composables/useDataTable'
 import {formatDate} from '@/util/format'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 
 /**
  * Issued invoices and donation receipts as a table. Each is saved as a PDF and mailed from here; an invoice
@@ -47,12 +48,15 @@ const {t} = useI18n()
       <div class="flex items-center gap-1">
         <IconButton :icon="['fas', 'download']" :label="t('finance.documents.download')" :data-testid="`finance-document-download-${row.id}`"
                     @click="emit('download', row)"/>
-        <IconButton v-if="mails" :icon="['fas', 'envelope']" :label="t('finance.documents.send')" :data-testid="`finance-document-send-${row.id}`"
-                    @click="emit('send', row)"/>
-        <AppLink v-if="row.invoiceId !== null" :href="`/station/finance/invoices/${row.invoiceId}`" :icon="['fas', 'file-invoice-dollar']"
-                 :data-testid="`finance-document-invoice-${row.id}`">
-          {{ t('finance.bookings.invoice') }}
-        </AppLink>
+        <ActionsMenu v-if="mails || row.invoiceId !== null" :label="t('finance.documents.menu')" :test-id="`finance-document-menu-${row.id}`">
+          <DropdownMenuItem v-if="mails" :icon="['fas', 'envelope']" :data-testid="`finance-document-send-${row.id}`" @click="emit('send', row)">
+            {{ t('finance.documents.send') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="row.invoiceId !== null" :icon="['fas', 'file-invoice-dollar']" :to="`/station/finance/invoices/${row.invoiceId}`"
+                            :data-testid="`finance-document-invoice-${row.id}`">
+            {{ t('finance.bookings.invoice') }}
+          </DropdownMenuItem>
+        </ActionsMenu>
       </div>
     </template>
     <template #empty>

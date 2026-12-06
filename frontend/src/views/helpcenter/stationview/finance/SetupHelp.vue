@@ -96,6 +96,11 @@ const table = useDataTable<AccountSetup>({
       </NeutralContainer>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.financeSetup.fundsTitle')">
+      <p>{{ t('helpCenter.financeSetup.fundsText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.fundsPeopleText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.financeSetup.archiveTitle')">
       <p>{{ t('helpCenter.financeSetup.archiveText') }}</p>
       <p>{{ t('helpCenter.financeSetup.deleteText') }}</p>
@@ -110,6 +115,7 @@ const table = useDataTable<AccountSetup>({
         <Alert variant="info">{{ t('finance.federation.managerNotice') }}</Alert>
       </div>
       <p>{{ t('helpCenter.financeSetup.shareWhoText') }}</p>
+      <p>{{ t('helpCenter.financeSetup.shareFundText') }}</p>
       <p>{{ t('helpCenter.financeSetup.giveText') }}</p>
     </HelpSection>
 

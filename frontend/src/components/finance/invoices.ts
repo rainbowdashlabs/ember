@@ -81,6 +81,8 @@ export function percentAsInput(permille: number): string {
 export interface InvoiceDraft extends PayeeDraft {
     direction: InvoiceDirection
     accountId: number | null
+    /** The fund of a split account the invoice belongs to, or null for the first fund and on an account that is not split. */
+    fundId: number | null
     categoryId: number | null
     invoiceNumber: string
     invoiceDate: string
@@ -103,6 +105,7 @@ export function invoiceDraft(invoice: FinanceInvoice): InvoiceDraft {
     return {
         direction: invoice.direction,
         accountId: invoice.accountId,
+        fundId: invoice.fundId ?? null,
         categoryId: invoice.categoryId,
         payeeKind: payeeKindOf(invoice),
         memberId: invoice.memberId,
@@ -158,6 +161,7 @@ export function invoiceRequest(draft: InvoiceDraft): FinanceInvoiceRequest {
     return {
         direction: draft.direction,
         accountId: draft.accountId,
+        fundId: draft.fundId,
         categoryId: draft.categoryId,
         ...payeeRequest(draft),
         invoiceNumber: optional(draft.invoiceNumber),
@@ -194,16 +198,24 @@ export function invoiceCategories(categories: readonly FinanceCategory[], direct
 }
 
 /**
- * Whether a reader may change an invoice: one on an account by whoever keeps that account's books, one
- * in the inbox without an account by whoever keeps any books or sets up the finances. A paid one is
- * changed by nobody.
+ * Whether a reader may change an invoice: one on an account by whoever keeps that account's books or those of its
+ * fund, one in the inbox without an account by whoever keeps the books of a whole account or sets up the finances. A
+ * paid one is changed by nobody.
  *
  * @param invoice       the invoice
- * @param bookkeeperOf  the accounts the reader keeps the books of
+ * @param bookkeeperOf  the accounts the reader keeps the books of as a whole
  * @param managesFinances whether the reader sets up the finances
+ * @param keepsFund     whether the reader keeps the books of a fund
  */
-export function mayHandle(invoice: Pick<FinanceInvoice, 'accountId' | 'status'>, bookkeeperOf: readonly number[], managesFinances: boolean): boolean {
+export function mayHandle(
+    invoice: Pick<FinanceInvoice, 'accountId' | 'status'> & {fundId?: number | null},
+    bookkeeperOf: readonly number[],
+    managesFinances: boolean,
+    keepsFund: (fundId: number) => boolean = () => false,
+): boolean {
     if (invoice.status === InvoiceStatus.PAID) return false
-    if (invoice.accountId !== null) return bookkeeperOf.includes(invoice.accountId)
+    if (invoice.accountId !== null) {
+        return bookkeeperOf.includes(invoice.accountId) || (invoice.fundId != null && keepsFund(invoice.fundId))
+    }
     return managesFinances || bookkeeperOf.length > 0
 }

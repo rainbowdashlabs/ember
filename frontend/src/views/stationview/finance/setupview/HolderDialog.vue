@@ -8,7 +8,6 @@ import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import Modal from '@/components/feedback/Modal.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
@@ -21,6 +20,7 @@ import type {FinanceHolder} from '@/api/generated/schema'
 import {createHolder, updateHolder} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {holderDraft, holderRequest, type HolderDraft} from './holderDraft'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Adds a holder, or changes one: its name and address, and the tax details its donation receipts and
@@ -62,8 +62,10 @@ watch(open, isOpen => {
       <LabelledField :label="t('finance.holder.address')" hint>
         <TextAreaInput v-model="draft.address" :rows="3" data-testid="finance-holder-address"/>
       </LabelledField>
-      <SubHeader>{{ t('finance.setup.holders.taxTitle') }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.setup.holders.taxHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.setup.holders.taxTitle') }}</SubHeader>
+        <HintIcon :text="t('finance.setup.holders.taxHint')"/>
+      </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.holder.taxNumber')" hint>
           <TextInput v-model="draft.taxNumber" data-testid="finance-holder-tax-number"/>
@@ -74,14 +76,14 @@ watch(open, isOpen => {
         <LabelledField :label="t('finance.holder.exemptionNoticeDate')" hint>
           <DateInput v-model="draft.exemptionNoticeDate"/>
         </LabelledField>
-        <LabelledField :label="t('finance.holder.signatory')" :help="t('finance.setup.holders.signatoryHelp')" hint>
+        <LabelledField help-as-hint :label="t('finance.holder.signatory')" :help="t('finance.setup.holders.signatoryHelp')" hint>
           <TextInput v-model="draft.signatory"/>
         </LabelledField>
       </div>
-      <LabelledField :label="t('finance.holder.exemptPurposes')" :help="t('finance.setup.holders.exemptPurposesHelp')" hint>
+      <LabelledField help-as-hint :label="t('finance.holder.exemptPurposes')" :help="t('finance.setup.holders.exemptPurposesHelp')" hint>
         <TextAreaInput v-model="draft.exemptPurposes" :rows="2"/>
       </LabelledField>
-      <LabelledField :label="t('finance.holder.vatNote')" :help="t('finance.setup.holders.vatNoteHelp')" hint>
+      <LabelledField help-as-hint :label="t('finance.holder.vatNote')" :help="t('finance.setup.holders.vatNoteHelp')" hint>
         <TextAreaInput v-model="draft.vatNote" :rows="2"/>
       </LabelledField>
       <FailureAlert :failure="failure"/>

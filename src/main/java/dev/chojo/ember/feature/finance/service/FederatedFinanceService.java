@@ -769,7 +769,7 @@ public class FederatedFinanceService {
                 partner.partnerStationId(),
                 partners.nameOf(partner),
                 remote.uid(),
-                new ReadableAccount(account, effective),
+                new ReadableAccount(account, effective, remote.fundId()),
                 remote.level());
     }
 

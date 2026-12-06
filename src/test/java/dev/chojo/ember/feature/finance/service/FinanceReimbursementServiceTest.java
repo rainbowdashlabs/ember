@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -101,7 +102,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
         var bookings = new FinanceBookingRepository();
         var categoryRepo = new FinanceCategoryRepository();
         var reimbursementRepo = new FinanceReimbursementRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var handlers = new ReimbursementHandlers(access, accounts, restrictionService);
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
         var documents = newDocumentService();
@@ -134,6 +135,7 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 new FinanceDuesRepository(),
                 access,
                 payees,
+                new FinanceFundRepository(),
                 stationRepo);
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,

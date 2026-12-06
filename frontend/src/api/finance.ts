@@ -29,12 +29,19 @@ import type {
     FinanceDocumentKind,
     FinanceDocumentMail,
     FinanceDuesEntry,
+    FinanceExpectedPayment,
     FinanceDuesPayment,
     FinanceDuesInvoiceIssue,
     FinanceDuesPaymentRequest,
     FinanceDuesPlan,
     FinanceDuesPlanChange,
     FinanceDuesPlanRequest,
+    FinanceEventDuesRequest,
+    FundRequest,
+    FundSetup,
+    FundMoveResponse,
+    ReadableFund,
+    FinanceFund,
     FinanceHolder,
     FinanceCsvFormat,
     FinanceCsvMapping,
@@ -282,16 +289,69 @@ export async function getReadableAccount(id: number): Promise<ReadableAccount> {
     return res.data
 }
 
-/** What an account held and took in a financial year; the current one where none is named. */
-export async function getAccountSummary(id: number, year?: number | null): Promise<AccountSummary> {
-    const res = await client.get<AccountSummary>(`/finance/accounts/${id}/summary`, {params: queryParams({year})})
+/** What an account, or one fund of it, held and took in a financial year; the current one where none is named. */
+export async function getAccountSummary(id: number, year?: number | null, fundId?: number | null): Promise<AccountSummary> {
+    const res = await client.get<AccountSummary>(`/finance/accounts/${id}/summary`, {params: queryParams({year, fundId})})
     return res.data
 }
 
-/** The bookings of an account in a financial year, the earliest first; the current year where none is named. */
-export async function listBookings(id: number, year?: number | null): Promise<BookingLine[]> {
-    const res = await client.get<BookingLine[]>(`/finance/accounts/${id}/bookings`, {params: queryParams({year})})
+/** The bookings of an account, or of one fund of it, in a financial year, the earliest first. */
+export async function listBookings(id: number, year?: number | null, fundId?: number | null): Promise<BookingLine[]> {
+    const res = await client.get<BookingLine[]>(`/finance/accounts/${id}/bookings`, {params: queryParams({year, fundId})})
     return res.data
+}
+
+/** The funds of an account the reader reads as a whole, the first one first; none for an account that is not split. */
+export async function listFunds(accountId: number): Promise<FinanceFund[]> {
+    const res = await client.get<FinanceFund[]>(`/finance/accounts/${accountId}/funds`)
+    return res.data
+}
+
+/** The funds the reader reads or keeps the books of without reading the whole account. */
+export async function listMyFunds(): Promise<ReadableFund[]> {
+    const res = await client.get<ReadableFund[]>('/finance/funds/mine')
+    return res.data
+}
+
+/** Moves bookings of an account to one of its funds. */
+export async function moveBookingsToFund(accountId: number, fundId: number, bookingIds: number[]): Promise<number> {
+    const res = await client.put<FundMoveResponse>(`/finance/accounts/${accountId}/funds/${fundId}/bookings`, {bookingIds})
+    return res.data.moved
+}
+
+/** The funds of an account with their people, for whoever sets up the finances. */
+export async function listFundSetups(accountId: number): Promise<FundSetup[]> {
+    const res = await client.get<FundSetup[]>(`/finance/setup/accounts/${accountId}/funds`)
+    return res.data
+}
+
+/** Splits an account into funds; its first fund takes every booking and the opening balance. */
+export async function splitAccount(accountId: number): Promise<FundSetup> {
+    const res = await client.post<FundSetup>(`/finance/setup/accounts/${accountId}/split`)
+    return res.data
+}
+
+/** Adds a fund to a split account. */
+export async function createFund(accountId: number, request: FundRequest): Promise<FundSetup> {
+    const res = await client.post<FundSetup>(`/finance/setup/accounts/${accountId}/funds`, request)
+    return res.data
+}
+
+/** Changes a fund's name, holder, opening share and people. */
+export async function updateFund(fundId: number, request: FundRequest): Promise<FundSetup> {
+    const res = await client.put<FundSetup>(`/finance/setup/funds/${fundId}`, request)
+    return res.data
+}
+
+/** Archives a fund or takes it back into use. */
+export async function setFundArchived(fundId: number, archived: boolean): Promise<FundSetup> {
+    const res = await client.put<FundSetup>(`/finance/setup/funds/${fundId}/archived`, {archived})
+    return res.data
+}
+
+/** Removes a fund no booking belongs to. */
+export async function removeFund(fundId: number): Promise<void> {
+    await client.delete(`/finance/setup/funds/${fundId}`)
 }
 
 /** Books money in or out of an account. */
@@ -470,6 +530,18 @@ export async function listDuesPlans(): Promise<FinanceDuesPlan[]> {
     return res.data
 }
 
+/** The payment requests of one date of an appointment, paid into accounts the reader reads. */
+export async function listEventFees(eventId: number, date: string): Promise<FinanceDuesPlan[]> {
+    const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans/event', {params: {eventId, date}})
+    return res.data
+}
+
+/** Asks a fee of everyone signed up for one date of an appointment; the dues follow the sign-ups. */
+export async function createEventFee(request: FinanceEventDuesRequest): Promise<FinanceDuesPlan> {
+    const res = await client.post<FinanceDuesPlan>('/finance/dues/plans/event', request)
+    return res.data
+}
+
 /** One dues plan the reader reads. */
 export async function getDuesPlan(id: number): Promise<FinanceDuesPlan> {
     const res = await client.get<FinanceDuesPlan>(`/finance/dues/plans/${id}`)
@@ -503,6 +575,17 @@ export async function listDuesEntries(planId: number): Promise<FinanceDuesEntry[
 export async function addDuesMembers(planId: number, audience: RestrictionAudience): Promise<FinanceDuesEntry[]> {
     const res = await client.post<FinanceDuesEntry[]>(`/finance/dues/plans/${planId}/entries`, audience)
     return res.data
+}
+
+/** The payments partner stations expect on an account, open ones first. */
+export async function listExpectedPayments(accountId: number): Promise<FinanceExpectedPayment[]> {
+    const res = await client.get<FinanceExpectedPayment[]>(`/finance/accounts/${accountId}/expected`)
+    return res.data
+}
+
+/** Takes back a booking that paid what a partner station expects; the partner is told. */
+export async function undoExpectedPayment(accountId: number, expectedId: number, bookingId: number): Promise<void> {
+    await client.delete(`/finance/accounts/${accountId}/expected/${expectedId}/payments/${bookingId}`)
 }
 
 /** The open dues of every plan the reader reads. */
@@ -597,8 +680,9 @@ export async function reopenYear(accountId: number, year: number, reason: string
 }
 
 /** The year report of an account: the PDF, or the ZIP holding it with the bookings and the paid invoices. */
-export async function getYearReport(accountId: number, year: number, kind: 'report' | 'archive'): Promise<Blob> {
-    const res = await withReadableRefusal(client.get<Blob>(`/finance/accounts/${accountId}/years/${year}/${kind}`, {responseType: 'blob'}))
+export async function getYearReport(accountId: number, year: number, kind: 'report' | 'archive', fundId?: number | null): Promise<Blob> {
+    const res = await withReadableRefusal(client.get<Blob>(`/finance/accounts/${accountId}/years/${year}/${kind}`,
+        {responseType: 'blob', params: queryParams({fundId})}))
     return res.data
 }
 

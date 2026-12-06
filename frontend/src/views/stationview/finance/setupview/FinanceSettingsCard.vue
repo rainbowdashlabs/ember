@@ -58,12 +58,12 @@ const {running: saving, failure, run: save} = useAsyncAction(async () => {
 <template>
   <NeutralContainer class="space-y-4">
     <div class="grid gap-4 sm:grid-cols-2">
-      <LabelledField :label="t('finance.settings.yearStart')" :help="t('finance.settings.yearStartHelp')">
+      <LabelledField help-as-hint :label="t('finance.settings.yearStart')" :help="t('finance.settings.yearStartHelp')">
         <SelectInput v-model="monthValue" data-testid="finance-year-start">
           <option v-for="option in MONTHS" :key="option" :value="option">{{ monthName(option) }}</option>
         </SelectInput>
       </LabelledField>
-      <LabelledField :label="t('finance.settings.visibility')" :help="t('finance.settings.visibilityHelp')">
+      <LabelledField help-as-hint :label="t('finance.settings.visibility')" :help="t('finance.settings.visibilityHelp')">
         <SelectInput v-model="visibilityValue" data-testid="finance-budget-visibility">
           <option v-for="option in VISIBILITIES" :key="option" :value="option">{{ t(`finance.settings.visibilityName.${option}`) }}</option>
         </SelectInput>

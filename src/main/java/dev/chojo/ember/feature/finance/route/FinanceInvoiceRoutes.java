@@ -268,6 +268,7 @@ public class FinanceInvoiceRoutes implements Routes {
      * @param amountCents     the gross amount, above zero
      * @param vatRatePermille the VAT rate in tenths of a percent, such as 190 for 19 percent
      * @param vatCents        the VAT contained in the gross amount
+     * @param fundId          the fund of a split account it belongs to; kept, or the first fund, when left out
      */
     public record FinanceInvoiceRequest(
             @Nullable InvoiceDirection direction,
@@ -282,7 +283,8 @@ public class FinanceInvoiceRoutes implements Routes {
             @Nullable Long amountCents,
             @Nullable Integer vatRatePermille,
             @Nullable Long vatCents,
-            @Nullable String note) {
+            @Nullable String note,
+            @Nullable Integer fundId) {
         InvoiceDraft draft() {
             return new InvoiceDraft(
                     direction,
@@ -297,7 +299,8 @@ public class FinanceInvoiceRoutes implements Routes {
                     amountCents,
                     vatRatePermille,
                     vatCents,
-                    note);
+                    note,
+                    fundId);
         }
     }
 

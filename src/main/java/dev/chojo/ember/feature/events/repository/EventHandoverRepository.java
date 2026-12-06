@@ -48,6 +48,7 @@ public class EventHandoverRepository {
             new DatedTable("federation_lending_request", "event_id", "event_date"),
             new DatedTable("event_equipment_need", "event_id", "event_date"),
             new DatedTable("checklist", "source_event_id", "source_event_date"),
+            new DatedTable("finance_dues_plan", "source_event_id", "source_event_date"),
             new DatedTable("station_event_detached_date", "event_id", "event_date"));
 
     /**

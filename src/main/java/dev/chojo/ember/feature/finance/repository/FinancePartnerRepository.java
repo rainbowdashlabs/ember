@@ -31,7 +31,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING
  */
 @Singleton
 public class FinancePartnerRepository {
-    private static final String ACCOUNT_COLUMNS = "id, station_id, partner_id, remote_uid, name, level, seen_at";
+    private static final String ACCOUNT_COLUMNS =
+            "id, station_id, partner_id, remote_uid, name, level, seen_at, iban, bic, holder_name";
     private static final String BUDGET_COLUMNS = "id, station_id, partner_id, remote_budget_id, name";
 
     /**
@@ -53,32 +54,63 @@ public class FinancePartnerRepository {
      */
     public FinancePartnerAccount noteAccount(
             int stationId, int partnerId, UUID remoteUid, String name, FinanceShareLevel level) {
+        return noteAccount(stationId, partnerId, remoteUid, name, level, null, null, "");
+    }
+
+    /**
+     * Notes an account a partner lists as shared with where its money is paid to, adding it or bringing it up to date.
+     *
+     * @param stationId  the station it is shared with
+     * @param partnerId  that station's partner row
+     * @param remoteUid  the account's public identity
+     * @param name       its name
+     * @param level      how far it is shared
+     * @param iban       its IBAN, or null
+     * @param bic        its BIC, or null
+     * @param holderName who the money on it belongs to
+     * @return the account as stored
+     */
+    public FinancePartnerAccount noteAccount(
+            int stationId,
+            int partnerId,
+            UUID remoteUid,
+            String name,
+            FinanceShareLevel level,
+            @Nullable String iban,
+            @Nullable String bic,
+            String holderName) {
         return query("""
-                INSERT INTO finance_partner_account(station_id, partner_id, remote_uid, name, level)
-                VALUES (:station_id, :partner_id, :remote_uid::UUID, :name, :level)
+                INSERT INTO finance_partner_account(station_id, partner_id, remote_uid, name, level, iban, bic, holder_name)
+                VALUES (:station_id, :partner_id, :remote_uid::UUID, :name, :level, :iban, :bic, :holder_name)
                 ON CONFLICT (partner_id, remote_uid) DO UPDATE
-                    SET name = excluded.name, level = excluded.level, seen_at = now()
+                    SET name = excluded.name, level = excluded.level, iban = excluded.iban, bic = excluded.bic,
+                        holder_name = excluded.holder_name, seen_at = now()
                 RETURNING %s;""", ACCOUNT_COLUMNS)
                 .single(call().bind("station_id", stationId)
                         .bind("partner_id", partnerId)
                         .bind("remote_uid", remoteUid, UUID_STRING)
                         .bind("name", name)
-                        .bind("level", level))
+                        .bind("level", level)
+                        .bind("iban", iban)
+                        .bind("bic", bic)
+                        .bind("holder_name", holderName))
                 .map(FinancePartnerAccount.map())
                 .first()
                 .orElseThrow();
     }
 
     /**
-     * Forgets the accounts of a partner it no longer lists as shared, with the people named for them.
+     * Forgets the accounts of a partner it no longer lists as shared, with the people named for them. An account dues
+     * plans are collected on stays, so the plans keep their target and find it again should it be shared anew.
      *
      * @param partnerId the partner row
      * @param kept      the accounts it still lists
      */
     public void forgetAccountsBut(int partnerId, Collection<UUID> kept) {
         query("""
-                DELETE FROM finance_partner_account
-                WHERE partner_id = :partner_id AND NOT (remote_uid = ANY(:kept::UUID[]));""")
+                DELETE FROM finance_partner_account a
+                WHERE partner_id = :partner_id AND NOT (remote_uid = ANY(:kept::UUID[]))
+                  AND NOT EXISTS (SELECT 1 FROM finance_dues_plan p WHERE p.partner_account_id = a.id);""")
                 .single(call().bind("partner_id", partnerId)
                         .bind("kept", kept.stream().map(UUID::toString).toList(), PostgreSqlTypes.TEXT))
                 .delete();

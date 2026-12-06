@@ -44,6 +44,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -63,9 +64,11 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -110,7 +113,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         var categoryRepo = new FinanceCategoryRepository();
         var invoiceRepo = new FinanceInvoiceRepository();
         var statementRepo = new FinanceStatementRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var documents = newDocumentService();
         invoices = new FinanceInvoiceService(
@@ -133,7 +136,15 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 new ReimbursementHandlers(access, accounts, restrictionService),
                 new DomainEventBus(Set.of()));
         bookingService = new FinanceBookingService(
-                bookingRepo, accounts, categoryRepo, invoiceRepo, duesRepo, access, payees, stationRepo);
+                bookingRepo,
+                accounts,
+                categoryRepo,
+                invoiceRepo,
+                duesRepo,
+                access,
+                payees,
+                new FinanceFundRepository(),
+                stationRepo);
         var payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -168,7 +179,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 payments,
                 new StatementSuggestions(statementRepo, addressBook, payees),
                 duesRepo,
-                duesService);
+                duesService,
+                FinanceExpectedServices.withoutPartners(bookingService));
         guards = new FinanceStatementGuards(statementRepo, access);
         setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
         var categories = new FinanceCategoryService(
@@ -267,6 +279,51 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
      * the member's name, and paid through the usual payment. The caller's own reimbursement is never suggested, and
      * paying it from a statement is refused, since another person pays it.
      */
+    /**
+     * On a split account a new booking for a line starts from the fund of the latest booking with the same payee, books
+     * on the fund the decision names, and the line remembers that fund.
+     */
+    @Test
+    void aLineOfASplitAccountGoesToAFund() {
+        var account = newAccount("Giro funds");
+        var funds = new FinanceFundRepository();
+        funds.create(account.id(), holder.id(), "Förderverein", 0);
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        String iban = "DE02100100109307118603";
+        var shop = addressBook.create(station.id(), new CounterpartyDraft("Zeltverleih", iban, null, null, null, null));
+        bookingService.create(
+                session(),
+                readable(account),
+                new BookingDraft(day(2, 1), -500, gear.id(), shop.id(), null, null, "", youthFund.id()));
+
+        var view = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                06.03.2026;-80,00;Zelte;Zeltverleih;%s
+                """.formatted(iban));
+        var line = view.lines().getFirst();
+        var confirmed = statements.confirm(
+                session(),
+                view.statement(),
+                List.of(new FinanceStatementDecision(
+                        line.line().id(),
+                        StatementAction.BOOK,
+                        gear.id(),
+                        shop.id(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        line.suggestion().fundId())));
+
+        assertEquals(youthFund.id(), line.suggestion().fundId());
+        int bookingId =
+                Objects.requireNonNull(confirmed.lines().getFirst().line().bookingId());
+        assertEquals(
+                youthFund.id(), bookingRepo.findById(bookingId).orElseThrow().fundId());
+    }
+
     @Test
     void approvedReimbursementsAreSuggestedButNeverOnesOwn() {
         var account = newAccount("Giro reimbursements");
@@ -343,6 +400,95 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 duesRepo.findEntry(station.id(), entry.id()).orElseThrow().status());
     }
 
+    /**
+     * A line carrying the reference of dues pays them on import whatever its name, also as a part payment and
+     * written with spaces, and several lines pay one entry in parts; a line over more than is left after the lines
+     * before it, or with a mistyped reference, waits for review. Undoing such a payment opens the line again.
+     */
+    @Test
+    void aReferenceMatchesDuesWhateverTheName() {
+        var account = newAccount("Giro reference");
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Zeltlager 2026", 2026, 4_000L, day(5, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        String reference = entry.reference();
+        String spaced = reference.substring(0, 4) + " " + reference.substring(4);
+        String typo = reference.substring(0, 6) + (reference.charAt(6) == 'A' ? 'B' : 'A');
+
+        var read = upload(account, """
+                Tag;Betrag;Zweck;Name;IBAN
+                02.04.2026;15,00;%s Lager Anzahlung;Erika Mustermann;
+                03.04.2026;90,00;%s;Erika Mustermann;
+                04.04.2026;15,00;%s;Erika Mustermann;
+                05.04.2026;20,00;%s zweite Rate;Erika Mustermann;
+                06.04.2026;10,00;%s dritte Rate;Erika Mustermann;
+                """.formatted(spaced.toLowerCase(), reference, typo, reference, reference));
+        var lines = read.lines();
+
+        assertEquals(StatementOutcome.DUES, lines.get(0).line().outcome());
+        assertTrue(lines.get(0).line().byReference());
+        assertEquals(entry.id(), lines.get(0).duesEntryId());
+        assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
+        assertEquals(StatementAction.BOOK, lines.get(2).suggestion().action());
+        assertEquals(StatementOutcome.DUES, lines.get(3).line().outcome());
+        assertEquals(StatementAction.BOOK, lines.get(4).suggestion().action());
+        var paid = duesRepo.findEntry(station.id(), entry.id()).orElseThrow();
+        assertEquals(3_500, paid.paidCents());
+        assertEquals(DuesStatus.OPEN, paid.status());
+        assertTrue(FinanceDuesService.purposeOf(entry).startsWith(reference + " Zeltlager 2026"));
+
+        duesService.undoPayment(
+                session(), paid, Objects.requireNonNull(lines.get(0).line().bookingId()));
+        var again = statements.view(
+                session(), guards.requireStatement(session(), read.statement().id()));
+        var reopened = again.lines().getFirst();
+        assertTrue(reopened.line().open());
+        assertFalse(reopened.line().byReference());
+        assertTrue(reopened.suggestion().byReference());
+        assertEquals(
+                2_000,
+                duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
+    }
+
+    /**
+     * Each line carrying a reference is booked on its own, also for the people of a partner station keeping the
+     * books: a line before the account's opening stays for review and does not hold back the later one.
+     */
+    @Test
+    void aRefusedReferenceLineLeavesTheOthersBooked() {
+        var account = newAccount("Giro reference partner");
+        bookingService.setOpening(readable(account), day(4, 1), 0);
+        var plan = duesService.create(
+                session(),
+                account.id(),
+                new DuesPlanDraft(dues.id(), "Kurs 2026", 2026, 5_000L, day(5, 31), List.of()),
+                only(viewer));
+        var entry = duesService.entries(session(), plan).getFirst();
+        String csv = """
+                Tag;Betrag;Zweck;Name;IBAN
+                20.03.2026;10,00;%s;Erika Mustermann;
+                10.04.2026;20,00;%s;Erika Mustermann;
+                """.formatted(entry.reference(), entry.reference());
+
+        var read = statements.uploadAs(
+                FinanceStatementService.StatementKeeper.partner(readable(account)),
+                csv.getBytes(StandardCharsets.UTF_8),
+                "auszug.csv",
+                null,
+                MAPPING,
+                false);
+
+        assertTrue(read.lines().get(0).line().open());
+        assertEquals(StatementOutcome.DUES, read.lines().get(1).line().outcome());
+        assertTrue(read.lines().get(1).line().byReference());
+        assertEquals(
+                2_000,
+                duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
+    }
+
     /** Paying more than is left of dues is refused, and the confirmation then books none of its lines. */
     @Test
     void overpaidDuesConfirmNothing() {
@@ -367,7 +513,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         List.of(
                                 book(view.lines().get(0).line().id(), gear.id(), null),
                                 dues(view.lines().get(1).line().id(), entry.id()))));
-        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026).isEmpty());
+        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026, null).isEmpty());
         assertEquals(
                 0, duesRepo.findEntry(station.id(), entry.id()).orElseThrow().paidCents());
     }
@@ -732,7 +878,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
         var after = statements.view(session(), view.statement());
         assertTrue(after.lines().stream().allMatch(line -> line.line().open()));
-        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026).isEmpty());
+        assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026, null).isEmpty());
     }
 
     /**

@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {BookingLine, Counterparty, FinanceCategory, MemberCompletion} from '@/api/generated/schema'
+import type {BookingLine, Counterparty, FinanceCategory, FinanceFund, MemberCompletion} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -42,7 +42,11 @@ const props = withDefaults(defineProps<{
   onSaved: () => Promise<void> | void
   /** Where the finances come from, the station's own where left out. */
   source?: FinanceSource
-}>(), {source: () => localFinanceSource()})
+  /** The funds of a split account a booking may go to; none on an account that is not split or where the fund is set. */
+  funds?: readonly FinanceFund[]
+  /** The fund a new booking goes to unless another is chosen, or null for the account's first fund. */
+  fundId?: number | null
+}>(), {source: () => localFinanceSource(), funds: () => [], fundId: null})
 
 const {t} = useI18n()
 const PURPOSE_LIMIT = 140
@@ -58,6 +62,12 @@ const direction = computed({
     draft.value = {...draft.value, direction: next, categoryId: keeps ? draft.value.categoryId : null}
   },
 })
+const fundValue = computed({
+  get: () => draft.value.fundId,
+  set: (value: string | number | null | undefined) => { draft.value.fundId = value === null || value === undefined || value === '' ? null : Number(value) },
+})
+const fundChoices = computed(() => props.funds.filter(fund => !fund.archived || fund.id === draft.value.fundId))
+
 const categoryId = computed({
   get: () => draft.value.categoryId,
   set: (value: string | number | null | undefined) => { draft.value.categoryId = value === null || value === undefined || value === '' ? null : Number(value) },
@@ -75,7 +85,7 @@ const {running: saving, failure, run: submit, clearError} = useAsyncAction(async
 watch(open, isOpen => {
   if (!isOpen) return
   clearError()
-  draft.value = bookingDraft(props.line, props.today)
+  draft.value = bookingDraft(props.line, props.today, props.fundId ?? props.funds.find(fund => !fund.archived)?.id ?? null)
 }, {immediate: true})
 </script>
 
@@ -89,10 +99,15 @@ watch(open, isOpen => {
         <LabelledField :label="t('finance.bookings.bookedOn')">
           <DateInput v-model="draft.bookedOn" data-testid="finance-booking-day"/>
         </LabelledField>
-        <LabelledField :label="t('finance.bookings.amountInEuro')" :help="t('finance.bookings.amountHelp')">
+        <LabelledField help-as-hint :label="t('finance.bookings.amountInEuro')" :help="t('finance.bookings.amountHelp')">
           <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-booking-amount"/>
         </LabelledField>
       </div>
+      <LabelledField v-if="fundChoices.length > 0" :label="t('finance.funds.fund')">
+        <SelectInput v-model="fundValue" data-testid="finance-booking-fund">
+          <option v-for="fund in fundChoices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
+        </SelectInput>
+      </LabelledField>
       <LabelledField :label="t('finance.bookings.category')">
         <SelectInput v-model="categoryId" data-testid="finance-booking-category">
           <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>

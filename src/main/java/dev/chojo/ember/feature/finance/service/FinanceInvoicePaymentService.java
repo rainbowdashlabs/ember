@@ -109,7 +109,7 @@ public class FinanceInvoicePaymentService {
         if (invoice.status() != InvoiceStatus.OPEN) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "an open invoice has an account");
         return payOn(
-                access.requireReadable(session, accountId),
+                access.requireBookkeeperOfFund(session, accountId, invoice.fundId()),
                 view,
                 paidOn,
                 purpose,
@@ -149,9 +149,10 @@ public class FinanceInvoicePaymentService {
                 invoice.counterpartyId(),
                 invoice.memberId(),
                 invoice.counterpartyName(),
-                text);
+                text,
+                invoice.fundId());
         var booking = Transactions.call(() -> {
-            var created = bookingService.create(account, draft, createdBy);
+            var created = bookingService.createForInvoice(account, draft, createdBy);
             if (!invoices.markPaid(invoice, created.id(), created.bookedOn())) {
                 throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
             }
@@ -178,7 +179,8 @@ public class FinanceInvoicePaymentService {
         if (invoice.status() != InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_NOT_PAYABLE.raise();
         Integer accountId = Objects.requireNonNull(invoice.accountId(), "a paid invoice has an account");
         undoOn(
-                access.requireBookkeeper(session, accountId),
+                access.requireBookkeeperOfFund(session, accountId, invoice.fundId())
+                        .account(),
                 view,
                 session.member().id());
     }

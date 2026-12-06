@@ -16,15 +16,16 @@ import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
-import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -313,6 +314,7 @@ public class FinanceInvoiceService {
      *
      * @param keeper    who handles it
      * @param accountId the account, whose books the keeper keeps
+     * @param fundId    the fund of the account it goes to where the keeper keeps that fund only, or null
      * @param upload    the file
      * @param title     what to call it, or null to call it after its file
      * @param direction which way its money goes
@@ -321,10 +323,11 @@ public class FinanceInvoiceService {
     public InvoiceView uploadAs(
             InvoiceKeeper keeper,
             int accountId,
+            @Nullable Integer fundId,
             DocumentIntake.Upload upload,
             @Nullable String title,
             InvoiceDirection direction) {
-        keeper.requireKept(accountId);
+        keeper.requireKept(accountId, fundId);
         int stationId = keeper.stationId();
         String type = intake.take(stationId, StorageCategory.MEMBER_DOCUMENTS, upload, DocumentDoor.STATION.intake());
         var invoice = inbox.receive(
@@ -338,6 +341,7 @@ public class FinanceInvoiceService {
                         direction,
                         accountId,
                         null));
+        if (fundId != null) invoices.setFund(invoice.id(), fundId);
         return requireView(stationId, invoice.id());
     }
 
@@ -409,11 +413,12 @@ public class FinanceInvoiceService {
         requireNotOwnReceipt(keeper, invoice);
         if (invoice.status() == InvoiceStatus.PAID) throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
         requireNotIssued(invoice);
-        String name = checked(keeper, invoice, draft);
-        if (invoice.status() != InvoiceStatus.INBOX && !complete(draft)) {
+        var placed = withFund(draft, fundFor(invoice, draft));
+        String name = checked(keeper, invoice, placed);
+        if (invoice.status() != InvoiceStatus.INBOX && !complete(placed)) {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
-        invoices.update(invoice.id(), invoice.status(), draft, name)
+        invoices.update(invoice.id(), invoice.status(), placed, name)
                 .orElseThrow(FinanceRefusal.INVOICE_STATE_LOCKED::raise);
         if (invoice.status() != InvoiceStatus.INBOX && !Objects.equals(invoice.amountCents(), draft.amountCents())) {
             eventBus.publish(new FinanceInvoiceAmountChanged(keeper.stationId(), invoice.id()));
@@ -447,7 +452,7 @@ public class FinanceInvoiceService {
         if (accountId == null || invoice.amountCents() == null || invoice.categoryId() == null) {
             throw FinanceRefusal.INVOICE_INCOMPLETE.raise();
         }
-        keeper.requireKept(accountId);
+        keeper.requireKept(accountId, invoice.fundId());
         requireNotOwnReceipt(keeper, invoice);
         if (!invoices.approve(invoice.id())) {
             throw FinanceRefusal.INVOICE_STATE_LOCKED.raise();
@@ -561,7 +566,8 @@ public class FinanceInvoiceService {
                 session.stationId(),
                 readable,
                 FinanceAccessService.sortsInbox(session, readable),
-                session.member().id());
+                session.member().id(),
+                access.readableFunds(session));
     }
 
     /**
@@ -585,7 +591,7 @@ public class FinanceInvoiceService {
         if (direction == null) throw FinanceRefusal.INVOICE_DIRECTION_INVALID.raise();
         Integer accountId = draft.accountId();
         if (accountId != null) {
-            var account = keeper.requireKept(accountId);
+            var account = keeper.requireKept(accountId, draft.fundId());
             if (account.archived() && !accountId.equals(invoice.accountId())) {
                 throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
             }
@@ -619,6 +625,40 @@ public class FinanceInvoiceService {
         return payees.nameOf(stationId, draft.counterpartyId(), draft.memberId(), draft.counterpartyName());
     }
 
+    /**
+     * The fund an invoice belongs to once its account is set: the one it names, the one it had where it keeps its
+     * account and names none, else the account's first fund on a split account.
+     */
+    private @Nullable Integer fundFor(FinanceInvoice invoice, InvoiceDraft draft) {
+        Integer accountId = draft.accountId();
+        if (accountId == null) return null;
+        Integer named = draft.fundId();
+        if (named == null && accountId.equals(invoice.accountId())) named = invoice.fundId();
+        if (named != null && named.equals(invoice.fundId()) && accountId.equals(invoice.accountId())) {
+            access.requireFundOf(accountId, named);
+            return named;
+        }
+        return access.fundOf(accountId, named);
+    }
+
+    private static InvoiceDraft withFund(InvoiceDraft draft, @Nullable Integer fundId) {
+        return new InvoiceDraft(
+                draft.direction(),
+                draft.accountId(),
+                draft.categoryId(),
+                draft.counterpartyId(),
+                draft.memberId(),
+                draft.counterpartyName(),
+                draft.invoiceNumber(),
+                draft.invoiceDate(),
+                draft.dueDate(),
+                draft.amountCents(),
+                draft.vatRatePermille(),
+                draft.vatCents(),
+                draft.note(),
+                fundId);
+    }
+
     private static boolean complete(InvoiceDraft draft) {
         return draft.accountId() != null && draft.amountCents() != null && draft.categoryId() != null;
     }
@@ -643,21 +683,46 @@ public class FinanceInvoiceService {
             int stationId,
             List<ReadableAccount> readable,
             boolean sorts,
-            @Nullable Integer memberId) {
+            @Nullable Integer memberId,
+            List<ReadableFund> funds) {
 
         /**
-         * An account whose books the keeper keeps.
+         * A keeper of whole accounts only, as the people of a partner station an account is shared with whole are.
+         *
+         * @param stationId the station the invoices belong to
+         * @param readable  the accounts the keeper reaches
+         * @param sorts     whether the keeper sorts the inbox
+         * @param memberId  the member acting, or null for a partner station's person
+         */
+        public InvoiceKeeper(int stationId, List<ReadableAccount> readable, boolean sorts, @Nullable Integer memberId) {
+            this(stationId, readable, sorts, memberId, List.of());
+        }
+
+        /**
+         * An account whose books the keeper keeps as a whole, or of whose fund the keeper keeps the books.
          *
          * @param accountId the account
+         * @param fundId    the fund a record of the account belongs to, null only on an account that is not split
          * @return the account
          */
-        public FinanceAccount requireKept(int accountId) {
-            var account = readable.stream()
+        public FinanceAccount requireKept(int accountId, @Nullable Integer fundId) {
+            var whole = readable.stream()
                     .filter(each -> each.account().id() == accountId)
-                    .findFirst()
-                    .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
-            if (!account.access().books()) throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
-            return account.account();
+                    .findFirst();
+            if (whole.isPresent() && whole.get().access().books())
+                return whole.get().account();
+            var own = funds.stream()
+                    .filter(each -> each.account().id() == accountId)
+                    .filter(each -> fundId != null
+                            && each.fund().id() == fundId
+                            && each.access().books())
+                    .findFirst();
+            if (own.isPresent()) return own.get().account();
+            if (whole.isEmpty()
+                    && funds.stream().noneMatch(each -> each.account().id() == accountId)) {
+                throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
+            }
+            throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();
         }
 
         /**
@@ -672,20 +737,19 @@ public class FinanceInvoiceService {
                 if (!sorts) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
                 return;
             }
-            requireKept(accountId);
+            requireKept(accountId, invoice.fundId());
         }
     }
 
     /** What one caller reads of a station's invoices. */
     private Reader reader(StationSession session) {
         var readable = access.readable(session);
-        var accounts = new HashMap<Integer, AccountAccess>();
-        readable.forEach(each -> accounts.put(each.account().id(), each.access()));
+        var reach = access.reachOf(session, readable);
         var receipts = reimbursements.receiptOwners(session.stationId());
         var handling = receipts.isEmpty() ? null : handlers.of(session);
         return new Reader(
                 session.member().id(),
-                accounts,
+                reach,
                 FinanceAccessService.sortsInbox(session, readable),
                 receipts,
                 handling,
@@ -717,7 +781,7 @@ public class FinanceInvoiceService {
      */
     private record Reader(
             int memberId,
-            Map<Integer, AccountAccess> accounts,
+            FinanceReach reach,
             boolean sorts,
             Map<Integer, @Nullable Integer> receipts,
             ReimbursementHandlers.@Nullable Handling handling,
@@ -727,7 +791,7 @@ public class FinanceInvoiceService {
             if (receipts.containsKey(invoice.id())) {
                 return handling != null && handling.handles(accountId, receipts.get(invoice.id()));
             }
-            return accountId == null ? sorts : accounts.containsKey(accountId);
+            return accountId == null ? sorts : reach.reads(accountId, invoice.fundId());
         }
 
         boolean ownReceipt(FinanceInvoice invoice) {
@@ -742,8 +806,7 @@ public class FinanceInvoiceService {
 
         private boolean keepsBooksOf(FinanceInvoice invoice) {
             Integer accountId = invoice.accountId();
-            return accountId != null
-                    && accounts.getOrDefault(accountId, AccountAccess.NONE).books();
+            return accountId != null && reach.books(accountId, invoice.fundId());
         }
     }
 }

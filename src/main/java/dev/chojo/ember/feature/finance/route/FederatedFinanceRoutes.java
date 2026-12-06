@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.entity.FederatedOverviewAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceGivenBudgetSetup;
+import dev.chojo.ember.feature.finance.entity.FinanceReachedPartnerAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceSharedAccountSetup;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -87,6 +88,7 @@ public class FederatedFinanceRoutes implements Routes {
         var manager = StationPermission.FINANCE_MANAGER;
         var module = StationModule.FINANCE;
         routes.get(prefix + BASE + "/accounts", this::accounts, login, module);
+        routes.get(prefix + BASE + "/reached-accounts", this::reachedAccounts, login, module);
         routes.get(prefix + BASE + "/overview", this::overview, login, module);
         routes.get(prefix + BASE + "/budgets", this::budgets, login, module);
         routes.get(prefix + BASE + "/shared-accounts", this::sharedAccounts, manager, module);
@@ -118,6 +120,19 @@ public class FederatedFinanceRoutes implements Routes {
         routes.get(prefix + ACCOUNT + "/members", this::members, login, module);
         routes.get(prefix + ACCOUNT + "/member-banks", this::memberBanks, login, module);
         routes.get(prefix + ACCOUNT + "/payment-code", this::paymentCode, login, module);
+    }
+
+    @OpenApi(
+            path = "/api/v1/federated/finance/reached-accounts",
+            methods = HttpMethod.GET,
+            summary = "The accounts partner stations share that the caller reaches, as this station knows them",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = FinanceReachedPartnerAccount[].class)))
+    private void reachedAccounts(Context ctx) {
+        ctx.json(partners.reachedAccounts(StationSession.from(ctx)));
     }
 
     @OpenApi(

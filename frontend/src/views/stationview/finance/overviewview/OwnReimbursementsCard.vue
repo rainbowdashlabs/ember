@@ -8,7 +8,6 @@ import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
@@ -22,6 +21,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {usePermissions} from '@/composables/usePermissions'
 import {saveBlob} from '@/util/saveBlob'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * The reader's reimbursements: what they asked back, where each stands and, for a rejected one, why. A new
@@ -61,12 +61,14 @@ const {show: withdrawOpen, request: requestWithdraw, confirm: confirmWithdraw, f
 <template>
   <NeutralContainer v-if="mayFile || loading || failure || reimbursements.length > 0" class="space-y-3" data-testid="finance-own-reimbursements">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <SubHeader>{{ t('finance.reimbursements.ownTitle') }}</SubHeader>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.reimbursements.ownTitle') }}</SubHeader>
+        <HintIcon :text="t('finance.reimbursements.ownHint')"/>
+      </div>
       <PrimaryButton v-if="mayFile" :icon="['fas', 'plus']" data-testid="finance-reimbursement-create" @click="openDialog(null)">
         {{ t('finance.reimbursements.create') }}
       </PrimaryButton>
     </div>
-    <MutedText tag="p" size="sm">{{ t('finance.reimbursements.ownHint') }}</MutedText>
     <FailureAlert :failure="withdrawFailure ?? receipt.failure.value"/>
     <AsyncSection :loading="loading" :failure="failure" :empty="reimbursements.length === 0" :empty-message="t('finance.reimbursements.ownEmpty')"
                   spinner-size="md">

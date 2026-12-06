@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
 import dev.chojo.ember.feature.finance.entity.Iban;
@@ -231,6 +232,7 @@ public class FinanceYearReportService {
             Station station,
             ReadableAccount readable,
             @Nullable FinanceHolder holder,
+            @Nullable String fundName,
             AccountSummary summary,
             FinanceYearState state,
             List<BookingLine> lines,
@@ -246,7 +248,10 @@ public class FinanceYearReportService {
         String fileName(String extension) {
             return DocumentName.of(
                     extension,
-                    DocumentName.part(readable.account().name()),
+                    DocumentName.part(
+                            fundName == null
+                                    ? readable.account().name()
+                                    : readable.account().name() + " " + fundName),
                     english() ? "Year report" : "Jahresbericht",
                     yearLabel(summary));
         }
@@ -261,23 +266,29 @@ public class FinanceYearReportService {
         var station = stations.findById(account.stationId()).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
         var summary = bookingService.summary(readable, year);
         var lines = bookingService.bookingsFor(readableIds, readable, year);
+        var fund = bookingService.fundOf(readable);
         var categoryById = new HashMap<Integer, FinanceCategory>();
         categories.findByStation(account.stationId()).forEach(category -> categoryById.put(category.id(), category));
         var byCategory = new LinkedHashMap<Integer, long[]>();
-        bookings.totalsByCategory(List.of(account.id()), summary.start(), summary.end())
+        bookings.totalsByCategory(List.of(account.id()), readable.fundId(), summary.start(), summary.end())
                 .forEach(total ->
                         byCategory.put(total.categoryId(), new long[] {total.incomeCents(), total.expenseCents()}));
         var span = categories.settings(account.stationId()).yearNamed(year);
+        Integer fundId = readable.fundId();
         var budgetLines = YearBudgets.of(
                 account.id(),
                 span,
-                budgets.findByStation(account.stationId()),
+                budgets.findByStation(account.stationId()).stream()
+                        .filter(budget -> fundId == null || fundId.equals(budget.fundId()))
+                        .toList(),
                 categoryById,
                 lines.stream().map(BookingLine::booking).toList());
         return new Content(
                 station,
                 readable,
-                holders.findById(account.holderId()).orElse(null),
+                holders.findById(fund.map(FinanceFund::holderId).orElse(account.holderId()))
+                        .orElse(null),
+                fund.map(FinanceFund::name).orElse(null),
                 summary,
                 yearService.state(account, summary),
                 lines,
@@ -322,7 +333,8 @@ public class FinanceYearReportService {
         data.put("baseUrl", api.baseUrl());
         data.put("showInstanceUrl", StationFormat.showsInstanceUrl(station));
         data.put("hasLogo", false);
-        data.put("accountName", account.name());
+        String fundName = content.fundName();
+        data.put("accountName", fundName == null ? account.name() : account.name() + " · " + fundName);
         var holder = content.holder();
         data.put("holderName", holder == null ? "" : holder.name());
         String iban = account.iban();
@@ -335,7 +347,7 @@ public class FinanceYearReportService {
         data.put("closedAt", closedAt == null ? "" : MOMENT.format(closedAt.atZone(zone)));
         data.put("closedBy", Objects.requireNonNullElse(state.closedBy(), ""));
         var counted = state.countedCents();
-        data.put("counted", counted == null ? "" : money.format(BigDecimal.valueOf(counted, 2)));
+        data.put("counted", counted == null || fundName != null ? "" : money.format(BigDecimal.valueOf(counted, 2)));
         data.put("opening", money.format(BigDecimal.valueOf(summary.openingCents(), 2)));
         data.put("income", money.format(BigDecimal.valueOf(summary.incomeCents(), 2)));
         data.put("expense", money.format(BigDecimal.valueOf(summary.expenseCents(), 2)));

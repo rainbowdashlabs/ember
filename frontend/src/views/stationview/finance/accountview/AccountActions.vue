@@ -20,7 +20,9 @@ withDefaults(defineProps<{
   archived?: boolean
   /** Whether money can be moved to another account from here; never on an account a partner station shares. */
   transfers?: boolean
-}>(), {transfers: true})
+  /** Whether the reader keeps the books of the whole account, who alone reads statements and sets the start of the books. */
+  whole?: boolean
+}>(), {transfers: true, whole: true})
 
 const emit = defineEmits<{
   book: []
@@ -40,10 +42,10 @@ const {t} = useI18n()
     <SecondaryButton v-if="transfers" :icon="['fas', 'right-left']" :disabled="!editable" data-testid="finance-transfer-create" @click="emit('transfer')">
       {{ t('finance.bookings.transferCreate') }}
     </SecondaryButton>
-    <SecondaryButton :icon="['fas', 'file-import']" :disabled="archived" data-testid="finance-statement-open" @click="emit('statement')">
+    <SecondaryButton v-if="whole" :icon="['fas', 'file-import']" :disabled="archived" data-testid="finance-statement-open" @click="emit('statement')">
       {{ t('finance.statements.uploadTitle') }}
     </SecondaryButton>
-    <SecondaryButton :icon="['fas', 'flag']" data-testid="finance-opening-open" @click="emit('opening')">
+    <SecondaryButton v-if="whole" :icon="['fas', 'flag']" data-testid="finance-opening-open" @click="emit('opening')">
       {{ t('finance.opening.title') }}
     </SecondaryButton>
   </ButtonRow>

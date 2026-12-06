@@ -11,7 +11,9 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
+import dev.chojo.ember.feature.finance.service.EventDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,8 @@ class FinanceDuesRoutesTest {
 
     private final FinanceDuesService dues = mock(FinanceDuesService.class);
     private final FinanceDuesGuards guards = mock(FinanceDuesGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceDuesRoutes(dues, guards));
+    private final EventDuesService eventDues = mock(EventDuesService.class);
+    private final RouteHarness harness = RouteHarness.serving(new FinanceDuesRoutes(dues, guards, eventDues));
 
     /** The member's own dues and the missing list are read without any dues of the path. */
     @Test
@@ -86,6 +89,7 @@ class FinanceDuesRoutesTest {
                 12,
                 STATION,
                 3,
+                null,
                 2027,
                 1,
                 LocalDate.of(2027, 3, 1),
@@ -117,6 +121,52 @@ class FinanceDuesRoutesTest {
         verify(dues).setOwnAmount(any(), eq(entry), eq(3000L));
     }
 
+    /** A fee for an appointment is asked with its account, appointment and date; a request without a date is refused. */
+    @Test
+    void aFeeForAnAppointmentTakesItsDate() {
+        when(eventDues.createFor(
+                        any(), eq(FinanceDuesService.DuesTarget.own(3)), any(), eq(17), eq(LocalDate.of(2027, 7, 10))))
+                .thenReturn(new FinanceDuesPlan(
+                        8,
+                        STATION,
+                        3,
+                        null,
+                        5,
+                        "Zeltlager",
+                        2027,
+                        4000,
+                        LocalDate.of(2027, 6, 30),
+                        false,
+                        17,
+                        LocalDate.of(2027, 7, 10),
+                        List.of(),
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        Instant.EPOCH,
+                        Instant.EPOCH,
+                        null,
+                        null));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var asked = harness.request(
+                client -> client.post(PREFIX + "/finance/dues/plans/event", RouteHarness.body("""
+                        {"accountId":3,"eventId":17,"eventDate":"2027-07-10","categoryId":5,"name":"Zeltlager",
+                         "year":2027,"amountCents":4000,"dueOn":"2027-06-30"}"""), session));
+        var undated = harness.request(client -> client.post(
+                PREFIX + "/finance/dues/plans/event",
+                RouteHarness.body("{\"accountId\":3,\"eventId\":17,\"year\":2027,\"amountCents\":4000}"),
+                session));
+
+        assertEquals(201, asked.code());
+        verify(eventDues)
+                .createFor(
+                        any(), eq(FinanceDuesService.DuesTarget.own(3)), any(), eq(17), eq(LocalDate.of(2027, 7, 10)));
+        assertEquals(FinanceRefusal.DUES_EVENT_DATE_INVALID, RouteHarness.refusalOf(undated));
+    }
+
     private static FinanceDuesEntry entry() {
         return new FinanceDuesEntry(
                 5,
@@ -126,16 +176,22 @@ class FinanceDuesRoutesTest {
                 "Dieter Adult",
                 6000,
                 6000,
+                "B7K3F9Q",
                 0,
                 DuesStatus.OPEN,
                 "",
+                false,
                 false,
                 "Beitrag 2027",
                 2027,
                 LocalDate.of(2027, 3, 31),
                 3,
                 null,
+                null,
+                null,
+                null,
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                null);
     }
 }

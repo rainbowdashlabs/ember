@@ -12,6 +12,7 @@ import {sessionWriter} from '@/util/sessionState'
 import BudgetsView from './BudgetsView.vue'
 
 const api = vi.hoisted(() => ({
+    listFunds: vi.fn(async () => []),
     listBudgets: vi.fn(),
     listCategories: vi.fn(),
     listReadableAccounts: vi.fn(async () => []),

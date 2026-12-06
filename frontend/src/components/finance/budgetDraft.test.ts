@@ -44,7 +44,7 @@ describe('plannableSides', () => {
 describe('budgetRequest', () => {
     it('sends both sides in cents with the year, and no empty name', () => {
         expect(budgetRequest(filled, 4)).toEqual({
-            categoryId: 2, accountId: null, parentId: 4, name: null, year: YEAR, spendingCents: 120000, incomeCents: 80000,
+            categoryId: 2, accountId: null, fundId: null, parentId: 4, name: null, year: YEAR, spendingCents: 120000, incomeCents: 80000,
             owners: {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: 'AND'},
         })
     })

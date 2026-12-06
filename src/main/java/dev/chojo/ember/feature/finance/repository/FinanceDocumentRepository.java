@@ -267,7 +267,7 @@ public class FinanceDocumentRepository {
 
     /**
      * The donations of one donor to a holder in a calendar year that no receipt confirms yet: income bookings in
-     * a category of donations on any account of the holder, naming the member or the address book entry.
+     * a category of donations on any account of the holder, or in a fund of the holder on a split account, naming the member or the address book entry.
      *
      * @param holderId       the holder
      * @param memberId       the donor as a member, or null
@@ -278,13 +278,14 @@ public class FinanceDocumentRepository {
     public List<FinanceBooking> unconfirmedDonations(
             int holderId, @Nullable Integer memberId, @Nullable Integer counterpartyId, int year) {
         return query("""
-                SELECT b.id, b.station_id, b.account_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
+                SELECT b.id, b.station_id, b.account_id, b.fund_id, b.year, b.number, b.booked_on, b.amount_cents, b.category_id,
                        b.counterparty_id, b.member_id, b.counterparty_name, b.purpose, b.transfer_id, b.created_by,
                        b.created_at, b.updated_at
                 FROM finance_booking b
                      JOIN finance_account a ON a.id = b.account_id
+                     LEFT JOIN finance_fund f ON f.id = b.fund_id
                      JOIN finance_category c ON c.id = b.category_id
-                WHERE a.holder_id = :holder_id
+                WHERE COALESCE(f.holder_id, a.holder_id) = :holder_id
                   AND c.donation
                   AND b.amount_cents > 0
                   AND b.member_id IS NOT DISTINCT FROM :member_id

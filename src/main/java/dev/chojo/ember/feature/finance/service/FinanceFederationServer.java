@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
@@ -39,8 +40,10 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository.SharedAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
@@ -48,7 +51,10 @@ import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBookingRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBudgetRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCancelRequest;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteDuesPayment;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedResult;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceFile;
@@ -73,6 +79,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -113,6 +120,9 @@ public class FinanceFederationServer implements FederationServer {
     private final FinanceYearService years;
     private final FinanceYearReportService reports;
     private final FinanceDocumentService documentService;
+    private final FinanceExpectedService expected;
+    private final FinanceCollectedService collected;
+    private final FinanceHolderRepository holders;
 
     @Inject
     public FinanceFederationServer(
@@ -133,7 +143,10 @@ public class FinanceFederationServer implements FederationServer {
             FinanceStatementRepository statements,
             FinanceYearService years,
             FinanceYearReportService reports,
-            FinanceDocumentService documentService) {
+            FinanceDocumentService documentService,
+            FinanceExpectedService expected,
+            FinanceCollectedService collected,
+            FinanceHolderRepository holders) {
         this.shares = shares;
         this.federation = federation;
         this.stations = stations;
@@ -152,12 +165,72 @@ public class FinanceFederationServer implements FederationServer {
         this.years = years;
         this.reports = reports;
         this.documentService = documentService;
+        this.expected = expected;
+        this.collected = collected;
+        this.holders = holders;
     }
 
     @Override
     public void serveOn(FederationEndpoints endpoints) {
         serveBooks(endpoints);
+        serveCollecting(endpoints);
         serveDuesStatementsAndYears(endpoints);
+    }
+
+    private void serveCollecting(FederationEndpoints endpoints) {
+        endpoints.<RemoteExpectedSync, RemoteExpectedResult>serve(
+                RemoteFinanceRoutes.SYNC_EXPECTED, (partner, params, body) -> syncExpected(partner, params, body));
+        endpoints.<RemoteDuesPayment, FinanceBooking>serve(
+                RemoteFinanceRoutes.PAY_EXPECTED, (partner, params, body) -> payExpected(partner, params, body));
+        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.UNDO_EXPECTED, (partner, params, body) -> {
+            undoExpected(partner, params, body);
+            return null;
+        });
+        endpoints.<RemoteCollectedPayment, Void>serve(RemoteFinanceRoutes.REPORT_COLLECTED, (partner, params, body) -> {
+            collected.report(partner, body);
+            return null;
+        });
+    }
+
+    RemoteExpectedResult syncExpected(ServingPartner partner, PathParams params, RemoteExpectedSync request) {
+        return Transactions.call(() -> {
+            var shared = requireWritable(partner, params);
+            return expected.sync(
+                    partner.partnerId(), shared.account(), shared.fundId(), params.integer("planId"), request);
+        });
+    }
+
+    FinanceBooking payExpected(ServingPartner partner, PathParams params, RemoteDuesPayment request) {
+        var booking = Transactions.call(() -> {
+            var shared = requireWritable(partner, params);
+            var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
+            var created = expected.payOn(
+                    readable(shared), payment, request.paidOn(), request.amountCents(), request.purpose(), null);
+            record(partner, shared, request.actor(), FinancePartnerAction.DUES_PAID, expectedName(payment));
+            return created;
+        });
+        expected.reportSoon();
+        return booking;
+    }
+
+    void undoExpected(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
+        Transactions.run(() -> {
+            var shared = requireWritable(partner, params);
+            var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
+            expected.undoOn(readable(shared), payment, params.integer("bookingId"));
+            record(partner, shared, actor, FinancePartnerAction.DUES_PAYMENT_UNDONE, expectedName(payment));
+        });
+        expected.reportSoon();
+    }
+
+    private static String holderName(SharedAccount shared, Map<Integer, String> holderNames) {
+        var fund = shared.fund();
+        int holderId = fund != null ? fund.holderId() : shared.account().holderId();
+        return holderNames.getOrDefault(holderId, shared.account().name());
+    }
+
+    private static String expectedName(FinanceExpectedPayment payment) {
+        return payment.planName() + ", " + payment.reference();
     }
 
     private void serveDuesStatementsAndYears(FederationEndpoints endpoints) {
@@ -249,18 +322,28 @@ public class FinanceFederationServer implements FederationServer {
 
     List<RemoteFinanceAccount> accounts(ServingPartner partner) {
         requireSharing(partner);
+        var holderNames = new HashMap<Integer, String>();
+        holders.findByStation(partner.servingStationId())
+                .forEach(holder -> holderNames.put(holder.id(), holder.name()));
         return shares.sharedWith(partner.partnerId()).stream()
-                .map(shared -> new RemoteFinanceAccount(
-                        shared.account().id(),
-                        shared.uid(),
-                        shared.account().name(),
-                        shared.account().kind(),
-                        shared.account().iban(),
-                        shared.account().bic(),
-                        shared.account().bankName(),
-                        shared.account().archived(),
-                        shared.level()))
+                .map(shared -> remoteOf(shared, holderNames))
                 .toList();
+    }
+
+    private static RemoteFinanceAccount remoteOf(SharedAccount shared, Map<Integer, String> holderNames) {
+        var fund = shared.fund();
+        return new RemoteFinanceAccount(
+                shared.account().id(),
+                shared.uid(),
+                fund == null ? shared.account().name() : shared.account().name() + " · " + fund.name(),
+                shared.account().kind(),
+                shared.account().iban(),
+                shared.account().bic(),
+                shared.account().bankName(),
+                shared.account().archived() || (fund != null && fund.archived()),
+                shared.level(),
+                shared.fundId(),
+                holderName(shared, holderNames));
     }
 
     RemoteFinanceSettings settings(ServingPartner partner) {
@@ -284,16 +367,16 @@ public class FinanceFederationServer implements FederationServer {
 
     List<InvoiceView> invoiceList(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, false);
-        return invoices.invoicesOn(partner.servingStationId(), shared.account().id(), handlesReceipts(shared, params));
+        return invoices
+                .invoicesOn(partner.servingStationId(), shared.account().id(), handlesReceipts(shared, params))
+                .stream()
+                .filter(view -> inFund(shared, view.invoice().fundId()))
+                .toList();
     }
 
     InvoiceView invoice(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, false);
-        return invoices.requireOn(
-                partner.servingStationId(),
-                shared.account().id(),
-                params.integer("invoiceId"),
-                handlesReceipts(shared, params));
+        return invoiceOf(partner, shared, params.integer("invoiceId"), handlesReceipts(shared, params));
     }
 
     RemoteFinanceFile invoiceFile(ServingPartner partner, PathParams params) {
@@ -339,7 +422,7 @@ public class FinanceFederationServer implements FederationServer {
         return Transactions.call(() -> {
             var shared = requireWritable(partner, params);
             var existing = bookingOn(shared, params);
-            var changed = bookingService.updateOn(shared.account(), existing, draftOf(request));
+            var changed = bookingService.updateOn(readable(shared), existing, draftOf(request));
             record(partner, shared, request.actor(), FinancePartnerAction.BOOKING_CHANGED, bookingName(changed));
             return changed;
         });
@@ -356,7 +439,7 @@ public class FinanceFederationServer implements FederationServer {
 
     AccountOpening opening(ServingPartner partner, PathParams params, RemoteOpeningRequest request) {
         return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+            var shared = requireWhole(requireWritable(partner, params));
             var opening = bookingService.setOpening(readable(shared), request.openingOn(), request.balanceCents());
             record(
                     partner,
@@ -375,7 +458,12 @@ public class FinanceFederationServer implements FederationServer {
             var upload = new DocumentIntake.Upload(request.fileName(), request.mimeType(), data);
             var direction = Objects.requireNonNullElse(request.direction(), InvoiceDirection.INCOMING);
             var view = invoices.uploadAs(
-                    keeper(partner, shared), shared.account().id(), upload, request.title(), direction);
+                    keeper(partner, shared),
+                    shared.account().id(),
+                    shared.fundId(),
+                    upload,
+                    request.title(),
+                    direction);
             record(partner, shared, request.actor(), FinancePartnerAction.INVOICE_UPLOADED, view.title());
             return view;
         });
@@ -384,11 +472,8 @@ public class FinanceFederationServer implements FederationServer {
     InvoiceView changeInvoice(ServingPartner partner, PathParams params, RemoteInvoiceRequest request) {
         return Transactions.call(() -> {
             var shared = requireWritable(partner, params);
-            var view = invoices.requireOn(
-                    partner.servingStationId(),
-                    shared.account().id(),
-                    params.integer("invoiceId"),
-                    shared.level().books());
+            var view = invoiceOf(
+                    partner, shared, params.integer("invoiceId"), shared.level().books());
             var draft = new InvoiceDraft(
                     request.direction(),
                     shared.account().id(),
@@ -402,7 +487,8 @@ public class FinanceFederationServer implements FederationServer {
                     request.amountCents(),
                     request.vatRatePermille(),
                     request.vatCents(),
-                    request.note());
+                    request.note(),
+                    shared.fundId() != null ? shared.fundId() : view.invoice().fundId());
             var changed = invoices.updateAs(keeper(partner, shared), view, draft);
             record(partner, shared, request.actor(), FinancePartnerAction.INVOICE_CHANGED, invoiceName(changed));
             return changed;
@@ -412,11 +498,8 @@ public class FinanceFederationServer implements FederationServer {
     InvoiceView approve(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
         return Transactions.call(() -> {
             var shared = requireWritable(partner, params);
-            var view = invoices.requireOn(
-                    partner.servingStationId(),
-                    shared.account().id(),
-                    params.integer("invoiceId"),
-                    shared.level().books());
+            var view = invoiceOf(
+                    partner, shared, params.integer("invoiceId"), shared.level().books());
             var approved = invoices.approveAs(keeper(partner, shared), view);
             record(partner, shared, actor, FinancePartnerAction.INVOICE_APPROVED, invoiceName(approved));
             return approved;
@@ -426,11 +509,8 @@ public class FinanceFederationServer implements FederationServer {
     InvoiceView cancel(ServingPartner partner, PathParams params, RemoteCancelRequest request) {
         return Transactions.call(() -> {
             var shared = requireWritable(partner, params);
-            var view = invoices.requireOn(
-                    partner.servingStationId(),
-                    shared.account().id(),
-                    params.integer("invoiceId"),
-                    shared.level().books());
+            var view = invoiceOf(
+                    partner, shared, params.integer("invoiceId"), shared.level().books());
             var changed = invoices.setCancelledAs(keeper(partner, shared), view, request.cancelled());
             var action = request.cancelled()
                     ? FinancePartnerAction.INVOICE_CANCELLED
@@ -443,11 +523,8 @@ public class FinanceFederationServer implements FederationServer {
     void removeInvoice(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
         Transactions.run(() -> {
             var shared = requireWritable(partner, params);
-            var view = invoices.requireOn(
-                    partner.servingStationId(),
-                    shared.account().id(),
-                    params.integer("invoiceId"),
-                    shared.level().books());
+            var view = invoiceOf(
+                    partner, shared, params.integer("invoiceId"), shared.level().books());
             invoices.deleteAs(keeper(partner, shared), view);
             record(partner, shared, actor, FinancePartnerAction.INVOICE_REMOVED, invoiceName(view));
         });
@@ -456,11 +533,8 @@ public class FinanceFederationServer implements FederationServer {
     FinanceBooking pay(ServingPartner partner, PathParams params, RemotePaymentRequest request) {
         return Transactions.call(() -> {
             var shared = requireWritable(partner, params);
-            var view = invoices.requireOn(
-                    partner.servingStationId(),
-                    shared.account().id(),
-                    params.integer("invoiceId"),
-                    shared.level().books());
+            var view = invoiceOf(
+                    partner, shared, params.integer("invoiceId"), shared.level().books());
             var booking = payments.payOn(readable(shared), view, request.paidOn(), request.purpose(), null);
             record(partner, shared, request.actor(), FinancePartnerAction.INVOICE_PAID, invoiceName(view));
             return booking;
@@ -470,11 +544,8 @@ public class FinanceFederationServer implements FederationServer {
     void undoPayment(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
         Transactions.run(() -> {
             var shared = requireWritable(partner, params);
-            var view = invoices.requireOn(
-                    partner.servingStationId(),
-                    shared.account().id(),
-                    params.integer("invoiceId"),
-                    shared.level().books());
+            var view = invoiceOf(
+                    partner, shared, params.integer("invoiceId"), shared.level().books());
             payments.undoOn(shared.account(), view, null);
             record(partner, shared, actor, FinancePartnerAction.INVOICE_PAYMENT_UNDONE, invoiceName(view));
         });
@@ -562,23 +633,34 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     List<FinanceDuesPlan> duesPlans(ServingPartner partner, PathParams params) {
-        return dues.plansOn(requireShared(partner, params, true).account());
+        var shared = requireShared(partner, params, true);
+        return dues.plansOn(shared.account()).stream()
+                .filter(plan -> inFund(shared, plan.fundId()))
+                .toList();
     }
 
     List<FinanceDuesEntry> duesEntries(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, true);
-        return dues.entriesOf(dues.planOn(shared.account(), params.integer("planId")));
+        var plan = dues.planOn(shared.account(), params.integer("planId"));
+        if (!inFund(shared, plan.fundId())) throw FinanceRefusal.DUES_PLAN_NOT_HERE.raise();
+        return dues.entriesOf(plan);
     }
 
     List<FinanceDuesPayment> duesPayments(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, true);
-        return dues.payments(dues.entryOn(shared.account(), params.integer("entryId")));
+        return dues.payments(duesEntryOf(shared, params));
+    }
+
+    private FinanceDuesEntry duesEntryOf(SharedAccount shared, PathParams params) {
+        var entry = dues.entryOn(shared.account(), params.integer("entryId"));
+        if (!inFund(shared, entry.fundId())) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
+        return entry;
     }
 
     FinanceBooking payDues(ServingPartner partner, PathParams params, RemoteDuesPayment request) {
         return Transactions.call(() -> {
             var shared = requireWritable(partner, params);
-            var entry = dues.entryOn(shared.account(), params.integer("entryId"));
+            var entry = duesEntryOf(shared, params);
             var booking = dues.payOn(
                     readable(shared), entry, request.paidOn(), request.amountCents(), request.purpose(), null);
             record(partner, shared, request.actor(), FinancePartnerAction.DUES_PAID, duesName(entry));
@@ -589,23 +671,23 @@ public class FinanceFederationServer implements FederationServer {
     void undoDues(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
         Transactions.run(() -> {
             var shared = requireWritable(partner, params);
-            var entry = dues.entryOn(shared.account(), params.integer("entryId"));
+            var entry = duesEntryOf(shared, params);
             dues.undoOn(shared.account(), entry, params.integer("bookingId"));
             record(partner, shared, actor, FinancePartnerAction.DUES_PAYMENT_UNDONE, duesName(entry));
         });
     }
 
     List<FinanceStatement> openStatements(ServingPartner partner, PathParams params) {
-        return statementService.open(readable(requireShared(partner, params, true)));
+        return statementService.open(readable(requireWhole(requireShared(partner, params, true))));
     }
 
     FinanceStatementService.FinanceCsvFormat statementFormat(ServingPartner partner, PathParams params) {
-        return statementService.format(readable(requireShared(partner, params, true)));
+        return statementService.format(readable(requireWhole(requireShared(partner, params, true))));
     }
 
     FinanceStatementView readStatement(ServingPartner partner, PathParams params, RemoteStatementUpload request) {
         return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+            var shared = requireWhole(requireWritable(partner, params));
             var view = statementService.uploadAs(
                     FinanceStatementService.StatementKeeper.partner(readable(shared)),
                     decoded(request.data()),
@@ -624,7 +706,7 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     FinanceStatementView statement(ServingPartner partner, PathParams params) {
-        var shared = requireShared(partner, params, true);
+        var shared = requireWhole(requireShared(partner, params, true));
         return statementService.viewAs(
                 FinanceStatementService.StatementKeeper.partner(readable(shared)), statementOn(shared, params));
     }
@@ -632,7 +714,7 @@ public class FinanceFederationServer implements FederationServer {
     FinanceStatementView confirmStatement(
             ServingPartner partner, PathParams params, RemoteStatementConfirmation request) {
         return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+            var shared = requireWhole(requireWritable(partner, params));
             var statement = statementOn(shared, params);
             var view = statementService.confirmAs(
                     FinanceStatementService.StatementKeeper.partner(readable(shared)),
@@ -650,7 +732,7 @@ public class FinanceFederationServer implements FederationServer {
 
     void discardStatement(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
         Transactions.run(() -> {
-            var shared = requireWritable(partner, params);
+            var shared = requireWhole(requireWritable(partner, params));
             var statement = statementOn(shared, params);
             statementService.discard(statement);
             record(partner, shared, actor, FinancePartnerAction.STATEMENT_DISCARDED, statementName(statement));
@@ -662,12 +744,12 @@ public class FinanceFederationServer implements FederationServer {
      * partner; its readers there get none.
      */
     List<FinanceDocument> issued(ServingPartner partner, PathParams params) {
-        var shared = requireShared(partner, params, true);
+        var shared = requireWhole(requireShared(partner, params, true));
         return documentService.documentsOn(shared.account());
     }
 
     RemoteFinanceFile issuedFile(ServingPartner partner, PathParams params) {
-        var shared = requireShared(partner, params, true);
+        var shared = requireWhole(requireShared(partner, params, true));
         var document = documentService.requireOn(shared.account(), params.integer("documentId"));
         byte[] data = documentService.file(document);
         if (data.length > MAX_FILE_BYTES) throw FinanceRefusal.PARTNER_FILE_TOO_LARGE.raise();
@@ -676,7 +758,7 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     FinanceYearState yearState(ServingPartner partner, PathParams params) {
-        var shared = requireShared(partner, params, false);
+        var shared = requireWhole(requireShared(partner, params, false));
         return years.state(readable(shared), params.integer("year"));
     }
 
@@ -689,10 +771,14 @@ public class FinanceFederationServer implements FederationServer {
     RemoteFinanceFile yearFile(ServingPartner partner, PathParams params, boolean archive) {
         var shared = requireShared(partner, params, false);
         var reader = new ReadableAccount(
-                shared.account(), handlesReceipts(shared, params) ? AccountAccess.BOOKKEEPER : AccountAccess.VIEWER);
+                shared.account(),
+                handlesReceipts(shared, params) ? AccountAccess.BOOKKEEPER : AccountAccess.VIEWER,
+                shared.fundId());
         String by = params.query("by").orElse("");
         int year = params.integer("year");
-        var bookkept = reader.access().books() ? Set.of(shared.account().id()) : Set.<Integer>of();
+        var bookkept = reader.access().books() && shared.fund() == null
+                ? Set.of(shared.account().id())
+                : Set.<Integer>of();
         var document = archive
                 ? reports.archiveFor(sharedIds(partner), bookkept, reader, year, by)
                 : reports.reportFor(sharedIds(partner), bookkept, reader, year, by);
@@ -724,7 +810,10 @@ public class FinanceFederationServer implements FederationServer {
      */
     private SharedAccount requireWritable(ServingPartner partner, PathParams params) {
         var shared = requireShared(partner, params, true);
-        var level = shares.lockShare(shared.account().id(), partner.partnerId())
+        Integer fundId = shared.fundId();
+        var level = (fundId == null
+                        ? shares.lockShare(shared.account().id(), partner.partnerId())
+                        : shares.lockFundShare(fundId, partner.partnerId()))
                 .orElseThrow(FinanceRefusal.SHARED_ACCOUNT_NOT_HERE::raise);
         if (!level.books()) throw FinanceRefusal.SHARED_ACCOUNT_READ_ONLY.raise();
         return shared;
@@ -740,17 +829,55 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     private Set<Integer> sharedIds(ServingPartner partner) {
-        var ids = new HashSet<Integer>();
-        shares.sharedWith(partner.partnerId())
-                .forEach(shared -> ids.add(shared.account().id()));
-        return ids;
+        return reach(partner).accounts();
+    }
+
+    /**
+     * What a partner reaches at this station: the accounts shared whole and the funds shared on their own, read in
+     * one go.
+     */
+    private SharedReach reach(ServingPartner partner) {
+        var accounts = new HashSet<Integer>();
+        var funds = new HashSet<Integer>();
+        for (var shared : shares.sharedWith(partner.partnerId())) {
+            Integer fundId = shared.fundId();
+            if (fundId == null) accounts.add(shared.account().id());
+            else funds.add(fundId);
+        }
+        return new SharedReach(Set.copyOf(accounts), Set.copyOf(funds));
+    }
+
+    private record SharedReach(Set<Integer> accounts, Set<Integer> funds) {}
+
+    /**
+     * Refuses what only the whole account takes, such as statements, the start of the books, the year's close and the
+     * documents its holder issued, where only a fund of it is shared.
+     */
+    private static SharedAccount requireWhole(SharedAccount shared) {
+        if (shared.fund() != null) throw FinanceRefusal.SHARED_FUND_ONLY.raise();
+        return shared;
+    }
+
+    /** Whether a record of the shared account, kept for a fund or for none, lies within what is shared. */
+    private static boolean inFund(SharedAccount shared, @Nullable Integer fundId) {
+        Integer shown = shared.fundId();
+        return shown == null || shown.equals(fundId);
+    }
+
+    private InvoiceView invoiceOf(ServingPartner partner, SharedAccount shared, int invoiceId, boolean receipts) {
+        var view =
+                invoices.requireOn(partner.servingStationId(), shared.account().id(), invoiceId, receipts);
+        if (!inFund(shared, view.invoice().fundId())) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
+        return view;
     }
 
     private FinanceBudgetService.BudgetReader budgetReader(ServingPartner partner) {
+        var reach = reach(partner);
         return FinanceBudgetService.BudgetReader.partner(
                 partner.servingStationId(),
                 new HashSet<>(shares.givenBudgets(partner.partnerId())),
-                sharedIds(partner));
+                reach.accounts(),
+                reach.funds());
     }
 
     /**
@@ -762,19 +889,33 @@ public class FinanceFederationServer implements FederationServer {
                 && params.query("books").map(Boolean::parseBoolean).orElse(false);
     }
 
+    private static AccountAccess accessOf(SharedAccount shared) {
+        return shared.level().books() ? AccountAccess.BOOKKEEPER : AccountAccess.VIEWER;
+    }
+
     private static ReadableAccount readable(SharedAccount shared) {
-        return new ReadableAccount(
-                shared.account(), shared.level().books() ? AccountAccess.BOOKKEEPER : AccountAccess.VIEWER);
+        return new ReadableAccount(shared.account(), accessOf(shared), shared.fundId());
     }
 
     private static FinanceInvoiceService.InvoiceKeeper keeper(ServingPartner partner, SharedAccount shared) {
+        var fund = shared.fund();
+        if (fund == null) {
+            return new FinanceInvoiceService.InvoiceKeeper(
+                    partner.servingStationId(), List.of(readable(shared)), false, null);
+        }
+        var access = accessOf(shared);
         return new FinanceInvoiceService.InvoiceKeeper(
-                partner.servingStationId(), List.of(readable(shared)), false, null);
+                partner.servingStationId(),
+                List.of(),
+                false,
+                null,
+                List.of(new ReadableFund(shared.account(), fund, access)));
     }
 
     private FinanceBooking bookingOn(SharedAccount shared, PathParams params) {
         return bookings.findById(params.integer("bookingId"))
                 .filter(found -> found.accountId() == shared.account().id())
+                .filter(found -> inFund(shared, found.fundId()))
                 .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
     }
 

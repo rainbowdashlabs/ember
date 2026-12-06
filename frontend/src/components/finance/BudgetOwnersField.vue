@@ -24,7 +24,7 @@ const {t} = useI18n()
 </script>
 
 <template>
-  <LabelledField :label="t('finance.budgets.owners')" :help="t('finance.budgets.ownersHelp')">
+  <LabelledField help-as-hint :label="t('finance.budgets.owners')" :help="t('finance.budgets.ownersHelp')">
     <RestrictionPicker v-model="owners" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                        show-members :empty-text="t('finance.setup.accounts.nobody')" data-testid="finance-budget-owners"/>
   </LabelledField>

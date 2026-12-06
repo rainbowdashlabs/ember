@@ -14,6 +14,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
+import FundSelect from '@/components/finance/FundSelect.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
@@ -45,6 +46,7 @@ const props = defineProps<{
 const {t} = useI18n()
 const templateId = ref<number | null>(null)
 const accountId = ref<number | null>(null)
+const fundId = ref<number | null>(null)
 const categoryId = ref<number | null>(null)
 const recipient = ref<RecipientDraft>(emptyRecipient())
 const amount = ref('')
@@ -76,6 +78,7 @@ const {running, failure, run: issue, clearError} = useAsyncAction(async () => {
     purpose: purpose.value.trim(),
     issuedOn: issuedOn.value,
     dueDate: dueDate.value || null,
+    fundId: fundId.value,
   })
   open.value = false
   await props.onIssued()
@@ -108,6 +111,7 @@ watch(open, isOpen => {
             <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
           </SelectInput>
         </LabelledField>
+        <FundSelect v-model="fundId" :account-id="accountId" test-id="finance-document-fund"/>
         <LabelledField :label="t('finance.bookings.category')">
           <SelectInput v-model="categoryValue" data-testid="finance-document-category">
             <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>

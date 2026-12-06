@@ -14982,6 +14982,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checklist/{id}/column/{columnId}/dues-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tie a column to a payment request whose payments tick it, or untie it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    columnId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ColumnTieRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ColumnResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/checklist/{id}/columns/reorder": {
         parameters: {
             query?: never;
@@ -35692,6 +35735,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federated/finance/reached-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The accounts partner stations share that the caller reaches, as this station knows them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceReachedPartnerAccount"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/federated/finance/shared-accounts": {
         parameters: {
             query?: never;
@@ -37177,10 +37256,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The bookings of an account in one financial year */
+        /** The bookings of an account, or of one fund of it, in one financial year */
         get: {
             parameters: {
                 query?: {
+                    fundId?: number;
                     year?: number;
                 };
                 header?: never;
@@ -37267,6 +37347,163 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The payments partner stations expect on an account, open ones first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceExpectedPayment"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/expected/{expectedId}/payments/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a booking that paid what a partner station expects, and tell the partner */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: number;
+                    expectedId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The funds of an account the caller reads as a whole, none when it is not split */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceFund"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/accounts/{id}/funds/{fundId}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move bookings of an account to one of its funds */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fundId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FundMoveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FundMoveResponse"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -37563,10 +37800,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What an account held and moved in one financial year */
+        /** What an account, or one fund of it, held and moved in one financial year */
         get: {
             parameters: {
                 query?: {
+                    fundId?: number;
                     year?: number;
                 };
                 header?: never;
@@ -37645,7 +37883,9 @@ export interface paths {
         /** The year report of an account with its bookings as CSV and the paid invoices, as a ZIP */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    fundId?: number;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -37768,7 +38008,9 @@ export interface paths {
         /** The year report of an account as a PDF */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    fundId?: number;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -39588,6 +39830,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/dues/plans/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The payment requests of one date of an appointment, paid into accounts the caller reads */
+        get: {
+            parameters: {
+                query: {
+                    date: components["schemas"]["LocalDate"];
+                    eventId: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesPlan"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask a fee for one date of an appointment of those accepted there, following its sign-ups */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceEventDuesRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceDuesPlan"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/funds/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The funds the caller reads or keeps the books of without reading the whole account */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReadableFund"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/holders": {
         parameters: {
             query?: never;
@@ -40990,6 +41331,316 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/accounts/{id}/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The funds of an account with their people */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FundSetup"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a fund to a split account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FundRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FundSetup"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/accounts/{id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Split an account into funds; its first fund takes every booking and the opening balance */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FundSetup"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/funds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a fund's name, holder, opening share and people */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FundRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FundSetup"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a fund no booking belongs to */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/funds/{id}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Archive a fund or take it back into use */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ArchiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FundSetup"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/funds/{id}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The partner stations a fund is shared with on its own */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceAccountShare"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/setup/funds/{id}/shares/{partnerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Share a fund with a partner station, or change how far */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    partnerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinanceShareRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceAccountShare"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Stop sharing a fund with a partner station */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    partnerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceAccountShare"][];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -81476,6 +82127,8 @@ export interface components {
             /** Format: int32 */
             otherAccountId: number | null;
             otherAccountName: string | null;
+            /** Format: int32 */
+            otherFundId: number | null;
         };
         BookingRequest: {
             /** Format: int64 */
@@ -81486,6 +82139,8 @@ export interface components {
             /** Format: int32 */
             counterpartyId?: number | null;
             counterpartyName?: string | null;
+            /** Format: int32 */
+            fundId?: number | null;
             /** Format: int32 */
             memberId?: number | null;
             purpose?: string | null;
@@ -81549,6 +82204,8 @@ export interface components {
             accountId?: number | null;
             /** Format: int32 */
             categoryId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
             /** Format: int64 */
             incomeCents?: number;
             name?: string | null;
@@ -82389,6 +83046,8 @@ export interface components {
         ColumnResponse: {
             description: string;
             /** Format: int32 */
+            duesPlanId: number | null;
+            /** Format: int32 */
             id: number;
             label: string;
             /** Format: int32 */
@@ -82397,6 +83056,10 @@ export interface components {
         ColumnSpecRequest: {
             description?: string;
             label?: string;
+        };
+        ColumnTieRequest: {
+            /** Format: int32 */
+            duesPlanId?: number | null;
         };
         ColumnUpdateRequest: {
             description?: string;
@@ -84962,6 +85625,8 @@ export interface components {
             /** Format: int32 */
             createdBy: number | null;
             /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
             id: number;
             /** Format: int32 */
             memberId: number | null;
@@ -84982,6 +85647,8 @@ export interface components {
             accountId: number | null;
             /** Format: int32 */
             categoryId: number;
+            /** Format: int32 */
+            fundId: number | null;
             /** Format: int32 */
             id: number;
             /** Format: int64 */
@@ -85136,7 +85803,7 @@ export interface components {
         };
         FinanceDuesEntry: {
             /** Format: int32 */
-            accountId: number;
+            accountId: number | null;
             /** Format: int64 */
             amountCents: number;
             amountSet: boolean;
@@ -85144,6 +85811,8 @@ export interface components {
             /** Format: int32 */
             documentId: number | null;
             dueOn: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            fundId: number | null;
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -85154,11 +85823,18 @@ export interface components {
             /** Format: int64 */
             paidCents: number;
             /** Format: int32 */
+            partnerAccountId: number | null;
+            /** Format: int32 */
             planId: number;
             planName: string;
+            reference: string;
+            sourceEventDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            sourceEventId: number | null;
             /** Format: uuid */
             stationId: string;
             status: components["schemas"]["DuesStatus"];
+            unregistered: boolean;
             updatedAt: components["schemas"]["Instant"];
             waiveReason: string;
             /** Format: int32 */
@@ -85182,6 +85858,7 @@ export interface components {
             entryId: number;
             /** Format: int32 */
             number: number;
+            reported: boolean;
             /** Format: int32 */
             year: number;
         };
@@ -85193,15 +85870,17 @@ export interface components {
         };
         FinanceDuesPlan: {
             /** Format: int32 */
-            accountId: number;
+            accountId: number | null;
             /** Format: int64 */
             amountCents: number;
             /** Format: int32 */
-            categoryId: number;
+            categoryId: number | null;
             createdAt: components["schemas"]["Instant"];
             dueOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             entryCount: number;
+            /** Format: int32 */
+            fundId: number | null;
             /** Format: int32 */
             id: number;
             membersRaise: boolean;
@@ -85212,7 +85891,16 @@ export interface components {
             openCount: number;
             /** Format: int64 */
             paidCents: number;
+            /** Format: int32 */
+            paidCount: number;
+            /** Format: int32 */
+            partnerAccountId: number | null;
+            /** Format: int32 */
+            partnerCategoryId: number | null;
             rates: components["schemas"]["FinanceDuesRate"][];
+            sourceEventDate: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            sourceEventId: number | null;
             /** Format: uuid */
             stationId: string;
             updatedAt: components["schemas"]["Instant"];
@@ -85233,14 +85921,18 @@ export interface components {
         };
         FinanceDuesPlanRequest: {
             /** Format: int32 */
-            accountId?: number;
+            accountId?: number | null;
             /** Format: int64 */
             amountCents?: number;
             /** Format: int32 */
             categoryId?: number | null;
             dueOn?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
             membersRaise?: boolean | null;
             name?: string | null;
+            /** Format: int32 */
+            partnerAccountId?: number | null;
             payers?: components["schemas"]["RestrictionAudience"] | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
             /** Format: int32 */
@@ -85254,6 +85946,68 @@ export interface components {
         };
         FinanceDuesWaiver: {
             reason?: string | null;
+        };
+        FinanceEventDuesRequest: {
+            /** Format: int32 */
+            accountId?: number | null;
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: int32 */
+            categoryId?: number | null;
+            dueOn?: components["schemas"]["LocalDate"] | null;
+            eventDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            eventId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
+            membersRaise?: boolean | null;
+            name?: string | null;
+            /** Format: int32 */
+            partnerAccountId?: number | null;
+            rates?: components["schemas"]["FinanceDuesRate"][] | null;
+            /** Format: int32 */
+            year?: number;
+        };
+        FinanceExpectedPayment: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: int64 */
+            amountCents: number;
+            bookingIds: number[];
+            /** Format: int32 */
+            categoryId: number;
+            /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
+            id: number;
+            open: boolean;
+            /** Format: int64 */
+            paidCents: number;
+            /** Format: int32 */
+            partnerId: number;
+            partnerName: string | null;
+            /** Format: uuid */
+            partnerStationUid: string;
+            planName: string;
+            purpose: string;
+            reference: string;
+            /** Format: int32 */
+            remoteEntryId: number;
+            /** Format: int32 */
+            remotePlanId: number;
+        };
+        FinanceFund: {
+            /** Format: int32 */
+            accountId: number;
+            archived: boolean;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            holderId: number;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int64 */
+            openingBalanceCents: number;
         };
         FinanceGivenBudgetSetup: {
             /** Format: int32 */
@@ -85304,6 +86058,8 @@ export interface components {
             documentId: number;
             dueDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
+            fundId: number | null;
+            /** Format: int32 */
             id: number;
             invoiceDate: components["schemas"]["LocalDate"] | null;
             invoiceNumber: string;
@@ -85329,6 +86085,8 @@ export interface components {
             /** Format: int32 */
             categoryId?: number | null;
             dueDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
             issuedOn?: components["schemas"]["LocalDate"] | null;
             purpose?: string | null;
             recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
@@ -85347,6 +86105,8 @@ export interface components {
             counterpartyName?: string | null;
             direction?: components["schemas"]["InvoiceDirection"] | null;
             dueDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
             invoiceDate?: components["schemas"]["LocalDate"] | null;
             invoiceNumber?: string | null;
             /** Format: int32 */
@@ -85479,6 +86239,17 @@ export interface components {
             yearEnd: components["schemas"]["LocalDate"];
             yearStart: components["schemas"]["LocalDate"];
         };
+        FinanceReachedPartnerAccount: {
+            access: components["schemas"]["AccountAccess"];
+            /** Format: uuid */
+            accountUid: string;
+            /** Format: int32 */
+            id: number;
+            name: string;
+            stationName: string;
+            /** Format: uuid */
+            stationUid: string;
+        };
         FinanceReceiptDonor: {
             /** Format: int32 */
             memberId: number;
@@ -85536,6 +86307,8 @@ export interface components {
             amountCents?: number;
             /** Format: int32 */
             categoryId?: number;
+            /** Format: int32 */
+            fundId?: number | null;
         };
         FinanceReimbursementPayment: {
             paidOn?: components["schemas"]["LocalDate"];
@@ -85553,6 +86326,7 @@ export interface components {
         };
         FinanceRoles: {
             keepsBooks: boolean;
+            keepsFundBooks: boolean;
             ownsBudget: boolean;
             readsAccount: boolean;
             readsBudgetPlan: boolean;
@@ -85629,6 +86403,10 @@ export interface components {
             /** Format: int32 */
             duesEntryId?: number | null;
             /** Format: int32 */
+            expectedId?: number | null;
+            /** Format: int32 */
+            fundId?: number | null;
+            /** Format: int32 */
             invoiceId?: number | null;
             /** Format: int32 */
             lineId?: number;
@@ -85645,6 +86423,7 @@ export interface components {
             bookedOn: components["schemas"]["LocalDate"];
             /** Format: int32 */
             bookingId: number | null;
+            byReference: boolean;
             counterpartyIban: string | null;
             counterpartyName: string;
             fingerprint: string;
@@ -85658,6 +86437,10 @@ export interface components {
             statementId: number;
         };
         FinanceStatementLineView: {
+            /** Format: int32 */
+            duesEntryId: number | null;
+            /** Format: int32 */
+            expectedId: number | null;
             line: components["schemas"]["FinanceStatementLine"];
             suggestion: components["schemas"]["FinanceStatementSuggestion"] | null;
         };
@@ -85669,6 +86452,7 @@ export interface components {
             bookingNumber: number | null;
             /** Format: int32 */
             bookingYear: number | null;
+            byReference: boolean;
             /** Format: int32 */
             categoryId: number | null;
             /** Format: int32 */
@@ -85677,6 +86461,10 @@ export interface components {
             /** Format: int32 */
             duesEntryId: number | null;
             duesPlanName: string | null;
+            /** Format: int32 */
+            expectedId: number | null;
+            /** Format: int32 */
+            fundId: number | null;
             /** Format: int32 */
             invoiceId: number | null;
             invoiceNumber: string | null;
@@ -86151,6 +86939,27 @@ export interface components {
             question: components["schemas"]["QuizQuestion"] | null;
             /** Format: int32 */
             sectionId: number | null;
+        };
+        FundMoveRequest: {
+            bookingIds?: number[] | null;
+        };
+        FundMoveResponse: {
+            /** Format: int32 */
+            moved: number;
+        };
+        FundRequest: {
+            bookkeepers?: components["schemas"]["RestrictionAudience"] | null;
+            /** Format: int32 */
+            holderId?: number;
+            name?: string | null;
+            /** Format: int64 */
+            openingBalanceCents?: number | null;
+            viewers?: components["schemas"]["RestrictionAudience"] | null;
+        };
+        FundSetup: {
+            bookkeepers: components["schemas"]["RestrictionAudience"];
+            fund: components["schemas"]["FinanceFund"];
+            viewers: components["schemas"]["RestrictionAudience"];
         };
         /** @enum {string} */
         GalleryAspectMode: "SQUARE" | "PRESERVE";
@@ -91393,6 +92202,13 @@ export interface components {
         ReadableAccount: {
             access: components["schemas"]["AccountAccess"];
             account: components["schemas"]["FinanceAccount"];
+            /** Format: int32 */
+            fundId: number | null;
+        };
+        ReadableFund: {
+            access: components["schemas"]["AccountAccess"];
+            account: components["schemas"]["FinanceAccount"];
+            fund: components["schemas"]["FinanceFund"];
         };
         /** @enum {string} */
         ReadingSource: "E_INVOICE" | "PAYMENT_CODE";
@@ -92153,7 +92969,7 @@ export interface components {
             userTypes?: components["schemas"]["StationUserType"][] | null;
         };
         /** @enum {string} */
-        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "FINANCE_ACCOUNT_BOOKKEEPERS" | "FINANCE_ACCOUNT_VIEWERS" | "FINANCE_BUDGET_OWNERS" | "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS" | "FINANCE_PARTNER_ACCOUNT_VIEWERS" | "FINANCE_PARTNER_BUDGET_OWNERS";
+        RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "FINANCE_ACCOUNT_BOOKKEEPERS" | "FINANCE_ACCOUNT_VIEWERS" | "FINANCE_FUND_BOOKKEEPERS" | "FINANCE_FUND_VIEWERS" | "FINANCE_BUDGET_OWNERS" | "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS" | "FINANCE_PARTNER_ACCOUNT_VIEWERS" | "FINANCE_PARTNER_BUDGET_OWNERS";
         ResultFieldCondition: {
             /** Format: int32 */
             fieldId?: number;
@@ -93574,11 +94390,11 @@ export interface components {
             people?: string[] | null;
         };
         /** @enum {string} */
-        StatementAction: "BOOK" | "LINK" | "PAY" | "DUES" | "IGNORE";
+        StatementAction: "BOOK" | "LINK" | "PAY" | "DUES" | "EXPECTED" | "IGNORE";
         /** @enum {string} */
         StatementFileFormat: "CAMT053" | "CSV";
         /** @enum {string} */
-        StatementOutcome: "BOOKED" | "LINKED" | "PAID" | "DUES" | "IGNORED";
+        StatementOutcome: "BOOKED" | "LINKED" | "PAID" | "DUES" | "EXPECTED" | "IGNORED";
         /** @enum {string} */
         StatementStatus: "OPEN" | "DONE";
         StationAiProvider: {
@@ -94794,9 +95610,13 @@ export interface components {
             bookedOn?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             fromAccountId?: number;
+            /** Format: int32 */
+            fromFundId?: number | null;
             purpose?: string | null;
             /** Format: int32 */
             toAccountId?: number;
+            /** Format: int32 */
+            toFundId?: number | null;
         };
         TransferStatusResponse: {
             readOnly: boolean;
@@ -95881,6 +96701,7 @@ export type ColumnEntry = components['schemas']['ColumnEntry'];
 export type ColumnMapping = components['schemas']['ColumnMapping'];
 export type ColumnResponse = components['schemas']['ColumnResponse'];
 export type ColumnSpecRequest = components['schemas']['ColumnSpecRequest'];
+export type ColumnTieRequest = components['schemas']['ColumnTieRequest'];
 export type ColumnUpdateRequest = components['schemas']['ColumnUpdateRequest'];
 export type CombinedResult = components['schemas']['CombinedResult'];
 export type CommentRequest = components['schemas']['CommentRequest'];
@@ -96254,6 +97075,9 @@ export type FinanceDuesPlanChange = components['schemas']['FinanceDuesPlanChange
 export type FinanceDuesPlanRequest = components['schemas']['FinanceDuesPlanRequest'];
 export type FinanceDuesRate = components['schemas']['FinanceDuesRate'];
 export type FinanceDuesWaiver = components['schemas']['FinanceDuesWaiver'];
+export type FinanceEventDuesRequest = components['schemas']['FinanceEventDuesRequest'];
+export type FinanceExpectedPayment = components['schemas']['FinanceExpectedPayment'];
+export type FinanceFund = components['schemas']['FinanceFund'];
 export type FinanceGivenBudgetSetup = components['schemas']['FinanceGivenBudgetSetup'];
 export type FinanceGiveRequest = components['schemas']['FinanceGiveRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
@@ -96272,6 +97096,7 @@ export type FinanceOwnDues = components['schemas']['FinanceOwnDues'];
 export type FinancePartnerAction = components['schemas']['FinancePartnerAction'];
 export type FinancePartnerActivity = components['schemas']['FinancePartnerActivity'];
 export type FinancePublicBudget = components['schemas']['FinancePublicBudget'];
+export type FinanceReachedPartnerAccount = components['schemas']['FinanceReachedPartnerAccount'];
 export type FinanceReceiptDonor = components['schemas']['FinanceReceiptDonor'];
 export type FinanceReceiptHolder = components['schemas']['FinanceReceiptHolder'];
 export type FinanceReceiptIssue = components['schemas']['FinanceReceiptIssue'];
@@ -96362,6 +97187,10 @@ export type FoundNote = components['schemas']['FoundNote'];
 export type FreeAnswer = components['schemas']['FreeAnswer'];
 export type FreeAnswerView = components['schemas']['FreeAnswerView'];
 export type FrozenQuestionDetail = components['schemas']['FrozenQuestionDetail'];
+export type FundMoveRequest = components['schemas']['FundMoveRequest'];
+export type FundMoveResponse = components['schemas']['FundMoveResponse'];
+export type FundRequest = components['schemas']['FundRequest'];
+export type FundSetup = components['schemas']['FundSetup'];
 export type GalleryAspectMode = components['schemas']['GalleryAspectMode'];
 export type GalleryItem = components['schemas']['GalleryItem'];
 export type GdprDeletionContext = components['schemas']['GdprDeletionContext'];
@@ -97079,6 +97908,7 @@ export type ReachablePersonResponse = components['schemas']['ReachablePersonResp
 export type ReactionGroupResponse = components['schemas']['ReactionGroupResponse'];
 export type ReactionRequest = components['schemas']['ReactionRequest'];
 export type ReadableAccount = components['schemas']['ReadableAccount'];
+export type ReadableFund = components['schemas']['ReadableFund'];
 export type ReadingSource = components['schemas']['ReadingSource'];
 export type ReceiptKind = components['schemas']['ReceiptKind'];
 export type RecentApplication = components['schemas']['RecentApplication'];
@@ -99035,6 +99865,8 @@ export const RestrictionType = {
     FINANCE_ACCOUNT_BOOKKEEPERS: "FINANCE_ACCOUNT_BOOKKEEPERS",
     FINANCE_ACCOUNT_VIEWERS: "FINANCE_ACCOUNT_VIEWERS",
     FINANCE_BUDGET_OWNERS: "FINANCE_BUDGET_OWNERS",
+    FINANCE_FUND_BOOKKEEPERS: "FINANCE_FUND_BOOKKEEPERS",
+    FINANCE_FUND_VIEWERS: "FINANCE_FUND_VIEWERS",
     FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS: "FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS",
     FINANCE_PARTNER_ACCOUNT_VIEWERS: "FINANCE_PARTNER_ACCOUNT_VIEWERS",
     FINANCE_PARTNER_BUDGET_OWNERS: "FINANCE_PARTNER_BUDGET_OWNERS",
@@ -99285,6 +100117,7 @@ export const SmtpEncryption = {
 export const StatementAction = {
     BOOK: "BOOK",
     DUES: "DUES",
+    EXPECTED: "EXPECTED",
     IGNORE: "IGNORE",
     LINK: "LINK",
     PAY: "PAY",
@@ -99298,6 +100131,7 @@ export const StatementFileFormat = {
 export const StatementOutcome = {
     BOOKED: "BOOKED",
     DUES: "DUES",
+    EXPECTED: "EXPECTED",
     IGNORED: "IGNORED",
     LINKED: "LINKED",
     PAID: "PAID",

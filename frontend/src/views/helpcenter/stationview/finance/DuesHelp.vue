@@ -25,8 +25,8 @@ import {SAMPLE_DUES_ENTRIES, SAMPLE_DUES_PLANS, SAMPLE_SETUPS, SAMPLE_TODAY} fro
  */
 const {t} = useI18n()
 
-function accountName(id: number): string {
-  return SAMPLE_SETUPS.find(setup => setup.account.id === id)?.account.name ?? ''
+function accountName(plan: FinanceDuesPlan): string {
+  return SAMPLE_SETUPS.find(setup => setup.account.id === plan.accountId)?.account.name ?? ''
 }
 
 const planTable = useDataTable<FinanceDuesPlan>({
@@ -60,6 +60,7 @@ function keepsBooks(): boolean {
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeDues.planTitle')">
+      <p>{{ t('helpCenter.financeFunds.recordText') }}</p>
       <p>{{ t('helpCenter.financeDues.planText') }}</p>
       <p>{{ t('helpCenter.financeDues.ratesText') }}</p>
       <div inert>
@@ -77,6 +78,16 @@ function keepsBooks(): boolean {
     <HelpSection :title="t('helpCenter.financeDues.memberTitle')">
       <p>{{ t('helpCenter.financeDues.memberText') }}</p>
       <p>{{ t('helpCenter.financeDues.noticeText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeDues.eventTitle')">
+      <p>{{ t('helpCenter.financeDues.eventText') }}</p>
+      <p>{{ t('helpCenter.financeDues.eventFollowText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeDues.partnerTitle')">
+      <p>{{ t('helpCenter.financeDues.partnerText') }}</p>
+      <p>{{ t('helpCenter.financeDues.partnerPaidText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.financeDues.tip') }}</HelpTip>

@@ -12,18 +12,21 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {
-  AccountAccess,
   FinanceDocumentKind,
   type FinanceCategory,
   type FinanceDuesEntry,
   type FinanceDuesPlan,
+  type FinanceFund,
+  type FinanceReachedPartnerAccount,
   type ReadableAccount,
+  type ReadableFund,
 } from '@/api/generated/schema'
 import {
   deleteDuesPlan,
@@ -33,11 +36,12 @@ import {
   issueDuesInvoice,
   listCategories,
   listDuesEntries,
-  listReadableAccounts,
   removeDuesEntry,
   unwaiveDues,
 } from '@/api/finance'
 import {listGroups} from '@/api/memberGroups'
+import {bookableAccounts, booksOn, booksTarget, type FinanceReachView, loadReach, targetNameIn} from '@/components/finance/reach'
+import {localFinanceSource} from '@/components/finance/financeSource'
 import {listChoosableTags} from '@/api/userTags'
 import {listCompletions} from '@/api/stationMembers'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
@@ -60,6 +64,8 @@ import DuesPlanDialog from './duesview/DuesPlanDialog.vue'
 import PayDuesDialog from './duesview/PayDuesDialog.vue'
 import WaiveDuesDialog from './duesview/WaiveDuesDialog.vue'
 import {useDuesDialogs} from './duesview/useDuesDialogs'
+import {usePermissions} from '@/composables/usePermissions'
+import {StationModule, StationPermission} from '@/api/generated/schema'
 
 /**
  * One dues plan: what it asks of whom, and how far each member has paid. Whoever keeps the books of its
@@ -83,9 +89,25 @@ const editOpen = ref(false)
 const addOpen = ref(false)
 const {target, payOpen, paymentsOpen, amountOpen, waiveOpen, openFor} = useDuesDialogs()
 
-const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
-const keepsBooks = computed(() => plan.value !== null && bookkeeping.value.some(account => account.id === plan.value?.accountId))
-const accountName = computed(() => accounts.value.find(readable => readable.account.id === plan.value?.accountId)?.account.name ?? '')
+const myFunds = ref<ReadableFund[]>([])
+const partners = ref<FinanceReachedPartnerAccount[]>([])
+const {hasPermission, isModuleEnabled} = usePermissions()
+const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
+const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value, partners: partners.value, managesFinances: managesFinances.value}))
+const bookkeeping = computed(() => bookableAccounts(reach.value))
+const keepsBooks = computed(() => plan.value !== null && booksTarget(reach.value, plan.value))
+const funds = ref<FinanceFund[]>([])
+const accountName = computed(() => {
+  const current = plan.value
+  const gone = current !== null && current.accountId === null && current.partnerAccountId === null
+  const name = current ? targetNameIn(reach.value, current) ?? (gone ? t('finance.dues.targetGone') : '') : ''
+  const fund = funds.value.find(entry => entry.id === plan.value?.fundId)
+  return fund ? `${name} · ${fund.name}` : name
+})
+
+function keepsWholeOf(accountId: number | null): boolean {
+  return accountId !== null && booksOn({accounts: accounts.value, funds: []}, accountId, null)
+}
 
 function booksOf(): boolean {
   return keepsBooks.value
@@ -98,9 +120,15 @@ async function reloadPlan() {
 }
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [readable, settings] = await Promise.all([listReadableAccounts().catch(() => []), getFinanceSettings().catch(() => null), reloadPlan()])
-  accounts.value = readable
+  const [loadedReach, settings] = await Promise.all([loadReach(), getFinanceSettings().catch(() => null), reloadPlan()])
+  accounts.value = [...loadedReach.accounts]
+  myFunds.value = [...loadedReach.funds]
   startMonth.value = settings?.yearStartMonth ?? 1
+  partners.value = [...(loadedReach.partners ?? [])]
+  const accountId = plan.value?.accountId
+  funds.value = accountId === undefined || accountId === null
+    ? []
+    : await localFinanceSource().funds(accountId).catch(() => myFunds.value.filter(entry => entry.account.id === accountId).map(entry => entry.fund))
   if (keepsBooks.value) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
       listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),
@@ -164,7 +192,14 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
           <MutedText tag="p" data-testid="finance-dues-plan-facts">
             {{ accountName }} · {{ plan.year }} · {{ t('finance.dues.dueOn', {date: formatDate(plan.dueOn)}) }} · {{ formatCents(plan.amountCents) }}
           </MutedText>
-          <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-dues'}">{{ t('finance.dues.back') }}</SecondaryButton>
+          <ButtonRow>
+            <SecondaryButton v-if="plan.sourceEventId !== null && plan.sourceEventDate !== null" :icon="['fas', 'calendar']"
+                             :to="{name: 'event-detail-date', params: {id: plan.sourceEventId, date: plan.sourceEventDate}}"
+                             data-testid="finance-dues-plan-event">
+              {{ t('finance.dues.event.toEvent', {date: formatDate(plan.sourceEventDate)}) }}
+            </SecondaryButton>
+            <SecondaryButton :icon="['fas', 'chevron-left']" :to="{name: 'finance-dues'}">{{ t('finance.dues.back') }}</SecondaryButton>
+          </ButtonRow>
         </div>
         <div v-if="keepsBooks" class="flex items-center gap-2">
           <SecondaryButton :icon="['fas', 'user-plus']" data-testid="finance-dues-plan-add" @click="addOpen = true">{{ t('finance.dues.addMembers') }}</SecondaryButton>
@@ -180,7 +215,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
           <div class="flex justify-end">
             <TableColumnPicker :table="table"/>
           </div>
-          <DuesEntryTable :table="table" :today="today" :books-of="booksOf" :empty-message="t('finance.dues.entriesEmpty')"
+          <DuesEntryTable :table="table" :today="today" :books-of="booksOf" :keeps-whole="keepsWholeOf" :empty-message="t('finance.dues.entriesEmpty')"
                           @pay="entry => openFor(entry, 'pay')" @payments="entry => openFor(entry, 'payments')"
                           @amount="entry => openFor(entry, 'amount')" @waive="entry => openFor(entry, 'waive')"
                           @unwaive="unwaiving.run" @remove="requestRemoveEntry" @invoice="askInvoice" @invoice-file="saveInvoice.run"/>
@@ -188,7 +223,7 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
       </div>
     </AsyncSection>
     <template v-if="plan">
-      <DuesPlanDialog v-model="editOpen" :plan="plan" :accounts="bookkeeping" :categories="categories" :choices="choices" :today="today"
+      <DuesPlanDialog v-model="editOpen" :plan="plan" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices" :today="today"
                       :on-saved="reloadPlan"/>
       <AddDuesMembersDialog v-model="addOpen" :plan="plan" :choices="choices" :on-added="reloadPlan"/>
     </template>

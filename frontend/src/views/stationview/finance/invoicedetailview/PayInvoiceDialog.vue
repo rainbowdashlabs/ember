@@ -20,6 +20,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {getPaymentCode} from '@/api/finance'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Pays an open invoice: on the day given, it is booked on the invoice's account with the invoice's
@@ -85,8 +86,10 @@ onBeforeUnmount(letGo)
 <template>
   <Modal v-model="open" size="md">
     <div class="space-y-4">
-      <SubHeader>{{ t('finance.payment.title') }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.payment.hint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.payment.title') }}</SubHeader>
+        <HintIcon :text="t('finance.payment.hint')"/>
+      </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.payment.paidOn')">
           <DateInput v-model="paidOn" data-testid="finance-payment-day"/>

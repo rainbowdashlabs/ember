@@ -573,7 +573,69 @@ public enum FinanceRefusal implements Refusal {
 
     /** A donation receipt naming as donor somebody who does not look after the member who donated. */
     RECEIPT_DONOR_NOT_GUARDIAN(
-            187, HttpStatus.BAD_REQUEST, "Only a guardian of the member who donated is named in their place");
+            187, HttpStatus.BAD_REQUEST, "Only a guardian of the member who donated is named in their place"),
+
+    /** Asking a fee for an appointment without running appointments. */
+    DUES_EVENT_NOT_RUN(188, HttpStatus.FORBIDDEN, "Only whoever runs appointments asks a fee for one"),
+
+    /** A fee asked for an appointment that is not at this station. */
+    DUES_EVENT_NOT_HERE(189, HttpStatus.NOT_FOUND, "That appointment is not here"),
+
+    /** A fee asked for a date the appointment does not fall on, or for no date at all. */
+    DUES_EVENT_DATE_INVALID(190, HttpStatus.BAD_REQUEST, "The appointment does not take place on that date"),
+
+    /** A fund that is not part of the account named, or not there at all. */
+    FUND_NOT_HERE(191, HttpStatus.NOT_FOUND, "That fund is not part of this account"),
+
+    /** A new booking on a fund no longer in use. */
+    FUND_ARCHIVED(192, HttpStatus.CONFLICT, "That fund is archived and takes no new bookings"),
+
+    /** A fund without a name, or with the name of another fund of the same account. */
+    FUND_NAME_INVALID(193, HttpStatus.BAD_REQUEST, "A fund needs a name no other fund of the account carries"),
+
+    /** A fund with bookings, or the first fund of a split account, removed. */
+    FUND_IN_USE(194, HttpStatus.CONFLICT, "A fund with bookings, and the first fund of an account, stay"),
+
+    /** Bookings moved between funds by someone who keeps the books of one fund only, or in a closed year. */
+    FUND_MOVE_REFUSED(
+            195,
+            HttpStatus.FORBIDDEN,
+            "Only whoever keeps the books of the whole account moves bookings between funds of an open year"),
+
+    /** An account split a second time. */
+    ACCOUNT_ALREADY_SPLIT(196, HttpStatus.CONFLICT, "That account is already split into funds"),
+
+    /** A fund added to an account that is not split. */
+    ACCOUNT_NOT_SPLIT(197, HttpStatus.CONFLICT, "Split the account first, then add funds to it"),
+
+    /** Something only a whole shared account takes, asked of a fund shared on its own. */
+    SHARED_FUND_ONLY(
+            198, HttpStatus.FORBIDDEN, "Only a fund of this account is shared, and this belongs to the whole account"),
+
+    /** A payment a partner station expects that is not on this account, or not expected at all. */
+    EXPECTED_PAYMENT_NOT_HERE(199, HttpStatus.NOT_FOUND, "No such payment is expected on this account"),
+
+    /** A booking that took a payment a partner station expects, which changes and goes with that payment only. */
+    BOOKING_PAYS_EXPECTED(
+            200,
+            HttpStatus.CONFLICT,
+            "This booking took a payment a partner station expects; take it back there instead"),
+
+    /** A sync of expected payments that names an entry or reference which cannot be expected. */
+    EXPECTED_PAYMENT_INVALID(201, HttpStatus.BAD_REQUEST, "An expected payment needs a valid reference and an amount"),
+
+    /** Dues collected on a partner's account whose partnership ended or whose account is no longer shared. */
+    DUES_TARGET_GONE(
+            202,
+            HttpStatus.CONFLICT,
+            "The partner account these dues are collected on is no longer shared with this station"),
+
+    /** A partner station reported a payment for dues it does not collect for this station. */
+    COLLECTED_PAYMENT_NOT_HERE(203, HttpStatus.NOT_FOUND, "Those dues are not collected on that partner's account"),
+
+    /** An invoice for dues collected on a partner's account, whose holder belongs to the partner. */
+    DUES_INVOICE_PARTNER(
+            204, HttpStatus.CONFLICT, "Dues collected on a partner's account take no invoice from this station");
 
     private final Definition definition;
 

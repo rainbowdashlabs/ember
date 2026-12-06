@@ -24,11 +24,12 @@ import AccountDialog from './AccountDialog.vue'
 import AccountSetupTable from './AccountSetupTable.vue'
 import ClosedYearsDialog from './ClosedYearsDialog.vue'
 import AccountSharesDialog from './AccountSharesDialog.vue'
+import FundsDialog from './FundsDialog.vue'
 
 /**
  * Every account of the station with its holder, its kind and who uses it: adding and changing accounts, reopening a
  * closed year of one, archiving one that is no longer used or taking it back, deleting one with everything recorded
- * on it, and sharing one with partner stations. An account naming nobody is marked, because nobody reaches it.
+ * on it, sharing one with partner stations, and splitting one into funds of several holders. An account naming nobody is marked, because nobody reaches it.
  * Without a holder no account can be added, so the panel then points to the holders instead.
  */
 const props = defineProps<{
@@ -51,6 +52,14 @@ const yearsOf = ref<AccountSetup | null>(null)
 function openYears(setup: AccountSetup) {
   yearsOf.value = setup
   yearsOpen.value = true
+}
+
+const splitting = ref<AccountSetup | null>(null)
+const fundsOpen = ref(false)
+
+function openFunds(setup: AccountSetup) {
+  splitting.value = setup
+  fundsOpen.value = true
 }
 
 const sharing = ref<AccountSetup | null>(null)
@@ -103,9 +112,10 @@ const table = useDataTable<AccountSetup>({
     </div>
     <FailureAlert :failure="failure ?? archiving.failure.value"/>
     <AccountSetupTable :table="table" :archiving="archiving.running.value"
-                       @edit="openDialog" @years="openYears" @share="openShares" @archive="archiving.run" @remove="requestDelete"/>
+                       @edit="openDialog" @years="openYears" @share="openShares" @funds="openFunds" @archive="archiving.run" @remove="requestDelete"/>
     <ClosedYearsDialog v-model="yearsOpen" :account="yearsOf?.account ?? null"/>
     <AccountSharesDialog v-if="sharing" v-model="sharesOpen" :account="sharing.account"/>
+    <FundsDialog v-if="splitting" v-model="fundsOpen" :account="splitting.account" :holders="holders" :choices="choices"/>
     <AccountDialog v-model="dialogOpen" :setup="editing" :holders="holders" :choices="choices" :on-saved="onChanged"/>
     <ConfirmDeleteModal v-model="removeOpen" :message="t('finance.setup.accounts.removeConfirm', {name: removing?.account.name ?? ''})"
                         confirm-test-id="finance-account-remove-confirm" @confirm="confirmRemove"/>

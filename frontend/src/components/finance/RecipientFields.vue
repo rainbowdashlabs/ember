@@ -31,10 +31,10 @@ const {t} = useI18n()
   <div class="space-y-4">
     <PayeeFields v-model="draft" :members="members" :counterparties="counterparties"/>
     <div class="grid gap-4 sm:grid-cols-2">
-      <LabelledField :label="t('finance.documents.address')" :help="t('finance.documents.addressHelp')" hint>
+      <LabelledField help-as-hint :label="t('finance.documents.address')" :help="t('finance.documents.addressHelp')" hint>
         <TextAreaInput v-model="draft.address" :rows="3" maxlength="500" data-testid="finance-document-address"/>
       </LabelledField>
-      <LabelledField :label="t('finance.documents.email')" :help="t('finance.documents.emailHelp')" hint>
+      <LabelledField help-as-hint :label="t('finance.documents.email')" :help="t('finance.documents.emailHelp')" hint>
         <TextInput v-model="draft.email" type="email" maxlength="254" data-testid="finance-document-email"/>
       </LabelledField>
     </div>

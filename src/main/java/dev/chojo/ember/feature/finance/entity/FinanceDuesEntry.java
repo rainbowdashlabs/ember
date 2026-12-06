@@ -21,14 +21,22 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param amountCents  what the member owes, in euro cents: the least they owe or more where they chose to pay more
  * @param minimumCents the least the member owes, which the planning counts: the plan's amount for them or what was
  *                     set by hand
+ * @param reference    the reference leading the purpose of a payment, such as B7K3F9Q
  * @param paidCents    what the payments on it add up to
  * @param waiveReason  why the dues were let go, empty otherwise and for a reader who does not keep the books
+ * @param unregistered whether the dues were let go because the member is no longer signed up for the appointment
+ *                     the plan follows
  * @param amountSet    whether the amount was set by hand, which a change of the plan's amounts leaves alone
  * @param planName     what the plan is called
  * @param year         the year the dues are for
  * @param dueOn        the day the dues are due
- * @param accountId    the account the dues are paid into
+ * @param accountId    the own account the dues are paid into, or null where they are collected on a partner's
+ * @param fundId          the fund of the split account the dues are paid into, or null
+ * @param sourceEventId   the appointment whose sign-ups the plan follows, or null
+ * @param sourceEventDate the date of that appointment, or null
  * @param documentId   the invoice issued for the dues, null while none was
+ * @param partnerAccountId the account of a partner station the dues are collected on, as this station knows it,
+ *                         or null
  */
 public record FinanceDuesEntry(
         int id,
@@ -38,17 +46,23 @@ public record FinanceDuesEntry(
         String memberName,
         long amountCents,
         long minimumCents,
+        String reference,
         long paidCents,
         DuesStatus status,
         String waiveReason,
+        boolean unregistered,
         boolean amountSet,
         String planName,
         int year,
         LocalDate dueOn,
-        int accountId,
+        @Nullable Integer accountId,
+        @Nullable Integer fundId,
+        @Nullable Integer sourceEventId,
+        @Nullable LocalDate sourceEventDate,
         @Nullable Integer documentId,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        @Nullable Integer partnerAccountId) {
 
     /** Reads an entry row joined with its plan and the sum of its payments. */
     public static RowMapping<FinanceDuesEntry> map() {
@@ -63,17 +77,23 @@ public record FinanceDuesEntry(
                     row.getString("member_name"),
                     amount,
                     row.getLong("minimum_cents"),
+                    row.getString("reference"),
                     paid,
                     DuesStatus.of(row.getBoolean("waived"), amount, paid),
                     row.getString("waive_reason"),
+                    row.getBoolean("unregistered"),
                     row.getBoolean("amount_set"),
                     row.getString("plan_name"),
                     row.getInt("year"),
                     row.getObject("due_on", LocalDate.class),
-                    row.getInt("account_id"),
+                    row.getObject("account_id", Integer.class),
+                    row.getObject("fund_id", Integer.class),
+                    row.getObject("source_event_id", Integer.class),
+                    row.getObject("source_event_date", LocalDate.class),
                     row.getObject("document_id", Integer.class),
                     row.get("created_at", INSTANT_TIMESTAMP),
-                    row.get("updated_at", INSTANT_TIMESTAMP));
+                    row.get("updated_at", INSTANT_TIMESTAMP),
+                    row.getObject("partner_account_id", Integer.class));
         };
     }
 
@@ -91,17 +111,23 @@ public record FinanceDuesEntry(
                 memberName,
                 amountCents,
                 minimumCents,
+                reference,
                 paidCents,
                 status,
                 "",
+                unregistered,
                 amountSet,
                 planName,
                 year,
                 dueOn,
                 accountId,
+                fundId,
+                sourceEventId,
+                sourceEventDate,
                 documentId,
                 createdAt,
-                updatedAt);
+                updatedAt,
+                partnerAccountId);
     }
 
     /**

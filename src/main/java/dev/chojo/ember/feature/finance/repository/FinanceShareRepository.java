@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.repository;
 
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAccountShare;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerActivity;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
@@ -14,12 +15,16 @@ import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING;
 
 /**
@@ -34,11 +39,139 @@ public class FinanceShareRepository {
             id, station_id, account_id, partner_station_uid, partner_name, actor_name, action, subject, happened_at""";
 
     /**
-     * An account shared with a partner, with how far.
+     * An account shared with a partner, or one fund of it, with how far.
      *
-     * @param uid the public identity of the account
+     * @param uid  the public identity of the account, or of the fund where only a fund is shared
+     * @param fund the fund shared, or null where the whole account is
      */
-    public record SharedAccount(FinanceAccount account, UUID uid, FinanceShareLevel level) {}
+    public record SharedAccount(
+            FinanceAccount account,
+            UUID uid,
+            FinanceShareLevel level,
+            @Nullable FinanceFund fund) {
+
+        /**
+         * A whole account shared.
+         *
+         * @param account the account
+         * @param uid     its public identity
+         * @param level   how far it is shared
+         */
+        public SharedAccount(FinanceAccount account, UUID uid, FinanceShareLevel level) {
+            this(account, uid, level, null);
+        }
+
+        /**
+         * The fund shared, if only a fund is.
+         *
+         * @return its id, or null for a whole account
+         */
+        public @Nullable Integer fundId() {
+            return fund == null ? null : fund.id();
+        }
+    }
+
+    private static final String FUND_COLUMNS = """
+            f.id AS fund_id, f.account_id AS fund_account_id, f.holder_id AS fund_holder_id, f.name AS fund_name,
+            f.opening_balance_cents, f.archived AS fund_archived, f.created_at AS fund_created_at, f.uid AS fund_uid""";
+
+    /**
+     * Shares a fund with a partner, or changes how far.
+     *
+     * @param fundId    the fund
+     * @param partnerId the partner
+     * @param level     how far
+     */
+    public void shareFund(int fundId, int partnerId, FinanceShareLevel level) {
+        query("""
+                INSERT INTO finance_fund_share(fund_id, partner_id, level)
+                VALUES (:fund_id, :partner_id, :level)
+                ON CONFLICT (fund_id, partner_id) DO UPDATE SET level = excluded.level;""")
+                .single(call().bind("fund_id", fundId)
+                        .bind("partner_id", partnerId)
+                        .bind("level", level))
+                .insert();
+    }
+
+    /**
+     * Stops sharing a fund with a partner.
+     *
+     * @param fundId    the fund
+     * @param partnerId the partner
+     * @return whether it was shared
+     */
+    public boolean unshareFund(int fundId, int partnerId) {
+        return query("DELETE FROM finance_fund_share WHERE fund_id = :fund_id AND partner_id = :partner_id;")
+                .single(call().bind("fund_id", fundId).bind("partner_id", partnerId))
+                .delete()
+                .changed();
+    }
+
+    /**
+     * Takes the share of a fund with a partner for the running transaction, as for a whole account.
+     *
+     * @param fundId    the fund
+     * @param partnerId the partner
+     * @return how far it is shared, empty when it is not
+     */
+    public Optional<FinanceShareLevel> lockFundShare(int fundId, int partnerId) {
+        return query("""
+                        SELECT level FROM finance_fund_share
+                        WHERE fund_id = :fund_id AND partner_id = :partner_id
+                        FOR SHARE;""")
+                .single(call().bind("fund_id", fundId).bind("partner_id", partnerId))
+                .map(row -> FinanceShareLevel.valueOf(row.getString("level")))
+                .first();
+    }
+
+    /**
+     * The partners a fund is shared with.
+     *
+     * @param fundId the fund
+     * @return the shares, by the partner's name
+     */
+    public List<FinanceAccountShare> sharesOfFund(int fundId) {
+        return query("""
+                SELECT f.account_id, s.partner_id, s.level, p.partner_station_id, p.partner_station_name
+                FROM finance_fund_share s
+                JOIN finance_fund f ON f.id = s.fund_id
+                JOIN federation_partner p ON p.id = s.partner_id
+                WHERE s.fund_id = :fund_id
+                ORDER BY lower(coalesce(p.partner_station_name, '')), s.partner_id;""")
+                .single(call().bind("fund_id", fundId))
+                .map(row -> new FinanceAccountShare(
+                        row.getInt("account_id"),
+                        row.getInt("partner_id"),
+                        row.get("partner_station_id", UUID_STRING),
+                        row.getString("partner_station_name"),
+                        row.getEnum("level", FinanceShareLevel.class)))
+                .all();
+    }
+
+    private List<SharedAccount> sharedFunds(int partnerId, @Nullable UUID uid) {
+        return query("""
+                SELECT %s, %s, s.level
+                FROM finance_fund_share s
+                JOIN finance_fund f ON f.id = s.fund_id
+                JOIN finance_account a ON a.id = f.account_id
+                WHERE s.partner_id = :partner_id
+                  AND (CAST(:uid AS UUID) IS NULL OR f.uid = CAST(:uid AS UUID))
+                ORDER BY a.archived, lower(a.name), f.id;""", ACCOUNT_COLUMNS, FUND_COLUMNS)
+                .single(call().bind("partner_id", partnerId).bind("uid", uid, UUID_STRING))
+                .map(row -> new SharedAccount(
+                        FinanceAccount.map().map(row),
+                        row.get("fund_uid", UUID_STRING),
+                        row.getEnum("level", FinanceShareLevel.class),
+                        new FinanceFund(
+                                row.getInt("fund_id"),
+                                row.getInt("fund_account_id"),
+                                row.getInt("fund_holder_id"),
+                                row.getString("fund_name"),
+                                row.getLong("opening_balance_cents"),
+                                row.getBoolean("fund_archived"),
+                                row.get("fund_created_at", INSTANT_TIMESTAMP))))
+                .all();
+    }
 
     /**
      * The public identity of an account.
@@ -133,7 +266,7 @@ public class FinanceShareRepository {
      * @return the accounts, by name
      */
     public List<SharedAccount> sharedWith(int partnerId) {
-        return query("""
+        var whole = query("""
                 SELECT %s, a.uid, s.level
                 FROM finance_account_share s
                 JOIN finance_account a ON a.id = s.account_id
@@ -145,6 +278,15 @@ public class FinanceShareRepository {
                         row.get("uid", UUID_STRING),
                         row.getEnum("level", FinanceShareLevel.class)))
                 .all();
+        var all = new ArrayList<>(whole);
+        all.addAll(sharedFunds(partnerId, null));
+        all.sort(Comparator.comparing((SharedAccount shared) -> shared.account().archived())
+                .thenComparing(shared -> shared.account().name().toLowerCase(Locale.ROOT))
+                .thenComparing(shared -> {
+                    var fund = shared.fund();
+                    return fund == null ? "" : fund.name().toLowerCase(Locale.ROOT);
+                }));
+        return all;
     }
 
     /**
@@ -165,7 +307,8 @@ public class FinanceShareRepository {
                         FinanceAccount.map().map(row),
                         row.get("uid", UUID_STRING),
                         row.getEnum("level", FinanceShareLevel.class)))
-                .first();
+                .first()
+                .or(() -> sharedFunds(partnerId, uid).stream().findFirst());
     }
 
     /**

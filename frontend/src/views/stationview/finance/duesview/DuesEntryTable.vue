@@ -27,8 +27,10 @@ import type {DataTableApi} from '@/composables/useDataTable'
 defineProps<{
   table: DataTableApi<FinanceDuesEntry>
   today: string
-  /** Whether the reader keeps the books of an account, and so of the dues paid into it. */
-  booksOf: (accountId: number) => boolean
+  /** Whether the reader keeps the books of dues: of their account or fund, or of the partner's account they go to. */
+  booksOf: (entry: FinanceDuesEntry) => boolean
+  /** Whether the reader keeps the books of a whole own account, who alone issues invoices from templates. */
+  keepsWhole?: (accountId: number | null) => boolean
   /** Whether the plan is linked, for a list across plans. */
   linkPlans?: boolean
   emptyMessage: string
@@ -64,13 +66,13 @@ const emitters: Record<DuesMenuAction, (row: FinanceDuesEntry) => void> = {
       <AppLink :href="`/station/finance/dues/${row.planId}`">{{ row.planName }}</AppLink>
     </template>
     <template #cell-status="{row}">
-      <span :title="row.waiveReason || undefined"><DuesStatusBadge :status="row.status" :overdue="duesOverdue(row, today)"/></span>
+      <span :title="row.waiveReason || undefined"><DuesStatusBadge :status="row.status" :overdue="duesOverdue(row, today)" :unregistered="row.unregistered"/></span>
     </template>
     <template #actions="{row}">
       <div class="flex items-center gap-1">
-        <IconButton v-if="booksOf(row.accountId) && row.status === DuesStatus.OPEN" :icon="['fas', 'money-bill-wave']" :label="t('finance.dues.pay')"
+        <IconButton v-if="booksOf(row) && row.status === DuesStatus.OPEN" :icon="['fas', 'money-bill-wave']" :label="t('finance.dues.pay')"
                     :data-testid="`finance-dues-pay-${row.id}`" @click="emit('pay', row)"/>
-        <template v-for="(menu, index) in [duesMenu(row, booksOf(row.accountId), linkPlans)]" :key="index">
+        <template v-for="(menu, index) in [duesMenu(row, booksOf(row), linkPlans, keepsWhole ? keepsWhole(row.accountId) : true)]" :key="index">
           <ActionsMenu v-if="menu.length > 0" :label="t('finance.dues.menu')" :test-id="`finance-dues-menu-${row.id}`">
             <DropdownMenuItem v-for="item in menu" :key="item.action" :icon="['fas', item.icon]" :destructive="item.action === 'remove'"
                               :data-testid="`finance-dues-${item.testId}-${row.id}`" @click="emitters[item.action](row)">

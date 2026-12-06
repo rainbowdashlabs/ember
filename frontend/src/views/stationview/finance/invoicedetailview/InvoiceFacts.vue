@@ -7,7 +7,7 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import type {FinanceCategory, FinanceInvoice, ReadableAccount} from '@/api/generated/schema'
+import type {FinanceCategory, FinanceFund, FinanceInvoice, ReadableAccount} from '@/api/generated/schema'
 import {percentAsInput} from '@/components/finance/invoices'
 import {formatCents} from '@/components/finance/money'
 import {formatDate} from '@/util/format'
@@ -17,6 +17,8 @@ const props = defineProps<{
   invoice: FinanceInvoice
   categories: readonly FinanceCategory[]
   accounts: readonly ReadableAccount[]
+  /** The funds of the invoice's account, none when it is not split. */
+  funds?: readonly FinanceFund[]
 }>()
 
 const {t} = useI18n()
@@ -26,6 +28,7 @@ const facts = computed(() => {
   return [
     {key: 'direction', label: t('finance.invoices.direction'), value: t(`finance.invoices.directionName.${invoice.direction}`)},
     {key: 'account', label: t('finance.invoices.account'), value: props.accounts.find(readable => readable.account.id === invoice.accountId)?.account.name ?? ''},
+    {key: 'fund', label: t('finance.funds.fund'), value: props.funds?.find(fund => fund.id === invoice.fundId)?.name ?? ''},
     {key: 'category', label: t('finance.bookings.category'), value: props.categories.find(category => category.id === invoice.categoryId)?.name ?? ''},
     {key: 'payee', label: t('finance.invoices.payee'), value: invoice.counterpartyName},
     {key: 'number', label: t('finance.invoices.number'), value: invoice.invoiceNumber},

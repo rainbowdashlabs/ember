@@ -34,7 +34,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceInvoiceRepository {
     private static final String COLUMNS = """
-            id, station_id, document_id, direction, status, account_id, category_id, counterparty_id, member_id,
+            id, station_id, document_id, direction, status, account_id, fund_id, category_id, counterparty_id, member_id,
             counterparty_name, invoice_number, invoice_date, due_date, amount_cents, vat_rate_permille, vat_cents,
             note, booking_id, paid_on, paid_copy, created_by, created_at, updated_at, reading""";
     private static final String QUALIFIED = SqlSupport.alias("i", COLUMNS);
@@ -283,9 +283,11 @@ public class FinanceInvoiceRepository {
                 """
                 INSERT
                 INTO
-                    finance_invoice(station_id, document_id, direction, status, created_by, account_id, category_id)
+                    finance_invoice(station_id, document_id, direction, status, created_by, account_id, category_id,
+                                    fund_id)
                 VALUES
-                    (:station_id, :document_id, :direction, 'INBOX', :created_by, :account_id, :category_id)
+                    (:station_id, :document_id, :direction, 'INBOX', :created_by, :account_id, :category_id,
+                     (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id))
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("document_id", documentId)
@@ -295,6 +297,18 @@ public class FinanceInvoiceRepository {
                         .bind("category_id", categoryId),
                 FinanceInvoice.map(),
                 COLUMNS);
+    }
+
+    /**
+     * Places an invoice on a fund of its account.
+     *
+     * @param id     the invoice
+     * @param fundId the fund
+     */
+    public void setFund(int id, int fundId) {
+        query("UPDATE finance_invoice SET fund_id = :fund_id WHERE id = :id;")
+                .single(call().bind("id", id).bind("fund_id", fundId))
+                .update();
     }
 
     /**
@@ -311,6 +325,8 @@ public class FinanceInvoiceRepository {
                 UPDATE finance_invoice
                 SET direction = :direction,
                     account_id = :account_id,
+                    fund_id = COALESCE(CAST(:fund_id AS INTEGER),
+                                       (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id)),
                     category_id = :category_id,
                     counterparty_id = :counterparty_id,
                     member_id = :member_id,
@@ -330,6 +346,7 @@ public class FinanceInvoiceRepository {
                         .bind("expected", expected)
                         .bind("direction", draft.direction())
                         .bind("account_id", draft.accountId())
+                        .bind("fund_id", draft.fundId())
                         .bind("category_id", draft.categoryId())
                         .bind("counterparty_id", draft.counterpartyId())
                         .bind("member_id", draft.memberId())

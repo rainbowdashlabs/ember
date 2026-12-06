@@ -34,11 +34,11 @@ const nobody = computed(() => !openToMembers.value && namesNobody({bookkeepers: 
 
 <template>
   <div class="space-y-4">
-    <LabelledField :label="t('finance.setup.accounts.bookkeepers')" :help="t('finance.setup.accounts.bookkeepersHelp')">
+    <LabelledField help-as-hint :label="t('finance.setup.accounts.bookkeepers')" :help="t('finance.setup.accounts.bookkeepersHelp')">
       <RestrictionPicker v-model="bookkeepers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                          show-members :empty-text="t('finance.setup.accounts.nobody')" data-testid="finance-account-bookkeepers"/>
     </LabelledField>
-    <LabelledField :label="t('finance.setup.accounts.viewers')" :help="t('finance.setup.accounts.viewersHelp')">
+    <LabelledField help-as-hint :label="t('finance.setup.accounts.viewers')" :help="t('finance.setup.accounts.viewersHelp')">
       <RestrictionPicker v-model="viewers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                          show-members :empty-text="t('finance.setup.accounts.nobody')" data-testid="finance-account-viewers"/>
     </LabelledField>

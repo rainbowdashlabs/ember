@@ -36,6 +36,7 @@ const samples = SAMPLE_STATEMENT_LINES.map(view => ({view, choice: view.line.out
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeStatement.reviewTitle')">
+      <p>{{ t('helpCenter.financeFunds.statementText') }}</p>
       <p>{{ t('helpCenter.financeStatement.reviewText') }}</p>
       <BulletList>
         <li>{{ t('helpCenter.financeStatement.payText') }}</li>

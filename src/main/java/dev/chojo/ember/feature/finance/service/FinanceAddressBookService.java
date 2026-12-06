@@ -63,7 +63,7 @@ public class FinanceAddressBookService {
      * @return the counterparties, archived ones last
      */
     public List<Counterparty> counterparties(StationSession session) {
-        access.requireKeepsBooks(session);
+        access.requirePays(session);
         return book.findByStation(session.stationId());
     }
 
@@ -75,7 +75,7 @@ public class FinanceAddressBookService {
      * @return the counterparty
      */
     public Counterparty requireCounterparty(StationSession session, int counterpartyId) {
-        access.requireKeepsBooks(session);
+        access.requirePays(session);
         return book.findById(counterpartyId)
                 .filter(found -> found.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
@@ -185,7 +185,7 @@ public class FinanceAddressBookService {
      * @return the member's id
      */
     public int requireMemberHere(StationSession session, int memberId) {
-        access.requireKeepsBooks(session);
+        access.requirePays(session);
         return members.findById(memberId)
                 .filter(member -> member.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.MEMBER_NOT_HERE::raise)
@@ -199,7 +199,7 @@ public class FinanceAddressBookService {
      * @return one entry per member who has bank details
      */
     public List<MemberBankDetails> memberBanks(StationSession session) {
-        access.requireKeepsBooks(session);
+        access.requirePays(session);
         return book.banksAt(session.stationId());
     }
 

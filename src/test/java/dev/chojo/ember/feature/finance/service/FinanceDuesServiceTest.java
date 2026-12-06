@@ -15,6 +15,11 @@ import dev.chojo.ember.event.DomainEventHandler;
 import dev.chojo.ember.event.events.DuesOwed;
 import dev.chojo.ember.event.events.DuesPaid;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.checklist.entity.ChecklistCell;
+import dev.chojo.ember.feature.checklist.service.ChecklistService;
+import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
+import dev.chojo.ember.feature.events.entity.RegistrationStatus;
+import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -29,12 +34,14 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.handler.EventDuesAnswerHandler;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
@@ -43,6 +50,7 @@ import dev.chojo.ember.feature.members.entity.TagVisibility;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -51,10 +59,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -100,7 +110,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         var categoryRepo = new FinanceCategoryRepository();
         var duesRepo = new FinanceDuesRepository();
         var holders = new FinanceHolderRepository();
-        var access = new FinanceAccessService(accounts, restrictionService);
+        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
         bookingService = new FinanceBookingService(
                 bookings,
@@ -110,6 +120,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 duesRepo,
                 access,
                 payees,
+                new FinanceFundRepository(),
                 stationRepo);
         dues = new FinanceDuesService(
                 duesRepo,
@@ -745,6 +756,324 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(7000L, reread(managerEntry).amountCents());
     }
 
+    /**
+     * A fee asked for an appointment is owed by whoever is accepted on its date, and follows each member's sign-up as
+     * it is stored: an automatic acceptance adds the member, a withdrawal lets unpaid dues go, accepted again they owe
+     * again, paid dues stay. A person owing dues again by hand wins over later changes of others and over the
+     * member's answers to other dates; a member who left the station, or one accepted while the account is archived,
+     * owes nothing new. Only whoever runs appointments asks such a fee, for a date it falls on.
+     */
+    @Test
+    void aFeeFollowsTheSignUpsOfAnAppointment() {
+        var eventDues = new EventDuesService(
+                dues,
+                new FinanceDuesRepository(),
+                eventRepo,
+                eventRegistrationRepo,
+                stationMemberRepo,
+                occurrenceCalendar);
+        var signUps = newEventServices(new DomainEventBus(Set.of(new EventDuesAnswerHandler(() -> eventDues))))
+                .registration();
+        var date = LocalDate.of(2046, 7, 10);
+        var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
+        var camp = eventRepo.create(
+                station.id(),
+                "Zeltlager",
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                start,
+                start.plusSeconds(3600),
+                null,
+                true,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
+        eventRegistrationRepo.create(camp.id(), adult.id(), date, RegistrationStatus.ACCEPTED, null);
+        var draft = new DuesPlanDraft(fees.id(), "Zeltlager 2046", 2046, 4000L, DUE, List.of());
+        var runner = stationSession(keeper, StationPermission.EVENT_EDIT);
+
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_NOT_RUN,
+                () -> eventDues.createFor(
+                        session(keeper), FinanceDuesService.DuesTarget.own(account.id()), draft, camp.id(), date));
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_NOT_HERE,
+                () -> eventDues.createFor(
+                        runner, FinanceDuesService.DuesTarget.own(account.id()), draft, Integer.MAX_VALUE, date));
+        assertRefused(
+                FinanceRefusal.DUES_EVENT_DATE_INVALID,
+                () -> eventDues.createFor(
+                        runner, FinanceDuesService.DuesTarget.own(account.id()), draft, camp.id(), date.plusDays(1)));
+        var plan = eventDues.createFor(runner, FinanceDuesService.DuesTarget.own(account.id()), draft, camp.id(), date);
+        assertEquals(camp.id(), plan.sourceEventId());
+        assertEquals(date, plan.sourceEventDate());
+        assertEquals(List.of(adult.id()), memberIdsOf(dues.entries(session(keeper), plan)));
+        var stranger = stationMemberRepo.create(
+                elsewhere.id(),
+                accountRepo.create("dues-stranger@test.com", "Sven", "Stranger").id());
+        assertEquals(List.of(plan.id()), planIdsOf(dues.plansFollowing(session(keeper), camp.id(), date)));
+        assertEquals(List.of(), planIdsOf(dues.plansFollowing(session(keeper), camp.id(), date.plusDays(7))));
+        assertEquals(List.of(), planIdsOf(dues.plansFollowing(session(adult), camp.id(), date)));
+        assertEquals(List.of(), planIdsOf(dues.plansFollowing(stationSession(stranger), camp.id(), date)));
+
+        signUps.register(camp.id(), youth.id(), date, true, null);
+        var youthEntry = entryOf(dues.entries(session(keeper), plan), youth);
+        assertEquals(DuesStatus.OPEN, youthEntry.status());
+
+        var adultSignUp = eventRegistrationRepo.findByEventAndDate(camp.id(), date).stream()
+                .filter(registration -> registration.memberId() == adult.id())
+                .findFirst()
+                .orElseThrow();
+        eventRegistrationRepo.updateStatus(adultSignUp.id(), RegistrationStatus.WITHDRAWN);
+        eventDues.follow(station.id(), camp.id(), adult.id(), date);
+        var adultEntry = entryOf(dues.entries(session(keeper), plan), adult);
+        assertEquals(DuesStatus.WAIVED, adultEntry.status());
+        assertTrue(adultEntry.unregistered());
+
+        dues.unwaive(session(keeper), adultEntry);
+        eventDues.follow(station.id(), camp.id(), youth.id(), date);
+        eventDues.follow(station.id(), camp.id(), adult.id(), date.plusDays(7));
+        assertEquals(
+                DuesStatus.OPEN,
+                entryOf(dues.entries(session(keeper), plan), adult).status());
+
+        dues.pay(session(keeper), youthEntry, DUE, 1000L, null);
+        var youthSignUp = eventRegistrationRepo.findByEventAndDate(camp.id(), date).stream()
+                .filter(registration -> registration.memberId() == youth.id())
+                .findFirst()
+                .orElseThrow();
+        eventRegistrationRepo.updateStatus(youthSignUp.id(), RegistrationStatus.WITHDRAWN);
+        eventDues.follow(station.id(), camp.id(), youth.id(), date);
+        assertEquals(
+                DuesStatus.OPEN,
+                entryOf(dues.entries(session(keeper), plan), youth).status());
+
+        var leaverAccount = accountRepo.create("dues-leaver@test.com", "Lea", "Leaver");
+        try {
+            var leaver = stationMemberRepo.create(station.id(), leaverAccount.id());
+            eventRegistrationRepo.create(camp.id(), leaver.id(), date, RegistrationStatus.ACCEPTED, null);
+            stationMemberRepo.setFormer(leaver.id(), true);
+            eventDues.follow(station.id(), camp.id(), leaver.id(), date);
+            assertFalse(memberIdsOf(dues.entries(session(keeper), plan)).contains(leaver.id()));
+        } finally {
+            accountRepo.delete(leaverAccount.id());
+        }
+
+        var latecomerAccount = accountRepo.create("dues-latecomer@test.com", "Lars", "Latecomer");
+        try {
+            var latecomer = stationMemberRepo.create(station.id(), latecomerAccount.id());
+            eventRegistrationRepo.create(camp.id(), latecomer.id(), date, RegistrationStatus.ACCEPTED, null);
+            new FinanceAccountRepository().setArchived(account.id(), true);
+            eventDues.follow(station.id(), camp.id(), latecomer.id(), date);
+            assertFalse(memberIdsOf(dues.entries(session(keeper), plan)).contains(latecomer.id()));
+        } finally {
+            new FinanceAccountRepository().setArchived(account.id(), false);
+            accountRepo.delete(latecomerAccount.id());
+        }
+
+        eventDues.moveDate(camp.id(), date, date.plusDays(7));
+        assertEquals(
+                date.plusDays(7),
+                dues.plans(session(keeper)).stream()
+                        .filter(found -> found.id() == plan.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .sourceEventDate());
+    }
+
+    /**
+     * A checklist column tied to a payment request is ticked for a member whose dues are paid in the sense of their
+     * status: a part payment, dues let go and dues raised above what was paid tick nothing. Untying it
+     * brings the hand-written ticks back.
+     */
+    @Test
+    void aTiedChecklistColumnFollowsThePayments() {
+        var checklists = new ChecklistService(
+                checklistRepo,
+                stationMemberRepo,
+                memberGroupRepo,
+                userTagRepo,
+                eventRegistrationRepo,
+                privateTags,
+                new FinanceDuesRepository());
+        var plan = dues.create(
+                session(keeper),
+                account.id(),
+                new DuesPlanDraft(fees.id(), "Liste 2047", 2047, 2000L, DUE, List.of()),
+                payers(adult, youth, reader, payingReader));
+        var list = checklistRepo.create(station.id(), "Lager", "", RestrictionMode.OR, keeper.id(), null, null);
+        var adultRow = checklistRepo.createEntry(list.id(), adult.id());
+        var youthRow = checklistRepo.createEntry(list.id(), youth.id());
+        var readerRow = checklistRepo.createEntry(list.id(), reader.id());
+        var waivedRow = checklistRepo.createEntry(list.id(), payingReader.id());
+        var column = checklists.addColumn(list.id(), "Bezahlt", "", null);
+        checklists.writeCell(youthRow.id(), column.id(), true, null, keeper.id());
+        var entries = dues.entries(session(keeper), plan);
+        dues.pay(session(keeper), entryOf(entries, adult), DUE, null, null);
+        dues.pay(session(keeper), entryOf(entries, youth), DUE, 1000L, null);
+        dues.changeAmount(session(keeper), entryOf(entries, reader), 3000L);
+        dues.pay(session(keeper), entryOf(dues.entries(session(keeper), plan), reader), DUE, 2000L, null);
+        dues.waive(session(keeper), entryOf(entries, payingReader), "Ehrenmitglied");
+
+        var tied = checklists.tieColumn(column, plan.id());
+        var tiedTicks = ticksOf(checklists, list.id(), tied.id());
+        checklists.tieColumn(tied, null);
+        var handTicks = ticksOf(checklists, list.id(), tied.id());
+
+        assertEquals(plan.id(), tied.duesPlanId());
+        assertEquals(Set.of(adultRow.id()), tiedTicks);
+        assertEquals(Set.of(youthRow.id()), handTicks);
+        assertFalse(tiedTicks.contains(readerRow.id()) || tiedTicks.contains(waivedRow.id()));
+    }
+
+    private static Set<Integer> ticksOf(ChecklistService checklists, int listId, int columnId) {
+        return checklists.findCells(listId).stream()
+                .filter(cell -> cell.columnId() == columnId && cell.checked())
+                .map(ChecklistCell::entryId)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * A plan on a split account is paid into the fund it names, its first fund when it names none, and its payments are
+     * booked there, also once the fund was archived; a new plan on an archived fund, and naming a fund on an account that
+     * is not split, are refused.
+     */
+    @Test
+    void aPlanIsPaidIntoItsFund() {
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holderId, "Geteilt", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), holderId, "Förderverein", 0);
+        var youthFund = funds.create(split.id(), holderId, "Jugend", 0);
+
+        var forYouth = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Jugend 2048", 2048, 1500L, DUE, List.of(), false, youthFund.id()),
+                payers(adult));
+        var forFirst = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Verein 2048", 2048, 1500L, DUE, List.of()),
+                payers(adult));
+        funds.setArchived(youthFund.id(), true);
+        var booking =
+                dues.pay(session(keeper), entryOf(dues.entries(session(keeper), forYouth), adult), DUE, null, null);
+
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED,
+                () -> dues.create(
+                        session(keeper),
+                        split.id(),
+                        new DuesPlanDraft(fees.id(), "Archiv", 2048, 1500L, DUE, List.of(), false, youthFund.id()),
+                        payers(adult)));
+        assertEquals(youthFund.id(), forYouth.fundId());
+        assertEquals(first.id(), forFirst.fundId());
+        assertEquals(youthFund.id(), booking.fundId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> dues.create(
+                        session(keeper),
+                        account.id(),
+                        new DuesPlanDraft(fees.id(), "Falsch", 2048, 1500L, DUE, List.of(), false, youthFund.id()),
+                        payers(adult)));
+    }
+
+    /** Splitting an account puts the plans already on it into its first fund. */
+    @Test
+    void splittingPutsThePlansIntoTheFirstFund() {
+        var later = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holderId, "Später geteilt", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var before = dues.create(
+                session(keeper),
+                later.id(),
+                new DuesPlanDraft(fees.id(), "Vorher 2049", 2049, 1000L, DUE, List.of()),
+                payers(adult));
+        var funds = new FinanceFundRepository();
+        var first = funds.create(later.id(), holderId, "Verein", 0);
+        funds.assignUnassigned(later.id(), first.id());
+
+        assertEquals(first.id(), dues.requirePlan(session(keeper), before.id()).fundId());
+    }
+
+    /**
+     * Whoever keeps the books of one fund only reads, sets up and is paid the dues of that fund, and reaches nothing
+     * of another fund of the same account.
+     */
+    @Test
+    void aFundsPeopleKeepTheDuesOfTheirFund() {
+        var split = setup.createAccount(
+                        station.id(),
+                        new AccountDraft(holderId, "Geteilt Leute", AccountKind.BANK, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(split.id(), holderId, "Verein", 0);
+        var youthFund = funds.create(split.id(), holderId, "Jugend", 0);
+        var fundKeeper = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("dues-fund@test.com", "Fiona", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, youthFund.id(), only(fundKeeper));
+        var ours = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Jugend 2049", 2049, 1000L, DUE, List.of(), false, youthFund.id()),
+                payers(adult));
+        var theirs = dues.create(
+                session(keeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Verein 2049", 2049, 1000L, DUE, List.of(), false, first.id()),
+                payers(adult));
+
+        var seen = dues.plans(session(fundKeeper)).stream()
+                .map(FinanceDuesPlan::id)
+                .toList();
+        var booking =
+                dues.pay(session(fundKeeper), entryOf(dues.entries(session(fundKeeper), ours), adult), DUE, null, null);
+        var own = dues.create(
+                session(fundKeeper),
+                split.id(),
+                new DuesPlanDraft(fees.id(), "Zeltlager 2049", 2049, 500L, DUE, List.of(), false, youthFund.id()),
+                payers(adult));
+
+        assertTrue(seen.contains(ours.id()));
+        assertFalse(seen.contains(theirs.id()));
+        assertEquals(youthFund.id(), booking.fundId());
+        assertEquals(youthFund.id(), own.fundId());
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(session(fundKeeper), theirs.id()));
+        var theirEntry = entryOf(dues.entries(session(keeper), theirs), adult);
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE, () -> dues.pay(session(fundKeeper), theirEntry, DUE, null, null));
+        var fundViewer = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("dues-fund-viewer@test.com", "Vera", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(fundViewer));
+        assertEquals(ours.id(), dues.requirePlan(session(fundViewer), ours.id()).id());
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> dues.waive(session(fundViewer), entryOf(dues.entries(session(fundViewer), ours), adult), null));
+        assertRefused(
+                FinanceRefusal.ACCOUNT_NOT_HERE,
+                () -> dues.create(
+                        session(fundKeeper),
+                        split.id(),
+                        new DuesPlanDraft(fees.id(), "Fremd 2049", 2049, 500L, DUE, List.of(), false, first.id()),
+                        payers(adult)));
+    }
+
     /** Changing a plan turns members setting their own dues on and off; a change that leaves it out turns it off. */
     @Test
     void aChangeOfThePlanTurnsOwnDuesOnAndOff() {
@@ -817,8 +1146,16 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 .orElseThrow();
     }
 
+    private static List<Integer> memberIdsOf(List<FinanceDuesEntry> entries) {
+        return entries.stream().map(FinanceDuesEntry::memberId).toList();
+    }
+
     private static FinanceDuesEntry reread(FinanceDuesEntry entry) {
         return dues.requireEntry(session(keeper), entry.id());
+    }
+
+    private static List<Integer> planIdsOf(List<FinanceDuesPlan> plans) {
+        return plans.stream().map(FinanceDuesPlan::id).toList();
     }
 
     private static StationSession session(StationMember who) {

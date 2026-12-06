@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.BudgetVisibility;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -24,11 +25,13 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
@@ -69,7 +72,7 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
                 stationRepo);
-        var access = new FinanceAccessService(financeAccounts, restrictionService);
+        var access = new FinanceAccessService(financeAccounts, new FinanceFundRepository(), restrictionService);
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -614,6 +617,90 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
 
     private static StationSession foreignManager() {
         return stationSession(foreignMember, StationPermission.FINANCE_MANAGER);
+    }
+
+    /**
+     * A budget of a fund needs an account and a fund of it, not an archived one; a part takes its frame's fund and may
+     * not leave it; a frame with parts keeps its fund; a copy to the next year keeps the fund.
+     */
+    @Test
+    void aBudgetIsKeptForAFundOfItsAccount() {
+        var category = categories.create(station.id(), new CategoryDraft(null, "Fonds", CategoryDirection.EXPENSE));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Fund holder", null, null, null, null, null, null, null));
+        var account = setup.createAccount(station.id(), cash(holder.id(), "Fund account"), nobody(), nobody())
+                .account();
+        var other = setup.createAccount(station.id(), cash(holder.id(), "Fund other"), nobody(), nobody())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        var spare = funds.create(account.id(), holder.id(), "Rücklage", 0);
+        funds.setArchived(spare.id(), true);
+
+        var frame = budgets.create(manager(), inFund(category.id(), account.id(), null, 2029, youthFund.id()));
+        var part = budgets.create(manager(), inFund(category.id(), account.id(), frame.id(), null, null));
+
+        assertEquals(youthFund.id(), frame.fundId());
+        assertEquals(youthFund.id(), part.fundId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> budgets.create(manager(), inFund(category.id(), null, null, 2029, youthFund.id())));
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> budgets.create(manager(), inFund(category.id(), other.id(), null, 2029, youthFund.id())));
+        assertRefused(
+                FinanceRefusal.FUND_ARCHIVED,
+                () -> budgets.create(manager(), inFund(category.id(), account.id(), null, 2029, spare.id())));
+        assertRefused(
+                FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME,
+                () -> budgets.create(manager(), inFund(category.id(), account.id(), frame.id(), null, first.id())));
+        assertRefused(
+                FinanceRefusal.BUDGET_HAS_PARTS,
+                () -> budgets.update(manager(), frame, inFund(category.id(), account.id(), null, 2029, first.id())));
+        var copied = budgets.copyPreviousYear(manager(), 2030).stream()
+                .filter(budget -> budget.categoryId() == category.id())
+                .toList();
+        assertEquals(
+                List.of(youthFund.id(), youthFund.id()),
+                copied.stream().map(FinanceBudget::fundId).toList());
+    }
+
+    /** Whoever reads one fund only sees the budgets kept for that fund, not those of another fund of the account. */
+    @Test
+    void aFundsReadersSeeItsBudgets() {
+        var category =
+                categories.create(station.id(), new CategoryDraft(null, "Fondsblick", CategoryDirection.EXPENSE));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Fund reader holder", null, null, null, null, null, null, null));
+        var account = setup.createAccount(station.id(), cash(holder.id(), "Fund reader account"), nobody(), nobody())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        var fundReader = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("budget-fund@test.com", "Fred", "Fund").id());
+        restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(fundReader));
+        var ours = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, youthFund.id()));
+        var theirs = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, first.id()));
+        var wholeAccount = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, null));
+        var stationWide = budgets.create(manager(), inFund(category.id(), null, null, 2028, null));
+
+        var views = budgets.budgets(stationSession(fundReader), 2028);
+        var seen = ids(views);
+
+        assertTrue(seen.contains(ours.id()));
+        assertFalse(seen.contains(theirs.id()));
+        assertFalse(seen.contains(wholeAccount.id()));
+        assertTrue(seen.contains(stationWide.id()));
+        assertNull(viewOf(views, stationWide.id()).spending().usedCents());
+        assertNotNull(viewOf(views, ours.id()).spending().usedCents());
+    }
+
+    private static BudgetDraft inFund(
+            int categoryId, Integer accountId, Integer parentId, Integer year, Integer fundId) {
+        return new BudgetDraft(categoryId, accountId, parentId, null, year, 500, 0, null, fundId);
     }
 
     private static StationMember stranger() {

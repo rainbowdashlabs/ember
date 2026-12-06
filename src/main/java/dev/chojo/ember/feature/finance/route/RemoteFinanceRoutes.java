@@ -62,6 +62,7 @@ public class RemoteFinanceRoutes implements Routes {
     private static final String DUES_ENTRY = ACCOUNT + "/dues/entries/{entryId}";
     private static final String STATEMENT = ACCOUNT + "/statements/{statementId}";
     private static final String YEAR = ACCOUNT + "/years/{year}";
+    private static final String EXPECTED_ENTRY = ACCOUNT + "/expected/entries/{entryId}";
 
     public static final FederationEndpoint LIST_ACCOUNTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, "/remote/finance/accounts", RemoteFinanceAccount.class);
@@ -173,6 +174,24 @@ public class RemoteFinanceRoutes implements Routes {
     public static final FederationEndpoint GET_DOCUMENT_FILE = FederationEndpoint.get(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/documents/{documentId}/file", RemoteFinanceFile.class);
 
+    public static final FederationEndpoint SYNC_EXPECTED = FederationEndpoint.put(
+            FederationSurface.FINANCE_SHARE,
+            ACCOUNT + "/expected/plans/{planId}",
+            RemoteExpectedSync.class,
+            RemoteExpectedResult.class);
+    public static final FederationEndpoint PAY_EXPECTED = FederationEndpoint.post(
+            FederationSurface.FINANCE_SHARE,
+            EXPECTED_ENTRY + "/payments",
+            RemoteDuesPayment.class,
+            FinanceBooking.class);
+    public static final FederationEndpoint UNDO_EXPECTED = FederationEndpoint.delete(
+            FederationSurface.FINANCE_SHARE,
+            EXPECTED_ENTRY + "/payments/{bookingId}",
+            RemoteFinanceActor.class,
+            Void.class);
+    public static final FederationEndpoint REPORT_COLLECTED = FederationEndpoint.post(
+            FederationSurface.FINANCE_SHARE, "/remote/finance/collected", RemoteCollectedPayment.class, Void.class);
+
     public static final List<FederationEndpoint> CONTRACT = List.of(
             LIST_ACCOUNTS,
             GET_SETTINGS,
@@ -216,7 +235,11 @@ public class RemoteFinanceRoutes implements Routes {
             GET_YEAR_REPORT,
             GET_YEAR_ARCHIVE,
             LIST_DOCUMENTS,
-            GET_DOCUMENT_FILE);
+            GET_DOCUMENT_FILE,
+            SYNC_EXPECTED,
+            PAY_EXPECTED,
+            UNDO_EXPECTED,
+            REPORT_COLLECTED);
 
     private final FederationEndpoints endpoints;
 
@@ -241,6 +264,8 @@ public class RemoteFinanceRoutes implements Routes {
      * @param bic      its BIC, or null
      * @param bankName its bank, or null
      * @param level    how far it is shared
+     * @param fundId   the fund at the serving station where only one fund of the account is shared, or null
+     * @param holderName who the money on it belongs to: the fund's holder where a fund is shared, else the account's
      */
     public record RemoteFinanceAccount(
             int id,
@@ -251,7 +276,9 @@ public class RemoteFinanceRoutes implements Routes {
             @Nullable String bic,
             @Nullable String bankName,
             boolean archived,
-            FinanceShareLevel level) {}
+            FinanceShareLevel level,
+            @Nullable Integer fundId,
+            String holderName) {}
 
     /**
      * How the serving station keeps its finances, as far as reading a shared account takes it.
@@ -370,6 +397,46 @@ public class RemoteFinanceRoutes implements Routes {
             @Nullable LocalDate paidOn,
             @Nullable Long amountCents,
             @Nullable String purpose) {}
+
+    /**
+     * The open dues of one plan of a partner station collected on an account or fund shared with it, sent whole each
+     * time the plan or its dues change. The keeping station then expects exactly these payments for the plan.
+     *
+     * @param categoryId the category of the keeping station the payments are booked on
+     * @param planName   the plan's name, for the people of the keeping station
+     * @param entries    the dues still open, neither paid in full nor let go
+     */
+    public record RemoteExpectedSync(int categoryId, String planName, List<RemoteExpectedEntry> entries) {}
+
+    /**
+     * One open dues entry a partner station collects.
+     *
+     * @param entryId     the entry at the partner station
+     * @param reference   the reference its member pays with
+     * @param amountCents what the member owes
+     * @param purpose     what the member writes on the transfer
+     */
+    public record RemoteExpectedEntry(int entryId, String reference, long amountCents, String purpose) {}
+
+    /**
+     * What the keeping station made of a sync.
+     *
+     * @param takenEntryIds the entries whose reference already belongs to other dues on the account; the partner
+     *                      draws new ones and sends the plan again
+     */
+    public record RemoteExpectedResult(List<Integer> takenEntryIds) {}
+
+    /**
+     * A payment of dues a station collects on a partner's account, or its undo, as the keeping station reports it.
+     *
+     * @param entryId     the dues entry at the collecting station
+     * @param bookingId   the booking at the keeping station that took the money
+     * @param amountCents what was paid
+     * @param paidOn      the day it was booked on
+     * @param undone      whether the booking was taken back
+     */
+    public record RemoteCollectedPayment(
+            int entryId, int bookingId, long amountCents, LocalDate paidOn, boolean undone) {}
 
     /**
      * A bank statement file a partner's bookkeeper reads.

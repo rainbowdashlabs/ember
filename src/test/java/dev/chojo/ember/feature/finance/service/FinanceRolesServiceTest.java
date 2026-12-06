@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -66,7 +67,7 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        var access = new FinanceAccessService(FINANCE_ACCOUNTS, restrictionService);
+        var access = new FinanceAccessService(FINANCE_ACCOUNTS, new FinanceFundRepository(), restrictionService);
         roles = new FinanceRolesService(access, PARTNERS, new FinanceBudgetRepository(), CATEGORY_REPO);
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
@@ -121,8 +122,8 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 only(keeper),
                 only(viewer));
 
-        assertEquals(new FinanceRoles(true, true, false, false, true), roles.rolesOf(stationSession(viewer)));
-        assertEquals(new FinanceRoles(true, true, true, false, true), roles.rolesOf(stationSession(keeper)));
+        assertEquals(new FinanceRoles(true, true, false, false, true, false), roles.rolesOf(stationSession(viewer)));
+        assertEquals(new FinanceRoles(true, true, true, false, true, false), roles.rolesOf(stationSession(keeper)));
     }
 
     /** Owning a budget opens the plan without reading an account. */
@@ -135,7 +136,7 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
                 stationSession(manager, StationPermission.FINANCE_MANAGER),
                 new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(owner)));
 
-        assertEquals(new FinanceRoles(false, false, false, true, true), roles.rolesOf(stationSession(owner)));
+        assertEquals(new FinanceRoles(false, false, false, true, true, false), roles.rolesOf(stationSession(owner)));
     }
 
     /**
@@ -176,21 +177,21 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
         for (var access : List.of(AccountAccess.VIEWER, AccountAccess.BOOKKEEPER)) {
             when(PARTNERS.reached(any(), any()))
                     .thenReturn(List.of(new FinancePartnerService.Reached(partner, shared, access)));
-            assertEquals(new FinanceRoles(true, false, false, false, true), roles.rolesOf(keeper));
+            assertEquals(new FinanceRoles(true, false, false, false, true, false), roles.rolesOf(keeper));
         }
 
         when(PARTNERS.reached(any(), any())).thenReturn(List.of());
         when(PARTNERS.sharingPartners(anyInt())).thenReturn(List.of(partner));
         when(PARTNERS.ownedBudgets(any(), anyInt())).thenReturn(List.of(4));
-        assertEquals(new FinanceRoles(false, false, false, true, true), roles.rolesOf(keeper));
+        assertEquals(new FinanceRoles(false, false, false, true, true, false), roles.rolesOf(keeper));
     }
 
     private static FinanceRoles none() {
-        return new FinanceRoles(false, false, false, false, false);
+        return new FinanceRoles(false, false, false, false, false, false);
     }
 
     private static FinanceRoles planOnly() {
-        return new FinanceRoles(false, false, false, false, true);
+        return new FinanceRoles(false, false, false, false, true, false);
     }
 
     private static StationMember member(String email) {

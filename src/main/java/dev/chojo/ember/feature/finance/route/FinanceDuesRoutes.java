@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
@@ -15,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
+import dev.chojo.ember.feature.finance.service.EventDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -33,7 +35,9 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.feature.finance.route.PaymentCodeQuery.amountOf;
@@ -49,11 +53,13 @@ public class FinanceDuesRoutes implements Routes {
 
     private final FinanceDuesService dues;
     private final FinanceDuesGuards guards;
+    private final EventDuesService eventDues;
 
     @Inject
-    public FinanceDuesRoutes(FinanceDuesService dues, FinanceDuesGuards guards) {
+    public FinanceDuesRoutes(FinanceDuesService dues, FinanceDuesGuards guards, EventDuesService eventDues) {
         this.dues = dues;
         this.guards = guards;
+        this.eventDues = eventDues;
     }
 
     @Override
@@ -61,6 +67,8 @@ public class FinanceDuesRoutes implements Routes {
         String base = prefix + "/finance/dues";
         routes.get(base + "/plans", this::plans, StationPermission.LOGIN, StationModule.FINANCE);
         routes.post(base + "/plans", this::create, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.post(base + "/plans/event", this::createForEvent, StationPermission.LOGIN, StationModule.FINANCE);
+        routes.get(base + "/plans/event", this::plansForEvent, StationPermission.LOGIN, StationModule.FINANCE);
         routes.get(base + "/plans/{id}", this::plan, StationPermission.LOGIN, StationModule.FINANCE);
         routes.put(base + "/plans/{id}", this::update, StationPermission.LOGIN, StationModule.FINANCE);
         routes.delete(base + "/plans/{id}", this::delete, StationPermission.LOGIN, StationModule.FINANCE);
@@ -104,7 +112,52 @@ public class FinanceDuesRoutes implements Routes {
     private void create(Context ctx) {
         var request = ctx.bodyAsClass(FinanceDuesPlanRequest.class);
         ctx.status(HttpStatus.CREATED)
-                .json(dues.create(StationSession.from(ctx), request.accountId(), request.draft(), request.payers()));
+                .json(dues.create(
+                        StationSession.from(ctx),
+                        FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId()),
+                        request.draft(),
+                        request.payers()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/dues/plans/event",
+            methods = HttpMethod.POST,
+            summary = "Ask a fee for one date of an appointment of those accepted there, following its sign-ups",
+            tags = {"Finance"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceEventDuesRequest.class)),
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceDuesPlan.class)))
+    private void createForEvent(Context ctx) {
+        var request = ctx.bodyAsClass(FinanceEventDuesRequest.class);
+        LocalDate eventDate = request.eventDate();
+        if (eventDate == null) throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
+        ctx.status(HttpStatus.CREATED)
+                .json(eventDues.createFor(
+                        StationSession.from(ctx),
+                        FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId()),
+                        request.draft(),
+                        request.eventId(),
+                        eventDate));
+    }
+
+    @OpenApi(
+            path = "/api/v1/finance/dues/plans/event",
+            methods = HttpMethod.GET,
+            summary = "The payment requests of one date of an appointment, paid into accounts the caller reads",
+            tags = {"Finance"},
+            queryParams = {
+                @OpenApiParam(name = "eventId", type = Integer.class, required = true),
+                @OpenApiParam(name = "date", type = LocalDate.class, required = true, description = "An ISO date")
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDuesPlan[].class)))
+    private void plansForEvent(Context ctx) {
+        int eventId = ctx.queryParamAsClass("eventId", Integer.class).get();
+        LocalDate date;
+        try {
+            date = LocalDate.parse(Objects.requireNonNullElse(ctx.queryParam("date"), ""));
+        } catch (DateTimeParseException e) {
+            throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
+        }
+        ctx.json(dues.plansFollowing(StationSession.from(ctx), eventId, date));
     }
 
     @OpenApi(
@@ -331,8 +384,9 @@ public class FinanceDuesRoutes implements Routes {
     /**
      * A new dues plan.
      *
-     * @param accountId    the account the dues are paid into, one the caller keeps the books of
-     * @param categoryId   the category of income the payments are booked on
+     * @param accountId    the own account the dues are paid into, one the caller keeps the books of; left out where
+     *                     they are collected on a partner's account
+     * @param categoryId   the category of income the payments are booked on, the partner's where collected there
      * @param name         what the plan is called
      * @param year         the year the dues are for
      * @param amountCents  what a member owes, in euro cents
@@ -340,9 +394,12 @@ public class FinanceDuesRoutes implements Routes {
      * @param rates        lower amounts for the members of some groups
      * @param payers       who owes the dues; naming nobody means every current member
      * @param membersRaise whether a member may set their own open dues higher, no when left out
+     * @param fundId       the fund of a split account the dues are paid into, its first fund when left out
+     * @param partnerAccountId the account of a partner station the dues are collected on instead, as this station
+     *                         knows it; one shared as manager whose books the caller keeps
      */
     public record FinanceDuesPlanRequest(
-            int accountId,
+            @Nullable Integer accountId,
             @Nullable Integer categoryId,
             @Nullable String name,
             int year,
@@ -350,10 +407,49 @@ public class FinanceDuesRoutes implements Routes {
             @Nullable LocalDate dueOn,
             @Nullable List<FinanceDuesRate> rates,
             @Nullable RestrictionAudience payers,
-            @Nullable Boolean membersRaise) {
+            @Nullable Boolean membersRaise,
+            @Nullable Integer fundId,
+            @Nullable Integer partnerAccountId) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
-                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise));
+                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);
+        }
+    }
+
+    /**
+     * A fee asked for one date of an appointment.
+     *
+     * @param accountId    the own account the fee is paid into, one the caller keeps the books of; left out where
+     *                     it is collected on a partner's account
+     * @param eventId      the appointment
+     * @param eventDate    the date of it whose accepted sign-ups owe the fee
+     * @param categoryId   the category of income the payments are booked on
+     * @param name         what the request is called
+     * @param year         the year the fee is for
+     * @param amountCents  what a participant owes, in euro cents
+     * @param dueOn        the day the fee is due
+     * @param rates        lower amounts for the members of some groups
+     * @param membersRaise whether a participant may set their own fee higher, no when left out
+     * @param fundId       the fund of a split account the fee is paid into, its first fund when left out
+     * @param partnerAccountId the account of a partner station the fee is collected on instead, as this station
+     *                         knows it
+     */
+    public record FinanceEventDuesRequest(
+            @Nullable Integer accountId,
+            int eventId,
+            @Nullable LocalDate eventDate,
+            @Nullable Integer categoryId,
+            @Nullable String name,
+            int year,
+            long amountCents,
+            @Nullable LocalDate dueOn,
+            @Nullable List<FinanceDuesRate> rates,
+            @Nullable Boolean membersRaise,
+            @Nullable Integer fundId,
+            @Nullable Integer partnerAccountId) {
+        DuesPlanDraft draft() {
+            return new DuesPlanDraft(
+                    categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);
         }
     }
 

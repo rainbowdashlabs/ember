@@ -22,6 +22,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {csvHeadings, decodeStatement, isCamt, REQUIRED_MAPPING_FIELDS} from '@/components/finance/statements'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import StatementColumns from './StatementColumns.vue'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Reads a bank statement file for an account and opens its review. A CAMT.053 file needs nothing more. A CSV
@@ -93,8 +94,10 @@ watch(open, async isOpen => {
 <template>
   <Modal v-model="open" size="lg">
     <div class="space-y-4" data-testid="finance-statement-upload">
-      <SubHeader>{{ t('finance.statements.uploadTitle') }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.statements.uploadHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.statements.uploadTitle') }}</SubHeader>
+        <HintIcon :text="t('finance.statements.uploadHint')"/>
+      </div>
       <FileUploadField :max-size="MAX_BYTES" accept=".xml,.csv,.txt,text/csv,application/xml,text/xml"
                        :label="t('finance.statements.uploadPick')" :disabled="running" droppable @select="pick"/>
       <MutedText v-if="file" tag="p" size="sm" data-testid="finance-statement-file">

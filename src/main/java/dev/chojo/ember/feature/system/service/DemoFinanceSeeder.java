@@ -604,20 +604,16 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * A bank statement read for the giro account: the bank's fee of the latest month matched to its booking,
-         * and three lines still waiting for review: the outfitter's open invoice, the dues of the member still
-         * owing them in full, and a donation.
+         * A bank statement read for the giro account: the dues of the member still owing them in full, booked on
+         * import by the reference in their purpose, the bank's fee of the latest month matched to its booking, and
+         * two lines still waiting for review: the outfitter's open invoice and a donation.
          */
         private void statement() {
             var csv = new StringBuilder("Buchungstag;Betrag;Verwendungszweck;Name;IBAN\n");
             csv.append(row(
                     on(1, 1), "-349,00", "Rechnung " + year + "-117", "Feuerwehrbedarf Müller GmbH", SUPPLIER_IBAN));
             csv.append(row(
-                    on(1, 1),
-                    euros(owing.leftCents()),
-                    "Jahresbeitrag " + year + " " + owing.memberName(),
-                    owing.memberName(),
-                    null));
+                    on(1, 1), euros(owing.leftCents()), FinanceDuesService.purposeOf(owing), owing.memberName(), null));
             csv.append(row(on(1, 1), "100,00", "Spende Sommerfest", "Bäckerei Korn", null));
             var fee = bookings.bookings(keeper, readable(giro), year).stream()
                     .map(line -> line.booking())
