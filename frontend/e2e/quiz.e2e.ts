@@ -404,7 +404,7 @@ test.describe('Quiz gap questions', () => {
 
         await page.getByRole('button', {name: 'Speichern'}).last().click()
 
-        const row = page.getByTestId('gap-text').filter({hasText: marker})
+        const row = page.getByTestId('gap-text').filter({hasText: marker}).first()
         await expect(row).toHaveText(`${marker}: Ein C-Schlauch ist 15 Meter lang.`)
         await expect(row.getByTestId('gap-answer')).toHaveText('15 Meter')
 

@@ -257,6 +257,38 @@ class AiServiceTest {
         assertTrue(params.maxCompletionTokens().isEmpty());
     }
 
+    @Test
+    void aConversionAnswersTheRewrittenQuestionOfTheTargetType() {
+        OpenAIClient client = answering("""
+                [{"title":"Wofür steht PSA?","config":{"options":[{"text":"Persönliche Schutzausrüstung","correct":true},\
+                {"text":"Pflicht-Schutzanzug","correct":false}],"pointsPerCorrect":1}}]""");
+        when(credentials.stationKey(1, AiVendor.OPENAI)).thenReturn(Optional.of("key"));
+        when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
+
+        var converted = service.convertQuestion(
+                1, 1, AiVendor.OPENAI, null, "Frage: Wofür steht PSA?", QuizQuestionType.MULTIPLE_CHOICE, "de");
+
+        assertEquals("Wofür steht PSA?", converted.title());
+        assertTrue(converted.config().contains("Pflicht-Schutzanzug"));
+        verify(client).close();
+    }
+
+    @Test
+    void aConversionWithoutAFittingAnswerIsRefusedByItsCause() {
+        OpenAIClient client = answering("[{\"title\":\"Nur Text\",\"config\":{}}]");
+        when(credentials.stationKey(1, AiVendor.OPENAI)).thenReturn(Optional.of("key"));
+        when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.convertQuestion(
+                        1, 1, AiVendor.OPENAI, null, "Frage", QuizQuestionType.MULTIPLE_CHOICE, null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.convertQuestion(
+                        2, 2, AiVendor.CLAUDE, null, "Frage", QuizQuestionType.MULTIPLE_CHOICE, "de"));
+    }
+
     private static OpenAIClient answering(String text) {
         OpenAIClient client = mock(OpenAIClient.class, RETURNS_DEEP_STUBS);
         ChatCompletion completion = mock(ChatCompletion.class);
