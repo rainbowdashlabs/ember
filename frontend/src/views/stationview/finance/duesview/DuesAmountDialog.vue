@@ -66,7 +66,7 @@ watch(open, isOpen => {
   <Modal v-model="open" size="sm">
     <div v-if="entry" class="space-y-4">
       <SubHeader>{{ t('finance.dues.changeAmount') }}</SubHeader>
-      <LabelledField :label="entry.memberName" :help="hint">
+      <LabelledField help-as-hint :label="entry.memberName" :help="hint">
         <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-amount"/>
       </LabelledField>
       <FailureAlert :failure="failure"/>

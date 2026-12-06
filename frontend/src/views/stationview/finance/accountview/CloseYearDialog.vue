@@ -20,6 +20,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {formatCents, parseEuro} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {apiErrorCode} from '@/util/apiError'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 const BALANCE_DIFFERS = 'FI-124'
 
@@ -67,8 +68,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="md">
     <div class="space-y-4">
-      <SubHeader>{{ t('finance.yearClose.closeTitle', {year: state.year}) }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.yearClose.closeHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.yearClose.closeTitle', {year: state.year}) }}</SubHeader>
+        <HintIcon :text="t('finance.yearClose.closeHint')"/>
+      </div>
       <MutedText v-if="mismatched" tag="p" size="sm" data-testid="finance-year-ledger">
         {{ t('finance.yearClose.differs') }} {{ t('finance.yearClose.ledger', {amount: formatCents(state.closingCents)}) }}
       </MutedText>

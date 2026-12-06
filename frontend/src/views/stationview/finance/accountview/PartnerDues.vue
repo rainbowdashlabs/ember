@@ -20,6 +20,7 @@ import {formatCents, parseEuro} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {formatDate} from '@/util/format'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * The open dues paid into an account a partner station shares, for whoever keeps its books here: a payment is booked
@@ -72,8 +73,10 @@ const undoing = useAsyncAction(async (entry: FinanceDuesEntry, payment: FinanceD
 
 <template>
   <NeutralContainer class="space-y-3" data-testid="finance-partner-dues">
-    <SubHeader>{{ t('finance.federation.duesTitle') }}</SubHeader>
-    <MutedText tag="p" size="sm">{{ t('finance.federation.duesHint') }}</MutedText>
+    <div class="flex items-center gap-1">
+      <SubHeader>{{ t('finance.federation.duesTitle') }}</SubHeader>
+      <HintIcon :text="t('finance.federation.duesHint')"/>
+    </div>
     <FailureAlert :failure="paying.failure.value ?? showing.failure.value ?? undoing.failure.value"/>
     <MutedText v-if="entries.length === 0" tag="p" size="sm" data-testid="finance-partner-dues-none">{{ t('finance.federation.duesNone') }}</MutedText>
     <ul v-else class="divide-y divide-(--border)">

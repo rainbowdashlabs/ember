@@ -2905,6 +2905,7 @@ export default {
             note: 'Notiz',
         },
         addressBook: {
+            menu: 'Aktionen zum Eintrag',
             create: 'Eintrag anlegen',
             edit: 'Eintrag bearbeiten',
             empty: 'Noch steht niemand im Adressbuch.',
@@ -3245,6 +3246,7 @@ export default {
             },
         },
         reimbursements: {
+            menu: 'Aktionen zur Erstattung',
             status: {
                 SUBMITTED: 'Eingereicht',
                 APPROVED: 'Freigegeben',
@@ -3442,6 +3444,7 @@ export default {
             invoiceFile: 'Rechnung speichern',
         },
         documents: {
+            menu: 'Aktionen zum Dokument',
             kind: {
                 INVOICE: 'Rechnung',
                 DONATION_RECEIPT: 'Zuwendungsbestätigung',
@@ -3488,9 +3491,9 @@ export default {
             paidOn: 'Bezahlt am',
             pay: 'Bezahlen',
             paidLine: 'Bezahlt am {date}',
-            bookingNumber: '(Buchung {number})',
             fromAccount: 'von',
             intoAccount: 'auf',
+            bookingNumber: '(Buchung {number})',
             undo: 'Zahlung zurücknehmen',
             undoConfirm: 'Die Zahlung zurücknehmen? Die Buchung wird gelöscht, die gestempelte Kopie verworfen, und die Rechnung ist wieder offen.',
             stampedCopy: 'Gestempelte Kopie',

@@ -7,12 +7,13 @@
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import type {Counterparty} from '@/api/generated/schema'
 import type {DataTableApi} from '@/composables/useDataTable'
 import {formatIban} from '@/components/finance/accounts'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 
 /**
  * The address book as a table, each entry with buttons to draw a payment code for it, to change it,
@@ -49,11 +50,18 @@ const {t} = useI18n()
       <div class="flex items-center gap-1">
         <IconButton :icon="['fas', 'qrcode']" :label="t('finance.paymentCode.open')" :disabled="!row.iban"
                     :data-testid="`finance-counterparty-code-${row.id}`" @click="emit('paymentCode', row)"/>
-        <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" :data-testid="`finance-counterparty-edit-${row.id}`" @click="emit('edit', row)"/>
-        <IconButton :icon="row.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']"
-                    :label="row.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive')"
-                    :disabled="archiving" :data-testid="`finance-counterparty-archive-${row.id}`" @click="emit('archive', row)"/>
-        <DeleteButton :label="t('common.delete')" :data-testid="`finance-counterparty-remove-${row.id}`" @click="emit('remove', row)"/>
+        <ActionsMenu :label="t('finance.addressBook.menu')" :test-id="`finance-counterparty-menu-${row.id}`">
+          <DropdownMenuItem :icon="['fas', 'pen']" :data-testid="`finance-counterparty-edit-${row.id}`" @click="emit('edit', row)">
+            {{ t('common.edit') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem :icon="row.archived ? ['fas', 'box-open'] : ['fas', 'box-archive']" :disabled="archiving"
+                            :data-testid="`finance-counterparty-archive-${row.id}`" @click="emit('archive', row)">
+            {{ row.archived ? t('finance.setup.accounts.unarchive') : t('finance.setup.accounts.archive') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem :icon="['fas', 'trash']" destructive :data-testid="`finance-counterparty-remove-${row.id}`" @click="emit('remove', row)">
+            {{ t('common.delete') }}
+          </DropdownMenuItem>
+        </ActionsMenu>
       </div>
     </template>
     <template #empty>

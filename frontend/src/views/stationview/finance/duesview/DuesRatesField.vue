@@ -29,7 +29,7 @@ function setGroup(index: number, value: string | number | null | undefined) {
 </script>
 
 <template>
-  <LabelledField :label="t('finance.dues.rates')" :help="t('finance.dues.ratesHelp')" hint>
+  <LabelledField help-as-hint :label="t('finance.dues.rates')" :help="t('finance.dues.ratesHelp')" hint>
     <div class="space-y-2">
       <div v-for="(rate, index) in rates" :key="index" class="flex items-center gap-2" :data-testid="`finance-dues-rate-${index}`">
         <SelectInput :model-value="rate.groupId" class="min-w-0 flex-1" @update:model-value="value => setGroup(index, value)">

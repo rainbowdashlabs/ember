@@ -70,7 +70,7 @@ watch(open, isOpen => {
         <LabelledField :label="t('finance.payment.paidOn')">
           <DateInput v-model="paidOn" data-testid="finance-dues-paid-on"/>
         </LabelledField>
-        <LabelledField :label="t('finance.dues.amount')" :help="t('finance.dues.payAmountHelp')" :error="amountError" hint>
+        <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.payAmountHelp')" :error="amountError" hint>
           <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-pay-amount"/>
         </LabelledField>
         <LabelledField :label="t('finance.bookings.purpose')" hint class="sm:col-span-2">

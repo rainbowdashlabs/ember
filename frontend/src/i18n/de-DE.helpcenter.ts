@@ -2782,7 +2782,7 @@ volumes:
             howTo: 'So benutzt du es',
             createText: 'Mit „Eintrag anlegen“ fügst du jemanden hinzu. Nur der Name muss ausgefüllt sein. Die IBAN '
                 + 'darfst du mit Leerzeichen eingeben, sie wird beim Speichern geprüft.',
-            actionsText: 'Rechts an jedem Eintrag zeigst du den Zahlcode, bearbeitest, archivierst oder löschst ihn. '
+            actionsText: 'Rechts an jedem Eintrag zeigst du den Zahlcode; im Menü mit den drei Punkten bearbeitest, archivierst oder löschst du ihn. '
                 + 'Ein archivierter Eintrag rückt nach unten und trägt ein graues Abzeichen. Die Liste hat zwei Reiter: '
                 + 'Einträge und Mitglieder.',
             membersTitle: 'Bankverbindungen der Mitglieder',
@@ -2994,7 +2994,7 @@ volumes:
             listTitle: 'Die Liste',
             tabsText: 'Die Reiter teilen die Rechnungen nach ihrem Stand: Eingang, Offen, Bezahlt, Storniert und Alle. '
                 + 'Im Eingang und bei den offenen liegt die Arbeit.',
-            columnsText: 'Ein Pfeil nach unten steht für eine erhaltene Rechnung, nach oben für eine gestellte. Ist eine '
+            columnsText: 'Ein roter Pfeil nach links steht für eine erhaltene Rechnung, ein grüner nach rechts für eine gestellte. Ist eine '
                 + 'offene Rechnung überfällig, steht ihr Fälligkeitstag rot da. Klicke auf den Namen, um sie zu öffnen.',
             tip: 'Lege eine Rechnung gleich nach dem Erhalt in den Eingang. So geht keine verloren, auch wenn sie erst '
                 + 'später geprüft wird.',
@@ -3082,7 +3082,7 @@ volumes:
                 + 'aus dem Adressbuch in einem Jahr zusammen, über alle Konten des Kontoinhabers. Ausstellen kann sie '
                 + 'nur, wer die Bücher all dieser Konten führt.',
             mailTitle: 'Verschicken und Aufbewahren',
-            mailText: 'Mit dem Umschlag geht ein Dokument als PDF über den E-Mail-Versand der Wache an den Empfänger oder '
+            mailText: 'Über das Menü mit den drei Punkten geht ein Dokument als PDF über den E-Mail-Versand der Wache an den Empfänger oder '
                 + 'an eine Adresse, die du eingibst. Jeder Versand wird mit Zeit und Adresse festgehalten.',
             keptText: 'Ausgestellte Dokumente bleiben gespeichert und lassen sich weder ändern noch löschen, wie es die '
                 + 'Aufbewahrungsfrist für Buchungsbelege verlangt. Eine ausgestellte Rechnung lässt sich nur endgültig '
@@ -3182,10 +3182,10 @@ volumes:
                 + 'geändert, wird die Freigabe abgelehnt. Lade die Seite dann neu und prüfe den neuen Betrag.',
             payText: 'Ist das Geld überwiesen, zahlst du die Erstattung mit dem Geldschein aus. Wähle den Tag; die Zahlung '
                 + 'wird auf dem Konto gebucht.',
-            rejectText: 'Mit dem Verbotszeichen lehnst du eine Erstattung ab. Gib einen Grund an, das Mitglied sieht ihn. '
+            rejectText: 'Im Menü mit den drei Punkten lehnst du eine Erstattung ab. Gib einen Grund an, das Mitglied sieht ihn. '
                 + 'Der Beleg wird dabei gelöscht.',
             receiptTitle: 'Der Beleg',
-            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung im Bereich Rechnungen. Mit „Beleg“ öffnest du sie. '
+            receiptText: 'Der Beleg jeder Erstattung ist eine Rechnung im Bereich Rechnungen. Im Menü mit den drei Punkten öffnest du sie über „Beleg“. '
                 + 'Nimmst du dort die Zahlung zurück, ist die Erstattung wieder freigegeben.',
             noticeText: 'Wer die Bücher des gewählten Kontos führt, wird über eine neue Erstattung benachrichtigt. Ohne '
                 + 'Konto, oder wenn bei dem Konto niemand die Bücher führt, sind es alle, die den Eingang sortieren. Das Mitglied erfährt, wenn sie freigegeben, ausgezahlt oder abgelehnt ist.',

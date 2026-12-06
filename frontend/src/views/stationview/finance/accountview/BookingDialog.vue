@@ -99,7 +99,7 @@ watch(open, isOpen => {
         <LabelledField :label="t('finance.bookings.bookedOn')">
           <DateInput v-model="draft.bookedOn" data-testid="finance-booking-day"/>
         </LabelledField>
-        <LabelledField :label="t('finance.bookings.amountInEuro')" :help="t('finance.bookings.amountHelp')">
+        <LabelledField help-as-hint :label="t('finance.bookings.amountInEuro')" :help="t('finance.bookings.amountHelp')">
           <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-booking-amount"/>
         </LabelledField>
       </div>

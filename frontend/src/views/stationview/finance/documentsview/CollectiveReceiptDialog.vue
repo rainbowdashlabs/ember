@@ -17,13 +17,13 @@ import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FinanceTemplateSelect from '@/components/finance/FinanceTemplateSelect.vue'
 import ReceiptDonorSelect from '@/components/finance/ReceiptDonorSelect.vue'
 import RecipientFields from '@/components/finance/RecipientFields.vue'
 import {emptyRecipient, recipientRequest, type RecipientDraft} from '@/components/finance/financeDocuments'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Writes a collective donation receipt: every donation of one donor, a member or an address book entry, to a
@@ -95,8 +95,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="lg">
     <div class="space-y-4">
-      <SubHeader>{{ t('finance.documents.issueCollective') }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.documents.collectiveHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.documents.issueCollective') }}</SubHeader>
+        <HintIcon :text="t('finance.documents.collectiveHint')"/>
+      </div>
       <FinanceTemplateSelect v-model="templateId" :kind="FinanceDocumentKind.COLLECTIVE_RECEIPT"/>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.documents.holder')">

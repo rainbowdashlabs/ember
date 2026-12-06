@@ -96,7 +96,10 @@ describe('ReimbursementsView', () => {
         await flushPromises()
         expect(api.payReimbursement).toHaveBeenCalledWith(2, {paidOn: '2026-06-12', purpose: 'Erstattung Handschuhe'})
 
-        await wrapper.get('[data-testid="finance-reimbursement-reject-1"]').trigger('click')
+        await wrapper.get('[data-testid="finance-reimbursement-menu-1-trigger"]').trigger('click')
+        await flushPromises()
+        document.querySelector<HTMLElement>('[data-testid="finance-reimbursement-reject-1"]')?.click()
+        await flushPromises()
         await wrapper.get('[data-testid="finance-reimbursement-reason"]').setValue('Schon erstattet')
         await wrapper.get('[data-testid="finance-reimbursement-reject-submit"]').trigger('click')
         await flushPromises()

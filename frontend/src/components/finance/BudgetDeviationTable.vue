@@ -16,7 +16,7 @@ import type {BudgetView, FinanceCategory} from '@/api/generated/schema'
 import BudgetDeviationCells from './BudgetDeviationCells.vue'
 import BudgetDepthMarks from './BudgetDepthMarks.vue'
 import {deviationRows, deviationTotals} from './budgetDeviation'
-import {budgetTree, ownBudgetName} from './budgets'
+import {budgetTree, depthIndent, ownBudgetName} from './budgets'
 
 /**
  * The budgets of one financial year set the plan against what actually happened: per side what was planned, what was
@@ -62,10 +62,10 @@ function categoryOf(view: BudgetView): string {
       </thead>
       <tbody>
         <TRow v-for="row in rows" :key="row.node.view.budget.id" :data-testid="`finance-budget-deviation-${row.node.view.budget.id}`">
-          <Td>
-            <div class="flex items-stretch gap-1">
-              <BudgetDepthMarks :depth="row.depth"/>
-              <div class="flex flex-wrap items-center gap-x-2" :class="row.depth > 0 ? 'pl-1' : ''">
+          <Td class="relative">
+            <BudgetDepthMarks :depth="row.depth"/>
+            <div :style="depthIndent(row.depth)">
+              <div class="flex flex-wrap items-center gap-x-2">
                 <span class="font-semibold">{{ categoryOf(row.node.view) }}</span>
                 <span v-if="ownBudgetName(row.node.view.budget.name, categoryOf(row.node.view))">{{ row.node.view.budget.name }}</span>
               </div>

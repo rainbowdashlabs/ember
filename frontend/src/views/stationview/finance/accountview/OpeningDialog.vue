@@ -19,6 +19,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {centsAsInput, parseEuro} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * The day an account's books start and the money it held then, for an account that existed before
@@ -64,8 +65,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="md">
     <div class="space-y-4">
-      <SubHeader>{{ t('finance.opening.title') }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.opening.hint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.opening.title') }}</SubHeader>
+        <HintIcon :text="t('finance.opening.hint')"/>
+      </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.opening.day')" hint>
           <DateInput v-model="day" data-testid="finance-opening-day"/>

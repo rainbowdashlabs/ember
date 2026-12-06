@@ -15,7 +15,6 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {formatDateTime} from '@/util/format'
@@ -54,10 +53,9 @@ watch(open, async isOpen => {
   <Modal v-model="open" size="md">
     <div v-if="document" class="space-y-4">
       <SubHeader>{{ t('finance.documents.sendTitle', {reference: document.reference}) }}</SubHeader>
-      <LabelledField :label="t('finance.documents.email')">
+      <LabelledField :label="t('finance.documents.email')" :help="t('finance.documents.sendHint')" help-as-hint>
         <TextInput v-model="email" type="email" maxlength="254" data-testid="finance-document-send-email"/>
       </LabelledField>
-      <MutedText tag="p" size="sm">{{ t('finance.documents.sendHint') }}</MutedText>
       <ul v-if="mails.length > 0" class="space-y-1 text-sm" data-testid="finance-document-mails">
         <li v-for="mail in mails" :key="mail.sentAt">{{ t('finance.documents.sentTo', {date: formatDateTime(mail.sentAt), email: mail.sentTo}) }}</li>
       </ul>

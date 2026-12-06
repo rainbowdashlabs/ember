@@ -19,6 +19,7 @@ import {financialYearLabel} from '@/components/finance/financialYear'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {formatDateTime} from '@/util/format'
 import ReopenYearDialog from '../accountview/ReopenYearDialog.vue'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * The closed financial years of an account, for whoever sets up the finances, who may not read the account
@@ -59,8 +60,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="md">
     <div class="space-y-4">
-      <SubHeader>{{ t('finance.setup.accounts.closedYearsTitle', {name: account?.name ?? ''}) }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.setup.accounts.closedYearsHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.setup.accounts.closedYearsTitle', {name: account?.name ?? ''}) }}</SubHeader>
+        <HintIcon :text="t('finance.setup.accounts.closedYearsHint')"/>
+      </div>
       <FailureAlert :failure="failure"/>
       <EmptyState v-if="!loading && years.length === 0" :message="t('finance.setup.accounts.closedYearsEmpty')"/>
       <ul v-else class="divide-y divide-(--border)">

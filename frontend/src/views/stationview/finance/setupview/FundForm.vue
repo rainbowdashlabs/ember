@@ -79,14 +79,14 @@ function save() {
         </SelectInput>
       </LabelledField>
     </div>
-    <LabelledField :label="t('finance.funds.opening')" :help="t('finance.funds.openingHelp')">
+    <LabelledField help-as-hint :label="t('finance.funds.opening')" :help="t('finance.funds.openingHelp')">
       <TextInput v-model="opening" inputmode="decimal" autocomplete="off" data-testid="finance-fund-opening"/>
     </LabelledField>
-    <LabelledField :label="t('finance.funds.bookkeepers')" :help="t('finance.funds.bookkeepersHelp')">
+    <LabelledField help-as-hint :label="t('finance.funds.bookkeepers')" :help="t('finance.funds.bookkeepersHelp')">
       <RestrictionPicker v-model="bookkeepers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                          show-members :empty-text="t('finance.funds.onlyWhole')" data-testid="finance-fund-bookkeepers"/>
     </LabelledField>
-    <LabelledField :label="t('finance.funds.viewers')" :help="t('finance.funds.viewersHelp')">
+    <LabelledField help-as-hint :label="t('finance.funds.viewers')" :help="t('finance.funds.viewersHelp')">
       <RestrictionPicker v-model="viewers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"
                          show-members :empty-text="t('finance.funds.onlyWhole')" data-testid="finance-fund-viewers"/>
     </LabelledField>

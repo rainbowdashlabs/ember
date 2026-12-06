@@ -63,7 +63,7 @@ watch(open, isOpen => {
         <TextInput v-model="draft.name" maxlength="200" data-testid="finance-counterparty-name"/>
       </LabelledField>
       <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.account.iban')" :help="t('finance.addressBook.ibanHelp')" hint>
+        <LabelledField help-as-hint :label="t('finance.account.iban')" :help="t('finance.addressBook.ibanHelp')" hint>
           <IbanInput v-model="draft.iban" test-id="finance-counterparty-iban"/>
         </LabelledField>
         <LabelledField :label="t('finance.account.bic')" hint>

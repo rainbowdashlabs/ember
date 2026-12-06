@@ -152,3 +152,12 @@ export function budgetUsage(spending: BudgetSide, income: BudgetSide, t: Transla
     add('income', income)
     return lines
 }
+
+/**
+ * The room the content of a budget cell leaves for the level strips in front of it, beside the cell's own padding.
+ *
+ * @param depth how many budgets the part sits below
+ */
+export function depthIndent(depth: number): {paddingLeft: string} | undefined {
+    return depth > 0 ? {paddingLeft: `${depth * 0.75}rem`} : undefined
+}

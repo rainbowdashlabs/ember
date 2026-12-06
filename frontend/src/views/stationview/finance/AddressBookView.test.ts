@@ -113,7 +113,10 @@ describe('AddressBookView', () => {
 
         const view = await mountSuspended(AddressBookView)
         await flushPromises()
-        await view.get('[data-testid="finance-counterparty-archive-1"]').trigger('click')
+        await view.get('[data-testid="finance-counterparty-menu-1-trigger"]').trigger('click')
+        await flushPromises()
+        document.querySelector<HTMLElement>('[data-testid="finance-counterparty-archive-1"]')?.click()
+        await flushPromises()
         await flushPromises()
 
         expect(api.setCounterpartyArchived).toHaveBeenCalledWith(1, true)

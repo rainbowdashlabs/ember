@@ -88,7 +88,7 @@ watch(open, isOpen => {
           </SelectInput>
         </LabelledField>
       </div>
-      <LabelledField :label="t('finance.account.name')" :help="t('finance.setup.accounts.nameHelp')">
+      <LabelledField help-as-hint :label="t('finance.account.name')" :help="t('finance.setup.accounts.nameHelp')">
         <TextInput v-model="draft.name" maxlength="200" data-testid="finance-account-name"/>
       </LabelledField>
       <BankFields v-if="draft.kind === AccountKind.BANK" v-model:iban="draft.iban" v-model:bic="draft.bic" v-model:bank-name="draft.bankName"/>

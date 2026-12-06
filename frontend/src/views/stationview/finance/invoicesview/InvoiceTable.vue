@@ -33,8 +33,10 @@ const {t} = useI18n()
 <template>
   <RecordTable :table="table" :plain="plain" test-id="finance-invoices" row-test-id="finance-invoice-row">
     <template #cell-direction="{row}">
-      <AppIcon :icon="row.invoice.direction === InvoiceDirection.INCOMING ? ['fas', 'arrow-down'] : ['fas', 'arrow-up']"
-               :aria-label="t(`finance.invoices.directionName.${row.invoice.direction}`)"/>
+      <AppIcon v-if="row.invoice.direction === InvoiceDirection.INCOMING" :icon="['fas', 'arrow-left']" class="text-error"
+               :aria-label="t(`finance.invoices.directionName.${row.invoice.direction}`)" :data-testid="`finance-invoice-direction-${row.invoice.id}`"/>
+      <AppIcon v-else :icon="['fas', 'arrow-right']" class="text-success"
+               :aria-label="t(`finance.invoices.directionName.${row.invoice.direction}`)" :data-testid="`finance-invoice-direction-${row.invoice.id}`"/>
     </template>
     <template #cell-dueDate="{row}">
       <span :class="isOverdue(row.invoice, today) ? 'font-semibold text-error' : ''" :data-testid="`finance-invoice-due-${row.invoice.id}`">

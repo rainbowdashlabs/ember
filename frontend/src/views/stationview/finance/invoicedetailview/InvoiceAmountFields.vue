@@ -42,7 +42,7 @@ const vat = computed({get: () => draft.value.vat, set: value => { draft.value = 
     <LabelledField :label="t('finance.invoices.vatRate')" :error="problem === 'vatRate' ? t('finance.invoices.problem.vatRate') : ''" hint>
       <TextInput v-model="vatRate" inputmode="decimal" autocomplete="off" data-testid="finance-invoice-vat-rate"/>
     </LabelledField>
-    <LabelledField :label="t('finance.invoices.vat')" :help="t('finance.invoices.vatHelp')" :error="problem === 'vat' ? t('finance.invoices.problem.vat') : ''" hint>
+    <LabelledField help-as-hint :label="t('finance.invoices.vat')" :help="t('finance.invoices.vatHelp')" :error="problem === 'vat' ? t('finance.invoices.problem.vat') : ''" hint>
       <TextInput v-model="vat" inputmode="decimal" autocomplete="off" data-testid="finance-invoice-vat"/>
     </LabelledField>
   </div>

@@ -87,12 +87,12 @@ watch(open, isOpen => {
       <LabelledField :label="t('finance.category.name')">
         <TextInput v-model="name" maxlength="200" data-testid="finance-category-name"/>
       </LabelledField>
-      <LabelledField :label="t('finance.category.direction')" :help="t('finance.setup.categories.directionHelp')">
+      <LabelledField help-as-hint :label="t('finance.category.direction')" :help="t('finance.setup.categories.directionHelp')">
         <SelectInput v-model="directionValue" data-testid="finance-category-direction">
           <option v-for="option in CATEGORY_DIRECTION_ORDER" :key="option" :value="option">{{ t(`finance.direction.${option}`) }}</option>
         </SelectInput>
       </LabelledField>
-      <LabelledField :label="t('finance.category.parent')" :help="holdsOthers ? t('finance.setup.categories.holdsOthers') : t('finance.setup.categories.parentHelp')" hint>
+      <LabelledField help-as-hint :label="t('finance.category.parent')" :help="holdsOthers ? t('finance.setup.categories.holdsOthers') : t('finance.setup.categories.parentHelp')" hint>
         <SelectInput v-model="parentValue" :disabled="holdsOthers" data-testid="finance-category-parent">
           <option :value="null">{{ t('finance.setup.categories.noParent') }}</option>
           <option v-for="parent in parents" :key="parent.id" :value="parent.id">
@@ -102,7 +102,7 @@ watch(open, isOpen => {
       </LabelledField>
       <ToggleSetting v-if="takesIncome" v-model="donation" :label="t('finance.setup.categories.donation')"
                      :hint="t('finance.setup.categories.donationHint')" data-testid="finance-category-donation"/>
-      <LabelledField v-if="takesIncome && donation" :label="t('finance.setup.categories.receiptKind')"
+      <LabelledField v-if="takesIncome && donation" help-as-hint :label="t('finance.setup.categories.receiptKind')"
                      :help="t('finance.setup.categories.receiptKindHelp')">
         <ToggleSwitch v-model="receiptKind" :option-a="ReceiptKind.DONATION" :option-b="ReceiptKind.MEMBERSHIP_FEE"
                       :label-a="t('finance.setup.categories.receiptKinds.DONATION')"

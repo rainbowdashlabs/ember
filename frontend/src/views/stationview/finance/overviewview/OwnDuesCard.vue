@@ -8,7 +8,6 @@ import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {FinanceOwnDues} from '@/api/generated/schema'
@@ -19,6 +18,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
 import {stationToday} from '@/util/format'
 import OwnDuesList from './OwnDuesList.vue'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * The reader's membership dues: what each plan asks of them, what they paid, and for open dues where to pay
@@ -60,8 +60,10 @@ function pay(own: FinanceOwnDues) {
 
 <template>
   <NeutralContainer v-if="!forEvent || dues.length > 0" class="space-y-3" data-testid="finance-own-dues">
-    <SubHeader>{{ forEvent ? t('finance.dues.event.ownTitle') : t('finance.dues.ownTitle') }}</SubHeader>
-    <MutedText v-if="!forEvent" tag="p" size="sm">{{ t('finance.dues.ownHint') }}</MutedText>
+    <div class="flex items-center gap-1">
+      <SubHeader>{{ forEvent ? t('finance.dues.event.ownTitle') : t('finance.dues.ownTitle') }}</SubHeader>
+      <HintIcon :text="t('finance.dues.ownHint')"/>
+    </div>
     <AsyncSection :loading="loading" :failure="failure" :empty="dues.length === 0" :empty-message="t('finance.dues.ownEmpty')" spinner-size="md">
       <OwnDuesList :dues="dues" :today="today" @pay="pay" @set-amount="setAmount"/>
     </AsyncSection>

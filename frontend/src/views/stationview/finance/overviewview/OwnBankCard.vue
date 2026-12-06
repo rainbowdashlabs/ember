@@ -8,7 +8,6 @@ import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
@@ -22,6 +21,7 @@ import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import BankDetailsForm from '@/components/finance/BankDetailsForm.vue'
 import {bankDraft, bankRequest, type BankDraft} from '@/components/finance/bankDetails'
 import OwnBankDetails from './OwnBankDetails.vue'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * The reader's bank details for being paid back: shown once stored, with buttons to change and to
@@ -62,8 +62,10 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
 
 <template>
   <NeutralContainer class="space-y-3" data-testid="finance-own-bank">
-    <SubHeader>{{ t('finance.ownBank.title') }}</SubHeader>
-    <MutedText tag="p" size="sm">{{ t('finance.ownBank.hint') }}</MutedText>
+    <div class="flex items-center gap-1">
+      <SubHeader>{{ t('finance.ownBank.title') }}</SubHeader>
+      <HintIcon :text="t('finance.ownBank.hint')"/>
+    </div>
     <AsyncSection :loading="loading" :failure="loadFailure" spinner-size="md">
       <div v-if="stored && !editing" class="space-y-3">
         <OwnBankDetails :details="stored"/>

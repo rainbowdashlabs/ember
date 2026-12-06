@@ -32,12 +32,7 @@ const {t} = useI18n()
 <template>
   <div class="space-y-2">
     <p>
-      <span data-testid="finance-invoice-paid-line">{{ t('finance.payment.paidLine', {date: formatDate(invoice.paidOn)}) }}</span>
-      <template v-if="invoice.accountId !== null">
-        {{ invoice.direction === InvoiceDirection.OUTGOING ? t('finance.payment.intoAccount') : t('finance.payment.fromAccount') }}
-        <AppLink :href="accountHref ?? `/station/finance/accounts/${invoice.accountId}`" data-testid="finance-invoice-paid-account">{{ accountName }}</AppLink>
-      </template>
-      <span v-if="booking" data-testid="finance-invoice-paid-booking">{{ t('finance.payment.bookingNumber', {number: booking}) }}</span>
+      <span data-testid="finance-invoice-paid-line">{{ t('finance.payment.paidLine', {date: formatDate(invoice.paidOn)}) }}</span> <template v-if="invoice.accountId !== null"><span>{{ invoice.direction === InvoiceDirection.OUTGOING ? t('finance.payment.intoAccount') : t('finance.payment.fromAccount') }}</span> <AppLink :href="accountHref ?? `/station/finance/accounts/${invoice.accountId}`" data-testid="finance-invoice-paid-account">{{ accountName }}</AppLink></template> <span v-if="booking" data-testid="finance-invoice-paid-booking">{{ t('finance.payment.bookingNumber', {number: booking}) }}</span>
     </p>
     <SecondaryButton v-if="undoable" :icon="['fas', 'rotate-left']" data-testid="finance-payment-undo" @click="emit('undo')">
       {{ t('finance.payment.undo') }}

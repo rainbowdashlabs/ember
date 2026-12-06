@@ -15,9 +15,9 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import Modal from '@/components/feedback/Modal.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Turns down a reimbursement with a reason the member reads. Its receipt is let go, since nothing was booked
@@ -50,8 +50,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="md" data-confirm-always>
     <div v-if="reimbursement" class="space-y-4">
-      <SubHeader>{{ t('finance.reimbursements.rejectTitle') }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.reimbursements.rejectHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.reimbursements.rejectTitle') }}</SubHeader>
+        <HintIcon :text="t('finance.reimbursements.rejectHint')"/>
+      </div>
       <LabelledField :label="t('finance.reimbursements.reason')">
         <TextAreaInput v-model="reason" :rows="3" data-testid="finance-reimbursement-reason"/>
       </LabelledField>

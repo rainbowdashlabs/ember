@@ -15,8 +15,8 @@ import Modal from '@/components/feedback/Modal.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Opens a closed financial year again, for whoever sets up the finances. A reason is needed, and the reopening
@@ -49,8 +49,10 @@ watch(open, isOpen => {
 <template>
   <Modal v-model="open" size="md" data-confirm-always>
     <div class="space-y-4">
-      <SubHeader>{{ t('finance.yearClose.reopenTitle', {year}) }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t('finance.yearClose.reopenHint') }}</MutedText>
+      <div class="flex items-center gap-1">
+        <SubHeader>{{ t('finance.yearClose.reopenTitle', {year}) }}</SubHeader>
+        <HintIcon :text="t('finance.yearClose.reopenHint')"/>
+      </div>
       <LabelledField :label="t('finance.yearClose.reason')">
         <TextAreaInput v-model="reason" :rows="3" maxlength="1000" data-testid="finance-year-reason"/>
       </LabelledField>

@@ -7,12 +7,13 @@
 import {useI18n} from 'vue-i18n'
 import RecordTable from '@/components/table/RecordTable.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import AppLink from '@/components/navigation/AppLink.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import ReimbursementStatusBadge from '@/components/finance/ReimbursementStatusBadge.vue'
 import {ReimbursementStatus, type FinanceReimbursement} from '@/api/generated/schema'
 import type {DataTableApi} from '@/composables/useDataTable'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 
 /**
  * The reimbursements to pay out as a table, each with a link to its receipt and what can be done next:
@@ -50,10 +51,6 @@ function isRunning(row: FinanceReimbursement): boolean {
     </template>
     <template #actions="{row}">
       <div class="flex items-center gap-1">
-        <AppLink v-if="row.invoiceId !== null" :href="`/station/finance/invoices/${row.invoiceId}`" :icon="['fas', 'paperclip']"
-                 :data-testid="`finance-reimbursement-invoice-${row.id}`">
-          {{ t('finance.reimbursements.receiptLink') }}
-        </AppLink>
         <MutedText v-if="isOwn(row) && isRunning(row)" size="sm" :data-testid="`finance-reimbursement-own-${row.id}`">
           {{ t('finance.reimbursements.ownHandled') }}
         </MutedText>
@@ -62,9 +59,18 @@ function isRunning(row: FinanceReimbursement): boolean {
                       :data-testid="`finance-reimbursement-approve-${row.id}`" @click="emit('approve', row)"/>
           <IconButton v-if="row.status === ReimbursementStatus.APPROVED" :icon="['fas', 'money-bill-wave']" :label="t('finance.payment.pay')"
                       :data-testid="`finance-reimbursement-pay-${row.id}`" @click="emit('pay', row)"/>
-          <IconButton v-if="isRunning(row)" :icon="['fas', 'ban']"
-                      :label="t('finance.reimbursements.reject')" :data-testid="`finance-reimbursement-reject-${row.id}`" @click="emit('reject', row)"/>
         </template>
+        <ActionsMenu v-if="row.invoiceId !== null || (isRunning(row) && !isOwn(row))" :label="t('finance.reimbursements.menu')"
+                     :test-id="`finance-reimbursement-menu-${row.id}`">
+          <DropdownMenuItem v-if="row.invoiceId !== null" :icon="['fas', 'paperclip']" :to="`/station/finance/invoices/${row.invoiceId}`"
+                            :data-testid="`finance-reimbursement-invoice-${row.id}`">
+            {{ t('finance.reimbursements.receiptLink') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="isRunning(row) && !isOwn(row)" :icon="['fas', 'ban']" destructive :data-testid="`finance-reimbursement-reject-${row.id}`"
+                            @click="emit('reject', row)">
+            {{ t('finance.reimbursements.reject') }}
+          </DropdownMenuItem>
+        </ActionsMenu>
       </div>
     </template>
     <template #empty>
