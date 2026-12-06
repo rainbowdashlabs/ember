@@ -2709,14 +2709,18 @@ volumes:
             holdersText: 'Lege zuerst die Kontoinhaber an, zum Beispiel den Förderverein und die Jugendfeuerwehr. '
                 + 'Klicke dazu im Reiter Kontoinhaber auf „Kontoinhaber anlegen“. Nur der Name muss ausgefüllt sein.',
             taxText: 'Die steuerlichen Angaben brauchst du erst für Spendenquittungen und Rechnungen. Ist das '
-                + 'Datum des Freistellungsbescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
-            exemptionText: 'Unter „Veranlagungszeitraum von / bis“ trägst du den letzten Veranlagungszeitraum aus dem '
-                + 'Freistellungsbescheid ein, zum Beispiel 2022 bis 2024. Für ein einzelnes Jahr steht in beiden Feldern '
-                + 'dasselbe. Zuwendungsbestätigungen drucken den Zeitraum ab.',
-            exemptionAgeText: 'Ein Freistellungsbescheid trägt Zuwendungsbestätigungen fünf Jahre lang. Ein halbes Jahr '
-                + 'vorher zeigt der Kontoinhaber ein gelbes Abzeichen „Freistellungsbescheid läuft bald ab“, danach ein '
-                + 'rotes „Freistellungsbescheid zu alt“. Dann stellt er keine Bestätigungen mehr aus, bis du das Datum '
-                + 'eines neueren Bescheids einträgst.',
+                + 'Datum des Bescheids eingetragen, trägt der Kontoinhaber ein grünes Abzeichen.',
+            exemptionKindText: 'Unter „Art des Bescheids“ wählst du, worauf die Steuerbegünstigung beruht: einen '
+                + 'Freistellungsbescheid, eine Anlage zum Körperschaftsteuerbescheid oder, bei einem neu gegründeten '
+                + 'Verein, einen Feststellungsbescheid nach § 60a AO. Die Startvorlage druckt dazu den passenden Satz '
+                + 'des amtlichen Musters.',
+            exemptionText: 'Bei den ersten beiden trägst du unter „Veranlagungszeitraum von / bis“ den letzten '
+                + 'Veranlagungszeitraum aus dem Bescheid ein, zum Beispiel 2022 bis 2024. Für ein einzelnes Jahr steht in '
+                + 'beiden Feldern dasselbe. Ein Feststellungsbescheid hat keinen Zeitraum, deshalb fehlen dort die Felder.',
+            exemptionAgeText: 'Ein Freistellungsbescheid und eine Anlage zum Körperschaftsteuerbescheid tragen '
+                + 'Zuwendungsbestätigungen fünf Jahre lang, ein Feststellungsbescheid drei. Ein halbes Jahr vorher zeigt '
+                + 'der Kontoinhaber ein gelbes Abzeichen „Bescheid läuft bald ab“, danach ein rotes „Bescheid zu alt“. '
+                + 'Dann stellt er keine Bestätigungen mehr aus, bis du das Datum eines neueren Bescheids einträgst.',
             removeHolderText: 'Mit dem Stift änderst du einen Kontoinhaber, mit dem Papierkorb entfernst du ihn. '
                 + 'Solange ihm noch Konten gehören, lässt er sich nicht entfernen.',
             receiptTemplateText: 'Unter „Vorlage für Zuwendungsbestätigungen der Mitglieder“ wählst du die Sammelbestätigung, '

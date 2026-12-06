@@ -57,8 +57,9 @@ const holderValue = computed({
 })
 
 const {running, failure, run: issue} = useDialogForm(open, () => {
-  const [only] = props.holders
-  holderId.value = only && props.holders.length === 1 ? only.id : null
+  const usable = props.holders.filter(holder => !holder.expired)
+  const [only] = usable
+  holderId.value = only && usable.length === 1 ? only.id : null
   donor.value = emptyRecipient()
   year.value = Number(props.today.slice(0, 4)) - 1
   issuedOn.value = props.today
@@ -89,7 +90,9 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
       <LabelledField :label="t('finance.documents.holder')">
         <SelectInput v-model="holderValue" data-testid="finance-document-holder">
           <option :value="null" disabled>{{ t('finance.documents.pickHolder') }}</option>
-          <option v-for="holder in holders" :key="holder.id" :value="holder.id">{{ holder.name }}</option>
+          <option v-for="holder in holders" :key="holder.id" :value="holder.id" :disabled="holder.expired">
+            {{ holder.expired ? t('finance.documents.holderExpired', {name: holder.name}) : holder.name }}
+          </option>
         </SelectInput>
       </LabelledField>
       <LabelledField :label="t('finance.documents.year')">

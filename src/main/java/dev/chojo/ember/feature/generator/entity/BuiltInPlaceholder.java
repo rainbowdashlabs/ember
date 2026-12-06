@@ -102,6 +102,11 @@ public enum BuiltInPlaceholder {
             PlaceholderCategory.FINANCE,
             "Veranlagungszeitraum des Freistellungsbescheids",
             "Assessment period of the exemption notice"),
+    FINANCE_EXEMPTION_STATEMENT(
+            "finance.exemptionStatement",
+            PlaceholderCategory.FINANCE,
+            "Satz zur Steuerbegünstigung",
+            "Statement of the tax privilege"),
     FINANCE_EXEMPT_PURPOSES(
             "finance.exemptPurposes", PlaceholderCategory.FINANCE, "Begünstigte Zwecke", "Exempt purposes"),
     FINANCE_SIGNATORY("finance.signatory", PlaceholderCategory.FINANCE, "Unterzeichnende Person", "Signatory"),

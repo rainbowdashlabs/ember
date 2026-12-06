@@ -10,14 +10,16 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 
 /**
  * A legal party money of a station belongs to, and in whose name its receipts and invoices are issued.
  *
- * @param exemptionNoticeDate the date of the latest tax exemption notice; donation receipts need one that is at most
- *                            five years old on the day they are issued
+ * @param exemptionKind       what kind of notice the tax privilege rests on, or null without a notice
+ * @param exemptionNoticeDate the date of the latest notice; donation receipts need one that is at most five years old
+ *                            on the day they are issued, three years for a finding under § 60a AO
  * @param exemptionPeriodFrom the first year of the assessment period the notice covers, or null with the last
  * @param exemptionPeriodTo   the last year of that period, or null with the first
  * @param vatNote             what an invoice prints instead of a VAT rate, for a holder not subject to VAT
@@ -30,6 +32,7 @@ public record FinanceHolder(
         String address,
         @Nullable String taxNumber,
         @Nullable String taxOffice,
+        @Nullable ExemptionKind exemptionKind,
         @Nullable LocalDate exemptionNoticeDate,
         @Nullable Integer exemptionPeriodFrom,
         @Nullable Integer exemptionPeriodTo,
@@ -38,9 +41,6 @@ public record FinanceHolder(
         @Nullable String vatNote,
         @Nullable Integer receiptTemplateId,
         Instant createdAt) {
-
-    /** How many years an exemption notice carries donation receipts. */
-    public static final int EXEMPTION_YEARS = 5;
 
     /** Reads a holder row. */
     public static RowMapping<FinanceHolder> map() {
@@ -51,6 +51,7 @@ public record FinanceHolder(
                 row.getString("address"),
                 row.getString("tax_number"),
                 row.getString("tax_office"),
+                kindOf(row.getString("exemption_kind")),
                 row.getObject("exemption_notice_date", LocalDate.class),
                 row.getObject("exemption_period_from", Integer.class),
                 row.getObject("exemption_period_to", Integer.class),
@@ -71,14 +72,21 @@ public record FinanceHolder(
     }
 
     /**
-     * Whether the exemption notice still carries a donation receipt issued on a day: one at most five years old.
-     * A notice dated exactly five years before the day still does, one a day older no longer does.
+     * Whether the notice still carries a donation receipt issued on a day: one at most as many years old as its kind
+     * allows, five years or three for a finding under § 60a AO. A notice dated exactly that many years before the
+     * day still does, one a day older no longer does.
      *
      * @param day the day a receipt is issued
-     * @return true when a notice is on record and it is at most five years old on that day
+     * @return true when a notice is on record and young enough on that day
      */
     public boolean exemptionCurrentOn(LocalDate day) {
         LocalDate notice = exemptionNoticeDate;
-        return notice != null && !notice.plusYears(EXEMPTION_YEARS).isBefore(day);
+        if (notice == null) return false;
+        var kind = Objects.requireNonNullElse(exemptionKind, ExemptionKind.EXEMPTION_NOTICE);
+        return !notice.plusYears(kind.years()).isBefore(day);
+    }
+
+    private static @Nullable ExemptionKind kindOf(@Nullable String stored) {
+        return stored == null ? null : ExemptionKind.valueOf(stored);
     }
 }

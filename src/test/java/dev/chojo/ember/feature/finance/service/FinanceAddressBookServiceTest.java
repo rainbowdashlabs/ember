@@ -78,7 +78,8 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
         stranger = stationMemberRepo.create(otherStation.id(), strangerAccount.id());
         strangerKeeper = stranger;
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
         setup.createAccount(
                 station.id(),
                 new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false),
@@ -86,7 +87,7 @@ class FinanceAddressBookServiceTest extends RepositoryTestBase {
                 only(viewer));
         var otherHolder = setup.createHolder(
                 otherStation.id(),
-                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Fremd", null, null, null, null, null, null, null, null, null, null, null));
         setup.createAccount(
                 otherStation.id(),
                 new AccountDraft(otherHolder.id(), "Fremd", AccountKind.CASH, null, null, null, false),

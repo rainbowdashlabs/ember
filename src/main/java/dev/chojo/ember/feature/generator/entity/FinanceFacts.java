@@ -72,6 +72,7 @@ public record FinanceFacts(
      * @param address             its postal address
      * @param taxNumber           its tax number, or null
      * @param taxOffice           the tax office that granted its exemption, or null
+     * @param exemptionStatement  which official sentence states what its tax privilege rests on, or null
      * @param exemptionNoticeDate the day of its exemption notice, or null
      * @param exemptionPeriodFrom the first year of the assessment period the notice covers, or null
      * @param exemptionPeriodTo   the last year of that period, or null
@@ -84,6 +85,7 @@ public record FinanceFacts(
             String address,
             @Nullable String taxNumber,
             @Nullable String taxOffice,
+            @Nullable ExemptionStatement exemptionStatement,
             @Nullable LocalDate exemptionNoticeDate,
             @Nullable Integer exemptionPeriodFrom,
             @Nullable Integer exemptionPeriodTo,

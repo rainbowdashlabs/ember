@@ -162,7 +162,7 @@ const {loading, failure} = useAsyncLoader(async () => {
       from.transfers && whole ? listReadableAccounts().catch(() => []) : Promise.resolve([]),
       from.partner || !whole ? Promise.resolve([]) : listReceiptHolders().catch(() => []),
     ])
-    receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId)
+    receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId && !holder.expired)
     members.value = loadedMembers
     counterparties.value = loadedEntries
     targets.value = whole ? bookableAccounts({accounts: readables, funds: keptElsewhere.value}) : []

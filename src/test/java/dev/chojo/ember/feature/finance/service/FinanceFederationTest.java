@@ -337,7 +337,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         auditor = stationMemberRepo.create(youth.id(), auditorAccount.id());
         holder = setup.createHolder(
                 association.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null, null));
         gear = categories.create(association.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         income = categories.create(association.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
     }

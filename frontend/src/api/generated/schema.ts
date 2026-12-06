@@ -84289,6 +84289,8 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
+        ExemptionKind: "EXEMPTION_NOTICE" | "TAX_ASSESSMENT_ANNEX" | "SEPARATE_FINDING_60A";
+        /** @enum {string} */
         Expected: "ITS_OWN" | "THE_CLUSTERS" | "INSTANCE_DEFAULT" | "WHEREVER_IT_IS";
         /** @enum {string} */
         ExpiryState: "VALID" | "EXPIRING" | "EXPIRED" | "EMPTY";
@@ -85345,6 +85347,7 @@ export interface components {
         FinanceHolder: {
             address: string;
             createdAt: components["schemas"]["Instant"];
+            exemptionKind: components["schemas"]["ExemptionKind"] | null;
             exemptionNoticeDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             exemptionPeriodFrom: number | null;
@@ -85583,6 +85586,7 @@ export interface components {
             name: string;
         };
         FinanceReceiptHolder: {
+            expired: boolean;
             /** Format: int32 */
             id: number;
             name: string;
@@ -86562,6 +86566,7 @@ export interface components {
         };
         HolderDraft: {
             address?: string | null;
+            exemptionKind?: components["schemas"]["ExemptionKind"] | null;
             exemptionNoticeDate?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             exemptionPeriodFrom?: number | null;
@@ -96333,6 +96338,7 @@ export type EventTemplateFieldData = components['schemas']['EventTemplateFieldDa
 export type EventType = components['schemas']['EventType'];
 export type EvidenceSummary = components['schemas']['EvidenceSummary'];
 export type ExaminerCandidate = components['schemas']['ExaminerCandidate'];
+export type ExemptionKind = components['schemas']['ExemptionKind'];
 export type Expected = components['schemas']['Expected'];
 export type ExpiryState = components['schemas']['ExpiryState'];
 export type ExportColumnRequest = components['schemas']['ExportColumnRequest'];
@@ -98275,6 +98281,12 @@ export const EventType = {
     QUARTERLY: "QUARTERLY",
     RECURRING: "RECURRING",
     YEARLY: "YEARLY",
+} as const;
+
+export const ExemptionKind = {
+    EXEMPTION_NOTICE: "EXEMPTION_NOTICE",
+    SEPARATE_FINDING_60A: "SEPARATE_FINDING_60A",
+    TAX_ASSESSMENT_ANNEX: "TAX_ASSESSMENT_ANNEX",
 } as const;
 
 export const Expected = {

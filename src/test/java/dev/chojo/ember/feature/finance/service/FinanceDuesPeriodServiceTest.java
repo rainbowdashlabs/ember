@@ -147,7 +147,7 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         keeper = stationMemberRepo.create(station.id(), keeperAccount.id());
         var holder = setup.createHolder(
                 station.id(),
-                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null, null));
         holderId = holder.id();
         account = bankAccount("Girokonto");
         income = categories.create(station.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));

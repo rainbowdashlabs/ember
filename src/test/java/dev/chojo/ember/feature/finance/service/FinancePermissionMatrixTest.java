@@ -368,7 +368,8 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
         payer = memberOf("beitrag");
 
         holder = setup.createHolder(
-                home.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null));
+                home.id(),
+                new HolderDraft("Förderverein", null, null, null, null, null, null, null, null, null, null, null));
         gear = categories.create(home.id(), new CategoryDraft(null, "Ausrüstung", CategoryDirection.EXPENSE));
         income = categories.create(home.id(), new CategoryDraft(null, "Beiträge", CategoryDirection.INCOME));
         account = setup.createAccount(

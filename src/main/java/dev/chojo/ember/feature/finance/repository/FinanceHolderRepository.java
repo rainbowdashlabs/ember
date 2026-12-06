@@ -23,8 +23,8 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class FinanceHolderRepository {
     private static final String COLUMNS = """
-            id, station_id, name, address, tax_number, tax_office, exemption_notice_date, exemption_period_from,
-            exemption_period_to, exempt_purposes,
+            id, station_id, name, address, tax_number, tax_office, exemption_kind, exemption_notice_date,
+            exemption_period_from, exemption_period_to, exempt_purposes,
             signatory, vat_note, receipt_template_id, created_at""";
 
     /**
@@ -68,12 +68,12 @@ public class FinanceHolderRepository {
                 """
                 INSERT
                 INTO
-                    finance_holder(station_id, name, address, tax_number, tax_office, exemption_notice_date,
-                                   exemption_period_from, exemption_period_to,
+                    finance_holder(station_id, name, address, tax_number, tax_office, exemption_kind,
+                                   exemption_notice_date, exemption_period_from, exemption_period_to,
                                    exempt_purposes, signatory, vat_note, receipt_template_id)
                 VALUES
-                    (:station_id, :name, :address, :tax_number, :tax_office, :exemption_notice_date,
-                     :exemption_period_from, :exemption_period_to,
+                    (:station_id, :name, :address, :tax_number, :tax_office, :exemption_kind,
+                     :exemption_notice_date, :exemption_period_from, :exemption_period_to,
                      :exempt_purposes, :signatory, :vat_note, :receipt_template_id)
                 RETURNING %s;""", bindDraft(call().bind("station_id", stationId), draft), FinanceHolder.map(), COLUMNS);
     }
@@ -92,6 +92,7 @@ public class FinanceHolderRepository {
                     address = :address,
                     tax_number = :tax_number,
                     tax_office = :tax_office,
+                    exemption_kind = :exemption_kind,
                     exemption_notice_date = :exemption_notice_date,
                     exemption_period_from = :exemption_period_from,
                     exemption_period_to = :exemption_period_to,
@@ -151,6 +152,7 @@ public class FinanceHolderRepository {
                 .bind("address", Objects.requireNonNullElse(draft.address(), ""))
                 .bind("tax_number", draft.taxNumber())
                 .bind("tax_office", draft.taxOffice())
+                .bind("exemption_kind", draft.exemptionKind())
                 .bind("exemption_notice_date", draft.exemptionNoticeDate())
                 .bind("exemption_period_from", draft.exemptionPeriodFrom())
                 .bind("exemption_period_to", draft.exemptionPeriodTo())

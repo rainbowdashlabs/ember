@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
@@ -274,6 +275,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Wachstraße 1",
                         "12/345/67890",
                         "Finanzamt Musterstadt",
+                        ExemptionKind.EXEMPTION_NOTICE,
                         LocalDate.of(2025, 5, 1),
                         null,
                         null,
@@ -283,7 +285,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         null));
         var youth = setup.createHolder(
                 stationId,
-                new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Jugend", "Wachstraße 1", null, null, null, null, null, null, null, null, null, null));
         giro = setup.createAccount(
                         stationId,
                         new AccountDraft(
@@ -531,6 +533,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Wachstraße 1",
                         "12/345/67891",
                         "Finanzamt Musterstadt",
+                        ExemptionKind.EXEMPTION_NOTICE,
                         LocalDate.of(2025, 5, 1),
                         null,
                         null,
@@ -583,7 +586,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var holder = setup.createHolder(
                 stationId,
                 new HolderDraft(
-                        "Offener Verein", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
+                        "Offener Verein", "Wachstraße 1", null, null, null, null, null, null, null, null, null, null));
         var open = setup.createAccount(
                         stationId,
                         new AccountDraft(holder.id(), "Offene Kasse", AccountKind.CASH, null, null, null, true),
@@ -637,6 +640,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Wachstraße 1",
                         "12/345/67892",
                         "Finanzamt Musterstadt",
+                        ExemptionKind.EXEMPTION_NOTICE,
                         LocalDate.of(2025, 5, 1),
                         null,
                         null,
@@ -859,7 +863,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         var moving = setup.createHolder(
                 stationId,
-                new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Umzug", "Wachstraße 1", null, null, null, null, null, null, null, null, null, null));
         var movingAccount = setup.createAccount(
                         stationId,
                         new AccountDraft(moving.id(), "Umzugskasse", AccountKind.CASH, null, null, null, false),
@@ -1155,6 +1159,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Wachstraße 1",
                         "12/345/67890",
                         "Finanzamt Musterstadt",
+                        ExemptionKind.EXEMPTION_NOTICE,
                         notice,
                         2018,
                         2020,
@@ -1198,6 +1203,73 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         assertEquals(1000, single.amountCents());
         assertEquals(second.amountCents(), collective.amountCents());
+    }
+
+    /**
+     * A finding under § 60a AO carries a bookkeeper's receipts for three years: dated exactly three years before the
+     * day of issue it still carries a single and a collective receipt, a day later it carries neither, and the
+     * bookkeepers' choice of holders marks it once it is that old today.
+     */
+    @Test
+    void aFindingCarriesReceiptsForThreeYears() {
+        var finding = setup.createHolder(
+                wiring.station().id(),
+                new HolderDraft(
+                        "Neu gegründet",
+                        "Wachstraße 1",
+                        "12/345/67890",
+                        "Finanzamt Musterstadt",
+                        ExemptionKind.SEPARATE_FINDING_60A,
+                        ISSUED.minusYears(3),
+                        null,
+                        null,
+                        "Förderung des Feuerschutzes",
+                        "Karla Keeper",
+                        null,
+                        null));
+        var account = setup.createAccount(
+                        wiring.station().id(),
+                        new AccountDraft(finding.id(), "Kasse Feststellung", AccountKind.CASH, null, null, null, false),
+                        only(keeper),
+                        RestrictionAudience.empty())
+                .account();
+        var first = book(account, 1100, donations);
+        book(account, 2200, donations);
+        var dayAfter = ISSUED.plusDays(1);
+
+        assertRefused(
+                FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
+                () -> documents.issueDonationReceipt(
+                        session(keeper), first, new FinanceReceiptIssue(receiptTemplate, dayAfter, null, null)));
+        assertRefused(
+                FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
+                () -> documents.issueCollectiveReceipt(
+                        session(keeper),
+                        new FinanceCollectiveReceiptIssue(
+                                collectiveTemplate,
+                                finding.id(),
+                                donor.id(),
+                                null,
+                                ISSUED.getYear(),
+                                dayAfter,
+                                null,
+                                null)));
+        var single = documents.issueDonationReceipt(
+                session(keeper), first, new FinanceReceiptIssue(receiptTemplate, ISSUED, null, null));
+        var collective = documents.issueCollectiveReceipt(
+                session(keeper),
+                new FinanceCollectiveReceiptIssue(
+                        collectiveTemplate, finding.id(), donor.id(), null, ISSUED.getYear(), ISSUED, null, null));
+
+        assertEquals(1100, single.amountCents());
+        assertEquals(2200, collective.amountCents());
+        assertTrue(
+                documents.receiptHolders(session(keeper)).stream()
+                        .filter(holder -> holder.id() == finding.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .expired(),
+                "past three years today, the finding is marked in the bookkeepers' choice");
     }
 
     private static FinanceBooking bookOnFund(FinanceAccount account, int fundId) {

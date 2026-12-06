@@ -696,11 +696,22 @@ public enum FinanceRefusal implements Refusal {
             HttpStatus.BAD_REQUEST,
             "An assessment period needs a first and a last year, the last not before the first"),
 
-    /** A donation receipt of a holder whose exemption notice is more than five years old on the day of issue. */
+    /**
+     * A donation receipt of a holder whose notice is older than its kind allows on the day of issue: five years, three
+     * for a finding under § 60a AO.
+     */
     EXEMPTION_NOTICE_EXPIRED(
             223,
             HttpStatus.CONFLICT,
-            "The holder's exemption notice is more than five years old; donation receipts need a newer one");
+            "The holder's notice is older than allowed (five years, three for a finding under § 60a AO); "
+                    + "receipts need a newer one"),
+
+    /** A holder with a notice date but no kind of notice. */
+    EXEMPTION_KIND_MISSING(224, HttpStatus.BAD_REQUEST, "A notice date needs the kind of notice it belongs to"),
+
+    /** An assessment period on a finding under § 60a AO, which covers none. */
+    EXEMPTION_PERIOD_NOT_FOR_FINDING(
+            225, HttpStatus.BAD_REQUEST, "A finding under § 60a AO covers no assessment period");
 
     private final Definition definition;
 

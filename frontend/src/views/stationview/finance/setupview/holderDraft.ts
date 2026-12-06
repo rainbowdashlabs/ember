@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {FinanceHolder, HolderDraft} from '@/api/generated/schema'
+import {ExemptionKind, type FinanceHolder, type HolderDraft} from '@/api/generated/schema'
 
 /** A holder as its dialog edits it: every field as text, an empty one meaning it is not given. */
 export interface HolderFormDraft {
@@ -11,6 +11,8 @@ export interface HolderFormDraft {
     address: string
     taxNumber: string
     taxOffice: string
+    /** What kind of notice the tax privilege rests on, or nothing while there is no notice. */
+    exemptionKind: ExemptionKind | null
     /** The day of the exemption notice as an ISO date, or empty. */
     exemptionNoticeDate: string
     /** The first year of the assessment period the notice covers, or nothing. */
@@ -35,6 +37,7 @@ export function holderDraft(holder?: FinanceHolder | null): HolderFormDraft {
         address: holder?.address ?? '',
         taxNumber: holder?.taxNumber ?? '',
         taxOffice: holder?.taxOffice ?? '',
+        exemptionKind: holder?.exemptionKind ?? null,
         exemptionNoticeDate: holder?.exemptionNoticeDate ?? '',
         exemptionPeriodFrom: holder?.exemptionPeriodFrom ?? null,
         exemptionPeriodTo: holder?.exemptionPeriodTo ?? null,
@@ -64,9 +67,10 @@ export function holderRequest(draft: HolderFormDraft, holder?: FinanceHolder | n
         address: given(draft.address),
         taxNumber: given(draft.taxNumber),
         taxOffice: given(draft.taxOffice),
+        exemptionKind: draft.exemptionKind,
         exemptionNoticeDate: given(draft.exemptionNoticeDate),
-        exemptionPeriodFrom: draft.exemptionPeriodFrom,
-        exemptionPeriodTo: draft.exemptionPeriodTo,
+        exemptionPeriodFrom: coversPeriod(draft.exemptionKind) ? draft.exemptionPeriodFrom : null,
+        exemptionPeriodTo: coversPeriod(draft.exemptionKind) ? draft.exemptionPeriodTo : null,
         exemptPurposes: given(draft.exemptPurposes),
         signatory: given(draft.signatory),
         vatNote: given(draft.vatNote),
@@ -85,20 +89,37 @@ export function yearOf(value: number | string | null | undefined): number | null
     return Number.isInteger(year) ? year : null
 }
 
-/** How fresh an exemption notice is: it carries donation receipts for five years, and runs out soon after four and a half. */
+/**
+ * Whether a kind of notice covers an assessment period: a finding under § 60a AO covers none, and nothing chosen yet
+ * offers the period as the first kind does.
+ *
+ * @param kind the kind of notice, or nothing
+ */
+export function coversPeriod(kind: ExemptionKind | null | undefined): boolean {
+    return kind !== ExemptionKind.SEPARATE_FINDING_60A
+}
+
+/** How fresh an exemption notice is: it carries donation receipts for its years, and runs out soon half a year before. */
 export type ExemptionAge = 'none' | 'current' | 'expiring' | 'expired'
 
+/** How many months a kind of notice carries donation receipts: five years, three for a finding under § 60a AO. */
+function monthsOf(kind: ExemptionKind | null | undefined): number {
+    return kind === ExemptionKind.SEPARATE_FINDING_60A ? 36 : 60
+}
+
 /**
- * How fresh a holder's exemption notice is on a day: a notice carries donation receipts for five years, so one more
- * than four and a half years old runs out soon and one more than five years old carries none.
+ * How fresh a holder's notice is on a day: it carries donation receipts for five years, three for a finding under
+ * § 60a AO, so one in the last half year runs out soon and one past its years carries none.
  *
  * @param noticeDate the day of the notice as an ISO date, or nothing
+ * @param kind       the kind of notice, or nothing
  * @param today      the day to judge on as an ISO date
  */
-export function exemptionAge(noticeDate: string | null | undefined, today: string): ExemptionAge {
+export function exemptionAge(noticeDate: string | null | undefined, kind: ExemptionKind | null | undefined, today: string): ExemptionAge {
     if (!noticeDate) return 'none'
-    if (today > shifted(noticeDate, 60)) return 'expired'
-    if (today > shifted(noticeDate, 54)) return 'expiring'
+    const months = monthsOf(kind)
+    if (today > shifted(noticeDate, months)) return 'expired'
+    if (today > shifted(noticeDate, months - 6)) return 'expiring'
     return 'current'
 }
 

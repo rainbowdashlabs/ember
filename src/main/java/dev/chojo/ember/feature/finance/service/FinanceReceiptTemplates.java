@@ -64,10 +64,7 @@ public class FinanceReceiptTemplates {
 
             **Zeitraum der Sammelbestätigung:** {{finance.year}}
 
-            Wir sind wegen {{finance.exemptPurposes}} nach dem Freistellungsbescheid des Finanzamtes \
-            {{finance.taxOffice}}, StNr. {{finance.taxNumber}}, vom {{finance.exemptionNoticeDate}} für den letzten \
-            Veranlagungszeitraum {{finance.exemptionPeriod}} nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes \
-            von der Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.
+            {{finance.exemptionStatement}}
 
             Es wird bestätigt, dass die Zuwendung nur für {{finance.exemptPurposes}} verwendet wird.
 

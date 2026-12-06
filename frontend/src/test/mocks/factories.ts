@@ -192,6 +192,7 @@ export function createFinanceHolder(overrides: Partial<FinanceHolder> = {}): Fin
         address: 'Hauptstraße 1, 12345 Musterstadt',
         taxNumber: null,
         taxOffice: null,
+        exemptionKind: null,
         exemptionNoticeDate: null,
         exemptionPeriodFrom: null,
         exemptionPeriodTo: null,

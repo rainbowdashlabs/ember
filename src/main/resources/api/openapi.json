@@ -75595,6 +75595,10 @@
         },
         "required" : [ "memberId", "name" ]
       },
+      "ExemptionKind" : {
+        "type" : "string",
+        "enum" : [ "EXEMPTION_NOTICE", "TAX_ASSESSMENT_ANNEX", "SEPARATE_FINDING_60A" ]
+      },
       "Expected" : {
         "type" : "string",
         "enum" : [ "ITS_OWN", "THE_CLUSTERS", "INSTANCE_DEFAULT", "WHEREVER_IT_IS" ]
@@ -78518,6 +78522,13 @@
           "taxOffice" : {
             "type" : [ "string", "null" ]
           },
+          "exemptionKind" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExemptionKind"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "exemptionNoticeDate" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/LocalDate"
@@ -78550,7 +78561,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionNoticeDate", "exemptionPeriodFrom", "exemptionPeriodTo", "exemptPurposes", "signatory", "vatNote", "receiptTemplateId", "createdAt" ]
+        "required" : [ "id", "stationId", "name", "address", "taxNumber", "taxOffice", "exemptionKind", "exemptionNoticeDate", "exemptionPeriodFrom", "exemptionPeriodTo", "exemptPurposes", "signatory", "vatNote", "receiptTemplateId", "createdAt" ]
       },
       "FinanceInvoice" : {
         "type" : "object",
@@ -79159,9 +79170,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "expired" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "name" ]
+        "required" : [ "id", "name", "expired" ]
       },
       "FinanceReceiptIssue" : {
         "type" : "object",
@@ -82065,6 +82079,13 @@
           },
           "taxOffice" : {
             "type" : [ "string", "null" ]
+          },
+          "exemptionKind" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExemptionKind"
+            }, {
+              "type" : "null"
+            } ]
           },
           "exemptionNoticeDate" : {
             "anyOf" : [ {

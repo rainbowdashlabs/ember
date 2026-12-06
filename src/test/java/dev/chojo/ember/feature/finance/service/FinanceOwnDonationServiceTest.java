@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
@@ -224,7 +225,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
 
         var second = setup.createHolder(stationId, exempt("Jugendfeuerwehr"));
         var plain = setup.createHolder(
-                stationId, new HolderDraft("Kasse", null, null, null, null, null, null, null, null, null, null));
+                stationId, new HolderDraft("Kasse", null, null, null, null, null, null, null, null, null, null, null));
         var exemptLater = setup.updateHolder(plain.id(), exempt("Kasse"));
 
         assertEquals(starter, second.receiptTemplateId());
@@ -615,6 +616,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         complete.address(),
                         complete.taxNumber(),
                         complete.taxOffice(),
+                        ExemptionKind.EXEMPTION_NOTICE,
                         complete.exemptionNoticeDate(),
                         complete.exemptionPeriodFrom(),
                         complete.exemptionPeriodTo(),
@@ -651,7 +653,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
         bookOn(account, donor, 600, donations);
         holders.update(
                 holder.id(),
-                new HolderDraft("Ehemals befreit", null, null, null, null, null, null, null, null, null, null));
+                new HolderDraft("Ehemals befreit", null, null, null, null, null, null, null, null, null, null, null));
 
         var year = yearOf(own.donations(session(donor)));
 
@@ -732,6 +734,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                         full.address(),
                         full.taxNumber(),
                         full.taxOffice(),
+                        ExemptionKind.EXEMPTION_NOTICE,
                         full.exemptionNoticeDate(),
                         null,
                         null,
@@ -749,7 +752,99 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 yearOf(own.donations(session(donor))).blocker());
         var refused = assertRefused(
                 FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE, () -> own.issue(session(donor), holder.id(), YEAR));
-        assertTrue(String.valueOf(refused.detail()).contains("Veranlagungszeitraum"), String.valueOf(refused.detail()));
+        assertTrue(String.valueOf(refused.detail()).contains("Steuerbegünstigung"), String.valueOf(refused.detail()));
+    }
+
+    /**
+     * The starter template prints the official sentence for the kind of notice: the annex to a corporation tax
+     * assessment with its period, and a finding under § 60a AO with the purposes of the statutes.
+     */
+    @Test
+    void eachKindOfNoticePrintsItsSentence() {
+        int stationId = wiring.station().id();
+        var annex = setup.createHolder(stationId, withKind(exempt("Mit Anlage"), ExemptionKind.TAX_ASSESSMENT_ANNEX));
+        var finding = setup.createHolder(stationId, finding("Mit Feststellung", LocalDate.of(2025, 5, 1)));
+        var donor = member(stationId, "own-kinds@test.com", "Kai", "Kinds");
+        answer(donor, street, "Artweg 5");
+        bookOn(accountOf(annex, "Kasse Anlage"), donor, 1800, donations);
+        bookOn(accountOf(finding, "Kasse Feststellung"), donor, 1900, donations);
+
+        String ofAnnex = printed(own.issue(session(donor), annex.id(), YEAR).id(), donor);
+        String ofFinding = printed(own.issue(session(donor), finding.id(), YEAR).id(), donor);
+
+        assertTrue(
+                ofAnnex.contains(
+                        "nach der Anlage zum Körperschaftsteuerbescheid des Finanzamtes Finanzamt Musterstadt"),
+                ofAnnex);
+        assertTrue(ofAnnex.contains("für den letzten Veranlagungszeitraum 2021 bis 2023 nach"), ofAnnex);
+        assertTrue(
+                ofFinding.contains("mit Bescheid vom 01.05.2025 nach § 60a AO gesondert festgestellt. Wir fördern nach "
+                        + "unserer Satzung die Förderung des Feuerschutzes."),
+                ofFinding);
+        assertFalse(ofFinding.contains("Veranlagungszeitraum"), ofFinding);
+    }
+
+    /**
+     * A finding under § 60a AO carries a receipt a member draws for three years: a day past three years the listing
+     * shows the notice as too old and issuing is refused, exactly three years old it still carries one.
+     */
+    @Test
+    void aFindingCarriesOwnReceiptsForThreeYears() {
+        int stationId = wiring.station().id();
+        var today = StationFormat.today(wiring.station());
+        var holder = setup.createHolder(
+                stationId, finding("Feststellung alt", today.minusYears(3).minusDays(1)));
+        var donor = member(stationId, "own-finding@test.com", "Fiona", "Finding");
+        answer(donor, street, "Gründungsweg 1");
+        bookOn(accountOf(holder, "Kasse Feststellung alt"), donor, 2100, donations);
+
+        assertEquals(
+                FinanceReceiptBlocker.EXEMPTION_EXPIRED,
+                yearOf(own.donations(session(donor))).blocker());
+        assertRefused(FinanceRefusal.EXEMPTION_NOTICE_EXPIRED, () -> own.issue(session(donor), holder.id(), YEAR));
+
+        setup.updateHolder(holder.id(), finding("Feststellung alt", today.minusYears(3)));
+
+        assertTrue(yearOf(own.donations(session(donor))).canIssue());
+        assertEquals(2100, own.issue(session(donor), holder.id(), YEAR).amountCents());
+    }
+
+    private static String printed(int receiptId, StationMember donor) {
+        var document = guards.requireOwnReceipt(session(donor), receiptId);
+        return wiring.textOf(document.documentId()).replaceAll("\\s+", " ");
+    }
+
+    private static HolderDraft finding(String name, LocalDate notice) {
+        var draft = exempt(name);
+        return new HolderDraft(
+                draft.name(),
+                draft.address(),
+                draft.taxNumber(),
+                draft.taxOffice(),
+                ExemptionKind.SEPARATE_FINDING_60A,
+                notice,
+                null,
+                null,
+                draft.exemptPurposes(),
+                draft.signatory(),
+                null,
+                null);
+    }
+
+    private static HolderDraft withKind(HolderDraft draft, ExemptionKind kind) {
+        return new HolderDraft(
+                draft.name(),
+                draft.address(),
+                draft.taxNumber(),
+                draft.taxOffice(),
+                kind,
+                draft.exemptionNoticeDate(),
+                draft.exemptionPeriodFrom(),
+                draft.exemptionPeriodTo(),
+                draft.exemptPurposes(),
+                draft.signatory(),
+                draft.vatNote(),
+                draft.receiptTemplateId());
     }
 
     private static HolderDraft withNotice(HolderDraft draft, LocalDate notice) {
@@ -758,6 +853,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 draft.address(),
                 draft.taxNumber(),
                 draft.taxOffice(),
+                ExemptionKind.EXEMPTION_NOTICE,
                 notice,
                 draft.exemptionPeriodFrom(),
                 draft.exemptionPeriodTo(),
@@ -791,6 +887,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 "Wachstraße 1\n12345 Musterstadt",
                 "12/345/67890",
                 "Finanzamt Musterstadt",
+                ExemptionKind.EXEMPTION_NOTICE,
                 LocalDate.of(2025, 5, 1),
                 2021,
                 2023,
@@ -807,6 +904,7 @@ class FinanceOwnDonationServiceTest extends GeneratorTestBase {
                 exempt.address(),
                 exempt.taxNumber(),
                 exempt.taxOffice(),
+                ExemptionKind.EXEMPTION_NOTICE,
                 exempt.exemptionNoticeDate(),
                 exempt.exemptionPeriodFrom(),
                 exempt.exemptionPeriodTo(),

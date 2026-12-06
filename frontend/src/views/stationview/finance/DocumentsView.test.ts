@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
     listReadableAccounts: vi.fn(),
     listCategories: vi.fn(),
     listCounterparties: vi.fn(async () => []),
-    listReceiptHolders: vi.fn(async () => []),
+    listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
     listFinanceTemplates: vi.fn(async () => [{id: 9, name: 'Rechnung', kind: 'INVOICE'}]),
     issueFinanceInvoice: vi.fn(async () => ({})),
     issueCollectiveReceipt: vi.fn(),
@@ -102,5 +102,24 @@ describe('DocumentsView', () => {
             templateId: 9, accountId: 1, categoryId: 4, amountCents: 15000,
             recipient: {memberId: null, counterpartyId: null, name: 'Schützenverein', address: null, email: null},
         }))
+    })
+
+    it('shows a holder whose notice is too old, but offers only the others for a collective receipt', async () => {
+        api.listReceiptHolders.mockResolvedValue([
+            {id: 1, name: 'Förderverein', expired: false},
+            {id: 2, name: 'Neuer Verein', expired: true},
+        ])
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}])
+
+        await wrapper.get('[data-testid="finance-document-new-collective"]').trigger('click')
+        await flushPromises()
+        const select = wrapper.get<HTMLSelectElement>('[data-testid="finance-document-holder"]')
+        const options = select.findAll('option')
+        const expired = options.find(option => option.attributes('value') === '2')!
+
+        expect(expired.text()).toBe('Neuer Verein (Bescheid zu alt)')
+        expect(expired.attributes('disabled')).toBeDefined()
+        expect(options.find(option => option.attributes('value') === '1')!.attributes('disabled')).toBeUndefined()
+        expect(select.element.value).toBe('1')
     })
 })

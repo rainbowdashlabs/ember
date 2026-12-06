@@ -5,11 +5,11 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {AccountKind} from '@/api/generated/schema'
+import {AccountKind, ExemptionKind} from '@/api/generated/schema'
 import {createAccountSetup, createAudience, createFinanceAccount, createFinanceHolder} from '@/test/mocks/factories'
 import {emptyRestriction} from '@/components/input/restriction'
 import {accountDraft, accountRequest, namesNobody} from './accountDraft'
-import {exemptionAge, holderDraft, holderRequest, yearOf} from './holderDraft'
+import {coversPeriod, exemptionAge, holderDraft, holderRequest, yearOf} from './holderDraft'
 
 describe('holderRequest', () => {
     it('trims every field and sends one left empty as not given', () => {
@@ -17,7 +17,7 @@ describe('holderRequest', () => {
 
         expect(holderRequest(draft)).toEqual({
             name: 'Förderverein', address: null, taxNumber: null, taxOffice: null, exemptionNoticeDate: '2025-03-14',
-            exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: 'Sabine', vatNote: null,
+            exemptionKind: null, exemptionPeriodFrom: null, exemptionPeriodTo: null, exemptPurposes: null, signatory: 'Sabine', vatNote: null,
             receiptTemplateId: null,
         })
     })
@@ -89,12 +89,31 @@ describe('yearOf', () => {
 
 describe('exemptionAge', () => {
     it('is current up to four and a half years, then runs out soon, and is too old a day after five years', () => {
-        expect(exemptionAge(null, '2026-12-06')).toBe('none')
-        expect(exemptionAge('2022-06-06', '2026-12-06')).toBe('current')
-        expect(exemptionAge('2022-06-05', '2026-12-06')).toBe('expiring')
-        expect(exemptionAge('2021-12-06', '2026-12-06')).toBe('expiring')
-        expect(exemptionAge('2021-12-05', '2026-12-06')).toBe('expired')
-        expect(exemptionAge('2020-02-29', '2025-02-28')).toBe('expiring')
-        expect(exemptionAge('2020-02-29', '2025-03-01')).toBe('expired')
+        expect(exemptionAge(null, null, '2026-12-06')).toBe('none')
+        expect(exemptionAge('2022-06-06', ExemptionKind.EXEMPTION_NOTICE, '2026-12-06')).toBe('current')
+        expect(exemptionAge('2022-06-05', ExemptionKind.EXEMPTION_NOTICE, '2026-12-06')).toBe('expiring')
+        expect(exemptionAge('2021-12-06', ExemptionKind.EXEMPTION_NOTICE, '2026-12-06')).toBe('expiring')
+        expect(exemptionAge('2021-12-05', ExemptionKind.EXEMPTION_NOTICE, '2026-12-06')).toBe('expired')
+        expect(exemptionAge('2020-02-29', ExemptionKind.EXEMPTION_NOTICE, '2025-02-28')).toBe('expiring')
+        expect(exemptionAge('2020-02-29', ExemptionKind.EXEMPTION_NOTICE, '2025-03-01')).toBe('expired')
+    })
+
+    it('counts three years for a finding under § 60a AO, warning half a year before', () => {
+        expect(exemptionAge('2023-12-06', ExemptionKind.SEPARATE_FINDING_60A, '2026-06-06')).toBe('current')
+        expect(exemptionAge('2023-12-05', ExemptionKind.SEPARATE_FINDING_60A, '2026-06-06')).toBe('expiring')
+        expect(exemptionAge('2023-12-06', ExemptionKind.SEPARATE_FINDING_60A, '2026-12-06')).toBe('expiring')
+        expect(exemptionAge('2023-12-05', ExemptionKind.SEPARATE_FINDING_60A, '2026-12-06')).toBe('expired')
+        expect(exemptionAge('2023-12-05', ExemptionKind.TAX_ASSESSMENT_ANNEX, '2026-12-06')).toBe('current')
+    })
+})
+
+describe('coversPeriod', () => {
+    it('leaves the period out for a finding under § 60a AO only', () => {
+        expect(coversPeriod(ExemptionKind.EXEMPTION_NOTICE)).toBe(true)
+        expect(coversPeriod(ExemptionKind.TAX_ASSESSMENT_ANNEX)).toBe(true)
+        expect(coversPeriod(null)).toBe(true)
+        expect(coversPeriod(ExemptionKind.SEPARATE_FINDING_60A)).toBe(false)
+        const finding = {...holderDraft(), name: 'Neu', exemptionKind: ExemptionKind.SEPARATE_FINDING_60A, exemptionPeriodFrom: 2022, exemptionPeriodTo: 2024}
+        expect(holderRequest(finding)).toMatchObject({exemptionPeriodFrom: null, exemptionPeriodTo: null})
     })
 })

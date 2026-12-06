@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.generator.entity.DateFormat;
 import dev.chojo.ember.feature.generator.entity.DatePreset;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.SubjectRole;
@@ -159,6 +160,76 @@ class PlaceholderResolverTest extends RepositoryTestBase {
         assertNull(period(DocumentLanguage.DE, null, null));
     }
 
+    /**
+     * The statement of the tax privilege prints the official form's sentence for the kind of notice: the exemption
+     * notice and the annex to the corporation tax assessment with the period, a finding under § 60a AO without one.
+     * Without a period, the first two are missing; the finding is not.
+     */
+    @Test
+    void theStatementFollowsTheKindOfNotice() {
+        assertEquals(
+                "Wir sind wegen die Förderung des Feuerschutzes nach dem Freistellungsbescheid des Finanzamtes "
+                        + "Finanzamt Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten Veranlagungszeitraum "
+                        + "2021 bis 2023 nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der "
+                        + "Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer "
+                        + "befreit.",
+                statement(DocumentLanguage.DE, ExemptionStatement.EXEMPTION_NOTICE, 2021, 2023));
+        assertEquals(
+                "Wir sind wegen die Förderung des Feuerschutzes nach der Anlage zum Körperschaftsteuerbescheid des "
+                        + "Finanzamtes Finanzamt Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten "
+                        + "Veranlagungszeitraum 2023 nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der "
+                        + "Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer "
+                        + "befreit.",
+                statement(DocumentLanguage.DE, ExemptionStatement.TAX_ASSESSMENT_ANNEX, 2023, 2023));
+        assertEquals(
+                "Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom "
+                        + "Finanzamt Finanzamt Musterstadt, StNr. 12/345, mit Bescheid vom 01.03.2025 nach § 60a AO "
+                        + "gesondert festgestellt. Wir fördern nach unserer Satzung die Förderung des Feuerschutzes.",
+                statement(DocumentLanguage.DE, ExemptionStatement.SEPARATE_FINDING, null, null));
+        assertTrue(statement(DocumentLanguage.EN, ExemptionStatement.EXEMPTION_NOTICE, 2021, 2023)
+                .contains("for the last assessment period 2021 to 2023"));
+        assertNull(statement(DocumentLanguage.DE, ExemptionStatement.EXEMPTION_NOTICE, null, null));
+        assertNull(statement(DocumentLanguage.DE, null, 2021, 2023));
+    }
+
+    private static @Nullable String statement(
+            DocumentLanguage language,
+            @Nullable ExemptionStatement kind,
+            @Nullable Integer from,
+            @Nullable Integer to) {
+        var facts = new FinanceFacts(
+                "SP-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                null,
+                100,
+                "",
+                "Max Muster",
+                "",
+                2026,
+                List.of(),
+                new FinanceFacts.Issuer(
+                        "Verein",
+                        "Musterstadt",
+                        "12/345",
+                        "Finanzamt Musterstadt",
+                        kind,
+                        LocalDate.of(2025, 3, 1),
+                        from,
+                        to,
+                        "die Förderung des Feuerschutzes",
+                        null,
+                        null),
+                null,
+                null);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of("finance.exemptionStatement"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values()
+                .get("finance.exemptionStatement");
+    }
+
     private static @Nullable String period(DocumentLanguage language, @Nullable Integer from, @Nullable Integer to) {
         var facts = new FinanceFacts(
                 "SP-2026-0001",
@@ -170,7 +241,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 "",
                 2026,
                 List.of(),
-                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, from, to, null, null, null),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, from, to, null, null, null),
                 null,
                 null);
         return resolver.forFinance(
@@ -193,7 +264,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 "",
                 2026,
                 donations,
-                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
                 null,
                 null);
         return resolver.forFinance(

@@ -8,7 +8,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import deDE from '@/i18n/de-DE'
-import type {FinanceHolder} from '@/api/generated/schema'
+import {ExemptionKind, type FinanceHolder} from '@/api/generated/schema'
 import {createFinanceHolder} from '@/test/mocks/factories'
 import HolderDialog from './HolderDialog.vue'
 
@@ -112,5 +112,26 @@ describe('the assessment period of a holder', () => {
         await submit(wrapper)
 
         expect(api.createHolder).toHaveBeenCalledWith(expect.objectContaining({exemptionPeriodFrom: null, exemptionPeriodTo: null}))
+    })
+})
+
+/** The kind of notice comes before its date, and a finding under § 60a AO takes no assessment period. */
+describe('the kind of notice of a holder', () => {
+    it('offers the three kinds and hides the period for a finding under § 60a AO', async () => {
+        const wrapper = await dialog(createFinanceHolder({id: 3, name: 'Förderverein', exemptionKind: ExemptionKind.EXEMPTION_NOTICE, exemptionNoticeDate: '2025-03-14'}))
+        const kind = wrapper.get<HTMLSelectElement>('[data-testid="finance-holder-exemption-kind"]')
+
+        expect(kind.findAll('option').map(option => option.text())).toEqual([
+            'Kein Bescheid', 'Freistellungsbescheid', 'Anlage zum Körperschaftsteuerbescheid', 'Feststellungsbescheid nach § 60a AO',
+        ])
+        expect(wrapper.find('[data-testid="finance-holder-period-from"]').exists()).toBe(true)
+        await kind.setValue(ExemptionKind.SEPARATE_FINDING_60A)
+
+        expect(wrapper.find('[data-testid="finance-holder-period-from"]').exists()).toBe(false)
+        await submit(wrapper)
+
+        expect(api.updateHolder).toHaveBeenCalledWith(3, expect.objectContaining({
+            exemptionKind: ExemptionKind.SEPARATE_FINDING_60A, exemptionPeriodFrom: null, exemptionPeriodTo: null,
+        }))
     })
 })

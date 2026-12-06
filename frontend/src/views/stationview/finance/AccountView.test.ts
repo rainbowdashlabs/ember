@@ -26,7 +26,7 @@ const api = await vi.hoisted(async () => (await import('@/test/finance')).financ
     updateTransfer: vi.fn(async () => []),
     closeYear: vi.fn(),
     reopenYear: vi.fn(),
-    listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string}[]> => []),
+    listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string, expired: boolean}[]> => []),
     listFinanceTemplates: vi.fn(async () => []),
     issueDonationReceipt: vi.fn(async () => ({})),
 }))
@@ -318,7 +318,7 @@ describe('the account page', () => {
     it('shows the receipt number of a confirmed donation in place of changing, deleting or confirming it again', async () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
-        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein'}])
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: false}])
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 13, number: 3, amountCents: 5000, categoryId: 5}, {confirmedBy: 'SP-2026-0007'})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
@@ -328,7 +328,7 @@ describe('the account page', () => {
         expect(wrapper.find('[data-testid="finance-booking-receipt-13"]').exists()).toBe(false)
     })
 
-    it('offers a donation receipt only where the account\'s holder issues receipts', async () => {
+    it('offers a donation receipt only where the account\'s holder issues receipts and its notice is young enough', async () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5})])
@@ -338,9 +338,15 @@ describe('the account page', () => {
         without.unmount()
         view = null
 
-        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein'}])
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: false}])
         const allowed = await page(AccountAccess.BOOKKEEPER)
         expect(allowed.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(true)
+        allowed.unmount()
+        view = null
+
+        api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein', expired: true}])
+        const expired = await page(AccountAccess.BOOKKEEPER)
+        expect(expired.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)
     })
 
     it('leaves a reader without an actions column while no booking paid an invoice', async () => {

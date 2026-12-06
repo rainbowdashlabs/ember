@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.generator.entity.DateFormat;
 import dev.chojo.ember.feature.generator.entity.DateKind;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
@@ -93,6 +94,23 @@ import java.util.stream.Stream;
  */
 @Singleton
 public class PlaceholderResolver {
+    private static final String EXEMPT_DE = """
+            Wir sind wegen %s nach %s des Finanzamtes %s, StNr. %s, vom %s für den letzten Veranlagungszeitraum \
+            %s nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach § 3 Nr. 6 \
+            des Gewerbesteuergesetzes von der Gewerbesteuer befreit.""";
+    private static final String EXEMPT_EN = """
+            For %s we are exempt from corporation tax under § 5 (1) no. 9 of the Corporation Tax Act and from trade \
+            tax under § 3 no. 6 of the Trade Tax Act by %s of the tax office %s, tax number %s, of %s for the last \
+            assessment period %s.""";
+    private static final String FINDING_DE = """
+            Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom Finanzamt \
+            %s, StNr. %s, mit Bescheid vom %s nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung \
+            %s.""";
+    private static final String FINDING_EN = """
+            Compliance with the statutory requirements under §§ 51, 59, 60 and 61 of the Fiscal Code was separately \
+            found by the tax office %s, tax number %s, by notice of %s under § 60a of the Fiscal Code. Under our \
+            statutes we promote %s.""";
+
     private final StationRepository stations;
     private final StationMemberRepository members;
     private final MemberNameResolver names;
@@ -624,6 +642,7 @@ public class PlaceholderResolver {
                         FINANCE_TAX_NUMBER,
                         FINANCE_TAX_OFFICE,
                         FINANCE_EXEMPTION_PERIOD,
+                        FINANCE_EXEMPTION_STATEMENT,
                         FINANCE_EXEMPT_PURPOSES,
                         FINANCE_SIGNATORY,
                         FINANCE_VAT_NOTE,
@@ -689,6 +708,7 @@ public class PlaceholderResolver {
                         case FINANCE_TAX_NUMBER -> holder.taxNumber();
                         case FINANCE_TAX_OFFICE -> holder.taxOffice();
                         case FINANCE_EXEMPTION_PERIOD -> exemptionPeriod(holder);
+                        case FINANCE_EXEMPTION_STATEMENT -> exemptionStatement(holder);
                         case FINANCE_EXEMPT_PURPOSES -> holder.exemptPurposes();
                         case FINANCE_SIGNATORY -> holder.signatory();
                         case FINANCE_VAT_NOTE -> holder.vatNote();
@@ -709,6 +729,36 @@ public class PlaceholderResolver {
             if (from == null || to == null) return null;
             if (from.equals(to)) return String.valueOf(from);
             return from + (documentLanguage == DocumentLanguage.DE ? " bis " : " to ") + to;
+        }
+
+        /**
+         * The sentence of the official receipt form on what the holder's tax privilege rests on, worded for the kind
+         * of its notice: a Freistellungsbescheid or the annex to a corporation tax assessment with the last assessment
+         * period, or a finding under § 60a AO with the purposes the statutes name. Missing where a value the sentence
+         * prints is missing.
+         */
+        private @Nullable String exemptionStatement(FinanceFacts.Issuer holder) {
+            var kind = holder.exemptionStatement();
+            String office = holder.taxOffice();
+            String number = holder.taxNumber();
+            String purposes = holder.exemptPurposes();
+            String date = standard(BuiltInPlaceholder.FINANCE_EXEMPTION_DATE);
+            if (kind == null || blank(office) || blank(number) || blank(purposes) || date == null) return null;
+            boolean german = documentLanguage == DocumentLanguage.DE;
+            if (kind == ExemptionStatement.SEPARATE_FINDING) {
+                return (german ? FINDING_DE : FINDING_EN).formatted(office, number, date, purposes);
+            }
+            String period = exemptionPeriod(holder);
+            if (period == null) return null;
+            boolean annex = kind == ExemptionStatement.TAX_ASSESSMENT_ANNEX;
+            String notice = german
+                    ? annex ? "der Anlage zum Körperschaftsteuerbescheid" : "dem Freistellungsbescheid"
+                    : annex ? "the annex to the corporation tax assessment" : "the exemption notice";
+            return (german ? EXEMPT_DE : EXEMPT_EN).formatted(purposes, notice, office, number, date, period);
+        }
+
+        private static boolean blank(@Nullable String text) {
+            return text == null || text.isBlank();
         }
 
         /**

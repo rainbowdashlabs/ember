@@ -278,11 +278,17 @@ public class FinanceSetupService {
         String name = Texts.strip(draft.name());
         if (name.isEmpty()) throw FinanceRefusal.HOLDER_NAME_MISSING.raise();
         requirePeriod(draft.exemptionPeriodFrom(), draft.exemptionPeriodTo());
+        var kind = draft.exemptionKind();
+        if (draft.exemptionNoticeDate() != null && kind == null) throw FinanceRefusal.EXEMPTION_KIND_MISSING.raise();
+        if (kind != null && !kind.coversPeriod() && draft.exemptionPeriodFrom() != null) {
+            throw FinanceRefusal.EXEMPTION_PERIOD_NOT_FOR_FINDING.raise();
+        }
         return new HolderDraft(
                 name,
                 Texts.strippedOrNull(draft.address()),
                 Texts.strippedOrNull(draft.taxNumber()),
                 Texts.strippedOrNull(draft.taxOffice()),
+                draft.exemptionNoticeDate() == null ? null : kind,
                 draft.exemptionNoticeDate(),
                 draft.exemptionPeriodFrom(),
                 draft.exemptionPeriodTo(),

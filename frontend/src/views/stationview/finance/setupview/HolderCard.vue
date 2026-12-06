@@ -14,18 +14,20 @@ import BaseBadge from '@/components/badge/BaseBadge.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import type {FinanceHolder} from '@/api/generated/schema'
-import {todayIsoDate} from '@/util/format'
 import {exemptionAge} from './holderDraft'
 
 /**
  * One holder as its setup lists it: name, address and tax number, how many accounts belong to it, and
- * whether its details are enough for donation receipts. An exemption notice that runs out within half a year shows a
- * warning badge, one more than five years old an error badge, since it carries no receipts any more.
+ * whether its details are enough for donation receipts. A notice in the last half year of its years shows a warning
+ * badge, one past them an error badge, since it carries no receipts any more: five years, three for a finding under
+ * § 60a AO, counted to the station's today.
  */
 const props = defineProps<{
   holder: FinanceHolder
   /** How many accounts belong to the holder. */
   accounts: number
+  /** Today at the station as an ISO date, which the age of the notice is judged on. */
+  today: string
 }>()
 
 const emit = defineEmits<{
@@ -34,7 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
-const age = computed(() => exemptionAge(props.holder.exemptionNoticeDate, todayIsoDate()))
+const age = computed(() => exemptionAge(props.holder.exemptionNoticeDate, props.holder.exemptionKind, props.today))
 </script>
 
 <template>

@@ -46,6 +46,7 @@ import dev.chojo.ember.feature.federation.service.PartnersLeftBehind;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
@@ -874,6 +875,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 .findFirst()
                 .orElseThrow();
         var holder = new FinanceHolderRepository().findByStation(destination).getFirst();
+        assertEquals(ExemptionKind.EXEMPTION_NOTICE, holder.exemptionKind());
         assertEquals(FinanceTransferData.PERIOD_FROM, holder.exemptionPeriodFrom());
         assertEquals(FinanceTransferData.PERIOD_TO, holder.exemptionPeriodTo());
         var receiptTemplate = templates

@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
@@ -189,6 +190,7 @@ record FinanceTransferData(
                         "Wachstraße 1",
                         "12/345",
                         "Finanzamt",
+                        ExemptionKind.EXEMPTION_NOTICE,
                         DAY,
                         PERIOD_FROM,
                         PERIOD_TO,

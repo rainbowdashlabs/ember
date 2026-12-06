@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -38,6 +39,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
+import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.MissingValue;
@@ -218,12 +220,14 @@ public class FinanceDocumentService {
 
     /**
      * The holders a collective receipt can be issued for: those that may issue donation receipts and have an
-     * account the caller keeps the books of.
+     * account the caller keeps the books of. A holder whose notice is older than its kind allows today is marked, so
+     * it is shown but not offered.
      *
      * @param session the caller
      * @return the holders by name
      */
     public List<FinanceReceiptHolder> receiptHolders(StationSession session) {
+        var today = today(session);
         var holderIds = new HashSet<Integer>();
         access.readable(session).stream()
                 .filter(readable -> readable.access().books())
@@ -231,7 +235,7 @@ public class FinanceDocumentService {
         return holders.findByStation(session.stationId()).stream()
                 .filter(holder -> holderIds.contains(holder.id()))
                 .filter(FinanceHolder::mayIssueDonationReceipts)
-                .map(holder -> new FinanceReceiptHolder(holder.id(), holder.name()))
+                .map(holder -> new FinanceReceiptHolder(holder.id(), holder.name(), !holder.exemptionCurrentOn(today)))
                 .sorted(Comparator.comparing(FinanceReceiptHolder::name))
                 .toList();
     }
@@ -1025,12 +1029,23 @@ public class FinanceDocumentService {
                 holder.address(),
                 holder.taxNumber(),
                 holder.taxOffice(),
+                statementOf(holder.exemptionKind()),
                 holder.exemptionNoticeDate(),
                 holder.exemptionPeriodFrom(),
                 holder.exemptionPeriodTo(),
                 holder.exemptPurposes(),
                 holder.signatory(),
                 holder.vatNote());
+    }
+
+    /** The official sentence a kind of notice is stated with on a donation receipt. */
+    private static @Nullable ExemptionStatement statementOf(@Nullable ExemptionKind kind) {
+        if (kind == null) return null;
+        return switch (kind) {
+            case EXEMPTION_NOTICE -> ExemptionStatement.EXEMPTION_NOTICE;
+            case TAX_ASSESSMENT_ANNEX -> ExemptionStatement.TAX_ASSESSMENT_ANNEX;
+            case SEPARATE_FINDING_60A -> ExemptionStatement.SEPARATE_FINDING;
+        };
     }
 
     private static String checkedText(@Nullable String typed, int limit) {
@@ -1058,10 +1073,12 @@ public class FinanceDocumentService {
     /**
      * A holder that issues donation receipts.
      *
-     * @param id   the holder
-     * @param name its name
+     * @param id      the holder
+     * @param name    its name
+     * @param expired whether its notice is older than its kind allows today, so it issues no receipt until a newer
+     *                notice is entered
      */
-    public record FinanceReceiptHolder(int id, String name) {}
+    public record FinanceReceiptHolder(int id, String name, boolean expired) {}
 
     /**
      * A guardian a donation receipt for a member can name as donor instead of the member.

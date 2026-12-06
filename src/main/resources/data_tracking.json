@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a21dde2ab897e87de908aa6fa9a3036bf2a0fe7a1842aa415a60a7018fa8bda1",
-  "generatedAt": "2026-12-06T21:11:10Z",
+  "schemaHash": "sha256:521b207b9e23c32d460e91bbf4713ca3f18473f45a2bdae21700beec70664b3e",
+  "generatedAt": "2026-12-06T22:03:36Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -19835,7 +19835,7 @@
     "finance_holder": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:7e53362e3496c08d2734a169b8609173f1ab81ab96061b3c48d7b2262dca651f",
+      "tableHash": "sha256:a5bf337aec1a2ff39f9e7de1209eb3799b3d9ccc9d8022c7a8c4312a645c1545",
       "columns": [
         {
           "name": "id",
@@ -19880,18 +19880,25 @@
           "description": "The tax office that issued the holder's exemption notice, or NULL."
         },
         {
+          "name": "exemption_kind",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What the holder's notice is: EXEMPTION_NOTICE (Freistellungsbescheid), TAX_ASSESSMENT_ANNEX (Anlage zum Körperschaftsteuerbescheid) or SEPARATE_FINDING_60A (Feststellungsbescheid nach § 60a AO for a newly founded body); set whenever a notice date is. Donation receipts print the sentence of the official form for the kind."
+        },
+        {
           "name": "exemption_notice_date",
           "type": "date",
           "nullable": true,
           "verified": true,
-          "description": "The date of the holder's latest tax exemption notice, or NULL. Donation receipts are only issued for a holder that has one, and only while it is at most five years old on the day of issue."
+          "description": "The date of the holder's latest tax exemption notice, or NULL. Donation receipts are only issued for a holder that has one, and only while it is at most five years old on the day of issue, three years for a finding under § 60a AO."
         },
         {
           "name": "exemption_period_from",
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "The first year of the assessment period the exemption notice covers, or NULL with the last year. Donation receipts print the period."
+          "description": "The first year of the assessment period the exemption notice covers, or NULL with the last year and always for a finding under § 60a AO, which covers none. Donation receipts print the period."
         },
         {
           "name": "exemption_period_to",

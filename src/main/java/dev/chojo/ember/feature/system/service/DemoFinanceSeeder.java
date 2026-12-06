@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesFeeDraft;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
+import dev.chojo.ember.feature.finance.entity.ExemptionKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
@@ -340,10 +341,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             ADDRESS,
                             "12/345/67890",
                             "Finanzamt Musterstadt",
+                            ExemptionKind.EXEMPTION_NOTICE,
                             today.minusYears(1).withDayOfMonth(1),
                             year - 4,
                             year - 2,
-                            "die Förderung der Jugendhilfe und des Feuerschutzes",
+                            "Förderung der Jugendhilfe und des Feuerschutzes",
                             "Lisa Weber, Kassenwartin",
                             "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
                             null));

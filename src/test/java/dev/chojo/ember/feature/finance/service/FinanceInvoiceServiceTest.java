@@ -191,7 +191,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         manager = stationMemberRepo.create(station.id(), managerAccount.id());
         member = stationMemberRepo.create(station.id(), memberAccount.id());
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
         account = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Giro", AccountKind.CASH, null, null, null, false),
@@ -612,7 +613,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void wrongPlacesAreRefused() {
         var keeperSession = stationSession(keeper);
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Alt", null, null, null, null, null, null, null, null, null, null));
+                station.id(), new HolderDraft("Alt", null, null, null, null, null, null, null, null, null, null, null));
         var archived = setup.createAccount(
                         station.id(),
                         new AccountDraft(holder.id(), "Alt", AccountKind.CASH, null, null, null, false),

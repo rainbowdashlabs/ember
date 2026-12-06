@@ -122,7 +122,8 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
         var viewer = member("roles-viewer@test.com");
         var keeper = member("roles-keeper@test.com");
         var holder = setup.createHolder(
-                station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+                station.id(),
+                new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null, null));
         setup.createAccount(
                 station.id(),
                 new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false),
