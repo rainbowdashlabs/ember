@@ -21,7 +21,8 @@ import MoneyInput from './MoneyInput.vue'
 
 /**
  * Draws a payment code, the picture a banking app scans to fill in a transfer, for whoever is to be
- * paid. An amount and a purpose may be filled in first. Scanning pays nothing: the banking app only
+ * paid. An amount and a purpose may be filled in first; where the caller knows what is owed, the code is drawn for it as
+ * soon as the dialog opens. Scanning pays nothing: the banking app only
  * fills in the transfer, which is checked and sent there.
  *
  * <p>The address the code is drawn at is a prop, so the address book, reimbursements and dues can all open it, filled
@@ -56,8 +57,9 @@ watch(open, isOpen => {
   if (isOpen) {
     cents.value = props.initialAmountCents || null
     purpose.value = (props.initialPurpose ?? '').slice(0, PURPOSE_LIMIT)
+    if (cents.value !== null) void draw()
   }
-})
+}, {immediate: true})
 </script>
 
 <template>

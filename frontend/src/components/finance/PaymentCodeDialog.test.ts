@@ -47,6 +47,21 @@ describe('the payment code dialog', () => {
         expect(wrapper.text()).toContain('Durch das Scannen wird noch nichts bezahlt.')
     })
 
+    it('opens with what is owed filled in and its code drawn at once', async () => {
+        const wrapper = mount(PaymentCodeDialog, {
+            props: {
+                modelValue: true, path: '/finance/dues/7/payment-code', payee: 'Förderverein',
+                initialAmountCents: 4800, initialPurpose: 'Beitrag 2026 DUES-7',
+            },
+            global: {plugins: [i18n()], stubs: {Modal: {template: '<div><slot/></div>'}}},
+        })
+        await flushPromises()
+
+        expect((wrapper.get('[data-testid="finance-payment-code-purpose"]').element as HTMLInputElement).value).toBe('Beitrag 2026 DUES-7')
+        expect(api.getPaymentCode).toHaveBeenCalledWith('/finance/dues/7/payment-code', {amountCents: 4800, text: 'Beitrag 2026 DUES-7'})
+        expect(wrapper.get('[data-testid="finance-payment-code-picture"]').attributes('src')).toBe('blob:code-1')
+    })
+
     it('gives the picture back when a new one replaces it and when the dialog closes', async () => {
         const wrapper = dialog()
         await wrapper.get('[data-testid="finance-payment-code-draw"]').trigger('click')
