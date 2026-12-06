@@ -14,6 +14,7 @@ import dev.chojo.ember.event.events.ReimbursementSubmitted;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewReimbursements;
@@ -29,6 +30,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.storage.entity.StorageCategory;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import io.javalin.http.UploadedFile;
 import jakarta.inject.Inject;
@@ -43,6 +45,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Reimbursements: a member asks for money they laid out for the station back.
@@ -60,7 +63,6 @@ import java.util.Set;
 @Singleton
 public class FinanceReimbursementService {
     private static final Logger log = LoggerFactory.getLogger(FinanceReimbursementService.class);
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int DESCRIPTION_LIMIT = 200;
     private static final int REASON_LIMIT = 2000;
     private static final int OVERVIEW_LIMIT = 5;
@@ -120,9 +122,9 @@ public class FinanceReimbursementService {
      * @return the reimbursements, the newest first
      */
     public List<FinanceReimbursement> handled(StationSession session) {
-        var handling = handlers.of(session);
+        var handles = handling(session);
         return reimbursements.findByStation(session.stationId()).stream()
-                .filter(reimbursement -> handles(handling, reimbursement))
+                .filter(handles)
                 .toList();
     }
 
@@ -145,18 +147,14 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * A reimbursement of the caller's station they read: their own, or one they handle.
+     * Whether the caller reads a reimbursement of their station: their own, or one they handle.
      *
-     * @param session the caller
-     * @param id      the reimbursement
-     * @return the reimbursement
+     * @param session       the caller
+     * @param reimbursement the reimbursement, of the caller's station
+     * @return true when it is theirs to read
      */
-    public FinanceReimbursement requireReadable(StationSession session, int id) {
-        var reimbursement = reimbursements
-                .findById(session.stationId(), id)
-                .orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
-        if (ownedBy(reimbursement, session) || handles(handlers.of(session), reimbursement)) return reimbursement;
-        throw FinanceRefusal.REIMBURSEMENT_NOT_HERE.raise();
+    public boolean reads(StationSession session, FinanceReimbursement reimbursement) {
+        return ownedBy(reimbursement, session) || handling(session).test(reimbursement);
     }
 
     /**
@@ -267,7 +265,7 @@ public class FinanceReimbursementService {
             invoices.update(invoice.id(), InvoiceStatus.INBOX, draft, invoice.counterpartyName())
                     .orElseThrow(FinanceRefusal.REIMBURSEMENT_STATE_LOCKED::raise);
         });
-        return requireReadable(session, reimbursement.id());
+        return reread(session, reimbursement.id());
     }
 
     /**
@@ -305,13 +303,13 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Approves a reimbursement on an account, and on one fund of it where the account is split: its receipt is
-     * checked and waits for payment from that fund, the account's first fund when none is named.
+     * Approves a reimbursement on an account and one fund of it: its receipt is checked and waits for payment from that
+     * fund, the account's first fund when none is named.
      *
      * @param session       the caller, who keeps the books of the account
      * @param reimbursement the reimbursement, still submitted
      * @param accountId     the account it is paid from
-     * @param fundId        the fund of a split account it is paid from, or null for the first fund
+     * @param fundId        the fund of the account it is paid from, or null for the first fund
      * @param categoryId    what the money was for
      * @param amountCents   the amount the caller saw
      * @return the reimbursement
@@ -363,7 +361,7 @@ public class FinanceReimbursementService {
         });
         Transactions.afterCommit(() -> eventBus.publish(new FinanceInvoiceApproved(session.stationId(), invoiceId)));
         log.info("Approved reimbursement {} on account {}", reimbursement.id(), accountId);
-        return requireReadable(session, reimbursement.id());
+        return reread(session, reimbursement.id());
     }
 
     /**
@@ -380,10 +378,10 @@ public class FinanceReimbursementService {
             throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
         }
         requireNotOwn(session, reimbursement);
-        String text = Objects.requireNonNullElse(reason, "").strip();
+        String text = Texts.strip(reason);
         if (text.isEmpty()) throw FinanceRefusal.REJECT_REASON_MISSING.raise();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
-        if (!handles(handlers.of(session), reimbursement)) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
+        if (!handling(session).test(reimbursement)) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
         closing.close(
                 reimbursement, ReimbursementOutcome.REJECTED, text, Set.of(InvoiceStatus.INBOX, InvoiceStatus.OPEN));
         Integer memberId = reimbursement.memberId();
@@ -465,9 +463,21 @@ public class FinanceReimbursementService {
         if (account.archived() && !accountId.equals(suggestedBefore)) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
     }
 
-    private static boolean handles(ReimbursementHandlers.Handling handling, FinanceReimbursement reimbursement) {
-        return reimbursement.invoiceId() != null
-                && handling.handles(reimbursement.accountId(), reimbursement.memberId());
+    /** Which reimbursements of the caller's station they handle, with the receipt still there. */
+    private Predicate<FinanceReimbursement> handling(StationSession session) {
+        var actor = access.actorOf(session);
+        var bookkeepers = handlers.bookkeepers(session.stationId());
+        return reimbursement -> reimbursement.invoiceId() != null
+                && ReimbursementHandlers.handles(
+                        actor, bookkeepers, reimbursement.accountId(), reimbursement.memberId());
+    }
+
+    /** A reimbursement the caller just acted on, as they read it now. */
+    private FinanceReimbursement reread(StationSession session, int id) {
+        return reimbursements
+                .findById(session.stationId(), id)
+                .filter(found -> reads(session, found))
+                .orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
     }
 
     private static boolean ownedBy(FinanceReimbursement reimbursement, StationSession session) {
@@ -487,7 +497,7 @@ public class FinanceReimbursementService {
     }
 
     private static String checkedDescription(@Nullable String description) {
-        String text = Objects.requireNonNullElse(description, "").strip();
+        String text = Texts.strip(description);
         if (text.isEmpty()) throw FinanceRefusal.REIMBURSEMENT_DESCRIPTION_MISSING.raise();
         if (text.length() > DESCRIPTION_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         return text;
@@ -495,7 +505,7 @@ public class FinanceReimbursementService {
 
     private static void requireAmount(long amountCents) {
         if (amountCents <= 0) throw FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE.raise();
-        if (amountCents > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(amountCents);
     }
 
     /**

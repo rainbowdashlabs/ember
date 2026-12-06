@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import type {Counterparty, MemberBankDetails} from '@/api/generated/schema'
 import AddressBookView from './AddressBookView.vue'
 import {counterpartyRequest, counterpartyDraft} from './addressbookview/counterparties'
@@ -44,8 +44,7 @@ describe('AddressBookView', () => {
     it('lists the entries with the IBAN grouped, and offers a payment code only with an IBAN', async () => {
         api.listCounterparties.mockResolvedValue([entry(1, 'Gemeinde', {iban: 'DE89370400440532013000'}), entry(2, 'Bäckerei')])
 
-        const view = await mountSuspended(AddressBookView)
-        await flushPromises()
+        const view = await mountFinancePage(AddressBookView)
 
         const rows = view.findAll('[data-testid="finance-counterparty-row"]')
         expect(rows).toHaveLength(2)
@@ -57,8 +56,7 @@ describe('AddressBookView', () => {
     it('puts archived entries last, whatever their name', async () => {
         api.listCounterparties.mockResolvedValue([entry(1, 'Altlieferant Adler', {archived: true}), entry(2, 'Zeltverleih'), entry(3, 'Bäckerei')])
 
-        const view = await mountSuspended(AddressBookView)
-        await flushPromises()
+        const view = await mountFinancePage(AddressBookView)
 
         const rows = view.findAll('[data-testid="finance-counterparty-row"]').map(row => row.text())
         expect(rows[0]).toContain('Bäckerei')
@@ -70,8 +68,7 @@ describe('AddressBookView', () => {
         api.listCounterparties.mockResolvedValue([])
         api.listMemberBanks.mockResolvedValue([{memberId: 7, accountHolder: 'Paul Becker', iban: 'DE89370400440532013000', bic: null, updatedAt: '2026-10-07T17:42:00Z'}])
 
-        const view = await mountSuspended(AddressBookView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-        await flushPromises()
+        const view = await mountFinancePage(AddressBookView)
         await view.findAll('[role="tab"]')[1]!.trigger('click')
         await flushPromises()
 
@@ -91,8 +88,7 @@ describe('AddressBookView', () => {
     it('does not ask for the address book of a reader who keeps the books of no account', async () => {
         api.listReadableAccounts.mockResolvedValueOnce([{account: {id: 1}, access: 'VIEWER'}])
 
-        const view = await mountSuspended(AddressBookView)
-        await flushPromises()
+        const view = await mountFinancePage(AddressBookView)
 
         expect(view.find('[data-testid="finance-address-book-closed"]').exists()).toBe(true)
         expect(api.listCounterparties).not.toHaveBeenCalled()
@@ -101,8 +97,7 @@ describe('AddressBookView', () => {
     it('shows a reader who keeps no books that the page is not for them', async () => {
         api.listCounterparties.mockRejectedValue({response: {status: 403, data: {code: 'FI-038'}}})
 
-        const view = await mountSuspended(AddressBookView)
-        await flushPromises()
+        const view = await mountFinancePage(AddressBookView)
 
         expect(view.get('[data-testid="finance-address-book-closed"]').text()).toContain('die bei einem Konto die Bücher führen')
         expect(view.find('[data-testid="finance-counterparty-create"]').exists()).toBe(false)
@@ -111,8 +106,7 @@ describe('AddressBookView', () => {
     it('archives an entry and loads the book again', async () => {
         api.listCounterparties.mockResolvedValue([entry(1, 'Gemeinde')])
 
-        const view = await mountSuspended(AddressBookView)
-        await flushPromises()
+        const view = await mountFinancePage(AddressBookView)
         await view.get('[data-testid="finance-counterparty-menu-1-trigger"]').trigger('click')
         await flushPromises()
         document.querySelector<HTMLElement>('[data-testid="finance-counterparty-archive-1"]')?.click()

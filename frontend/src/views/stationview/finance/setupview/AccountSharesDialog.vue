@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {fundLabel} from '@/components/finance/accounts'
 import Modal from '@/components/feedback/Modal.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
@@ -22,7 +23,7 @@ import {listAccountShares, listFundShares, listSharePartners, shareAccount, shar
 import {useAsyncAction} from '@/composables/useAsyncAction'
 
 /**
- * Who an account, or one fund of a split account, is shared with among the partner stations, and how far: to read it
+ * Who an account, or one fund of an account, is shared with among the partner stations, and how far: to read it
  * or to keep its books. A partner a fund is shared with reaches that fund only. Only partners with the finances
  * switched on are offered. Sharing to keep the books takes the address book, the
  * members' names and their bank details along, which the dialog points out before anything is shared.
@@ -36,7 +37,7 @@ const props = withDefaults(defineProps<{
 
 function sharesOfFund(fund: FinanceFund) {
   return {
-    name: `${props.account.name} · ${fund.name}`,
+    name: fundLabel(props.account.name, fund.name),
     list: () => listFundShares(fund.id),
     share: (partnerId: number, level: FinanceShareLevel) => shareFund(fund.id, partnerId, level),
     unshare: (partnerId: number) => unshareFund(fund.id, partnerId),

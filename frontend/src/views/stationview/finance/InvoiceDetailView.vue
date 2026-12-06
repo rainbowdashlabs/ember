@@ -29,7 +29,7 @@ import {
   type ReadableFund,
 } from '@/api/generated/schema'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
-import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceDraft} from '@/components/finance/invoices'
+import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceFormDraft} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -70,7 +70,7 @@ const source = computed(() => route.params.stationUid
   : localFinanceSource())
 
 const view = ref<InvoiceView | null>(null)
-const draft = ref<InvoiceDraft | null>(null)
+const draft = ref<InvoiceFormDraft | null>(null)
 const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])
@@ -80,7 +80,7 @@ const managesFinances = computed(() => source.value.partner === null
   && isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 const myFunds = ref<ReadableFund[]>([])
 const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
-const bookkeeperOf = computed(() => wholeBookkeeping(reach.value))
+const bookkeeperOf = computed(() => wholeBookkeeping(reach.value).map(account => account.id))
 function keepsFund(fundId: number | null | undefined): boolean {
   return fundId != null && myFunds.value.some(entry => entry.fund.id === fundId && entry.access === AccountAccess.BOOKKEEPER)
 }
@@ -229,7 +229,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
             <template v-if="handles">
               <InvoiceForm v-model="draft" :source="source" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
                            :current-category="view.invoice.categoryId"/>
-              <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :category-id="draft.categoryId" :day="budgetDay"
+              <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :fund-id="draft.fundId" :category-id="draft.categoryId" :day="budgetDay"
                                  :start-month="startMonth"/>
               <Alert v-if="view.invoice.status === InvoiceStatus.INBOX && !approvable" variant="info" data-testid="finance-invoice-incomplete">
                 {{ t('finance.invoices.incomplete') }}
@@ -245,7 +245,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
                               :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
-              <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :category-id="view.invoice.categoryId"
+              <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
             </template>
             <InvoiceProcurements v-if="listsProcurements" :invoice-id="view.invoice.id"/>

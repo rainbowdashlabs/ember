@@ -14,7 +14,7 @@ import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
-import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.util.Texts;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -41,18 +41,13 @@ public class FinanceAddressBookService {
 
     private final FinanceAddressBookRepository book;
     private final FinanceAccessService access;
-    private final StationMemberRepository members;
     private final PaymentCodeService codes;
 
     @Inject
     public FinanceAddressBookService(
-            FinanceAddressBookRepository book,
-            FinanceAccessService access,
-            StationMemberRepository members,
-            PaymentCodeService codes) {
+            FinanceAddressBookRepository book, FinanceAccessService access, PaymentCodeService codes) {
         this.book = book;
         this.access = access;
-        this.members = members;
         this.codes = codes;
     }
 
@@ -65,20 +60,6 @@ public class FinanceAddressBookService {
     public List<Counterparty> counterparties(StationSession session) {
         access.requirePays(session);
         return book.findByStation(session.stationId());
-    }
-
-    /**
-     * A counterparty of the caller's station, asked for by somebody who keeps the books of an account there.
-     *
-     * @param session        the caller
-     * @param counterpartyId the counterparty
-     * @return the counterparty
-     */
-    public Counterparty requireCounterparty(StationSession session, int counterpartyId) {
-        access.requirePays(session);
-        return book.findById(counterpartyId)
-                .filter(found -> found.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
     }
 
     /**
@@ -178,21 +159,6 @@ public class FinanceAddressBookService {
     }
 
     /**
-     * A member of the caller's station, asked about by somebody who keeps the books of an account there.
-     *
-     * @param session  the caller
-     * @param memberId the member
-     * @return the member's id
-     */
-    public int requireMemberHere(StationSession session, int memberId) {
-        access.requirePays(session);
-        return members.findById(memberId)
-                .filter(member -> member.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.MEMBER_NOT_HERE::raise)
-                .id();
-    }
-
-    /**
      * The bank details of the members of the caller's station.
      *
      * @param session the caller, who keeps the books of at least one account
@@ -264,7 +230,7 @@ public class FinanceAddressBookService {
 
     private static CounterpartyDraft checked(CounterpartyDraft draft) {
         String name = checkedName(draft.name(), FinanceRefusal.COUNTERPARTY_NAME_MISSING);
-        String typedIban = stripped(draft.iban());
+        String typedIban = Texts.strippedOrNull(draft.iban());
         String iban = typedIban == null
                 ? null
                 : Iban.parse(typedIban)
@@ -274,21 +240,15 @@ public class FinanceAddressBookService {
                 name,
                 iban,
                 Bic.checked(draft.bic()),
-                stripped(draft.address()),
-                stripped(draft.email()),
-                stripped(draft.note()));
+                Texts.strippedOrNull(draft.address()),
+                Texts.strippedOrNull(draft.email()),
+                Texts.strippedOrNull(draft.note()));
     }
 
     private static String checkedName(@Nullable String typed, FinanceRefusal missing) {
-        String name = Objects.requireNonNullElse(typed, "").strip();
+        String name = Texts.strip(typed);
         if (name.isEmpty()) throw missing.raise();
         if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         return name;
-    }
-
-    private static @Nullable String stripped(@Nullable String value) {
-        if (value == null) return null;
-        String result = value.strip();
-        return result.isEmpty() ? null : result;
     }
 }

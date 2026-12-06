@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {fundLabel} from '@/components/finance/accounts'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
@@ -97,12 +98,14 @@ const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds
 const bookkeeping = computed(() => bookableAccounts(reach.value))
 const keepsBooks = computed(() => plan.value !== null && booksTarget(reach.value, plan.value))
 const funds = ref<FinanceFund[]>([])
+const fundsOfWhole = ref(true)
 const accountName = computed(() => {
   const current = plan.value
   const gone = current !== null && current.accountId === null && current.partnerAccountId === null
   const name = current ? targetNameIn(reach.value, current) ?? (gone ? t('finance.dues.targetGone') : '') : ''
   const fund = funds.value.find(entry => entry.id === plan.value?.fundId)
-  return fund ? `${name} · ${fund.name}` : name
+  const namesFund = fund !== undefined && (funds.value.length > 1 || !fundsOfWhole.value)
+  return namesFund ? fundLabel(name, fund.name) : name
 })
 
 function keepsWholeOf(accountId: number | null): boolean {
@@ -126,9 +129,13 @@ const {loading, failure} = useAsyncLoader(async () => {
   startMonth.value = settings?.yearStartMonth ?? 1
   partners.value = [...(loadedReach.partners ?? [])]
   const accountId = plan.value?.accountId
+  fundsOfWhole.value = true
   funds.value = accountId === undefined || accountId === null
     ? []
-    : await localFinanceSource().funds(accountId).catch(() => myFunds.value.filter(entry => entry.account.id === accountId).map(entry => entry.fund))
+    : await localFinanceSource().funds(accountId).catch(() => {
+      fundsOfWhole.value = false
+      return myFunds.value.filter(entry => entry.account.id === accountId).map(entry => entry.fund)
+    })
   if (keepsBooks.value) {
     const [loadedCategories, groups, tags, members] = await Promise.all([
       listCategories().catch(() => []), listGroups().catch(() => []), listChoosableTags().catch(() => []), listCompletions().catch(() => []),

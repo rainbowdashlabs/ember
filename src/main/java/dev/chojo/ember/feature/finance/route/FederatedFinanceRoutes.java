@@ -5,37 +5,25 @@
  */
 package dev.chojo.ember.feature.finance.route;
 
-import dev.chojo.ember.api.FileResponse;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
-import dev.chojo.ember.feature.finance.entity.AccountOpening;
-import dev.chojo.ember.feature.finance.entity.AccountSummary;
-import dev.chojo.ember.feature.finance.entity.BookingLine;
-import dev.chojo.ember.feature.finance.entity.Counterparty;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.FederatedFinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FederatedFinanceBudgets;
 import dev.chojo.ember.feature.finance.entity.FederatedOverviewAccount;
-import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceGivenBudgetSetup;
 import dev.chojo.ember.feature.finance.entity.FinanceReachedPartnerAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceSharedAccountSetup;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
-import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
-import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.BookingRequest;
-import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.OpeningRequest;
-import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.FinanceInvoiceRequest;
-import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoiceCancelRequest;
-import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
-import dev.chojo.ember.feature.finance.route.FinancePlanningRoutes.BudgetRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceGuards;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceService;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
-import dev.chojo.ember.feature.members.entity.MemberCompletion;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -55,20 +43,20 @@ import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.pathUuid;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 
 /**
  * The finances partner stations share with this station: their accounts, read and kept from here, their budgets,
  * and naming who of this station reaches them. Open to every signed-in member at the route, except naming the
  * people, which needs the finance management permission; who reaches which account or budget the services decide,
- * and the keeping station decides again.
+ * and the keeping station decides again. Below a shared account only its settings and the two uploads are answered
+ * here; every other call there reaches the keeping station through {@link FederatedFinanceForwarder}.
  */
 @Singleton
 public class FederatedFinanceRoutes implements Routes {
     private static final String BASE = "/federated/finance";
     private static final String ACCOUNT = BASE + "/{stationUid}/accounts/{accountUid}";
-    private static final String INVOICE = ACCOUNT + "/invoices/{invoiceId}";
     private static final String API = "/api/v1";
-    private static final String PNG = "image/png";
 
     private final FederatedFinanceService finance;
     private final FinancePartnerService partners;
@@ -100,26 +88,8 @@ public class FederatedFinanceRoutes implements Routes {
         routes.delete(prefix + BASE + "/{stationUid}/budgets/{budgetId}", this::removePart, login, module);
         routes.get(prefix + ACCOUNT, this::account, login, module);
         routes.get(prefix + ACCOUNT + "/settings", this::settings, login, module);
-        routes.get(prefix + ACCOUNT + "/summary", this::summary, login, module);
-        routes.get(prefix + ACCOUNT + "/bookings", this::bookings, login, module);
-        routes.post(prefix + ACCOUNT + "/bookings", this::book, login, module);
-        routes.put(prefix + ACCOUNT + "/bookings/{bookingId}", this::rebook, login, module);
-        routes.delete(prefix + ACCOUNT + "/bookings/{bookingId}", this::unbook, login, module);
-        routes.put(prefix + ACCOUNT + "/opening", this::opening, login, module);
-        routes.get(prefix + ACCOUNT + "/invoices", this::invoices, login, module);
         routes.post(prefix + ACCOUNT + "/invoices", this::upload, login, module);
-        routes.get(prefix + INVOICE, this::invoice, login, module);
-        routes.get(prefix + INVOICE + "/file", this::file, login, module);
-        routes.put(prefix + INVOICE, this::changeInvoice, login, module);
-        routes.post(prefix + INVOICE + "/approve", this::approve, login, module);
-        routes.put(prefix + INVOICE + "/cancelled", this::cancel, login, module);
-        routes.delete(prefix + INVOICE, this::removeInvoice, login, module);
-        routes.post(prefix + INVOICE + "/payment", this::pay, login, module);
-        routes.delete(prefix + INVOICE + "/payment", this::undoPayment, login, module);
-        routes.get(prefix + ACCOUNT + "/counterparties", this::counterparties, login, module);
-        routes.get(prefix + ACCOUNT + "/members", this::members, login, module);
-        routes.get(prefix + ACCOUNT + "/member-banks", this::memberBanks, login, module);
-        routes.get(prefix + ACCOUNT + "/payment-code", this::paymentCode, login, module);
+        routes.post(prefix + ACCOUNT + "/statements", this::uploadStatement, login, module);
     }
 
     @OpenApi(
@@ -229,12 +199,11 @@ public class FederatedFinanceRoutes implements Routes {
             summary = "Split a part off a budget a partner station gives to this station",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetDraft.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBudget.class)))
     private void createPart(Context ctx) {
-        var request = ctx.bodyAsClass(BudgetRequest.class);
-        ctx.status(HttpStatus.CREATED)
-                .json(finance.createPart(StationSession.from(ctx), stationOf(ctx), request.draft()));
+        var request = ctx.bodyAsClass(BudgetDraft.class);
+        ctx.status(HttpStatus.CREATED).json(finance.createPart(StationSession.from(ctx), stationOf(ctx), request));
     }
 
     @OpenApi(
@@ -246,12 +215,11 @@ public class FederatedFinanceRoutes implements Routes {
                 @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
                 @OpenApiParam(name = "budgetId", type = Integer.class, required = true)
             },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBudget.class)))
     private void changePart(Context ctx) {
-        var request = ctx.bodyAsClass(BudgetRequest.class);
-        ctx.json(finance.changePart(
-                StationSession.from(ctx), stationOf(ctx), pathInt(ctx, "budgetId"), request.draft()));
+        var request = ctx.bodyAsClass(BudgetDraft.class);
+        ctx.json(finance.changePart(StationSession.from(ctx), stationOf(ctx), pathInt(ctx, "budgetId"), request));
     }
 
     @OpenApi(
@@ -299,122 +267,6 @@ public class FederatedFinanceRoutes implements Routes {
     }
 
     @OpenApi(
-            path = API + ACCOUNT + "/summary",
-            methods = HttpMethod.GET,
-            summary = "What a shared account held and moved in one financial year",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            queryParams = @OpenApiParam(name = "year", type = Integer.class),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AccountSummary.class)))
-    private void summary(Context ctx) {
-        ctx.json(finance.summary(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), yearOf(ctx)));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/bookings",
-            methods = HttpMethod.GET,
-            summary = "The bookings of a shared account in one financial year",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            queryParams = @OpenApiParam(name = "year", type = Integer.class),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BookingLine[].class)))
-    private void bookings(Context ctx) {
-        ctx.json(finance.bookings(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), yearOf(ctx)));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/bookings",
-            methods = HttpMethod.POST,
-            summary = "Book money on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingRequest.class)),
-            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBooking.class)))
-    private void book(Context ctx) {
-        var request = ctx.bodyAsClass(BookingRequest.class);
-        ctx.status(HttpStatus.CREATED)
-                .json(finance.book(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), request.draft()));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/bookings/{bookingId}",
-            methods = HttpMethod.PUT,
-            summary = "Change a booking on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "bookingId", type = Integer.class, required = true)
-            },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingRequest.class)),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBooking.class)))
-    private void rebook(Context ctx) {
-        var request = ctx.bodyAsClass(BookingRequest.class);
-        ctx.json(finance.rebook(
-                StationSession.from(ctx), stationOf(ctx), accountOf(ctx), pathInt(ctx, "bookingId"), request.draft()));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/bookings/{bookingId}",
-            methods = HttpMethod.DELETE,
-            summary = "Remove a booking from a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "bookingId", type = Integer.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "204"))
-    private void unbook(Context ctx) {
-        finance.unbook(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), pathInt(ctx, "bookingId"));
-        ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/opening",
-            methods = HttpMethod.PUT,
-            summary = "Set the day a shared account's books start and what it held then",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = OpeningRequest.class)),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AccountOpening.class)))
-    private void opening(Context ctx) {
-        var request = ctx.bodyAsClass(OpeningRequest.class);
-        ctx.json(finance.opening(
-                StationSession.from(ctx),
-                stationOf(ctx),
-                accountOf(ctx),
-                request.openingOn(),
-                request.openingBalanceCents()));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/invoices",
-            methods = HttpMethod.GET,
-            summary = "The invoices on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView[].class)))
-    private void invoices(Context ctx) {
-        ctx.json(finance.invoices(StationSession.from(ctx), stationOf(ctx), accountOf(ctx)));
-    }
-
-    @OpenApi(
             path = API + ACCOUNT + "/invoices",
             methods = HttpMethod.POST,
             summary = "Put a file in as an invoice on a shared account",
@@ -426,15 +278,7 @@ public class FederatedFinanceRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = InvoiceView.class)))
     private void upload(Context ctx) {
-        String direction = ctx.formParam("direction");
-        InvoiceDirection parsed;
-        try {
-            parsed = direction == null || direction.isBlank()
-                    ? InvoiceDirection.INCOMING
-                    : InvoiceDirection.valueOf(direction);
-        } catch (IllegalArgumentException e) {
-            throw FinanceRefusal.INVOICE_DIRECTION_INVALID.raise();
-        }
+        InvoiceDirection parsed = InvoiceDirection.parse(ctx.formParam("direction"));
         ctx.status(HttpStatus.CREATED)
                 .json(finance.upload(
                         StationSession.from(ctx),
@@ -446,216 +290,27 @@ public class FederatedFinanceRoutes implements Routes {
     }
 
     @OpenApi(
-            path = API + INVOICE,
-            methods = HttpMethod.GET,
-            summary = "An invoice on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
-    private void invoice(Context ctx) {
-        ctx.json(finance.invoice(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx)));
-    }
-
-    @OpenApi(
-            path = API + INVOICE + "/file",
-            methods = HttpMethod.GET,
-            summary = "The file of an invoice on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            queryParams = @OpenApiParam(name = "original", type = Boolean.class),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/octet-stream")))
-    private void file(Context ctx) {
-        var file = finance.invoiceFile(
-                StationSession.from(ctx),
-                stationOf(ctx),
-                accountOf(ctx),
-                invoiceOf(ctx),
-                Boolean.parseBoolean(ctx.queryParam("original")));
-        FileResponse.send(ctx, file.mimeType(), file.fileName(), file.data());
-    }
-
-    @OpenApi(
-            path = API + INVOICE,
-            methods = HttpMethod.PUT,
-            summary = "Change what is known about an invoice on a shared account; its account stays",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceInvoiceRequest.class)),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
-    private void changeInvoice(Context ctx) {
-        var request = ctx.bodyAsClass(FinanceInvoiceRequest.class);
-        ctx.json(finance.changeInvoice(
-                StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx), request.draft()));
-    }
-
-    @OpenApi(
-            path = API + INVOICE + "/approve",
+            path = API + ACCOUNT + "/statements",
             methods = HttpMethod.POST,
-            summary = "Take a checked invoice on a shared account out of the inbox",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
-    private void approve(Context ctx) {
-        ctx.json(finance.approve(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx)));
-    }
-
-    @OpenApi(
-            path = API + INVOICE + "/cancelled",
-            methods = HttpMethod.PUT,
-            summary = "Cancel an invoice on a shared account, or take a cancelled one back",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoiceCancelRequest.class)),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
-    private void cancel(Context ctx) {
-        var request = ctx.bodyAsClass(InvoiceCancelRequest.class);
-        ctx.json(finance.cancel(
-                StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx), request.cancelled()));
-    }
-
-    @OpenApi(
-            path = API + INVOICE,
-            methods = HttpMethod.DELETE,
-            summary = "Remove an invoice on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "204"))
-    private void removeInvoice(Context ctx) {
-        finance.removeInvoice(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx));
-        ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    @OpenApi(
-            path = API + INVOICE + "/payment",
-            methods = HttpMethod.POST,
-            summary = "Pay an open invoice on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoicePaymentRequest.class)),
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBooking.class)))
-    private void pay(Context ctx) {
-        var request = ctx.bodyAsClass(InvoicePaymentRequest.class);
-        ctx.json(finance.pay(
-                StationSession.from(ctx),
-                stationOf(ctx),
-                accountOf(ctx),
-                invoiceOf(ctx),
-                request.paidOn(),
-                request.purpose()));
-    }
-
-    @OpenApi(
-            path = API + INVOICE + "/payment",
-            methods = HttpMethod.DELETE,
-            summary = "Undo the payment of an invoice on a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "204"))
-    private void undoPayment(Context ctx) {
-        finance.undoPayment(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx));
-        ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/counterparties",
-            methods = HttpMethod.GET,
-            summary = "The address book of the station keeping a shared account, for its bookkeepers",
+            summary = "Read a statement file for a shared account at the station keeping it",
+            description = "Multipart: file (CAMT.053 or CSV, at most 10 MB across stations), preset, mapping and"
+                    + " detect as for the station's own accounts.",
             tags = {"Finance"},
             pathParams = {
                 @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
                 @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
             },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = Counterparty[].class)))
-    private void counterparties(Context ctx) {
-        ctx.json(finance.counterparties(StationSession.from(ctx), stationOf(ctx), accountOf(ctx)));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/members",
-            methods = HttpMethod.GET,
-            summary = "The members of the station keeping a shared account, for its bookkeepers",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberCompletion[].class)))
-    private void members(Context ctx) {
-        ctx.json(finance.members(StationSession.from(ctx), stationOf(ctx), accountOf(ctx)));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/member-banks",
-            methods = HttpMethod.GET,
-            summary = "The members' bank details of the station keeping a shared account, for its bookkeepers",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberBankDetails[].class)))
-    private void memberBanks(Context ctx) {
-        ctx.json(finance.memberBanks(StationSession.from(ctx), stationOf(ctx), accountOf(ctx)));
-    }
-
-    @OpenApi(
-            path = API + ACCOUNT + "/payment-code",
-            methods = HttpMethod.GET,
-            summary = "A payment code for an address book entry or a member of the station keeping a shared account",
-            tags = {"Finance"},
-            pathParams = {
-                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
-            },
-            queryParams = {
-                @OpenApiParam(name = "counterpartyId", type = Integer.class),
-                @OpenApiParam(name = "memberId", type = Integer.class),
-                @OpenApiParam(name = "amountCents", type = Long.class),
-                @OpenApiParam(name = "text")
-            },
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = PNG)))
-    private void paymentCode(Context ctx) {
-        var code = finance.paymentCode(
-                StationSession.from(ctx),
-                stationOf(ctx),
-                accountOf(ctx),
-                queryInt(ctx, "counterpartyId"),
-                queryInt(ctx, "memberId"),
-                queryLong(ctx, "amountCents"),
-                ctx.queryParam("text"));
-        ctx.contentType(PNG).result(code.data());
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceStatementView.class)))
+    private void uploadStatement(Context ctx) {
+        ctx.status(HttpStatus.CREATED)
+                .json(finance.uploadStatement(
+                        StationSession.from(ctx),
+                        stationOf(ctx),
+                        accountOf(ctx),
+                        ctx.uploadedFile("file"),
+                        ctx.formParam("preset"),
+                        ctx.formParam("mapping"),
+                        Boolean.parseBoolean(ctx.formParam("detect"))));
     }
 
     private UUID stationOf(Context ctx) {
@@ -666,32 +321,8 @@ public class FederatedFinanceRoutes implements Routes {
         return pathUuid(ctx, "accountUid");
     }
 
-    private static int invoiceOf(Context ctx) {
-        return pathInt(ctx, "invoiceId");
-    }
-
     private static @Nullable Integer yearOf(Context ctx) {
-        return queryInt(ctx, "year");
-    }
-
-    private static @Nullable Integer queryInt(Context ctx, String name) {
-        String value = ctx.queryParam(name);
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
-        }
-    }
-
-    private static @Nullable Long queryLong(Context ctx, String name) {
-        String value = ctx.queryParam(name);
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-        }
+        return queryInt(ctx, "year", FinanceRefusal.FINANCIAL_YEAR_INVALID);
     }
 
     /**

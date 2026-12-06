@@ -17,7 +17,7 @@ const props = defineProps<{
   invoice: FinanceInvoice
   categories: readonly FinanceCategory[]
   accounts: readonly ReadableAccount[]
-  /** The funds of the invoice's account, none when it is not split. */
+  /** The funds of the invoice's account; its fund is named only where there is more than one. */
   funds?: readonly FinanceFund[]
 }>()
 
@@ -28,7 +28,7 @@ const facts = computed(() => {
   return [
     {key: 'direction', label: t('finance.invoices.direction'), value: t(`finance.invoices.directionName.${invoice.direction}`)},
     {key: 'account', label: t('finance.invoices.account'), value: props.accounts.find(readable => readable.account.id === invoice.accountId)?.account.name ?? ''},
-    {key: 'fund', label: t('finance.funds.fund'), value: props.funds?.find(fund => fund.id === invoice.fundId)?.name ?? ''},
+    {key: 'fund', label: t('finance.funds.fund'), value: (props.funds?.length ?? 0) > 1 ? props.funds?.find(fund => fund.id === invoice.fundId)?.name ?? '' : ''},
     {key: 'category', label: t('finance.bookings.category'), value: props.categories.find(category => category.id === invoice.categoryId)?.name ?? ''},
     {key: 'payee', label: t('finance.invoices.payee'), value: invoice.counterpartyName},
     {key: 'number', label: t('finance.invoices.number'), value: invoice.invoiceNumber},

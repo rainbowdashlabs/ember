@@ -247,7 +247,7 @@ public class FinanceReimbursementRoutes implements Routes {
      * @param accountId   the account it is paid from, one the caller keeps the books of
      * @param categoryId  what the money was for, a category of spending or of both directions
      * @param amountCents the amount the caller saw; approval is refused when the reimbursement asks for another one
-     * @param fundId      the fund of a split account it is paid from, its first fund when left out
+     * @param fundId      the fund of the account it is paid from, its first fund when left out
      */
     public record FinanceReimbursementApproval(
             int accountId,

@@ -4,8 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {MemberBankDetails, MemberBankRequest} from '@/api/generated/schema'
-import {formatIban} from './accounts'
-import {compactIban} from './iban'
+import {compactIban, formatIban} from './iban'
 
 /** Bank details as their form edits them. */
 export interface BankDraft {

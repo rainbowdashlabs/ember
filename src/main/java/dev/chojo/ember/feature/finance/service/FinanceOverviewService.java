@@ -118,7 +118,7 @@ public class FinanceOverviewService {
                 reimbursements.open(session),
                 duesOf(dues.missing(session)),
                 categoriesOf(readable, year, categoryById),
-                headBudgets(budgets.budgets(session, year.year()), year.year()).stream()
+                headBudgets(budgets.budgets(access.actorOf(session), year.year()), year.year()).stream()
                         .map(view -> budgetOf(view, categoryById))
                         .toList(),
                 addressBook.ownBank(session).isPresent());

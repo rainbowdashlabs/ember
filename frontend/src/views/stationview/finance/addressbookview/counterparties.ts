@@ -3,9 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {Counterparty, FinanceCounterpartyRequest} from '@/api/generated/schema'
-import {formatIban} from '@/components/finance/accounts'
-import {compactIban} from '@/components/finance/iban'
+import type {Counterparty, CounterpartyDraft} from '@/api/generated/schema'
+import {compactIban, formatIban} from '@/components/finance/iban'
 import {ColumnTypes, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
 
@@ -31,7 +30,7 @@ export function counterpartyColumns(t: Translate): TableColumn<Counterparty>[] {
 }
 
 /** An entry of the address book as its dialog edits it, every field as text. */
-export interface CounterpartyDraft {
+export interface CounterpartyFormDraft {
     name: string
     iban: string
     bic: string
@@ -45,7 +44,7 @@ export interface CounterpartyDraft {
  *
  * @param entry the entry to change, or nothing
  */
-export function counterpartyDraft(entry: Counterparty | null): CounterpartyDraft {
+export function counterpartyDraft(entry: Counterparty | null): CounterpartyFormDraft {
     return {
         name: entry?.name ?? '',
         iban: entry?.iban ? formatIban(entry.iban) : '',
@@ -67,7 +66,7 @@ function given(value: string): string | null {
  *
  * @param draft the draft as the dialog holds it
  */
-export function counterpartyRequest(draft: CounterpartyDraft): FinanceCounterpartyRequest {
+export function counterpartyRequest(draft: CounterpartyFormDraft): CounterpartyDraft {
     return {
         name: draft.name.trim(),
         iban: given(compactIban(draft.iban)),

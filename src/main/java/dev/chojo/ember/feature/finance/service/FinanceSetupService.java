@@ -20,15 +20,14 @@ import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -235,21 +234,21 @@ public class FinanceSetupService {
     }
 
     private static HolderDraft checked(HolderDraft draft) {
-        String name = Objects.requireNonNullElse(draft.name(), "").strip();
+        String name = Texts.strip(draft.name());
         if (name.isEmpty()) throw FinanceRefusal.HOLDER_NAME_MISSING.raise();
         return new HolderDraft(
                 name,
-                stripped(draft.address()),
-                stripped(draft.taxNumber()),
-                stripped(draft.taxOffice()),
+                Texts.strippedOrNull(draft.address()),
+                Texts.strippedOrNull(draft.taxNumber()),
+                Texts.strippedOrNull(draft.taxOffice()),
                 draft.exemptionNoticeDate(),
-                stripped(draft.exemptPurposes()),
-                stripped(draft.signatory()),
-                stripped(draft.vatNote()));
+                Texts.strippedOrNull(draft.exemptPurposes()),
+                Texts.strippedOrNull(draft.signatory()),
+                Texts.strippedOrNull(draft.vatNote()));
     }
 
     private AccountDraft checked(int stationId, AccountDraft draft) {
-        String name = Objects.requireNonNullElse(draft.name(), "").strip();
+        String name = Texts.strip(draft.name());
         if (name.isEmpty()) throw FinanceRefusal.ACCOUNT_NAME_MISSING.raise();
         AccountKind kind = draft.kind();
         if (kind == null) throw FinanceRefusal.ACCOUNT_KIND_MISSING.raise();
@@ -257,7 +256,7 @@ public class FinanceSetupService {
                 .filter(found -> found.stationId() == stationId)
                 .orElseThrow(FinanceRefusal.ACCOUNT_HOLDER_NOT_HERE::raise);
         boolean bank = kind == AccountKind.BANK;
-        String typedIban = bank ? stripped(draft.iban()) : null;
+        String typedIban = bank ? Texts.strippedOrNull(draft.iban()) : null;
         String iban = typedIban == null
                 ? null
                 : Iban.parse(typedIban)
@@ -269,13 +268,7 @@ public class FinanceSetupService {
                 kind,
                 iban,
                 bank ? Bic.checked(draft.bic()) : null,
-                bank ? stripped(draft.bankName()) : null,
+                bank ? Texts.strippedOrNull(draft.bankName()) : null,
                 draft.openToMembers());
-    }
-
-    private static @Nullable String stripped(@Nullable String value) {
-        if (value == null) return null;
-        String result = value.strip();
-        return result.isEmpty() ? null : result;
     }
 }

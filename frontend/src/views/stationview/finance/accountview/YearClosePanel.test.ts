@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
@@ -13,7 +14,6 @@ import CloseYearDialog from './CloseYearDialog.vue'
 const api = vi.hoisted(() => ({
     closeYear: vi.fn(),
     reopenYear: vi.fn(),
-    getYearReport: vi.fn(),
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -73,9 +73,8 @@ describe('YearClosePanel', () => {
         api.closeYear.mockRejectedValueOnce({isAxiosError: true, response: {status: 409, data: {code: 'FI-124'}}})
         api.closeYear.mockResolvedValueOnce({...READY, closed: true})
         const onClosed = vi.fn()
-        const view = await mountSuspended(CloseYearDialog, {
+        const view = await mountFinancePage(CloseYearDialog, {
             props: {modelValue: true, accountId: 3, state: READY, onClosed},
-            global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
         })
         const submit = () => view.get('[data-testid="finance-year-close-submit"]')
 

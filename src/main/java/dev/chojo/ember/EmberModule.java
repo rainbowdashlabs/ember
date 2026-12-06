@@ -218,7 +218,7 @@ import dev.chojo.ember.feature.finance.handler.ReceiptInvoiceApprovedHandler;
 import dev.chojo.ember.feature.finance.handler.ReceiptInvoicePaidHandler;
 import dev.chojo.ember.feature.finance.handler.ReimbursementRejectedHandler;
 import dev.chojo.ember.feature.finance.handler.ReimbursementSubmittedHandler;
-import dev.chojo.ember.feature.finance.route.FederatedFinanceRecordsRoutes;
+import dev.chojo.ember.feature.finance.route.FederatedFinanceForwarder;
 import dev.chojo.ember.feature.finance.route.FederatedFinanceRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceAccountRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceAddressBookRoutes;
@@ -747,7 +747,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FinancePlanningRoutes.class);
         routesBinder.addBinding().to(FinanceShareRoutes.class);
         routesBinder.addBinding().to(FederatedFinanceRoutes.class);
-        routesBinder.addBinding().to(FederatedFinanceRecordsRoutes.class);
+        routesBinder.addBinding().to(FederatedFinanceForwarder.class);
         routesBinder.addBinding().to(FinanceOverviewRoutes.class);
         routesBinder.addBinding().to(FinanceStatementRoutes.class);
         routesBinder.addBinding().to(FinanceAddressBookRoutes.class);

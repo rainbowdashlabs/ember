@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
@@ -28,6 +29,7 @@ import dev.chojo.ember.lifecycle.Schedule;
 import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.lifecycle.TaskSource;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -60,7 +62,6 @@ import java.util.function.Consumer;
 public class FinanceExpectedService implements TaskSource {
     private static final Logger log = LoggerFactory.getLogger(FinanceExpectedService.class);
     private static final Duration SWEEP = Duration.ofMinutes(5);
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int NAME_LIMIT = 200;
     private static final int PURPOSE_LIMIT = 300;
     private static final int ENTRY_LIMIT = 10_000;
@@ -145,7 +146,7 @@ public class FinanceExpectedService implements TaskSource {
             RemoteExpectedSync request) {
         int categoryId = checkedCategory(account.stationId(), request.categoryId());
         Integer fundId = sharedFundId != null ? sharedFundId : firstFund(account);
-        String planName = Objects.requireNonNullElse(request.planName(), "").strip();
+        String planName = Texts.strip(request.planName());
         var entries = Objects.requireNonNullElse(request.entries(), List.<RemoteFinanceRoutes.RemoteExpectedEntry>of());
         if (planName.length() > NAME_LIMIT || entries.size() > ENTRY_LIMIT) {
             throw FinanceRefusal.EXPECTED_PAYMENT_INVALID.raise();
@@ -157,7 +158,7 @@ public class FinanceExpectedService implements TaskSource {
             if (entry.reference() == null || !PaymentReference.valid(entry.reference())) {
                 throw FinanceRefusal.EXPECTED_PAYMENT_INVALID.raise();
             }
-            if (entry.amountCents() <= 0 || entry.amountCents() > AMOUNT_LIMIT_CENTS) {
+            if (entry.amountCents() <= 0 || entry.amountCents() > FinanceAmounts.LIMIT_CENTS) {
                 throw FinanceRefusal.EXPECTED_PAYMENT_INVALID.raise();
             }
         }

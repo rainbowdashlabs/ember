@@ -391,7 +391,7 @@ public class FinanceStatementRepository {
      * What the latest booking with a payee was booked on.
      *
      * @param categoryId its category
-     * @param fundId     its fund, null on an account that is not split and where that fund is archived since
+     * @param fundId     its fund, null where that fund is archived since
      */
     public record LatestBooked(int categoryId, @Nullable Integer fundId) {}
 }

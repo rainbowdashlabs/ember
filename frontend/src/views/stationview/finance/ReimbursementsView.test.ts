@@ -3,18 +3,19 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, CategoryDirection, ReimbursementStatus, type MemberBankDetails, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceCategory, createFinanceReimbursement} from '@/test/mocks/factories'
+import {AccountAccess, CategoryDirection, ReimbursementStatus, type FinanceFund, type MemberBankDetails, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {createFinanceAccount, createFinanceCategory, createFinanceFund, createFinanceReimbursement} from '@/test/mocks/factories'
 import ReimbursementsView from './ReimbursementsView.vue'
 
 const api = vi.hoisted(() => ({
-    listFunds: vi.fn(async () => []),
+    listFunds: vi.fn(async (): Promise<FinanceFund[]> => [createFinanceFund({id: 7, accountId: 2, name: 'Kasse'})]),
     listReimbursements: vi.fn(),
     listReadableAccounts: vi.fn(),
+    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     listCategories: vi.fn(),
     approveReimbursement: vi.fn(async () => ({})),
     rejectReimbursement: vi.fn(async () => {}),
@@ -30,6 +31,8 @@ vi.mock('@/composables/useSession', () => ({
 }))
 
 const KASSE = createFinanceAccount({id: 2, name: 'Kasse'})
+const GIRO = createFinanceAccount({id: 5, name: 'Giro'})
+const YOUTH = createFinanceFund({id: 8, accountId: 2, name: 'Jugend'})
 const GEAR = createFinanceCategory({id: 3, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
 const DUES = createFinanceCategory({id: 4, name: 'Beiträge', direction: CategoryDirection.INCOME})
 
@@ -40,10 +43,10 @@ afterEach(() => {
     view = null
 })
 
-async function page(accounts: ReadableAccount[]): Promise<VueWrapper> {
+async function page(accounts: ReadableAccount[], funds: ReadableFund[] = []): Promise<VueWrapper> {
     api.listReadableAccounts.mockResolvedValue(accounts)
-    view = await mountSuspended(ReimbursementsView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-    await flushPromises()
+    api.listMyFunds.mockResolvedValue(funds)
+    view = await mountFinancePage(ReimbursementsView)
     return view
 }
 
@@ -66,7 +69,24 @@ describe('ReimbursementsView', () => {
         expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(true)
     })
 
-    it('approves on an account the reader keeps the books of, under a spending category, showing the member has no bank details', async () => {
+    it('shows a reader who keeps the books of one fund only that the page is not theirs', async () => {
+        const wrapper = await page([], [{account: KASSE, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
+
+        expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(true)
+    })
+
+    it('names an account the reader keeps one fund of, but approves on whole accounts only', async () => {
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}],
+            [{account: KASSE, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
+
+        expect(wrapper.text()).toContain('Kasse')
+        await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
+        await flushPromises()
+        const accounts = wrapper.get('[data-testid="finance-reimbursement-approve-account"]').findAll('option').map(option => option.text())
+        expect(accounts).toEqual(['Konto wählen', 'Giro'])
+    })
+
+    it('approves on the one fund of an account the reader keeps the books of, under a spending category, showing the member has no bank details', async () => {
         const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
         await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
         await flushPromises()
@@ -79,7 +99,8 @@ describe('ReimbursementsView', () => {
         await wrapper.get('[data-testid="finance-reimbursement-approve-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.approveReimbursement).toHaveBeenCalledWith(1, {accountId: 2, categoryId: 3, amountCents: 5000, fundId: null})
+        expect(wrapper.find('[data-testid="finance-reimbursement-approve-fund"]').exists()).toBe(false)
+        expect(api.approveReimbursement).toHaveBeenCalledWith(1, {accountId: 2, categoryId: 3, amountCents: 5000, fundId: 7})
         expect(api.listReimbursements).toHaveBeenCalledTimes(2)
     })
 

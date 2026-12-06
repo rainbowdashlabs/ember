@@ -12,8 +12,8 @@ import java.time.Instant;
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 
 /**
- * A part of an account's money that belongs to one holder. An account with funds is split: every booking on it
- * belongs to one fund. Its first fund, the one with the lowest id, takes the bookings that name none.
+ * A part of an account's money that belongs to one holder. Every account has at least one fund, and every booking on
+ * it belongs to one fund. Its first fund, the one with the lowest id, takes the bookings that name none.
  *
  * @param id                  the fund
  * @param accountId           the account it is part of
@@ -31,6 +31,18 @@ public record FinanceFund(
         long openingBalanceCents,
         boolean archived,
         Instant createdAt) {
+
+    /**
+     * The name of a fund as it is shown beside its account: "account · fund", or the account's name alone for the fund
+     * that carries it, such as an account's first fund, so no name is shown twice.
+     *
+     * @param accountName the account's name
+     * @param fundName    the fund's name
+     * @return the label
+     */
+    public static String labelOn(String accountName, String fundName) {
+        return accountName.strip().equalsIgnoreCase(fundName.strip()) ? accountName : accountName + " · " + fundName;
+    }
 
     /** Reads a fund row. */
     public static RowMapping<FinanceFund> map() {

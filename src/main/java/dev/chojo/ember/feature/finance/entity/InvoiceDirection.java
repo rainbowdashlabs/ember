@@ -5,6 +5,9 @@
  */
 package dev.chojo.ember.feature.finance.entity;
 
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import org.jspecify.annotations.Nullable;
+
 /** Which way the money of an invoice goes. */
 public enum InvoiceDirection {
     /** An invoice the station pays: spending. */
@@ -21,5 +24,20 @@ public enum InvoiceDirection {
     public boolean fits(CategoryDirection direction) {
         return direction == CategoryDirection.BOTH
                 || (this == INCOMING ? direction == CategoryDirection.EXPENSE : direction == CategoryDirection.INCOME);
+    }
+
+    /**
+     * The direction a form names, incoming where it names none.
+     *
+     * @param value the direction's name, or null
+     * @return the direction
+     */
+    public static InvoiceDirection parse(@Nullable String value) {
+        if (value == null || value.isBlank()) return INCOMING;
+        try {
+            return valueOf(value.strip());
+        } catch (IllegalArgumentException e) {
+            throw FinanceRefusal.INVOICE_DIRECTION_INVALID.raise();
+        }
     }
 }

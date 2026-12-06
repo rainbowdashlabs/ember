@@ -10,8 +10,12 @@ import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvMapping;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
 import dev.chojo.ember.feature.finance.entity.StatementEntry;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
 import org.jspecify.annotations.Nullable;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -194,45 +198,30 @@ final class CsvStatementReader {
 
     /**
      * Splits a file into rows of values: values in double quotes may hold the delimiter, line breaks and doubled
-     * quotes. More rows than the limit refuse the file.
+     * quotes. Empty lines stay rows, so the rows count as the lines of the file do. More rows than the limit refuse
+     * the file. A file that does not split by the delimiter, as quotes not closed where it says, gives no rows, so
+     * the next delimiter is tried.
      */
     static List<List<String>> rowsOf(String text, char delimiter, int maxRows) {
+        var format = CSVFormat.DEFAULT
+                .builder()
+                .setDelimiter(delimiter)
+                .setIgnoreEmptyLines(false)
+                .setTrailingData(true)
+                .setLenientEof(true)
+                .get();
         var rows = new ArrayList<List<String>>();
-        var row = new ArrayList<String>();
-        var value = new StringBuilder();
-        boolean quoted = false;
-        for (int at = 0; at < text.length(); at++) {
-            char c = text.charAt(at);
-            if (quoted) {
-                if (c == '"' && at + 1 < text.length() && text.charAt(at + 1) == '"') {
-                    value.append('"');
-                    at++;
-                } else if (c == '"') {
-                    quoted = false;
-                } else {
-                    value.append(c);
-                }
-            } else if (c == '"') {
-                quoted = true;
-            } else if (c == delimiter) {
-                if (row.size() < CELL_LIMIT) row.add(value.toString());
-                value.setLength(0);
-            } else if (c == '\n' || c == '\r') {
-                if (c == '\r' && at + 1 < text.length() && text.charAt(at + 1) == '\n') at++;
-                if (row.size() < CELL_LIMIT) row.add(value.toString());
-                value.setLength(0);
-                rows.add(row);
-                if (rows.size() > maxRows) {
+        try (var parser = CSVParser.parse(text, format)) {
+            for (var record : parser) {
+                if (rows.size() >= maxRows) {
                     throw FinanceRefusal.STATEMENT_TOO_MANY_LINES.raise(RefusalDetail.count(maxRows - HEADING_SEARCH));
                 }
-                row = new ArrayList<>();
-            } else {
-                value.append(c);
+                var row = new ArrayList<String>();
+                for (int index = 0; index < Math.min(record.size(), CELL_LIMIT); index++) row.add(record.get(index));
+                rows.add(row);
             }
-        }
-        if (!value.isEmpty() || !row.isEmpty()) {
-            row.add(value.toString());
-            rows.add(row);
+        } catch (IOException | UncheckedIOException e) {
+            return List.of();
         }
         return rows;
     }

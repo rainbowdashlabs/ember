@@ -30,7 +30,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDate;
 import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -113,12 +112,12 @@ public class FinanceSetupRoutes implements Routes {
             methods = HttpMethod.POST,
             summary = "Add a holder",
             tags = {"Finance"},
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = HolderRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = HolderDraft.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceHolder.class)))
     private void createHolder(Context ctx) {
-        var request = ctx.bodyAsClass(HolderRequest.class);
+        var request = ctx.bodyAsClass(HolderDraft.class);
         ctx.status(HttpStatus.CREATED)
-                .json(setup.createHolder(StationSession.from(ctx).stationId(), request.draft()));
+                .json(setup.createHolder(StationSession.from(ctx).stationId(), request));
     }
 
     @OpenApi(
@@ -127,12 +126,11 @@ public class FinanceSetupRoutes implements Routes {
             summary = "Change a holder",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = HolderRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = HolderDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceHolder.class)))
     private void updateHolder(Context ctx) {
         var holder = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), setup::findHolder, FinanceHolder::stationId);
-        ctx.json(setup.updateHolder(
-                holder.id(), ctx.bodyAsClass(HolderRequest.class).draft()));
+        ctx.json(setup.updateHolder(holder.id(), ctx.bodyAsClass(HolderDraft.class)));
     }
 
     @OpenApi(
@@ -221,22 +219,6 @@ public class FinanceSetupRoutes implements Routes {
         var account = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), setup::findAccount, FinanceAccount::stationId);
         setup.deleteAccount(account.id());
         ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    /** A holder as entered. */
-    public record HolderRequest(
-            @Nullable String name,
-            @Nullable String address,
-            @Nullable String taxNumber,
-            @Nullable String taxOffice,
-            @Nullable LocalDate exemptionNoticeDate,
-            @Nullable String exemptPurposes,
-            @Nullable String signatory,
-            @Nullable String vatNote) {
-        HolderDraft draft() {
-            return new HolderDraft(
-                    name, address, taxNumber, taxOffice, exemptionNoticeDate, exemptPurposes, signatory, vatNote);
-        }
     }
 
     /**

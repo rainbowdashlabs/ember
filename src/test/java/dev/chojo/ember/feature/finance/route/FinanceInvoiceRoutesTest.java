@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -46,13 +47,14 @@ class FinanceInvoiceRoutesTest {
     private final FinanceInvoicePaymentService payments = mock(FinanceInvoicePaymentService.class);
     private final FinanceInvoiceGuards guards = mock(FinanceInvoiceGuards.class);
     private final InvoicePaymentCodes codes = mock(InvoicePaymentCodes.class);
+    private final FinanceAccessService access = mock(FinanceAccessService.class);
     private final RouteHarness harness =
-            RouteHarness.serving(new FinanceInvoiceRoutes(invoices, payments, guards, codes));
+            RouteHarness.serving(new FinanceInvoiceRoutes(invoices, payments, guards, codes, access));
 
     /** An upload without a direction is an incoming invoice; one with an unknown direction is refused. */
     @Test
     void anUploadTakesItsDirection() {
-        when(invoices.upload(any(), any(), isNull(), eq(InvoiceDirection.INCOMING)))
+        when(invoices.upload(any(), isNull(), isNull(), any(), isNull(), eq(InvoiceDirection.INCOMING)))
                 .thenReturn(view());
         var session = harness.as(TestSessions.member(STATION));
 

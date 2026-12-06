@@ -12,16 +12,19 @@ import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentGuards;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesGuards;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
@@ -97,16 +100,20 @@ class FinanceDocumentRoutesTest {
     }
 
     /**
-     * The routes of a document go through the real guard, which asks the service whether the caller keeps the
-     * books of every account the document concerns, before the file or the mail log is read; a station that
+     * The routes of a document go through the real guard, which finds the document and asks the service whether the
+     * caller keeps the books of every account it concerns, before the file or the mail log is read; a station that
      * switched its finances off reaches none of them.
      */
     @Test
     void documentRoutesAskTheGuardFirst() {
         var service = mock(FinanceDocumentService.class);
+        var stored = mock(FinanceDocumentRepository.class);
         var gated = RouteHarness.serving(new FinanceDocumentRoutes(
-                service, new FinanceDocumentGuards(service), bookings, mock(FinanceDuesGuards.class)));
-        when(service.requireReadable(any(), eq(9))).thenThrow(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE.raise());
+                service,
+                new FinanceDocumentGuards(service, stored, mock(StationMemberRepository.class)),
+                bookings,
+                mock(FinanceDuesGuards.class)));
+        when(stored.findById(STATION, 9)).thenReturn(Optional.of(document()));
         var session = gated.as(TestSessions.member(STATION));
 
         var file = gated.request(client -> client.get(PREFIX + "/finance/documents/9/file", session));

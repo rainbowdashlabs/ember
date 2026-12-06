@@ -73,7 +73,7 @@ export function bookablePartners(reach: FinanceReachView): FinanceReachedPartner
 }
 
 /**
- * Whether the reader keeps the books of a record of an account, kept for a fund or for none: as a keeper of the whole
+ * Whether the reader keeps the books of a record of an account, or of one of its funds: as a keeper of the whole
  * account, or of that fund.
  *
  * @param reach     what the reader reaches
@@ -99,12 +99,13 @@ export function bookableAccounts(reach: FinanceReachView): FinanceAccount[] {
 }
 
 /**
- * The ids of the accounts whose books the reader keeps as a whole, who alone sort the invoice inbox.
+ * The accounts whose books the reader keeps as a whole. Only their keepers sort the invoice inbox, handle
+ * reimbursements and write the station's documents; a keeper of one fund does none of that.
  *
  * @param reach what the reader reaches
  */
-export function wholeBookkeeping(reach: FinanceReachView): number[] {
-    return reach.accounts.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account.id)
+export function wholeBookkeeping(reach: FinanceReachView): FinanceAccount[] {
+    return reach.accounts.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account)
 }
 
 /**

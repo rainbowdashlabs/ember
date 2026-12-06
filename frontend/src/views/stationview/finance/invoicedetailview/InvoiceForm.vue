@@ -16,14 +16,14 @@ import DateInput from '@/components/input/datetime/DateInput.vue'
 import PayeeFields from '@/components/finance/PayeeFields.vue'
 import InvoiceAmountFields from './InvoiceAmountFields.vue'
 import {InvoiceDirection, type Counterparty, type FinanceAccount, type FinanceCategory, type MemberCompletion} from '@/api/generated/schema'
-import {invoiceCategories, type InvoiceDraft} from '@/components/finance/invoices'
+import {invoiceCategories, type InvoiceFormDraft} from '@/components/finance/invoices'
 
 /**
  * What is known about an invoice: whether it was received or sent, the account it is paid from or
  * into, its category, who it is from or to, its number and dates, the amounts and a note. The account
  * is chosen among the ones the reader keeps the books of; the categories follow the direction.
  */
-const draft = defineModel<InvoiceDraft>({required: true})
+const draft = defineModel<InvoiceFormDraft>({required: true})
 
 const props = defineProps<{
   /** The accounts the reader keeps the books of, and the invoice's own where it has one. */

@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import type {FinanceClosedYear} from '@/api/generated/schema'
 import {createFinanceAccount} from '@/test/mocks/factories'
 import ClosedYearsDialog from './ClosedYearsDialog.vue'
@@ -30,9 +30,8 @@ describe('ClosedYearsDialog', () => {
     })
 
     it('lists the closed years without amounts and reopens only the latest', async () => {
-        const view = await mountSuspended(ClosedYearsDialog, {
+        const view = await mountFinancePage(ClosedYearsDialog, {
             props: {modelValue: true, account: createFinanceAccount({id: 5, name: 'Kasse'})},
-            global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
         })
         await flushPromises()
 

@@ -7,8 +7,7 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import TextInput from '@/components/input/text/TextInput.vue'
-import {formatIban} from './accounts'
-import {compactIban, ibanChecksumFits} from './iban'
+import {compactIban, formatIban, ibanChecksumFits} from './iban'
 
 /**
  * An IBAN field. It takes the IBAN with spaces or without and groups it in blocks of four once the

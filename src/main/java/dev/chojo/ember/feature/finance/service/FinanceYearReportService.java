@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
+import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
@@ -334,7 +335,7 @@ public class FinanceYearReportService {
         data.put("showInstanceUrl", StationFormat.showsInstanceUrl(station));
         data.put("hasLogo", false);
         String fundName = content.fundName();
-        data.put("accountName", fundName == null ? account.name() : account.name() + " · " + fundName);
+        data.put("accountName", fundName == null ? account.name() : FinanceFund.labelOn(account.name(), fundName));
         var holder = content.holder();
         data.put("holderName", holder == null ? "" : holder.name());
         String iban = account.iban();
@@ -595,8 +596,7 @@ public class FinanceYearReportService {
     /** The year as it is named: the calendar year, or both calendar years where it starts within one. */
     private static String yearLabel(AccountSummary summary) {
         LocalDate start = summary.start();
-        if (start.getMonthValue() == 1) return String.valueOf(start.getYear());
-        return start.getYear() + "-" + String.format(Locale.ROOT, "%02d", (start.getYear() + 1) % 100);
+        return FinancialYear.label(start.getMonthValue(), start.getYear(), '-');
     }
 
     private static String plainAmount(long cents, boolean english) {

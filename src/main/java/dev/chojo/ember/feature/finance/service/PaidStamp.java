@@ -5,8 +5,9 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
+import dev.chojo.ember.feature.generator.service.pdf.FontChain;
+import dev.chojo.ember.feature.generator.service.pdf.PdfFiles;
 import jakarta.inject.Singleton;
-import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
@@ -45,9 +46,13 @@ public class PaidStamp {
      * @return the stamped copy, empty when the file cannot be stamped
      */
     public Optional<byte[]> stamp(byte[] pdf, List<String> lines) {
-        try (PDDocument document = Loader.loadPDF(pdf)) {
+        var opened = PdfFiles.tryOpen(pdf);
+        if (opened.isEmpty()) {
+            log.warn("An invoice file could not be opened, it is served without a stamp");
+            return Optional.empty();
+        }
+        try (PDDocument document = opened.get()) {
             if (document.getNumberOfPages() == 0) return Optional.empty();
-            if (document.isEncrypted()) document.setAllSecurityToBeRemoved(true);
             var page = document.getPage(0);
             var font = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
             var printable = lines.stream().map(line -> printable(font, line)).toList();
@@ -89,12 +94,7 @@ public class PaidStamp {
         for (int i = 0; i < line.length(); ) {
             int codePoint = line.codePointAt(i);
             String character = new String(Character.toChars(codePoint));
-            try {
-                font.encode(character);
-                out.append(character);
-            } catch (IOException | IllegalArgumentException e) {
-                out.append('?');
-            }
+            out.append(FontChain.prints(font, character) ? character : "?");
             i += Character.charCount(codePoint);
         }
         return out.toString();

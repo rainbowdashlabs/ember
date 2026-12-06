@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
@@ -28,6 +29,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -58,7 +60,6 @@ import java.util.UUID;
 public class FinanceBookingService {
     private static final Logger log = LoggerFactory.getLogger(FinanceBookingService.class);
     private static final int PURPOSE_LIMIT = 140;
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int FIRST_YEAR = 1900;
     private static final int LAST_YEAR = 2200;
 
@@ -244,8 +245,9 @@ public class FinanceBookingService {
     }
 
     /**
-     * Sets the day an account's books start and what it held then. On a split account the balance is the sum of its
-     * funds' shares, which are set with the funds, and only the day is taken from here.
+     * Sets the day an account's books start and what it held then. On an account with one fund the balance is that
+     * fund's share; with several funds it is the sum of their shares, which are set with the funds, and only the day is
+     * taken from here.
      *
      * @param readable     the account, already checked by {@link FinanceBookingGuards}; the caller keeps its books
      * @param openingOn    the day, or null for none
@@ -255,8 +257,7 @@ public class FinanceBookingService {
     public AccountOpening setOpening(ReadableAccount readable, @Nullable LocalDate openingOn, long balanceCents) {
         var account = keptWhole(readable);
         int accountId = account.id();
-        if (balanceCents > AMOUNT_LIMIT_CENTS || balanceCents < -AMOUNT_LIMIT_CENTS)
-            throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(balanceCents);
         if (openingOn != null) requireDayInRange(openingOn);
         return Transactions.call(() -> {
             bookings.lockAccount(accountId);
@@ -264,10 +265,14 @@ public class FinanceBookingService {
             if (openingOn != null && bookings.bookedBefore(accountId, openingOn)) {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
-            var split = funds.findByAccount(accountId);
-            long balance = split.isEmpty()
+            var parts = funds.findByAccount(accountId);
+            if (parts.size() == 1) {
+                var only = parts.getFirst();
+                funds.update(only.id(), only.holderId(), only.name(), balanceCents);
+            }
+            long balance = parts.size() == 1
                     ? balanceCents
-                    : split.stream().mapToLong(FinanceFund::openingBalanceCents).sum();
+                    : parts.stream().mapToLong(FinanceFund::openingBalanceCents).sum();
             accounts.setOpening(accountId, openingOn, balance);
             return accounts.openingOf(account.id());
         });
@@ -546,30 +551,6 @@ public class FinanceBookingService {
     }
 
     /**
-     * A booking on an account the caller reads.
-     *
-     * @param session   the caller
-     * @param bookingId the booking
-     * @return the booking
-     */
-    public FinanceBooking requireReadableBooking(StationSession session, int bookingId) {
-        var booking = bookings.findById(bookingId)
-                .filter(found -> found.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
-        var account = account(booking.accountId());
-        int memberId = session.member().id();
-        boolean reads = access.accessOf(account, memberId).reads();
-        Integer fundId = booking.fundId();
-        if (!reads && fundId != null) {
-            reads = funds.findById(fundId)
-                    .map(fund -> access.fundAccessOf(account, fund, memberId).reads())
-                    .orElse(false);
-        }
-        if (!reads) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
-        return booking;
-    }
-
-    /**
      * Refuses a booking that paid an invoice, dues or a payment a partner station expects, which change and go with
      * those only, and a donation a receipt confirms, which stays as confirmed.
      *
@@ -601,26 +582,22 @@ public class FinanceBookingService {
     }
 
     /**
-     * The fund a booking on an account goes to. On an account that is not split it is none, and naming one is
-     * refused. On a split account it is the fund named, else the one the caller is narrowed to, else the first fund;
-     * the people of one fund book on that fund only.
+     * The fund a booking on an account goes to: the fund named, else the one the caller is narrowed to, else the
+     * first fund. The people of one fund book on that fund only.
      *
      * @param readable  the account as the caller keeps its books
      * @param named     the fund the booking names, or null
      * @param newOnFund whether the booking newly lands on the fund, which an archived fund refuses
-     * @return the fund, or null on an account that is not split
+     * @return the fund
      */
-    private @Nullable Integer fundFor(ReadableAccount readable, @Nullable Integer named, boolean newOnFund) {
-        var split = funds.findByAccount(readable.account().id());
-        if (split.isEmpty()) {
-            if (named != null) throw FinanceRefusal.FUND_NOT_HERE.raise();
-            return null;
-        }
+    private int fundFor(ReadableAccount readable, @Nullable Integer named, boolean newOnFund) {
+        var parts = funds.findByAccount(readable.account().id());
+        if (parts.isEmpty()) throw FinanceRefusal.FUND_NOT_HERE.raise();
         Integer narrowed = readable.fundId();
         Integer wanted = named != null
                 ? named
-                : narrowed != null ? narrowed : split.getFirst().id();
-        var fund = split.stream()
+                : narrowed != null ? narrowed : parts.getFirst().id();
+        var fund = parts.stream()
                 .filter(found -> found.id() == wanted)
                 .findFirst()
                 .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
@@ -722,7 +699,7 @@ public class FinanceBookingService {
         }
         if (from.archived() || to.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         if (draft.amountCents() <= 0) throw FinanceRefusal.TRANSFER_AMOUNT_NOT_POSITIVE.raise();
-        if (draft.amountCents() > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(draft.amountCents());
         LocalDate day = draft.bookedOn();
         if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
         requireDayInRange(day);
@@ -744,8 +721,7 @@ public class FinanceBookingService {
         var account = readable.account();
         Integer fundId = fundFor(readable, draft.fundId(), newOnFund);
         if (draft.amountCents() == 0) throw FinanceRefusal.BOOKING_AMOUNT_ZERO.raise();
-        if (draft.amountCents() > AMOUNT_LIMIT_CENTS || draft.amountCents() < -AMOUNT_LIMIT_CENTS)
-            throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(draft.amountCents());
         LocalDate day = draft.bookedOn();
         if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
         requireDayInRange(day);
@@ -785,7 +761,7 @@ public class FinanceBookingService {
     }
 
     private static String checkedPurpose(@Nullable String typed) {
-        String purpose = Objects.requireNonNullElse(typed, "").strip();
+        String purpose = Texts.strip(typed);
         if (purpose.length() > PURPOSE_LIMIT) throw FinanceRefusal.BOOKING_PURPOSE_TOO_LONG.raise();
         return purpose;
     }

@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
 import dev.chojo.ember.feature.finance.service.FinanceStatementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
@@ -44,13 +45,18 @@ public class FinanceStatementRoutes implements Routes {
     private final FinanceStatementService statements;
     private final FinanceStatementGuards guards;
     private final FinanceBookingGuards accounts;
+    private final FinanceAccessService access;
 
     @Inject
     public FinanceStatementRoutes(
-            FinanceStatementService statements, FinanceStatementGuards guards, FinanceBookingGuards accounts) {
+            FinanceStatementService statements,
+            FinanceStatementGuards guards,
+            FinanceBookingGuards accounts,
+            FinanceAccessService access) {
         this.statements = statements;
         this.guards = guards;
         this.accounts = accounts;
+        this.access = access;
     }
 
     @Override
@@ -108,9 +114,9 @@ public class FinanceStatementRoutes implements Routes {
         var account = accounts.requireAccount(session, pathInt(ctx, "id"));
         ctx.status(HttpStatus.CREATED)
                 .json(statements.upload(
-                        session,
+                        access.actorOf(session),
                         account,
-                        ctx.uploadedFile("file"),
+                        FinanceStatementService.requestFile(ctx.uploadedFile("file")),
                         ctx.formParam("preset"),
                         ctx.formParam("mapping"),
                         Boolean.parseBoolean(ctx.formParam("detect"))));
@@ -137,7 +143,8 @@ public class FinanceStatementRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceStatementView.class)))
     private void get(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(statements.view(session, guards.requireStatement(session, pathInt(ctx, "id"))));
+        var statement = guards.requireStatement(session, pathInt(ctx, "id"));
+        ctx.json(statements.view(access.actorOf(session), statement));
     }
 
     @OpenApi(
@@ -152,7 +159,8 @@ public class FinanceStatementRoutes implements Routes {
         var session = StationSession.from(ctx);
         var statement = guards.requireStatement(session, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(FinanceStatementConfirmRequest.class);
-        ctx.json(statements.confirm(session, statement, Objects.requireNonNullElse(request.decisions(), List.of())));
+        ctx.json(statements.confirm(
+                access.actorOf(session), statement, Objects.requireNonNullElse(request.decisions(), List.of())));
     }
 
     @OpenApi(

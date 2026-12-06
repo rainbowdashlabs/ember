@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {MemberBankDetails, MemberCompletion} from '@/api/generated/schema'
-import {formatIban} from '@/components/finance/accounts'
+import {formatIban} from '@/components/finance/iban'
 import {ColumnTypes, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
 

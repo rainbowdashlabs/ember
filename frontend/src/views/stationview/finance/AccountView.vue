@@ -15,8 +15,8 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import YearStepper from '@/components/finance/YearStepper.vue'
 import IssueDocumentDialog, {type IssueOptions} from '@/components/finance/IssueDocumentDialog.vue'
 import {formatCents} from '@/components/finance/money'
+import {bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
 import {
-    AccountAccess,
     StationModule,
     StationPermission,
     FinanceDocumentKind,
@@ -72,10 +72,10 @@ import {usePermissions} from '@/composables/usePermissions'
  * close of the year with its report for the cash auditors. A donation offers a receipt only where the account's
  * holder may issue receipts.
  *
- * <p>A split account shows a tab per fund beside the whole account; each fund's figures and bookings are its own, and
- * whoever keeps the books of the whole account moves bookings between funds. Whoever reads or books one fund only sees
- * that fund, without statements, open invoices, the year's close or the account's start. A partner station that one
- * fund is shared with sees it the same way.
+ * <p>An account with more than one fund shows a tab per fund beside the whole account; each fund's figures and
+ * bookings are its own, and whoever keeps the books of the whole account moves bookings between funds. Whoever reads
+ * or books one fund only sees that fund, without statements, open invoices, the year's close or the account's start.
+ * A partner station that one fund is shared with sees it the same way.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -103,16 +103,13 @@ const fundTab = computed({
   get: () => selectedFund.value === null ? 'all' : String(selectedFund.value),
   set: (key: string) => { selectedFund.value = key === 'all' ? null : Number(key) },
 })
-const fundTabs = computed(() => [
+const severalFunds = computed(() => funds.value.length > 1)
+const fundTabs = computed(() => fundOnly.value || severalFunds.value ? [
   ...(fundOnly.value ? [] : [{key: 'all', label: t('finance.funds.whole')}]),
   ...funds.value.map(fund => ({key: String(fund.id), label: fund.archived ? t('finance.funds.archivedName', {name: fund.name}) : fund.name})),
-])
-const keepsWhole = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER && !fundOnly.value)
-const bookableFunds = computed(() => {
-  if (keepsWhole.value) return funds.value
-  if (fundOnly.value) return []
-  return myFunds.value.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.fund)
-})
+] : [])
+const keepsWhole = computed(() => wholeBookkeeping(reach.value).length > 0 && !fundOnly.value)
+const bookableFunds = computed(() => fundOnly.value ? [] : funds.value.filter(fund => booksOn(reach.value, accountId.value, fund.id)))
 const today = computed(() => stationToday(stationTimezone.value))
 
 const readable = ref<ReadableAccount | null>(null)
@@ -130,8 +127,8 @@ const {hasPermission, isModuleEnabled} = usePermissions()
 const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 
 const accountId = computed(() => readable.value?.account.id ?? routeAccountId.value)
-const keepsBooks = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER
-  || myFunds.value.some(entry => entry.fund.id === selectedFund.value && entry.access === AccountAccess.BOOKKEEPER))
+const reach = computed<FinanceReachView>(() => ({accounts: readable.value ? [readable.value] : [], funds: myFunds.value}))
+const keepsBooks = computed(() => booksOn(reach.value, accountId.value, selectedFund.value))
 const archived = computed(() => readable.value?.account.archived === true)
 const canRemove = computed(() => keepsBooks.value && summary.value?.closed === false)
 const canBook = computed(() => canRemove.value && !archived.value)
@@ -153,8 +150,7 @@ const {loading, failure} = useAsyncLoader(async () => {
   selectedFund.value = account.fundId ?? null
   startMonth.value = yearStart
   categories.value = loadedCategories
-  const booksSomewhere = account.access === AccountAccess.BOOKKEEPER || myFunds.value.some(entry => entry.access === AccountAccess.BOOKKEEPER)
-  if (booksSomewhere) {
+  if (bookableAccounts(reach.value).length > 0) {
     const whole = keepsWhole.value
     const [loadedMembers, loadedEntries, readables, receiptHolders] = await Promise.all([
       from.members().catch(() => []),
@@ -165,7 +161,7 @@ const {loading, failure} = useAsyncLoader(async () => {
     receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId)
     members.value = loadedMembers
     counterparties.value = loadedEntries
-    targets.value = readables.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.account)
+    targets.value = wholeBookkeeping({accounts: readables, funds: []})
   }
   await loadYear()
 })
@@ -282,25 +278,25 @@ const table = useDataTable<BookingLine>({
         <OpenInvoices v-if="!fundOnly" :account-id="readable.account.id" :today="today" :source="source"/>
         <PartnerActivity v-if="!shared && !fundOnly" :account-id="readable.account.id"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
-        <PartnerDues v-if="source.partner && keepsBooks" :source="source" :partner="source.partner" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
+        <PartnerDues v-if="source.partner && keepsBooks" :source="source" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
         <BookingTable :table="table" :invoice-href="source.invoiceHref" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
-                      :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && funds.length > 1"
+                      :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
       </div>
     </AsyncSection>
     <template v-if="readable && keepsBooks">
       <BookingDialog v-model="bookingOpen" :source="source" :account-id="readable.account.id" :line="editing" :categories="categories" :members="members"
                      :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload" :funds="bookableFunds" :fund-id="selectedFund"/>
-      <MoveToFundDialog v-if="keepsWhole && funds.length > 1" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
+      <MoveToFundDialog v-if="keepsWhole && severalFunds" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
                         :on-moved="yearLoad.reload"/>
       <TransferDialog v-if="source.transfers && keepsWhole" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today"
                       :on-saved="yearLoad.reload" :funds="funds" :fund-id="selectedFund"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
       <IssueDocumentDialog v-if="receiptsAllowed" v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
                            :summary="receiptSummary" :donor-member="receiptDonor" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
-      <OpeningDialog v-model="openingOpen" :split="funds.length > 0" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
+      <OpeningDialog v-model="openingOpen" :several-funds="severalFunds" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>
     </template>
     <ConfirmDeleteModal v-model="removeOpen"

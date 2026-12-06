@@ -182,8 +182,9 @@ public class FinanceBudgetRepository {
                     finance_budget(station_id, category_id, account_id, fund_id, parent_id, name, year, spending_cents,
                                    income_cents)
                 VALUES
-                    (:station_id, :category_id, :account_id, :fund_id, :parent_id, :name, :year, :spending_cents,
-                     :income_cents)
+                    (:station_id, :category_id, :account_id,
+                     COALESCE(CAST(:fund_id AS INTEGER), (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = CAST(:account_id AS INTEGER))),
+                     :parent_id, :name, :year, :spending_cents, :income_cents)
                 RETURNING %s;""",
                 bindDraft(call().bind("station_id", stationId).bind("parent_id", draft.parentId()), draft),
                 FinanceBudget.map(),
@@ -202,7 +203,7 @@ public class FinanceBudgetRepository {
                 UPDATE finance_budget
                 SET category_id = :category_id,
                     account_id = :account_id,
-                    fund_id = :fund_id,
+                    fund_id = COALESCE(CAST(:fund_id AS INTEGER), (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = CAST(:account_id AS INTEGER))),
                     name = :name,
                     year = :year,
                     spending_cents = :spending_cents,

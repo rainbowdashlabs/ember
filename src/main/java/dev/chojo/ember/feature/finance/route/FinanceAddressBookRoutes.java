@@ -110,11 +110,11 @@ public class FinanceAddressBookRoutes implements Routes {
             methods = HttpMethod.POST,
             summary = "Add an entry to the finance address book",
             tags = {"Finance"},
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceCounterpartyRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = CounterpartyDraft.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = Counterparty.class)))
     private void create(Context ctx) {
-        var request = ctx.bodyAsClass(FinanceCounterpartyRequest.class);
-        ctx.status(HttpStatus.CREATED).json(book.create(StationSession.from(ctx), request.draft()));
+        var request = ctx.bodyAsClass(CounterpartyDraft.class);
+        ctx.status(HttpStatus.CREATED).json(book.create(StationSession.from(ctx), request));
     }
 
     @OpenApi(
@@ -123,12 +123,12 @@ public class FinanceAddressBookRoutes implements Routes {
             summary = "Change an entry of the finance address book",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceCounterpartyRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = CounterpartyDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = Counterparty.class)))
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
-        var request = ctx.bodyAsClass(FinanceCounterpartyRequest.class);
-        ctx.json(book.update(guards.requireCounterparty(session, pathInt(ctx, "id")), request.draft()));
+        var request = ctx.bodyAsClass(CounterpartyDraft.class);
+        ctx.json(book.update(guards.requireCounterparty(session, pathInt(ctx, "id")), request));
     }
 
     @OpenApi(
@@ -293,23 +293,6 @@ public class FinanceAddressBookRoutes implements Routes {
         var session = StationSession.from(ctx);
         book.deleteMemberBank(guards.requireMember(session, pathInt(ctx, "memberId")));
         ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    /**
-     * An entry of the address book as entered.
-     *
-     * @param iban the IBAN as typed, spaces allowed
-     */
-    public record FinanceCounterpartyRequest(
-            @Nullable String name,
-            @Nullable String iban,
-            @Nullable String bic,
-            @Nullable String address,
-            @Nullable String email,
-            @Nullable String note) {
-        CounterpartyDraft draft() {
-            return new CounterpartyDraft(name, iban, bic, address, email, note);
-        }
     }
 
     /**

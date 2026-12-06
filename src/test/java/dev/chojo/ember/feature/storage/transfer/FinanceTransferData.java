@@ -89,8 +89,8 @@ import java.util.UUID;
  * stays behind with its mailbox. The bank account is shared with a partner station to keep its books, the gear
  * budget is given to it, an account and a budget that partner shares with the station have the member and the
  * group named for them, and a change the partner's people made is recorded on the bank account. The member's boots
- * were ordered as a procurement that names the paid invoice and carries its price. The cash box is split into two
- * funds: the first takes the transfer, the youth fund has a share of the opening balance, a viewer named by tag and a
+ * were ordered as a procurement that names the paid invoice and carries its price. The cash box has two funds: the
+ * first it started with takes the transfer, the youth fund has a share of the opening balance, a viewer named by tag and a
  * booking of its own.
  *
  * @param invoiceFile     the bytes of the paid invoice's file
@@ -200,7 +200,6 @@ record FinanceTransferData(
                 giro.id(),
                 new RestrictionAudience(List.of(), List.of(), List.of(tag), List.of(), RestrictionMode.OR));
         var funds = new FinanceFundRepository();
-        var association = funds.create(cash.id(), holder.id(), "Förderverein", 0);
         var youth = funds.create(cash.id(), holder.id(), YOUTH_FUND, YOUTH_SHARE);
         restrictions.setAudience(
                 RestrictionType.FINANCE_FUND_VIEWERS,
@@ -269,7 +268,6 @@ record FinanceTransferData(
         var transfer = UUID.randomUUID();
         book(bookings, giro.id(), null, -5000, null, null, "Kasse", transfer);
         book(bookings, cash.id(), null, 5000, null, null, "Kasse", transfer);
-        new FinanceFundRepository().assignUnassigned(cash.id(), association.id());
         var duesPayment = book(bookings, giro.id(), fees.id(), 6000, memberId, null, "Beitrag 2026");
         var paidOut = book(bookings, giro.id(), gear.id(), -4590, memberId, null, "Stiefel");
 

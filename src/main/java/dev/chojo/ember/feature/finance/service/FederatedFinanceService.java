@@ -7,46 +7,39 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.feature.federation.contract.Acting;
+import dev.chojo.ember.feature.federation.contract.FederationActor;
+import dev.chojo.ember.feature.federation.contract.FederationEndpoint;
 import dev.chojo.ember.feature.federation.contract.FederationRequest;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.PartnerCalls;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
-import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
-import dev.chojo.ember.feature.finance.entity.BookingDraft;
-import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetSide;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
-import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.FederatedFinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FederatedFinanceBudgets;
 import dev.chojo.ember.feature.finance.entity.FederatedOverviewAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
-import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
-import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
-import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBookingRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBudgetRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCancelRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceFile;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceUpload;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteOpeningRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemotePaymentRequest;
-import dev.chojo.ember.feature.members.entity.MemberCompletion;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteStatementUpload;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import io.javalin.http.HandlerType;
+import io.javalin.http.HttpStatus;
 import io.javalin.http.UploadedFile;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -55,7 +48,6 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -66,6 +58,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -90,6 +83,102 @@ public class FederatedFinanceService {
     public FederatedFinanceService(FinancePartnerService partners, FederationTransport transport) {
         this.partners = partners;
         this.transport = transport;
+    }
+
+    private static final String ACCOUNT_CALLS = "/remote/finance/accounts/";
+
+    private static final String YEAR = "year";
+
+    private static final String BY = "by";
+
+    /** What a member has to be able to do on a shared account for a call on it to be forwarded. */
+    enum Reach {
+        /** Read the account. */
+        READ,
+        /** Keep the account's books. */
+        KEEP_BOOKS
+    }
+
+    /**
+     * A call on a shared account that reaches the station keeping it as the member makes it.
+     *
+     * @param endpoint     the partner's endpoint
+     * @param reach        what the member has to be able to do on the account
+     * @param status       the status the answer carries here
+     * @param namesTheMember whether the partner prints the member's official name on what it answers
+     * @param query          the query parameters the call takes from the member; any other is left behind
+     */
+    record Forwarded(
+            FederationEndpoint endpoint, Reach reach, HttpStatus status, boolean namesTheMember, Set<String> query) {}
+
+    /**
+     * Every call on a shared account that is forwarded as it is. Reads that hand out receipts only for a keeper of
+     * the books learn from the forwarding whether the member keeps them, and the year report learns whom to name as
+     * having made it.
+     */
+    static final List<Forwarded> FORWARDED = List.of(
+            read(RemoteFinanceRoutes.GET_SUMMARY, YEAR),
+            read(RemoteFinanceRoutes.GET_BOOKINGS, YEAR),
+            new Forwarded(RemoteFinanceRoutes.CREATE_BOOKING, Reach.KEEP_BOOKS, HttpStatus.CREATED, false, Set.of()),
+            keep(RemoteFinanceRoutes.UPDATE_BOOKING),
+            keep(RemoteFinanceRoutes.DELETE_BOOKING),
+            keep(RemoteFinanceRoutes.SET_OPENING),
+            read(RemoteFinanceRoutes.GET_INVOICES),
+            read(RemoteFinanceRoutes.GET_INVOICE),
+            read(RemoteFinanceRoutes.GET_INVOICE_FILE, "original"),
+            keep(RemoteFinanceRoutes.UPDATE_INVOICE),
+            keep(RemoteFinanceRoutes.APPROVE_INVOICE),
+            keep(RemoteFinanceRoutes.CANCEL_INVOICE),
+            keep(RemoteFinanceRoutes.DELETE_INVOICE),
+            keep(RemoteFinanceRoutes.PAY_INVOICE),
+            keep(RemoteFinanceRoutes.UNDO_PAYMENT),
+            keep(RemoteFinanceRoutes.GET_COUNTERPARTIES),
+            keep(RemoteFinanceRoutes.GET_MEMBERS),
+            keep(RemoteFinanceRoutes.GET_MEMBER_BANKS),
+            keep(RemoteFinanceRoutes.GET_PAYMENT_CODE, "counterpartyId", "memberId", "amountCents", "text"),
+            keep(RemoteFinanceRoutes.GET_DUES_PLANS),
+            keep(RemoteFinanceRoutes.GET_DUES_ENTRIES),
+            keep(RemoteFinanceRoutes.GET_DUES_PAYMENTS),
+            keep(RemoteFinanceRoutes.PAY_DUES),
+            keep(RemoteFinanceRoutes.UNDO_DUES_PAYMENT),
+            keep(RemoteFinanceRoutes.LIST_STATEMENTS),
+            keep(RemoteFinanceRoutes.GET_STATEMENT_FORMAT),
+            keep(RemoteFinanceRoutes.GET_STATEMENT),
+            keep(RemoteFinanceRoutes.CONFIRM_STATEMENT),
+            keep(RemoteFinanceRoutes.DISCARD_STATEMENT),
+            read(RemoteFinanceRoutes.GET_YEAR_STATE),
+            new Forwarded(RemoteFinanceRoutes.GET_YEAR_REPORT, Reach.READ, HttpStatus.OK, true, Set.of()),
+            new Forwarded(RemoteFinanceRoutes.GET_YEAR_ARCHIVE, Reach.READ, HttpStatus.OK, true, Set.of()),
+            keep(RemoteFinanceRoutes.LIST_DOCUMENTS),
+            keep(RemoteFinanceRoutes.GET_DOCUMENT_FILE));
+
+    private static Forwarded read(FederationEndpoint endpoint, String... query) {
+        return new Forwarded(endpoint, Reach.READ, HttpStatus.OK, false, Set.of(query));
+    }
+
+    private static Forwarded keep(FederationEndpoint endpoint, String... query) {
+        return new Forwarded(endpoint, Reach.KEEP_BOOKS, HttpStatus.OK, false, Set.of(query));
+    }
+
+    /** What a forwarded call answers here. */
+    public sealed interface Forwarding {
+        /**
+         * An answer sent on as it is.
+         *
+         * @param body   the answer
+         * @param status its status
+         */
+        record Answer(Object body, HttpStatus status) implements Forwarding {}
+
+        /**
+         * A file the partner sent.
+         *
+         * @param file the file
+         */
+        record File(PartnerFile file) implements Forwarding {}
+
+        /** A call that answers nothing. */
+        record Nothing() implements Forwarding {}
     }
 
     /**
@@ -158,161 +247,6 @@ public class FederatedFinanceService {
     }
 
     /**
-     * What a shared account held and moved in one financial year.
-     *
-     * @param session    the member, who reads the account
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param year       the financial year, the current one when null
-     * @return the summary
-     */
-    public AccountSummary summary(StationSession session, UUID stationUid, UUID accountUid, @Nullable Integer year) {
-        var reached = partners.require(session, stationUid, accountUid);
-        return call(() -> transport.get(
-                reached.partner(),
-                withYear(RemoteFinanceRoutes.GET_SUMMARY.at(accountUid), year),
-                AccountSummary.class));
-    }
-
-    /**
-     * The bookings of a shared account in one financial year.
-     *
-     * @param session    the member, who reads the account
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param year       the financial year, the current one when null
-     * @return the bookings
-     */
-    public List<BookingLine> bookings(
-            StationSession session, UUID stationUid, UUID accountUid, @Nullable Integer year) {
-        var reached = partners.require(session, stationUid, accountUid);
-        return call(() -> transport.getList(
-                reached.partner(), withYear(RemoteFinanceRoutes.GET_BOOKINGS.at(accountUid), year), BookingLine.class));
-    }
-
-    /**
-     * The invoices on a shared account.
-     *
-     * @param session    the member, who reads the account
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @return the invoices
-     */
-    public List<InvoiceView> invoices(StationSession session, UUID stationUid, UUID accountUid) {
-        var reached = partners.require(session, stationUid, accountUid);
-        var request = withBooks(RemoteFinanceRoutes.GET_INVOICES.at(accountUid), reached);
-        return call(() -> transport.getList(reached.partner(), request, InvoiceView.class));
-    }
-
-    /**
-     * One invoice on a shared account.
-     *
-     * @param session    the member, who reads the account
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     * @return the invoice
-     */
-    public InvoiceView invoice(StationSession session, UUID stationUid, UUID accountUid, int invoiceId) {
-        var reached = partners.require(session, stationUid, accountUid);
-        var request = withBooks(RemoteFinanceRoutes.GET_INVOICE.at(accountUid, invoiceId), reached);
-        return call(() -> transport.get(reached.partner(), request, InvoiceView.class));
-    }
-
-    /**
-     * The file of an invoice on a shared account: the stamped copy of a paid one unless the original is asked for.
-     *
-     * @param session    the member, who reads the account
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     * @param original   whether the original is asked for
-     * @return the file
-     */
-    public PartnerFile invoiceFile(
-            StationSession session, UUID stationUid, UUID accountUid, int invoiceId, boolean original) {
-        var reached = partners.require(session, stationUid, accountUid);
-        var request = withBooks(
-                RemoteFinanceRoutes.GET_INVOICE_FILE.at(accountUid, invoiceId).query("original", original), reached);
-        return decoded(call(() -> transport.get(reached.partner(), request, RemoteFinanceFile.class)));
-    }
-
-    /**
-     * Books money on a shared account.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param draft      the booking entered
-     * @return the stored booking
-     */
-    public FinanceBooking book(StationSession session, UUID stationUid, UUID accountUid, BookingDraft draft) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.send(
-                reached.partner(),
-                RemoteFinanceRoutes.CREATE_BOOKING.at(accountUid),
-                bookingRequest(session, draft),
-                FinanceBooking.class));
-    }
-
-    /**
-     * Changes a booking on a shared account.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param bookingId  the booking at the keeping station
-     * @param draft      the booking entered
-     * @return the stored booking
-     */
-    public FinanceBooking rebook(
-            StationSession session, UUID stationUid, UUID accountUid, int bookingId, BookingDraft draft) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.send(
-                reached.partner(),
-                RemoteFinanceRoutes.UPDATE_BOOKING.at(accountUid, bookingId),
-                bookingRequest(session, draft),
-                FinanceBooking.class));
-    }
-
-    /**
-     * Removes a booking of its own from a shared account.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param bookingId  the booking at the keeping station
-     */
-    public void unbook(StationSession session, UUID stationUid, UUID accountUid, int bookingId) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        deliver(reached, RemoteFinanceRoutes.DELETE_BOOKING.at(accountUid, bookingId), actorOf(session));
-    }
-
-    /**
-     * Sets the day a shared account's books start and what it held then.
-     *
-     * @param session      the member, who keeps the account's books
-     * @param stationUid   the station keeping it
-     * @param accountUid   the account
-     * @param openingOn    the day, or null for none
-     * @param balanceCents what the account held then
-     * @return where the books start now
-     */
-    public AccountOpening opening(
-            StationSession session,
-            UUID stationUid,
-            UUID accountUid,
-            @Nullable LocalDate openingOn,
-            long balanceCents) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.send(
-                reached.partner(),
-                RemoteFinanceRoutes.SET_OPENING.at(accountUid),
-                new RemoteOpeningRequest(actorOf(session), openingOn, balanceCents),
-                AccountOpening.class));
-    }
-
-    /**
      * Puts a file in as an invoice on a shared account.
      *
      * @param session    the member, who keeps the account's books
@@ -332,6 +266,64 @@ public class FederatedFinanceService {
             InvoiceDirection direction) {
         var reached = partners.requireBookkeeper(session, stationUid, accountUid);
         if (file == null) throw FinanceRefusal.PARTNER_FILE_UNREADABLE.raise();
+        byte[] data = partnerBytes(file);
+        var body = acting(
+                session,
+                new RemoteInvoiceUpload(
+                        Objects.requireNonNullElse(file.filename(), "rechnung"),
+                        file.contentType(),
+                        Base64.getEncoder().encodeToString(data),
+                        title,
+                        direction));
+        return call(() -> transport.send(
+                reached.partner(), RemoteFinanceRoutes.UPLOAD_INVOICE.at(accountUid), body, InvoiceView.class));
+    }
+
+    /**
+     * Reads a statement file for a shared account at the station keeping it. A file crosses up to 10 MB.
+     *
+     * @param session    the member, who keeps the account's books
+     * @param stationUid the station keeping it
+     * @param accountUid the account
+     * @param file       the uploaded file, or null where the request carried none
+     * @param preset     the bank layout to read a CSV file by, or null
+     * @param mapping    the columns to read a CSV file by as JSON, or null
+     * @param detect     whether to find the bank layout afresh
+     * @return the statement with its lines
+     */
+    public FinanceStatementView uploadStatement(
+            StationSession session,
+            UUID stationUid,
+            UUID accountUid,
+            @Nullable UploadedFile file,
+            @Nullable String preset,
+            @Nullable String mapping,
+            boolean detect) {
+        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
+        if (file == null) throw FinanceRefusal.STATEMENT_FILE_MISSING.raise();
+        byte[] data = partnerBytes(file);
+        var body = acting(
+                session,
+                new RemoteStatementUpload(
+                        Objects.requireNonNullElse(file.filename(), ""),
+                        Base64.getEncoder().encodeToString(data),
+                        preset,
+                        mapping,
+                        detect));
+        return call(() -> transport.send(
+                reached.partner(),
+                RemoteFinanceRoutes.UPLOAD_STATEMENT.at(accountUid),
+                body,
+                FinanceStatementView.class));
+    }
+
+    /**
+     * The bytes of an uploaded file as they cross to a partner station, refused beyond the size a file may have.
+     *
+     * @param file the uploaded file
+     * @return the bytes
+     */
+    private static byte[] partnerBytes(UploadedFile file) {
         if (file.size() > FinanceFederationServer.MAX_FILE_BYTES) throw FinanceRefusal.PARTNER_FILE_TOO_LARGE.raise();
         byte[] data;
         try (InputStream content = file.content()) {
@@ -340,211 +332,98 @@ public class FederatedFinanceService {
             throw FinanceRefusal.PARTNER_FILE_UNREADABLE.raise();
         }
         if (data.length > FinanceFederationServer.MAX_FILE_BYTES) throw FinanceRefusal.PARTNER_FILE_TOO_LARGE.raise();
-        var body = new RemoteInvoiceUpload(
-                actorOf(session),
-                Objects.requireNonNullElse(file.filename(), "rechnung"),
-                file.contentType(),
-                Base64.getEncoder().encodeToString(data),
-                title,
-                direction);
-        return call(() -> transport.send(
-                reached.partner(), RemoteFinanceRoutes.UPLOAD_INVOICE.at(accountUid), body, InvoiceView.class));
+        return data;
     }
 
     /**
-     * Changes what is known about an invoice on a shared account; its account stays.
+     * Forwards a member's call on an account a partner station shares to that station, as the member makes it: the
+     * member has to reach the account as the call needs, every id in the address is a number, only the query
+     * parameters the call takes go along, what the partner takes on trust about the member (whether they keep the
+     * books, the name a year report prints) is set here, and a write carries who acts.
      *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
+     * @param session    the member
+     * @param stationUid the station keeping the account, sharing its finances with the member's station
      * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     * @param draft      what was entered
-     * @return the invoice
+     * @param method     the method of the call
+     * @param call       the address of the call below the account
+     * @param query      the query of the call
+     * @param body       reads the body of the call as a type
+     * @return what the partner answered
      */
-    public InvoiceView changeInvoice(
-            StationSession session, UUID stationUid, UUID accountUid, int invoiceId, InvoiceDraft draft) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        var body = new RemoteInvoiceRequest(
-                actorOf(session),
-                draft.direction(),
-                draft.categoryId(),
-                draft.counterpartyId(),
-                draft.memberId(),
-                draft.counterpartyName(),
-                draft.invoiceNumber(),
-                draft.invoiceDate(),
-                draft.dueDate(),
-                draft.amountCents(),
-                draft.vatRatePermille(),
-                draft.vatCents(),
-                draft.note());
-        return call(() -> transport.send(
-                reached.partner(),
-                RemoteFinanceRoutes.UPDATE_INVOICE.at(accountUid, invoiceId),
-                body,
-                InvoiceView.class));
-    }
-
-    /**
-     * Takes a checked invoice on a shared account out of the inbox.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     * @return the invoice
-     */
-    public InvoiceView approve(StationSession session, UUID stationUid, UUID accountUid, int invoiceId) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.send(
-                reached.partner(),
-                RemoteFinanceRoutes.APPROVE_INVOICE.at(accountUid, invoiceId),
-                actorOf(session),
-                InvoiceView.class));
-    }
-
-    /**
-     * Cancels an open invoice on a shared account, or takes a cancelled one back.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     * @param cancelled  whether it is cancelled from now on
-     * @return the invoice
-     */
-    public InvoiceView cancel(
-            StationSession session, UUID stationUid, UUID accountUid, int invoiceId, boolean cancelled) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.send(
-                reached.partner(),
-                RemoteFinanceRoutes.CANCEL_INVOICE.at(accountUid, invoiceId),
-                new RemoteCancelRequest(actorOf(session), cancelled),
-                InvoiceView.class));
-    }
-
-    /**
-     * Removes an invoice on a shared account.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     */
-    public void removeInvoice(StationSession session, UUID stationUid, UUID accountUid, int invoiceId) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        deliver(reached, RemoteFinanceRoutes.DELETE_INVOICE.at(accountUid, invoiceId), actorOf(session));
-    }
-
-    /**
-     * Pays an open invoice on a shared account.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     * @param paidOn     the day the money moved
-     * @param purpose    what the statement shows, or null
-     * @return the booking that paid it
-     */
-    public FinanceBooking pay(
+    public Forwarding forward(
             StationSession session,
             UUID stationUid,
             UUID accountUid,
-            int invoiceId,
-            @Nullable LocalDate paidOn,
-            @Nullable String purpose) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.send(
-                reached.partner(),
-                RemoteFinanceRoutes.PAY_INVOICE.at(accountUid, invoiceId),
-                new RemotePaymentRequest(actorOf(session), paidOn, purpose),
-                FinanceBooking.class));
+            HandlerType method,
+            String call,
+            Map<String, List<String>> query,
+            Function<Class<?>, Object> body) {
+        String concrete = ACCOUNT_CALLS + accountUid + "/" + call;
+        var forwarded = FORWARDED.stream()
+                .filter(candidate -> candidate.endpoint().matches(method, concrete))
+                .findFirst()
+                .orElseThrow(GeneralRefusal.ADDRESS_NOT_AN_IDENTIFIER::raise);
+        var endpoint = forwarded.endpoint();
+        var reached = forwarded.reach() == Reach.KEEP_BOOKS
+                ? partners.requireBookkeeper(session, stationUid, accountUid)
+                : partners.require(session, stationUid, accountUid);
+        Object payload = endpoint.acting()
+                ? acting(session, endpoint.requestType() == Void.class ? null : body.apply(endpoint.requestType()))
+                : null;
+        var addressed = withQuery(endpoint.at(addressOf(endpoint, accountUid, concrete)), forwarded, query, reached);
+        var request = forwarded.namesTheMember()
+                ? addressed.query(BY, NameParts.of(session.user().account()).official())
+                : addressed;
+        var partner = reached.partner();
+        if (endpoint.responseType() == RemoteFinanceFile.class) {
+            return new Forwarding.File(decoded(call(() -> transport.get(partner, request, RemoteFinanceFile.class))));
+        }
+        if (endpoint.method() == HandlerType.GET) {
+            Object answer = endpoint.listResponse()
+                    ? call(() -> transport.getList(partner, request, endpoint.responseType()))
+                    : call(() -> transport.get(partner, request, endpoint.responseType()));
+            return new Forwarding.Answer(answer, forwarded.status());
+        }
+        if (endpoint.responseType() == Void.class) {
+            PartnerCalls.deliveredOr(
+                    () -> transport.deliver(partner, request, payload), FinanceRefusal.PARTNER_DID_NOT_ANSWER);
+            return new Forwarding.Nothing();
+        }
+        Object answer = call(() -> transport.send(partner, request, payload, endpoint.responseType()));
+        return new Forwarding.Answer(answer, forwarded.status());
     }
 
-    /**
-     * Undoes the payment of an invoice on a shared account.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @param invoiceId  the invoice at the keeping station
-     */
-    public void undoPayment(StationSession session, UUID stationUid, UUID accountUid, int invoiceId) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        deliver(reached, RemoteFinanceRoutes.UNDO_PAYMENT.at(accountUid, invoiceId), actorOf(session));
+    /** The values of an endpoint's address, the account first and every other one a number. */
+    private static Object[] addressOf(FederationEndpoint endpoint, UUID accountUid, String concrete) {
+        String[] template = endpoint.path().split("/");
+        String[] segments = concrete.split("/");
+        var values = new ArrayList<Object>();
+        for (int i = 0; i < template.length; i++) {
+            if (!template[i].startsWith("{")) continue;
+            if (template[i].equals("{accountUid}")) {
+                values.add(accountUid);
+                continue;
+            }
+            try {
+                values.add(Integer.parseInt(segments[i]));
+            } catch (NumberFormatException e) {
+                throw GeneralRefusal.ADDRESS_NOT_AN_IDENTIFIER.raise();
+            }
+        }
+        return values.toArray();
     }
 
-    /**
-     * The address book of the station keeping a shared account, for its bookkeepers here.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @return the entries
-     */
-    public List<Counterparty> counterparties(StationSession session, UUID stationUid, UUID accountUid) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.getList(
-                reached.partner(), RemoteFinanceRoutes.GET_COUNTERPARTIES.at(accountUid), Counterparty.class));
-    }
-
-    /**
-     * The members of the station keeping a shared account by name, for its bookkeepers here to book with.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @return the members
-     */
-    public List<MemberCompletion> members(StationSession session, UUID stationUid, UUID accountUid) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.getList(
-                reached.partner(), RemoteFinanceRoutes.GET_MEMBERS.at(accountUid), MemberCompletion.class));
-    }
-
-    /**
-     * The bank details of the members of the station keeping a shared account, for its bookkeepers here.
-     *
-     * @param session    the member, who keeps the account's books
-     * @param stationUid the station keeping it
-     * @param accountUid the account
-     * @return the bank details
-     */
-    public List<MemberBankDetails> memberBanks(StationSession session, UUID stationUid, UUID accountUid) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        return call(() -> transport.getList(
-                reached.partner(), RemoteFinanceRoutes.GET_MEMBER_BANKS.at(accountUid), MemberBankDetails.class));
-    }
-
-    /**
-     * A payment code for an address book entry or a member of the station keeping a shared account.
-     *
-     * @param session        the member, who keeps the account's books
-     * @param stationUid     the station keeping it
-     * @param accountUid     the account
-     * @param counterpartyId the address book entry, or null
-     * @param memberId       the member, or null
-     * @param amountCents    the amount to fill in, or null
-     * @param text           the purpose to fill in, or null
-     * @return the code as a picture
-     */
-    public PartnerFile paymentCode(
-            StationSession session,
-            UUID stationUid,
-            UUID accountUid,
-            @Nullable Integer counterpartyId,
-            @Nullable Integer memberId,
-            @Nullable Long amountCents,
-            @Nullable String text) {
-        var reached = partners.requireBookkeeper(session, stationUid, accountUid);
-        var request = RemoteFinanceRoutes.GET_PAYMENT_CODE.at(accountUid);
-        if (counterpartyId != null) request = request.query("counterpartyId", counterpartyId);
-        if (memberId != null) request = request.query("memberId", memberId);
-        if (amountCents != null) request = request.query("amountCents", amountCents);
-        if (text != null) request = request.query("text", text);
-        var finalRequest = request;
-        return decoded(call(() -> transport.get(reached.partner(), finalRequest, RemoteFinanceFile.class)));
+    private static FederationRequest withQuery(
+            FederationRequest request,
+            Forwarded forwarded,
+            Map<String, List<String>> query,
+            FinancePartnerService.Reached reached) {
+        var sent = request;
+        for (String name : forwarded.query().stream().sorted().toList()) {
+            var values = query.getOrDefault(name, List.of());
+            if (!values.isEmpty()) sent = sent.query(name, values.getFirst());
+        }
+        return withBooks(sent, reached);
     }
 
     /**
@@ -587,7 +466,7 @@ public class FederatedFinanceService {
         if (parentId == null) throw FinanceRefusal.BUDGET_NOT_YOURS.raise();
         requireOwnsAtOrAbove(session, partner, parentId);
         return call(() -> transport.send(
-                partner, RemoteFinanceRoutes.CREATE_BUDGET.at(), budgetRequest(session, draft), FinanceBudget.class));
+                partner, RemoteFinanceRoutes.CREATE_BUDGET.at(), acting(session, draft), FinanceBudget.class));
     }
 
     /**
@@ -603,10 +482,7 @@ public class FederatedFinanceService {
         var partner = partners.requireSharingPartner(session.stationId(), stationUid);
         requireOwnsAbove(session, partner, budgetId);
         return call(() -> transport.send(
-                partner,
-                RemoteFinanceRoutes.UPDATE_BUDGET.at(budgetId),
-                budgetRequest(session, draft),
-                FinanceBudget.class));
+                partner, RemoteFinanceRoutes.UPDATE_BUDGET.at(budgetId), acting(session, draft), FinanceBudget.class));
     }
 
     /**
@@ -620,7 +496,7 @@ public class FederatedFinanceService {
         var partner = partners.requireSharingPartner(session.stationId(), stationUid);
         requireOwnsAbove(session, partner, budgetId);
         PartnerCalls.deliveredOr(
-                () -> transport.deliver(partner, RemoteFinanceRoutes.DELETE_BUDGET.at(budgetId), actorOf(session)),
+                () -> transport.deliver(partner, RemoteFinanceRoutes.DELETE_BUDGET.at(budgetId), acting(session, null)),
                 FinanceRefusal.PARTNER_DID_NOT_ANSWER);
     }
 
@@ -635,7 +511,11 @@ public class FederatedFinanceService {
         var accounts = new ArrayList<FederatedOverviewAccount>();
         for (var account : accounts(session)) {
             try {
-                var summary = summary(session, account.stationUid(), account.accountUid(), null);
+                var reached = partners.require(session, account.stationUid(), account.accountUid());
+                var summary = call(() -> transport.get(
+                        reached.partner(),
+                        RemoteFinanceRoutes.GET_SUMMARY.at(account.accountUid()),
+                        AccountSummary.class));
                 var readable = account.readable();
                 accounts.add(new FederatedOverviewAccount(
                         account.stationUid(),
@@ -781,42 +661,13 @@ public class FederatedFinanceService {
         return reached.access().books() ? request.query("books", true) : request;
     }
 
-    static FederationRequest withYear(FederationRequest request, @Nullable Integer year) {
-        return year == null ? request : request.query("year", year);
+    static <T> Acting<T> acting(StationSession session, @Nullable T body) {
+        return new Acting<>(actorOf(session), body);
     }
 
-    static RemoteFinanceActor actorOf(StationSession session) {
-        return new RemoteFinanceActor(
+    static FederationActor actorOf(StationSession session) {
+        return new FederationActor(
                 session.member().uid(), NameParts.of(session.user().account()).called());
-    }
-
-    private static RemoteBookingRequest bookingRequest(StationSession session, BookingDraft draft) {
-        return new RemoteBookingRequest(
-                actorOf(session),
-                draft.bookedOn(),
-                draft.amountCents(),
-                draft.categoryId(),
-                draft.counterpartyId(),
-                draft.memberId(),
-                draft.counterpartyName(),
-                draft.purpose());
-    }
-
-    private static RemoteBudgetRequest budgetRequest(StationSession session, BudgetDraft draft) {
-        return new RemoteBudgetRequest(
-                actorOf(session),
-                draft.categoryId(),
-                draft.accountId(),
-                draft.parentId(),
-                draft.name(),
-                draft.year(),
-                draft.spendingCents(),
-                draft.incomeCents());
-    }
-
-    private void deliver(FinancePartnerService.Reached reached, FederationRequest request, Object body) {
-        PartnerCalls.deliveredOr(
-                () -> transport.deliver(reached.partner(), request, body), FinanceRefusal.PARTNER_DID_NOT_ANSWER);
     }
 
     static PartnerFile decoded(RemoteFinanceFile file) {

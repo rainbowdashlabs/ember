@@ -12,11 +12,13 @@ import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.entity.TransferDraft;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
@@ -114,17 +116,19 @@ class FinanceBookingRoutesTest {
         verify(bookings, never()).delete(any(), any());
     }
 
-    /** A transfer is handed to the service with both accounts. */
+    /** A transfer is handed to the service with both accounts and the funds it leaves and reaches. */
     @Test
     void aTransferGoesToTheService() {
         when(bookings.transfer(any(), any())).thenReturn(List.of());
         var session = harness.as(TestSessions.member(STATION));
-        String body = "{\"fromAccountId\":1,\"toAccountId\":2,\"bookedOn\":\"2026-03-01\",\"amountCents\":500}";
+        String body = "{\"fromAccountId\":1,\"toAccountId\":2,\"bookedOn\":\"2026-03-01\",\"amountCents\":500,"
+                + "\"fromFundId\":7,\"toFundId\":8}";
 
         var response =
                 harness.request(client -> client.post(PREFIX + "/finance/transfers", RouteHarness.body(body), session));
 
         assertEquals(201, response.code());
+        verify(bookings).transfer(any(), eq(new TransferDraft(1, 2, LocalDate.of(2026, 3, 1), 500, null, 7, 8)));
     }
 
     private static ReadableAccount readable() {

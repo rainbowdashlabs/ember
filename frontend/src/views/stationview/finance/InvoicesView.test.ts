@@ -6,17 +6,21 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, InvoiceStatus, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createInvoiceView} from '@/test/mocks/factories'
+import {AccountAccess, InvoiceStatus, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {createFinanceAccount, createFinanceFund, createInvoiceView} from '@/test/mocks/factories'
 import InvoicesView from './InvoicesView.vue'
 
 const api = vi.hoisted(() => ({
-    listMyFunds: vi.fn(async () => []),
-    listInvoices: vi.fn(),
+    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
+}))
+
+const ledger = vi.hoisted(() => ({
+    invoices: vi.fn(),
     uploadInvoice: vi.fn(async () => ({})),
 }))
 
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 
 const INBOX = createInvoiceView({id: 1, status: InvoiceStatus.INBOX}, {title: 'Scan Juni'})
@@ -27,7 +31,7 @@ const PAID = createInvoiceView({id: 3, status: InvoiceStatus.PAID, counterpartyN
 describe('InvoicesView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        api.listInvoices.mockResolvedValue([INBOX, OVERDUE, PAID])
+        ledger.invoices.mockResolvedValue([INBOX, OVERDUE, PAID])
     })
 
     it('opens on the inbox and shows each tab the invoices of its status', async () => {
@@ -62,5 +66,14 @@ describe('InvoicesView', () => {
         await flushPromises()
         expect(bookkeeper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
         expect(bookkeeper.get('[data-testid="finance-invoice-upload"] input[type="file"]').attributes('accept')).toContain('application/xml')
+    })
+
+    it('leaves putting files into the inbox to the keepers of whole accounts, not of one fund', async () => {
+        api.listReadableAccounts.mockResolvedValue([])
+        api.listMyFunds.mockResolvedValue([{account: createFinanceAccount({id: 5, name: 'Kasse'}), fund: createFinanceFund({id: 8, accountId: 5, name: 'Jugend'}), access: AccountAccess.BOOKKEEPER}])
+        const fundKeeper = await mountSuspended(InvoicesView)
+        await flushPromises()
+
+        expect(fundKeeper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(false)
     })
 })

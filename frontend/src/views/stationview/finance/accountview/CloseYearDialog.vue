@@ -4,23 +4,17 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import type {FinanceYearState} from '@/api/generated/schema'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import {formatCents, parseEuro} from '@/components/finance/money'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {formatCents} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
+import {useDialogForm} from '@/composables/useDialogForm'
 import {apiErrorCode} from '@/util/apiError'
-import HintIcon from '@/components/typography/HintIcon.vue'
 
 const BALANCE_DIFFERS = 'FI-124'
 
@@ -41,50 +35,32 @@ const props = withDefaults(defineProps<{
 }>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
-const amount = ref('')
-const cents = computed(() => parseEuro(amount.value))
+const cents = ref<number | null>(null)
 const mismatched = ref(false)
 
-const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
-  if (cents.value === null) return
+const {running: saving, failure, run: submit} = useDialogForm(open, () => {
+  cents.value = null
+  mismatched.value = false
+}, async () => {
+  if (cents.value === null) return false
   try {
     await props.source.closeYear?.(props.accountId, props.state.year, cents.value)
   } catch (e) {
     if (apiErrorCode(e) === BALANCE_DIFFERS) mismatched.value = true
     throw e
   }
-  open.value = false
-  await props.onClosed()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
-  amount.value = ''
-  mismatched.value = false
-}, {immediate: true})
+}, () => props.onClosed())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div class="space-y-4">
-      <div class="flex items-center gap-1">
-        <SubHeader>{{ t('finance.yearClose.closeTitle', {year: state.year}) }}</SubHeader>
-        <HintIcon :text="t('finance.yearClose.closeHint')"/>
-      </div>
-      <MutedText v-if="mismatched" tag="p" size="sm" data-testid="finance-year-ledger">
-        {{ t('finance.yearClose.differs') }} {{ t('finance.yearClose.ledger', {amount: formatCents(state.closingCents)}) }}
-      </MutedText>
-      <LabelledField :label="t('finance.yearClose.counted')">
-        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-year-counted"/>
-      </LabelledField>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :disabled="saving || cents === null" :icon="['fas', 'lock']" data-testid="finance-year-close-submit" @click="submit">
-          {{ t('finance.yearClose.close') }}
-        </PrimaryButton>
-      </ButtonRow>
-    </div>
-  </Modal>
+  <FormDialog v-model="open" :title="t('finance.yearClose.closeTitle', {year: state.year})" :hint="t('finance.yearClose.closeHint')"
+              :submit-icon="['fas', 'lock']" :submit-label="t('finance.yearClose.close')" :failure="failure" :running="saving"
+              :disabled="cents === null" submit-testid="finance-year-close-submit" @submit="submit">
+    <MutedText v-if="mismatched" tag="p" size="sm" data-testid="finance-year-ledger">
+      {{ t('finance.yearClose.differs') }} {{ t('finance.yearClose.ledger', {amount: formatCents(state.closingCents)}) }}
+    </MutedText>
+    <LabelledField :label="t('finance.yearClose.counted')">
+      <MoneyInput v-model="cents" data-testid="finance-year-counted"/>
+    </LabelledField>
+  </FormDialog>
 </template>

@@ -8,7 +8,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import {invoiceProblem, parsePercent, vatSuggestion, type InvoiceDraft} from '@/components/finance/invoices'
+import {invoiceProblem, parsePercent, vatSuggestion, type InvoiceFormDraft} from '@/components/finance/invoices'
 import {centsAsInput, parseEuro} from '@/components/finance/money'
 
 /**
@@ -16,13 +16,13 @@ import {centsAsInput, parseEuro} from '@/components/finance/money'
  * gross amount or the rate fills in the VAT they contain, which stays open to be corrected, since an
  * invoice states its own.
  */
-const draft = defineModel<InvoiceDraft>({required: true})
+const draft = defineModel<InvoiceFormDraft>({required: true})
 
 const {t} = useI18n()
 const problem = computed(() => invoiceProblem(draft.value))
 
 /** The draft with the VAT the gross amount and the rate contain, where both can be read. */
-function withSuggestedVat(next: InvoiceDraft): InvoiceDraft {
+function withSuggestedVat(next: InvoiceFormDraft): InvoiceFormDraft {
   const gross = parseEuro(next.amount)
   const rate = parsePercent(next.vatRate)
   if (gross === null || gross <= 0 || rate === null || rate > 1000) return next

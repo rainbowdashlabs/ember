@@ -10,11 +10,11 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 
 /**
- * A transfer between two accounts of a station, or between two funds of one split account, as somebody enters it.
+ * A transfer between two accounts of a station, or between two funds of one account, as somebody enters it.
  *
  * @param amountCents what moves from the first account to the second, above zero
- * @param fromFundId  the fund the money leaves on a split account, or null for its first fund
- * @param toFundId    the fund the money reaches on a split account, or null for its first fund
+ * @param fromFundId  the fund the money leaves, or null for the first fund of its account
+ * @param toFundId    the fund the money reaches, or null for the first fund of its account
  */
 public record TransferDraft(
         int fromAccountId,
@@ -25,7 +25,7 @@ public record TransferDraft(
         @Nullable Integer fromFundId,
         @Nullable Integer toFundId) {
 
-    /** A transfer naming no fund: on a split account it leaves or reaches the first fund. */
+    /** A transfer naming no fund, which leaves and reaches the first fund of each account. */
     public TransferDraft(
             int fromAccountId,
             int toAccountId,

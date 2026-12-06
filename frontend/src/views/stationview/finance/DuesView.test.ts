@@ -7,23 +7,24 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, CategoryDirection, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesPlan} from '@/test/mocks/factories'
+import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesPlan, createFinanceFund} from '@/test/mocks/factories'
 import DuesView from './DuesView.vue'
 
-const api = vi.hoisted(() => ({
-    listMyFunds: vi.fn(async () => []),
-    listFunds: vi.fn(async () => []),
-    listReadableAccounts: vi.fn(),
+const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
+    listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listDuesPlans: vi.fn(),
     listMissingDues: vi.fn(),
-    listCategories: vi.fn(),
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1, budgetVisibility: 'ACCOUNT_READERS'})),
     createDuesPlan: vi.fn(),
+}))
+
+const ledger = vi.hoisted(() => ({
     payDues: vi.fn(async () => ({})),
-    listDuesPayments: vi.fn(async () => []),
+    duesPayments: vi.fn(async () => []),
     undoDuesPayment: vi.fn(),
 }))
 
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 vi.mock('@/api/memberGroups', () => ({listGroups: vi.fn(async () => [])}))
 vi.mock('@/api/userTags', () => ({listChoosableTags: vi.fn(async () => [])}))
@@ -86,7 +87,7 @@ describe('DuesView', () => {
         await wrapper.get('[data-testid="finance-dues-pay-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.payDues).toHaveBeenCalledWith(11, {paidOn: '2026-04-02', amountCents: 2000, purpose: 'Beitrag 2026'})
+        expect(ledger.payDues).toHaveBeenCalledWith(11, {paidOn: '2026-04-02', amountCents: 2000, purpose: 'Beitrag 2026'})
         expect(api.listMissingDues).toHaveBeenCalledTimes(2)
     })
 

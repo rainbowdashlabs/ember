@@ -180,9 +180,11 @@ public class FinanceDuesRepository {
         return query("""
                 INSERT
                 INTO
-                    finance_dues_plan(station_id, account_id, category_id, name, year, amount_cents, due_on, created_by)
+                    finance_dues_plan(station_id, account_id, fund_id, category_id, name, year, amount_cents, due_on,
+                                      created_by)
                 VALUES
-                    (:station_id, :account_id, :category_id, :name, :year, :amount_cents, :due_on, :created_by)
+                    (:station_id, :account_id, (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = CAST(:account_id AS INTEGER)), :category_id, :name,
+                     :year, :amount_cents, :due_on, :created_by)
                 RETURNING id;""")
                 .single(call().bind("station_id", stationId)
                         .bind("account_id", accountId)
@@ -198,13 +200,13 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * Sets the fund of a split account a plan's dues are paid into.
+     * Sets the fund of its account a plan's dues are paid into.
      *
      * @param id     the plan
-     * @param fundId the fund, or null on an account that is not split
+     * @param fundId the fund, or null to keep the one it has
      */
     public void setFund(int id, @Nullable Integer fundId) {
-        query("UPDATE finance_dues_plan SET fund_id = :fund_id WHERE id = :id;")
+        query("UPDATE finance_dues_plan SET fund_id = COALESCE(CAST(:fund_id AS INTEGER), fund_id) WHERE id = :id;")
                 .single(call().bind("id", id).bind("fund_id", fundId))
                 .update();
     }

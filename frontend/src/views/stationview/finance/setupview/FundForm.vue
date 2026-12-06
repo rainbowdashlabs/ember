@@ -15,7 +15,7 @@ import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import type {AudienceChoices} from '@/components/finance/audienceChoices'
-import {centsAsInput, parseEuro} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {emptyRestriction, toRestriction} from '@/components/input/restriction'
 import type {RestrictionSelection} from '@/api/types'
 
@@ -39,11 +39,11 @@ const emit = defineEmits<{
 const {t} = useI18n()
 const name = ref('')
 const holderId = ref<number | null>(null)
-const opening = ref('')
+const openingCents = ref<number | null>(null)
+const openingInvalid = ref(false)
 const bookkeepers = ref<RestrictionSelection>(emptyRestriction())
 const viewers = ref<RestrictionSelection>(emptyRestriction())
-const openingCents = computed(() => opening.value.trim() === '' ? 0 : parseEuro(opening.value))
-const complete = computed(() => name.value.trim() !== '' && holderId.value !== null && openingCents.value !== null)
+const complete = computed(() => name.value.trim() !== '' && holderId.value !== null && !openingInvalid.value)
 const holderValue = computed({
   get: () => holderId.value,
   set: (value: string | number | null | undefined) => { holderId.value = value === null || value === undefined || value === '' ? null : Number(value) },
@@ -52,7 +52,7 @@ const holderValue = computed({
 watch(() => props.fund, fund => {
   name.value = fund?.fund.name ?? ''
   holderId.value = fund?.fund.holderId ?? null
-  opening.value = fund ? centsAsInput(fund.fund.openingBalanceCents) : ''
+  openingCents.value = fund ? fund.fund.openingBalanceCents : null
   bookkeepers.value = fund ? toRestriction(fund.bookkeepers) : emptyRestriction()
   viewers.value = fund ? toRestriction(fund.viewers) : emptyRestriction()
 }, {immediate: true})
@@ -80,7 +80,7 @@ function save() {
       </LabelledField>
     </div>
     <LabelledField help-as-hint :label="t('finance.funds.opening')" :help="t('finance.funds.openingHelp')">
-      <TextInput v-model="opening" inputmode="decimal" autocomplete="off" data-testid="finance-fund-opening"/>
+      <MoneyInput v-model="openingCents" v-model:invalid="openingInvalid" data-testid="finance-fund-opening"/>
     </LabelledField>
     <LabelledField help-as-hint :label="t('finance.funds.bookkeepers')" :help="t('finance.funds.bookkeepersHelp')">
       <RestrictionPicker v-model="bookkeepers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"

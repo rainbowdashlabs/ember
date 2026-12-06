@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -48,17 +49,20 @@ public class FinanceInvoiceRoutes implements Routes {
     private final FinanceInvoicePaymentService payments;
     private final FinanceInvoiceGuards guards;
     private final InvoicePaymentCodes codes;
+    private final FinanceAccessService access;
 
     @Inject
     public FinanceInvoiceRoutes(
             FinanceInvoiceService invoices,
             FinanceInvoicePaymentService payments,
             FinanceInvoiceGuards guards,
-            InvoicePaymentCodes codes) {
+            InvoicePaymentCodes codes,
+            FinanceAccessService access) {
         this.invoices = invoices;
         this.payments = payments;
         this.guards = guards;
         this.codes = codes;
+        this.access = access;
     }
 
     @Override
@@ -113,9 +117,15 @@ public class FinanceInvoiceRoutes implements Routes {
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(type = "multipart/form-data")),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = InvoiceView.class)))
     private void upload(Context ctx) {
-        var direction = directionOf(ctx.formParam("direction"));
-        var created =
-                invoices.upload(StationSession.from(ctx), ctx.uploadedFile("file"), ctx.formParam("title"), direction);
+        var session = StationSession.from(ctx);
+        var direction = InvoiceDirection.parse(ctx.formParam("direction"));
+        var created = invoices.upload(
+                access.actorOf(session),
+                null,
+                null,
+                invoices.requestFile(session.stationId(), ctx.uploadedFile("file")),
+                ctx.formParam("title"),
+                direction);
         ctx.status(HttpStatus.CREATED).json(created);
     }
 
@@ -176,13 +186,12 @@ public class FinanceInvoiceRoutes implements Routes {
             summary = "Change what is known about an invoice",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceInvoiceRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoiceDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var view = guards.requireInvoice(session, pathInt(ctx, "id"));
-        ctx.json(invoices.update(
-                session, view, ctx.bodyAsClass(FinanceInvoiceRequest.class).draft()));
+        ctx.json(invoices.update(access.actorOf(session), view, ctx.bodyAsClass(InvoiceDraft.class)));
     }
 
     @OpenApi(
@@ -194,7 +203,8 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void approve(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(invoices.approve(session, guards.requireInvoice(session, pathInt(ctx, "id"))));
+        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
+        ctx.json(invoices.approve(access.actorOf(session), view));
     }
 
     @OpenApi(
@@ -209,7 +219,9 @@ public class FinanceInvoiceRoutes implements Routes {
         var session = StationSession.from(ctx);
         var view = guards.requireInvoice(session, pathInt(ctx, "id"));
         ctx.json(invoices.setCancelled(
-                session, view, ctx.bodyAsClass(InvoiceCancelRequest.class).cancelled()));
+                access.actorOf(session),
+                view,
+                ctx.bodyAsClass(InvoiceCancelRequest.class).cancelled()));
     }
 
     @OpenApi(
@@ -221,7 +233,8 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void delete(Context ctx) {
         var session = StationSession.from(ctx);
-        invoices.delete(session, guards.requireInvoice(session, pathInt(ctx, "id")));
+        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
+        invoices.delete(access.actorOf(session), view);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -251,57 +264,6 @@ public class FinanceInvoiceRoutes implements Routes {
         var session = StationSession.from(ctx);
         payments.undo(session, guards.requireInvoice(session, pathInt(ctx, "id")));
         ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    private static InvoiceDirection directionOf(@Nullable String value) {
-        if (value == null || value.isBlank()) return InvoiceDirection.INCOMING;
-        try {
-            return InvoiceDirection.valueOf(value);
-        } catch (IllegalArgumentException e) {
-            throw FinanceRefusal.INVOICE_DIRECTION_INVALID.raise();
-        }
-    }
-
-    /**
-     * What is entered about an invoice while checking it.
-     *
-     * @param amountCents     the gross amount, above zero
-     * @param vatRatePermille the VAT rate in tenths of a percent, such as 190 for 19 percent
-     * @param vatCents        the VAT contained in the gross amount
-     * @param fundId          the fund of a split account it belongs to; kept, or the first fund, when left out
-     */
-    public record FinanceInvoiceRequest(
-            @Nullable InvoiceDirection direction,
-            @Nullable Integer accountId,
-            @Nullable Integer categoryId,
-            @Nullable Integer counterpartyId,
-            @Nullable Integer memberId,
-            @Nullable String counterpartyName,
-            @Nullable String invoiceNumber,
-            @Nullable LocalDate invoiceDate,
-            @Nullable LocalDate dueDate,
-            @Nullable Long amountCents,
-            @Nullable Integer vatRatePermille,
-            @Nullable Long vatCents,
-            @Nullable String note,
-            @Nullable Integer fundId) {
-        InvoiceDraft draft() {
-            return new InvoiceDraft(
-                    direction,
-                    accountId,
-                    categoryId,
-                    counterpartyId,
-                    memberId,
-                    counterpartyName,
-                    invoiceNumber,
-                    invoiceDate,
-                    dueDate,
-                    amountCents,
-                    vatRatePermille,
-                    vatCents,
-                    note,
-                    fundId);
-        }
     }
 
     /**

@@ -148,7 +148,9 @@ public class FinanceBookingRepository {
                     finance_booking(station_id, account_id, fund_id, year, number, booked_on, amount_cents, category_id,
                                     counterparty_id, member_id, counterparty_name, purpose, transfer_id, created_by)
                 VALUES
-                    (:station_id, :account_id, :fund_id, :year, :number, :booked_on, :amount_cents, :category_id,
+                    (:station_id, :account_id,
+                     COALESCE(CAST(:fund_id AS INTEGER), (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id)),
+                     :year, :number, :booked_on, :amount_cents, :category_id,
                      :counterparty_id, :member_id, :counterparty_name, :purpose, :transfer_id::UUID, :created_by)
                 RETURNING %s;""",
                 bind(
@@ -179,7 +181,7 @@ public class FinanceBookingRepository {
                     member_id = :member_id,
                     counterparty_name = :counterparty_name,
                     purpose = :purpose,
-                    fund_id = :fund_id,
+                    fund_id = COALESCE(CAST(:fund_id AS INTEGER), fund_id),
                     updated_at = now()
                 WHERE id = :id
                 RETURNING %s;""", COLUMNS)

@@ -15,7 +15,7 @@ import java.time.LocalDate;
  * @param amountCents     the gross amount, always above zero; the direction decides whether it is paid or received
  * @param vatRatePermille the VAT rate in tenths of a percent, or null
  * @param vatCents        the VAT contained in the gross amount, or null
- * @param fundId          the fund of a split account it belongs to, or null for the first fund
+ * @param fundId          the fund of the account it belongs to, or null for the first fund
  */
 public record InvoiceDraft(
         @Nullable InvoiceDirection direction,
@@ -34,7 +34,7 @@ public record InvoiceDraft(
         @Nullable Integer fundId) {
 
     /**
-     * An invoice of an account's first fund, or of an account that is not split.
+     * An invoice of an account's first fund.
      *
      * @param direction       whether money is paid or received
      * @param accountId       the account it is paid from or into

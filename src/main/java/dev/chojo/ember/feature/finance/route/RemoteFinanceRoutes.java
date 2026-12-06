@@ -13,7 +13,9 @@ import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
@@ -25,10 +27,10 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
-import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
 import dev.chojo.ember.feature.finance.entity.FinanceYearState;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
@@ -84,30 +86,53 @@ public class RemoteFinanceRoutes implements Routes {
             FederationSurface.FINANCE_SHARE, "/remote/finance/given-budgets", RemoteGivenBudget.class);
 
     public static final FederationEndpoint CREATE_BOOKING = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE, ACCOUNT + "/bookings", RemoteBookingRequest.class, FinanceBooking.class);
+                    FederationSurface.FINANCE_SHARE, ACCOUNT + "/bookings", BookingDraft.class, FinanceBooking.class)
+            .withActor();
     public static final FederationEndpoint UPDATE_BOOKING = FederationEndpoint.put(
-            FederationSurface.FINANCE_SHARE,
-            ACCOUNT + "/bookings/{bookingId}",
-            RemoteBookingRequest.class,
-            FinanceBooking.class);
+                    FederationSurface.FINANCE_SHARE,
+                    ACCOUNT + "/bookings/{bookingId}",
+                    BookingDraft.class,
+                    FinanceBooking.class)
+            .withActor();
     public static final FederationEndpoint DELETE_BOOKING = FederationEndpoint.delete(
-            FederationSurface.FINANCE_SHARE, ACCOUNT + "/bookings/{bookingId}", RemoteFinanceActor.class, Void.class);
+                    FederationSurface.FINANCE_SHARE, ACCOUNT + "/bookings/{bookingId}", Void.class, Void.class)
+            .withActor();
     public static final FederationEndpoint SET_OPENING = FederationEndpoint.put(
-            FederationSurface.FINANCE_SHARE, ACCOUNT + "/opening", RemoteOpeningRequest.class, AccountOpening.class);
+                    FederationSurface.FINANCE_SHARE,
+                    ACCOUNT + "/opening",
+                    FinanceBookingRoutes.OpeningRequest.class,
+                    AccountOpening.class)
+            .withActor();
     public static final FederationEndpoint UPLOAD_INVOICE = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE, ACCOUNT + "/invoices", RemoteInvoiceUpload.class, InvoiceView.class);
+                    FederationSurface.FINANCE_SHARE,
+                    ACCOUNT + "/invoices",
+                    RemoteInvoiceUpload.class,
+                    InvoiceView.class)
+            .withActor();
     public static final FederationEndpoint UPDATE_INVOICE = FederationEndpoint.put(
-            FederationSurface.FINANCE_SHARE, INVOICE, RemoteInvoiceRequest.class, InvoiceView.class);
+                    FederationSurface.FINANCE_SHARE, INVOICE, InvoiceDraft.class, InvoiceView.class)
+            .withActor();
     public static final FederationEndpoint APPROVE_INVOICE = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE, INVOICE + "/approve", RemoteFinanceActor.class, InvoiceView.class);
+                    FederationSurface.FINANCE_SHARE, INVOICE + "/approve", Void.class, InvoiceView.class)
+            .withActor();
     public static final FederationEndpoint CANCEL_INVOICE = FederationEndpoint.put(
-            FederationSurface.FINANCE_SHARE, INVOICE + "/cancelled", RemoteCancelRequest.class, InvoiceView.class);
-    public static final FederationEndpoint DELETE_INVOICE =
-            FederationEndpoint.delete(FederationSurface.FINANCE_SHARE, INVOICE, RemoteFinanceActor.class, Void.class);
+                    FederationSurface.FINANCE_SHARE,
+                    INVOICE + "/cancelled",
+                    FinanceInvoiceRoutes.InvoiceCancelRequest.class,
+                    InvoiceView.class)
+            .withActor();
+    public static final FederationEndpoint DELETE_INVOICE = FederationEndpoint.delete(
+                    FederationSurface.FINANCE_SHARE, INVOICE, Void.class, Void.class)
+            .withActor();
     public static final FederationEndpoint PAY_INVOICE = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE, INVOICE + "/payment", RemotePaymentRequest.class, FinanceBooking.class);
+                    FederationSurface.FINANCE_SHARE,
+                    INVOICE + "/payment",
+                    FinanceInvoiceRoutes.InvoicePaymentRequest.class,
+                    FinanceBooking.class)
+            .withActor();
     public static final FederationEndpoint UNDO_PAYMENT = FederationEndpoint.delete(
-            FederationSurface.FINANCE_SHARE, INVOICE + "/payment", RemoteFinanceActor.class, Void.class);
+                    FederationSurface.FINANCE_SHARE, INVOICE + "/payment", Void.class, Void.class)
+            .withActor();
     public static final FederationEndpoint GET_COUNTERPARTIES = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/counterparties", Counterparty.class);
     public static final FederationEndpoint GET_MEMBERS =
@@ -117,17 +142,17 @@ public class RemoteFinanceRoutes implements Routes {
     public static final FederationEndpoint GET_PAYMENT_CODE =
             FederationEndpoint.get(FederationSurface.FINANCE_SHARE, ACCOUNT + "/payment-code", RemoteFinanceFile.class);
     public static final FederationEndpoint CREATE_BUDGET = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE, "/remote/finance/budgets", RemoteBudgetRequest.class, FinanceBudget.class);
+                    FederationSurface.FINANCE_SHARE, "/remote/finance/budgets", BudgetDraft.class, FinanceBudget.class)
+            .withActor();
     public static final FederationEndpoint UPDATE_BUDGET = FederationEndpoint.put(
-            FederationSurface.FINANCE_SHARE,
-            "/remote/finance/budgets/{budgetId}",
-            RemoteBudgetRequest.class,
-            FinanceBudget.class);
+                    FederationSurface.FINANCE_SHARE,
+                    "/remote/finance/budgets/{budgetId}",
+                    BudgetDraft.class,
+                    FinanceBudget.class)
+            .withActor();
     public static final FederationEndpoint DELETE_BUDGET = FederationEndpoint.delete(
-            FederationSurface.FINANCE_SHARE,
-            "/remote/finance/budgets/{budgetId}",
-            RemoteFinanceActor.class,
-            Void.class);
+                    FederationSurface.FINANCE_SHARE, "/remote/finance/budgets/{budgetId}", Void.class, Void.class)
+            .withActor();
 
     public static final FederationEndpoint GET_DUES_PLANS =
             FederationEndpoint.getList(FederationSurface.FINANCE_SHARE, ACCOUNT + "/dues/plans", FinanceDuesPlan.class);
@@ -136,12 +161,14 @@ public class RemoteFinanceRoutes implements Routes {
     public static final FederationEndpoint GET_DUES_PAYMENTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, DUES_ENTRY + "/payments", FinanceDuesPayment.class);
     public static final FederationEndpoint PAY_DUES = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE, DUES_ENTRY + "/payments", RemoteDuesPayment.class, FinanceBooking.class);
+                    FederationSurface.FINANCE_SHARE,
+                    DUES_ENTRY + "/payments",
+                    FinanceDuesRoutes.FinanceDuesPaymentRequest.class,
+                    FinanceBooking.class)
+            .withActor();
     public static final FederationEndpoint UNDO_DUES_PAYMENT = FederationEndpoint.delete(
-            FederationSurface.FINANCE_SHARE,
-            DUES_ENTRY + "/payments/{bookingId}",
-            RemoteFinanceActor.class,
-            Void.class);
+                    FederationSurface.FINANCE_SHARE, DUES_ENTRY + "/payments/{bookingId}", Void.class, Void.class)
+            .withActor();
     public static final FederationEndpoint LIST_STATEMENTS = FederationEndpoint.getList(
             FederationSurface.FINANCE_SHARE, ACCOUNT + "/statements", FinanceStatement.class);
     public static final FederationEndpoint GET_STATEMENT_FORMAT = FederationEndpoint.get(
@@ -149,19 +176,22 @@ public class RemoteFinanceRoutes implements Routes {
             ACCOUNT + "/statement-format",
             FinanceStatementService.FinanceCsvFormat.class);
     public static final FederationEndpoint UPLOAD_STATEMENT = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE,
-            ACCOUNT + "/statements",
-            RemoteStatementUpload.class,
-            FinanceStatementView.class);
+                    FederationSurface.FINANCE_SHARE,
+                    ACCOUNT + "/statements",
+                    RemoteStatementUpload.class,
+                    FinanceStatementView.class)
+            .withActor();
     public static final FederationEndpoint GET_STATEMENT =
             FederationEndpoint.get(FederationSurface.FINANCE_SHARE, STATEMENT, FinanceStatementView.class);
     public static final FederationEndpoint CONFIRM_STATEMENT = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE,
-            STATEMENT + "/confirm",
-            RemoteStatementConfirmation.class,
-            FinanceStatementView.class);
-    public static final FederationEndpoint DISCARD_STATEMENT =
-            FederationEndpoint.delete(FederationSurface.FINANCE_SHARE, STATEMENT, RemoteFinanceActor.class, Void.class);
+                    FederationSurface.FINANCE_SHARE,
+                    STATEMENT + "/confirm",
+                    FinanceStatementRoutes.FinanceStatementConfirmRequest.class,
+                    FinanceStatementView.class)
+            .withActor();
+    public static final FederationEndpoint DISCARD_STATEMENT = FederationEndpoint.delete(
+                    FederationSurface.FINANCE_SHARE, STATEMENT, Void.class, Void.class)
+            .withActor();
     public static final FederationEndpoint GET_YEAR_STATE =
             FederationEndpoint.get(FederationSurface.FINANCE_SHARE, YEAR, FinanceYearState.class);
     public static final FederationEndpoint GET_YEAR_REPORT =
@@ -180,15 +210,14 @@ public class RemoteFinanceRoutes implements Routes {
             RemoteExpectedSync.class,
             RemoteExpectedResult.class);
     public static final FederationEndpoint PAY_EXPECTED = FederationEndpoint.post(
-            FederationSurface.FINANCE_SHARE,
-            EXPECTED_ENTRY + "/payments",
-            RemoteDuesPayment.class,
-            FinanceBooking.class);
+                    FederationSurface.FINANCE_SHARE,
+                    EXPECTED_ENTRY + "/payments",
+                    FinanceDuesRoutes.FinanceDuesPaymentRequest.class,
+                    FinanceBooking.class)
+            .withActor();
     public static final FederationEndpoint UNDO_EXPECTED = FederationEndpoint.delete(
-            FederationSurface.FINANCE_SHARE,
-            EXPECTED_ENTRY + "/payments/{bookingId}",
-            RemoteFinanceActor.class,
-            Void.class);
+                    FederationSurface.FINANCE_SHARE, EXPECTED_ENTRY + "/payments/{bookingId}", Void.class, Void.class)
+            .withActor();
     public static final FederationEndpoint REPORT_COLLECTED = FederationEndpoint.post(
             FederationSurface.FINANCE_SHARE, "/remote/finance/collected", RemoteCollectedPayment.class, Void.class);
 
@@ -314,89 +343,16 @@ public class RemoteFinanceRoutes implements Routes {
     public record RemoteGivenBudget(int id, String name) {}
 
     /**
-     * The person of the partner station a write is made by, as the partner names them.
-     *
-     * @param memberUid   their identity at the partner station
-     * @param displayName their name
-     */
-    public record RemoteFinanceActor(UUID memberUid, String displayName) {}
-
-    /** A booking as a partner's bookkeeper entered it. */
-    public record RemoteBookingRequest(
-            RemoteFinanceActor actor,
-            @Nullable LocalDate bookedOn,
-            long amountCents,
-            @Nullable Integer categoryId,
-            @Nullable Integer counterpartyId,
-            @Nullable Integer memberId,
-            @Nullable String counterpartyName,
-            @Nullable String purpose) {}
-
-    /** The day a shared account's books start and what it held then, as a partner's bookkeeper set them. */
-    public record RemoteOpeningRequest(
-            RemoteFinanceActor actor, @Nullable LocalDate openingOn, long balanceCents) {}
-
-    /**
      * An invoice file a partner's bookkeeper put in, held to the limit files travel with.
      *
      * @param data its bytes in Base64
      */
     public record RemoteInvoiceUpload(
-            RemoteFinanceActor actor,
             String fileName,
             @Nullable String mimeType,
             String data,
             @Nullable String title,
             @Nullable InvoiceDirection direction) {}
-
-    /** What a partner's bookkeeper entered about an invoice; its account stays the shared one. */
-    public record RemoteInvoiceRequest(
-            RemoteFinanceActor actor,
-            @Nullable InvoiceDirection direction,
-            @Nullable Integer categoryId,
-            @Nullable Integer counterpartyId,
-            @Nullable Integer memberId,
-            @Nullable String counterpartyName,
-            @Nullable String invoiceNumber,
-            @Nullable LocalDate invoiceDate,
-            @Nullable LocalDate dueDate,
-            @Nullable Long amountCents,
-            @Nullable Integer vatRatePermille,
-            @Nullable Long vatCents,
-            @Nullable String note) {}
-
-    /** An invoice cancelled or taken back by a partner's bookkeeper. */
-    public record RemoteCancelRequest(RemoteFinanceActor actor, boolean cancelled) {}
-
-    /** An invoice paid by a partner's bookkeeper. */
-    public record RemotePaymentRequest(
-            RemoteFinanceActor actor,
-            @Nullable LocalDate paidOn,
-            @Nullable String purpose) {}
-
-    /** A part of a given budget as one of its owners at the partner station entered it. */
-    public record RemoteBudgetRequest(
-            RemoteFinanceActor actor,
-            int categoryId,
-            @Nullable Integer accountId,
-            @Nullable Integer parentId,
-            @Nullable String name,
-            @Nullable Integer year,
-            long spendingCents,
-            long incomeCents) {}
-
-    /**
-     * Dues paid by a partner's bookkeeper.
-     *
-     * @param paidOn      the day the money came in, today where left out
-     * @param amountCents what came in, everything still owed where left out
-     * @param purpose     what the statement shows, the plan's name where left out
-     */
-    public record RemoteDuesPayment(
-            RemoteFinanceActor actor,
-            @Nullable LocalDate paidOn,
-            @Nullable Long amountCents,
-            @Nullable String purpose) {}
 
     /**
      * The open dues of one plan of a partner station collected on an account or fund shared with it, sent whole each
@@ -447,14 +403,9 @@ public class RemoteFinanceRoutes implements Routes {
      * @param detect  whether to find the bank layout afresh instead of using the one kept
      */
     public record RemoteStatementUpload(
-            RemoteFinanceActor actor,
             String fileName,
             String data,
             @Nullable String preset,
             @Nullable String mapping,
             boolean detect) {}
-
-    /** The lines of a statement a partner's bookkeeper confirms. */
-    public record RemoteStatementConfirmation(
-            RemoteFinanceActor actor, @Nullable List<FinanceStatementDecision> decisions) {}
 }

@@ -29,8 +29,8 @@ import FundsDialog from './FundsDialog.vue'
 /**
  * Every account of the station with its holder, its kind and who uses it: adding and changing accounts, reopening a
  * closed year of one, archiving one that is no longer used or taking it back, deleting one with everything recorded
- * on it, sharing one with partner stations, and splitting one into funds of several holders. An account naming nobody is marked, because nobody reaches it.
- * Without a holder no account can be added, so the panel then points to the holders instead.
+ * on it, sharing one with partner stations, and adding funds to one for further holders. An account naming nobody is
+ * marked, because nobody reaches it. Without a holder no account can be added, so the panel then points to the holders instead.
  */
 const props = defineProps<{
   accounts: AccountSetup[]

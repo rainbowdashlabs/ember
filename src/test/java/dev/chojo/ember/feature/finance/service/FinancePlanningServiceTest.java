@@ -72,7 +72,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 new FinanceInvoiceRepository(),
                 new FinanceDuesRepository(),
                 stationRepo);
-        var access = new FinanceAccessService(financeAccounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                financeAccounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
                 categoryRepo,
@@ -184,43 +185,48 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var readable = setup.createAccount(station.id(), cash(holder.id(), "Readable"), nobody(), only(reader));
         var hidden = setup.createAccount(station.id(), cash(holder.id(), "Hidden"), nobody(), nobody());
 
-        var frame = budgets.create(manager(), yearly(category.id(), null, null, 1000));
+        var frame = budgets.create(financeActor(manager()), yearly(category.id(), null, null, 1000));
         var readablePart = budgets.create(
-                manager(), yearly(category.id(), readable.account().id(), frame.id(), 200));
-        var hiddenPart =
-                budgets.create(manager(), yearly(category.id(), hidden.account().id(), frame.id(), 300));
+                financeActor(manager()),
+                yearly(category.id(), readable.account().id(), frame.id(), 200));
+        var hiddenPart = budgets.create(
+                financeActor(manager()), yearly(category.id(), hidden.account().id(), frame.id(), 300));
 
-        assertTrue(ids(budgets.budgets(stationSession(outsider, StationPermission.FINANCE_MANAGER), null))
+        assertTrue(ids(budgets.budgets(financeActor(stationSession(outsider, StationPermission.FINANCE_MANAGER)), null))
                 .containsAll(List.of(frame.id(), readablePart.id(), hiddenPart.id())));
-        var readerSees = ids(budgets.budgets(stationSession(reader), null));
+        var readerSees = ids(budgets.budgets(financeActor(stationSession(reader)), null));
         assertTrue(readerSees.containsAll(List.of(frame.id(), readablePart.id())));
         assertFalse(readerSees.contains(hiddenPart.id()));
         var bystanderAccount = accountRepo.create("planning-bystander@test.com", "Ben", "Bystander");
         var bystander = stationMemberRepo.create(station.id(), bystanderAccount.id());
-        assertTrue(budgets.budgets(stationSession(bystander), null).isEmpty());
+        assertTrue(
+                budgets.budgets(financeActor(stationSession(bystander)), null).isEmpty());
 
         categories.saveSettings(station.id(), 1, BudgetVisibility.MEMBERS);
-        assertTrue(budgets.budgets(stationSession(bystander), null).isEmpty());
-        assertTrue(ids(budgets.budgets(stationSession(bystander, StationPermission.FINANCE_BUDGET_READ), null))
+        assertTrue(
+                budgets.budgets(financeActor(stationSession(bystander)), null).isEmpty());
+        assertTrue(ids(budgets.budgets(
+                        financeActor(stationSession(bystander, StationPermission.FINANCE_BUDGET_READ)), null))
                 .contains(hiddenPart.id()));
-        var readerWithoutPlan = ids(budgets.budgets(stationSession(reader), null));
+        var readerWithoutPlan = ids(budgets.budgets(financeActor(stationSession(reader)), null));
         assertFalse(readerWithoutPlan.contains(hiddenPart.id()));
         assertNotNull(viewOf(
-                        budgets.budgets(stationSession(bystander, StationPermission.FINANCE_BUDGET_READ), null),
+                        budgets.budgets(
+                                financeActor(stationSession(bystander, StationPermission.FINANCE_BUDGET_READ)), null),
                         hiddenPart.id())
                 .spending()
                 .usedCents());
         var ownerAccount = accountRepo.create("planning-owner@test.com", "Olga", "Owner");
         var owner = stationMemberRepo.create(station.id(), ownerAccount.id());
         var ownedPart = budgets.create(
-                manager(),
+                financeActor(manager()),
                 new BudgetDraft(
                         category.id(), hidden.account().id(), hiddenPart.id(), null, 2026, 100, 0, only(owner)));
-        assertNull(viewOf(budgets.budgets(stationSession(owner), null), ownedPart.id())
+        assertNull(viewOf(budgets.budgets(financeActor(stationSession(owner)), null), ownedPart.id())
                 .spending()
                 .usedCents());
         categories.saveSettings(station.id(), 1, BudgetVisibility.ACCOUNT_READERS);
-        budgets.delete(manager(), frame);
+        budgets.delete(financeActor(manager()), frame);
     }
 
     /**
@@ -235,34 +241,78 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 setup.createHolder(station.id(), new HolderDraft("Verein", null, null, null, null, null, null, null));
         var readable = setup.createAccount(station.id(), cash(holder.id(), "Match Readable"), nobody(), only(reader));
         var hidden = setup.createAccount(station.id(), cash(holder.id(), "Match Hidden"), nobody(), nobody());
-        var frame = budgets.create(manager(), yearly(category.id(), null, null, 1000));
+        var frame = budgets.create(financeActor(manager()), yearly(category.id(), null, null, 1000));
         var part = budgets.create(
-                manager(), yearly(category.id(), readable.account().id(), frame.id(), 200));
-        var hiddenPart =
-                budgets.create(manager(), yearly(category.id(), hidden.account().id(), frame.id(), 300));
+                financeActor(manager()),
+                yearly(category.id(), readable.account().id(), frame.id(), 200));
+        var hiddenPart = budgets.create(
+                financeActor(manager()), yearly(category.id(), hidden.account().id(), frame.id(), 300));
         var day = LocalDate.of(2026, 6, 1);
         try {
             var match = budgets.budgetFor(
-                            stationSession(reader), readable.account().id(), category.id(), day)
+                            stationSession(reader), readable.account().id(), null, category.id(), day)
                     .orElseThrow();
             assertEquals(part.id(), match.budgetId());
             assertEquals("Matched", match.categoryName());
             assertEquals(2026, match.year());
             assertEquals(
                     hiddenPart.id(),
-                    budgets.budgetFor(manager(), hidden.account().id(), category.id(), day)
+                    budgets.budgetFor(manager(), hidden.account().id(), null, category.id(), day)
                             .orElseThrow()
                             .budgetId());
             assertEquals(
                     frame.id(),
-                    budgets.budgetFor(stationSession(reader), hidden.account().id(), category.id(), day)
+                    budgets.budgetFor(stationSession(reader), hidden.account().id(), null, category.id(), day)
                             .orElseThrow()
                             .budgetId());
-            assertTrue(budgets.budgetFor(manager(), readable.account().id(), category.id(), LocalDate.of(2031, 6, 1))
-                    .isEmpty());
+            assertTrue(
+                    budgets.budgetFor(manager(), readable.account().id(), null, category.id(), LocalDate.of(2031, 6, 1))
+                            .isEmpty());
         } finally {
-            budgets.delete(manager(), frame);
+            budgets.delete(financeActor(manager()), frame);
         }
+    }
+
+    /**
+     * Money on a fund counts against the budget kept for that fund, and money naming no fund against the budget of the
+     * account's first fund; a fund of another account is refused.
+     */
+    @Test
+    void theBudgetMatchFollowsTheFund() {
+        var category =
+                categories.create(station.id(), new CategoryDraft(null, "Fondstreffer", CategoryDirection.EXPENSE));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Match holder", null, null, null, null, null, null, null));
+        var account = setup.createAccount(station.id(), cash(holder.id(), "Match fund account"), nobody(), nobody())
+                .account();
+        var other = setup.createAccount(station.id(), cash(holder.id(), "Match fund other"), nobody(), nobody())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.findByAccount(account.id()).getFirst();
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        var ours = budgets.create(financeActor(manager()), inFund(category.id(), account.id(), null, 2027, first.id()));
+        var theirs = budgets.create(
+                financeActor(manager()), inFund(category.id(), account.id(), null, 2027, youthFund.id()));
+        var day = LocalDate.of(2027, 6, 1);
+
+        assertEquals(
+                ours.id(),
+                budgets.budgetFor(manager(), account.id(), null, category.id(), day)
+                        .orElseThrow()
+                        .budgetId());
+        assertEquals(
+                ours.id(),
+                budgets.budgetFor(manager(), account.id(), first.id(), category.id(), day)
+                        .orElseThrow()
+                        .budgetId());
+        assertEquals(
+                theirs.id(),
+                budgets.budgetFor(manager(), account.id(), youthFund.id(), category.id(), day)
+                        .orElseThrow()
+                        .budgetId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> budgets.budgetFor(manager(), other.id(), youthFund.id(), category.id(), day));
     }
 
     /**
@@ -273,11 +323,15 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     void partsSetTheirAmountsAsideOnEachSide() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Reserved", CategoryDirection.BOTH));
         var frame = budgets.create(
-                manager(), new BudgetDraft(category.id(), null, null, null, 2026, 1000, 600, only(reader)));
-        budgets.create(manager(), new BudgetDraft(category.id(), null, frame.id(), "Zeltlager", null, 300, 200, null));
-        budgets.create(manager(), new BudgetDraft(category.id(), null, frame.id(), "Kurs", null, 100, 0, null));
+                financeActor(manager()),
+                new BudgetDraft(category.id(), null, null, null, 2026, 1000, 600, only(reader)));
+        budgets.create(
+                financeActor(manager()),
+                new BudgetDraft(category.id(), null, frame.id(), "Zeltlager", null, 300, 200, null));
+        budgets.create(
+                financeActor(manager()), new BudgetDraft(category.id(), null, frame.id(), "Kurs", null, 100, 0, null));
 
-        var frameView = viewOf(budgets.budgets(manager(), null), frame.id());
+        var frameView = viewOf(budgets.budgets(financeActor(manager()), null), frame.id());
 
         assertEquals(new BudgetSide(1000, 400, 600, null, null), withoutUse(frameView.spending()));
         assertEquals(new BudgetSide(600, 200, 400, null, null), withoutUse(frameView.income()));
@@ -286,9 +340,9 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.BUDGET_PARTS_EXCEED,
                 () -> budgets.create(
-                        stationSession(reader),
+                        financeActor(stationSession(reader)),
                         new BudgetDraft(category.id(), null, frame.id(), null, null, 0, 500, null)));
-        budgets.delete(manager(), frame);
+        budgets.delete(financeActor(manager()), frame);
     }
 
     /** A part stays within its frame: same category or one below it, and the frame's account if it has one. */
@@ -306,47 +360,54 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 otherStation.id(), new HolderDraft("Fremd", null, null, null, null, null, null, null));
         var foreignAccount =
                 setup.createAccount(otherStation.id(), cash(foreignHolder.id(), "Fremd"), nobody(), nobody());
-        var frame =
-                budgets.create(manager(), yearly(parent.id(), account.account().id(), null, 1000));
+        var frame = budgets.create(
+                financeActor(manager()), yearly(parent.id(), account.account().id(), null, 1000));
         var foreignCategory = categories.create(
                 otherStation.id(), new CategoryDraft(null, "Foreign frame", CategoryDirection.EXPENSE));
-        var foreignFrame = budgets.create(foreignManager(), yearly(foreignCategory.id(), null, null, 10));
+        var foreignFrame = budgets.create(financeActor(foreignManager()), yearly(foreignCategory.id(), null, null, 10));
 
-        var part =
-                budgets.create(manager(), yearly(child.id(), account.account().id(), frame.id(), 100));
+        var part = budgets.create(
+                financeActor(manager()), yearly(child.id(), account.account().id(), frame.id(), 100));
 
         assertEquals(frame.id(), part.parentId());
         assertRefused(
                 FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME,
                 () -> budgets.create(
-                        manager(), yearly(other.id(), account.account().id(), frame.id(), 1)));
+                        financeActor(manager()),
+                        yearly(other.id(), account.account().id(), frame.id(), 1)));
         assertRefused(
                 FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME,
                 () -> budgets.create(
-                        manager(), yearly(child.id(), otherAccount.account().id(), frame.id(), 1)));
+                        financeActor(manager()),
+                        yearly(child.id(), otherAccount.account().id(), frame.id(), 1)));
         assertRefused(
                 FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME,
-                () -> budgets.create(manager(), yearly(child.id(), null, frame.id(), 1)));
+                () -> budgets.create(financeActor(manager()), yearly(child.id(), null, frame.id(), 1)));
         assertRefused(
                 FinanceRefusal.BUDGET_PARENT_NOT_HERE,
-                () -> budgets.create(manager(), yearly(parent.id(), null, foreignFrame.id(), 1)));
+                () -> budgets.create(financeActor(manager()), yearly(parent.id(), null, foreignFrame.id(), 1)));
         assertRefused(
                 FinanceRefusal.BUDGET_ACCOUNT_NOT_HERE,
                 () -> budgets.create(
-                        manager(), yearly(parent.id(), foreignAccount.account().id(), null, 1)));
+                        financeActor(manager()),
+                        yearly(parent.id(), foreignAccount.account().id(), null, 1)));
         assertRefused(
                 FinanceRefusal.CATEGORY_NOT_HERE,
-                () -> budgets.create(manager(), yearly(foreignCategory.id(), null, null, 1)));
+                () -> budgets.create(financeActor(manager()), yearly(foreignCategory.id(), null, null, 1)));
         assertRefused(
                 FinanceRefusal.BUDGET_HAS_PARTS,
                 () -> budgets.update(
-                        manager(), frame, yearly(other.id(), account.account().id(), null, 1000)));
+                        financeActor(manager()),
+                        frame,
+                        yearly(other.id(), account.account().id(), null, 1000)));
 
         var raised = budgets.update(
-                manager(), frame, yearly(parent.id(), account.account().id(), null, 2000));
+                financeActor(manager()),
+                frame,
+                yearly(parent.id(), account.account().id(), null, 2000));
         assertEquals(2000, raised.spendingCents());
         assertEquals(frame, budgets.findBudget(frame.id()).map(b -> frame).orElseThrow());
-        budgets.delete(manager(), frame);
+        budgets.delete(financeActor(manager()), frame);
         assertTrue(budgets.findBudget(part.id()).isEmpty());
     }
 
@@ -361,46 +422,56 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 FinanceRefusal.BUDGET_YEAR_INVALID,
-                () -> budgets.create(manager(), new BudgetDraft(spending.id(), null, null, null, null, 1, 0, null)));
+                () -> budgets.create(
+                        financeActor(manager()), new BudgetDraft(spending.id(), null, null, null, null, 1, 0, null)));
         assertRefused(
                 FinanceRefusal.BUDGET_AMOUNT_EMPTY,
-                () -> budgets.create(manager(), new BudgetDraft(spending.id(), null, null, null, 2026, 0, 0, null)));
+                () -> budgets.create(
+                        financeActor(manager()), new BudgetDraft(spending.id(), null, null, null, 2026, 0, 0, null)));
         assertRefused(
                 FinanceRefusal.BUDGET_AMOUNT_NEGATIVE,
-                () -> budgets.create(manager(), new BudgetDraft(spending.id(), null, null, null, 2026, -1, 5, null)));
+                () -> budgets.create(
+                        financeActor(manager()), new BudgetDraft(spending.id(), null, null, null, 2026, -1, 5, null)));
         assertRefused(
                 FinanceRefusal.BUDGET_SIDE_NOT_FOR_CATEGORY,
-                () -> budgets.create(manager(), new BudgetDraft(spending.id(), null, null, null, 2026, 0, 5, null)));
+                () -> budgets.create(
+                        financeActor(manager()), new BudgetDraft(spending.id(), null, null, null, 2026, 0, 5, null)));
         assertRefused(
                 FinanceRefusal.BUDGET_SIDE_NOT_FOR_CATEGORY,
-                () -> budgets.create(manager(), new BudgetDraft(income.id(), null, null, null, 2026, 5, 0, null)));
-        assertRefused(
-                FinanceRefusal.BUDGET_YEAR_INVALID,
-                () -> budgets.create(manager(), new BudgetDraft(spending.id(), null, null, null, 1999, 1, 0, null)));
+                () -> budgets.create(
+                        financeActor(manager()), new BudgetDraft(income.id(), null, null, null, 2026, 5, 0, null)));
         assertRefused(
                 FinanceRefusal.BUDGET_YEAR_INVALID,
                 () -> budgets.create(
-                        manager(), new BudgetDraft(spending.id(), null, null, null, 1_000_000, 1, 0, null)));
-        var dues = budgets.create(manager(), new BudgetDraft(income.id(), null, null, null, 2026, 0, 5, null));
+                        financeActor(manager()), new BudgetDraft(spending.id(), null, null, null, 1999, 1, 0, null)));
+        assertRefused(
+                FinanceRefusal.BUDGET_YEAR_INVALID,
+                () -> budgets.create(
+                        financeActor(manager()),
+                        new BudgetDraft(spending.id(), null, null, null, 1_000_000, 1, 0, null)));
+        var dues = budgets.create(
+                financeActor(manager()), new BudgetDraft(income.id(), null, null, null, 2026, 0, 5, null));
         assertEquals(5, dues.incomeCents());
-        budgets.delete(manager(), dues);
+        budgets.delete(financeActor(manager()), dues);
     }
 
     /** A part belongs to its budget's year, whatever is entered, and a budget with parts keeps its year. */
     @Test
     void aPartBelongsToItsBudgetsYear() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Year", CategoryDirection.EXPENSE));
-        var frame = budgets.create(manager(), yearly(category.id(), null, null, 1000));
+        var frame = budgets.create(financeActor(manager()), yearly(category.id(), null, null, 1000));
 
-        var part =
-                budgets.create(manager(), new BudgetDraft(category.id(), null, frame.id(), null, 2031, 100, 0, null));
+        var part = budgets.create(
+                financeActor(manager()), new BudgetDraft(category.id(), null, frame.id(), null, 2031, 100, 0, null));
 
         assertEquals(2026, part.year());
         assertRefused(
                 FinanceRefusal.BUDGET_HAS_PARTS,
                 () -> budgets.update(
-                        manager(), frame, new BudgetDraft(category.id(), null, null, null, 2027, 1000, 0, null)));
-        budgets.delete(manager(), frame);
+                        financeActor(manager()),
+                        frame,
+                        new BudgetDraft(category.id(), null, null, null, 2027, 1000, 0, null)));
+        budgets.delete(financeActor(manager()), frame);
     }
 
     /**
@@ -412,11 +483,14 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     void aYearStartsAsACopyOfTheOneBefore() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Copied", CategoryDirection.BOTH));
         var frame = budgets.create(
-                manager(), new BudgetDraft(category.id(), null, null, "Lager", 2033, 1200, 800, only(reader)));
+                financeActor(manager()),
+                new BudgetDraft(category.id(), null, null, "Lager", 2033, 1200, 800, only(reader)));
         budgets.create(
-                manager(), new BudgetDraft(category.id(), null, frame.id(), "Zelt", null, 300, 200, only(outsider)));
+                financeActor(manager()),
+                new BudgetDraft(category.id(), null, frame.id(), "Zelt", null, 300, 200, only(outsider)));
         var archived = categories.create(station.id(), new CategoryDraft(null, "Archived", CategoryDirection.EXPENSE));
-        var left = budgets.create(manager(), new BudgetDraft(archived.id(), null, null, null, 2033, 50, 0, null));
+        var left = budgets.create(
+                financeActor(manager()), new BudgetDraft(archived.id(), null, null, null, 2033, 50, 0, null));
         categories.setArchived(archived.id(), true);
 
         assertRefused(FinanceRefusal.BUDGET_NOT_YOURS, () -> budgets.copyPreviousYear(stationSession(reader), 2034));
@@ -434,20 +508,20 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         assertEquals(200, copiedPart.incomeCents());
         assertEquals(
                 List.of(outsider.id()),
-                viewOf(budgets.budgets(manager(), 2034), copiedPart.id())
+                viewOf(budgets.budgets(financeActor(manager()), 2034), copiedPart.id())
                         .owners()
                         .memberIds());
         assertEquals(
                 List.of(reader.id()),
-                viewOf(budgets.budgets(manager(), null), copiedFrame.id())
+                viewOf(budgets.budgets(financeActor(manager()), null), copiedFrame.id())
                         .owners()
                         .memberIds());
         assertRefused(FinanceRefusal.BUDGET_YEAR_NOT_EMPTY, () -> budgets.copyPreviousYear(manager(), 2034));
         assertTrue(budgets.copyPreviousYear(manager(), 2036).isEmpty());
         assertRefused(FinanceRefusal.BUDGET_YEAR_INVALID, () -> budgets.copyPreviousYear(manager(), 1999));
-        budgets.delete(manager(), frame);
-        budgets.delete(manager(), copiedFrame);
-        budgets.delete(manager(), left);
+        budgets.delete(financeActor(manager()), frame);
+        budgets.delete(financeActor(manager()), copiedFrame);
+        budgets.delete(financeActor(manager()), left);
     }
 
     /**
@@ -459,30 +533,31 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var category = categories.create(station.id(), new CategoryDraft(null, "Jugend", CategoryDirection.EXPENSE));
         var ownerSession = stationSession(outsider);
         var frame = budgets.create(
-                manager(), new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(outsider)));
+                financeActor(manager()),
+                new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(outsider)));
 
-        var part = budgets.create(ownerSession, yearly(category.id(), null, frame.id(), 600));
-        var grandchild = budgets.create(ownerSession, yearly(category.id(), null, part.id(), 100));
+        var part = budgets.create(financeActor(ownerSession), yearly(category.id(), null, frame.id(), 600));
+        var grandchild = budgets.create(financeActor(ownerSession), yearly(category.id(), null, part.id(), 100));
         assertRefused(
                 FinanceRefusal.BUDGET_PARTS_EXCEED,
-                () -> budgets.create(ownerSession, yearly(category.id(), null, frame.id(), 500)));
-        var shifted = budgets.update(ownerSession, part, yearly(category.id(), null, null, 900));
+                () -> budgets.create(financeActor(ownerSession), yearly(category.id(), null, frame.id(), 500)));
+        var shifted = budgets.update(financeActor(ownerSession), part, yearly(category.id(), null, null, 900));
         assertEquals(900, shifted.spendingCents());
         assertRefused(
                 FinanceRefusal.BUDGET_PARTS_EXCEED,
-                () -> budgets.update(ownerSession, part, yearly(category.id(), null, null, 1100)));
+                () -> budgets.update(financeActor(ownerSession), part, yearly(category.id(), null, null, 1100)));
         assertRefused(
                 FinanceRefusal.BUDGET_NOT_YOURS,
-                () -> budgets.update(ownerSession, frame, yearly(category.id(), null, null, 5000)));
-        assertRefused(FinanceRefusal.BUDGET_NOT_YOURS, () -> budgets.delete(ownerSession, frame));
+                () -> budgets.update(financeActor(ownerSession), frame, yearly(category.id(), null, null, 5000)));
+        assertRefused(FinanceRefusal.BUDGET_NOT_YOURS, () -> budgets.delete(financeActor(ownerSession), frame));
         assertRefused(
                 FinanceRefusal.BUDGET_NOT_YOURS,
-                () -> budgets.create(ownerSession, yearly(category.id(), null, null, 1)));
+                () -> budgets.create(financeActor(ownerSession), yearly(category.id(), null, null, 1)));
         assertRefused(
                 FinanceRefusal.BUDGET_PARENT_NOT_HERE,
-                () -> budgets.create(stationSession(reader), yearly(category.id(), null, frame.id(), 1)));
+                () -> budgets.create(financeActor(stationSession(reader)), yearly(category.id(), null, frame.id(), 1)));
 
-        var seen = budgets.budgets(ownerSession, null);
+        var seen = budgets.budgets(financeActor(ownerSession), null);
         var frameView = seen.stream()
                 .filter(view -> view.budget().id() == frame.id())
                 .findFirst()
@@ -497,13 +572,14 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         assertTrue(partView.mayChange());
         assertTrue(ids(seen).contains(grandchild.id()));
 
-        budgets.delete(ownerSession, part);
+        budgets.delete(financeActor(ownerSession), part);
         assertTrue(budgets.findBudget(grandchild.id()).isEmpty());
         assertRefused(
                 FinanceRefusal.BUDGET_OWNERS_ELSEWHERE,
                 () -> budgets.create(
-                        manager(), new BudgetDraft(category.id(), null, null, null, 2026, 1, 0, only(stranger()))));
-        budgets.delete(manager(), frame);
+                        financeActor(manager()),
+                        new BudgetDraft(category.id(), null, null, null, 2026, 1, 0, only(stranger()))));
+        budgets.delete(financeActor(manager()), frame);
     }
 
     /** An owner cannot shrink a part below what its own parts set aside. */
@@ -512,18 +588,19 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var category = categories.create(station.id(), new CategoryDraft(null, "Shrinking", CategoryDirection.EXPENSE));
         var owner = stationSession(outsider);
         var frame = budgets.create(
-                manager(), new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(outsider)));
-        var part = budgets.create(owner, yearly(category.id(), null, frame.id(), 900));
-        budgets.create(owner, yearly(category.id(), null, part.id(), 800));
+                financeActor(manager()),
+                new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(outsider)));
+        var part = budgets.create(financeActor(owner), yearly(category.id(), null, frame.id(), 900));
+        budgets.create(financeActor(owner), yearly(category.id(), null, part.id(), 800));
 
         assertRefused(
                 FinanceRefusal.BUDGET_PARTS_EXCEED,
-                () -> budgets.update(owner, part, yearly(category.id(), null, null, 100)));
+                () -> budgets.update(financeActor(owner), part, yearly(category.id(), null, null, 100)));
         assertEquals(
                 850,
-                budgets.update(owner, part, yearly(category.id(), null, null, 850))
+                budgets.update(financeActor(owner), part, yearly(category.id(), null, null, 850))
                         .spendingCents());
-        budgets.delete(manager(), frame);
+        budgets.delete(financeActor(manager()), frame);
     }
 
     /** An owner puts parts only on accounts they read, and a budget they cannot see answers as not being there. */
@@ -537,38 +614,42 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var readable = setup.createAccount(station.id(), cash(holder.id(), "Read by owner"), nobody(), only(outsider));
         var owner = stationSession(outsider);
         var frame = budgets.create(
-                manager(), new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(outsider)));
-        var hidden =
-                budgets.create(manager(), yearly(category.id(), closed.account().id(), null, 50));
+                financeActor(manager()),
+                new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(outsider)));
+        var hidden = budgets.create(
+                financeActor(manager()), yearly(category.id(), closed.account().id(), null, 50));
 
         assertRefused(
                 FinanceRefusal.BUDGET_ACCOUNT_NOT_YOURS,
                 () -> budgets.create(
-                        owner, yearly(category.id(), closed.account().id(), frame.id(), 10)));
+                        financeActor(owner),
+                        yearly(category.id(), closed.account().id(), frame.id(), 10)));
         assertEquals(
                 readable.account().id(),
-                budgets.create(owner, yearly(category.id(), readable.account().id(), frame.id(), 10))
+                budgets.create(
+                                financeActor(owner),
+                                yearly(category.id(), readable.account().id(), frame.id(), 10))
                         .accountId());
         var closedFrame = budgets.create(
-                manager(),
+                financeActor(manager()),
                 new BudgetDraft(category.id(), closed.account().id(), null, null, 2026, 500, 0, only(outsider)));
-        var inherited =
-                budgets.create(owner, yearly(category.id(), closed.account().id(), closedFrame.id(), 100));
+        var inherited = budgets.create(
+                financeActor(owner), yearly(category.id(), closed.account().id(), closedFrame.id(), 100));
         assertEquals(
                 200,
                 budgets.update(
-                                owner,
+                                financeActor(owner),
                                 inherited,
                                 yearly(category.id(), closed.account().id(), null, 200))
                         .spendingCents());
-        budgets.delete(manager(), closedFrame);
-        assertRefused(FinanceRefusal.BUDGET_NOT_HERE, () -> budgets.delete(owner, hidden));
+        budgets.delete(financeActor(manager()), closedFrame);
+        assertRefused(FinanceRefusal.BUDGET_NOT_HERE, () -> budgets.delete(financeActor(owner), hidden));
         assertRefused(
                 FinanceRefusal.BUDGET_PARENT_NOT_HERE,
-                () -> budgets.create(owner, yearly(category.id(), null, hidden.id(), 1)));
-        assertRefused(FinanceRefusal.BUDGET_NOT_YOURS, () -> budgets.delete(owner, frame));
-        budgets.delete(manager(), frame);
-        budgets.delete(manager(), hidden);
+                () -> budgets.create(financeActor(owner), yearly(category.id(), null, hidden.id(), 1)));
+        assertRefused(FinanceRefusal.BUDGET_NOT_YOURS, () -> budgets.delete(financeActor(owner), frame));
+        budgets.delete(financeActor(manager()), frame);
+        budgets.delete(financeActor(manager()), hidden);
     }
 
     /** A category stays below its parent while parts of a budget kept for the parent use it. */
@@ -576,8 +657,8 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
     void aCategoryWithPartsBelowAFrameStaysPut() {
         var parent = categories.create(station.id(), new CategoryDraft(null, "Equipment", CategoryDirection.EXPENSE));
         var boots = categories.create(station.id(), new CategoryDraft(parent.id(), "Boots", CategoryDirection.EXPENSE));
-        var frame = budgets.create(manager(), yearly(parent.id(), null, null, 1000));
-        budgets.create(manager(), yearly(boots.id(), null, frame.id(), 100));
+        var frame = budgets.create(financeActor(manager()), yearly(parent.id(), null, null, 1000));
+        budgets.create(financeActor(manager()), yearly(boots.id(), null, frame.id(), 100));
 
         assertRefused(
                 FinanceRefusal.CATEGORY_USED_BY_PARTS,
@@ -587,14 +668,15 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
                 categories
                         .update(boots, new CategoryDraft(parent.id(), "Safety boots", CategoryDirection.EXPENSE))
                         .name());
-        budgets.delete(manager(), frame);
+        budgets.delete(financeActor(manager()), frame);
     }
 
     /** A category keeps every side its budgets plan: it does not stop taking money in while a budget expects some. */
     @Test
     void aCategoryKeepsTheSidesItsBudgetsPlan() {
         var category = categories.create(station.id(), new CategoryDraft(null, "Both ways", CategoryDirection.BOTH));
-        var budget = budgets.create(manager(), new BudgetDraft(category.id(), null, null, null, 2026, 100, 50, null));
+        var budget = budgets.create(
+                financeActor(manager()), new BudgetDraft(category.id(), null, null, null, 2026, 100, 50, null));
 
         assertRefused(
                 FinanceRefusal.CATEGORY_SIDE_USED_BY_BUDGETS,
@@ -602,13 +684,14 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.CATEGORY_SIDE_USED_BY_BUDGETS,
                 () -> categories.update(category, new CategoryDraft(null, "Both ways", CategoryDirection.INCOME)));
-        budgets.update(manager(), budget, new BudgetDraft(category.id(), null, null, null, 2026, 100, 0, null));
+        budgets.update(
+                financeActor(manager()), budget, new BudgetDraft(category.id(), null, null, null, 2026, 100, 0, null));
         assertEquals(
                 CategoryDirection.EXPENSE,
                 categories
                         .update(category, new CategoryDraft(null, "Both ways", CategoryDirection.EXPENSE))
                         .direction());
-        budgets.delete(manager(), budget);
+        budgets.delete(financeActor(manager()), budget);
     }
 
     private static StationSession manager() {
@@ -633,31 +716,36 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var other = setup.createAccount(station.id(), cash(holder.id(), "Fund other"), nobody(), nobody())
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var first = funds.findByAccount(account.id()).getFirst();
         var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
         var spare = funds.create(account.id(), holder.id(), "Rücklage", 0);
         funds.setArchived(spare.id(), true);
 
-        var frame = budgets.create(manager(), inFund(category.id(), account.id(), null, 2029, youthFund.id()));
-        var part = budgets.create(manager(), inFund(category.id(), account.id(), frame.id(), null, null));
+        var frame = budgets.create(
+                financeActor(manager()), inFund(category.id(), account.id(), null, 2029, youthFund.id()));
+        var part = budgets.create(financeActor(manager()), inFund(category.id(), account.id(), frame.id(), null, null));
 
         assertEquals(youthFund.id(), frame.fundId());
         assertEquals(youthFund.id(), part.fundId());
         assertRefused(
                 FinanceRefusal.FUND_NOT_HERE,
-                () -> budgets.create(manager(), inFund(category.id(), null, null, 2029, youthFund.id())));
+                () -> budgets.create(financeActor(manager()), inFund(category.id(), null, null, 2029, youthFund.id())));
         assertRefused(
                 FinanceRefusal.FUND_NOT_HERE,
-                () -> budgets.create(manager(), inFund(category.id(), other.id(), null, 2029, youthFund.id())));
+                () -> budgets.create(
+                        financeActor(manager()), inFund(category.id(), other.id(), null, 2029, youthFund.id())));
         assertRefused(
                 FinanceRefusal.FUND_ARCHIVED,
-                () -> budgets.create(manager(), inFund(category.id(), account.id(), null, 2029, spare.id())));
+                () -> budgets.create(
+                        financeActor(manager()), inFund(category.id(), account.id(), null, 2029, spare.id())));
         assertRefused(
                 FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME,
-                () -> budgets.create(manager(), inFund(category.id(), account.id(), frame.id(), null, first.id())));
+                () -> budgets.create(
+                        financeActor(manager()), inFund(category.id(), account.id(), frame.id(), null, first.id())));
         assertRefused(
                 FinanceRefusal.BUDGET_HAS_PARTS,
-                () -> budgets.update(manager(), frame, inFund(category.id(), account.id(), null, 2029, first.id())));
+                () -> budgets.update(
+                        financeActor(manager()), frame, inFund(category.id(), account.id(), null, 2029, first.id())));
         var copied = budgets.copyPreviousYear(manager(), 2030).stream()
                 .filter(budget -> budget.categoryId() == category.id())
                 .toList();
@@ -676,23 +764,26 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var account = setup.createAccount(station.id(), cash(holder.id(), "Fund reader account"), nobody(), nobody())
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var first = funds.findByAccount(account.id()).getFirst();
         var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
         var fundReader = stationMemberRepo.create(
                 station.id(),
                 accountRepo.create("budget-fund@test.com", "Fred", "Fund").id());
         restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(fundReader));
-        var ours = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, youthFund.id()));
-        var theirs = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, first.id()));
-        var wholeAccount = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, null));
-        var stationWide = budgets.create(manager(), inFund(category.id(), null, null, 2028, null));
+        var ours = budgets.create(
+                financeActor(manager()), inFund(category.id(), account.id(), null, 2028, youthFund.id()));
+        var theirs =
+                budgets.create(financeActor(manager()), inFund(category.id(), account.id(), null, 2028, first.id()));
+        var noFundNamed =
+                budgets.create(financeActor(manager()), inFund(category.id(), account.id(), null, 2028, null));
+        var stationWide = budgets.create(financeActor(manager()), inFund(category.id(), null, null, 2028, null));
 
-        var views = budgets.budgets(stationSession(fundReader), 2028);
+        var views = budgets.budgets(financeActor(stationSession(fundReader)), 2028);
         var seen = ids(views);
 
         assertTrue(seen.contains(ours.id()));
         assertFalse(seen.contains(theirs.id()));
-        assertFalse(seen.contains(wholeAccount.id()));
+        assertFalse(seen.contains(noFundNamed.id()));
         assertTrue(seen.contains(stationWide.id()));
         assertNull(viewOf(views, stationWide.id()).spending().usedCents());
         assertNotNull(viewOf(views, ours.id()).spending().usedCents());

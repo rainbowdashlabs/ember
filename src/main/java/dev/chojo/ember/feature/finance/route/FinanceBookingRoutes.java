@@ -34,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 
 /**
  * Bookings on a station's accounts, transfers between them and what an account holds. Open to every
@@ -81,13 +82,7 @@ public class FinanceBookingRoutes implements Routes {
     }
 
     private static @Nullable Integer fundOf(Context ctx) {
-        String value = ctx.queryParam("fundId");
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FUND_NOT_HERE.raise();
-        }
+        return queryInt(ctx, "fundId", FinanceRefusal.FUND_NOT_HERE);
     }
 
     @OpenApi(
@@ -105,7 +100,7 @@ public class FinanceBookingRoutes implements Routes {
                         name = "fundId",
                         type = Integer.class,
                         description =
-                                "One fund of a split account, for its bookings only; required for whoever reads that fund only")
+                                "One fund of the account, for its bookings only; required for whoever reads that fund only")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BookingLine[].class)))
     private void list(Context ctx) {
@@ -129,7 +124,7 @@ public class FinanceBookingRoutes implements Routes {
                         name = "fundId",
                         type = Integer.class,
                         description =
-                                "One fund of a split account, for its bookings only; required for whoever reads that fund only")
+                                "One fund of the account, for its bookings only; required for whoever reads that fund only")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AccountSummary.class)))
     private void summary(Context ctx) {
@@ -159,13 +154,13 @@ public class FinanceBookingRoutes implements Routes {
             summary = "Book money on an account",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingDraft.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBooking.class)))
     private void create(Context ctx) {
         var session = StationSession.from(ctx);
-        var request = ctx.bodyAsClass(BookingRequest.class);
+        var request = ctx.bodyAsClass(BookingDraft.class);
         var account = guards.requireBookkeeper(session, pathInt(ctx, "id"), request.fundId());
-        ctx.status(HttpStatus.CREATED).json(bookings.create(session, account, request.draft()));
+        ctx.status(HttpStatus.CREATED).json(bookings.create(session, account, request));
     }
 
     @OpenApi(
@@ -174,13 +169,12 @@ public class FinanceBookingRoutes implements Routes {
             summary = "Change a booking that is not part of a transfer",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBooking.class)))
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var booking = guards.requireBooking(session, pathInt(ctx, "id"));
-        ctx.json(bookings.update(
-                session, booking, ctx.bodyAsClass(BookingRequest.class).draft()));
+        ctx.json(bookings.update(session, booking, ctx.bodyAsClass(BookingDraft.class)));
     }
 
     @OpenApi(
@@ -201,11 +195,11 @@ public class FinanceBookingRoutes implements Routes {
             methods = HttpMethod.POST,
             summary = "Move money from one account of the station to another",
             tags = {"Finance"},
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = TransferRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = TransferDraft.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBooking[].class)))
     private void transfer(Context ctx) {
-        var request = ctx.bodyAsClass(TransferRequest.class);
-        ctx.status(HttpStatus.CREATED).json(bookings.transfer(StationSession.from(ctx), request.draft()));
+        var request = ctx.bodyAsClass(TransferDraft.class);
+        ctx.status(HttpStatus.CREATED).json(bookings.transfer(StationSession.from(ctx), request));
     }
 
     @OpenApi(
@@ -214,23 +208,17 @@ public class FinanceBookingRoutes implements Routes {
             summary = "Change the day, amount and purpose of a transfer, given either of its bookings",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = TransferRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = TransferDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBooking[].class)))
     private void updateTransfer(Context ctx) {
         var session = StationSession.from(ctx);
         var booking = guards.requireBooking(session, pathInt(ctx, "id"));
-        ctx.json(bookings.updateTransfer(
-                session, booking, ctx.bodyAsClass(TransferRequest.class).draft()));
+        ctx.json(bookings.updateTransfer(session, booking, ctx.bodyAsClass(TransferDraft.class)));
     }
 
     private int yearOf(Context ctx, StationSession session) {
-        String year = ctx.queryParam("year");
-        if (year == null || year.isBlank()) return bookings.currentYear(session);
-        try {
-            return Integer.parseInt(year);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
-        }
+        Integer year = queryInt(ctx, "year", FinanceRefusal.FINANCIAL_YEAR_INVALID);
+        return year == null ? bookings.currentYear(session) : year;
     }
 
     /**
@@ -240,45 +228,4 @@ public class FinanceBookingRoutes implements Routes {
      * @param openingBalanceCents what the account held on that day
      */
     public record OpeningRequest(@Nullable LocalDate openingOn, long openingBalanceCents) {}
-
-    /**
-     * A booking as entered.
-     *
-     * @param amountCents      above zero for money coming in, below zero for money going out
-     * @param counterpartyId   the address book entry the money went to or came from
-     * @param memberId         the member it went to or came from; never together with an entry
-     * @param counterpartyName a name typed by hand when neither is chosen
-     */
-    public record BookingRequest(
-            @Nullable LocalDate bookedOn,
-            long amountCents,
-            @Nullable Integer categoryId,
-            @Nullable Integer counterpartyId,
-            @Nullable Integer memberId,
-            @Nullable String counterpartyName,
-            @Nullable String purpose,
-            @Nullable Integer fundId) {
-        BookingDraft draft() {
-            return new BookingDraft(
-                    bookedOn, amountCents, categoryId, counterpartyId, memberId, counterpartyName, purpose, fundId);
-        }
-    }
-
-    /**
-     * A transfer as entered.
-     *
-     * @param amountCents what moves from the first account to the second, above zero
-     */
-    public record TransferRequest(
-            int fromAccountId,
-            int toAccountId,
-            @Nullable LocalDate bookedOn,
-            long amountCents,
-            @Nullable String purpose,
-            @Nullable Integer fromFundId,
-            @Nullable Integer toFundId) {
-        TransferDraft draft() {
-            return new TransferDraft(fromAccountId, toAccountId, bookedOn, amountCents, purpose, fromFundId, toFundId);
-        }
-    }
 }

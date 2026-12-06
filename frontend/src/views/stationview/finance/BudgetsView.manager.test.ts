@@ -3,12 +3,12 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {BudgetVisibility, StationPermission, CategoryDirection, type BudgetView, type FinanceSettingsResponse} from '@/api/generated/schema'
-import {createFinanceBudget, createSessionInfo, createBudgetSide, createAccountSetup, createAudience, createBudgetView, createFinanceAccount, createFinanceCategory, createGroup} from '@/test/mocks/factories'
+import {createFinanceBudget, createSessionInfo, createBudgetSide, createAccountSetup, createAudience, createBudgetView, createFinanceAccount, createFinanceCategory, createGroup, createFinanceFund} from '@/test/mocks/factories'
 import {sessionWriter} from '@/util/sessionState'
 import BudgetsView from './BudgetsView.vue'
 
@@ -16,13 +16,10 @@ const SETTINGS: FinanceSettingsResponse = {
     yearStartMonth: 1, currentYear: 2026, currentStart: '2026-01-01', currentEnd: '2027-01-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS,
 }
 
-const api = vi.hoisted(() => ({
-    listFunds: vi.fn(async () => []),
-    getFinanceSettings: vi.fn(),
+const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
+    listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listBudgets: vi.fn(),
-    listCategories: vi.fn(),
     listAccountSetups: vi.fn(),
-    listReadableAccounts: vi.fn(async () => []),
     copyPreviousBudgetYear: vi.fn(async () => []),
     createBudget: vi.fn(async () => ({})),
     updateBudget: vi.fn(async () => ({})),
@@ -66,8 +63,7 @@ afterEach(() => {
 async function panel(budgets: BudgetView[], categories = [DUES, GEAR, BOOTS]): Promise<VueWrapper> {
     api.listBudgets.mockResolvedValue(budgets)
     api.listCategories.mockResolvedValue(categories)
-    wrapper = await mountSuspended(BudgetsView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-    await flushPromises()
+    wrapper = await mountFinancePage(BudgetsView)
     return wrapper
 }
 
@@ -199,8 +195,8 @@ describe('the budget plan kept by a finance manager', () => {
         groups.listGroups.mockResolvedValue([createGroup({id: 3, name: 'Vorstand'})])
         api.listBudgets.mockResolvedValue([owned])
         api.listCategories.mockResolvedValue([DUES, GEAR, BOOTS])
-        wrapper = await mountSuspended(BudgetsView, {
-            global: {stubs: {Modal: {template: '<div><slot/></div>'}, RestrictionPicker: OWNERS_STUB}},
+        wrapper = await mountFinancePage(BudgetsView, {
+            global: {stubs: {RestrictionPicker: OWNERS_STUB}},
         })
         await flushPromises()
 

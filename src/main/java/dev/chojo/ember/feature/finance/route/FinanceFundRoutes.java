@@ -41,7 +41,7 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 
 /**
- * The funds of split accounts: reading them for whoever reads the account or a fund of it, setting them up for whoever
+ * The funds of accounts: reading them for whoever reads the account or a fund of it, setting them up for whoever
  * sets up the station's finances, and moving bookings between them for whoever keeps the books of the whole account.
  */
 @Singleton
@@ -75,11 +75,6 @@ public class FinanceFundRoutes implements Routes {
         routes.get(
                 prefix + "/finance/setup/accounts/{id}/funds",
                 this::setups,
-                StationPermission.FINANCE_MANAGER,
-                StationModule.FINANCE);
-        routes.post(
-                prefix + "/finance/setup/accounts/{id}/split",
-                this::split,
                 StationPermission.FINANCE_MANAGER,
                 StationModule.FINANCE);
         routes.post(
@@ -165,7 +160,7 @@ public class FinanceFundRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/accounts/{id}/funds",
             methods = HttpMethod.GET,
-            summary = "The funds of an account the caller reads as a whole, none when it is not split",
+            summary = "The funds of an account the caller reads as a whole, the first one first",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceFund[].class)))
@@ -217,20 +212,9 @@ public class FinanceFundRoutes implements Routes {
     }
 
     @OpenApi(
-            path = "/api/v1/finance/setup/accounts/{id}/split",
-            methods = HttpMethod.POST,
-            summary = "Split an account into funds; its first fund takes every booking and the opening balance",
-            tags = {"Finance"},
-            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FundSetup.class)))
-    private void split(Context ctx) {
-        ctx.status(HttpStatus.CREATED).json(funds.split(account(ctx)));
-    }
-
-    @OpenApi(
             path = "/api/v1/finance/setup/accounts/{id}/funds",
             methods = HttpMethod.POST,
-            summary = "Add a fund to a split account",
+            summary = "Add a fund to an account",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FundRequest.class)),

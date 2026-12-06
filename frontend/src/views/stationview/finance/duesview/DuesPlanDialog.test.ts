@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, CategoryDirection} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceDuesPlan} from '@/test/mocks/factories'
 import DuesPlanDialog from './DuesPlanDialog.vue'
@@ -34,7 +34,7 @@ afterEach(() => {
 describe('DuesPlanDialog', () => {
     it('saves the switch that lets members pay more', async () => {
         const plan = createFinanceDuesPlan({accountId: 1, categoryId: 1})
-        view = await mountSuspended(DuesPlanDialog, {
+        view = await mountFinancePage(DuesPlanDialog, {
             props: {
                 modelValue: true,
                 plan,
@@ -44,7 +44,6 @@ describe('DuesPlanDialog', () => {
                 today: '2026-01-15',
                 onSaved: () => {},
             },
-            global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
         })
 
         await view.get('[data-testid="finance-dues-plan-members-raise"] button[role="switch"]').trigger('click')
@@ -59,7 +58,7 @@ describe('DuesPlanDialog', () => {
             yearStartMonth: 1, year: 2026, start: '2026-01-01', end: '2026-12-31',
             categories: [createFinanceCategory({id: 40, name: 'Lagerbeiträge', direction: CategoryDirection.INCOME})],
         })
-        view = await mountSuspended(DuesPlanDialog, {
+        view = await mountFinancePage(DuesPlanDialog, {
             props: {
                 modelValue: true,
                 plan: null,
@@ -70,7 +69,6 @@ describe('DuesPlanDialog', () => {
                 today: '2026-01-15',
                 onSaved: () => {},
             },
-            global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
         })
 
         await view.get('[data-testid="finance-dues-plan-name"]').setValue('Zeltlager')

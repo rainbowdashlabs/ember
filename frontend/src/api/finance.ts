@@ -9,30 +9,24 @@ import {createCrudResource, queryParams} from './crud'
 import {uploadFile} from './upload'
 import type {
     FinanceClosedYear,
-    AccountOpening,
     AccountRequest,
     AccountSetup,
-    AccountSummary,
-    BookingLine,
-    BookingRequest,
-    BudgetRequest,
+    BudgetDraft,
     BudgetMatchResponse,
     BudgetView,
     Counterparty,
     FinanceBooking,
     FinanceBudget,
     FinanceCategory,
-    FinanceCategoryRequest,
+    CategoryDraft,
     FinanceCollectiveReceiptIssue,
-    FinanceCounterpartyRequest,
+    CounterpartyDraft,
     FinanceDocument,
     FinanceDocumentKind,
     FinanceDocumentMail,
     FinanceDuesEntry,
     FinanceExpectedPayment,
-    FinanceDuesPayment,
     FinanceDuesInvoiceIssue,
-    FinanceDuesPaymentRequest,
     FinanceDuesPlan,
     FinanceDuesPlanChange,
     FinanceDuesPlanRequest,
@@ -43,11 +37,7 @@ import type {
     ReadableFund,
     FinanceFund,
     FinanceHolder,
-    FinanceCsvFormat,
-    FinanceCsvMapping,
-    FinanceCsvPreset,
     FinanceInvoiceIssue,
-    FinanceInvoiceRequest,
     FinanceOverview,
     FinanceOwnDues,
     FinanceReceiptDonor,
@@ -61,22 +51,15 @@ import type {
     FinanceSettingsResponse,
     FinanceYearState,
     FinanceTemplateChoice,
-    HolderRequest,
-    InvoiceDirection,
-    InvoicePaymentRequest,
-    InvoiceView,
+    HolderDraft,
     MemberBankDetails,
     MemberBankRequest,
-    OpeningRequest,
     ReadableAccount,
     RestrictionAudience,
-    TransferRequest,
-    FinanceStatement,
-    FinanceStatementDecision,
-    FinanceStatementView,
+    TransferDraft,
 } from './generated/schema'
 
-const holders = createCrudResource<FinanceHolder, HolderRequest>('/finance/holders')
+const holders = createCrudResource<FinanceHolder, HolderDraft>('/finance/holders')
 
 /** The parties the station's money belongs to. */
 export const listHolders = holders.list
@@ -120,7 +103,7 @@ export async function saveFinanceSettings(request: FinanceSettingsRequest): Prom
     return res.data
 }
 
-const categories = createCrudResource<FinanceCategory, FinanceCategoryRequest>('/finance/categories')
+const categories = createCrudResource<FinanceCategory, CategoryDraft>('/finance/categories')
 
 /** The station's categories, each top-level one followed by the ones below it. */
 export const listCategories = categories.list
@@ -135,7 +118,7 @@ export async function setCategoryArchived(id: number, archived: boolean): Promis
     return res.data
 }
 
-const budgets = createCrudResource<BudgetView, BudgetRequest, BudgetRequest, BudgetView, FinanceBudget, FinanceBudget>('/finance/budgets')
+const budgets = createCrudResource<BudgetView, BudgetDraft, BudgetDraft, BudgetView, FinanceBudget, FinanceBudget>('/finance/budgets')
 
 /**
  * The budgets the reader sees in a financial year, each with what it holds and used on either side.
@@ -213,9 +196,10 @@ export function invoicePaymentCodePath(id: number): string {
  * @param accountId  the account
  * @param categoryId the category
  * @param day        the day as an ISO date, which decides the financial year
+ * @param fundId     the fund of the account the money is booked on, its first fund when left out
  */
-export async function matchBudget(accountId: number, categoryId: number, day: string): Promise<BudgetMatchResponse> {
-    const res = await client.get<BudgetMatchResponse>('/finance/budgets/match', {params: {accountId, categoryId, day}})
+export async function matchBudget(accountId: number, categoryId: number, day: string, fundId?: number | null): Promise<BudgetMatchResponse> {
+    const res = await client.get<BudgetMatchResponse>('/finance/budgets/match', {params: {accountId, categoryId, day, fundId: fundId ?? undefined}})
     return res.data
 }
 
@@ -229,7 +213,7 @@ export function memberPaymentCodePath(memberId: number): string {
     return `/finance/members/${memberId}/payment-code`
 }
 
-const counterparties = createCrudResource<Counterparty, FinanceCounterpartyRequest>('/finance/counterparties')
+const counterparties = createCrudResource<Counterparty, CounterpartyDraft>('/finance/counterparties')
 
 /** The address book of the station's finances, archived entries last. */
 export const listCounterparties = counterparties.list
@@ -289,19 +273,7 @@ export async function getReadableAccount(id: number): Promise<ReadableAccount> {
     return res.data
 }
 
-/** What an account, or one fund of it, held and took in a financial year; the current one where none is named. */
-export async function getAccountSummary(id: number, year?: number | null, fundId?: number | null): Promise<AccountSummary> {
-    const res = await client.get<AccountSummary>(`/finance/accounts/${id}/summary`, {params: queryParams({year, fundId})})
-    return res.data
-}
-
-/** The bookings of an account, or of one fund of it, in a financial year, the earliest first. */
-export async function listBookings(id: number, year?: number | null, fundId?: number | null): Promise<BookingLine[]> {
-    const res = await client.get<BookingLine[]>(`/finance/accounts/${id}/bookings`, {params: queryParams({year, fundId})})
-    return res.data
-}
-
-/** The funds of an account the reader reads as a whole, the first one first; none for an account that is not split. */
+/** The funds of an account the reader reads as a whole, the first one first. */
 export async function listFunds(accountId: number): Promise<FinanceFund[]> {
     const res = await client.get<FinanceFund[]>(`/finance/accounts/${accountId}/funds`)
     return res.data
@@ -325,13 +297,7 @@ export async function listFundSetups(accountId: number): Promise<FundSetup[]> {
     return res.data
 }
 
-/** Splits an account into funds; its first fund takes every booking and the opening balance. */
-export async function splitAccount(accountId: number): Promise<FundSetup> {
-    const res = await client.post<FundSetup>(`/finance/setup/accounts/${accountId}/split`)
-    return res.data
-}
-
-/** Adds a fund to a split account. */
+/** Adds a fund to an account, next to the ones it has. */
 export async function createFund(accountId: number, request: FundRequest): Promise<FundSetup> {
     const res = await client.post<FundSetup>(`/finance/setup/accounts/${accountId}/funds`, request)
     return res.data
@@ -354,104 +320,16 @@ export async function removeFund(fundId: number): Promise<void> {
     await client.delete(`/finance/setup/funds/${fundId}`)
 }
 
-/** Books money in or out of an account. */
-export async function createBooking(accountId: number, request: BookingRequest): Promise<FinanceBooking> {
-    const res = await client.post<FinanceBooking>(`/finance/accounts/${accountId}/bookings`, request)
-    return res.data
-}
-
-/** Changes a booking that is not part of a transfer. */
-export async function updateBooking(id: number, request: BookingRequest): Promise<FinanceBooking> {
-    const res = await client.put<FinanceBooking>(`/finance/bookings/${id}`, request)
-    return res.data
-}
-
-/** Removes a booking, and the other half with it where it is part of a transfer. */
-export async function removeBooking(id: number): Promise<void> {
-    await client.delete(`/finance/bookings/${id}`)
-}
-
 /** Moves money from one account to another, booked on both. */
-export async function createTransfer(request: TransferRequest): Promise<FinanceBooking[]> {
+export async function createTransfer(request: TransferDraft): Promise<FinanceBooking[]> {
     const res = await client.post<FinanceBooking[]>('/finance/transfers', request)
     return res.data
 }
 
 /** Changes the day, the amount and the purpose of a transfer, named by either of its bookings. */
-export async function updateTransfer(bookingId: number, request: TransferRequest): Promise<FinanceBooking[]> {
+export async function updateTransfer(bookingId: number, request: TransferDraft): Promise<FinanceBooking[]> {
     const res = await client.put<FinanceBooking[]>(`/finance/transfers/${bookingId}`, request)
     return res.data
-}
-
-/** Sets the day an account's books start and the money it held then. */
-export async function setOpening(accountId: number, request: OpeningRequest): Promise<AccountOpening> {
-    const res = await client.put<AccountOpening>(`/finance/accounts/${accountId}/opening`, request)
-    return res.data
-}
-
-/** The invoices the reader sees, the newest first. */
-export async function listInvoices(): Promise<InvoiceView[]> {
-    const res = await client.get<InvoiceView[]>('/finance/invoices')
-    return res.data
-}
-
-/** One invoice the reader sees. */
-export async function getInvoice(id: number): Promise<InvoiceView> {
-    const res = await client.get<InvoiceView>(`/finance/invoices/${id}`)
-    return res.data
-}
-
-/**
- * Where the file of an invoice is served: the stamped copy of a paid invoice, or with `original` the
- * file as it arrived.
- */
-export function invoiceFilePath(id: number, original = false): string {
-    return original ? `/finance/invoices/${id}/file?original=true` : `/finance/invoices/${id}/file`
-}
-
-/** The file of an invoice, for showing it or saving it; the stamped copy of a paid one unless the original is asked for. */
-export async function getInvoiceFile(id: number, original = false): Promise<Blob> {
-    const res = await withReadableRefusal(client.get<Blob>(invoiceFilePath(id, original), {responseType: 'blob'}))
-    return res.data
-}
-
-/** Puts a file into the invoice inbox, as an invoice received or one sent. */
-export async function uploadInvoice(file: File, direction: InvoiceDirection, title?: string | null): Promise<InvoiceView> {
-    return uploadFile<InvoiceView>('/finance/invoices', {file, direction, title: title || null})
-}
-
-/** Changes what is known about an invoice. */
-export async function updateInvoice(id: number, request: FinanceInvoiceRequest): Promise<InvoiceView> {
-    const res = await client.put<InvoiceView>(`/finance/invoices/${id}`, request)
-    return res.data
-}
-
-/** Takes a checked invoice out of the inbox, so it waits for payment. */
-export async function approveInvoice(id: number): Promise<InvoiceView> {
-    const res = await client.post<InvoiceView>(`/finance/invoices/${id}/approve`)
-    return res.data
-}
-
-/** Cancels an open invoice, or takes a cancelled one back. */
-export async function setInvoiceCancelled(id: number, cancelled: boolean): Promise<InvoiceView> {
-    const res = await client.put<InvoiceView>(`/finance/invoices/${id}/cancelled`, {cancelled})
-    return res.data
-}
-
-/** Removes an invoice that is not paid, with its file. */
-export async function removeInvoice(id: number): Promise<void> {
-    await client.delete(`/finance/invoices/${id}`)
-}
-
-/** Pays an open invoice: books it on its account and keeps a stamped copy of a PDF. */
-export async function payInvoice(id: number, request: InvoicePaymentRequest): Promise<FinanceBooking> {
-    const res = await client.post<FinanceBooking>(`/finance/invoices/${id}/payment`, request)
-    return res.data
-}
-
-/** Undoes the payment of an invoice: its booking and stamped copy go, and it is open again. */
-export async function undoInvoicePayment(id: number): Promise<void> {
-    await client.delete(`/finance/invoices/${id}/payment`)
 }
 
 /** The reader's overview of the station's finances: their accounts, waiting invoices, category sums and running budgets. */
@@ -639,29 +517,6 @@ export async function unwaiveDues(entryId: number): Promise<FinanceDuesEntry> {
     return res.data
 }
 
-/** The bookings that paid a member's dues. */
-export async function listDuesPayments(entryId: number): Promise<FinanceDuesPayment[]> {
-    const res = await client.get<FinanceDuesPayment[]>(`/finance/dues/entries/${entryId}/payments`)
-    return res.data
-}
-
-/** Books a payment on open dues; payments add up. */
-export async function payDues(entryId: number, request: FinanceDuesPaymentRequest): Promise<FinanceBooking> {
-    const res = await client.post<FinanceBooking>(`/finance/dues/entries/${entryId}/payments`, request)
-    return res.data
-}
-
-/** Undoes a payment of dues by removing its booking. */
-export async function undoDuesPayment(entryId: number, bookingId: number): Promise<void> {
-    await client.delete(`/finance/dues/entries/${entryId}/payments/${bookingId}`)
-}
-
-/** Where a financial year of an account stands with its close. */
-export async function getYearState(accountId: number, year: number): Promise<FinanceYearState> {
-    const res = await client.get<FinanceYearState>(`/finance/accounts/${accountId}/years/${year}`)
-    return res.data
-}
-
 /** Closes a financial year of an account, given the balance counted at its end in cents. */
 export async function closeYear(accountId: number, year: number, countedCents: number): Promise<FinanceYearState> {
     const res = await client.post<FinanceYearState>(`/finance/accounts/${accountId}/years/${year}/close`, {countedCents})
@@ -677,59 +532,6 @@ export async function listClosedYears(accountId: number): Promise<FinanceClosedY
 /** Opens a closed financial year of an account again, for the reason given. */
 export async function reopenYear(accountId: number, year: number, reason: string): Promise<void> {
     await client.post(`/finance/accounts/${accountId}/years/${year}/reopen`, {reason})
-}
-
-/** The year report of an account: the PDF, or the ZIP holding it with the bookings and the paid invoices. */
-export async function getYearReport(accountId: number, year: number, kind: 'report' | 'archive', fundId?: number | null): Promise<Blob> {
-    const res = await withReadableRefusal(client.get<Blob>(`/finance/accounts/${accountId}/years/${year}/${kind}`,
-        {responseType: 'blob', params: queryParams({fundId})}))
-    return res.data
-}
-
-/** The statements of an account still waiting for review, the newest first. */
-export async function listOpenStatements(accountId: number): Promise<FinanceStatement[]> {
-    const res = await client.get<FinanceStatement[]>(`/finance/accounts/${accountId}/statements`)
-    return res.data
-}
-
-/** How the CSV statements of an account are read, as last chosen for it. */
-export async function getStatementFormat(accountId: number): Promise<FinanceCsvFormat> {
-    const res = await client.get<FinanceCsvFormat>(`/finance/accounts/${accountId}/statement-format`)
-    return res.data
-}
-
-/**
- * Reads a statement file for an account. A CSV file is read by the bank layout or the columns given, otherwise by
- * what the account keeps or the first bank layout that fits.
- */
-export async function uploadStatement(
-    accountId: number,
-    file: File,
-    layout: {preset?: FinanceCsvPreset | null, mapping?: FinanceCsvMapping | null, detect?: boolean} = {},
-): Promise<FinanceStatementView> {
-    return uploadFile<FinanceStatementView>(`/finance/accounts/${accountId}/statements`, {
-        file,
-        preset: layout.preset ?? null,
-        mapping: layout.mapping ? JSON.stringify(layout.mapping) : null,
-        detect: layout.detect ? 'true' : null,
-    })
-}
-
-/** A statement with its lines, each open one with what it most likely is. */
-export async function getStatement(id: number): Promise<FinanceStatementView> {
-    const res = await client.get<FinanceStatementView>(`/finance/statements/${id}`)
-    return res.data
-}
-
-/** Books, matches, pays with or leaves out lines of a statement, all of them together. */
-export async function confirmStatement(id: number, decisions: FinanceStatementDecision[]): Promise<FinanceStatementView> {
-    const res = await client.post<FinanceStatementView>(`/finance/statements/${id}/confirm`, {decisions})
-    return res.data
-}
-
-/** Throws away a statement none of whose lines is confirmed. */
-export async function removeStatement(id: number): Promise<void> {
-    await client.delete(`/finance/statements/${id}`)
 }
 
 /** The invoices and donation receipts issued on accounts the reader reads, the newest first. */

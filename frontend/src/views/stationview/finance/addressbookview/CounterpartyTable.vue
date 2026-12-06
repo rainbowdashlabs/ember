@@ -11,7 +11,7 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import type {Counterparty} from '@/api/generated/schema'
 import type {DataTableApi} from '@/composables/useDataTable'
-import {formatIban} from '@/components/finance/accounts'
+import {formatIban} from '@/components/finance/iban'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 

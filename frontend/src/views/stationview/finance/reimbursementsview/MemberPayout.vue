@@ -12,7 +12,7 @@ import MutedText from '@/components/typography/MutedText.vue'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import type {FinanceReimbursement, MemberBankDetails} from '@/api/generated/schema'
 import {getMemberBank, memberPaymentCodePath} from '@/api/finance'
-import {formatIban} from '@/components/finance/accounts'
+import {formatIban} from '@/components/finance/iban'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 
 /**

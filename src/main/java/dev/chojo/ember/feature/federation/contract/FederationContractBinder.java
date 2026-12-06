@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationHandler;
 import dev.chojo.ember.feature.federation.transport.PathParams;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import io.javalin.http.HttpStatus;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -110,8 +111,7 @@ public final class FederationContractBinder {
         FederationHandler<Object, Object> handler = served.handlerFor(endpoint);
         return ctx -> {
             FederationSession.requirePartner(ctx);
-            Object body =
-                    endpoint.requestType() == Void.class ? null : FederationBodies.parse(ctx, endpoint.requestType());
+            Object body = bodyOf(ctx, endpoint);
             Object answer =
                     handler.serve(ServingPartner.of(FederationSession.from(ctx)), PathParams.of(ctx, endpoint), body);
             if (answer == null) {
@@ -120,6 +120,12 @@ public final class FederationContractBinder {
                 ctx.status(status).json(answer);
             }
         };
+    }
+
+    private static @Nullable Object bodyOf(Context ctx, FederationEndpoint endpoint) {
+        if (endpoint.acting()) return FederationBodies.parseActing(ctx, endpoint.requestType());
+        if (endpoint.requestType() == Void.class) return null;
+        return FederationBodies.parse(ctx, endpoint.requestType());
     }
 
     private static Handler wrap(FederationEndpoint endpoint, Handler handler) {

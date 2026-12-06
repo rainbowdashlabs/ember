@@ -79,6 +79,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
     private static FinanceBookingService bookings;
     private static FinanceSetupService setup;
     private static FinanceInvoiceService invoices;
+    private static FinanceInvoiceGuards invoiceGuards;
     private static FinanceCategoryService categories;
     private static FinanceAddressBookService addressBook;
     private static FinanceDuesService duesService;
@@ -102,7 +103,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         var categoryRepo = new FinanceCategoryRepository();
         var invoiceRepo = new FinanceInvoiceRepository();
         var addressRepo = new FinanceAddressBookRepository();
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(addressRepo, stationMemberRepo, memberNameResolver);
         bookings = new FinanceBookingService(
                 bookingRepo,
@@ -140,9 +142,10 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                         new InvoiceFileReader(),
                         new FinanceAddressBookRepository()),
                 new FinanceReimbursementRepository(),
-                new ReimbursementHandlers(access, accounts, restrictionService),
+                new ReimbursementHandlers(accounts, restrictionService),
                 new DomainEventBus(Set.of()));
-        addressBook = new FinanceAddressBookService(addressRepo, access, stationMemberRepo, new PaymentCodeService());
+        invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
+        addressBook = new FinanceAddressBookService(addressRepo, access, new PaymentCodeService());
         categories = new FinanceCategoryService(
                 categoryRepo,
                 new FinanceBudgetRepository(),
@@ -286,10 +289,12 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         var inbox = upload(keeperSession);
         var onSeen = upload(keeperSession);
         var open = invoices.approve(
-                keeperSession, invoices.update(keeperSession, onSeen, invoice(seen.id(), 3_000L, DAY.plusDays(10))));
+                financeActor(keeperSession),
+                invoices.update(financeActor(keeperSession), onSeen, invoice(seen.id(), 3_000L, DAY.plusDays(10))));
         var onKept = upload(keeperSession);
         invoices.approve(
-                keeperSession, invoices.update(keeperSession, onKept, invoice(kept.id(), 4_000L, DAY.plusDays(5))));
+                financeActor(keeperSession),
+                invoices.update(financeActor(keeperSession), onKept, invoice(kept.id(), 4_000L, DAY.plusDays(5))));
 
         var viewerIds = invoiceIds(overview.overview(stationSession(viewer)));
         assertEquals(List.of(open.invoice().id()), viewerIds);
@@ -305,11 +310,11 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         assertTrue(invoiceIds(overview.overview(stationSession(viewer))).stream()
                 .noneMatch(id -> id == inbox.invoice().id()));
 
-        invoices.delete(keeperSession, inbox);
-        invoices.delete(keeperSession, open);
+        invoices.delete(financeActor(keeperSession), inbox);
+        invoices.delete(financeActor(keeperSession), open);
         invoices.delete(
-                keeperSession,
-                invoices.requireReadable(keeperSession, onKept.invoice().id()));
+                financeActor(keeperSession),
+                invoiceGuards.requireInvoice(keeperSession, onKept.invoice().id()));
     }
 
     /**
@@ -321,26 +326,26 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
     @Test
     void theUseOfAnAccountBudgetStaysWithItsReaders() {
         var accountFrame = budgets.create(
-                managerSession(),
+                financeActor(managerSession()),
                 new BudgetDraft(gear.id(), kept.id(), null, null, DAY.getYear(), 10_000, 0, only(viewer)));
-        var stationFrame = budgets.create(managerSession(), yearly(null, 30_000));
+        var stationFrame = budgets.create(financeActor(managerSession()), yearly(null, 30_000));
         try {
-            var managerView = viewOf(budgets.budgets(managerSession(), null), accountFrame.id());
+            var managerView = viewOf(budgets.budgets(financeActor(managerSession()), null), accountFrame.id());
             assertNull(managerView.spending().usedCents());
             assertNull(managerView.spending().leftCents());
-            var ownerView = viewOf(budgets.budgets(stationSession(viewer), null), accountFrame.id());
+            var ownerView = viewOf(budgets.budgets(financeActor(stationSession(viewer)), null), accountFrame.id());
             assertNull(ownerView.spending().usedCents());
             assertEquals(
                     15_000L,
-                    viewOf(budgets.budgets(stationSession(keeper), null), accountFrame.id())
+                    viewOf(budgets.budgets(financeActor(stationSession(keeper)), null), accountFrame.id())
                             .spending()
                             .usedCents());
             assertEquals(
                     2_000L,
-                    viewOf(budgets.budgets(stationSession(viewer), null), stationFrame.id())
+                    viewOf(budgets.budgets(financeActor(stationSession(viewer)), null), stationFrame.id())
                             .spending()
                             .usedCents());
-            assertNull(viewOf(budgets.budgets(managerSession(), null), stationFrame.id())
+            assertNull(viewOf(budgets.budgets(financeActor(managerSession()), null), stationFrame.id())
                     .spending()
                     .usedCents());
             assertTrue(overview.overview(managerSession()).budgets().stream()
@@ -356,18 +361,18 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
             categories.saveSettings(station.id(), 1, BudgetVisibility.MEMBERS);
             assertEquals(
                     2_000L,
-                    viewOf(budgets.budgets(managerSession(), null), stationFrame.id())
+                    viewOf(budgets.budgets(financeActor(managerSession()), null), stationFrame.id())
                             .spending()
                             .usedCents());
             assertEquals(
                     15_000L,
-                    viewOf(budgets.budgets(managerSession(), null), accountFrame.id())
+                    viewOf(budgets.budgets(financeActor(managerSession()), null), accountFrame.id())
                             .spending()
                             .usedCents());
         } finally {
             categories.saveSettings(station.id(), 1, BudgetVisibility.ACCOUNT_READERS);
-            budgets.delete(managerSession(), accountFrame);
-            budgets.delete(managerSession(), stationFrame);
+            budgets.delete(financeActor(managerSession()), accountFrame);
+            budgets.delete(financeActor(managerSession()), stationFrame);
         }
     }
 
@@ -398,13 +403,16 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                     keeperThere, readable, new BookingDraft(DAY, -300, tents.id(), null, null, "Händler", null));
             int year = DAY.getYear();
             var frame = budgets.create(
-                    managerThere, new BudgetDraft(youth.id(), account.id(), null, null, year, 5_000, 0, null));
+                    financeActor(managerThere),
+                    new BudgetDraft(youth.id(), account.id(), null, null, year, 5_000, 0, null));
             var part = budgets.create(
-                    managerThere, new BudgetDraft(youth.id(), account.id(), frame.id(), null, null, 2_000, 0, null));
+                    financeActor(managerThere),
+                    new BudgetDraft(youth.id(), account.id(), frame.id(), null, null, 2_000, 0, null));
             var tentsPart = budgets.create(
-                    managerThere, new BudgetDraft(tents.id(), account.id(), part.id(), null, null, 500, 0, null));
+                    financeActor(managerThere),
+                    new BudgetDraft(tents.id(), account.id(), part.id(), null, null, 500, 0, null));
 
-            var views = budgets.budgets(keeperThere, year);
+            var views = budgets.budgets(financeActor(keeperThere), year);
 
             assertEquals(300L, viewOf(views, tentsPart.id()).spending().usedCents());
             assertEquals(1_300L, viewOf(views, part.id()).spending().usedCents());
@@ -420,9 +428,9 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
     /** The owner of only a part, below a budget they do not see, finds that part in their overview. */
     @Test
     void anOwnerOfAPartFindsItInTheOverview() {
-        var frame = budgets.create(managerSession(), yearly(kept.id(), 10_000));
+        var frame = budgets.create(financeActor(managerSession()), yearly(kept.id(), 10_000));
         var part = budgets.create(
-                managerSession(),
+                financeActor(managerSession()),
                 new BudgetDraft(gear.id(), kept.id(), frame.id(), "Stiefel", DAY.getYear(), 2_000, 0, only(viewer)));
         try {
             var listed = overview.overview(stationSession(viewer)).budgets().stream()
@@ -431,16 +439,16 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
             assertTrue(listed.contains(part.id()));
             assertFalse(listed.contains(frame.id()));
         } finally {
-            budgets.delete(managerSession(), frame);
+            budgets.delete(financeActor(managerSession()), frame);
         }
     }
 
     /** A budget shows what its bookings used and what is left, which goes below zero when overspent. */
     @Test
     void aBudgetShowsItsUseAndMayBeOverspent() {
-        var frame = budgets.create(managerSession(), yearly(kept.id(), 10_000));
+        var frame = budgets.create(financeActor(managerSession()), yearly(kept.id(), 10_000));
 
-        var view = budgets.budgets(stationSession(keeper), null).stream()
+        var view = budgets.budgets(financeActor(stationSession(keeper)), null).stream()
                 .filter(budget -> budget.budget().id() == frame.id())
                 .findFirst()
                 .orElseThrow();
@@ -456,20 +464,21 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         assertTrue(overview.overview(stationSession(viewer)).budgets().stream()
                 .noneMatch(budget -> budget.id() == frame.id()));
         var lastYear = budgets.create(
-                managerSession(),
+                financeActor(managerSession()),
                 new BudgetDraft(gear.id(), kept.id(), null, null, DAY.getYear() - 1, 10_000, 0, null));
         assertTrue(overview.overview(stationSession(keeper)).budgets().stream()
                 .noneMatch(budget -> budget.id() == lastYear.id()));
-        budgets.delete(managerSession(), frame);
-        budgets.delete(managerSession(), lastYear);
+        budgets.delete(financeActor(managerSession()), frame);
+        budgets.delete(financeActor(managerSession()), lastYear);
     }
 
     /** The public budget block answers only while the station runs its finances and opens its budgets to the public. */
     @Test
     void publicBudgetsAnswerOnlyWhenPublic() {
-        var frame = budgets.create(managerSession(), yearly(null, 20_000));
+        var frame = budgets.create(financeActor(managerSession()), yearly(null, 20_000));
         var lastYear = budgets.create(
-                managerSession(), new BudgetDraft(gear.id(), null, null, null, DAY.getYear() - 1, 21_000, 0, null));
+                financeActor(managerSession()),
+                new BudgetDraft(gear.id(), null, null, null, DAY.getYear() - 1, 21_000, 0, null));
         try {
             categories.saveSettings(station.id(), 1, BudgetVisibility.MEMBERS);
             assertTrue(overview.publicBudgets(station.id()).isEmpty());
@@ -490,8 +499,8 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
         } finally {
             stationRepo.setModuleDisabled(station.id(), StationModule.FINANCE, false);
             categories.saveSettings(station.id(), 1, BudgetVisibility.ACCOUNT_READERS);
-            budgets.delete(managerSession(), frame);
-            budgets.delete(managerSession(), lastYear);
+            budgets.delete(financeActor(managerSession()), frame);
+            budgets.delete(financeActor(managerSession()), lastYear);
         }
     }
 
@@ -528,10 +537,10 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
                     StationPermission.expand(Set.of(StationPermission.FINANCE_MANAGER))
                             .toArray(StationPermission[]::new));
             var budget = budgets.create(
-                    managerThere,
+                    financeActor(managerThere),
                     new BudgetDraft(category.id(), account.id(), null, null, year.year(), 2_000, 0, null));
 
-            var view = budgets.budgets(keeperThere, year.year()).getFirst();
+            var view = budgets.budgets(financeActor(keeperThere), year.year()).getFirst();
 
             assertEquals(budget.id(), view.budget().id());
             assertEquals(year.start(), view.year().start());
@@ -579,7 +588,12 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
 
     private static InvoiceView upload(StationSession session) {
         return invoices.upload(
-                session, TestUploads.of("rechnung.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+                financeActor(session),
+                null,
+                null,
+                invoices.requestFile(session.stationId(), TestUploads.of("rechnung.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
     }
 
     private static InvoiceDraft invoice(int accountId, long amount, LocalDate due) {

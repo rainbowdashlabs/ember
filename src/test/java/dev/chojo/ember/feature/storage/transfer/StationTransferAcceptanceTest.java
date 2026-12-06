@@ -1039,7 +1039,10 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                         .audienceOf(RestrictionType.FINANCE_ACCOUNT_VIEWERS, giroId)
                         .tagIds());
         var readable = new FinanceAccessService(
-                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository())
                 .readable(stationSession(stationMemberRepo.findById(member).orElseThrow()));
         assertEquals(accounts.size(), readable.size());
         assertTrue(readable.stream().allMatch(found -> found.access().books()));
@@ -1132,7 +1135,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         var arrived = bookings.findTransfer(destination, transferId);
         assertEquals(2, arrived.size());
         var accounts = new FinanceAccountRepository();
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var service = new FinanceBookingService(
                 bookings,
                 accounts,

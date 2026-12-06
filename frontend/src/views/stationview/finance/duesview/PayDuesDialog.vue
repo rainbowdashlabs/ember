@@ -4,23 +4,19 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceDuesEntry} from '@/api/generated/schema'
-import {payDues} from '@/api/finance'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import {ownLedger} from '@/api/ledger'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import {duesLeft} from '@/components/finance/dues'
-import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {formatCents} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
+import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
  * Books a payment on open dues: income on the plan's account and category on the day given, naming the
@@ -36,55 +32,40 @@ const props = defineProps<{
 
 const {t} = useI18n()
 const paidOn = ref('')
-const amount = ref('')
+const cents = ref<number | null>(null)
+const amountInvalid = ref(false)
 const purpose = ref('')
-const cents = computed(() => parseEuro(amount.value))
-const amountError = computed(() => amount.value.trim() !== '' && (cents.value === null || cents.value <= 0) ? t('finance.paymentCode.amountInvalid') : '')
+const amountError = computed(() => amountInvalid.value || (cents.value !== null && cents.value <= 0) ? t('finance.paymentCode.amountInvalid') : '')
 
-const {running, failure, run: pay, clearError} = useAsyncAction(async () => {
-  if (!props.entry) return
-  await payDues(props.entry.id, {
+const {running, failure, run: pay} = useDialogForm(open, () => {
+  paidOn.value = props.today
+  cents.value = props.entry ? duesLeft(props.entry) : null
+  purpose.value = props.entry?.planName.slice(0, 140) ?? ''
+}, async () => {
+  if (!props.entry) return false
+  await ownLedger.payDues(props.entry.id, {
     paidOn: paidOn.value,
-    amountCents: amount.value.trim() === '' ? null : cents.value,
+    amountCents: cents.value,
     purpose: purpose.value.trim() || null,
   })
-  open.value = false
-  await props.onPaid()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
-  paidOn.value = props.today
-  amount.value = props.entry ? centsAsInput(duesLeft(props.entry)) : ''
-  purpose.value = props.entry?.planName.slice(0, 140) ?? ''
-}, {immediate: true})
+}, () => props.onPaid())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div v-if="entry" class="space-y-4">
-      <SubHeader>{{ t('finance.dues.pay') }}</SubHeader>
-      <MutedText tag="p">{{ t('finance.dues.summary', {member: entry.memberName, plan: entry.planName, amount: formatCents(duesLeft(entry))}) }}</MutedText>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.payment.paidOn')">
-          <DateInput v-model="paidOn" data-testid="finance-dues-paid-on"/>
-        </LabelledField>
-        <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.payAmountHelp')" :error="amountError" hint>
-          <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-pay-amount"/>
-        </LabelledField>
-        <LabelledField :label="t('finance.bookings.purpose')" hint class="sm:col-span-2">
-          <TextInput v-model="purpose" maxlength="140" data-testid="finance-dues-pay-purpose"/>
-        </LabelledField>
-      </div>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'money-bill-wave']" :disabled="running || paidOn === '' || amountError !== ''" data-testid="finance-dues-pay-submit"
-                       @click="pay">
-          {{ t('finance.dues.pay') }}
-        </PrimaryButton>
-      </ButtonRow>
+  <FormDialog v-model="open" :ready="entry !== null" :title="t('finance.dues.pay')" :submit-icon="['fas', 'money-bill-wave']"
+              :submit-label="t('finance.dues.pay')" :failure="failure" :running="running" :disabled="paidOn === '' || amountError !== ''"
+              submit-testid="finance-dues-pay-submit" @submit="pay">
+    <MutedText v-if="entry" tag="p">{{ t('finance.dues.summary', {member: entry.memberName, plan: entry.planName, amount: formatCents(duesLeft(entry))}) }}</MutedText>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.payment.paidOn')">
+        <DateInput v-model="paidOn" data-testid="finance-dues-paid-on"/>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.payAmountHelp')" :error="amountError" hint>
+        <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-dues-pay-amount"/>
+      </LabelledField>
+      <LabelledField :label="t('finance.bookings.purpose')" hint class="sm:col-span-2">
+        <TextInput v-model="purpose" maxlength="140" data-testid="finance-dues-pay-purpose"/>
+      </LabelledField>
     </div>
-  </Modal>
+  </FormDialog>
 </template>

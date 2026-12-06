@@ -97,14 +97,13 @@ class FinanceFundRepositoryTest extends RepositoryTestBase {
         assertTrue(funds.findById(fund.id()).isEmpty());
     }
 
-    /** Bookings without a fund move into one, and chosen bookings move between funds. */
+    /** A booking naming no fund lands in its account's first fund, and chosen bookings move between funds. */
     @Test
-    void bookingsMoveIntoFunds() {
-        var first = funds.create(account.id(), holderId, "Erster", 0);
+    void bookingsLandInTheFirstFundAndMoveBetweenFunds() {
+        var first = funds.findByAccount(account.id()).getFirst();
         var second = funds.create(account.id(), holderId, "Zweiter", 0);
         var loose = book(null, 200);
 
-        assertTrue(funds.assignUnassigned(account.id(), first.id()) >= 1);
         assertEquals(first.id(), bookings.findById(loose.id()).orElseThrow().fundId());
         assertEquals(0, funds.moveBookings(account.id(), List.of(), second.id()));
         assertEquals(1, funds.moveBookings(account.id(), List.of(loose.id()), second.id()));
@@ -112,7 +111,6 @@ class FinanceFundRepositoryTest extends RepositoryTestBase {
         assertEquals(second.id(), bookings.findById(loose.id()).orElseThrow().fundId());
 
         bookings.delete(loose.id(), station.id());
-        funds.delete(first.id());
         funds.delete(second.id());
     }
 

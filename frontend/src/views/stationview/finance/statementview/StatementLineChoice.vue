@@ -38,7 +38,7 @@ const props = defineProps<{
   dues: readonly FinanceDuesEntry[]
   /** The open payments partner stations expect on the statement's account. */
   expected?: readonly FinanceExpectedPayment[]
-  /** The funds of the statement's account, none when it is not split. */
+  /** The funds of the statement's account; a picker shows only with more than one. */
   funds?: readonly FinanceFund[]
 }>()
 
@@ -137,7 +137,7 @@ const categoryValue = computed({
         <option v-for="category in categoryChoices" :key="category.id" :value="category.id">{{ category.name }}</option>
       </SelectInput>
     </LabelledField>
-    <LabelledField v-if="choice.action === StatementAction.BOOK && openFunds.length > 0" :label="t('finance.funds.fund')">
+    <LabelledField v-if="choice.action === StatementAction.BOOK && openFunds.length > 1" :label="t('finance.funds.fund')">
       <SelectInput v-model="fundValue" :data-testid="`finance-statement-fund-${lineId}`">
         <option v-for="fund in openFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
       </SelectInput>

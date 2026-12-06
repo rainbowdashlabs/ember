@@ -419,24 +419,28 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
          */
         private void budgets() {
             var frame = budgets.create(
-                    manager, new BudgetDraft(youthWork.id(), giro.id(), null, null, lastYear, 240000, 80000, null));
+                    access.actorOf(manager),
+                    new BudgetDraft(youthWork.id(), giro.id(), null, null, lastYear, 240000, 80000, null));
             budgets.create(
-                    manager,
+                    access.actorOf(manager),
                     new BudgetDraft(camp.id(), giro.id(), frame.id(), null, lastYear, 120000, 80000, members(warden)));
             budgets.create(
-                    manager,
+                    access.actorOf(manager),
                     new BudgetDraft(
                             training.id(), giro.id(), frame.id(), "Erste-Hilfe-Kurs", lastYear, 30000, 0, null));
             budgets.create(
-                    manager, new BudgetDraft(fees.id(), giro.id(), null, "Jahresbeiträge", lastYear, 0, 148000, null));
-            budgets.create(manager, new BudgetDraft(donations.id(), null, null, null, lastYear, 0, 50000, null));
+                    access.actorOf(manager),
+                    new BudgetDraft(fees.id(), giro.id(), null, "Jahresbeiträge", lastYear, 0, 148000, null));
+            budgets.create(
+                    access.actorOf(manager),
+                    new BudgetDraft(donations.id(), null, null, null, lastYear, 0, 50000, null));
             var copied = budgets.copyPreviousYear(manager, year);
             var children = station.members().anfaenger().size()
                     + station.members().fortgeschritten().size();
             copied.stream()
                     .filter(budget -> budget.categoryId() == fees.id())
                     .forEach(budget -> budgets.update(
-                            manager,
+                            access.actorOf(manager),
                             budget,
                             new BudgetDraft(
                                     fees.id(),
@@ -495,17 +499,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
          * waiting to be paid, and one paid, which keeps a stamped copy.
          */
         private void invoices() {
-            invoices.upload(keeper, pdf("getraenke.pdf", "Rechnung Getränkehandel"), null, InvoiceDirection.INCOMING);
-            invoices.upload(
-                    keeper,
-                    DemoUpload.of("xrechnung-4711.xml", "application/xml", eInvoice()),
-                    "Schläuche Schlauchwerk",
-                    InvoiceDirection.INCOMING);
-            var open = invoices.upload(
-                    keeper, pdf("rechnung-117.pdf", "Rechnung 117 Feuerwehrbedarf"), null, InvoiceDirection.INCOMING);
+            inbox(pdf("getraenke.pdf", "Rechnung Getränkehandel"), null);
+            inbox(DemoUpload.of("xrechnung-4711.xml", "application/xml", eInvoice()), "Schläuche Schlauchwerk");
+            var open = inbox(pdf("rechnung-117.pdf", "Rechnung 117 Feuerwehrbedarf"), null);
             approve(open, outfitter, year + "-117", on(1, 2), 34900, "Ersatz-Strahlrohre");
-            var paid = invoices.upload(
-                    keeper, pdf("rechnung-089.pdf", "Rechnung 089 Feuerwehrbedarf"), null, InvoiceDirection.INCOMING);
+            var paid = inbox(pdf("rechnung-089.pdf", "Rechnung 089 Feuerwehrbedarf"), null);
             var approved = approve(paid, outfitter, year + "-089", on(1, 5), 12450, "Warnwesten");
             payments.pay(keeper, approved, on(1, 3), null);
         }
@@ -622,18 +620,18 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             var latestFee = fee.orElseThrow(() -> new IllegalStateException("every month of the year has its fee"));
             csv.append(row(latestFee.bookedOn(), "-7,90", "Kontoführung", "Sparkasse Musterstadt", null));
             var view = statements.upload(
-                    keeper,
+                    access.actorOf(keeper),
                     readable(giro),
-                    DemoUpload.of(
+                    FinanceStatementService.requestFile(DemoUpload.of(
                             "umsaetze-" + year + ".csv",
                             "text/csv",
-                            csv.toString().getBytes(StandardCharsets.UTF_8)),
+                            csv.toString().getBytes(StandardCharsets.UTF_8))),
                     null,
                     STATEMENT_COLUMNS,
                     false);
             var feeLine = view.lines().getLast().line();
             statements.confirm(
-                    keeper,
+                    access.actorOf(keeper),
                     view.statement(),
                     List.of(new FinanceStatementDecision(
                             feeLine.id(),
@@ -648,10 +646,20 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             null)));
         }
 
+        private InvoiceView inbox(UploadedFile file, @Nullable String title) {
+            return invoices.upload(
+                    access.actorOf(keeper),
+                    null,
+                    null,
+                    invoices.requestFile(station.stationId(), file),
+                    title,
+                    InvoiceDirection.INCOMING);
+        }
+
         private InvoiceView approve(
                 InvoiceView view, Counterparty from, String number, LocalDate invoiceDate, long cents, String note) {
             var filled = invoices.update(
-                    keeper,
+                    access.actorOf(keeper),
                     view,
                     new InvoiceDraft(
                             InvoiceDirection.INCOMING,
@@ -667,7 +675,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                             null,
                             null,
                             note));
-            return invoices.approve(keeper, filled);
+            return invoices.approve(access.actorOf(keeper), filled);
         }
 
         private FinanceCategory category(

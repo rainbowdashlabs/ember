@@ -122,7 +122,7 @@ public class FinanceShareService {
     }
 
     /**
-     * Shares one fund of a split account with a partner station, or changes how far. The partner reaches that fund
+     * Shares one fund of an account with a partner station, or changes how far. The partner reaches that fund
      * only, never the rest of the account.
      *
      * @param stationId the caller's station, which keeps the account

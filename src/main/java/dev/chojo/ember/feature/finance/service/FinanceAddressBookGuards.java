@@ -6,43 +6,58 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 /**
  * Station checks for the address book routes: an entry or a member given in the path belongs to the
- * caller's station, and the caller keeps the books of an account there. Anything else answers as not being
+ * caller's station, and the caller pays for an account or a fund there. Anything else answers as not being
  * there, so an id of another station reveals nothing.
  */
 @Singleton
 public class FinanceAddressBookGuards {
-    private final FinanceAddressBookService book;
+    private final FinanceAccessService access;
+    private final FinanceAddressBookRepository book;
+    private final StationMemberRepository members;
 
     @Inject
-    public FinanceAddressBookGuards(FinanceAddressBookService book) {
+    public FinanceAddressBookGuards(
+            FinanceAccessService access, FinanceAddressBookRepository book, StationMemberRepository members) {
+        this.access = access;
         this.book = book;
+        this.members = members;
     }
 
     /**
-     * The address book entry of the path, at the caller's station.
+     * The address book entry of the path, at the caller's station, for somebody who pays there.
      *
      * @param session        the caller
      * @param counterpartyId the entry
      * @return the entry
      */
     public Counterparty requireCounterparty(StationSession session, int counterpartyId) {
-        return book.requireCounterparty(session, counterpartyId);
+        access.requirePays(session);
+        return book.findById(counterpartyId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
     }
 
     /**
-     * The member of the path, at the caller's station.
+     * The member of the path, at the caller's station, for somebody who pays there.
      *
      * @param session  the caller
      * @param memberId the member
      * @return the member's id
      */
     public int requireMember(StationSession session, int memberId) {
-        return book.requireMemberHere(session, memberId);
+        access.requirePays(session);
+        return members.findById(memberId)
+                .filter(member -> member.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.MEMBER_NOT_HERE::raise)
+                .id();
     }
 }

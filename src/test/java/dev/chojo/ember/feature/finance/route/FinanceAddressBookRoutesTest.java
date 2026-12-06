@@ -35,13 +35,13 @@ class FinanceAddressBookRoutesTest {
     private static final int STATION = 11;
 
     private final FinanceAddressBookService book = mock(FinanceAddressBookService.class);
-    private final FinanceAddressBookGuards guards = new FinanceAddressBookGuards(book);
+    private final FinanceAddressBookGuards guards = mock(FinanceAddressBookGuards.class);
     private final RouteHarness harness = RouteHarness.serving(new FinanceAddressBookRoutes(book, guards));
 
     /** A payment code is answered as a PNG with the amount read from the query. */
     @Test
     void aPaymentCodeIsAPicture() {
-        when(book.requireCounterparty(any(), eq(3))).thenReturn(counterparty(3));
+        when(guards.requireCounterparty(any(), eq(3))).thenReturn(counterparty(3));
         when(book.counterpartyCode(any(), eq(1250L), eq("Rechnung"))).thenReturn(new byte[] {1, 2});
         var session = harness.as(TestSessions.member(STATION));
 
@@ -83,7 +83,7 @@ class FinanceAddressBookRoutesTest {
     /** Removing a counterparty hands its id to the service. */
     @Test
     void removingACounterpartyGoesToTheService() {
-        when(book.requireCounterparty(any(), eq(5))).thenReturn(counterparty(5));
+        when(guards.requireCounterparty(any(), eq(5))).thenReturn(counterparty(5));
         var session = harness.as(TestSessions.member(STATION));
 
         var response = harness.request(client -> client.delete(PREFIX + "/finance/counterparties/5", null, session));
@@ -95,7 +95,7 @@ class FinanceAddressBookRoutesTest {
     /** An entry of another station answers as not being there and nothing is drawn. */
     @Test
     void anEntryOfAnotherStationIsNotHere() {
-        when(book.requireCounterparty(any(), eq(9))).thenThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE.raise());
+        when(guards.requireCounterparty(any(), eq(9))).thenThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE.raise());
         var session = harness.as(TestSessions.member(STATION));
 
         var refused = harness.request(client -> client.get(PREFIX + "/finance/counterparties/9/payment-code", session));

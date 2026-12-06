@@ -3,10 +3,10 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {FinanceHolder, HolderRequest} from '@/api/generated/schema'
+import type {FinanceHolder, HolderDraft} from '@/api/generated/schema'
 
 /** A holder as its dialog edits it: every field as text, an empty one meaning it is not given. */
-export interface HolderDraft {
+export interface HolderFormDraft {
     name: string
     address: string
     taxNumber: string
@@ -23,7 +23,7 @@ export interface HolderDraft {
  *
  * @param holder the holder to change, or nothing for a new one
  */
-export function holderDraft(holder?: FinanceHolder | null): HolderDraft {
+export function holderDraft(holder?: FinanceHolder | null): HolderFormDraft {
     return {
         name: holder?.name ?? '',
         address: holder?.address ?? '',
@@ -46,7 +46,7 @@ function given(value: string): string | null {
  *
  * @param draft the draft as the dialog holds it
  */
-export function holderRequest(draft: HolderDraft): HolderRequest {
+export function holderRequest(draft: HolderFormDraft): HolderDraft {
     return {
         name: draft.name.trim(),
         address: given(draft.address),

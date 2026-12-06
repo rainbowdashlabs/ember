@@ -358,7 +358,7 @@ COMMENT ON COLUMN ember_schema.finance_closed_year.year IS 'The financial year, 
 COMMENT ON COLUMN ember_schema.finance_closed_year.closed_at IS 'When the year was closed.';
 COMMENT ON COLUMN ember_schema.finance_closed_year.closed_by IS 'References the member who closed it, NULL when unknown.';
 
--- An account can be split into funds, each belonging to one holder, so two holders sharing one bank account keep their money apart. Every booking on a split account belongs to one fund, and each fund has its own people.
+-- Every account is split into funds, at least one, each belonging to one holder, so two holders sharing one bank account keep their money apart. Every booking belongs to one fund, and each fund has its own people.
 CREATE TABLE ember_schema.finance_fund
 (
     id                          SERIAL PRIMARY KEY,
@@ -378,7 +378,7 @@ CREATE TABLE ember_schema.finance_fund
 CREATE INDEX idx_finance_fund_holder ON ember_schema.finance_fund (holder_id);
 
 COMMENT ON TABLE ember_schema.finance_fund IS
-    'A part of an account''s money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. An account with funds is split: each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only.';
+    'A part of an account''s money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. Every account has at least one fund, the first named after the account and held by its holder; each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only.';
 COMMENT ON COLUMN ember_schema.finance_fund.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_fund.account_id IS 'References the account the fund is part of.';
 COMMENT ON COLUMN ember_schema.finance_fund.holder_id IS 'References the holder the money of the fund belongs to. Removing a holder that funds belong to is refused before it reaches the database; removing the station removes both.';
@@ -439,12 +439,12 @@ COMMENT ON COLUMN ember_schema.finance_fund_viewer_restriction.member_id IS
     'Specific member (always OR-connected, bypasses AND/OR mode).';
 
 ALTER TABLE ember_schema.finance_booking
-    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+    ADD COLUMN fund_id INTEGER NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
 
-CREATE INDEX idx_finance_booking_fund ON ember_schema.finance_booking (fund_id) WHERE fund_id IS NOT NULL;
+CREATE INDEX idx_finance_booking_fund ON ember_schema.finance_booking (fund_id);
 
 COMMENT ON COLUMN ember_schema.finance_booking.fund_id IS
-    'References the fund of a split account the booking belongs to. NULL on an account that is not split; every booking of a split account names one. A transfer between two funds of one account is a pair of bookings on that account.';
+    'References the fund of its account the booking belongs to. A transfer between two funds of one account is a pair of bookings on that account.';
 
 -- Invoices are documents of their own kind: kept in the document store, but shown only to the people who read the account they belong to, with what was owed, to whom and whether it is paid.
 
@@ -965,30 +965,33 @@ ALTER TABLE ember_schema.checklist_column
 COMMENT ON COLUMN ember_schema.checklist_column.dues_plan_id IS
     'References the dues plan, such as the fee of the appointment the checklist follows, whose payments tick the column: a row is ticked once its member paid in full, and nobody ticks it by hand. NULL for a column ticked by hand.';
 
--- Budgets, dues plans and invoices of a split account belong to one of its funds, so each holder plans, collects and pays its own money.
+-- Budgets, dues plans and invoices on an account belong to one of its funds, so each holder plans, collects and pays its own money.
 ALTER TABLE ember_schema.finance_budget
-    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT,
+    ADD CONSTRAINT finance_budget_fund_of_account CHECK (account_id IS NULL OR fund_id IS NOT NULL);
 
 CREATE INDEX idx_finance_budget_fund ON ember_schema.finance_budget (fund_id) WHERE fund_id IS NOT NULL;
 
 COMMENT ON COLUMN ember_schema.finance_budget.fund_id IS
-    'References the fund of the split account the budget is kept for, whose bookings it counts. NULL for a budget of a whole account or of none.';
+    'References the fund of the account the budget is kept for, whose bookings it counts. NULL exactly for a budget of no account.';
 
 ALTER TABLE ember_schema.finance_dues_plan
-    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT,
+    ADD CONSTRAINT finance_dues_plan_fund_of_account CHECK (account_id IS NULL OR fund_id IS NOT NULL);
 
 CREATE INDEX idx_finance_dues_plan_fund ON ember_schema.finance_dues_plan (fund_id) WHERE fund_id IS NOT NULL;
 
 COMMENT ON COLUMN ember_schema.finance_dues_plan.fund_id IS
-    'References the fund of the split account the dues are paid into, which their payments are booked on. NULL on an account that is not split; splitting an account puts its plans into the first fund.';
+    'References the fund of the account the dues are paid into, which their payments are booked on. NULL exactly for a plan collected on a partner''s account.';
 
 ALTER TABLE ember_schema.finance_invoice
-    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT;
+    ADD COLUMN fund_id INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE RESTRICT,
+    ADD CONSTRAINT finance_invoice_fund_of_account CHECK (account_id IS NULL OR fund_id IS NOT NULL);
 
 CREATE INDEX idx_finance_invoice_fund ON ember_schema.finance_invoice (fund_id) WHERE fund_id IS NOT NULL;
 
 COMMENT ON COLUMN ember_schema.finance_invoice.fund_id IS
-    'References the fund of the split account the invoice belongs to, which its payment is booked on. NULL without an account and on an account that is not split; an invoice placed on a split account without a fund takes its first fund.';
+    'References the fund of its account the invoice belongs to, which its payment is booked on. NULL exactly for an invoice on no account yet; an invoice placed on an account without a fund named takes its first fund.';
 
 -- An account can be shared with a federated partner station, as viewer or manager, and the partner names which of its own people read or keep its books. A budget can be given to a partner station, whose people then own it. Every write a partner makes is recorded with the partner and the person.
 
@@ -1267,7 +1270,7 @@ CREATE TABLE ember_schema.finance_expected_payment
     id              SERIAL PRIMARY KEY,
     partner_id      INTEGER     NOT NULL REFERENCES ember_schema.federation_partner (id) ON DELETE CASCADE,
     account_id      INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
-    fund_id         INTEGER REFERENCES ember_schema.finance_fund (id) ON DELETE SET NULL,
+    fund_id         INTEGER     NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE CASCADE,
     category_id     INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id),
     remote_plan_id  INTEGER     NOT NULL,
     remote_entry_id INTEGER     NOT NULL,
@@ -1289,7 +1292,7 @@ COMMENT ON TABLE ember_schema.finance_expected_payment IS
 COMMENT ON COLUMN ember_schema.finance_expected_payment.id IS 'Auto-generated primary key.';
 COMMENT ON COLUMN ember_schema.finance_expected_payment.partner_id IS 'References the partner station collecting the dues.';
 COMMENT ON COLUMN ember_schema.finance_expected_payment.account_id IS 'References the shared account the dues are paid into.';
-COMMENT ON COLUMN ember_schema.finance_expected_payment.fund_id IS 'References the fund of the account they are paid into, NULL on an account that is not split.';
+COMMENT ON COLUMN ember_schema.finance_expected_payment.fund_id IS 'References the fund of the account they are paid into.';
 COMMENT ON COLUMN ember_schema.finance_expected_payment.category_id IS 'References the category the payments are booked on.';
 COMMENT ON COLUMN ember_schema.finance_expected_payment.remote_plan_id IS 'The dues plan at the partner station.';
 COMMENT ON COLUMN ember_schema.finance_expected_payment.remote_entry_id IS 'The dues entry at the partner station that a payment is reported for.';

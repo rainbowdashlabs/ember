@@ -21,14 +21,14 @@ import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 
-/** The funds a split account is divided into, and which booking belongs to which. */
+/** The funds an account is divided into, and which booking belongs to which. */
 @Singleton
 public class FinanceFundRepository {
     private static final String COLUMNS =
             "id, account_id, holder_id, name, opening_balance_cents, archived, created_at";
 
     /**
-     * The funds of an account, the first one first. An account without funds is not split.
+     * The funds of an account, the first one first.
      *
      * @param accountId the account
      * @return the funds
@@ -123,38 +123,19 @@ public class FinanceFundRepository {
     }
 
     /**
-     * Removes a fund no booking belongs to.
+     * Removes a fund no booking, budget, dues plan or invoice belongs to.
      *
      * @param id the fund
      * @return whether it was removed
      */
     public boolean delete(int id) {
-        return query(
-                        "DELETE FROM finance_fund f WHERE id = :id AND NOT EXISTS(SELECT 1 FROM finance_booking b WHERE b.fund_id = f.id);")
-                .single(call().bind("id", id))
-                .delete()
-                .changed();
-    }
-
-    /**
-     * Puts every booking, dues plan and invoice of an account that names no fund into one fund, as splitting the
-     * account does, so nothing on a split account is left without a fund.
-     *
-     * @param accountId the account
-     * @param fundId    its first fund
-     * @return how many records it took
-     */
-    public int assignUnassigned(int accountId, int fundId) {
-        int moved = 0;
-        for (String table : List.of("finance_booking", "finance_dues_plan", "finance_invoice")) {
-            moved += query(
-                            "UPDATE %s SET fund_id = :fund_id WHERE account_id = :account_id AND fund_id IS NULL;",
-                            table)
-                    .single(call().bind("account_id", accountId).bind("fund_id", fundId))
-                    .update()
-                    .rows();
-        }
-        return moved;
+        return query("""
+                DELETE FROM finance_fund f
+                WHERE id = :id
+                  AND NOT EXISTS(SELECT 1 FROM finance_booking b WHERE b.fund_id = f.id)
+                  AND NOT EXISTS(SELECT 1 FROM finance_budget x WHERE x.fund_id = f.id)
+                  AND NOT EXISTS(SELECT 1 FROM finance_dues_plan p WHERE p.fund_id = f.id)
+                  AND NOT EXISTS(SELECT 1 FROM finance_invoice i WHERE i.fund_id = f.id);""").single(call().bind("id", id)).delete().changed();
     }
 
     /**

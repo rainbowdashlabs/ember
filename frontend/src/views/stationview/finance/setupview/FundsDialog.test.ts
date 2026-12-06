@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import type {FundSetup} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceFund, createFinanceHolder} from '@/test/mocks/factories'
 import {emptyRestriction} from '@/components/input/restriction'
@@ -13,7 +13,6 @@ import FundsDialog from './FundsDialog.vue'
 
 const api = vi.hoisted(() => ({
     listFundSetups: vi.fn(),
-    splitAccount: vi.fn(async () => ({})),
     createFund: vi.fn(async () => ({})),
     updateFund: vi.fn(async () => ({})),
     setFundArchived: vi.fn(async () => ({})),
@@ -30,30 +29,34 @@ function setup(id: number, name: string, holderId: number): FundSetup {
 }
 
 async function dialog() {
-    const view = await mountSuspended(FundsDialog, {
+    const view = await mountFinancePage(FundsDialog, {
         props: {modelValue: true, account: ACCOUNT, holders: HOLDERS, choices: {groups: [], tags: [], members: []}},
-        global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
     })
     await flushPromises()
     return view
 }
 
-/** Splitting an account into funds and adding one from the setup. */
+/** The funds of an account and adding one from the setup. */
 describe('FundsDialog', () => {
     beforeEach(() => vi.clearAllMocks())
 
-    it('offers to split an account that is not split, and lists the funds after', async () => {
-        api.listFundSetups.mockResolvedValueOnce([]).mockResolvedValue([setup(5, 'Förderverein', 1)])
+    it('lists the first fund of an account with a hint to add another, without archiving or removing it', async () => {
+        api.listFundSetups.mockResolvedValue([setup(5, 'Girokonto', 1)])
         const view = await dialog()
 
-        await view.get('[data-testid="finance-fund-split"]').trigger('click')
-        expect(api.splitAccount).not.toHaveBeenCalled()
-        await view.get('[data-testid="finance-fund-split-confirm"]').trigger('click')
-        await flushPromises()
-
-        expect(api.splitAccount).toHaveBeenCalledWith(4)
-        expect(view.get('[data-testid="finance-fund-5"]').text()).toContain('Förderverein')
+        expect(view.get('[data-testid="finance-fund-5"]').text()).toContain('Girokonto')
+        expect(view.find('[data-testid="finance-fund-add-hint"]').exists()).toBe(true)
+        expect(view.find('[data-testid="finance-fund-add"]').exists()).toBe(true)
+        expect(view.find('[data-testid="finance-fund-archive-5"]').exists()).toBe(false)
         expect(view.find('[data-testid="finance-fund-remove-5"]').exists()).toBe(false)
+    })
+
+    it('drops the hint once the account has a second fund, which can be removed', async () => {
+        api.listFundSetups.mockResolvedValue([setup(5, 'Girokonto', 1), setup(6, 'Jugendfeuerwehr', 2)])
+        const view = await dialog()
+
+        expect(view.find('[data-testid="finance-fund-add-hint"]').exists()).toBe(false)
+        expect(view.find('[data-testid="finance-fund-remove-6"]').exists()).toBe(true)
     })
 
     it('adds a fund of another holder with its share of the opening balance', async () => {

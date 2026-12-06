@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {formatIban} from './iban'
 import {AccountAccess, AccountKind, type FinanceAccount} from '@/api/generated/schema'
 
 /** The kinds of account in the order every list and choice offers them: the bank first, the clearing account last. */
@@ -19,13 +20,14 @@ export const ACCOUNT_KIND_ICONS: Readonly<Record<AccountKind, string[]>> = {
 export const ACCOUNT_ACCESS_ORDER: readonly AccountAccess[] = [AccountAccess.BOOKKEEPER, AccountAccess.VIEWER]
 
 /**
- * An IBAN the way it is printed on a card or a letter: in blocks of four, upper case, with whatever
- * spacing it was typed with dropped first.
+ * The name of a fund as it is shown beside its account: "account · fund", or the account's name alone for the fund that
+ * carries it, such as an account's first fund, so no name is shown twice.
  *
- * @param iban the IBAN as stored or typed
+ * @param accountName the account's name
+ * @param fundName    the fund's name
  */
-export function formatIban(iban: string): string {
-    return iban.replace(/\s+/g, '').toUpperCase().replace(/(.{4})(?=.)/g, '$1 ')
+export function fundLabel(accountName: string, fundName: string): string {
+    return accountName.trim().toLowerCase() === fundName.trim().toLowerCase() ? accountName : `${accountName} · ${fundName}`
 }
 
 /** The IBAN of a bank account in blocks of four, or nothing for a cash box, a clearing account or a bank account without one. */

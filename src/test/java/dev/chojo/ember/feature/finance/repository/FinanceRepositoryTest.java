@@ -9,6 +9,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FinanceRepositoryTest extends RepositoryTestBase {
     private static final FinanceHolderRepository holders = new FinanceHolderRepository();
     private static final FinanceAccountRepository accounts = new FinanceAccountRepository();
+    private static final FinanceFundRepository funds = new FinanceFundRepository();
 
     private static Station station;
     private static Account bookkeeperAccount;
@@ -97,7 +99,45 @@ class FinanceRepositoryTest extends RepositoryTestBase {
         assertTrue(holders.findById(created.id()).isEmpty());
     }
 
-    /** An account belongs to a holder, which counts it, and can be archived and removed. */
+    /**
+     * An account starts with one fund named after it and held by its holder, and that fund follows the account's name
+     * and holder while it is the only one; once there are two, they keep their own.
+     */
+    @Test
+    void theOnlyFundFollowsItsAccount() {
+        var association =
+                holders.create(station.id(), new HolderDraft("Förderverein", null, null, null, null, null, null, null));
+        var youth = holders.create(station.id(), new HolderDraft("Jugend", null, null, null, null, null, null, null));
+        var account = accounts.create(
+                station.id(),
+                new AccountDraft(association.id(), "Handkasse", AccountKind.CASH, null, null, null, false));
+        var started = funds.findByAccount(account.id());
+        assertEquals(1, started.size());
+        assertEquals("Handkasse", started.getFirst().name());
+        assertEquals(association.id(), started.getFirst().holderId());
+
+        accounts.update(
+                account.id(), new AccountDraft(youth.id(), "Jugendkasse", AccountKind.CASH, null, null, null, false));
+        var followed = funds.findByAccount(account.id()).getFirst();
+        assertEquals("Jugendkasse", followed.name());
+        assertEquals(youth.id(), followed.holderId());
+
+        var second = funds.create(account.id(), association.id(), "Zeltlager", 0);
+        accounts.update(
+                account.id(), new AccountDraft(association.id(), "Kasse", AccountKind.CASH, null, null, null, false));
+        var kept = funds.findByAccount(account.id());
+        assertEquals(
+                List.of("Jugendkasse", "Zeltlager"),
+                kept.stream().map(FinanceFund::name).toList());
+        assertEquals(youth.id(), kept.getFirst().holderId());
+
+        funds.delete(second.id());
+        assertTrue(accounts.delete(account.id(), station.id()));
+        holders.delete(association.id(), station.id());
+        holders.delete(youth.id(), station.id());
+    }
+
+    /** An account belongs to a holder, which counts it and its first fund, and can be archived and removed. */
     @Test
     void anAccountIsStoredArchivedAndRemoved() {
         var holder = holders.create(
@@ -113,7 +153,7 @@ class FinanceRepositoryTest extends RepositoryTestBase {
                         "Sparkasse",
                         false));
         assertEquals(AccountKind.BANK, account.kind());
-        assertEquals(1, accounts.countByHolder(holder.id()));
+        assertEquals(2, accounts.countByHolder(holder.id()));
 
         var changed = accounts.update(
                         account.id(), new AccountDraft(holder.id(), "Kasse", AccountKind.CASH, null, null, null, false))

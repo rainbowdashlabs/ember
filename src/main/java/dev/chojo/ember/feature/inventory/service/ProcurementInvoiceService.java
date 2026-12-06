@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService.NamedInvoice;
 import dev.chojo.ember.feature.inventory.entity.Procurement;
@@ -38,7 +39,6 @@ import java.util.stream.Stream;
  */
 @Singleton
 public class ProcurementInvoiceService {
-    private static final long PRICE_LIMIT_CENTS = 99_999_999_999L;
 
     private final ProcurementRepository procurements;
     private final FinanceInvoiceService invoices;
@@ -103,7 +103,7 @@ public class ProcurementInvoiceService {
      * @param priceCents  the price in euro cents, or null when it is not known
      */
     public void setPrice(Procurement procurement, @Nullable Long priceCents) {
-        if (priceCents != null && (priceCents < 0 || priceCents > PRICE_LIMIT_CENTS)) {
+        if (priceCents != null && (priceCents < 0 || priceCents > FinanceAmounts.LIMIT_CENTS)) {
             throw InventoryRefusal.PROCUREMENT_PRICE_INVALID.raise();
         }
         Transactions.run(() -> {

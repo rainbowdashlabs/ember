@@ -28,7 +28,7 @@ export interface StatementChoice {
     duesEntryId: number | null
     /** The payment a partner station expects that the line pays. */
     expectedId: number | null
-    /** The fund of a split account a new booking goes to, or null for the first fund and on an account that is not split. */
+    /** The fund of its account a new booking goes to, or null for the account's first fund. */
     fundId: number | null
 }
 
@@ -165,20 +165,6 @@ function splitCsvLine(line: string, delimiter: string): string[] {
     }
     cells.push(value)
     return cells
-}
-
-/**
- * The text of a statement file: UTF-8 where it reads as such, otherwise the Windows code page most banks still
- * write their CSV files in.
- *
- * @param bytes the bytes of the file
- */
-export function decodeStatement(bytes: ArrayBuffer): string {
-    try {
-        return new TextDecoder('utf-8', {fatal: true}).decode(bytes)
-    } catch {
-        return new TextDecoder('windows-1252').decode(bytes)
-    }
 }
 
 /**

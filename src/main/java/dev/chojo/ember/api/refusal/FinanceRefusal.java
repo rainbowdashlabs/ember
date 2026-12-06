@@ -593,7 +593,7 @@ public enum FinanceRefusal implements Refusal {
     /** A fund without a name, or with the name of another fund of the same account. */
     FUND_NAME_INVALID(193, HttpStatus.BAD_REQUEST, "A fund needs a name no other fund of the account carries"),
 
-    /** A fund with bookings, or the first fund of a split account, removed. */
+    /** A fund with bookings, or the first fund of an account, removed. */
     FUND_IN_USE(194, HttpStatus.CONFLICT, "A fund with bookings, and the first fund of an account, stay"),
 
     /** Bookings moved between funds by someone who keeps the books of one fund only, or in a closed year. */
@@ -601,12 +601,6 @@ public enum FinanceRefusal implements Refusal {
             195,
             HttpStatus.FORBIDDEN,
             "Only whoever keeps the books of the whole account moves bookings between funds of an open year"),
-
-    /** An account split a second time. */
-    ACCOUNT_ALREADY_SPLIT(196, HttpStatus.CONFLICT, "That account is already split into funds"),
-
-    /** A fund added to an account that is not split. */
-    ACCOUNT_NOT_SPLIT(197, HttpStatus.CONFLICT, "Split the account first, then add funds to it"),
 
     /** Something only a whole shared account takes, asked of a fund shared on its own. */
     SHARED_FUND_ONLY(

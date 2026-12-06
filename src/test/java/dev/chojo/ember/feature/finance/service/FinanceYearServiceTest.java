@@ -88,6 +88,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
     private static FinanceYearService years;
     private static FinanceYearReportService reports;
     private static FinanceReimbursementService reimbursements;
+    private static FinanceReimbursementGuards reimbursementGuards;
     private static FinanceDuesService duesService;
 
     private static Station station;
@@ -104,11 +105,12 @@ class FinanceYearServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
         DocumentService documents = newDocumentService();
         var reimbursementRepo = new FinanceReimbursementRepository();
-        var handlers = new ReimbursementHandlers(access, accounts, restrictionService);
+        var handlers = new ReimbursementHandlers(accounts, restrictionService);
         var eventBus = new DomainEventBus(Set.of());
         var inbox = new InvoiceInbox(
                 invoiceRepo,
@@ -127,7 +129,8 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 payees,
                 new FinanceFundRepository(),
                 stationRepo);
-        guards = new FinanceBookingGuards(access, bookings);
+        guards = new FinanceBookingGuards(
+                access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         duesService = new FinanceDuesService(
                 duesRepo,
                 invoiceRepo,
@@ -179,6 +182,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
                 inbox,
                 handlers,
                 eventBus);
+        reimbursementGuards = new FinanceReimbursementGuards(reimbursements, new FinanceReimbursementRepository());
         var yearRepo = new FinanceYearRepository();
         years = new FinanceYearService(
                 yearRepo, bookingRepo, accounts, bookings, categoryRepo, access, stationRepo, memberNameResolver);
@@ -262,11 +266,15 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         years.close(session(keeper), account, lastYear - 1, 2_000L);
 
         var inbox = invoices.upload(
-                session(keeper),
-                TestUploads.of("rechnung.pdf", "application/pdf", PDF),
+                financeActor(session(keeper)),
+                null,
+                null,
+                invoices.requestFile(
+                        session(keeper).stationId(), TestUploads.of("rechnung.pdf", "application/pdf", PDF)),
                 null,
                 InvoiceDirection.INCOMING);
-        invoices.update(session(keeper), inbox, invoice(account.account().id(), LocalDate.of(lastYear, 11, 2)));
+        invoices.update(
+                financeActor(session(keeper)), inbox, invoice(account.account().id(), LocalDate.of(lastYear, 11, 2)));
         var state = years.state(account, lastYear);
         assertEquals(1, state.inboxInvoices());
         assertNull(state.earlierOpenYear());
@@ -313,13 +321,16 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         var account = opened("Girokonto", lastYear, 50_000);
         bookings.create(session(keeper), account, booking(lastYear, 2, 12_000, dues));
         var upload = invoices.upload(
-                session(keeper),
-                TestUploads.of("Stiefel.pdf", "application/pdf", PDF),
+                financeActor(session(keeper)),
+                null,
+                null,
+                invoices.requestFile(
+                        session(keeper).stationId(), TestUploads.of("Stiefel.pdf", "application/pdf", PDF)),
                 null,
                 InvoiceDirection.INCOMING);
         var checked = invoices.update(
-                session(keeper), upload, invoice(account.account().id(), LocalDate.of(lastYear, 5, 1)));
-        var open = invoices.approve(session(keeper), checked);
+                financeActor(session(keeper)), upload, invoice(account.account().id(), LocalDate.of(lastYear, 5, 1)));
+        var open = invoices.approve(financeActor(session(keeper)), checked);
         var paid = payments.pay(session(keeper), open, LocalDate.of(lastYear, 5, 20), "Stiefel");
 
         var report = reports.report(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin");
@@ -380,7 +391,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         assertEquals(1, years.state(account, lastYear).inboxInvoices());
         assertRefused(FinanceRefusal.YEAR_INBOX_NOT_EMPTY, () -> years.close(session(keeper), account, lastYear, 0L));
 
-        reimbursements.withdraw(session(filer), reimbursements.requireReadable(session(filer), filed.id()));
+        reimbursements.withdraw(session(filer), reimbursementGuards.requireReimbursement(session(filer), filed.id()));
         assertTrue(years.close(session(keeper), account, lastYear, 0L).closed());
     }
 
@@ -395,7 +406,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
         var filed = reimbursements.submit(
                 session(filer), TestUploads.of("Quittung.pdf", "application/pdf", PDF), "Getränke", 1_200, null);
         reimbursements.approve(session(keeper), filed, account.account().id(), gear.id(), 1_200);
-        var approved = reimbursements.requireReadable(session(keeper), filed.id());
+        var approved = reimbursementGuards.requireReimbursement(session(keeper), filed.id());
         var paid = reimbursements.pay(session(keeper), approved, LocalDate.of(lastYear, 6, 3), null);
         String number = FinanceYearReportService.numberOf(paid.year(), paid.number());
         String voucher = "Belege/" + FinanceYearReportService.voucherName(number, "Quittung.pdf");
@@ -406,7 +417,7 @@ class FinanceYearServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_NOT_HERE,
-                () -> reimbursements.requireReadable(session(viewer), filed.id()));
+                () -> reimbursementGuards.requireReimbursement(session(viewer), filed.id()));
         var audited = entriesOf(
                 reports.archive(session(viewer), readable(viewer, account.account()), lastYear, "Vera Prüferin")
                         .bytes());

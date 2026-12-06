@@ -5,10 +5,13 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.regex.Pattern;
 
 /**
  * The bounds an invoice holds a value to, applied to what is read from a file, so a value read is one an invoice
@@ -20,7 +23,7 @@ final class EInvoiceValues {
 
     private static final int NAME_LIMIT = 200;
     private static final int NUMBER_TEXT_LIMIT = 30;
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
+    private static final Pattern PLAIN_AMOUNT = Pattern.compile("\\d+(\\.\\d{1,5})?");
     private static final int FIRST_YEAR = 1900;
     private static final int LAST_YEAR = 2200;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
@@ -42,7 +45,7 @@ final class EInvoiceValues {
             var cents = new BigDecimal(value.strip()).multiply(HUNDRED);
             if (cents.signum() <= 0 || cents.stripTrailingZeros().scale() > 0) return null;
             long whole = cents.longValueExact();
-            return whole > AMOUNT_LIMIT_CENTS ? null : whole;
+            return whole > FinanceAmounts.LIMIT_CENTS ? null : whole;
         } catch (NumberFormatException | ArithmeticException e) {
             return null;
         }
@@ -76,7 +79,28 @@ final class EInvoiceValues {
             var cents = new BigDecimal(value.strip()).multiply(HUNDRED);
             if (cents.stripTrailingZeros().scale() > 0) return null;
             long whole = cents.longValueExact();
-            return Math.abs(whole) > AMOUNT_LIMIT_CENTS ? null : whole;
+            return Math.abs(whole) > FinanceAmounts.LIMIT_CENTS ? null : whole;
+        } catch (NumberFormatException | ArithmeticException e) {
+            return null;
+        }
+    }
+
+    /**
+     * An amount written as a plain decimal with a point and up to five decimals, without sign or exponent, as ISO
+     * 20022 statements carry it, rounded half up to whole cents.
+     *
+     * @param value the amount as written, such as {@code 12.345}
+     * @return the amount in cents, such as 1235, null for anything that is no such number or is beyond the limit
+     */
+    static @Nullable Long roundedCents(@Nullable String value) {
+        if (value == null || value.length() > NUMBER_TEXT_LIMIT) return null;
+        String text = value.strip();
+        if (!PLAIN_AMOUNT.matcher(text).matches()) return null;
+        try {
+            var amount = new BigDecimal(text);
+            long whole =
+                    amount.multiply(HUNDRED).setScale(0, RoundingMode.HALF_UP).longValueExact();
+            return Math.abs(whole) > FinanceAmounts.LIMIT_CENTS ? null : whole;
         } catch (NumberFormatException | ArithmeticException e) {
             return null;
         }

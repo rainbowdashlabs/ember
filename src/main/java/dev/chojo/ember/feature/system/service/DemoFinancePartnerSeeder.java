@@ -45,7 +45,7 @@ import java.util.UUID;
  * so its people find the account among their own. A first station whose giro account is shared already keeps the
  * share as it is, so seeding twice leaves one.
  *
- * <p>The giro account is also split into funds: the association's own first fund and one held by the Partnerwache,
+ * <p>The giro account also has two funds: the association's own first fund and one held by the Partnerwache,
  * which is shared on its own with it. The Partnerwache collects its summer camp into that fund: the
  * plan and its dues stay with its members, the association expects the payments by reference, and one member has
  * paid already through the share, booked on the youth fund and reported back. The plan is sent to the association
@@ -156,11 +156,10 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
     }
 
     /**
-     * Splits the giro account, shares the youth fire brigade's fund with the Partnerwache, and lets the Partnerwache
+     * Shares the youth fire brigade's fund with the Partnerwache, and lets the Partnerwache
      * collect its summer camp into it, one member having paid already.
      */
     private void collectCamp(int stationId, int partnerStationId, FinanceAccount giro, FederationPartner ours) {
-        funds.split(giro);
         var partnerName = stations.findById(partnerStationId)
                 .orElseThrow(() -> new IllegalStateException("The demo seeded no station " + partnerStationId))
                 .name();

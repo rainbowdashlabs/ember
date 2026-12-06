@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
+import dev.chojo.ember.feature.finance.entity.FundDraft;
 import dev.chojo.ember.feature.finance.entity.FundSetup;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceFundService;
@@ -50,24 +51,28 @@ class FinanceFundRoutesTest {
     private final FinanceShareService shares = mock(FinanceShareService.class);
     private final RouteHarness harness = RouteHarness.serving(new FinanceFundRoutes(funds, setup, access, shares));
 
-    /** Splitting needs the finance manager's permission, and an account of another station is not found. */
+    /** Adding a fund needs the finance manager's permission, and an account of another station is not found. */
     @Test
-    void splittingIsForTheFinanceManagerOnAnAccountOfTheStation() {
+    void addingAFundIsForTheFinanceManagerOnAnAccountOfTheStation() {
         var own = account(4, STATION);
         when(setup.findAccount(4)).thenReturn(Optional.of(own));
         when(setup.findAccount(5)).thenReturn(Optional.of(account(5, STATION + 1)));
-        when(funds.split(own)).thenReturn(setupOf(fund(9, 4)));
+        when(funds.create(eq(own), any(), any(), any())).thenReturn(setupOf(fund(9, 4)));
         var member = harness.as(TestSessions.member(STATION));
         var manager = harness.as(TestSessions.member(STATION, StationPermission.FINANCE_MANAGER));
+        var request = "{\"name\": \"Jugend\", \"holderId\": 1}";
 
-        var plain = harness.request(client -> client.post(PREFIX + "/finance/setup/accounts/4/split", null, member));
-        var split = harness.request(client -> client.post(PREFIX + "/finance/setup/accounts/4/split", null, manager));
-        var foreign = harness.request(client -> client.post(PREFIX + "/finance/setup/accounts/5/split", null, manager));
+        var plain = harness.request(
+                client -> client.post(PREFIX + "/finance/setup/accounts/4/funds", body(request), member));
+        var added = harness.request(
+                client -> client.post(PREFIX + "/finance/setup/accounts/4/funds", body(request), manager));
+        var foreign = harness.request(
+                client -> client.post(PREFIX + "/finance/setup/accounts/5/funds", body(request), manager));
 
         assertEquals(403, plain.code());
-        assertEquals(201, split.code());
+        assertEquals(201, added.code());
         assertEquals(404, foreign.code());
-        verify(funds).split(own);
+        verify(funds).create(eq(own), eq(new FundDraft("Jugend", 1, null)), any(), any());
     }
 
     /** A fund of another station is refused before anything changes. */

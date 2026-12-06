@@ -6,8 +6,12 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -19,12 +23,20 @@ import org.jspecify.annotations.Nullable;
 @Singleton
 public class FinanceBookingGuards {
     private final FinanceAccessService access;
-    private final FinanceBookingService bookings;
+    private final FinanceBookingRepository bookings;
+    private final FinanceAccountRepository accounts;
+    private final FinanceFundRepository funds;
 
     @Inject
-    public FinanceBookingGuards(FinanceAccessService access, FinanceBookingService bookings) {
+    public FinanceBookingGuards(
+            FinanceAccessService access,
+            FinanceBookingRepository bookings,
+            FinanceAccountRepository accounts,
+            FinanceFundRepository funds) {
         this.access = access;
         this.bookings = bookings;
+        this.accounts = accounts;
+        this.funds = funds;
     }
 
     /**
@@ -72,6 +84,19 @@ public class FinanceBookingGuards {
      * @return the booking
      */
     public FinanceBooking requireBooking(StationSession session, int bookingId) {
-        return bookings.requireReadableBooking(session, bookingId);
+        var booking = bookings.findById(bookingId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
+        var account = accounts.findById(booking.accountId()).orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+        int memberId = session.member().id();
+        boolean reads = access.accessOf(account, memberId).reads();
+        Integer fundId = booking.fundId();
+        if (!reads && fundId != null) {
+            reads = funds.findById(fundId)
+                    .map(fund -> access.fundAccessOf(account, fund, memberId).reads())
+                    .orElse(false);
+        }
+        if (!reads) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
+        return booking;
     }
 }

@@ -25,6 +25,7 @@ Wachen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und Budgets
 
 ### Fehlerbehebungen
 
+- **Hinweise in Dialogen.** Die Erklärung hinter einem Info-Symbol war in Dialogen abgeschnitten und erschien im Browser am Desktop doppelt. Sie öffnet sich jetzt vollständig über dem Symbol, und nur einmal.
 - **Große Zahlen beim Umzug einer Wache.** In manchen Fällen gingen beim Umzug einer Wache auf einen anderen Server große Zahlen verloren, etwa Dateigrößen über 2 GB. Sie kommen jetzt unverändert an.
 
 ## v26.27.1

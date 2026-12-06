@@ -14,14 +14,13 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
-import {
-  AccountAccess,
-  type Counterparty,
-  type FinanceCategory,
-  type FinanceDocument,
-  type FinanceReceiptHolder,
-  type MemberCompletion,
-  type ReadableAccount,
+import type {
+  Counterparty,
+  FinanceCategory,
+  FinanceDocument,
+  FinanceReceiptHolder,
+  MemberCompletion,
+  ReadableAccount,
 } from '@/api/generated/schema'
 import {
   getFinanceDocumentFile,
@@ -32,6 +31,7 @@ import {
   listReceiptHolders,
 } from '@/api/finance'
 import {listCompletions} from '@/api/stationMembers'
+import {wholeBookkeeping} from '@/components/finance/reach'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
@@ -47,8 +47,9 @@ import SendDocumentDialog from './documentsview/SendDocumentDialog.vue'
 /**
  * The invoices and donation receipts the station's holders issued, for the people who read the accounts they
  * concern. Whoever keeps the books writes invoices and collective donation receipts here, saves each document
- * and mails it; a receipt for one donation is written at its booking, an invoice for dues at the dues. Anybody
- * who reads no account is shown that the page is not theirs.
+ * and mails it; a receipt for one donation is written at its booking, an invoice for dues at the dues. Only the
+ * keepers of whole accounts write documents, so the funds a reader keeps on their own are not read here. Anybody
+ * who keeps the books of no whole account is shown that the page is not theirs.
  */
 const {t} = useI18n()
 const {stationTimezone} = useSession()
@@ -64,7 +65,7 @@ const collectiveOpen = ref(false)
 const sendOpen = ref(false)
 const sending = ref<FinanceDocument | null>(null)
 
-const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
+const bookkeeping = computed(() => wholeBookkeeping({accounts: accounts.value, funds: []}))
 const keepsBooks = computed(() => bookkeeping.value.length > 0)
 
 const {loading, failure, reload} = useAsyncLoader(async () => {

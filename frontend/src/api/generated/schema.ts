@@ -34091,22 +34091,21 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/bookings": {
+    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/{call}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The bookings of a shared account in one financial year */
+        /** Read something of a shared account at the station keeping it */
         get: {
             parameters: {
-                query?: {
-                    year?: number;
-                };
+                query?: never;
                 header?: never;
                 path: {
                     accountUid: string;
+                    call: string;
                     stationUid: string;
                 };
                 cookie?: never;
@@ -34118,101 +34117,26 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["BookingLine"][];
-                    };
+                    content?: never;
                 };
             };
         };
-        put?: never;
-        /** Book money on a shared account */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["BookingRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceBooking"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/bookings/{bookingId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Change a booking on a shared account */
+        /** Change something on a shared account at the station keeping it */
         put: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
                     accountUid: string;
-                    bookingId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["BookingRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceBooking"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        /** Remove a booking from a shared account */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    bookingId: number;
+                    call: string;
                     stationUid: string;
                 };
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description No Content */
-                204: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -34220,216 +34144,37 @@ export interface paths {
                 };
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/counterparties": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The address book of the station keeping a shared account, for its bookkeepers */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Counterparty"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/documents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The invoices and donation receipts the keeping station issued on a shared account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceDocument"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/documents/{documentId}/file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The PDF of a document issued on a shared account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    documentId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/pdf": string;
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/dues/entries/{entryId}/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The payments of dues on a shared account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    entryId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceDuesPayment"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Book a payment of dues on a shared account */
+        /** Add or do something on a shared account at the station keeping it */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
                     accountUid: string;
-                    entryId: number;
+                    call: string;
                     stationUid: string;
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["FinanceDuesPaymentRequest"];
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["FinanceBooking"];
-                    };
+                    content?: never;
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/dues/entries/{entryId}/payments/{bookingId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Undo a payment of dues on a shared account */
+        /** Remove or take back something on a shared account at the station keeping it */
         delete: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
                     accountUid: string;
-                    bookingId: number;
-                    entryId: number;
+                    call: string;
                     stationUid: string;
                 };
                 cookie?: never;
@@ -34445,85 +34190,6 @@ export interface paths {
                 };
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/dues/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The dues plans paid into a shared account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceDuesPlan"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/dues/plans/{planId}/entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The dues owed under a plan of a shared account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    planId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceDuesEntry"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -34536,30 +34202,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The invoices on a shared account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InvoiceView"][];
-                    };
-                };
-            };
-        };
+        get?: never;
         put?: never;
         /** Put a file in as an invoice on a shared account */
         post: {
@@ -34585,453 +34228,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/invoices/{invoiceId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** An invoice on a shared account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InvoiceView"];
-                    };
-                };
-            };
-        };
-        /** Change what is known about an invoice on a shared account; its account stays */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["FinanceInvoiceRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InvoiceView"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        /** Remove an invoice on a shared account */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/invoices/{invoiceId}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Take a checked invoice on a shared account out of the inbox */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InvoiceView"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/invoices/{invoiceId}/cancelled": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Cancel an invoice on a shared account, or take a cancelled one back */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InvoiceCancelRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InvoiceView"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/invoices/{invoiceId}/file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The file of an invoice on a shared account */
-        get: {
-            parameters: {
-                query?: {
-                    original?: boolean;
-                };
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/octet-stream": string;
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/invoices/{invoiceId}/payment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pay an open invoice on a shared account */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InvoicePaymentRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceBooking"];
-                    };
-                };
-            };
-        };
-        /** Undo the payment of an invoice on a shared account */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    invoiceId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/member-banks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The members' bank details of the station keeping a shared account, for its bookkeepers */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MemberBankDetails"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The members of the station keeping a shared account, for its bookkeepers */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MemberCompletion"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/opening": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set the day a shared account's books start and what it held then */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["OpeningRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AccountOpening"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/payment-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A payment code for an address book entry or a member of the station keeping a shared account */
-        get: {
-            parameters: {
-                query?: {
-                    amountCents?: number;
-                    counterpartyId?: number;
-                    memberId?: number;
-                    text?: string;
-                };
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "image/png": string;
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -35077,45 +34273,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/statement-format": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** How the CSV statements of a shared account are read */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceCsvFormat"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/statements": {
         parameters: {
             query?: never;
@@ -35123,30 +34280,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The statements of a shared account still waiting for review */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceStatement"][];
-                    };
-                };
-            };
-        };
+        get?: never;
         put?: never;
         /** Read a statement file for a shared account at the station keeping it */
         post: {
@@ -35178,273 +34312,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/statements/{statementId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A statement of a shared account with its lines */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    statementId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceStatementView"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Throw away a statement of a shared account none of whose lines is confirmed */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    statementId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/statements/{statementId}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirm lines of a statement of a shared account, all together or none */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    statementId: number;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["FinanceStatementConfirmRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceStatementView"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What a shared account held and moved in one financial year */
-        get: {
-            parameters: {
-                query?: {
-                    year?: number;
-                };
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AccountSummary"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/years/{year}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Where a financial year of a shared account stands with its close */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                    year: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceYearState"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/years/{year}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The year report of a shared account with everything behind it, as a ZIP */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                    year: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/zip": string;
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/federated/finance/{stationUid}/accounts/{accountUid}/years/{year}/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The year report of a shared account as a PDF */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    accountUid: string;
-                    stationUid: string;
-                    year: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/pdf": string;
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/federated/finance/{stationUid}/budgets": {
         parameters: {
             query?: never;
@@ -35466,7 +34333,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -35508,7 +34375,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -37295,7 +36162,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"];
+                    "application/json": components["schemas"]["BookingDraft"];
                 };
             };
             responses: {
@@ -37437,7 +36304,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The funds of an account the caller reads as a whole, none when it is not split */
+        /** The funds of an account the caller reads as a whole, the first one first */
         get: {
             parameters: {
                 query?: never;
@@ -38059,7 +36926,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"];
+                    "application/json": components["schemas"]["BookingDraft"];
                 };
             };
             responses: {
@@ -38220,7 +37087,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -38261,7 +37128,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -38374,13 +37241,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The budget money on a category and an account on a day counts against, where the caller reads it */
+        /** The budget money on a category and an account or fund on a day counts against, where the caller reads it */
         get: {
             parameters: {
                 query: {
                     accountId: number;
                     categoryId: number;
                     day: components["schemas"]["LocalDate"];
+                    fundId?: number;
                 };
                 header?: never;
                 path?: never;
@@ -38484,7 +37352,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCategoryRequest"];
+                    "application/json": components["schemas"]["CategoryDraft"];
                 };
             };
             responses: {
@@ -38525,7 +37393,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCategoryRequest"];
+                    "application/json": components["schemas"]["CategoryDraft"];
                 };
             };
             responses: {
@@ -38648,7 +37516,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCounterpartyRequest"];
+                    "application/json": components["schemas"]["CounterpartyDraft"];
                 };
             };
             responses: {
@@ -38689,7 +37557,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCounterpartyRequest"];
+                    "application/json": components["schemas"]["CounterpartyDraft"];
                 };
             };
             responses: {
@@ -39968,7 +38836,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["HolderRequest"];
+                    "application/json": components["schemas"]["HolderDraft"];
                 };
             };
             responses: {
@@ -40009,7 +38877,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["HolderRequest"];
+                    "application/json": components["schemas"]["HolderDraft"];
                 };
             };
             responses: {
@@ -40153,7 +39021,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceInvoiceRequest"];
+                    "application/json": components["schemas"]["InvoiceDraft"];
                 };
             };
             responses: {
@@ -41367,7 +40235,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Add a fund to a split account */
+        /** Add a fund to an account */
         post: {
             parameters: {
                 query?: never;
@@ -41382,44 +40250,6 @@ export interface paths {
                     "application/json": components["schemas"]["FundRequest"];
                 };
             };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FundSetup"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/setup/accounts/{id}/split": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Split an account into funds; its first fund takes every booking and the opening balance */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
             responses: {
                 /** @description Created */
                 201: {
@@ -41801,7 +40631,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["TransferRequest"];
+                    "application/json": components["schemas"]["TransferDraft"];
                 };
             };
             responses: {
@@ -41842,7 +40672,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["TransferRequest"];
+                    "application/json": components["schemas"]["TransferDraft"];
                 };
             };
             responses: {
@@ -82119,18 +80949,7 @@ export interface components {
             title: string;
             url: string;
         };
-        BookingLine: {
-            booking: components["schemas"]["FinanceBooking"];
-            confirmedBy: string | null;
-            /** Format: int32 */
-            invoiceId: number | null;
-            /** Format: int32 */
-            otherAccountId: number | null;
-            otherAccountName: string | null;
-            /** Format: int32 */
-            otherFundId: number | null;
-        };
-        BookingRequest: {
+        BookingDraft: {
             /** Format: int64 */
             amountCents?: number;
             bookedOn?: components["schemas"]["LocalDate"] | null;
@@ -82144,6 +80963,17 @@ export interface components {
             /** Format: int32 */
             memberId?: number | null;
             purpose?: string | null;
+        };
+        BookingLine: {
+            booking: components["schemas"]["FinanceBooking"];
+            confirmedBy: string | null;
+            /** Format: int32 */
+            invoiceId: number | null;
+            /** Format: int32 */
+            otherAccountId: number | null;
+            otherAccountName: string | null;
+            /** Format: int32 */
+            otherFundId: number | null;
         };
         BooleanConfig: {
             falseLabel: string;
@@ -82188,18 +81018,7 @@ export interface components {
             folderReach: components["schemas"]["Reach"];
             folders: components["schemas"]["KbFolder"][];
         };
-        BudgetMatch: {
-            /** Format: int32 */
-            budgetId: number;
-            categoryName: string;
-            name: string | null;
-            /** Format: int32 */
-            year: number;
-        };
-        BudgetMatchResponse: {
-            budget: components["schemas"]["BudgetMatch"] | null;
-        };
-        BudgetRequest: {
+        BudgetDraft: {
             /** Format: int32 */
             accountId?: number | null;
             /** Format: int32 */
@@ -82216,6 +81035,17 @@ export interface components {
             spendingCents?: number;
             /** Format: int32 */
             year?: number | null;
+        };
+        BudgetMatch: {
+            /** Format: int32 */
+            budgetId: number;
+            categoryName: string;
+            name: string | null;
+            /** Format: int32 */
+            year: number;
+        };
+        BudgetMatchResponse: {
+            budget: components["schemas"]["BudgetMatch"] | null;
         };
         BudgetSide: {
             /** Format: int64 */
@@ -82510,6 +81340,14 @@ export interface components {
         };
         /** @enum {string} */
         CategoryDirection: "INCOME" | "EXPENSE" | "BOTH";
+        CategoryDraft: {
+            direction?: components["schemas"]["CategoryDirection"] | null;
+            donation?: boolean;
+            name?: string | null;
+            /** Format: int32 */
+            parentId?: number | null;
+            receiptKind?: components["schemas"]["ReceiptKind"] | null;
+        };
         CategoryRequest: {
             color?: string | null;
             isPublic?: boolean | null;
@@ -83365,6 +82203,14 @@ export interface components {
             note: string;
             /** Format: uuid */
             stationId: string;
+        };
+        CounterpartyDraft: {
+            address?: string | null;
+            bic?: string | null;
+            email?: string | null;
+            iban?: string | null;
+            name?: string | null;
+            note?: string | null;
         };
         CountResponse: {
             /** Format: int64 */
@@ -85679,14 +84525,6 @@ export interface components {
             /** Format: uuid */
             stationId: string;
         };
-        FinanceCategoryRequest: {
-            direction?: components["schemas"]["CategoryDirection"] | null;
-            donation?: boolean;
-            name?: string | null;
-            /** Format: int32 */
-            parentId?: number | null;
-            receiptKind?: components["schemas"]["ReceiptKind"] | null;
-        };
         FinanceClosedYear: {
             closedAt: components["schemas"]["Instant"];
             closedBy: string | null;
@@ -85712,14 +84550,6 @@ export interface components {
             templateId?: number;
             /** Format: int32 */
             year?: number;
-        };
-        FinanceCounterpartyRequest: {
-            address?: string | null;
-            bic?: string | null;
-            email?: string | null;
-            iban?: string | null;
-            name?: string | null;
-            note?: string | null;
         };
         FinanceCsvFormat: {
             mapping: components["schemas"]["FinanceCsvMapping"] | null;
@@ -86092,30 +84922,6 @@ export interface components {
             recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
             /** Format: int32 */
             templateId?: number;
-        };
-        FinanceInvoiceRequest: {
-            /** Format: int32 */
-            accountId?: number | null;
-            /** Format: int64 */
-            amountCents?: number | null;
-            /** Format: int32 */
-            categoryId?: number | null;
-            /** Format: int32 */
-            counterpartyId?: number | null;
-            counterpartyName?: string | null;
-            direction?: components["schemas"]["InvoiceDirection"] | null;
-            dueDate?: components["schemas"]["LocalDate"] | null;
-            /** Format: int32 */
-            fundId?: number | null;
-            invoiceDate?: components["schemas"]["LocalDate"] | null;
-            invoiceNumber?: string | null;
-            /** Format: int32 */
-            memberId?: number | null;
-            note?: string | null;
-            /** Format: int64 */
-            vatCents?: number | null;
-            /** Format: int32 */
-            vatRatePermille?: number | null;
         };
         FinanceOverview: {
             accounts: components["schemas"]["FinanceOverviewAccount"][];
@@ -87231,7 +86037,7 @@ export interface components {
             memberName: string;
             returned: components["schemas"]["Instant"] | null;
         };
-        HolderRequest: {
+        HolderDraft: {
             address?: string | null;
             exemptionNoticeDate?: components["schemas"]["LocalDate"] | null;
             exemptPurposes?: string | null;
@@ -87825,6 +86631,30 @@ export interface components {
         };
         /** @enum {string} */
         InvoiceDirection: "INCOMING" | "OUTGOING";
+        InvoiceDraft: {
+            /** Format: int32 */
+            accountId?: number | null;
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            counterpartyId?: number | null;
+            counterpartyName?: string | null;
+            direction?: components["schemas"]["InvoiceDirection"] | null;
+            dueDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
+            invoiceDate?: components["schemas"]["LocalDate"] | null;
+            invoiceNumber?: string | null;
+            /** Format: int32 */
+            memberId?: number | null;
+            note?: string | null;
+            /** Format: int64 */
+            vatCents?: number | null;
+            /** Format: int32 */
+            vatRatePermille?: number | null;
+        };
         InvoiceLine: {
             name: string;
             /** Format: int64 */
@@ -95596,15 +94426,7 @@ export interface components {
             reason?: string;
             status: components["schemas"]["TrackingStatus"];
         };
-        TransferImportRequest: {
-            sourceUrl?: string;
-            token?: string;
-        };
-        TransferOwnershipRequest: {
-            /** Format: int32 */
-            newOwnerMemberId?: number;
-        };
-        TransferRequest: {
+        TransferDraft: {
             /** Format: int64 */
             amountCents?: number;
             bookedOn?: components["schemas"]["LocalDate"] | null;
@@ -95617,6 +94439,14 @@ export interface components {
             toAccountId?: number;
             /** Format: int32 */
             toFundId?: number | null;
+        };
+        TransferImportRequest: {
+            sourceUrl?: string;
+            token?: string;
+        };
+        TransferOwnershipRequest: {
+            /** Format: int32 */
+            newOwnerMemberId?: number;
         };
         TransferStatusResponse: {
             readOnly: boolean;
@@ -96568,17 +95398,17 @@ export type BoardTicketKbLink = components['schemas']['BoardTicketKbLink'];
 export type BoardTicketLink = components['schemas']['BoardTicketLink'];
 export type BoardTicketTransitionResponse = components['schemas']['BoardTicketTransitionResponse'];
 export type BoardWeblink = components['schemas']['BoardWeblink'];
+export type BookingDraft = components['schemas']['BookingDraft'];
 export type BookingLine = components['schemas']['BookingLine'];
-export type BookingRequest = components['schemas']['BookingRequest'];
 export type BooleanConfig = components['schemas']['BooleanConfig'];
 export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
+export type BudgetDraft = components['schemas']['BudgetDraft'];
 export type BudgetMatch = components['schemas']['BudgetMatch'];
 export type BudgetMatchResponse = components['schemas']['BudgetMatchResponse'];
-export type BudgetRequest = components['schemas']['BudgetRequest'];
 export type BudgetSide = components['schemas']['BudgetSide'];
 export type BudgetView = components['schemas']['BudgetView'];
 export type BudgetVisibility = components['schemas']['BudgetVisibility'];
@@ -96626,6 +95456,7 @@ export type CatalogTransferPicture = components['schemas']['CatalogTransferPictu
 export type CatalogTransferProblem = components['schemas']['CatalogTransferProblem'];
 export type CatalogTransferQuestion = components['schemas']['CatalogTransferQuestion'];
 export type CategoryDirection = components['schemas']['CategoryDirection'];
+export type CategoryDraft = components['schemas']['CategoryDraft'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
 export type CategoryUsage = components['schemas']['CategoryUsage'];
 export type CategoryUsageResponse = components['schemas']['CategoryUsageResponse'];
@@ -96744,6 +95575,7 @@ export type CorrectRowRequest = components['schemas']['CorrectRowRequest'];
 export type CountDetail = components['schemas']['CountDetail'];
 export type CountdownConfig = components['schemas']['CountdownConfig'];
 export type Counterparty = components['schemas']['Counterparty'];
+export type CounterpartyDraft = components['schemas']['CounterpartyDraft'];
 export type CountResponse = components['schemas']['CountResponse'];
 export type CountUnit = components['schemas']['CountUnit'];
 export type CreateAndAssignRequest = components['schemas']['CreateAndAssignRequest'];
@@ -97053,10 +95885,8 @@ export type FinanceBooking = components['schemas']['FinanceBooking'];
 export type FinanceBudget = components['schemas']['FinanceBudget'];
 export type FinanceBudgetsConfig = components['schemas']['FinanceBudgetsConfig'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
-export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
 export type FinanceClosedYear = components['schemas']['FinanceClosedYear'];
 export type FinanceCollectiveReceiptIssue = components['schemas']['FinanceCollectiveReceiptIssue'];
-export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
 export type FinanceCsvFormat = components['schemas']['FinanceCsvFormat'];
 export type FinanceCsvMapping = components['schemas']['FinanceCsvMapping'];
 export type FinanceCsvPreset = components['schemas']['FinanceCsvPreset'];
@@ -97083,7 +95913,6 @@ export type FinanceGiveRequest = components['schemas']['FinanceGiveRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
 export type FinanceInvoice = components['schemas']['FinanceInvoice'];
 export type FinanceInvoiceIssue = components['schemas']['FinanceInvoiceIssue'];
-export type FinanceInvoiceRequest = components['schemas']['FinanceInvoiceRequest'];
 export type FinanceOverview = components['schemas']['FinanceOverview'];
 export type FinanceOverviewAccount = components['schemas']['FinanceOverviewAccount'];
 export type FinanceOverviewBudget = components['schemas']['FinanceOverviewBudget'];
@@ -97232,7 +96061,7 @@ export type HibpConfigRequest = components['schemas']['HibpConfigRequest'];
 export type HibpConfigResponse = components['schemas']['HibpConfigResponse'];
 export type HiddenCategories = components['schemas']['HiddenCategories'];
 export type HistoryResponse = components['schemas']['HistoryResponse'];
-export type HolderRequest = components['schemas']['HolderRequest'];
+export type HolderDraft = components['schemas']['HolderDraft'];
 export type HourlyStats = components['schemas']['HourlyStats'];
 export type HourlyTotal = components['schemas']['HourlyTotal'];
 export type HourlyTrafficResponse = components['schemas']['HourlyTrafficResponse'];
@@ -97303,6 +96132,7 @@ export type InviteEntry = components['schemas']['InviteEntry'];
 export type InviteRequest = components['schemas']['InviteRequest'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
+export type InvoiceDraft = components['schemas']['InvoiceDraft'];
 export type InvoiceLine = components['schemas']['InvoiceLine'];
 export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
 export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
@@ -98383,9 +97213,9 @@ export type TotpConfirmRequest = components['schemas']['TotpConfirmRequest'];
 export type TrackingStatus = components['schemas']['TrackingStatus'];
 export type TransferBackendDescriptor = components['schemas']['TransferBackendDescriptor'];
 export type TransferContext = components['schemas']['TransferContext'];
+export type TransferDraft = components['schemas']['TransferDraft'];
 export type TransferImportRequest = components['schemas']['TransferImportRequest'];
 export type TransferOwnershipRequest = components['schemas']['TransferOwnershipRequest'];
-export type TransferRequest = components['schemas']['TransferRequest'];
 export type TransferStatusResponse = components['schemas']['TransferStatusResponse'];
 export type TransientKeyRequest = components['schemas']['TransientKeyRequest'];
 export type TrashEntry = components['schemas']['TrashEntry'];

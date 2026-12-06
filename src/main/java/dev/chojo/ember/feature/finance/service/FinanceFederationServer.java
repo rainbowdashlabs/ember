@@ -5,8 +5,11 @@
  */
 package dev.chojo.ember.feature.finance.service;
 
+import dev.chojo.ember.api.refusal.BodyRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
+import dev.chojo.ember.feature.federation.contract.Acting;
+import dev.chojo.ember.feature.federation.contract.FederationActor;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
@@ -24,6 +27,7 @@ import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -31,6 +35,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceExpectedPayment;
+import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAction;
 import dev.chojo.ember.feature.finance.entity.FinanceStatement;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
@@ -47,34 +52,32 @@ import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository.SharedAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.OpeningRequest;
+import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes.FinanceDuesPaymentRequest;
+import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoiceCancelRequest;
+import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
+import dev.chojo.ember.feature.finance.route.FinanceStatementRoutes.FinanceStatementConfirmRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBookingRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBudgetRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCancelRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteDuesPayment;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedResult;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceFile;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteGivenBudget;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteInvoiceUpload;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteOpeningRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemotePaymentRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteStatementConfirmation;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteStatementUpload;
 import dev.chojo.ember.feature.members.entity.MemberCompletion;
 import dev.chojo.ember.feature.members.service.StationMemberService;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -84,6 +87,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
 /**
  * What a station serves its federation partners of its finances, and the one place that decides what a partner
@@ -180,12 +184,8 @@ public class FinanceFederationServer implements FederationServer {
     private void serveCollecting(FederationEndpoints endpoints) {
         endpoints.<RemoteExpectedSync, RemoteExpectedResult>serve(
                 RemoteFinanceRoutes.SYNC_EXPECTED, (partner, params, body) -> syncExpected(partner, params, body));
-        endpoints.<RemoteDuesPayment, FinanceBooking>serve(
-                RemoteFinanceRoutes.PAY_EXPECTED, (partner, params, body) -> payExpected(partner, params, body));
-        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.UNDO_EXPECTED, (partner, params, body) -> {
-            undoExpected(partner, params, body);
-            return null;
-        });
+        endpoints.serve(RemoteFinanceRoutes.PAY_EXPECTED, this::payExpected);
+        endpoints.serve(RemoteFinanceRoutes.UNDO_EXPECTED, this::undoExpected);
         endpoints.<RemoteCollectedPayment, Void>serve(RemoteFinanceRoutes.REPORT_COLLECTED, (partner, params, body) -> {
             collected.report(partner, body);
             return null;
@@ -200,27 +200,27 @@ public class FinanceFederationServer implements FederationServer {
         });
     }
 
-    FinanceBooking payExpected(ServingPartner partner, PathParams params, RemoteDuesPayment request) {
-        var booking = Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+    FinanceBooking payExpected(ServingPartner partner, PathParams params, Acting<FinanceDuesPaymentRequest> request) {
+        var booking = write(partner, params, request, false, (shared, body) -> {
+            var asked = required(body);
             var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
             var created = expected.payOn(
-                    readable(shared), payment, request.paidOn(), request.amountCents(), request.purpose(), null);
-            record(partner, shared, request.actor(), FinancePartnerAction.DUES_PAID, expectedName(payment));
-            return created;
+                    readable(shared), payment, asked.paidOn(), asked.amountCents(), asked.purpose(), null);
+            return new Written<>(created, FinancePartnerAction.DUES_PAID, expectedName(payment));
         });
         expected.reportSoon();
         return booking;
     }
 
-    void undoExpected(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
-        Transactions.run(() -> {
-            var shared = requireWritable(partner, params);
+    @Nullable
+    Void undoExpected(ServingPartner partner, PathParams params, Acting<Void> request) {
+        write(partner, params, request, false, (shared, none) -> {
             var payment = expected.requireOfPartner(readable(shared), partner.partnerId(), params.integer("entryId"));
             expected.undoOn(readable(shared), payment, params.integer("bookingId"));
-            record(partner, shared, actor, FinancePartnerAction.DUES_PAYMENT_UNDONE, expectedName(payment));
+            return new Written<Void>(null, FinancePartnerAction.DUES_PAYMENT_UNDONE, expectedName(payment));
         });
         expected.reportSoon();
+        return null;
     }
 
     private static String holderName(SharedAccount shared, Map<Integer, String> holderNames) {
@@ -238,26 +238,16 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(RemoteFinanceRoutes.GET_DUES_ENTRIES, (partner, params, body) -> duesEntries(partner, params));
         endpoints.serve(
                 RemoteFinanceRoutes.GET_DUES_PAYMENTS, (partner, params, body) -> duesPayments(partner, params));
-        endpoints.<RemoteDuesPayment, FinanceBooking>serve(
-                RemoteFinanceRoutes.PAY_DUES, (partner, params, body) -> payDues(partner, params, body));
-        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.UNDO_DUES_PAYMENT, (partner, params, body) -> {
-            undoDues(partner, params, body);
-            return null;
-        });
+        endpoints.serve(RemoteFinanceRoutes.PAY_DUES, this::payDues);
+        endpoints.serve(RemoteFinanceRoutes.UNDO_DUES_PAYMENT, this::undoDues);
         endpoints.serve(
                 RemoteFinanceRoutes.LIST_STATEMENTS, (partner, params, body) -> openStatements(partner, params));
         endpoints.serve(
                 RemoteFinanceRoutes.GET_STATEMENT_FORMAT, (partner, params, body) -> statementFormat(partner, params));
-        endpoints.<RemoteStatementUpload, FinanceStatementView>serve(
-                RemoteFinanceRoutes.UPLOAD_STATEMENT, (partner, params, body) -> readStatement(partner, params, body));
+        endpoints.serve(RemoteFinanceRoutes.UPLOAD_STATEMENT, this::readStatement);
         endpoints.serve(RemoteFinanceRoutes.GET_STATEMENT, (partner, params, body) -> statement(partner, params));
-        endpoints.<RemoteStatementConfirmation, FinanceStatementView>serve(
-                RemoteFinanceRoutes.CONFIRM_STATEMENT,
-                (partner, params, body) -> confirmStatement(partner, params, body));
-        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.DISCARD_STATEMENT, (partner, params, body) -> {
-            discardStatement(partner, params, body);
-            return null;
-        });
+        endpoints.serve(RemoteFinanceRoutes.CONFIRM_STATEMENT, this::confirmStatement);
+        endpoints.serve(RemoteFinanceRoutes.DISCARD_STATEMENT, this::discardStatement);
         endpoints.serve(RemoteFinanceRoutes.LIST_DOCUMENTS, (partner, params, body) -> issued(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_DOCUMENT_FILE, (partner, params, body) -> issuedFile(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_YEAR_STATE, (partner, params, body) -> yearState(partner, params));
@@ -277,47 +267,25 @@ public class FinanceFederationServer implements FederationServer {
         endpoints.serve(RemoteFinanceRoutes.GET_INVOICE_FILE, (partner, params, body) -> invoiceFile(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_BUDGETS, (partner, params, body) -> budgetViews(partner));
         endpoints.serve(RemoteFinanceRoutes.LIST_GIVEN_BUDGETS, (partner, params, body) -> givenBudgets(partner));
-        endpoints.<RemoteBookingRequest, FinanceBooking>serve(
-                RemoteFinanceRoutes.CREATE_BOOKING, (partner, params, body) -> book(partner, params, body));
-        endpoints.<RemoteBookingRequest, FinanceBooking>serve(
-                RemoteFinanceRoutes.UPDATE_BOOKING, (partner, params, body) -> rebook(partner, params, body));
-        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.DELETE_BOOKING, (partner, params, body) -> {
-            unbook(partner, params, body);
-            return null;
-        });
-        endpoints.<RemoteOpeningRequest, AccountOpening>serve(
-                RemoteFinanceRoutes.SET_OPENING, (partner, params, body) -> opening(partner, params, body));
-        endpoints.<RemoteInvoiceUpload, InvoiceView>serve(
-                RemoteFinanceRoutes.UPLOAD_INVOICE, (partner, params, body) -> upload(partner, params, body));
-        endpoints.<RemoteInvoiceRequest, InvoiceView>serve(
-                RemoteFinanceRoutes.UPDATE_INVOICE, (partner, params, body) -> changeInvoice(partner, params, body));
-        endpoints.<RemoteFinanceActor, InvoiceView>serve(
-                RemoteFinanceRoutes.APPROVE_INVOICE, (partner, params, body) -> approve(partner, params, body));
-        endpoints.<RemoteCancelRequest, InvoiceView>serve(
-                RemoteFinanceRoutes.CANCEL_INVOICE, (partner, params, body) -> cancel(partner, params, body));
-        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.DELETE_INVOICE, (partner, params, body) -> {
-            removeInvoice(partner, params, body);
-            return null;
-        });
-        endpoints.<RemotePaymentRequest, FinanceBooking>serve(
-                RemoteFinanceRoutes.PAY_INVOICE, (partner, params, body) -> pay(partner, params, body));
-        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.UNDO_PAYMENT, (partner, params, body) -> {
-            undoPayment(partner, params, body);
-            return null;
-        });
+        endpoints.serve(RemoteFinanceRoutes.CREATE_BOOKING, this::book);
+        endpoints.serve(RemoteFinanceRoutes.UPDATE_BOOKING, this::rebook);
+        endpoints.serve(RemoteFinanceRoutes.DELETE_BOOKING, this::unbook);
+        endpoints.serve(RemoteFinanceRoutes.SET_OPENING, this::opening);
+        endpoints.serve(RemoteFinanceRoutes.UPLOAD_INVOICE, this::upload);
+        endpoints.serve(RemoteFinanceRoutes.UPDATE_INVOICE, this::changeInvoice);
+        endpoints.serve(RemoteFinanceRoutes.APPROVE_INVOICE, this::approve);
+        endpoints.serve(RemoteFinanceRoutes.CANCEL_INVOICE, this::cancel);
+        endpoints.serve(RemoteFinanceRoutes.DELETE_INVOICE, this::removeInvoice);
+        endpoints.serve(RemoteFinanceRoutes.PAY_INVOICE, this::pay);
+        endpoints.serve(RemoteFinanceRoutes.UNDO_PAYMENT, this::undoPayment);
         endpoints.serve(
                 RemoteFinanceRoutes.GET_COUNTERPARTIES, (partner, params, body) -> counterparties(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_MEMBERS, (partner, params, body) -> memberNames(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_MEMBER_BANKS, (partner, params, body) -> memberBanks(partner, params));
         endpoints.serve(RemoteFinanceRoutes.GET_PAYMENT_CODE, (partner, params, body) -> paymentCode(partner, params));
-        endpoints.<RemoteBudgetRequest, FinanceBudget>serve(
-                RemoteFinanceRoutes.CREATE_BUDGET, (partner, params, body) -> createPart(partner, body));
-        endpoints.<RemoteBudgetRequest, FinanceBudget>serve(
-                RemoteFinanceRoutes.UPDATE_BUDGET, (partner, params, body) -> changePart(partner, params, body));
-        endpoints.<RemoteFinanceActor, Void>serve(RemoteFinanceRoutes.DELETE_BUDGET, (partner, params, body) -> {
-            removePart(partner, params, body);
-            return null;
-        });
+        endpoints.serve(RemoteFinanceRoutes.CREATE_BUDGET, this::createPart);
+        endpoints.serve(RemoteFinanceRoutes.UPDATE_BUDGET, this::changePart);
+        endpoints.serve(RemoteFinanceRoutes.DELETE_BUDGET, this::removePart);
     }
 
     List<RemoteFinanceAccount> accounts(ServingPartner partner) {
@@ -335,7 +303,9 @@ public class FinanceFederationServer implements FederationServer {
         return new RemoteFinanceAccount(
                 shared.account().id(),
                 shared.uid(),
-                fund == null ? shared.account().name() : shared.account().name() + " · " + fund.name(),
+                fund == null
+                        ? shared.account().name()
+                        : FinanceFund.labelOn(shared.account().name(), fund.name()),
                 shared.account().kind(),
                 shared.account().iban(),
                 shared.account().bic(),
@@ -391,7 +361,7 @@ public class FinanceFederationServer implements FederationServer {
 
     List<BudgetView> budgetViews(ServingPartner partner) {
         requireSharing(partner);
-        return budgets.budgetsAs(budgetReader(partner), null);
+        return budgets.budgets(actorOf(partner), null);
     }
 
     List<RemoteGivenBudget> givenBudgets(ServingPartner partner) {
@@ -402,152 +372,134 @@ public class FinanceFederationServer implements FederationServer {
                 .categories(partner.servingStationId())
                 .forEach(category -> names.put(category.id(), category.name()));
         int startMonth = categories.settings(partner.servingStationId()).yearStartMonth();
-        return budgets.readableAs(budgetReader(partner)).stream()
+        return budgets.readable(actorOf(partner)).stream()
                 .filter(budget -> given.contains(budget.id()))
                 .map(budget -> new RemoteGivenBudget(
                         budget.id(), budgetName(names.get(budget.categoryId()), budget, startMonth)))
                 .toList();
     }
 
-    FinanceBooking book(ServingPartner partner, PathParams params, RemoteBookingRequest request) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
-            var created = bookingService.create(readable(shared), draftOf(request), null);
-            record(partner, shared, request.actor(), FinancePartnerAction.BOOKING_CREATED, bookingName(created));
-            return created;
+    FinanceBooking book(ServingPartner partner, PathParams params, Acting<BookingDraft> request) {
+        return write(partner, params, request, false, (shared, draft) -> {
+            var created = bookingService.create(readable(shared), withoutFund(required(draft)), null);
+            return new Written<>(created, FinancePartnerAction.BOOKING_CREATED, bookingName(created));
         });
     }
 
-    FinanceBooking rebook(ServingPartner partner, PathParams params, RemoteBookingRequest request) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+    FinanceBooking rebook(ServingPartner partner, PathParams params, Acting<BookingDraft> request) {
+        return write(partner, params, request, false, (shared, draft) -> {
             var existing = bookingOn(shared, params);
-            var changed = bookingService.updateOn(readable(shared), existing, draftOf(request));
-            record(partner, shared, request.actor(), FinancePartnerAction.BOOKING_CHANGED, bookingName(changed));
-            return changed;
+            var changed = bookingService.updateOn(readable(shared), existing, withoutFund(required(draft)));
+            return new Written<>(changed, FinancePartnerAction.BOOKING_CHANGED, bookingName(changed));
         });
     }
 
-    void unbook(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
-        Transactions.run(() -> {
-            var shared = requireWritable(partner, params);
+    @Nullable
+    Void unbook(ServingPartner partner, PathParams params, Acting<Void> request) {
+        return write(partner, params, request, false, (shared, none) -> {
             var existing = bookingOn(shared, params);
             bookingService.deleteSingle(shared.account(), existing);
-            record(partner, shared, actor, FinancePartnerAction.BOOKING_REMOVED, bookingName(existing));
+            return new Written<Void>(null, FinancePartnerAction.BOOKING_REMOVED, bookingName(existing));
         });
     }
 
-    AccountOpening opening(ServingPartner partner, PathParams params, RemoteOpeningRequest request) {
-        return Transactions.call(() -> {
-            var shared = requireWhole(requireWritable(partner, params));
-            var opening = bookingService.setOpening(readable(shared), request.openingOn(), request.balanceCents());
-            record(
-                    partner,
-                    shared,
-                    request.actor(),
-                    FinancePartnerAction.OPENING_SET,
-                    Objects.toString(request.openingOn(), ""));
-            return opening;
+    AccountOpening opening(ServingPartner partner, PathParams params, Acting<OpeningRequest> request) {
+        return write(partner, params, request, true, (shared, body) -> {
+            var asked = required(body);
+            var opening = bookingService.setOpening(readable(shared), asked.openingOn(), asked.openingBalanceCents());
+            return new Written<>(opening, FinancePartnerAction.OPENING_SET, Objects.toString(asked.openingOn(), ""));
         });
     }
 
-    InvoiceView upload(ServingPartner partner, PathParams params, RemoteInvoiceUpload request) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
-            byte[] data = decoded(request.data());
-            var upload = new DocumentIntake.Upload(request.fileName(), request.mimeType(), data);
-            var direction = Objects.requireNonNullElse(request.direction(), InvoiceDirection.INCOMING);
-            var view = invoices.uploadAs(
-                    keeper(partner, shared),
+    InvoiceView upload(ServingPartner partner, PathParams params, Acting<RemoteInvoiceUpload> request) {
+        return write(partner, params, request, false, (shared, body) -> {
+            var file = required(body);
+            var upload = new DocumentIntake.Upload(file.fileName(), file.mimeType(), decoded(file.data()));
+            var direction = Objects.requireNonNullElse(file.direction(), InvoiceDirection.INCOMING);
+            var view = invoices.upload(
+                    actorOn(partner, shared),
                     shared.account().id(),
                     shared.fundId(),
-                    upload,
-                    request.title(),
+                    () -> upload,
+                    file.title(),
                     direction);
-            record(partner, shared, request.actor(), FinancePartnerAction.INVOICE_UPLOADED, view.title());
-            return view;
+            return new Written<>(view, FinancePartnerAction.INVOICE_UPLOADED, view.title());
         });
     }
 
-    InvoiceView changeInvoice(ServingPartner partner, PathParams params, RemoteInvoiceRequest request) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+    InvoiceView changeInvoice(ServingPartner partner, PathParams params, Acting<InvoiceDraft> request) {
+        return write(partner, params, request, false, (shared, body) -> {
+            var asked = required(body);
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
+            Integer sharedFund = shared.fundId();
             var draft = new InvoiceDraft(
-                    request.direction(),
+                    asked.direction(),
                     shared.account().id(),
-                    request.categoryId(),
-                    request.counterpartyId(),
-                    request.memberId(),
-                    request.counterpartyName(),
-                    request.invoiceNumber(),
-                    request.invoiceDate(),
-                    request.dueDate(),
-                    request.amountCents(),
-                    request.vatRatePermille(),
-                    request.vatCents(),
-                    request.note(),
-                    shared.fundId() != null ? shared.fundId() : view.invoice().fundId());
-            var changed = invoices.updateAs(keeper(partner, shared), view, draft);
-            record(partner, shared, request.actor(), FinancePartnerAction.INVOICE_CHANGED, invoiceName(changed));
-            return changed;
+                    asked.categoryId(),
+                    asked.counterpartyId(),
+                    asked.memberId(),
+                    asked.counterpartyName(),
+                    asked.invoiceNumber(),
+                    asked.invoiceDate(),
+                    asked.dueDate(),
+                    asked.amountCents(),
+                    asked.vatRatePermille(),
+                    asked.vatCents(),
+                    asked.note(),
+                    sharedFund != null ? sharedFund : view.invoice().fundId());
+            var changed = invoices.update(actorOn(partner, shared), view, draft);
+            return new Written<>(changed, FinancePartnerAction.INVOICE_CHANGED, invoiceName(changed));
         });
     }
 
-    InvoiceView approve(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+    InvoiceView approve(ServingPartner partner, PathParams params, Acting<Void> request) {
+        return write(partner, params, request, false, (shared, none) -> {
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
-            var approved = invoices.approveAs(keeper(partner, shared), view);
-            record(partner, shared, actor, FinancePartnerAction.INVOICE_APPROVED, invoiceName(approved));
-            return approved;
+            var approved = invoices.approve(actorOn(partner, shared), view);
+            return new Written<>(approved, FinancePartnerAction.INVOICE_APPROVED, invoiceName(approved));
         });
     }
 
-    InvoiceView cancel(ServingPartner partner, PathParams params, RemoteCancelRequest request) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+    InvoiceView cancel(ServingPartner partner, PathParams params, Acting<InvoiceCancelRequest> request) {
+        return write(partner, params, request, false, (shared, body) -> {
+            boolean cancelled = required(body).cancelled();
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
-            var changed = invoices.setCancelledAs(keeper(partner, shared), view, request.cancelled());
-            var action = request.cancelled()
-                    ? FinancePartnerAction.INVOICE_CANCELLED
-                    : FinancePartnerAction.INVOICE_REOPENED;
-            record(partner, shared, request.actor(), action, invoiceName(changed));
-            return changed;
+            var changed = invoices.setCancelled(actorOn(partner, shared), view, cancelled);
+            var action = cancelled ? FinancePartnerAction.INVOICE_CANCELLED : FinancePartnerAction.INVOICE_REOPENED;
+            return new Written<>(changed, action, invoiceName(changed));
         });
     }
 
-    void removeInvoice(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
-        Transactions.run(() -> {
-            var shared = requireWritable(partner, params);
+    @Nullable
+    Void removeInvoice(ServingPartner partner, PathParams params, Acting<Void> request) {
+        return write(partner, params, request, false, (shared, none) -> {
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
-            invoices.deleteAs(keeper(partner, shared), view);
-            record(partner, shared, actor, FinancePartnerAction.INVOICE_REMOVED, invoiceName(view));
+            invoices.delete(actorOn(partner, shared), view);
+            return new Written<Void>(null, FinancePartnerAction.INVOICE_REMOVED, invoiceName(view));
         });
     }
 
-    FinanceBooking pay(ServingPartner partner, PathParams params, RemotePaymentRequest request) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+    FinanceBooking pay(ServingPartner partner, PathParams params, Acting<InvoicePaymentRequest> request) {
+        return write(partner, params, request, false, (shared, body) -> {
+            var asked = required(body);
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
-            var booking = payments.payOn(readable(shared), view, request.paidOn(), request.purpose(), null);
-            record(partner, shared, request.actor(), FinancePartnerAction.INVOICE_PAID, invoiceName(view));
-            return booking;
+            var booking = payments.payOn(readable(shared), view, asked.paidOn(), asked.purpose(), null);
+            return new Written<>(booking, FinancePartnerAction.INVOICE_PAID, invoiceName(view));
         });
     }
 
-    void undoPayment(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
-        Transactions.run(() -> {
-            var shared = requireWritable(partner, params);
+    @Nullable
+    Void undoPayment(ServingPartner partner, PathParams params, Acting<Void> request) {
+        return write(partner, params, request, false, (shared, none) -> {
             var view = invoiceOf(
                     partner, shared, params.integer("invoiceId"), shared.level().books());
             payments.undoOn(shared.account(), view, null);
-            record(partner, shared, actor, FinancePartnerAction.INVOICE_PAYMENT_UNDONE, invoiceName(view));
+            return new Written<Void>(null, FinancePartnerAction.INVOICE_PAYMENT_UNDONE, invoiceName(view));
         });
     }
 
@@ -591,32 +543,37 @@ public class FinanceFederationServer implements FederationServer {
                 "zahlcode.png", "image/png", Base64.getEncoder().encodeToString(png));
     }
 
-    FinanceBudget createPart(ServingPartner partner, RemoteBudgetRequest request) {
+    FinanceBudget createPart(ServingPartner partner, PathParams params, Acting<BudgetDraft> request) {
+        var asked = requiredActing(request);
         return Transactions.call(() -> {
             requireSharing(partner);
-            var created = budgets.createAs(budgetReader(partner), budgetDraftOf(request));
-            recordBudget(partner, request.actor(), FinancePartnerAction.BUDGET_PART_CREATED, created);
+            var created = budgets.create(actorOf(partner), partnerBudget(required(asked.body())));
+            recordBudget(partner, asked.actor(), FinancePartnerAction.BUDGET_PART_CREATED, created);
             return created;
         });
     }
 
-    FinanceBudget changePart(ServingPartner partner, PathParams params, RemoteBudgetRequest request) {
+    FinanceBudget changePart(ServingPartner partner, PathParams params, Acting<BudgetDraft> request) {
+        var asked = requiredActing(request);
         return Transactions.call(() -> {
             requireSharing(partner);
             var budget = requireBudget(partner, params);
-            var changed = budgets.updateAs(budgetReader(partner), budget, budgetDraftOf(request));
-            recordBudget(partner, request.actor(), FinancePartnerAction.BUDGET_PART_CHANGED, changed);
+            var changed = budgets.update(actorOf(partner), budget, partnerBudget(required(asked.body())));
+            recordBudget(partner, asked.actor(), FinancePartnerAction.BUDGET_PART_CHANGED, changed);
             return changed;
         });
     }
 
-    void removePart(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
+    @Nullable
+    Void removePart(ServingPartner partner, PathParams params, Acting<Void> request) {
+        var asked = requiredActing(request);
         Transactions.run(() -> {
             requireSharing(partner);
             var budget = requireBudget(partner, params);
-            budgets.deleteAs(budgetReader(partner), budget);
-            recordBudget(partner, actor, FinancePartnerAction.BUDGET_PART_REMOVED, budget);
+            budgets.delete(actorOf(partner), budget);
+            recordBudget(partner, asked.actor(), FinancePartnerAction.BUDGET_PART_REMOVED, budget);
         });
+        return null;
     }
 
     private FinanceBudget requireBudget(ServingPartner partner, PathParams params) {
@@ -657,23 +614,22 @@ public class FinanceFederationServer implements FederationServer {
         return entry;
     }
 
-    FinanceBooking payDues(ServingPartner partner, PathParams params, RemoteDuesPayment request) {
-        return Transactions.call(() -> {
-            var shared = requireWritable(partner, params);
+    FinanceBooking payDues(ServingPartner partner, PathParams params, Acting<FinanceDuesPaymentRequest> request) {
+        return write(partner, params, request, false, (shared, body) -> {
+            var asked = required(body);
             var entry = duesEntryOf(shared, params);
-            var booking = dues.payOn(
-                    readable(shared), entry, request.paidOn(), request.amountCents(), request.purpose(), null);
-            record(partner, shared, request.actor(), FinancePartnerAction.DUES_PAID, duesName(entry));
-            return booking;
+            var booking =
+                    dues.payOn(readable(shared), entry, asked.paidOn(), asked.amountCents(), asked.purpose(), null);
+            return new Written<>(booking, FinancePartnerAction.DUES_PAID, duesName(entry));
         });
     }
 
-    void undoDues(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
-        Transactions.run(() -> {
-            var shared = requireWritable(partner, params);
+    @Nullable
+    Void undoDues(ServingPartner partner, PathParams params, Acting<Void> request) {
+        return write(partner, params, request, false, (shared, none) -> {
             var entry = duesEntryOf(shared, params);
             dues.undoOn(shared.account(), entry, params.integer("bookingId"));
-            record(partner, shared, actor, FinancePartnerAction.DUES_PAYMENT_UNDONE, duesName(entry));
+            return new Written<Void>(null, FinancePartnerAction.DUES_PAYMENT_UNDONE, duesName(entry));
         });
     }
 
@@ -685,57 +641,46 @@ public class FinanceFederationServer implements FederationServer {
         return statementService.format(readable(requireWhole(requireShared(partner, params, true))));
     }
 
-    FinanceStatementView readStatement(ServingPartner partner, PathParams params, RemoteStatementUpload request) {
-        return Transactions.call(() -> {
-            var shared = requireWhole(requireWritable(partner, params));
-            var view = statementService.uploadAs(
-                    FinanceStatementService.StatementKeeper.partner(readable(shared)),
-                    decoded(request.data()),
-                    Objects.requireNonNullElse(request.fileName(), ""),
-                    request.preset(),
-                    request.mapping(),
-                    request.detect());
-            record(
-                    partner,
-                    shared,
-                    request.actor(),
-                    FinancePartnerAction.STATEMENT_READ,
-                    statementName(view.statement()));
-            return view;
+    FinanceStatementView readStatement(
+            ServingPartner partner, PathParams params, Acting<RemoteStatementUpload> request) {
+        return write(partner, params, request, true, (shared, body) -> {
+            var file = required(body);
+            var upload = new DocumentIntake.Upload(
+                    Objects.requireNonNullElse(file.fileName(), ""), null, decoded(file.data()));
+            var view = statementService.upload(
+                    actorOn(partner, shared),
+                    readable(shared),
+                    () -> upload,
+                    file.preset(),
+                    file.mapping(),
+                    file.detect());
+            return new Written<>(view, FinancePartnerAction.STATEMENT_READ, statementName(view.statement()));
         });
     }
 
     FinanceStatementView statement(ServingPartner partner, PathParams params) {
         var shared = requireWhole(requireShared(partner, params, true));
-        return statementService.viewAs(
-                FinanceStatementService.StatementKeeper.partner(readable(shared)), statementOn(shared, params));
+        return statementService.view(actorOn(partner, shared), statementOn(shared, params));
     }
 
     FinanceStatementView confirmStatement(
-            ServingPartner partner, PathParams params, RemoteStatementConfirmation request) {
-        return Transactions.call(() -> {
-            var shared = requireWhole(requireWritable(partner, params));
+            ServingPartner partner, PathParams params, Acting<FinanceStatementConfirmRequest> request) {
+        return write(partner, params, request, true, (shared, body) -> {
             var statement = statementOn(shared, params);
-            var view = statementService.confirmAs(
-                    FinanceStatementService.StatementKeeper.partner(readable(shared)),
+            var view = statementService.confirm(
+                    actorOn(partner, shared),
                     statement,
-                    Objects.requireNonNullElse(request.decisions(), List.of()));
-            record(
-                    partner,
-                    shared,
-                    request.actor(),
-                    FinancePartnerAction.STATEMENT_CONFIRMED,
-                    statementName(statement));
-            return view;
+                    Objects.requireNonNullElse(required(body).decisions(), List.of()));
+            return new Written<>(view, FinancePartnerAction.STATEMENT_CONFIRMED, statementName(statement));
         });
     }
 
-    void discardStatement(ServingPartner partner, PathParams params, RemoteFinanceActor actor) {
-        Transactions.run(() -> {
-            var shared = requireWhole(requireWritable(partner, params));
+    @Nullable
+    Void discardStatement(ServingPartner partner, PathParams params, Acting<Void> request) {
+        return write(partner, params, request, true, (shared, none) -> {
             var statement = statementOn(shared, params);
             statementService.discard(statement);
-            record(partner, shared, actor, FinancePartnerAction.STATEMENT_DISCARDED, statementName(statement));
+            return new Written<Void>(null, FinancePartnerAction.STATEMENT_DISCARDED, statementName(statement));
         });
     }
 
@@ -829,25 +774,33 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     private Set<Integer> sharedIds(ServingPartner partner) {
-        return reach(partner).accounts();
-    }
-
-    /**
-     * What a partner reaches at this station: the accounts shared whole and the funds shared on their own, read in
-     * one go.
-     */
-    private SharedReach reach(ServingPartner partner) {
         var accounts = new HashSet<Integer>();
-        var funds = new HashSet<Integer>();
         for (var shared : shares.sharedWith(partner.partnerId())) {
-            Integer fundId = shared.fundId();
-            if (fundId == null) accounts.add(shared.account().id());
-            else funds.add(fundId);
+            if (shared.fundId() == null) accounts.add(shared.account().id());
         }
-        return new SharedReach(Set.copyOf(accounts), Set.copyOf(funds));
+        return Set.copyOf(accounts);
     }
 
-    private record SharedReach(Set<Integer> accounts, Set<Integer> funds) {}
+    /** The people of a partner station, acting on everything shared with it and owning the budgets given to it. */
+    private FinanceActor actorOf(ServingPartner partner) {
+        return actorOf(partner, shares.sharedWith(partner.partnerId()), shares.givenBudgets(partner.partnerId()));
+    }
+
+    /** The people of a partner station, acting on one shared account or fund. */
+    private static FinanceActor actorOn(ServingPartner partner, SharedAccount shared) {
+        return actorOf(partner, List.of(shared), List.of());
+    }
+
+    private static FinanceActor actorOf(ServingPartner partner, List<SharedAccount> shared, List<Integer> given) {
+        var accounts = new ArrayList<ReadableAccount>();
+        var funds = new ArrayList<ReadableFund>();
+        for (var each : shared) {
+            var fund = each.fund();
+            if (fund == null) accounts.add(new ReadableAccount(each.account(), accessOf(each)));
+            else funds.add(new ReadableFund(each.account(), fund, accessOf(each)));
+        }
+        return FinanceActor.ofPartner(partner.servingStationId(), accounts, funds, given);
+    }
 
     /**
      * Refuses what only the whole account takes, such as statements, the start of the books, the year's close and the
@@ -871,15 +824,6 @@ public class FinanceFederationServer implements FederationServer {
         return view;
     }
 
-    private FinanceBudgetService.BudgetReader budgetReader(ServingPartner partner) {
-        var reach = reach(partner);
-        return FinanceBudgetService.BudgetReader.partner(
-                partner.servingStationId(),
-                new HashSet<>(shares.givenBudgets(partner.partnerId())),
-                reach.accounts(),
-                reach.funds());
-    }
-
     /**
      * Whether a read is for somebody handling the receipts of reimbursements on a shared account: a keeper of its
      * books at a partner station it is shared with as manager. Writes are only ever for those.
@@ -895,21 +839,6 @@ public class FinanceFederationServer implements FederationServer {
 
     private static ReadableAccount readable(SharedAccount shared) {
         return new ReadableAccount(shared.account(), accessOf(shared), shared.fundId());
-    }
-
-    private static FinanceInvoiceService.InvoiceKeeper keeper(ServingPartner partner, SharedAccount shared) {
-        var fund = shared.fund();
-        if (fund == null) {
-            return new FinanceInvoiceService.InvoiceKeeper(
-                    partner.servingStationId(), List.of(readable(shared)), false, null);
-        }
-        var access = accessOf(shared);
-        return new FinanceInvoiceService.InvoiceKeeper(
-                partner.servingStationId(),
-                List.of(),
-                false,
-                null,
-                List.of(new ReadableFund(shared.account(), fund, access)));
     }
 
     private FinanceBooking bookingOn(SharedAccount shared, PathParams params) {
@@ -961,33 +890,82 @@ public class FinanceFederationServer implements FederationServer {
         return data;
     }
 
-    private static BookingDraft draftOf(RemoteBookingRequest request) {
+    private static BookingDraft withoutFund(BookingDraft draft) {
         return new BookingDraft(
-                request.bookedOn(),
-                request.amountCents(),
-                request.categoryId(),
-                request.counterpartyId(),
-                request.memberId(),
-                request.counterpartyName(),
-                request.purpose());
+                draft.bookedOn(),
+                draft.amountCents(),
+                draft.categoryId(),
+                draft.counterpartyId(),
+                draft.memberId(),
+                draft.counterpartyName(),
+                draft.purpose());
     }
 
-    private static BudgetDraft budgetDraftOf(RemoteBudgetRequest request) {
+    private static BudgetDraft partnerBudget(BudgetDraft draft) {
         return new BudgetDraft(
-                request.categoryId(),
-                request.accountId(),
-                request.parentId(),
-                request.name(),
-                request.year(),
-                request.spendingCents(),
-                request.incomeCents(),
+                draft.categoryId(),
+                draft.accountId(),
+                draft.parentId(),
+                draft.name(),
+                draft.year(),
+                draft.spendingCents(),
+                draft.incomeCents(),
                 null);
     }
+
+    /**
+     * Runs a partner's write on an account it shares with the right to keep the books, in one transaction, and
+     * records it in the account's partner history under the person who acted.
+     *
+     * @param partner the partner asking
+     * @param params  the address of the call
+     * @param request the person who acts and what they send
+     * @param whole   whether the write needs a share of the whole account rather than of one of its funds
+     * @param action  the write, answering what it changed and how it is recorded
+     * @param <B>     what the partner sends
+     * @param <R>     what the write answers
+     * @return what the write answers
+     */
+    private <B, R> R write(
+            ServingPartner partner,
+            PathParams params,
+            @Nullable Acting<B> request,
+            boolean whole,
+            BiFunction<SharedAccount, @Nullable B, Written<R>> action) {
+        var asked = requiredActing(request);
+        return Transactions.call(() -> {
+            var writable = requireWritable(partner, params);
+            var shared = whole ? requireWhole(writable) : writable;
+            var written = action.apply(shared, asked.body());
+            record(partner, shared, asked.actor(), written.action(), written.subject());
+            return written.answer();
+        });
+    }
+
+    private static <B> Acting<B> requiredActing(@Nullable Acting<B> request) {
+        if (request == null) throw BodyRefusal.BODY_DOES_NOT_MATCH.raise();
+        return request;
+    }
+
+    private static <B> B required(@Nullable B body) {
+        if (body == null) throw BodyRefusal.BODY_DOES_NOT_MATCH.raise();
+        return body;
+    }
+
+    /**
+     * What a partner's write answers, and how it is recorded in the account's partner history.
+     *
+     * @param answer  what the write answers, null for one that answers nothing
+     * @param action  what the history records
+     * @param subject what it names in the history
+     * @param <R>     the type of the answer
+     */
+    private record Written<R>(@Nullable R answer, FinancePartnerAction action, String subject) {}
 
     private void record(
             ServingPartner partner,
             SharedAccount shared,
-            RemoteFinanceActor actor,
+            FederationActor actor,
             FinancePartnerAction action,
             String subject) {
         shares.record(
@@ -1001,7 +979,7 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     private void recordBudget(
-            ServingPartner partner, RemoteFinanceActor actor, FinancePartnerAction action, FinanceBudget budget) {
+            ServingPartner partner, FederationActor actor, FinancePartnerAction action, FinanceBudget budget) {
         shares.record(
                 partner.servingStationId(),
                 null,
@@ -1012,10 +990,8 @@ public class FinanceFederationServer implements FederationServer {
                 budget.name().isBlank() ? "#" + budget.id() : budget.name());
     }
 
-    private static String actorName(@Nullable RemoteFinanceActor actor) {
-        return actor == null
-                ? ""
-                : Objects.requireNonNullElse(actor.displayName(), "").strip();
+    private static String actorName(@Nullable FederationActor actor) {
+        return actor == null ? "" : Texts.strip(actor.displayName());
     }
 
     private static String bookingName(FinanceBooking booking) {

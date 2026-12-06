@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {FinanceShareLevel} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceFund} from '@/test/mocks/factories'
 import AccountSharesDialog from './AccountSharesDialog.vue'
@@ -27,9 +27,8 @@ const ACCOUNT = createFinanceAccount({id: 4, name: 'Girokonto'})
 const FUND = createFinanceFund({id: 9, accountId: 4, name: 'Jugendfeuerwehr'})
 
 async function dialog(fund: typeof FUND | null = null) {
-    const view = await mountSuspended(AccountSharesDialog, {
+    const view = await mountFinancePage(AccountSharesDialog, {
         props: {modelValue: true, account: ACCOUNT, fund},
-        global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
     })
     await flushPromises()
     return view

@@ -75,7 +75,8 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        var access = new FinanceAccessService(financeAccounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                financeAccounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         addressBook = new FinanceAddressBookRepository();
         bookings = new FinanceBookingService(
                 bookingRepo,
@@ -87,7 +88,8 @@ class FinanceBookingServiceTest extends RepositoryTestBase {
                 new PayeeNames(addressBook, stationMemberRepo, memberNameResolver),
                 new FinanceFundRepository(),
                 stationRepo);
-        guards = new FinanceBookingGuards(access, bookings);
+        guards = new FinanceBookingGuards(
+                access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(), financeAccounts, bookingRepo, restrictionService);
         categories = new FinanceCategoryService(

@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPayment;
@@ -41,6 +42,7 @@ import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMember;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -81,7 +83,6 @@ public class FinanceDuesService {
     private static final Logger log = LoggerFactory.getLogger(FinanceDuesService.class);
     private static final int NAME_LIMIT = 100;
     private static final int REASON_LIMIT = 500;
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
 
     private final FinanceDuesRepository dues;
     private final FinanceInvoiceRepository invoices;
@@ -221,30 +222,27 @@ public class FinanceDuesService {
     }
 
     /**
-     * A plan paid into an account the caller reads.
+     * Whether the caller reads a plan of their station: one paid into an account or fund they read, or collected on a
+     * partner's account this station names them for.
      *
      * @param session the caller
-     * @param planId  the plan
-     * @return the plan
+     * @param plan    the plan, of the caller's station
+     * @return true when it is theirs to read
      */
-    public FinanceDuesPlan requirePlan(StationSession session, int planId) {
-        var plan = dues.findPlan(session.stationId(), planId).orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
-        if (!reachOf(session).reads(plan)) throw FinanceRefusal.DUES_PLAN_NOT_HERE.raise();
-        return plan;
+    public boolean reads(StationSession session, FinanceDuesPlan plan) {
+        return reachOf(session).reads(plan);
     }
 
     /**
-     * Dues the caller or a member in their care owes or owed, or dues under a plan the caller reads.
+     * Whether the caller reads dues of their station: owed by them or a member in their care, or under a plan they
+     * read.
      *
      * @param session the caller
-     * @param entryId the entry
-     * @return the entry
+     * @param entry   the entry, of the caller's station
+     * @return true when they are theirs to read
      */
-    public FinanceDuesEntry requireEntry(StationSession session, int entryId) {
-        var entry = dues.findEntry(session.stationId(), entryId).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
-        if (actsFor(session, entry)) return entry;
-        if (!reachOf(session).reads(entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
-        return entry;
+    public boolean reads(StationSession session, FinanceDuesEntry entry) {
+        return actsFor(session, entry) || reachOf(session).reads(entry);
     }
 
     /**
@@ -628,7 +626,7 @@ public class FinanceDuesService {
      */
     public FinanceDuesEntry changeAmount(StationSession session, FinanceDuesEntry entry, long amountCents) {
         requireKeeps(session, entry);
-        long amount = checkedAmount(amountCents);
+        long amount = FinanceAmounts.requirePositive(amountCents);
         var changed = Transactions.call(() -> {
             var current = lockedOpen(session, entry);
             boolean keepsChoice =
@@ -691,7 +689,7 @@ public class FinanceDuesService {
      */
     public FinanceDuesEntry waive(StationSession session, FinanceDuesEntry entry, @Nullable String reason) {
         requireKeeps(session, entry);
-        String text = Objects.requireNonNullElse(reason, "").strip();
+        String text = Texts.strip(reason);
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         Transactions.run(() -> {
             lockTarget(entry.accountId());
@@ -919,7 +917,7 @@ public class FinanceDuesService {
     public FinanceOwnDues setOwnAmount(StationSession session, FinanceDuesEntry entry, long amountCents) {
         if (!actsFor(session, entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         int memberId = Objects.requireNonNull(entry.memberId());
-        long amount = checkedAmount(amountCents);
+        long amount = FinanceAmounts.requirePositive(amountCents);
         var changed = Transactions.call(() -> {
             var current = lockedOpen(session, entry);
             var plan = requireStored(session.stationId(), current.planId());
@@ -960,7 +958,7 @@ public class FinanceDuesService {
         var own = new Payees(session.stationId()).of(entry);
         String iban = own.iban();
         if (iban == null) throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
-        long amount = amountCents == null ? entry.leftCents() : checkedAmount(amountCents);
+        long amount = amountCents == null ? entry.leftCents() : FinanceAmounts.requirePositive(amountCents);
         String purpose = text == null || text.isBlank() ? purposeOf(entry) : text;
         return codes.png(new PaymentOrder(own.payee(), new Iban(iban), own.bic(), amount, purpose));
     }
@@ -1136,14 +1134,14 @@ public class FinanceDuesService {
      * partner's account the category is the partner's, which the partner checks.
      */
     private CheckedPlan checked(int stationId, DuesPlanDraft draft, boolean newCategory, boolean ownCategory) {
-        String name = Objects.requireNonNullElse(draft.name(), "").strip();
+        String name = Texts.strip(draft.name());
         if (name.isEmpty()) throw FinanceRefusal.DUES_NAME_MISSING.raise();
         if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         FinanceBookingService.requireYearInRange(draft.year());
         LocalDate dueOn = draft.dueOn();
         if (dueOn == null) throw FinanceRefusal.DUES_DUE_DATE_MISSING.raise();
         FinanceBookingService.requireYearInRange(dueOn.getYear());
-        long amount = checkedAmount(draft.amountCents());
+        long amount = FinanceAmounts.requirePositive(draft.amountCents());
         Integer categoryId = draft.categoryId();
         if (categoryId == null) throw FinanceRefusal.BOOKING_CATEGORY_MISSING.raise();
         if (!ownCategory) {
@@ -1164,16 +1162,10 @@ public class FinanceDuesService {
         var seen = new HashSet<Integer>();
         var checked = new ArrayList<FinanceDuesRate>();
         for (var rate : rates) {
-            checkedAmount(rate.amountCents());
+            FinanceAmounts.requirePositive(rate.amountCents());
             if (seen.add(rate.groupId())) checked.add(rate);
         }
         return checked;
-    }
-
-    private static long checkedAmount(long amountCents) {
-        if (amountCents <= 0) throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-        if (amountCents > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
-        return amountCents;
     }
 
     private record CheckedPlan(

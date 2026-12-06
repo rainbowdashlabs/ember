@@ -4,23 +4,18 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {InvoiceDirection, type FinanceAccount, type FinanceCategory, type FinanceReimbursement} from '@/api/generated/schema'
 import {approveReimbursement} from '@/api/finance'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import FundSelect from '@/components/finance/FundSelect.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import {invoiceCategories} from '@/components/finance/invoices'
 import {formatCents} from '@/components/finance/money'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 import MemberPayout from './MemberPayout.vue'
 
 /**
@@ -52,31 +47,26 @@ function idOf(value: string | number | null | undefined): number | null {
 const accountValue = computed({get: () => accountId.value, set: value => { accountId.value = idOf(value) }})
 const categoryValue = computed({get: () => categoryId.value, set: value => { categoryId.value = idOf(value) }})
 
-const {running, failure, run: approve, clearError} = useAsyncAction(async () => {
-  if (!props.reimbursement || accountId.value === null || categoryId.value === null) return
+const {running, failure, run: approve} = useDialogForm(open, () => {
+  const suggested = props.reimbursement?.accountId ?? null
+  accountId.value = choices.value.some(account => account.id === suggested) ? suggested : null
+  categoryId.value = null
+}, async () => {
+  if (!props.reimbursement || accountId.value === null || categoryId.value === null) return false
   await approveReimbursement(props.reimbursement.id, {
     accountId: accountId.value,
     categoryId: categoryId.value,
     amountCents: props.reimbursement.amountCents,
     fundId: fundId.value,
   })
-  open.value = false
-  await props.onApproved()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
-  const suggested = props.reimbursement?.accountId ?? null
-  accountId.value = choices.value.some(account => account.id === suggested) ? suggested : null
-  categoryId.value = null
-}, {immediate: true})
+}, () => props.onApproved())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div v-if="reimbursement" class="space-y-4">
-      <SubHeader>{{ t('finance.reimbursements.approveTitle') }}</SubHeader>
+  <FormDialog v-model="open" :ready="reimbursement !== null" :title="t('finance.reimbursements.approveTitle')"
+              :submit-label="t('finance.reimbursements.approve')" :failure="failure" :running="running"
+              :disabled="accountId === null || categoryId === null" submit-testid="finance-reimbursement-approve-submit" @submit="approve">
+    <template v-if="reimbursement">
       <MutedText tag="p">{{ t('finance.reimbursements.summary', {member: reimbursement.memberName, description: reimbursement.description, amount: formatCents(reimbursement.amountCents)}) }}</MutedText>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.invoices.account')">
@@ -94,14 +84,6 @@ watch(open, isOpen => {
         </LabelledField>
       </div>
       <MemberPayout :reimbursement="reimbursement"/>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'check']" :disabled="running || accountId === null || categoryId === null" data-testid="finance-reimbursement-approve-submit"
-                       @click="approve">
-          {{ t('finance.reimbursements.approve') }}
-        </PrimaryButton>
-      </ButtonRow>
-    </div>
-  </Modal>
+    </template>
+  </FormDialog>
 </template>

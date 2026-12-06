@@ -6,8 +6,10 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -18,10 +20,12 @@ import jakarta.inject.Singleton;
 @Singleton
 public class FinanceDuesGuards {
     private final FinanceDuesService dues;
+    private final FinanceDuesRepository stored;
 
     @Inject
-    public FinanceDuesGuards(FinanceDuesService dues) {
+    public FinanceDuesGuards(FinanceDuesService dues, FinanceDuesRepository stored) {
         this.dues = dues;
+        this.stored = stored;
     }
 
     /**
@@ -32,7 +36,9 @@ public class FinanceDuesGuards {
      * @return the plan
      */
     public FinanceDuesPlan requirePlan(StationSession session, int planId) {
-        return dues.requirePlan(session, planId);
+        return stored.findPlan(session.stationId(), planId)
+                .filter(plan -> dues.reads(session, plan))
+                .orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
     }
 
     /**
@@ -43,6 +49,8 @@ public class FinanceDuesGuards {
      * @return the entry
      */
     public FinanceDuesEntry requireEntry(StationSession session, int entryId) {
-        return dues.requireEntry(session, entryId);
+        return stored.findEntry(session.stationId(), entryId)
+                .filter(entry -> dues.reads(session, entry))
+                .orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
     }
 }

@@ -3,12 +3,13 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
-import {AccountAccess, AccountKind, BudgetVisibility, CategoryDirection, type AccountSummary, type BookingLine, type FinanceFund, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {AccountAccess, AccountKind, BudgetVisibility, CategoryDirection, type AccountSummary, type BookingLine, type FinanceFund} from '@/api/generated/schema'
 import {createBookingLine, createFinanceAccount, createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
+import {ledgerEndpoints} from '@/api/ledger'
 import AccountView from './AccountView.vue'
 
 const SUMMARY: AccountSummary = {
@@ -16,36 +17,36 @@ const SUMMARY: AccountSummary = {
     transferCents: -10000, closingCents: 120000, balanceCents: 120000, closed: false, openingOn: null, openingBalanceCents: 0,
 }
 
-const api = vi.hoisted(() => ({
+const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     getReadableAccount: vi.fn(),
-    getFinanceSettings: vi.fn(),
-    listCategories: vi.fn(),
     listCounterparties: vi.fn(async () => []),
-    listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
-    getAccountSummary: vi.fn(),
-    listBookings: vi.fn(),
     listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
-    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     moveBookingsToFund: vi.fn(async () => 1),
-    createBooking: vi.fn(async () => ({})),
-    updateBooking: vi.fn(async () => ({})),
-    removeBooking: vi.fn(async () => {}),
     createTransfer: vi.fn(async () => []),
     updateTransfer: vi.fn(async () => []),
-    setOpening: vi.fn(async () => ({})),
-    listInvoices: vi.fn(async () => []),
-    getYearState: vi.fn(async (_id: number, year: number) => ({
-        year, start: '2026-04-01', end: '2027-04-01', over: false, closed: false, closedAt: null, closedBy: null,
-        countedCents: null, closingCents: 120000, inboxInvoices: 0, earlierOpenYear: null, laterClosed: false, reopenings: [],
-    })),
     closeYear: vi.fn(),
     reopenYear: vi.fn(),
-    getYearReport: vi.fn(),
     listReceiptHolders: vi.fn(async (): Promise<{id: number, name: string}[]> => []),
     listFinanceTemplates: vi.fn(async () => []),
     issueDonationReceipt: vi.fn(async () => ({})),
 }))
 
+const ledger = vi.hoisted(() => ({
+    summary: vi.fn(),
+    bookings: vi.fn(),
+    createBooking: vi.fn(async () => ({})),
+    updateBooking: vi.fn(async () => ({})),
+    removeBooking: vi.fn(async () => {}),
+    setOpening: vi.fn(async () => ({})),
+    invoices: vi.fn(async () => []),
+    yearState: vi.fn(async (_id: number, year: number) => ({
+        year, start: '2026-04-01', end: '2027-04-01', over: false, closed: false, closedAt: null, closedBy: null,
+        countedCents: null, closingCents: 120000, inboxInvoices: 0, earlierOpenYear: null, laterClosed: false, reopenings: [],
+    })),
+    yearReport: vi.fn(),
+}))
+
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 vi.mock('@/api/stationMembers', () => ({
     listCompletions: vi.fn(async () => [{id: 7, name: 'Paul Becker', memberUid: 'u7', stationUid: 's', stationName: null, nameColor: null, displayTag: null}]),
@@ -62,6 +63,8 @@ const LINES: BookingLine[] = [
     createBookingLine({id: 11, number: 2, amountCents: -10000, categoryId: null, transfer: true, counterpartyName: ''}, {otherAccountId: 2, otherAccountName: 'Kasse'}),
 ]
 
+const ONLY_FUND = createFinanceFund({id: 30, accountId: 1, name: 'Girokonto'})
+
 let view: VueWrapper | null = null
 
 afterEach(() => {
@@ -71,37 +74,37 @@ afterEach(() => {
 
 async function page(access: AccountAccess, summary: AccountSummary = SUMMARY): Promise<VueWrapper> {
     api.getReadableAccount.mockResolvedValue({account: ACCOUNT, access})
-    api.getAccountSummary.mockImplementation(async (_id: number, year?: number | null) => ({...summary, year: year ?? summary.year}))
-    view = await mountSuspended(AccountView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-    await flushPromises()
+    ledger.summary.mockImplementation(async (_id: number, year?: number | null) => ({...summary, year: year ?? summary.year}))
+    view = await mountFinancePage(AccountView)
     return view
 }
 
 beforeEach(() => {
     vi.clearAllMocks()
     route.query = {}
-    api.listFunds.mockResolvedValue([])
+    api.listFunds.mockResolvedValue([ONLY_FUND])
     api.listMyFunds.mockResolvedValue([])
     api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS})
     api.listCategories.mockResolvedValue([DUES, GEAR])
-    api.listBookings.mockResolvedValue(LINES)
+    ledger.bookings.mockResolvedValue(LINES)
     api.listReceiptHolders.mockResolvedValue([])
 })
 
-describe('a split account', () => {
+describe('an account with two funds', () => {
     const FIRST = createFinanceFund({id: 31, name: 'Förderverein'})
     const YOUTH = createFinanceFund({id: 32, name: 'Jugendfeuerwehr'})
 
     it('shows a tab per fund, reads one fund alone, and moves a booking to another fund', async () => {
         api.listFunds.mockResolvedValue([FIRST, YOUTH])
-        api.listBookings.mockResolvedValue([createBookingLine({id: 40, number: 5, amountCents: 3000, categoryId: 1, fundId: 31})])
+        ledger.bookings.mockResolvedValue([createBookingLine({id: 40, number: 5, amountCents: 3000, categoryId: 1, fundId: 31})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
         const tabs = wrapper.findAll('[data-testid="finance-account-funds"] [role="tab"]').map(tab => tab.text())
         expect(tabs).toEqual(['Ganzes Konto', 'Förderverein', 'Jugendfeuerwehr'])
         await wrapper.findAll('[data-testid="finance-account-funds"] [role="tab"]')[2]?.trigger('click')
         await flushPromises()
-        expect(api.listBookings).toHaveBeenLastCalledWith(1, 2026, 32)
+        expect(ledger.bookings).toHaveBeenLastCalledWith(1, 2026, 32)
+        expect(ledgerEndpoints).toHaveBeenCalledWith(expect.objectContaining({ledger: '/finance'}))
         await wrapper.get('[data-testid="finance-booking-move-40"]').trigger('click')
         await wrapper.get('[data-testid="finance-booking-move-submit"]').trigger('click')
         await flushPromises()
@@ -114,10 +117,10 @@ describe('a split account', () => {
         api.listMyFunds.mockResolvedValue([{account: ACCOUNT, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
         const wrapper = await page(AccountAccess.VIEWER)
 
-        expect(api.getYearState).not.toHaveBeenCalled()
+        expect(ledger.yearState).not.toHaveBeenCalled()
 
         expect(api.getReadableAccount).not.toHaveBeenCalled()
-        expect(api.listBookings).toHaveBeenCalledWith(1, null, 32)
+        expect(ledger.bookings).toHaveBeenCalledWith(1, null, 32)
         expect(wrapper.find('[data-testid="finance-booking-create"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-statement-open"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-opening-open"]').exists()).toBe(false)
@@ -162,8 +165,8 @@ describe('the account page', () => {
         await wrapper.get('[data-testid="finance-year-next"]').trigger('click')
         await flushPromises()
 
-        expect(api.getAccountSummary).toHaveBeenLastCalledWith(1, 2027, null)
-        expect(api.listBookings).toHaveBeenLastCalledWith(1, 2027, null)
+        expect(ledger.summary).toHaveBeenLastCalledWith(1, 2027, null)
+        expect(ledger.bookings).toHaveBeenLastCalledWith(1, 2027, null)
     })
 
     it('books money coming in from a member, the amount signed by the direction', async () => {
@@ -176,7 +179,22 @@ describe('the account page', () => {
         await wrapper.get('[data-testid="finance-booking-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.createBooking).toHaveBeenCalledWith(1, expect.objectContaining({amountCents: 2500, categoryId: 1, counterpartyId: null, counterpartyName: null}))
+        expect(ledger.createBooking).toHaveBeenCalledWith(1, expect.objectContaining({amountCents: 2500, categoryId: 1, counterpartyId: null, counterpartyName: null}))
+    })
+
+    it('shows no fund tabs, fund column or fund picker on an account with one fund, and books on that fund', async () => {
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(wrapper.find('[data-testid="finance-account-funds"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-move-10"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-booking-create"]').trigger('click')
+        expect(wrapper.find('[data-testid="finance-booking-fund"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-booking-amount"]').setValue('25')
+        await wrapper.get('[data-testid="finance-booking-category"]').setValue('2')
+        await wrapper.get('[data-testid="finance-booking-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(ledger.createBooking).toHaveBeenCalledWith(1, expect.objectContaining({fundId: 30}))
     })
 
     it('asks before deleting a transfer and names both halves as going', async () => {
@@ -186,7 +204,7 @@ describe('the account page', () => {
         expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Die Buchung auf dem anderen Konto wird mitgelöscht')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
-        expect(api.removeBooking).toHaveBeenCalledWith(11)
+        expect(ledger.removeBooking).toHaveBeenCalledWith(11)
     })
 
     it('takes no changes in a closed year', async () => {
@@ -225,9 +243,8 @@ describe('the account page', () => {
 
     it('takes no new or changed bookings on an archived account, but still deletes one', async () => {
         api.getReadableAccount.mockResolvedValue({account: {...ACCOUNT, archived: true}, access: AccountAccess.BOOKKEEPER, fundId: null})
-        api.getAccountSummary.mockResolvedValue(SUMMARY)
-        view = await mountSuspended(AccountView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-        await flushPromises()
+        ledger.summary.mockResolvedValue(SUMMARY)
+        view = await mountFinancePage(AccountView)
 
         expect(view.find('[data-testid="finance-account-archived-hint"]').exists()).toBe(true)
         expect(view.get('[data-testid="finance-booking-create"]').attributes('disabled')).toBeDefined()
@@ -243,7 +260,7 @@ describe('the account page', () => {
     })
 
     it('links a booking that paid an invoice to the invoice, in place of changing or deleting it', async () => {
-        api.listBookings.mockResolvedValue([...LINES, createBookingLine({id: 12, number: 3, amountCents: -4000, categoryId: 2}, {invoiceId: 44})])
+        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 12, number: 3, amountCents: -4000, categoryId: 2}, {invoiceId: 44})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
         expect(wrapper.get('[data-testid="finance-booking-invoice-12"]').html()).toContain('/station/finance/invoices/44')
@@ -256,7 +273,7 @@ describe('the account page', () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
         api.listReceiptHolders.mockResolvedValue([{id: ACCOUNT.holderId, name: 'Förderverein'}])
-        api.listBookings.mockResolvedValue([...LINES, createBookingLine({id: 13, number: 3, amountCents: 5000, categoryId: 5}, {confirmedBy: 'SP-2026-0007'})])
+        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 13, number: 3, amountCents: 5000, categoryId: 5}, {confirmedBy: 'SP-2026-0007'})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
         expect(wrapper.get('[data-testid="finance-booking-confirmed-13"]').text()).toContain('SP-2026-0007')
@@ -268,7 +285,7 @@ describe('the account page', () => {
     it('offers a donation receipt only where the account\'s holder issues receipts', async () => {
         const GIFTS = createFinanceCategory({id: 5, name: 'Spenden', direction: CategoryDirection.INCOME, donation: true})
         api.listCategories.mockResolvedValue([DUES, GEAR, GIFTS])
-        api.listBookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5})])
+        ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 14, number: 3, amountCents: 5000, categoryId: 5})])
         api.listReceiptHolders.mockResolvedValue([])
         const without = await page(AccountAccess.BOOKKEEPER)
         expect(without.find('[data-testid="finance-booking-receipt-14"]').exists()).toBe(false)

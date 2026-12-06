@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.federation.transport;
 
 import dev.chojo.ember.api.refusal.BodyRefusal;
+import dev.chojo.ember.feature.federation.contract.Acting;
 import io.javalin.http.Context;
 
 import java.io.IOException;
@@ -57,5 +58,16 @@ public final class FederationBodies {
      */
     public static <T> T parse(Context ctx, Class<T> type) {
         return ctx.jsonMapper().fromJsonString(text(ctx), type);
+    }
+
+    /**
+     * The body of a federation request made on behalf of a person, read as {@link Acting} of a type.
+     *
+     * @param ctx  the request
+     * @param type what the envelope carries
+     * @return the envelope
+     */
+    public static Acting<?> parseActing(Context ctx, Class<?> type) {
+        return ctx.jsonMapper().fromJsonString(text(ctx), Acting.typeOf(type));
     }
 }
