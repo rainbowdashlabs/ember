@@ -12,7 +12,9 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountOpening;
 import dev.chojo.ember.feature.finance.entity.AccountSummary;
+import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.FederatedFinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FederatedFinanceBudgets;
@@ -23,14 +25,12 @@ import dev.chojo.ember.feature.finance.entity.FinanceGivenBudgetSetup;
 import dev.chojo.ember.feature.finance.entity.FinanceReachedPartnerAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceSharedAccountSetup;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
-import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.BookingRequest;
 import dev.chojo.ember.feature.finance.route.FinanceBookingRoutes.OpeningRequest;
-import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.FinanceInvoiceRequest;
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoiceCancelRequest;
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
-import dev.chojo.ember.feature.finance.route.FinancePlanningRoutes.BudgetRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceGuards;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceService;
@@ -231,12 +231,11 @@ public class FederatedFinanceRoutes implements Routes {
             summary = "Split a part off a budget a partner station gives to this station",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetDraft.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBudget.class)))
     private void createPart(Context ctx) {
-        var request = ctx.bodyAsClass(BudgetRequest.class);
-        ctx.status(HttpStatus.CREATED)
-                .json(finance.createPart(StationSession.from(ctx), stationOf(ctx), request.draft()));
+        var request = ctx.bodyAsClass(BudgetDraft.class);
+        ctx.status(HttpStatus.CREATED).json(finance.createPart(StationSession.from(ctx), stationOf(ctx), request));
     }
 
     @OpenApi(
@@ -248,12 +247,11 @@ public class FederatedFinanceRoutes implements Routes {
                 @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
                 @OpenApiParam(name = "budgetId", type = Integer.class, required = true)
             },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBudget.class)))
     private void changePart(Context ctx) {
-        var request = ctx.bodyAsClass(BudgetRequest.class);
-        ctx.json(finance.changePart(
-                StationSession.from(ctx), stationOf(ctx), pathInt(ctx, "budgetId"), request.draft()));
+        var request = ctx.bodyAsClass(BudgetDraft.class);
+        ctx.json(finance.changePart(StationSession.from(ctx), stationOf(ctx), pathInt(ctx, "budgetId"), request));
     }
 
     @OpenApi(
@@ -339,12 +337,12 @@ public class FederatedFinanceRoutes implements Routes {
                 @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
                 @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
             },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingDraft.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBooking.class)))
     private void book(Context ctx) {
-        var request = ctx.bodyAsClass(BookingRequest.class);
+        var request = ctx.bodyAsClass(BookingDraft.class);
         ctx.status(HttpStatus.CREATED)
-                .json(finance.book(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), request.draft()));
+                .json(finance.book(StationSession.from(ctx), stationOf(ctx), accountOf(ctx), request));
     }
 
     @OpenApi(
@@ -357,12 +355,12 @@ public class FederatedFinanceRoutes implements Routes {
                 @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
                 @OpenApiParam(name = "bookingId", type = Integer.class, required = true)
             },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BookingDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBooking.class)))
     private void rebook(Context ctx) {
-        var request = ctx.bodyAsClass(BookingRequest.class);
+        var request = ctx.bodyAsClass(BookingDraft.class);
         ctx.json(finance.rebook(
-                StationSession.from(ctx), stationOf(ctx), accountOf(ctx), pathInt(ctx, "bookingId"), request.draft()));
+                StationSession.from(ctx), stationOf(ctx), accountOf(ctx), pathInt(ctx, "bookingId"), request));
     }
 
     @OpenApi(
@@ -486,12 +484,12 @@ public class FederatedFinanceRoutes implements Routes {
                 @OpenApiParam(name = "accountUid", type = UUID.class, required = true),
                 @OpenApiParam(name = "invoiceId", type = Integer.class, required = true)
             },
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceInvoiceRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoiceDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void changeInvoice(Context ctx) {
-        var request = ctx.bodyAsClass(FinanceInvoiceRequest.class);
+        var request = ctx.bodyAsClass(InvoiceDraft.class);
         ctx.json(finance.changeInvoice(
-                StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx), request.draft()));
+                StationSession.from(ctx), stationOf(ctx), accountOf(ctx), invoiceOf(ctx), request));
     }
 
     @OpenApi(

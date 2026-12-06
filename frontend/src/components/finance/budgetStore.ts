@@ -5,7 +5,7 @@
  */
 import {createBudget, removeBudget, updateBudget} from '@/api/finance'
 import {createFederatedBudget, removeFederatedBudget, updateFederatedBudget} from '@/api/financeFederation'
-import type {BudgetRequest, FinanceBudget} from '@/api/generated/schema'
+import type {BudgetDraft, FinanceBudget} from '@/api/generated/schema'
 
 /**
  * Where the budgets of a plan are kept: the station's own, or the ones a partner station shows this station.
@@ -15,8 +15,8 @@ import type {BudgetRequest, FinanceBudget} from '@/api/generated/schema'
 export interface BudgetStore {
     /** Whether owners can be named on the budgets kept here. */
     names: boolean
-    create(request: BudgetRequest): Promise<FinanceBudget>
-    update(budgetId: number, request: BudgetRequest): Promise<FinanceBudget>
+    create(request: BudgetDraft): Promise<FinanceBudget>
+    update(budgetId: number, request: BudgetDraft): Promise<FinanceBudget>
     remove(budgetId: number): Promise<void>
 }
 

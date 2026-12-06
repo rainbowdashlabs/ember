@@ -11,8 +11,8 @@ import type {
     AccountOpening,
     AccountSummary,
     BookingLine,
-    BookingRequest,
-    BudgetRequest,
+    BookingDraft,
+    BudgetDraft,
     Counterparty,
     FederatedFinanceAccount,
     FinanceReachedPartnerAccount,
@@ -34,7 +34,7 @@ import type {
     FinanceBooking,
     FinanceBudget,
     FinanceGivenBudgetSetup,
-    FinanceInvoiceRequest,
+    InvoiceDraft,
     FinancePartnerActivity,
     FinanceShareLevel,
     FinanceSharedAccountSetup,
@@ -161,13 +161,13 @@ export async function listFederatedBudgets(): Promise<FederatedFinanceBudgets[]>
 }
 
 /** Splits a part off a budget a partner station gives to this station. */
-export async function createFederatedBudget(stationUid: string, request: BudgetRequest): Promise<FinanceBudget> {
+export async function createFederatedBudget(stationUid: string, request: BudgetDraft): Promise<FinanceBudget> {
     const res = await client.post<FinanceBudget>(`/federated/finance/${stationUid}/budgets`, request)
     return res.data
 }
 
 /** Changes a part of a budget a partner station gives to this station. */
-export async function updateFederatedBudget(stationUid: string, budgetId: number, request: BudgetRequest): Promise<FinanceBudget> {
+export async function updateFederatedBudget(stationUid: string, budgetId: number, request: BudgetDraft): Promise<FinanceBudget> {
     const res = await client.put<FinanceBudget>(`/federated/finance/${stationUid}/budgets/${budgetId}`, request)
     return res.data
 }
@@ -207,13 +207,13 @@ export async function listFederatedBookings(stationUid: string, accountUid: stri
 }
 
 /** Books money on a shared account. */
-export async function createFederatedBooking(stationUid: string, accountUid: string, request: BookingRequest): Promise<FinanceBooking> {
+export async function createFederatedBooking(stationUid: string, accountUid: string, request: BookingDraft): Promise<FinanceBooking> {
     const res = await client.post<FinanceBooking>(`${federatedAccountPath(stationUid, accountUid)}/bookings`, request)
     return res.data
 }
 
 /** Changes a booking on a shared account. */
-export async function updateFederatedBooking(stationUid: string, accountUid: string, bookingId: number, request: BookingRequest): Promise<FinanceBooking> {
+export async function updateFederatedBooking(stationUid: string, accountUid: string, bookingId: number, request: BookingDraft): Promise<FinanceBooking> {
     const res = await client.put<FinanceBooking>(`${federatedAccountPath(stationUid, accountUid)}/bookings/${bookingId}`, request)
     return res.data
 }
@@ -254,7 +254,7 @@ export async function uploadFederatedInvoice(stationUid: string, accountUid: str
 }
 
 /** Changes what is known about an invoice on a shared account. */
-export async function updateFederatedInvoice(stationUid: string, accountUid: string, id: number, request: FinanceInvoiceRequest): Promise<InvoiceView> {
+export async function updateFederatedInvoice(stationUid: string, accountUid: string, id: number, request: InvoiceDraft): Promise<InvoiceView> {
     const res = await client.put<InvoiceView>(`${federatedAccountPath(stationUid, accountUid)}/invoices/${id}`, request)
     return res.data
 }

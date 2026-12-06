@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {CategoryDirection, type BookingLine, type BookingRequest, type FinanceCategory, type FinanceFund, type TransferRequest} from '@/api/generated/schema'
+import {CategoryDirection, type BookingLine, type BookingDraft, type FinanceCategory, type FinanceFund, type TransferDraft} from '@/api/generated/schema'
 import {categoryTree} from '@/components/finance/categories'
 import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
 import {payeeKindOf, payeeRequest, type PayeeDraft} from '@/components/finance/payee'
@@ -14,7 +14,7 @@ import type {Translate} from '@/util/failure'
 export type BookingDirection = 'IN' | 'OUT'
 
 /** A booking as its dialog edits it. The amount is typed without a sign, which the direction gives. */
-export interface BookingDraft extends PayeeDraft {
+export interface BookingFormDraft extends PayeeDraft {
     bookedOn: string
     direction: BookingDirection
     amount: string
@@ -31,7 +31,7 @@ export interface BookingDraft extends PayeeDraft {
  * @param line  the booking to change, or nothing for a new one
  * @param today the station's day, as an ISO date
  */
-export function bookingDraft(line: BookingLine | null, today: string, fundId: number | null = null): BookingDraft {
+export function bookingDraft(line: BookingLine | null, today: string, fundId: number | null = null): BookingFormDraft {
     const booking = line?.booking
     if (!booking) {
         return {bookedOn: today, direction: 'OUT', amount: '', categoryId: null, payeeKind: 'TEXT', memberId: null, counterpartyId: null, payeeName: '', purpose: '', fundId}
@@ -59,7 +59,7 @@ export type BookingProblem = 'day' | 'amount' | 'category'
  *
  * @param draft the draft as the dialog holds it
  */
-export function bookingProblem(draft: BookingDraft): BookingProblem | null {
+export function bookingProblem(draft: BookingFormDraft): BookingProblem | null {
     const cents = parseEuro(draft.amount)
     if (draft.bookedOn === '') return 'day'
     if (cents === null || cents <= 0) return 'amount'
@@ -73,7 +73,7 @@ export function bookingProblem(draft: BookingDraft): BookingProblem | null {
  *
  * @param draft the draft as the dialog holds it
  */
-export function bookingRequest(draft: BookingDraft): BookingRequest {
+export function bookingRequest(draft: BookingFormDraft): BookingDraft {
     const cents = parseEuro(draft.amount) ?? 0
     return {
         bookedOn: draft.bookedOn,
@@ -109,7 +109,7 @@ export function bookingCategories(categories: readonly FinanceCategory[], direct
 }
 
 /** A transfer as its dialog edits it. */
-export interface TransferDraft {
+export interface TransferFormDraft {
     /** The other account: where the money goes for a new transfer. */
     otherAccountId: number | null
     bookedOn: string
@@ -127,7 +127,7 @@ export interface TransferDraft {
  * @param line  a booking of the transfer to change, or nothing for a new one
  * @param today the station's day, as an ISO date
  */
-export function transferDraft(line: BookingLine | null, today: string): TransferDraft {
+export function transferDraft(line: BookingLine | null, today: string): TransferFormDraft {
     if (!line) return {otherAccountId: null, bookedOn: today, amount: '', purpose: '', fromFundId: null, toFundId: null}
     return {
         otherAccountId: line.otherAccountId,
@@ -147,7 +147,7 @@ export function transferDraft(line: BookingLine | null, today: string): Transfer
  * @param accountId the account the dialog is open on
  * @param line      a booking of the transfer being changed, or nothing
  */
-export function transferRequest(draft: TransferDraft, accountId: number, line: BookingLine | null): TransferRequest {
+export function transferRequest(draft: TransferFormDraft, accountId: number, line: BookingLine | null): TransferDraft {
     const outgoing = !line || line.booking.amountCents < 0
     const other = draft.otherAccountId ?? 0
     return {

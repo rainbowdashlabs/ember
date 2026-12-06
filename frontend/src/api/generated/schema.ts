@@ -34138,7 +34138,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"];
+                    "application/json": components["schemas"]["BookingDraft"];
                 };
             };
             responses: {
@@ -34181,7 +34181,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"];
+                    "application/json": components["schemas"]["BookingDraft"];
                 };
             };
             responses: {
@@ -34637,7 +34637,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceInvoiceRequest"];
+                    "application/json": components["schemas"]["InvoiceDraft"];
                 };
             };
             responses: {
@@ -35466,7 +35466,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -35508,7 +35508,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -37295,7 +37295,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"];
+                    "application/json": components["schemas"]["BookingDraft"];
                 };
             };
             responses: {
@@ -38059,7 +38059,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"];
+                    "application/json": components["schemas"]["BookingDraft"];
                 };
             };
             responses: {
@@ -38220,7 +38220,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -38261,7 +38261,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["BudgetRequest"];
+                    "application/json": components["schemas"]["BudgetDraft"];
                 };
             };
             responses: {
@@ -38484,7 +38484,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCategoryRequest"];
+                    "application/json": components["schemas"]["CategoryDraft"];
                 };
             };
             responses: {
@@ -38525,7 +38525,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCategoryRequest"];
+                    "application/json": components["schemas"]["CategoryDraft"];
                 };
             };
             responses: {
@@ -38648,7 +38648,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCounterpartyRequest"];
+                    "application/json": components["schemas"]["CounterpartyDraft"];
                 };
             };
             responses: {
@@ -38689,7 +38689,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceCounterpartyRequest"];
+                    "application/json": components["schemas"]["CounterpartyDraft"];
                 };
             };
             responses: {
@@ -39968,7 +39968,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["HolderRequest"];
+                    "application/json": components["schemas"]["HolderDraft"];
                 };
             };
             responses: {
@@ -40009,7 +40009,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["HolderRequest"];
+                    "application/json": components["schemas"]["HolderDraft"];
                 };
             };
             responses: {
@@ -40153,7 +40153,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["FinanceInvoiceRequest"];
+                    "application/json": components["schemas"]["InvoiceDraft"];
                 };
             };
             responses: {
@@ -41801,7 +41801,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["TransferRequest"];
+                    "application/json": components["schemas"]["TransferDraft"];
                 };
             };
             responses: {
@@ -41842,7 +41842,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["TransferRequest"];
+                    "application/json": components["schemas"]["TransferDraft"];
                 };
             };
             responses: {
@@ -82119,18 +82119,7 @@ export interface components {
             title: string;
             url: string;
         };
-        BookingLine: {
-            booking: components["schemas"]["FinanceBooking"];
-            confirmedBy: string | null;
-            /** Format: int32 */
-            invoiceId: number | null;
-            /** Format: int32 */
-            otherAccountId: number | null;
-            otherAccountName: string | null;
-            /** Format: int32 */
-            otherFundId: number | null;
-        };
-        BookingRequest: {
+        BookingDraft: {
             /** Format: int64 */
             amountCents?: number;
             bookedOn?: components["schemas"]["LocalDate"] | null;
@@ -82144,6 +82133,17 @@ export interface components {
             /** Format: int32 */
             memberId?: number | null;
             purpose?: string | null;
+        };
+        BookingLine: {
+            booking: components["schemas"]["FinanceBooking"];
+            confirmedBy: string | null;
+            /** Format: int32 */
+            invoiceId: number | null;
+            /** Format: int32 */
+            otherAccountId: number | null;
+            otherAccountName: string | null;
+            /** Format: int32 */
+            otherFundId: number | null;
         };
         BooleanConfig: {
             falseLabel: string;
@@ -82188,18 +82188,7 @@ export interface components {
             folderReach: components["schemas"]["Reach"];
             folders: components["schemas"]["KbFolder"][];
         };
-        BudgetMatch: {
-            /** Format: int32 */
-            budgetId: number;
-            categoryName: string;
-            name: string | null;
-            /** Format: int32 */
-            year: number;
-        };
-        BudgetMatchResponse: {
-            budget: components["schemas"]["BudgetMatch"] | null;
-        };
-        BudgetRequest: {
+        BudgetDraft: {
             /** Format: int32 */
             accountId?: number | null;
             /** Format: int32 */
@@ -82216,6 +82205,17 @@ export interface components {
             spendingCents?: number;
             /** Format: int32 */
             year?: number | null;
+        };
+        BudgetMatch: {
+            /** Format: int32 */
+            budgetId: number;
+            categoryName: string;
+            name: string | null;
+            /** Format: int32 */
+            year: number;
+        };
+        BudgetMatchResponse: {
+            budget: components["schemas"]["BudgetMatch"] | null;
         };
         BudgetSide: {
             /** Format: int64 */
@@ -82510,6 +82510,14 @@ export interface components {
         };
         /** @enum {string} */
         CategoryDirection: "INCOME" | "EXPENSE" | "BOTH";
+        CategoryDraft: {
+            direction?: components["schemas"]["CategoryDirection"] | null;
+            donation?: boolean;
+            name?: string | null;
+            /** Format: int32 */
+            parentId?: number | null;
+            receiptKind?: components["schemas"]["ReceiptKind"] | null;
+        };
         CategoryRequest: {
             color?: string | null;
             isPublic?: boolean | null;
@@ -83365,6 +83373,14 @@ export interface components {
             note: string;
             /** Format: uuid */
             stationId: string;
+        };
+        CounterpartyDraft: {
+            address?: string | null;
+            bic?: string | null;
+            email?: string | null;
+            iban?: string | null;
+            name?: string | null;
+            note?: string | null;
         };
         CountResponse: {
             /** Format: int64 */
@@ -85679,14 +85695,6 @@ export interface components {
             /** Format: uuid */
             stationId: string;
         };
-        FinanceCategoryRequest: {
-            direction?: components["schemas"]["CategoryDirection"] | null;
-            donation?: boolean;
-            name?: string | null;
-            /** Format: int32 */
-            parentId?: number | null;
-            receiptKind?: components["schemas"]["ReceiptKind"] | null;
-        };
         FinanceClosedYear: {
             closedAt: components["schemas"]["Instant"];
             closedBy: string | null;
@@ -85712,14 +85720,6 @@ export interface components {
             templateId?: number;
             /** Format: int32 */
             year?: number;
-        };
-        FinanceCounterpartyRequest: {
-            address?: string | null;
-            bic?: string | null;
-            email?: string | null;
-            iban?: string | null;
-            name?: string | null;
-            note?: string | null;
         };
         FinanceCsvFormat: {
             mapping: components["schemas"]["FinanceCsvMapping"] | null;
@@ -86092,30 +86092,6 @@ export interface components {
             recipient?: components["schemas"]["FinanceDocumentRecipient"] | null;
             /** Format: int32 */
             templateId?: number;
-        };
-        FinanceInvoiceRequest: {
-            /** Format: int32 */
-            accountId?: number | null;
-            /** Format: int64 */
-            amountCents?: number | null;
-            /** Format: int32 */
-            categoryId?: number | null;
-            /** Format: int32 */
-            counterpartyId?: number | null;
-            counterpartyName?: string | null;
-            direction?: components["schemas"]["InvoiceDirection"] | null;
-            dueDate?: components["schemas"]["LocalDate"] | null;
-            /** Format: int32 */
-            fundId?: number | null;
-            invoiceDate?: components["schemas"]["LocalDate"] | null;
-            invoiceNumber?: string | null;
-            /** Format: int32 */
-            memberId?: number | null;
-            note?: string | null;
-            /** Format: int64 */
-            vatCents?: number | null;
-            /** Format: int32 */
-            vatRatePermille?: number | null;
         };
         FinanceOverview: {
             accounts: components["schemas"]["FinanceOverviewAccount"][];
@@ -87231,7 +87207,7 @@ export interface components {
             memberName: string;
             returned: components["schemas"]["Instant"] | null;
         };
-        HolderRequest: {
+        HolderDraft: {
             address?: string | null;
             exemptionNoticeDate?: components["schemas"]["LocalDate"] | null;
             exemptPurposes?: string | null;
@@ -87825,6 +87801,30 @@ export interface components {
         };
         /** @enum {string} */
         InvoiceDirection: "INCOMING" | "OUTGOING";
+        InvoiceDraft: {
+            /** Format: int32 */
+            accountId?: number | null;
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            counterpartyId?: number | null;
+            counterpartyName?: string | null;
+            direction?: components["schemas"]["InvoiceDirection"] | null;
+            dueDate?: components["schemas"]["LocalDate"] | null;
+            /** Format: int32 */
+            fundId?: number | null;
+            invoiceDate?: components["schemas"]["LocalDate"] | null;
+            invoiceNumber?: string | null;
+            /** Format: int32 */
+            memberId?: number | null;
+            note?: string | null;
+            /** Format: int64 */
+            vatCents?: number | null;
+            /** Format: int32 */
+            vatRatePermille?: number | null;
+        };
         InvoiceLine: {
             name: string;
             /** Format: int64 */
@@ -95596,15 +95596,7 @@ export interface components {
             reason?: string;
             status: components["schemas"]["TrackingStatus"];
         };
-        TransferImportRequest: {
-            sourceUrl?: string;
-            token?: string;
-        };
-        TransferOwnershipRequest: {
-            /** Format: int32 */
-            newOwnerMemberId?: number;
-        };
-        TransferRequest: {
+        TransferDraft: {
             /** Format: int64 */
             amountCents?: number;
             bookedOn?: components["schemas"]["LocalDate"] | null;
@@ -95617,6 +95609,14 @@ export interface components {
             toAccountId?: number;
             /** Format: int32 */
             toFundId?: number | null;
+        };
+        TransferImportRequest: {
+            sourceUrl?: string;
+            token?: string;
+        };
+        TransferOwnershipRequest: {
+            /** Format: int32 */
+            newOwnerMemberId?: number;
         };
         TransferStatusResponse: {
             readOnly: boolean;
@@ -96568,17 +96568,17 @@ export type BoardTicketKbLink = components['schemas']['BoardTicketKbLink'];
 export type BoardTicketLink = components['schemas']['BoardTicketLink'];
 export type BoardTicketTransitionResponse = components['schemas']['BoardTicketTransitionResponse'];
 export type BoardWeblink = components['schemas']['BoardWeblink'];
+export type BookingDraft = components['schemas']['BookingDraft'];
 export type BookingLine = components['schemas']['BookingLine'];
-export type BookingRequest = components['schemas']['BookingRequest'];
 export type BooleanConfig = components['schemas']['BooleanConfig'];
 export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
+export type BudgetDraft = components['schemas']['BudgetDraft'];
 export type BudgetMatch = components['schemas']['BudgetMatch'];
 export type BudgetMatchResponse = components['schemas']['BudgetMatchResponse'];
-export type BudgetRequest = components['schemas']['BudgetRequest'];
 export type BudgetSide = components['schemas']['BudgetSide'];
 export type BudgetView = components['schemas']['BudgetView'];
 export type BudgetVisibility = components['schemas']['BudgetVisibility'];
@@ -96626,6 +96626,7 @@ export type CatalogTransferPicture = components['schemas']['CatalogTransferPictu
 export type CatalogTransferProblem = components['schemas']['CatalogTransferProblem'];
 export type CatalogTransferQuestion = components['schemas']['CatalogTransferQuestion'];
 export type CategoryDirection = components['schemas']['CategoryDirection'];
+export type CategoryDraft = components['schemas']['CategoryDraft'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
 export type CategoryUsage = components['schemas']['CategoryUsage'];
 export type CategoryUsageResponse = components['schemas']['CategoryUsageResponse'];
@@ -96744,6 +96745,7 @@ export type CorrectRowRequest = components['schemas']['CorrectRowRequest'];
 export type CountDetail = components['schemas']['CountDetail'];
 export type CountdownConfig = components['schemas']['CountdownConfig'];
 export type Counterparty = components['schemas']['Counterparty'];
+export type CounterpartyDraft = components['schemas']['CounterpartyDraft'];
 export type CountResponse = components['schemas']['CountResponse'];
 export type CountUnit = components['schemas']['CountUnit'];
 export type CreateAndAssignRequest = components['schemas']['CreateAndAssignRequest'];
@@ -97053,10 +97055,8 @@ export type FinanceBooking = components['schemas']['FinanceBooking'];
 export type FinanceBudget = components['schemas']['FinanceBudget'];
 export type FinanceBudgetsConfig = components['schemas']['FinanceBudgetsConfig'];
 export type FinanceCategory = components['schemas']['FinanceCategory'];
-export type FinanceCategoryRequest = components['schemas']['FinanceCategoryRequest'];
 export type FinanceClosedYear = components['schemas']['FinanceClosedYear'];
 export type FinanceCollectiveReceiptIssue = components['schemas']['FinanceCollectiveReceiptIssue'];
-export type FinanceCounterpartyRequest = components['schemas']['FinanceCounterpartyRequest'];
 export type FinanceCsvFormat = components['schemas']['FinanceCsvFormat'];
 export type FinanceCsvMapping = components['schemas']['FinanceCsvMapping'];
 export type FinanceCsvPreset = components['schemas']['FinanceCsvPreset'];
@@ -97083,7 +97083,6 @@ export type FinanceGiveRequest = components['schemas']['FinanceGiveRequest'];
 export type FinanceHolder = components['schemas']['FinanceHolder'];
 export type FinanceInvoice = components['schemas']['FinanceInvoice'];
 export type FinanceInvoiceIssue = components['schemas']['FinanceInvoiceIssue'];
-export type FinanceInvoiceRequest = components['schemas']['FinanceInvoiceRequest'];
 export type FinanceOverview = components['schemas']['FinanceOverview'];
 export type FinanceOverviewAccount = components['schemas']['FinanceOverviewAccount'];
 export type FinanceOverviewBudget = components['schemas']['FinanceOverviewBudget'];
@@ -97232,7 +97231,7 @@ export type HibpConfigRequest = components['schemas']['HibpConfigRequest'];
 export type HibpConfigResponse = components['schemas']['HibpConfigResponse'];
 export type HiddenCategories = components['schemas']['HiddenCategories'];
 export type HistoryResponse = components['schemas']['HistoryResponse'];
-export type HolderRequest = components['schemas']['HolderRequest'];
+export type HolderDraft = components['schemas']['HolderDraft'];
 export type HourlyStats = components['schemas']['HourlyStats'];
 export type HourlyTotal = components['schemas']['HourlyTotal'];
 export type HourlyTrafficResponse = components['schemas']['HourlyTrafficResponse'];
@@ -97303,6 +97302,7 @@ export type InviteEntry = components['schemas']['InviteEntry'];
 export type InviteRequest = components['schemas']['InviteRequest'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
+export type InvoiceDraft = components['schemas']['InvoiceDraft'];
 export type InvoiceLine = components['schemas']['InvoiceLine'];
 export type InvoicePaymentRequest = components['schemas']['InvoicePaymentRequest'];
 export type InvoiceProcurement = components['schemas']['InvoiceProcurement'];
@@ -98383,9 +98383,9 @@ export type TotpConfirmRequest = components['schemas']['TotpConfirmRequest'];
 export type TrackingStatus = components['schemas']['TrackingStatus'];
 export type TransferBackendDescriptor = components['schemas']['TransferBackendDescriptor'];
 export type TransferContext = components['schemas']['TransferContext'];
+export type TransferDraft = components['schemas']['TransferDraft'];
 export type TransferImportRequest = components['schemas']['TransferImportRequest'];
 export type TransferOwnershipRequest = components['schemas']['TransferOwnershipRequest'];
-export type TransferRequest = components['schemas']['TransferRequest'];
 export type TransferStatusResponse = components['schemas']['TransferStatusResponse'];
 export type TransientKeyRequest = components['schemas']['TransientKeyRequest'];
 export type TrashEntry = components['schemas']['TrashEntry'];

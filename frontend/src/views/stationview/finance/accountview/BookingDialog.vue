@@ -20,7 +20,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {bookingCategories, bookingDraft, bookingProblem, bookingRequest, type BookingDraft} from './bookings'
+import {bookingCategories, bookingDraft, bookingProblem, bookingRequest, type BookingFormDraft} from './bookings'
 import PayeeFields from '@/components/finance/PayeeFields.vue'
 
 /**
@@ -50,7 +50,7 @@ const props = withDefaults(defineProps<{
 
 const {t} = useI18n()
 const PURPOSE_LIMIT = 140
-const draft = ref<BookingDraft>(bookingDraft(null, props.today))
+const draft = ref<BookingFormDraft>(bookingDraft(null, props.today))
 const problem = computed(() => bookingProblem(draft.value))
 const categoryChoices = computed(() => bookingCategories(props.categories, draft.value.direction, props.line?.booking.categoryId ?? null))
 

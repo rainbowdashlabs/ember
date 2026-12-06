@@ -19,7 +19,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {FinanceHolder} from '@/api/generated/schema'
 import {createHolder, updateHolder} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {holderDraft, holderRequest, type HolderDraft} from './holderDraft'
+import {holderDraft, holderRequest, type HolderFormDraft} from './holderDraft'
 import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
@@ -35,7 +35,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
-const draft = ref<HolderDraft>(holderDraft())
+const draft = ref<HolderFormDraft>(holderDraft())
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   const request = holderRequest(draft.value)

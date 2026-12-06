@@ -24,7 +24,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest, plannableSides, plannedCents, type BudgetDraft} from './budgetDraft'
+import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest, plannableSides, plannedCents, type BudgetFormDraft} from './budgetDraft'
 import {balanceOf, partsExceedFrame, type BudgetAmounts} from './budgets'
 import {formatCents} from './money'
 import BudgetOwnersField from './BudgetOwnersField.vue'
@@ -66,7 +66,7 @@ const props = withDefaults(defineProps<{
 }>(), {store: () => localBudgetStore()})
 
 const {t} = useI18n()
-const draft = ref<BudgetDraft>(budgetDraft(null, null, props.year))
+const draft = ref<BudgetFormDraft>(budgetDraft(null, null, props.year))
 const givenTo = ref<number[] | null>(null)
 
 const budget = computed(() => props.view?.budget ?? null)

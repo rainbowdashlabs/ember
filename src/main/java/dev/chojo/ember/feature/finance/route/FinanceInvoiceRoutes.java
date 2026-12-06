@@ -176,13 +176,12 @@ public class FinanceInvoiceRoutes implements Routes {
             summary = "Change what is known about an invoice",
             tags = {"Finance"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
-            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceInvoiceRequest.class)),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = InvoiceDraft.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var view = guards.requireInvoice(session, pathInt(ctx, "id"));
-        ctx.json(invoices.update(
-                session, view, ctx.bodyAsClass(FinanceInvoiceRequest.class).draft()));
+        ctx.json(invoices.update(session, view, ctx.bodyAsClass(InvoiceDraft.class)));
     }
 
     @OpenApi(
@@ -251,48 +250,6 @@ public class FinanceInvoiceRoutes implements Routes {
         var session = StationSession.from(ctx);
         payments.undo(session, guards.requireInvoice(session, pathInt(ctx, "id")));
         ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    /**
-     * What is entered about an invoice while checking it.
-     *
-     * @param amountCents     the gross amount, above zero
-     * @param vatRatePermille the VAT rate in tenths of a percent, such as 190 for 19 percent
-     * @param vatCents        the VAT contained in the gross amount
-     * @param fundId          the fund of a split account it belongs to; kept, or the first fund, when left out
-     */
-    public record FinanceInvoiceRequest(
-            @Nullable InvoiceDirection direction,
-            @Nullable Integer accountId,
-            @Nullable Integer categoryId,
-            @Nullable Integer counterpartyId,
-            @Nullable Integer memberId,
-            @Nullable String counterpartyName,
-            @Nullable String invoiceNumber,
-            @Nullable LocalDate invoiceDate,
-            @Nullable LocalDate dueDate,
-            @Nullable Long amountCents,
-            @Nullable Integer vatRatePermille,
-            @Nullable Long vatCents,
-            @Nullable String note,
-            @Nullable Integer fundId) {
-        InvoiceDraft draft() {
-            return new InvoiceDraft(
-                    direction,
-                    accountId,
-                    categoryId,
-                    counterpartyId,
-                    memberId,
-                    counterpartyName,
-                    invoiceNumber,
-                    invoiceDate,
-                    dueDate,
-                    amountCents,
-                    vatRatePermille,
-                    vatCents,
-                    note,
-                    fundId);
-        }
     }
 
     /**

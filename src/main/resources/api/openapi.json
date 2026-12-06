@@ -27308,7 +27308,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BookingRequest"
+                "$ref" : "#/components/schemas/BookingDraft"
               }
             }
           }
@@ -27403,7 +27403,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BookingRequest"
+                "$ref" : "#/components/schemas/BookingDraft"
               }
             }
           }
@@ -27944,7 +27944,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/FinanceInvoiceRequest"
+                "$ref" : "#/components/schemas/InvoiceDraft"
               }
             }
           }
@@ -28867,7 +28867,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BudgetRequest"
+                "$ref" : "#/components/schemas/BudgetDraft"
               }
             }
           }
@@ -28911,7 +28911,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BudgetRequest"
+                "$ref" : "#/components/schemas/BudgetDraft"
               }
             }
           }
@@ -30984,7 +30984,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BookingRequest"
+                "$ref" : "#/components/schemas/BookingDraft"
               }
             }
           }
@@ -31734,7 +31734,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BookingRequest"
+                "$ref" : "#/components/schemas/BookingDraft"
               }
             }
           }
@@ -31836,7 +31836,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BudgetRequest"
+                "$ref" : "#/components/schemas/BudgetDraft"
               }
             }
           }
@@ -31971,7 +31971,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BudgetRequest"
+                "$ref" : "#/components/schemas/BudgetDraft"
               }
             }
           }
@@ -32085,7 +32085,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/FinanceCategoryRequest"
+                "$ref" : "#/components/schemas/CategoryDraft"
               }
             }
           }
@@ -32140,7 +32140,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/FinanceCategoryRequest"
+                "$ref" : "#/components/schemas/CategoryDraft"
               }
             }
           }
@@ -32221,7 +32221,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/FinanceCounterpartyRequest"
+                "$ref" : "#/components/schemas/CounterpartyDraft"
               }
             }
           }
@@ -32276,7 +32276,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/FinanceCounterpartyRequest"
+                "$ref" : "#/components/schemas/CounterpartyDraft"
               }
             }
           }
@@ -33308,7 +33308,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/HolderRequest"
+                "$ref" : "#/components/schemas/HolderDraft"
               }
             }
           }
@@ -33363,7 +33363,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/HolderRequest"
+                "$ref" : "#/components/schemas/HolderDraft"
               }
             }
           }
@@ -33488,7 +33488,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/FinanceInvoiceRequest"
+                "$ref" : "#/components/schemas/InvoiceDraft"
               }
             }
           }
@@ -34833,7 +34833,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/TransferRequest"
+                "$ref" : "#/components/schemas/TransferDraft"
               }
             }
           }
@@ -34872,7 +34872,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/TransferRequest"
+                "$ref" : "#/components/schemas/TransferDraft"
               }
             }
           }
@@ -67814,34 +67814,7 @@
         },
         "required" : [ "id", "ticketId", "url", "title", "position" ]
       },
-      "BookingLine" : {
-        "type" : "object",
-        "properties" : {
-          "booking" : {
-            "$ref" : "#/components/schemas/FinanceBooking"
-          },
-          "otherAccountId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "otherAccountName" : {
-            "type" : [ "string", "null" ]
-          },
-          "otherFundId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "invoiceId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "confirmedBy" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "booking", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy" ]
-      },
-      "BookingRequest" : {
+      "BookingDraft" : {
         "type" : "object",
         "properties" : {
           "bookedOn" : {
@@ -67878,6 +67851,33 @@
             "format" : "int32"
           }
         }
+      },
+      "BookingLine" : {
+        "type" : "object",
+        "properties" : {
+          "booking" : {
+            "$ref" : "#/components/schemas/FinanceBooking"
+          },
+          "otherAccountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "otherAccountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "otherFundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "invoiceId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "confirmedBy" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "booking", "otherAccountId", "otherAccountName", "otherFundId", "invoiceId", "confirmedBy" ]
       },
       "BooleanConfig" : {
         "type" : "object",
@@ -67999,40 +67999,7 @@
         },
         "required" : [ "currentFolder", "folders", "files", "currentLevel", "folderLevels", "fileLevels", "folderReach", "fileReach" ]
       },
-      "BudgetMatch" : {
-        "type" : "object",
-        "properties" : {
-          "budgetId" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "name" : {
-            "type" : [ "string", "null" ]
-          },
-          "categoryName" : {
-            "type" : "string"
-          },
-          "year" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "budgetId", "name", "categoryName", "year" ]
-      },
-      "BudgetMatchResponse" : {
-        "type" : "object",
-        "properties" : {
-          "budget" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/BudgetMatch"
-            }, {
-              "type" : "null"
-            } ]
-          }
-        },
-        "required" : [ "budget" ]
-      },
-      "BudgetRequest" : {
+      "BudgetDraft" : {
         "type" : "object",
         "properties" : {
           "categoryId" : {
@@ -68074,6 +68041,39 @@
             "format" : "int32"
           }
         }
+      },
+      "BudgetMatch" : {
+        "type" : "object",
+        "properties" : {
+          "budgetId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "budgetId", "name", "categoryName", "year" ]
+      },
+      "BudgetMatchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "budget" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetMatch"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "budget" ]
       },
       "BudgetSide" : {
         "type" : "object",
@@ -68965,6 +68965,35 @@
       "CategoryDirection" : {
         "type" : "string",
         "enum" : [ "INCOME", "EXPENSE", "BOTH" ]
+      },
+      "CategoryDraft" : {
+        "type" : "object",
+        "properties" : {
+          "parentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "direction" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CategoryDirection"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "donation" : {
+            "type" : "boolean"
+          },
+          "receiptKind" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReceiptKind"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
       },
       "CategoryRequest" : {
         "type" : "object",
@@ -71533,6 +71562,29 @@
           }
         },
         "required" : [ "id", "stationId", "name", "iban", "bic", "address", "email", "note", "archived", "createdAt" ]
+      },
+      "CounterpartyDraft" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "iban" : {
+            "type" : [ "string", "null" ]
+          },
+          "bic" : {
+            "type" : [ "string", "null" ]
+          },
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "CreateAndAssignRequest" : {
         "type" : "object",
@@ -78302,35 +78354,6 @@
         },
         "required" : [ "id", "stationId", "parentId", "name", "direction", "archived", "donation", "receiptKind" ]
       },
-      "FinanceCategoryRequest" : {
-        "type" : "object",
-        "properties" : {
-          "parentId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "name" : {
-            "type" : [ "string", "null" ]
-          },
-          "direction" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/CategoryDirection"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "donation" : {
-            "type" : "boolean"
-          },
-          "receiptKind" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/ReceiptKind"
-            }, {
-              "type" : "null"
-            } ]
-          }
-        }
-      },
       "FinanceClosedYear" : {
         "type" : "object",
         "properties" : {
@@ -78395,29 +78418,6 @@
           "guardianId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
-          }
-        }
-      },
-      "FinanceCounterpartyRequest" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : [ "string", "null" ]
-          },
-          "iban" : {
-            "type" : [ "string", "null" ]
-          },
-          "bic" : {
-            "type" : [ "string", "null" ]
-          },
-          "address" : {
-            "type" : [ "string", "null" ]
-          },
-          "email" : {
-            "type" : [ "string", "null" ]
-          },
-          "note" : {
-            "type" : [ "string", "null" ]
           }
         }
       },
@@ -79408,73 +79408,6 @@
             }, {
               "type" : "null"
             } ]
-          },
-          "fundId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          }
-        }
-      },
-      "FinanceInvoiceRequest" : {
-        "type" : "object",
-        "properties" : {
-          "direction" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/InvoiceDirection"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "accountId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "categoryId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "counterpartyId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "memberId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "counterpartyName" : {
-            "type" : [ "string", "null" ]
-          },
-          "invoiceNumber" : {
-            "type" : [ "string", "null" ]
-          },
-          "invoiceDate" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "dueDate" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "amountCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "vatRatePermille" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "vatCents" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "note" : {
-            "type" : [ "string", "null" ]
           },
           "fundId" : {
             "type" : [ "integer", "null" ],
@@ -82743,7 +82676,7 @@
         },
         "required" : [ "id", "itemId", "memberId", "memberName", "memberIdentity", "givenOut", "returned", "corrected" ]
       },
-      "HolderRequest" : {
+      "HolderDraft" : {
         "type" : "object",
         "properties" : {
           "name" : {
@@ -84346,6 +84279,73 @@
       "InvoiceDirection" : {
         "type" : "string",
         "enum" : [ "INCOMING", "OUTGOING" ]
+      },
+      "InvoiceDraft" : {
+        "type" : "object",
+        "properties" : {
+          "direction" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceDirection"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "memberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "counterpartyName" : {
+            "type" : [ "string", "null" ]
+          },
+          "invoiceNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "invoiceDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dueDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "amountCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "vatRatePermille" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "vatCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "fundId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
       },
       "InvoiceLine" : {
         "type" : "object",
@@ -106894,27 +106894,7 @@
         },
         "required" : [ "status" ]
       },
-      "TransferImportRequest" : {
-        "type" : "object",
-        "properties" : {
-          "sourceUrl" : {
-            "type" : "string"
-          },
-          "token" : {
-            "type" : "string"
-          }
-        }
-      },
-      "TransferOwnershipRequest" : {
-        "type" : "object",
-        "properties" : {
-          "newOwnerMemberId" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
-      "TransferRequest" : {
+      "TransferDraft" : {
         "type" : "object",
         "properties" : {
           "fromAccountId" : {
@@ -106945,6 +106925,26 @@
           },
           "toFundId" : {
             "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "TransferImportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "sourceUrl" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TransferOwnershipRequest" : {
+        "type" : "object",
+        "properties" : {
+          "newOwnerMemberId" : {
+            "type" : "integer",
             "format" : "int32"
           }
         }

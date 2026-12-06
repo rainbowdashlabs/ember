@@ -20,7 +20,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {parseEuro} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {transferDraft, transferRequest, type TransferDraft} from './bookings'
+import {transferDraft, transferRequest, type TransferFormDraft} from './bookings'
 
 /**
  * Moves money from this account to another one the reader keeps the books of, or changes a transfer.
@@ -45,7 +45,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
-const draft = ref<TransferDraft>(transferDraft(null, props.today))
+const draft = ref<TransferFormDraft>(transferDraft(null, props.today))
 const cents = computed(() => parseEuro(draft.value.amount))
 const complete = computed(() => draft.value.otherAccountId !== null && draft.value.bookedOn !== '' && cents.value !== null && cents.value > 0)
 const ownFunds = computed(() => (props.funds ?? []).filter(fund => !fund.archived))

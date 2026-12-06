@@ -3,14 +3,14 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {CategoryDirection, type BudgetRequest, type FinanceBudget, type FinanceCategory, type RestrictionAudience} from '@/api/generated/schema'
+import {CategoryDirection, type BudgetDraft, type FinanceBudget, type FinanceCategory, type RestrictionAudience} from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import {toRestriction} from '@/components/input/restriction'
 import {categoryTree} from '@/components/finance/categories'
 import {centsAsInput, parseEuro} from '@/components/finance/money'
 
 /** A budget as its dialog edits it. */
-export interface BudgetDraft {
+export interface BudgetFormDraft {
     categoryId: number | null
     /** The account, or nothing for a budget of the whole station. */
     accountId: number | null
@@ -36,7 +36,7 @@ export interface BudgetDraft {
  * @param year   the financial year a new budget is for
  * @param owners the owners of the budget to change, as far as the reader sees them
  */
-export function budgetDraft(budget: FinanceBudget | null, parent: FinanceBudget | null, year: number, owners?: RestrictionAudience | null): BudgetDraft {
+export function budgetDraft(budget: FinanceBudget | null, parent: FinanceBudget | null, year: number, owners?: RestrictionAudience | null): BudgetFormDraft {
     if (budget) {
         return {
             categoryId: budget.categoryId,
@@ -101,7 +101,7 @@ export type BudgetProblem = 'category' | 'year' | 'spending' | 'income' | 'empty
  * @param draft the draft as the dialog holds it
  * @param sides the sides the chosen category takes
  */
-export function budgetProblem(draft: BudgetDraft, sides: PlannableSides = {spending: true, income: true}): BudgetProblem | null {
+export function budgetProblem(draft: BudgetFormDraft, sides: PlannableSides = {spending: true, income: true}): BudgetProblem | null {
     if (draft.categoryId === null) return 'category'
     if (!Number.isInteger(draft.year) || draft.year < 2000) return 'year'
     const spending = sides.spending ? typedCents(draft.spending) : 0
@@ -118,7 +118,7 @@ export function budgetProblem(draft: BudgetDraft, sides: PlannableSides = {spend
  * @param draft the draft as the dialog holds it
  * @param sides the sides the chosen category takes
  */
-export function plannedCents(draft: BudgetDraft, sides: PlannableSides): {spendingCents: number, incomeCents: number} {
+export function plannedCents(draft: BudgetFormDraft, sides: PlannableSides): {spendingCents: number, incomeCents: number} {
     return {
         spendingCents: sides.spending ? typedCents(draft.spending) ?? 0 : 0,
         incomeCents: sides.income ? typedCents(draft.income) ?? 0 : 0,
@@ -133,7 +133,7 @@ export function plannedCents(draft: BudgetDraft, sides: PlannableSides): {spendi
  * @param parentId the budget a new part is split from, or nothing
  * @param sides    the sides the chosen category takes
  */
-export function budgetRequest(draft: BudgetDraft, parentId: number | null, sides: PlannableSides = {spending: true, income: true}): BudgetRequest {
+export function budgetRequest(draft: BudgetFormDraft, parentId: number | null, sides: PlannableSides = {spending: true, income: true}): BudgetDraft {
     return {
         categoryId: draft.categoryId ?? undefined,
         accountId: draft.accountId,

@@ -29,7 +29,7 @@ import {
   type ReadableFund,
 } from '@/api/generated/schema'
 import {localFinanceSource, partnerFinanceSource} from '@/components/finance/financeSource'
-import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceDraft} from '@/components/finance/invoices'
+import {invoiceDraft, invoiceProblem, invoiceRequest, mayHandle, readyForApproval, type InvoiceFormDraft} from '@/components/finance/invoices'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -70,7 +70,7 @@ const source = computed(() => route.params.stationUid
   : localFinanceSource())
 
 const view = ref<InvoiceView | null>(null)
-const draft = ref<InvoiceDraft | null>(null)
+const draft = ref<InvoiceFormDraft | null>(null)
 const accounts = ref<ReadableAccount[]>([])
 const categories = ref<FinanceCategory[]>([])
 const members = ref<MemberCompletion[]>([])

@@ -19,7 +19,7 @@ import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {counterpartyDraft, counterpartyRequest, type CounterpartyDraft} from './counterparties'
+import {counterpartyDraft, counterpartyRequest, type CounterpartyFormDraft} from './counterparties'
 
 /**
  * Adds an entry to the address book, or changes one: who it is, the bank details money goes to, the
@@ -33,13 +33,13 @@ const props = defineProps<{
   /** The entry to change, or nothing for a new one. */
   entry: Counterparty | null
   /** What a new entry starts with, where something is known already. */
-  prefill?: Partial<CounterpartyDraft> | null
+  prefill?: Partial<CounterpartyFormDraft> | null
   /** Called with the entry as it was saved. */
   onSaved: (saved: Counterparty) => Promise<void> | void
 }>()
 
 const {t} = useI18n()
-const draft = ref<CounterpartyDraft>(counterpartyDraft(null))
+const draft = ref<CounterpartyFormDraft>(counterpartyDraft(null))
 
 const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
   const request = counterpartyRequest(draft.value)

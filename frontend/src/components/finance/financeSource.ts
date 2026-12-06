@@ -13,7 +13,7 @@ import type {
     FinanceExpectedPayment,
     AccountSummary,
     BookingLine,
-    BookingRequest,
+    BookingDraft,
     Counterparty,
     FinanceBooking,
     FinanceCsvFormat,
@@ -26,7 +26,7 @@ import type {
     FinanceYearState,
     FinanceCategory,
     FinanceFund,
-    FinanceInvoiceRequest,
+    InvoiceDraft,
     InvoiceDirection,
     InvoicePaymentRequest,
     InvoiceView,
@@ -69,8 +69,8 @@ export interface FinanceSource {
     memberBanks(): Promise<MemberBankDetails[]>
     summary(accountId: number, year?: number | null, fundId?: number | null): Promise<AccountSummary>
     bookings(accountId: number, year?: number | null, fundId?: number | null): Promise<BookingLine[]>
-    createBooking(accountId: number, request: BookingRequest): Promise<FinanceBooking>
-    updateBooking(bookingId: number, request: BookingRequest): Promise<FinanceBooking>
+    createBooking(accountId: number, request: BookingDraft): Promise<FinanceBooking>
+    updateBooking(bookingId: number, request: BookingDraft): Promise<FinanceBooking>
     removeBooking(bookingId: number): Promise<void>
     setOpening(accountId: number, request: OpeningRequest): Promise<AccountOpening>
     invoices(): Promise<InvoiceView[]>
@@ -79,7 +79,7 @@ export interface FinanceSource {
     /** Where the file of an invoice is served, for showing it inline. */
     invoiceFilePath(invoiceId: number, original?: boolean): string
     uploadInvoice(file: File, direction: InvoiceDirection): Promise<InvoiceView>
-    updateInvoice(invoiceId: number, request: FinanceInvoiceRequest): Promise<InvoiceView>
+    updateInvoice(invoiceId: number, request: InvoiceDraft): Promise<InvoiceView>
     approveInvoice(invoiceId: number): Promise<InvoiceView>
     setInvoiceCancelled(invoiceId: number, cancelled: boolean): Promise<InvoiceView>
     removeInvoice(invoiceId: number): Promise<void>

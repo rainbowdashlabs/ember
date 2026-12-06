@@ -9,7 +9,7 @@ import {
     InvoiceStatus,
     type FinanceCategory,
     type FinanceInvoice,
-    type FinanceInvoiceRequest,
+    type InvoiceDraft,
     type InvoiceView,
 } from '@/api/generated/schema'
 import {categoryTree} from './categories'
@@ -78,7 +78,7 @@ export function percentAsInput(permille: number): string {
 }
 
 /** An invoice as its form edits it. */
-export interface InvoiceDraft extends PayeeDraft {
+export interface InvoiceFormDraft extends PayeeDraft {
     direction: InvoiceDirection
     accountId: number | null
     /** The fund of a split account the invoice belongs to, or null for the first fund and on an account that is not split. */
@@ -101,7 +101,7 @@ export interface InvoiceDraft extends PayeeDraft {
  *
  * @param invoice the invoice
  */
-export function invoiceDraft(invoice: FinanceInvoice): InvoiceDraft {
+export function invoiceDraft(invoice: FinanceInvoice): InvoiceFormDraft {
     return {
         direction: invoice.direction,
         accountId: invoice.accountId,
@@ -130,7 +130,7 @@ export type InvoiceProblem = 'amount' | 'vatRate' | 'vat'
  *
  * @param draft the form
  */
-export function invoiceProblem(draft: InvoiceDraft): InvoiceProblem | null {
+export function invoiceProblem(draft: InvoiceFormDraft): InvoiceProblem | null {
     const amount = draft.amount.trim() === '' ? null : parseEuro(draft.amount)
     if (draft.amount.trim() !== '' && (amount === null || amount <= 0)) return 'amount'
     const rate = draft.vatRate.trim() === '' ? null : parsePercent(draft.vatRate)
@@ -146,7 +146,7 @@ export function invoiceProblem(draft: InvoiceDraft): InvoiceProblem | null {
  *
  * @param draft the form
  */
-export function readyForApproval(draft: InvoiceDraft): boolean {
+export function readyForApproval(draft: InvoiceFormDraft): boolean {
     return draft.accountId !== null && draft.categoryId !== null && invoiceProblem(draft) === null && draft.amount.trim() !== ''
 }
 
@@ -156,7 +156,7 @@ export function readyForApproval(draft: InvoiceDraft): boolean {
  *
  * @param draft the form
  */
-export function invoiceRequest(draft: InvoiceDraft): FinanceInvoiceRequest {
+export function invoiceRequest(draft: InvoiceFormDraft): InvoiceDraft {
     const optional = (text: string) => text.trim() === '' ? null : text.trim()
     return {
         direction: draft.direction,

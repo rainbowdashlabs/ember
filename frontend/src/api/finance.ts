@@ -14,17 +14,17 @@ import type {
     AccountSetup,
     AccountSummary,
     BookingLine,
-    BookingRequest,
-    BudgetRequest,
+    BookingDraft,
+    BudgetDraft,
     BudgetMatchResponse,
     BudgetView,
     Counterparty,
     FinanceBooking,
     FinanceBudget,
     FinanceCategory,
-    FinanceCategoryRequest,
+    CategoryDraft,
     FinanceCollectiveReceiptIssue,
-    FinanceCounterpartyRequest,
+    CounterpartyDraft,
     FinanceDocument,
     FinanceDocumentKind,
     FinanceDocumentMail,
@@ -47,7 +47,7 @@ import type {
     FinanceCsvMapping,
     FinanceCsvPreset,
     FinanceInvoiceIssue,
-    FinanceInvoiceRequest,
+    InvoiceDraft,
     FinanceOverview,
     FinanceOwnDues,
     FinanceReceiptDonor,
@@ -61,7 +61,7 @@ import type {
     FinanceSettingsResponse,
     FinanceYearState,
     FinanceTemplateChoice,
-    HolderRequest,
+    HolderDraft,
     InvoiceDirection,
     InvoicePaymentRequest,
     InvoiceView,
@@ -70,13 +70,13 @@ import type {
     OpeningRequest,
     ReadableAccount,
     RestrictionAudience,
-    TransferRequest,
+    TransferDraft,
     FinanceStatement,
     FinanceStatementDecision,
     FinanceStatementView,
 } from './generated/schema'
 
-const holders = createCrudResource<FinanceHolder, HolderRequest>('/finance/holders')
+const holders = createCrudResource<FinanceHolder, HolderDraft>('/finance/holders')
 
 /** The parties the station's money belongs to. */
 export const listHolders = holders.list
@@ -120,7 +120,7 @@ export async function saveFinanceSettings(request: FinanceSettingsRequest): Prom
     return res.data
 }
 
-const categories = createCrudResource<FinanceCategory, FinanceCategoryRequest>('/finance/categories')
+const categories = createCrudResource<FinanceCategory, CategoryDraft>('/finance/categories')
 
 /** The station's categories, each top-level one followed by the ones below it. */
 export const listCategories = categories.list
@@ -135,7 +135,7 @@ export async function setCategoryArchived(id: number, archived: boolean): Promis
     return res.data
 }
 
-const budgets = createCrudResource<BudgetView, BudgetRequest, BudgetRequest, BudgetView, FinanceBudget, FinanceBudget>('/finance/budgets')
+const budgets = createCrudResource<BudgetView, BudgetDraft, BudgetDraft, BudgetView, FinanceBudget, FinanceBudget>('/finance/budgets')
 
 /**
  * The budgets the reader sees in a financial year, each with what it holds and used on either side.
@@ -229,7 +229,7 @@ export function memberPaymentCodePath(memberId: number): string {
     return `/finance/members/${memberId}/payment-code`
 }
 
-const counterparties = createCrudResource<Counterparty, FinanceCounterpartyRequest>('/finance/counterparties')
+const counterparties = createCrudResource<Counterparty, CounterpartyDraft>('/finance/counterparties')
 
 /** The address book of the station's finances, archived entries last. */
 export const listCounterparties = counterparties.list
@@ -355,13 +355,13 @@ export async function removeFund(fundId: number): Promise<void> {
 }
 
 /** Books money in or out of an account. */
-export async function createBooking(accountId: number, request: BookingRequest): Promise<FinanceBooking> {
+export async function createBooking(accountId: number, request: BookingDraft): Promise<FinanceBooking> {
     const res = await client.post<FinanceBooking>(`/finance/accounts/${accountId}/bookings`, request)
     return res.data
 }
 
 /** Changes a booking that is not part of a transfer. */
-export async function updateBooking(id: number, request: BookingRequest): Promise<FinanceBooking> {
+export async function updateBooking(id: number, request: BookingDraft): Promise<FinanceBooking> {
     const res = await client.put<FinanceBooking>(`/finance/bookings/${id}`, request)
     return res.data
 }
@@ -372,13 +372,13 @@ export async function removeBooking(id: number): Promise<void> {
 }
 
 /** Moves money from one account to another, booked on both. */
-export async function createTransfer(request: TransferRequest): Promise<FinanceBooking[]> {
+export async function createTransfer(request: TransferDraft): Promise<FinanceBooking[]> {
     const res = await client.post<FinanceBooking[]>('/finance/transfers', request)
     return res.data
 }
 
 /** Changes the day, the amount and the purpose of a transfer, named by either of its bookings. */
-export async function updateTransfer(bookingId: number, request: TransferRequest): Promise<FinanceBooking[]> {
+export async function updateTransfer(bookingId: number, request: TransferDraft): Promise<FinanceBooking[]> {
     const res = await client.put<FinanceBooking[]>(`/finance/transfers/${bookingId}`, request)
     return res.data
 }
@@ -421,7 +421,7 @@ export async function uploadInvoice(file: File, direction: InvoiceDirection, tit
 }
 
 /** Changes what is known about an invoice. */
-export async function updateInvoice(id: number, request: FinanceInvoiceRequest): Promise<InvoiceView> {
+export async function updateInvoice(id: number, request: InvoiceDraft): Promise<InvoiceView> {
     const res = await client.put<InvoiceView>(`/finance/invoices/${id}`, request)
     return res.data
 }
