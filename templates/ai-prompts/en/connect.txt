@@ -13,7 +13,9 @@ JSON Schema:
         {"left": "Term A", "right": "Definition A"},
         {"left": "Term B", "right": "Definition B"},
         {"left": "Term C", "right": "Definition C"}
-      ]
+      ],
+      "distractors": ["Definition that matches no term"],
+      "distractorSide": "RIGHT"
     }
   }
 ]
@@ -21,4 +23,6 @@ JSON Schema:
 Rules:
 - Each question must have at least 3 pairs
 - Assignments must be unambiguous
-- Use the same language as the user prompt- Do not create duplicate or nearly identical questions. Each question must be clearly different in content.
+- Optionally 1 to 2 distractors: entries that match nothing, on one side only ("distractorSide": "LEFT" or "RIGHT"). They must sound plausible but must not match any entry of the other side. Leave out "distractors" when there are none.
+- Use the same language as the user prompt
+- Do not create duplicate or nearly identical questions. Each question must be clearly different in content.

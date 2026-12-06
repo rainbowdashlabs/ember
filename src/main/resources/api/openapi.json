@@ -5866,6 +5866,43 @@
         }
       }
     },
+    "/api/v1/ai/connect-distractors" : {
+      "post" : {
+        "summary" : "Suggest entries for a matching question that pair with nothing",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiGenerateResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectDistractorRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/convert" : {
       "post" : {
         "summary" : "Rewrite one question as another question type, without saving it",
@@ -64353,6 +64390,47 @@
           }
         },
         "required" : [ "pairs", "distractors", "distractorSide", "pointsPerCorrect" ]
+      },
+      "ConnectDistractorRequest" : {
+        "type" : "object",
+        "properties" : {
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "pairs" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Pair"
+            }
+          },
+          "distractors" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "distractorSide" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Side"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
       },
       "ConnectView" : {
         "type" : "object",

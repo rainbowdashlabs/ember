@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.BodyRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiService;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -137,6 +139,39 @@ class AiRoutesTest {
             assertEquals(
                     QuizRefusal.AI_GENERATION_NOT_HERE,
                     refusalOf(client.get(PREFIX + "/ai/generate-questions/job-2", editor)));
+        });
+    }
+
+    /** Distractor suggestions work on the question as written, for the reader's station, at most five at a time. */
+    @Test
+    void matchingDistractorsAreSuggestedForTheWrittenPairs() {
+        var pairs = List.of(new QuestionConfig.Connect.Pair("LF", "Löschfahrzeug"));
+        var written = new QuestionConfig.Connect(pairs, List.of("ELW"), QuestionConfig.Connect.Side.LEFT, 0);
+        when(ai.connectDistractors(STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null, "Ordne zu", written, 5))
+                .thenReturn(List.of("HLF"));
+        when(ai.connectDistractors(
+                        eq(STATION), eq(TestSessions.ACCOUNT_ID), eq(AiVendor.OPENAI), isNull(), eq(""), any(), eq(2)))
+                .thenThrow(new IllegalStateException("offline"));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var suggested = client.post(PREFIX + "/ai/connect-distractors", body("""
+                    {"provider":"CLAUDE","title":"Ordne zu","pairs":[{"left":"LF","right":"Löschfahrzeug"}],
+                     "distractors":["ELW"],"distractorSide":"LEFT","count":9}"""), editor);
+            assertEquals("HLF", json(suggested).get("answers").get(0).asString());
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_FAILED,
+                    refusalOf(client.post(PREFIX + "/ai/connect-distractors", body("""
+                            {"pairs":[{"left":"LF","right":"Löschfahrzeug"}]}"""), editor)));
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_NEEDS_THE_RIGHT_ANSWER,
+                    refusalOf(client.post(PREFIX + "/ai/connect-distractors", body("{\"pairs\":[]}"), editor)));
+            var member = harness.as(TestSessions.member(STATION));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/ai/connect-distractors", body("""
+                            {"pairs":[{"left":"LF","right":"Löschfahrzeug"}]}"""), member)
+                            .code());
         });
     }
 

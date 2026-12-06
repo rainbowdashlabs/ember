@@ -53,6 +53,11 @@ public sealed interface QuestionConfig {
                     : (int) options.stream().filter(ChoiceOption::correct).count();
         }
 
+        /** The same question with other options; the stored points per correct option stay as they were. */
+        public MultipleChoice withOptions(List<ChoiceOption> options) {
+            return new MultipleChoice(options, pointsPerCorrect);
+        }
+
         public record ChoiceOption(String text, boolean correct) {}
     }
 
@@ -93,6 +98,11 @@ public sealed interface QuestionConfig {
         @Override
         public int gradableItemCount() {
             return pairs == null ? 0 : pairs.size();
+        }
+
+        /** The same question with other distractors; the stored points per correct pair stay as they were. */
+        public Connect withDistractors(List<String> distractors) {
+            return new Connect(pairs, distractors, distractorSide, pointsPerCorrect);
         }
 
         /** The side the distractors stand on. */

@@ -11,6 +11,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiService;
 import dev.chojo.ember.feature.quiz.service.AiService.ModelInfo;
@@ -68,6 +69,7 @@ public class AiRoutes implements Routes {
         routes.delete(prefix + "/ai/providers/{provider}", this::deleteProvider, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/providers/{provider}/models", this::fetchModels, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/generate", this::generate, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/connect-distractors", this::connectDistractors, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/generate-questions", this::generateQuestions, StationPermission.TEST_CATALOG_EDIT);
         routes.get(
                 prefix + "/ai/generate-questions/{jobId}", this::pollGeneration, StationPermission.TEST_CATALOG_EDIT);
@@ -207,6 +209,45 @@ public class AiRoutes implements Routes {
         }
     }
 
+    /**
+     * Suggests entries for the distractor side of a matching question as it is being written, so they can be
+     * checked before the question is saved.
+     */
+    @OpenApi(
+            path = "/api/v1/ai/connect-distractors",
+            methods = HttpMethod.POST,
+            summary = "Suggest entries for a matching question that pair with nothing",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ConnectDistractorRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = AiGenerateResponse.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void connectDistractors(Context ctx) {
+        var session = StationSession.from(ctx);
+        var req = ctx.bodyAsClass(ConnectDistractorRequest.class);
+        var pairs = Objects.requireNonNullElse(req.pairs(), List.<QuestionConfig.Connect.Pair>of());
+        if (pairs.isEmpty()) throw QuizRefusal.AI_GENERATION_NEEDS_THE_RIGHT_ANSWER.raise();
+        var connect = new QuestionConfig.Connect(
+                pairs, Objects.requireNonNullElse(req.distractors(), List.of()), req.distractorSide(), 0);
+        try {
+            ctx.json(new AiGenerateResponse(aiService.connectDistractors(
+                    session.stationId(),
+                    session.accountId(),
+                    Objects.requireNonNullElse(req.provider(), AiVendor.OPENAI),
+                    req.model(),
+                    Objects.requireNonNullElse(req.title(), ""),
+                    connect,
+                    Math.clamp(Objects.requireNonNullElse(req.count(), 2), 1, 5))));
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid argument during AI distractor generation", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (Exception e) {
+            log.warn("AI distractor generation failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
     @OpenApi(
             path = "/api/v1/ai/generate-questions",
             methods = HttpMethod.POST,
@@ -317,4 +358,20 @@ public class AiRoutes implements Routes {
             @Nullable Integer count) {}
 
     public record AiGenerateResponse(List<String> answers) {}
+
+    /**
+     * A matching question as it is being written, for distractor suggestions.
+     *
+     * @param distractors    the distractors it already has, which the suggestions do not repeat
+     * @param distractorSide the side the suggestions are for, right when not set
+     * @param count          how many to suggest, two when not set, at most five
+     */
+    public record ConnectDistractorRequest(
+            @Nullable AiVendor provider,
+            @Nullable String model,
+            @Nullable String title,
+            @Nullable List<QuestionConfig.Connect.Pair> pairs,
+            @Nullable List<String> distractors,
+            QuestionConfig.Connect.@Nullable Side distractorSide,
+            @Nullable Integer count) {}
 }

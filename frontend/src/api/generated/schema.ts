@@ -8251,6 +8251,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/connect-distractors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest entries for a matching question that pair with nothing */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ConnectDistractorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AiGenerateResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/convert": {
         parameters: {
             query?: never;
@@ -76364,6 +76413,16 @@ export interface components {
             pairs: components["schemas"]["Pair"][] | null;
             pointsPerCorrect: number;
         };
+        ConnectDistractorRequest: {
+            /** Format: int32 */
+            count?: number | null;
+            distractors?: string[] | null;
+            distractorSide?: components["schemas"]["Side"] | null;
+            model?: string | null;
+            pairs?: components["schemas"]["Pair"][] | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            title?: string | null;
+        };
         ConnectView: {
             leftItems: string[];
             rightItems: string[];
@@ -88783,6 +88842,7 @@ export type CommentResponse = components['schemas']['CommentResponse'];
 export type CompleteCheckRequest = components['schemas']['CompleteCheckRequest'];
 export type CompleteContainerCheckRequest = components['schemas']['CompleteContainerCheckRequest'];
 export type Connect = components['schemas']['Connect'];
+export type ConnectDistractorRequest = components['schemas']['ConnectDistractorRequest'];
 export type ConnectView = components['schemas']['ConnectView'];
 export type ConsentChangesResponse = components['schemas']['ConsentChangesResponse'];
 export type ConsentStatusResponse = components['schemas']['ConsentStatusResponse'];

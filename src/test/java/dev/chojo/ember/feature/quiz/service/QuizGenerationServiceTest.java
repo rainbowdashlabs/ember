@@ -33,6 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -198,6 +200,69 @@ class QuizGenerationServiceTest {
                         anyInt(), any(), eq("Colour?"), any(), any(), eq(0.0), eq(false), contains("Green"), anyInt());
         verify(questions).markRewrittenByAi(41);
         verify(questions, never()).markRewrittenByAi(42);
+    }
+
+    /** Matching questions without distractors get two on their side; those with some are left as they are. */
+    @Test
+    void matchingQuestionsWithoutDistractorsGetTwo() {
+        catalog(STATION);
+        var pairs = List.of(new QuestionConfig.Connect.Pair("LF", "Löschfahrzeug"));
+        var bare = new QuestionConfig.Connect(pairs, List.of(), QuestionConfig.Connect.Side.LEFT, 1);
+        var without = question(QuizQuestionType.CONNECT, bare);
+        when(without.title()).thenReturn("Ordne zu");
+        when(without.id()).thenReturn(51);
+        var with = question(
+                QuizQuestionType.CONNECT,
+                new QuestionConfig.Connect(pairs, List.of("ELW"), QuestionConfig.Connect.Side.RIGHT, 1));
+        when(with.id()).thenReturn(52);
+        when(questions.findQuestions(CATALOG)).thenReturn(List.of(without, with));
+        when(ai.connectDistractors(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Ordne zu", bare, 2))
+                .thenReturn(List.of("HLF", "TLF"));
+
+        var result =
+                service.fillDistractors(STATION, ACCOUNT, CATALOG, new BatchGenerateRequest(AiVendor.CLAUDE, null, 3));
+
+        assertEquals(1, result.generatedCount());
+        verify(questions)
+                .updateQuestion(
+                        eq(51),
+                        any(),
+                        eq("Ordne zu"),
+                        any(),
+                        any(),
+                        anyDouble(),
+                        anyBoolean(),
+                        contains("\"distractors\":[\"HLF\",\"TLF\"],\"distractorSide\":\"LEFT\""),
+                        anyInt());
+        verify(questions).markRewrittenByAi(51);
+        verify(questions, never()).markRewrittenByAi(52);
+    }
+
+    /** Points per correct pair left unset stay unset, so the question keeps scoring as it did. */
+    @Test
+    void addedDistractorsKeepUnsetPointsPerPair() {
+        catalog(STATION);
+        var bare = new QuestionConfig.Connect(List.of(new QuestionConfig.Connect.Pair("LF", "Löschfahrzeug")), 0);
+        var question = question(QuizQuestionType.CONNECT, bare);
+        when(question.title()).thenReturn("Ordne zu");
+        when(question.id()).thenReturn(53);
+        when(questions.findQuestions(CATALOG)).thenReturn(List.of(question));
+        when(ai.connectDistractors(STATION, ACCOUNT, AiVendor.CLAUDE, null, "Ordne zu", bare, 2))
+                .thenReturn(List.of("HLF"));
+
+        service.fillDistractors(STATION, ACCOUNT, CATALOG, new BatchGenerateRequest(AiVendor.CLAUDE, null, 3));
+
+        verify(questions)
+                .updateQuestion(
+                        eq(53),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        anyDouble(),
+                        anyBoolean(),
+                        contains("\"pointsPerCorrect\":0.0"),
+                        anyInt());
     }
 
     @Test

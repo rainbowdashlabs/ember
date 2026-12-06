@@ -41,6 +41,7 @@ import java.util.stream.Collectors;
 public class QuizGenerationService {
     private static final Logger log = LoggerFactory.getLogger(QuizGenerationService.class);
     private static final int DEFAULT_TOTAL_OPTIONS = 5;
+    private static final int CONNECT_DISTRACTORS = 2;
 
     private final ConcurrentHashMap<String, GenerationJob> jobs = new ConcurrentHashMap<>();
     private final AiService aiService;
@@ -109,8 +110,8 @@ public class QuizGenerationService {
 
     /**
      * Tops up every multiple-choice question of a catalog with wrong answers until it offers the
-     * requested number of options. A question that fails is named in the result and the rest
-     * carry on.
+     * requested number of options, and gives every matching question without distractors two entries that pair
+     * with nothing, on its distractor side. A question that fails is named in the result and the rest carry on.
      */
     public BatchResult fillDistractors(int stationId, int accountId, int catalogId, BatchGenerateRequest request) {
         QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId);
@@ -129,9 +130,11 @@ public class QuizGenerationService {
 
     private boolean fillDistractors(
             int stationId, int accountId, QuizQuestion question, int targetTotal, BatchGenerateRequest request) {
-        if (!(question.config() instanceof QuestionConfig.MultipleChoice(var options, var pointsPerCorrect))) {
-            return false;
+        if (question.config() instanceof QuestionConfig.Connect connect) {
+            return fillConnectDistractors(stationId, accountId, question, connect, request);
         }
+        if (!(question.config() instanceof QuestionConfig.MultipleChoice choice)) return false;
+        var options = choice.options();
         if (options == null || options.isEmpty() || options.size() >= targetTotal) return false;
         var correctParts = options.stream()
                 .filter(QuestionConfig.MultipleChoice.ChoiceOption::correct)
@@ -148,8 +151,7 @@ public class QuizGenerationService {
                 targetTotal - options.size());
         var updatedOptions = new ArrayList<>(options);
         newAnswers.forEach(answer -> updatedOptions.add(new QuestionConfig.MultipleChoice.ChoiceOption(answer, false)));
-        String config =
-                Json.MAPPER.writeValueAsString(new QuestionConfig.MultipleChoice(updatedOptions, pointsPerCorrect));
+        String config = Json.CONFIG_MAPPER.writeValueAsString(choice.withOptions(updatedOptions));
         questionService.updateQuestion(
                 question.id(),
                 question.categoryId(),
@@ -159,6 +161,37 @@ public class QuizGenerationService {
                 question.points(),
                 question.autoPoints(),
                 config,
+                question.position());
+        questionService.markRewrittenByAi(question.id());
+        return true;
+    }
+
+    private boolean fillConnectDistractors(
+            int stationId,
+            int accountId,
+            QuizQuestion question,
+            QuestionConfig.Connect connect,
+            BatchGenerateRequest request) {
+        if (!connect.distractors().isEmpty() || connect.gradableItemCount() == 0) return false;
+        var suggested = aiService.connectDistractors(
+                stationId,
+                accountId,
+                QuizAiSupport.providerOf(request.provider()),
+                request.model(),
+                question.title(),
+                connect,
+                CONNECT_DISTRACTORS);
+        if (suggested.isEmpty()) return false;
+        var config = connect.withDistractors(suggested);
+        questionService.updateQuestion(
+                question.id(),
+                question.categoryId(),
+                question.title(),
+                question.description(),
+                question.imageUrl(),
+                question.points(),
+                question.autoPoints(),
+                Json.CONFIG_MAPPER.writeValueAsString(config),
                 question.position());
         questionService.markRewrittenByAi(question.id());
         return true;
