@@ -190,8 +190,12 @@ class LetterEdgeServiceTest extends RepositoryTestBase {
         assertEquals(cluster.homeStationId(), setting.footerLibrary());
         assertEquals(north.id(), setting.headerLibrary());
 
-        assertTrue(edges.list(northOwner).stream()
-                .anyMatch(listed -> listed.id() == variant.id() && listed.ofAssociation()));
+        var listed = edges.list(northOwner).stream()
+                .filter(edge -> edge.id() == variant.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(listed.ofAssociation());
+        assertEquals(stationRepo.requireUid(cluster.homeStationId()), listed.libraryUid());
         refused(
                 DocumentRefusal.LETTER_EDGE_KEPT_BY_ASSOCIATION,
                 () -> edges.update(
@@ -203,7 +207,7 @@ class LetterEdgeServiceTest extends RepositoryTestBase {
                         aloneOwner,
                         letter("Fremd", "Text").footerEdge(variant.id()).build(),
                         author));
-        assertTrue(edges.list(aloneOwner).stream().noneMatch(listed -> listed.id() == variant.id()));
+        assertTrue(edges.list(aloneOwner).stream().noneMatch(other -> other.id() == variant.id()));
     }
 
     @Test

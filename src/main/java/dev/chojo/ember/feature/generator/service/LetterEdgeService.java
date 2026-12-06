@@ -27,7 +27,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The shared headers and footers of a station or an association: several named variants of each, which
@@ -85,8 +87,13 @@ public class LetterEdgeService {
      */
     public List<LetterEdgeResponse> list(Owner owner) {
         var uses = edges.useCounts(owner);
+        var libraries = new HashMap<Owner, UUID>();
         return edges.findReachable(owner).stream()
-                .map(edge -> LetterEdgeResponse.of(edge, owner, uses.getOrDefault(edge.id(), 0)))
+                .map(edge -> LetterEdgeResponse.of(
+                        edge,
+                        owner,
+                        uses.getOrDefault(edge.id(), 0),
+                        libraries.computeIfAbsent(edge.owner(), stores::libraryUidOf)))
                 .toList();
     }
 
@@ -107,7 +114,7 @@ public class LetterEdgeService {
             return edges.create(owner, part, checked.name(), checked.rows(), checked.font(), request.isDefault());
         });
         log.info("Letter {} {} created for {} by account {}", part, edge.id(), owner, authorId);
-        return LetterEdgeResponse.of(edge, owner, 0);
+        return LetterEdgeResponse.of(edge, owner, 0, stores.libraryUidOf(owner));
     }
 
     /**
@@ -135,7 +142,7 @@ public class LetterEdgeService {
                 .filter(template -> !template.archived())
                 .count();
         log.info("Letter {} {} changed, reaching {} templates in use", existing.part(), id, uses);
-        return LetterEdgeResponse.of(changed.edge(), owner, uses);
+        return LetterEdgeResponse.of(changed.edge(), owner, uses, stores.libraryUidOf(owner));
     }
 
     /**
@@ -229,6 +236,8 @@ public class LetterEdgeService {
      * @param ofAssociation whether the association keeps it, which a station prints but does not change
      * @param uses          how many templates in use print it
      * @param updatedAt     when it was last changed
+     * @param libraryUid    the station whose media library its pictures come from: its own station, or
+     *                      the home station of its association
      */
     public record LetterEdgeResponse(
             int id,
@@ -239,9 +248,10 @@ public class LetterEdgeService {
             boolean isDefault,
             boolean ofAssociation,
             int uses,
-            Instant updatedAt) {
+            Instant updatedAt,
+            UUID libraryUid) {
 
-        static LetterEdgeResponse of(LetterEdge edge, Owner reader, int uses) {
+        static LetterEdgeResponse of(LetterEdge edge, Owner reader, int uses, UUID libraryUid) {
             return new LetterEdgeResponse(
                     edge.id(),
                     edge.part(),
@@ -251,7 +261,8 @@ public class LetterEdgeService {
                     edge.isDefault(),
                     !edge.owner().equals(reader),
                     uses,
-                    edge.updatedAt());
+                    edge.updatedAt(),
+                    libraryUid);
         }
     }
 }

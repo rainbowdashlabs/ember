@@ -21,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
@@ -41,7 +42,7 @@ class LetterEdgeRoutesTest {
     private static final Owner.Station STATION = new Owner.Station(3);
     private static final Owner.Association ASSOCIATION = new Owner.Association(7);
     private static final LetterEdgeResponse EDGE = new LetterEdgeResponse(
-            5, LetterEdgePart.HEADER, "Standard", List.of(), null, true, false, 2, Instant.EPOCH);
+            5, LetterEdgePart.HEADER, "Standard", List.of(), null, true, false, 2, Instant.EPOCH, UUID.randomUUID());
 
     private LetterEdgeService edges;
     private RouteHarness harness;
@@ -68,7 +69,8 @@ class LetterEdgeRoutesTest {
                     200,
                     client.put(PREFIX + "/letter-edges/5", body("{\"name\": \"Neu\", \"isDefault\": true}"), editor)
                             .code());
-            assertEquals(204, client.delete(PREFIX + "/letter-edges/5", null, editor).code());
+            assertEquals(
+                    204, client.delete(PREFIX + "/letter-edges/5", null, editor).code());
         });
 
         verify(edges).list(STATION);
@@ -100,7 +102,8 @@ class LetterEdgeRoutesTest {
                             .code());
             assertEquals(
                     204,
-                    client.delete(PREFIX + "/cluster/letter-edges/5", null, editor).code());
+                    client.delete(PREFIX + "/cluster/letter-edges/5", null, editor)
+                            .code());
         });
 
         verify(edges).list(ASSOCIATION);
@@ -116,7 +119,8 @@ class LetterEdgeRoutesTest {
             var editor = harness.as(TestSessions.clusterMember(7, ClusterPermission.CLUSTER_DOCUMENT_TEMPLATE_EDIT));
             assertEquals(
                     404,
-                    client.delete(PREFIX + "/cluster/letter-edges/9", null, editor).code());
+                    client.delete(PREFIX + "/cluster/letter-edges/9", null, editor)
+                            .code());
         });
     }
 
@@ -135,7 +139,8 @@ class LetterEdgeRoutesTest {
                     client.put(PREFIX + "/cluster/letter-edges/5", body("{}"), station)
                             .code());
             assertEquals(
-                    403, client.delete(PREFIX + "/letter-edges/5", null, association).code());
+                    403,
+                    client.delete(PREFIX + "/letter-edges/5", null, association).code());
         });
     }
 }

@@ -80972,6 +80972,8 @@ export interface components {
             /** Format: int32 */
             id: number;
             isDefault: boolean;
+            /** Format: uuid */
+            libraryUid: string;
             name: string;
             ofAssociation: boolean;
             part: components["schemas"]["LetterEdgePart"];

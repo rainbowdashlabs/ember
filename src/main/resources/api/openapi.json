@@ -77256,9 +77256,13 @@
           },
           "updatedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "libraryUid" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         },
-        "required" : [ "id", "part", "name", "rows", "font", "isDefault", "ofAssociation", "uses", "updatedAt" ]
+        "required" : [ "id", "part", "name", "rows", "font", "isDefault", "ofAssociation", "uses", "updatedAt", "libraryUid" ]
       },
       "LetterImport" : {
         "type" : "object",

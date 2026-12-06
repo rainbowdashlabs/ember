@@ -204,6 +204,7 @@ export const STATION_NAV: Entry[] = [
             {kind: 'page', key: 'documents-store', label: 'sidebar.documentStore', icon: 'box-archive', to: '/station/documents/store', visible: canAny(StationPermission.DOCUMENT_READ, StationPermission.DOCUMENT_READ_MEMBER)},
             {kind: 'page', key: 'documents-templates', label: 'sidebar.documentTemplates', icon: 'file-signature', to: '/station/documents/templates', visible: can(StationPermission.DOCUMENT_TEMPLATE_EDIT)},
             {kind: 'page', key: 'documents-generated', label: 'sidebar.generatedDocuments', icon: 'clock-rotate-left', to: '/station/documents/generated', visible: can(StationPermission.DOCUMENT_READ_MEMBER)},
+            {kind: 'page', key: 'documents-letter-edges', label: 'sidebar.letterEdges', icon: 'heading', to: '/station/documents/letterheads', visible: can(StationPermission.DOCUMENT_TEMPLATE_EDIT)},
             {kind: 'page', key: 'documents-fonts', label: 'sidebar.documentFonts', icon: 'font', to: '/station/documents/fonts', visible: can(StationPermission.DOCUMENT_TEMPLATE_EDIT)},
         ],
     },

@@ -27,6 +27,17 @@ export function letterFamilies(draft: TemplateDraft): (string | null)[] {
 }
 
 /**
+ * The families a shared header or footer shows its text in: its own, null for the default font, and those
+ * its texts set words in.
+ *
+ * @param font the family the variant prints in, or null for the default font
+ * @param rows its rows, as saved or as the editor holds them
+ */
+export function edgeFamilies(font: string | null | undefined, rows: unknown): (string | null)[] {
+    return [font ?? null, ...new Set(textsIn(rows).flatMap(familiesIn))]
+}
+
+/**
  * The families a template shows its text in, which the editor loads to show it in them: a letter's,
  * or the fonts of a PDF template's text fields, null where a field keeps the default font.
  */

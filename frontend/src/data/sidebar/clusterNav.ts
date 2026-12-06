@@ -57,6 +57,7 @@ export const CLUSTER_NAV: NavEntryDef<ClusterNavContext>[] = [
         kind: 'group', key: 'cluster-documents', label: 'clusterSidebar.documents', icon: 'file-signature', visible: may(ClusterPermission.CLUSTER_DOCUMENT_TEMPLATE_EDIT),
         children: [
             {kind: 'page', key: 'cluster-document-templates', label: 'clusterSidebar.documentTemplates', icon: 'file-signature', to: '/cluster/templates'},
+            {kind: 'page', key: 'cluster-document-letter-edges', label: 'clusterSidebar.letterEdges', icon: 'heading', to: '/cluster/letterheads'},
             {kind: 'page', key: 'cluster-document-fonts', label: 'clusterSidebar.documentFonts', icon: 'font', to: '/cluster/fonts'},
             {kind: 'page', key: 'cluster-media', label: 'clusterSidebar.media', icon: 'image', to: '/cluster/media'},
         ],
