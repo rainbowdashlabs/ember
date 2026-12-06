@@ -2,7 +2,7 @@
  * Keeps one comment on a pull request that counts the lines it adds and removes per area and names the
  * kind of change from the changelog entries it adds, and sets the matching c: labels. Run by
  * actions/github-script from the pull-request-stats workflow, in a full checkout of the pull request's
- * head, since lines are read from git to count comments apart from logic.
+ * head, since lines are read from git to count comments and blank lines apart from logic.
  */
 
 const {execFileSync} = require('node:child_process')
@@ -39,23 +39,27 @@ const AREAS = [
 ]
 
 /**
- * Comment lines of every area, counted apart from the area they stand in, so the areas count logic only.
- * Generated files are not split.
+ * Comment lines and blank lines of every area, each counted apart from the area they stand in, so the
+ * areas count logic only. Generated files are not split.
  */
-const COMMENTS = {key: 'comments', label: 'Comments'}
+const LINE_KINDS = [
+    {key: 'comments', label: 'Comments'},
+    {key: 'blank', label: 'Blank lines'},
+]
 
-/** The areas that are counted; generated files are shown apart, as nobody wrote them. */
-const COUNTED = [...AREAS.map(area => area.key).filter(key => key !== 'generated'), COMMENTS.key]
+/** The areas a file is sorted into; generated files are shown apart, as nobody wrote them. */
+const FILE_AREAS = AREAS.map(area => area.key).filter(key => key !== 'generated')
 
-/** The areas a file is sorted into; the comments area only gathers lines from them. */
-const FILE_AREAS = COUNTED.filter(key => key !== COMMENTS.key)
+/** The areas that are counted: those of the files and the kinds of lines gathered from them. */
+const COUNTED = [...FILE_AREAS, ...LINE_KINDS.map(kind => kind.key)]
 
 /** The rows of the main table, each summing one or more areas. */
 const SUMMARY = [
     {label: 'Frontend logic', areas: ['feLogic']},
     {label: 'Backend logic', areas: ['beLogic']},
     {label: 'Localisation', areas: ['feI18n', 'beI18n']},
-    {label: 'Comments', areas: [COMMENTS.key]},
+    {label: 'Comments', areas: ['comments']},
+    {label: 'Blank lines', areas: ['blank']},
     {label: 'Frontend', areas: ['feLogic', 'feTests', 'feI18n', 'feOther']},
     {label: 'Backend', areas: ['beLogic', 'beTests', 'beI18n', 'beOther']},
 ]
@@ -72,25 +76,29 @@ const KINDS = [
 const NONE = Object.freeze({files: 0, added: 0, removed: 0})
 
 /**
- * Sums the changed files of a pull request per area, with their comment lines in the comments area.
+ * Sums the changed files of a pull request per area, with their comment and blank lines in areas of
+ * their own.
  *
- * @param {{filename: string, additions: number, deletions: number, commentAdditions?: number,
- *     commentDeletions?: number}[]} files the changed files, the comment counts being part of the totals
+ * @param {{filename: string, additions: number, deletions: number,
+ *     comments?: {added: number, removed: number}, blank?: {added: number, removed: number}}[]} files
+ *     the changed files, the comment and blank counts being part of the totals
  * @returns {Record<string, {files: number, added: number, removed: number}>} the sums by area key
  */
 function sumByArea(files) {
-    const sums = Object.fromEntries([...AREAS, COMMENTS].map(area => [area.key, {...NONE}]))
+    const sums = Object.fromEntries([...AREAS, ...LINE_KINDS].map(area => [area.key, {...NONE}]))
     for (const file of files) {
-        const commentsAdded = file.commentAdditions ?? 0
-        const commentsRemoved = file.commentDeletions ?? 0
         const sum = sums[AREAS.find(area => area.matches(file.filename)).key]
         sum.files += 1
-        sum.added += file.additions - commentsAdded
-        sum.removed += file.deletions - commentsRemoved
-        if (commentsAdded + commentsRemoved > 0) {
-            sums.comments.files += 1
-            sums.comments.added += commentsAdded
-            sums.comments.removed += commentsRemoved
+        sum.added += file.additions
+        sum.removed += file.deletions
+        for (const kind of LINE_KINDS) {
+            const lines = file[kind.key]
+            if (!lines || lines.added + lines.removed === 0) continue
+            sum.added -= lines.added
+            sum.removed -= lines.removed
+            sums[kind.key].files += 1
+            sums[kind.key].added += lines.added
+            sums[kind.key].removed += lines.removed
         }
     }
     return sums
@@ -238,7 +246,8 @@ function git(args) {
 
 /**
  * The changed lines of every file between the merge base and the head, as the pull request shows
- * them: the line numbers removed from the old file and added to the new one.
+ * them: the lines removed from the old file and added to the new one, by number and whether they are
+ * blank.
  */
 function changedLines(base, head) {
     const files = []
@@ -268,9 +277,9 @@ function changedLines(base, head) {
             oldLine = Number(hunk[1])
             newLine = Number(hunk[2])
         } else if (line.startsWith('-')) {
-            file.removed.push(oldLine++)
+            file.removed.push({number: oldLine++, blank: line.slice(1).trim() === ''})
         } else if (line.startsWith('+')) {
-            file.added.push(newLine++)
+            file.added.push({number: newLine++, blank: line.slice(1).trim() === ''})
         } else if (line.startsWith(' ')) {
             oldLine++
             newLine++
@@ -279,31 +288,43 @@ function changedLines(base, head) {
     return files
 }
 
-function countIn(sha, path, lines) {
-    const syntax = path ? syntaxOf(path) : null
-    if (syntax === null || isGenerated(path) || lines.length === 0) return 0
-    const comments = commentLines(git(['show', `${sha}:${path}`]), syntax)
-    return lines.filter(line => comments.has(line)).length
+/** How many of the given changed lines of a file at a commit are comment-only and how many blank. */
+function kindsIn(sha, path, lines) {
+    if (path === null || isGenerated(path)) return {comments: 0, blank: 0}
+    const filled = lines.filter(line => !line.blank)
+    const syntax = syntaxOf(path)
+    const comments = syntax === null || filled.length === 0
+        ? new Set()
+        : commentLines(git(['show', `${sha}:${path}`]), syntax)
+    return {
+        comments: filled.filter(line => comments.has(line.number)).length,
+        blank: lines.length - filled.length,
+    }
 }
 
 /**
  * The changed files of a pull request read from git, each with its added and removed lines and how
- * many of them are comment lines.
+ * many of them are comment lines and blank lines.
  *
  * @param {string} base the base commit of the pull request
  * @param {string} head the head commit of the pull request
- * @returns {{filename: string, additions: number, deletions: number, commentAdditions: number,
- *     commentDeletions: number}[]} the changed files
+ * @returns {{filename: string, additions: number, deletions: number,
+ *     comments: {added: number, removed: number}, blank: {added: number, removed: number}}[]}
+ *     the changed files
  */
 function changedFiles(base, head) {
     const mergeBase = git(['merge-base', base, head]).trim()
-    return changedLines(mergeBase, head).map(file => ({
-        filename: file.newPath ?? file.oldPath,
-        additions: file.added.length,
-        deletions: file.removed.length,
-        commentAdditions: countIn(head, file.newPath, file.added),
-        commentDeletions: countIn(mergeBase, file.oldPath, file.removed),
-    }))
+    return changedLines(mergeBase, head).map(file => {
+        const added = kindsIn(head, file.newPath, file.added)
+        const removed = kindsIn(mergeBase, file.oldPath, file.removed)
+        return {
+            filename: file.newPath ?? file.oldPath,
+            additions: file.added.length,
+            deletions: file.removed.length,
+            comments: {added: added.comments, removed: removed.comments},
+            blank: {added: added.blank, removed: removed.blank},
+        }
+    })
 }
 
 /**
@@ -381,7 +402,7 @@ function render(sums, kinds, headSha) {
         '',
         '<details><summary>By area</summary>',
         '',
-        ...table([...AREAS, COMMENTS].filter(area => sums[area.key].files > 0)
+        ...table([...AREAS, ...LINE_KINDS].filter(area => sums[area.key].files > 0)
             .map(area => row(area.label, sums[area.key]))),
         '',
         '</details>',
