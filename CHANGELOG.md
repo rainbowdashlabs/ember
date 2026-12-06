@@ -25,6 +25,7 @@ Stations keep their finances in Ember: accounts, bookings, invoices and budgets 
 
 ### Fixes
 
+- **Hints in dialogs.** The explanation behind an info icon was cut off inside dialogs and showed twice on a desktop browser. It now opens above the icon in full, once.
 - **Large numbers moved with a station.** In some cases a station moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
 
 ## v26.27.1
