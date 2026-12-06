@@ -9,7 +9,8 @@ import QuestionCardCollapsedMobile from './QuestionCardCollapsedMobile.vue'
 import QuestionCardCollapsedDesktop from './QuestionCardCollapsedDesktop.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
 import QuestionReportList from './QuestionReportList.vue'
-import type { QuizCategory, QuizQuestion, QuizQuestionReport, QuizQuestionType } from '@/api/generated/schema'
+import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
+import type { QuizCategory, QuizQuestion, QuizQuestionReport, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
 import type { Failure } from '@/util/failure'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 
@@ -20,10 +21,12 @@ const editorCategoryId = defineModel<number | null>('editorCategoryId', {require
 const editorPoints = defineModel<number>('editorPoints', {required: true})
 const editorAutoPoints = defineModel<boolean>('editorAutoPoints', {required: true})
 const editorConfig = defineModel<Record<string, unknown>>('editorConfig', {required: true})
+const editorSource = defineModel<QuizQuestionSource>('editorSource', {required: true})
 
 defineProps<{
   question: QuizQuestion
   expanded: boolean
+  showAnswers: boolean
   selected: boolean
   reports: QuizQuestionReport[]
   categoryName: string
@@ -31,11 +34,13 @@ defineProps<{
   editorImagePreview: string | null
   editorAuthImageSrc: string | null
   editorHasImage: boolean
+  editorConverted: boolean
 }>()
 
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
+  convert: []
   delete: []
   'select-image': [event: Event]
   'remove-image': []
@@ -49,7 +54,7 @@ const { isMobile } = useBreakpoint()
 </script>
 
 <template>
-  <NeutralContainer>
+  <NeutralContainer data-testid="quiz-question-card">
     <template v-if="!expanded">
       <QuestionCardCollapsedMobile
         v-if="isMobile"
@@ -58,8 +63,13 @@ const { isMobile } = useBreakpoint()
         :category-name="categoryName"
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
+        @convert="emit('convert')"
         @delete="emit('delete')"
-      />
+      >
+        <template v-if="showAnswers" #answers>
+          <ReadonlyQuestionAnswers :question="question" show-pictures />
+        </template>
+      </QuestionCardCollapsedMobile>
       <QuestionCardCollapsedDesktop
         v-else
         :question="question"
@@ -67,8 +77,13 @@ const { isMobile } = useBreakpoint()
         :category-name="categoryName"
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
+        @convert="emit('convert')"
         @delete="emit('delete')"
-      />
+      >
+        <template v-if="showAnswers" #answers>
+          <ReadonlyQuestionAnswers :question="question" show-pictures />
+        </template>
+      </QuestionCardCollapsedDesktop>
     </template>
     <QuestionInlineEditor
       v-else
@@ -79,10 +94,12 @@ const { isMobile } = useBreakpoint()
       v-model:points="editorPoints"
       v-model:auto-points="editorAutoPoints"
       v-model:config="editorConfig"
+      v-model:source="editorSource"
       :is-editing="true"
       :image-preview="editorImagePreview"
       :auth-image-src="editorAuthImageSrc"
       :has-image="editorHasImage"
+      :converted="editorConverted"
       :categories="categories"
       @select-image="emit('select-image', $event)"
       @remove-image="emit('remove-image')"

@@ -16,7 +16,9 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionRead;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
@@ -40,6 +42,7 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -61,6 +64,7 @@ public class QuizQuestionRoutes implements Routes {
     private final QuizQuestionPictureService pictureService;
     private final QuizQuestionReportService reportService;
     private final QuizRouteGuards guards;
+    private final QuizConversionService conversionService;
     private final Api apiConfig;
 
     @Inject
@@ -71,6 +75,7 @@ public class QuizQuestionRoutes implements Routes {
             QuizQuestionPictureService pictureService,
             QuizQuestionReportService reportService,
             QuizRouteGuards guards,
+            QuizConversionService conversionService,
             Api apiConfig) {
         this.questionService = questionService;
         this.sanitizer = sanitizer;
@@ -78,6 +83,7 @@ public class QuizQuestionRoutes implements Routes {
         this.pictureService = pictureService;
         this.reportService = reportService;
         this.guards = guards;
+        this.conversionService = conversionService;
         this.apiConfig = apiConfig;
     }
 
@@ -91,6 +97,11 @@ public class QuizQuestionRoutes implements Routes {
         routes.post(
                 prefix + "/quiz/catalogs/{id}/questions",
                 this::createQuestion,
+                StationPermission.TEST_CATALOG_EDIT,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/catalogs/{id}/questions/verify",
+                this::verifyQuestions,
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
         routes.get(prefix + "/quiz/questions/{id}", this::getQuestion, StationPermission.USER, StationModule.QUIZ);
@@ -225,6 +236,23 @@ public class QuizQuestionRoutes implements Routes {
         }
     }
 
+    /**
+     * Gives the question the type the edit sets when an AI rewrote it as another type, as the editor saves a
+     * reviewed conversion. Any other edit keeps the stored type, so a list that has not caught up cannot turn a
+     * question back.
+     *
+     * @return whether the type changed
+     */
+    private boolean changeTypeIfAsked(int id, QuizQuestionRequest req) {
+        if (!Boolean.TRUE.equals(req.rewrittenByAi()) || req.quizQuestionType() == null) return false;
+        var stored =
+                questionService.findQuestion(id).orElseThrow(QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE::raise);
+        if (req.quizQuestionType() == stored.quizQuestionType()) return false;
+        conversionService.changeType(
+                stored, req.quizQuestionType(), Objects.requireNonNullElse(req.title(), ""), req.configString());
+        return true;
+    }
+
     /** Whether a question of this kind is written with a title; a gap question gets its fixed one. */
     private static boolean needsTitle(QuizQuestionType type) {
         return type != QuizQuestionType.FILL_IN_THE_BLANK;
@@ -253,8 +281,22 @@ public class QuizQuestionRoutes implements Routes {
                 .autoPoints(req.autoPoints())
                 .configJson(req.configString())
                 .position(req.position())
+                .source(QuizQuestionSource.forCreation(req.source()))
                 .build());
         ctx.status(HttpStatus.CREATED).json(question);
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/catalogs/{id}/questions/verify",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizVerifyRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizVerifyResponse.class)))
+    private void verifyQuestions(Context ctx) {
+        int catalogId = pathInt(ctx, "id");
+        guards.requireOwnedCatalog(ctx, catalogId);
+        var req = ctx.bodyAsClass(QuizVerifyRequest.class);
+        List<Integer> ids = Objects.requireNonNullElse(req.questionIds(), List.of());
+        ctx.json(new QuizVerifyResponse(questionService.verifyQuestions(catalogId, ids)));
     }
 
     @OpenApi(
@@ -266,18 +308,23 @@ public class QuizQuestionRoutes implements Routes {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
+        boolean rewrittenByAi = Boolean.TRUE.equals(req.rewrittenByAi());
+        var source = req.source();
+        if (source != null && !rewrittenByAi) questionService.requireSourceChange(id, source);
+        boolean typeChanged = changeTypeIfAsked(id, req);
         if (!questionService.updateQuestion(
                 id,
                 req.categoryId(),
                 req.title(),
                 Objects.requireNonNullElse(req.description(), ""),
-                req.imageUrl(),
+                typeChanged ? null : req.imageUrl(),
                 Objects.requireNonNullElse(req.points(), 1.0),
                 !Boolean.FALSE.equals(req.autoPoints()),
                 req.configString(),
                 Objects.requireNonNullElse(req.position(), 0))) {
             throw QuizRefusal.QUIZ_QUESTION_NOT_CHANGED.raise();
         }
+        questionService.applyEditedSource(id, source, rewrittenByAi);
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -433,6 +480,12 @@ public class QuizQuestionRoutes implements Routes {
         }
     }
 
+    /**
+     * @param source        where the question comes from: on creation a person's or an unchecked AI question, on
+     *                      update an AI question checked or unchecked; absent keeps what is stored
+     * @param rewrittenByAi set when an AI wrote the answers sent, which makes the question an unchecked AI
+     *                      question whatever it was; it can only lower the trust in a question, never raise it
+     */
     public record QuizQuestionRequest(
             QuizQuestionType quizQuestionType,
             @Nullable Integer categoryId,
@@ -442,12 +495,25 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable Double points,
             @Nullable Boolean autoPoints,
             @Nullable JsonNode config,
-            @Nullable Integer position) {
+            @Nullable Integer position,
+            @Nullable QuizQuestionSource source,
+            @Nullable Boolean rewrittenByAi) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";
         }
     }
+
+    /**
+     * @param questionIds the questions to mark as checked; a person's question and one already checked
+     *                    among them stay as they are
+     */
+    public record QuizVerifyRequest(@Nullable List<Integer> questionIds) {}
+
+    /**
+     * @param verified how many questions were marked as checked
+     */
+    public record QuizVerifyResponse(int verified) {}
 
     /**
      * @param note what the member says is wrong with the question, in their own words

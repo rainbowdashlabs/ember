@@ -62,6 +62,7 @@ const NECESSITY: Record<string, StorageNecessityName> = {
     'adminStations.viewMode': StorageNecessity.COMFORT,
     'stationPages.filesPerPage': StorageNecessity.COMFORT,
     'ember.feedPreset': StorageNecessity.COMFORT,
+    'quizCatalog.showAnswers': StorageNecessity.COMFORT,
     'inv-members-show-name': StorageNecessity.COMFORT,
     'inv-members-show-size': StorageNecessity.COMFORT,
     'inv-members-show-internal-id': StorageNecessity.COMFORT,

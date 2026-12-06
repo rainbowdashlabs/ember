@@ -4,9 +4,10 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { ref, toRef, watch } from 'vue'
+import { onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirmAction } from '@/composables/useConfirmAction'
+import { useAsyncAction } from '@/composables/useAsyncAction'
 import ReadonlyQuestionList from './ReadonlyQuestionList.vue'
 import QuestionCard from './QuestionCard.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
@@ -19,8 +20,10 @@ import EmptyState from '@/components/feedback/EmptyState.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import BatchActionModal from './BatchActionModal.vue'
+import ConvertQuestionDialog from './ConvertQuestionDialog.vue'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
+import { getItem, setItem } from '@/api/storage'
 import type { Failure } from '@/util/failure'
 
 const props = defineProps<{
@@ -56,7 +59,11 @@ const {
   questionAuthImageSrc,
   questionHasImage,
   questionConfig,
+  questionSource,
   questionExists,
+  questionDirty,
+  questionConverted,
+  expandConvertedQuestion,
   expandNewQuestion,
   expandEditQuestion,
   onQuestionTypeChange,
@@ -69,6 +76,7 @@ const {
 const {
   filterType,
   filterCategory,
+  filterSource,
   filteredQuestions,
   questionTypeOptions,
   selectedIds,
@@ -78,7 +86,48 @@ const {
   selectedQuestions,
   hasSelection,
   selectedHasMc,
+  selectedHasUncheckedAi,
 } = useQuestionListState(toRef(props, 'questions'), type => t(`quiz.questionTypes.${type}`))
+
+const {
+  show: showDiscardModal,
+  request: requestDiscard,
+  confirm: discardChanges,
+} = useConfirmAction<() => void>({
+  onConfirm: async leave => leave(),
+  onSuccess: () => emit('updated'),
+})
+
+/**
+ * Leaves the open editor the way asked, after asking first where it holds changes not yet saved.
+ *
+ * <p>Discarding reads the catalog again, because removing the picture of a stored question takes effect
+ * at once and is not undone by discarding.
+ */
+function leaveEditor(leave: () => void) {
+  if (questionDirty.value) requestDiscard(leave)
+  else leave()
+}
+
+const SHOW_ANSWERS_STORAGE_KEY = 'quizCatalog.showAnswers'
+const showAnswers = ref(true)
+
+onMounted(() => {
+  showAnswers.value = getItem(SHOW_ANSWERS_STORAGE_KEY) !== 'false'
+})
+
+watch(showAnswers, shown => setItem(SHOW_ANSWERS_STORAGE_KEY, String(shown)))
+
+const showConvertDialog = ref(false)
+const convertingQuestion = ref<QuizQuestion | null>(null)
+
+/** Asks which type a question is to become, once the open editor has nothing left unsaved. */
+function openConversion(question: QuizQuestion) {
+  leaveEditor(() => {
+    convertingQuestion.value = question
+    showConvertDialog.value = true
+  })
+}
 
 const deleteFailure = ref<Failure | null>(null)
 
@@ -110,7 +159,23 @@ function getCategoryName(catId: number | null): string {
 const showBatchModal = ref(false)
 const batchAction = ref('')
 
+const {failure: verifyFailure, run: runVerify} = useAsyncAction(async () => {
+  await quiz.verifyQuestions(props.catalogId, selectedQuestions.value.map(question => question.id))
+  emit('updated')
+  return true
+})
+
+/** Marks the selected AI questions as checked at once; there is nothing to ask for first. */
+async function verifySelected() {
+  const verified = await runVerify()
+  if (!verified && verifyFailure.value) emit('error', verifyFailure.value)
+}
+
 function openBatchAction(action: string) {
+  if (action === 'verify') {
+    void verifySelected()
+    return
+  }
   batchAction.value = action
   showBatchModal.value = true
 }
@@ -122,7 +187,7 @@ function onBatchDone() {
 
 <template>
   <div v-if="!readonly" class="space-y-3">
-    <QuestionSectionToolbar :catalog-id="catalogId" @create="expandNewQuestion" />
+    <QuestionSectionToolbar :catalog-id="catalogId" @create="leaveEditor(expandNewQuestion)" />
 
     <NeutralContainer v-if="expandedQuestion === 'new'">
       <QuestionInlineEditor
@@ -132,6 +197,7 @@ function onBatchDone() {
         v-model:points="questionPoints"
         v-model:auto-points="questionAutoPoints"
         v-model:config="questionConfig"
+        v-model:source="questionSource"
         :is-editing="questionExists"
         :question-type="questionType"
         :image-preview="questionImagePreview"
@@ -142,7 +208,7 @@ function onBatchDone() {
         @select-image="onImageSelected"
         @remove-image="removeImage"
         @save="saveQuestion"
-        @cancel="collapseQuestion"
+        @cancel="leaveEditor(collapseQuestion)"
       />
     </NeutralContainer>
 
@@ -150,6 +216,8 @@ function onBatchDone() {
       v-if="questions.length > 0"
       v-model:type="filterType"
       v-model:category="filterCategory"
+      v-model:source="filterSource"
+      v-model:show-answers="showAnswers"
       :categories="categories"
       :type-options="questionTypeOptions"
       :filtered-count="filteredQuestions.length"
@@ -160,6 +228,7 @@ function onBatchDone() {
       v-if="hasSelection"
       :selected-count="selectedIds.size"
       :has-multiple-choice="selectedHasMc"
+      :has-unchecked-ai="selectedHasUncheckedAi"
       @select-all="selectAll"
       @deselect-all="deselectAll"
       @action="openBatchAction"
@@ -177,8 +246,10 @@ function onBatchDone() {
         v-model:editor-points="questionPoints"
         v-model:editor-auto-points="questionAutoPoints"
         v-model:editor-config="questionConfig"
+        v-model:editor-source="questionSource"
         :question="q"
         :expanded="expandedQuestion === q.id"
+        :show-answers="showAnswers"
         :selected="selectedIds.has(q.id)"
         :reports="reportsFor(q.id)"
         :category-name="getCategoryName(q.categoryId)"
@@ -187,14 +258,16 @@ function onBatchDone() {
         :editor-image-preview="questionImagePreview"
         :editor-auth-image-src="questionAuthImageSrc"
         :editor-has-image="questionHasImage"
+        :editor-converted="questionConverted"
         @toggle-select="toggleSelect(q.id)"
-        @edit="expandEditQuestion(q)"
+        @edit="leaveEditor(() => expandEditQuestion(q))"
+        @convert="openConversion(q)"
         @delete="confirmDeleteQuestion(q)"
         @update:editor-question-type="onQuestionTypeChange"
         @select-image="onImageSelected"
         @remove-image="removeImage"
         @save="saveQuestion"
-        @cancel="collapseQuestion"
+        @cancel="leaveEditor(collapseQuestion)"
         @report-acknowledged="emit('updated')"
         @report-error="(refused: Failure) => emit('error', refused)"
       />
@@ -208,6 +281,21 @@ function onBatchDone() {
       :title="t('common.delete')"
       :message="t('quiz.questions.deleteConfirm')"
       @confirm="deleteQuestion"
+  />
+
+  <ConfirmDeleteModal
+      v-model="showDiscardModal"
+      :title="t('quiz.questions.discardTitle')"
+      :message="t('quiz.questions.discardMessage')"
+      :confirm-label="t('quiz.questions.discardConfirm')"
+      confirm-test-id="question-discard-confirm"
+      @confirm="discardChanges"
+  />
+
+  <ConvertQuestionDialog
+      v-model:show="showConvertDialog"
+      :question="convertingQuestion"
+      @proposed="(question, proposal) => leaveEditor(() => expandConvertedQuestion(question, proposal))"
   />
 
   <BatchActionModal

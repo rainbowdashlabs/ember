@@ -36,11 +36,13 @@ public record CreateQuestionCommand(
         double points,
         boolean autoPoints,
         QuestionConfig config,
-        int position) {
+        int position,
+        QuizQuestionSource source) {
 
     public CreateQuestionCommand {
         description = description != null ? description : "";
         config = config != null ? config : new QuestionConfig.Unknown();
+        source = source != null ? source : QuizQuestionSource.HUMAN;
     }
 
     /**
@@ -68,6 +70,7 @@ public record CreateQuestionCommand(
         private boolean autoPoints = true;
         private QuestionConfig config = new QuestionConfig.Unknown();
         private int position;
+        private QuizQuestionSource source = QuizQuestionSource.HUMAN;
 
         private Builder(int catalogId, QuizQuestionType questionType, String title) {
             this.catalogId = catalogId;
@@ -118,6 +121,14 @@ public record CreateQuestionCommand(
             return this;
         }
 
+        /**
+         * Sets where the question comes from; null keeps a person's question.
+         */
+        public Builder source(@Nullable QuizQuestionSource source) {
+            this.source = source != null ? source : QuizQuestionSource.HUMAN;
+            return this;
+        }
+
         public CreateQuestionCommand build() {
             return new CreateQuestionCommand(
                     catalogId,
@@ -129,7 +140,8 @@ public record CreateQuestionCommand(
                     points,
                     autoPoints,
                     config,
-                    position);
+                    position,
+                    source);
         }
     }
 }

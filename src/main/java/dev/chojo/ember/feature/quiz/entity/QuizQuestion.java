@@ -29,7 +29,8 @@ public record QuizQuestion(
         QuestionConfig config,
         int position,
         Instant createdAt,
-        Instant updatedAt)
+        Instant updatedAt,
+        QuizQuestionSource source)
         implements QuizQuestionRead {
 
     /**
@@ -51,7 +52,8 @@ public record QuizQuestion(
             @JsonProperty("config") JsonNode config,
             @JsonProperty("position") int position,
             @JsonProperty("createdAt") Instant createdAt,
-            @JsonProperty("updatedAt") Instant updatedAt) {
+            @JsonProperty("updatedAt") Instant updatedAt,
+            @JsonProperty("source") @Nullable String source) {
         var parsed = quizQuestionType == null || config == null
                 ? new QuestionConfig.Unknown()
                 : quizQuestionType.parseConfig(config.toString());
@@ -68,7 +70,8 @@ public record QuizQuestion(
                 parsed,
                 position,
                 createdAt,
-                updatedAt);
+                updatedAt,
+                QuizQuestionSource.readOrHuman(source));
     }
 
     public static RowMapping<QuizQuestion> map() {
@@ -89,7 +92,8 @@ public record QuizQuestion(
                     config,
                     row.getInt("position"),
                     row.get("created_at", INSTANT_TIMESTAMP),
-                    row.get("updated_at", INSTANT_TIMESTAMP));
+                    row.get("updated_at", INSTANT_TIMESTAMP),
+                    row.getEnum("source", QuizQuestionSource.class));
         };
     }
 

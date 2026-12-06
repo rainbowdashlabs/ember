@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {mount, shallowMount} from '@vue/test-utils'
 import {describe, expect, it, vi} from 'vitest'
-import {QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type QuizQuestion, type QuizTestAnswer} from '@/api/generated/schema'
 import ImageMatchReview from '@/components/quiz/picturereview/ImageMatchReview.vue'
 import McAnswerReview from './McAnswerReview.vue'
 import PictureAnswerReview from './PictureAnswerReview.vue'
@@ -17,7 +17,7 @@ function question(quizQuestionType: QuizQuestionType, config: Record<string, unk
     return {
         id: 7, catalogId: 1, categoryId: null, description: '', imageUrl: null, points: 1, position: 0, autoPoints: true,
         quizQuestionType, title: 'Frage', config: config as QuizQuestion['config'],
-        createdAt: '2026-03-02T18:00:00Z', updatedAt: '2026-03-02T18:00:00Z',
+        createdAt: '2026-03-02T18:00:00Z', updatedAt: '2026-03-02T18:00:00Z', source: QuizQuestionSource.HUMAN,
     }
 }
 

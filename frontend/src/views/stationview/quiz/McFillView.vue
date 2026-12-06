@@ -204,6 +204,7 @@ async function saveAll() {
         points,
         autoPoints: item.autoPoints,
         config: updatedConfig,
+        rewrittenByAi: true,
       })
       savedCount.value++
     }

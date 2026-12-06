@@ -164,6 +164,7 @@ class QuizGenerationServiceTest {
                 new QuestionConfig.MultipleChoice(
                         List.of(new ChoiceOption("Red", true), new ChoiceOption("Blue", false)), 1));
         when(shortOfOptions.title()).thenReturn("Colour?");
+        when(shortOfOptions.id()).thenReturn(41);
         var full = question(
                 QuizQuestionType.MULTIPLE_CHOICE,
                 new QuestionConfig.MultipleChoice(
@@ -172,6 +173,7 @@ class QuizGenerationServiceTest {
                                 new ChoiceOption("B", false),
                                 new ChoiceOption("C", false)),
                         1));
+        when(full.id()).thenReturn(42);
         var noRightAnswer = question(
                 QuizQuestionType.MULTIPLE_CHOICE,
                 new QuestionConfig.MultipleChoice(List.of(new ChoiceOption("A", false)), 1));
@@ -194,6 +196,8 @@ class QuizGenerationServiceTest {
         verify(questions)
                 .updateQuestion(
                         anyInt(), any(), eq("Colour?"), any(), any(), eq(0.0), eq(false), contains("Green"), anyInt());
+        verify(questions).markRewrittenByAi(41);
+        verify(questions, never()).markRewrittenByAi(42);
     }
 
     @Test

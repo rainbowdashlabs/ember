@@ -70,7 +70,7 @@ function report() {
 <template>
   <Alert v-if="shown" variant="error">
     <div class="space-y-2">
-      <p class="break-words">{{ shown }}</p>
+      <p class="break-words whitespace-pre-line">{{ shown }}</p>
       <p v-if="guidance" class="break-words opacity-90">{{ guidance }}</p>
       <p v-if="code" class="font-mono text-xs opacity-70 select-all" data-testid="failure-code">{{ code }}</p>
       <div v-if="reportable">

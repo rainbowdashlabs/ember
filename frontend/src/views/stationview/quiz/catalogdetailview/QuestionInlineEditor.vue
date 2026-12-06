@@ -5,10 +5,12 @@
  */
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import MutedIconButton from '@/components/button/MutedIconButton.vue'
+import BareButton from '@/components/button/BareButton.vue'
+import AppIcon from '@/components/display/AppIcon.vue'
+import Alert from '@/components/feedback/Alert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import QuestionEditor from '../QuestionEditor.vue'
-import type { QuizCategory, QuizQuestionType } from '@/api/generated/schema'
+import type { QuizCategory, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
 
 const title = defineModel<string>('title', {required: true})
 const description = defineModel<string>('description', {required: true})
@@ -17,14 +19,17 @@ const categoryId = defineModel<number | null>('categoryId', {required: true})
 const points = defineModel<number>('points', {required: true})
 const autoPoints = defineModel<boolean>('autoPoints', {required: true})
 const config = defineModel<Record<string, unknown>>('config', {required: true})
+const source = defineModel<QuizQuestionSource>('source', {required: true})
 
-defineProps<{
+withDefaults(defineProps<{
   isEditing: boolean
+  /** Whether the question shows what an AI rewrote it as, not saved yet. */
+  converted?: boolean
   imagePreview: string | null
   authImageSrc: string | null
   hasImage: boolean
   categories: QuizCategory[]
-}>()
+}>(), {converted: false})
 
 const emit = defineEmits<{
   'select-image': [event: Event]
@@ -38,10 +43,18 @@ const { t } = useI18n()
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <SubHeader>{{ isEditing ? t('quiz.questions.edit') : t('quiz.questions.create') }}</SubHeader>
-      <MutedIconButton :icon="['fas', 'xmark']" :label="t('common.close')" hover="error" @click="emit('cancel')" />
-    </div>
+    <SubHeader>
+      <BareButton
+        class="group flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+        :title="t('common.close')"
+        data-testid="question-editor-close"
+        @click="emit('cancel')"
+      >
+        <span>{{ isEditing ? t('quiz.questions.edit') : t('quiz.questions.create') }}</span>
+        <AppIcon :icon="['fas', 'xmark']" class="text-(--text-muted) group-hover:text-error" aria-hidden="true" />
+      </BareButton>
+    </SubHeader>
+    <Alert v-if="converted" variant="info" data-testid="question-converted-hint">{{ t('quiz.convert.editorHint') }}</Alert>
     <QuestionEditor
       v-model:title="title"
       v-model:description="description"
@@ -50,11 +63,13 @@ const { t } = useI18n()
       v-model:points="points"
       v-model:auto-points="autoPoints"
       v-model:config="config"
+      v-model:source="source"
       :image-preview="imagePreview"
       :auth-image-src="authImageSrc"
       :has-image="hasImage"
       :categories="categories"
       :is-editing="isEditing"
+      :verifiable="!converted"
       @select-image="emit('select-image', $event)"
       @remove-image="emit('remove-image')"
       @save="emit('save')"

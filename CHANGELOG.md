@@ -1,5 +1,22 @@
 # Changelog
 
+## v26.27.2
+
+Quiz questions written by an AI are marked, and the mark shows whether somebody has checked them. An AI can turn a quiz question into another question type. The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.
+
+### New Features
+
+- **Converting quiz questions with AI.** A question in the catalog list can be turned into another question type by AI, for example a free-text question into a multiple choice question, and opens in the editor to be checked before it is saved. Several selected questions can be converted at once, while questions already part of a test, an attempt or a printed sheet keep their type.
+- **Origin of quiz questions.** Every quiz question records whether a person or an AI wrote it. Questions taken over from AI generation, rewritten by it or given wrong answers by it carry the mark "AI, unchecked" in the question list. A switch "Checked" in the question marks them as checked, and several selected questions can be marked at once. A filter above the list shows the questions of one origin. Existing questions count as written by a person.
+
+### Improvements
+
+- **Question list of a quiz catalog.** Every question in the list shows its answers right away, with the wrong options and words marked, so it no longer has to be opened to be read. A switch "Show answers" above the list hides them again and is remembered in the browser. An opened question closes by a click on its header. Closing a question with changes not yet saved asks before they are discarded.
+
+### Fixes
+
+- **Enumeration questions in the editor.** When an enumeration question was opened for editing, the question type field stayed empty and the points showed 1 regardless of the answers. Both now show the right value.
+
 ## v26.27.1
 
 Several pieces of an inventory get a place, a field value or their ids taken away in one step. Ids of pieces are unique within an inventory, and optionally across the whole instance. The fields of a kind show on the piece, and chosen ones reach partner stations in lending. A piece remembers the box it lay in and goes back there on return.

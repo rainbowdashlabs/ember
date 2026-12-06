@@ -21,6 +21,11 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import {type AiCredentials, loadAiCredentials} from '@/util/aiCredentials'
 import {reportCaughtError} from '@/util/devErrorReporter'
 import {describeFailure, FailureKind, type Failure} from '@/util/failure'
+import SelectInput from '@/components/input/select/SelectInput.vue'
+import FieldLabel from '@/components/typography/FieldLabel.vue'
+import FieldHint from '@/components/typography/FieldHint.vue'
+import Alert from '@/components/feedback/Alert.vue'
+import {convertTargetsFor, PICTURE_TYPES} from './convertTargets'
 
 const {t} = useI18n()
 
@@ -114,6 +119,9 @@ const {running: processing, failure: executeFailure, run: runExecute} = useAsync
     }
   } else if (props.action === 'generate') {
     refusedWhileGenerating.value = await batchGenerate(targets)
+  } else if (props.action === 'convert') {
+    convertErrors.value = await batchConvert(targets)
+    if (convertWithoutKey.value) return true
   }
 
   emit('done')
@@ -124,10 +132,22 @@ const {running: processing, failure: executeFailure, run: runExecute} = useAsync
 async function execute() {
   if (processing.value) return
   refusedWhileGenerating.value = null
+  convertErrors.value = []
+  convertWithoutKey.value = false
   const ok = await runExecute()
   progress.value = ''
   if (!ok && executeFailure.value) emit('error', executeFailure.value)
   else if (refusedWhileGenerating.value) emit('error', describeFailure(refusedWhileGenerating.value, t))
+  else if (convertWithoutKey.value) {
+    emit('error', {kind: FailureKind.REJECTED, message: t('quiz.ai.noKeyConfigured'), guidance: '', reportable: false})
+  } else if (convertErrors.value.length > 0) {
+    emit('error', {
+      kind: FailureKind.REJECTED,
+      message: t('quiz.convert.someFailed', {count: convertErrors.value.length}) + '\n' + convertErrors.value.join('\n'),
+      guidance: '',
+      reportable: false,
+    })
+  }
 }
 
 function generationPrompt(type: string): string | null {
@@ -163,10 +183,47 @@ async function regenerateQuestion(q: QuizQuestion, prompt: string, credentials: 
         title: gen.title, description: q.description, categoryId: q.categoryId,
         quizQuestionType: type, points: q.points, autoPoints: q.autoPoints,
         config: ai.generatedConfig(gen.config),
+        rewrittenByAi: true,
       })
     }
     if (poll.done) break
   }
+}
+
+const convertTarget = ref<QuizQuestionType | ''>(QuizQuestionType.MULTIPLE_CHOICE)
+const convertTargets = computed(() => convertTargetsFor())
+const convertErrors = ref<string[]>([])
+const convertWithoutKey = ref(false)
+const convertsPictures = computed(() => props.questions.some(q => PICTURE_TYPES.has(q.quizQuestionType)))
+
+/**
+ * Converts the selected questions one by one, so each request stays short and the count shows how far it got.
+ * A question the server leaves alone or cannot convert is collected with its reason.
+ */
+async function batchConvert(targets: QuizQuestion[]): Promise<string[]> {
+  const target = convertTarget.value
+  if (!target) return []
+  const credentials = await loadAiCredentials()
+  if (!credentials.available) {
+    convertWithoutKey.value = true
+    return []
+  }
+  const errors: string[] = []
+  let done = 0
+  for (const q of targets) {
+    done++; progress.value = `${done}/${targets.length}`
+    if (q.quizQuestionType === target) continue
+    try {
+      const result = await ai.batchConvert(props.catalogId, {
+        questionIds: [q.id], targetType: target, provider: credentials.provider, model: credentials.model || null,
+      })
+      errors.push(...result.errors)
+    } catch (e) {
+      reportCaughtError(e, 'batch question conversion')
+      errors.push(`${q.title}: ${describeFailure(e, t).message}`)
+    }
+  }
+  return errors
 }
 
 /**
@@ -218,6 +275,15 @@ async function batchGenerate(targets: QuizQuestion[]): Promise<unknown> {
         :action="action"
         :categories="categories"
       />
+
+      <div v-if="action === 'convert'">
+        <FieldLabel hint class="mb-1">{{ t('quiz.convert.target') }}</FieldLabel>
+        <SelectInput v-model="convertTarget" class="w-full" data-testid="batch-convert-target">
+          <option v-for="type in convertTargets" :key="type" :value="type">{{ t(`quiz.questionTypes.${type}`) }}</option>
+        </SelectInput>
+        <FieldHint class="mt-1">{{ t('quiz.convert.batchHint') }}</FieldHint>
+        <Alert v-if="convertsPictures" variant="info" class="mt-2" data-testid="convert-picture-hint">{{ t('quiz.convert.pictureHint') }}</Alert>
+      </div>
 
       <template v-if="action === 'generate'">
         <BatchGenerateOptions

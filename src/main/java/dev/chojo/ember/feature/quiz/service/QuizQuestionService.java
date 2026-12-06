@@ -6,10 +6,12 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CreateQuestionCommand;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionPicture;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizQuestionPictureRepository;
@@ -93,7 +95,8 @@ public class QuizQuestionService {
                 effectivePoints,
                 command.autoPoints(),
                 configStr,
-                command.position());
+                command.position(),
+                command.source());
         log.info(
                 "Created quiz question {} in catalog {} (type {})",
                 question.id(),
@@ -136,6 +139,104 @@ public class QuizQuestionService {
         return updated;
     }
 
+    /**
+     * Sets where a stored question comes from, as a person editing it may: an AI question between checked
+     * and unchecked. A source the question already has changes nothing.
+     *
+     * @throws RefusalResponse when a person's question would become an AI question or the other way round
+     */
+    public void updateSource(int id, QuizQuestionSource target) {
+        var stored = catalogRepository.findQuestionById(id);
+        if (stored.isEmpty() || stored.get().source() == target) return;
+        if (!stored.get().source().mayBecome(target)) throw QuizRefusal.QUIZ_QUESTION_SOURCE_FIXED.raise();
+        catalogRepository.updateSource(id, target);
+    }
+
+    /**
+     * Refuses a source a person may not give a stored question, without changing anything, so an edit can be
+     * checked before any part of it is written.
+     *
+     * @throws RefusalResponse when a person's question would become an AI question or the other way round
+     */
+    public void requireSourceChange(int id, QuizQuestionSource target) {
+        var stored = catalogRepository.findQuestionById(id);
+        if (stored.isPresent() && !stored.get().source().mayBecome(target)) {
+            throw QuizRefusal.QUIZ_QUESTION_SOURCE_FIXED.raise();
+        }
+    }
+
+    /**
+     * Gives a stored question another type, with the title and config written for that type. A gap question gets
+     * its fixed title and the answers taken from its text. A question a test, an attempt or a printed sheet holds
+     * keeps its type, and a config that does not fit the new type is refused; both before anything is written. The
+     * question no longer shows its main picture, while every picture file stays in place.
+     *
+     * @return the question as it is stored afterwards, empty when there is none
+     * @throws RefusalResponse when the question is in use or the config does not fit the new type
+     */
+    public Optional<QuizQuestion> changeType(int id, QuizQuestionType type, String givenTitle, String givenConfig) {
+        var stored = catalogRepository.findQuestionById(id);
+        if (stored.isEmpty()) return Optional.empty();
+        if (catalogRepository.isQuestionInUse(id)) throw QuizRefusal.QUIZ_QUESTION_IN_USE.raise();
+        boolean gapText = type == QuizQuestionType.FILL_IN_THE_BLANK;
+        String config = gapText ? keptGapConfig(givenConfig, givenTitle) : givenConfig;
+        String title = gapText
+                ? QuizGapText.titleIn(
+                        catalogRepository.findLanguage(stored.get().catalogId()))
+                : givenTitle;
+        requireFittingConfig(id, type, config);
+        if (!QuizConfigFit.fits(config, type)) throw QuizRefusal.QUIZ_QUESTION_TYPE_DOES_NOT_FIT.raise();
+        catalogRepository.changeType(id, type, title, config);
+        log.info("Changed quiz question {} from {} to {}", id, stored.get().quizQuestionType(), type);
+        return catalogRepository.findQuestionById(id);
+    }
+
+    /**
+     * Whether a test's question set, an attempt or a printed sheet holds the question, so it keeps its type.
+     */
+    public boolean isInUse(int id) {
+        return catalogRepository.isQuestionInUse(id);
+    }
+
+    /**
+     * The language a catalog's station writes in, which the AI prompts and the fixed title of a gap question follow.
+     */
+    public String languageOf(int catalogId) {
+        return catalogRepository.findLanguage(catalogId);
+    }
+
+    /**
+     * Sets the source an edit of a stored question asks for, once the edit itself is saved. Answers an AI wrote
+     * make it an unchecked AI question whatever the edit names; otherwise a named source is set as a person may,
+     * and none keeps what is stored.
+     *
+     * @param id            the question
+     * @param source        the source the edit names, or null
+     * @param rewrittenByAi whether an AI wrote the answers of the edit
+     */
+    public void applyEditedSource(int id, @Nullable QuizQuestionSource source, boolean rewrittenByAi) {
+        if (rewrittenByAi) markRewrittenByAi(id);
+        else if (source != null) updateSource(id, source);
+    }
+
+    /**
+     * Records that an AI rewrote a question, whatever it was before: it becomes an unchecked AI question.
+     */
+    public void markRewrittenByAi(int id) {
+        catalogRepository.updateSource(id, QuizQuestionSource.AI_GENERATED);
+    }
+
+    /**
+     * Marks the unchecked AI questions among the given ones of a catalog as checked.
+     *
+     * @return how many questions were marked
+     */
+    public int verifyQuestions(int catalogId, List<Integer> questionIds) {
+        int verified = catalogRepository.verifyQuestions(catalogId, questionIds);
+        log.info("Marked {} AI questions of catalog {} as checked", verified, catalogId);
+        return verified;
+    }
+
     public boolean deleteQuestion(int id) {
         boolean deleted = catalogRepository.deleteQuestion(id);
         if (deleted) {
@@ -173,7 +274,8 @@ public class QuizQuestionService {
                 command.points(),
                 command.autoPoints(),
                 QuizGapText.normalized(fill, command.title()),
-                command.position());
+                command.position(),
+                command.source());
     }
 
     /**

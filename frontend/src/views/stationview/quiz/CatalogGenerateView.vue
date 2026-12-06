@@ -14,7 +14,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import type { QuizCatalogDetail } from '@/api/generated/schema'
 import { quiz, ai as aiApi } from '@/api'
-import { AiVendor } from '@/api/generated/schema'
+import { AiVendor, QuizQuestionSource } from '@/api/generated/schema'
 import { useSession } from '@/composables/useSession'
 import { useConfigPanel } from '@/composables/useConfigPanel'
 import { describeFailure, type Failure } from '@/util/failure'
@@ -146,6 +146,7 @@ async function saveGeneratedQuestions() {
         title: q.title,
         config: aiApi.generatedConfig(q.config),
         categoryId: q.categoryId,
+        source: QuizQuestionSource.AI_GENERATED,
       })
     }
     router.push({ name: 'quiz-catalog-detail', params: { id: catalogId.value } })

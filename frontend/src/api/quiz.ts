@@ -59,6 +59,8 @@ import type {
     QuizTestRestrictionsRequest,
     QuizTestSection,
     QuizTestSummary,
+    QuizVerifyRequest,
+    QuizVerifyResponse,
     Request as PaperEntryRequest,
     RemoteCatalogDetail,
     ReplaceQuestionRequest,
@@ -197,6 +199,13 @@ export const createQuestion = catalogQuestions.create
 export const getQuestion = questions.get
 export const updateQuestion = questions.update
 export const deleteQuestion = questions.remove
+
+/** Marks the unchecked AI questions among the given ones of a catalog as checked and returns how many were marked. */
+export async function verifyQuestions(catalogId: number, questionIds: number[]): Promise<number> {
+    const res = await client.post<QuizVerifyResponse>(`/quiz/catalogs/${catalogId}/questions/verify`,
+        {questionIds} satisfies QuizVerifyRequest)
+    return res.data.verified
+}
 
 export const listTests = tests.list
 export const getTest = tests.get

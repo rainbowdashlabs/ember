@@ -16,6 +16,7 @@ import DeleteButton from '@/components/button/DeleteButton.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SectionLabel from '@/components/typography/SectionLabel.vue'
+import QuestionListHelp from './catalogdetailhelp/QuestionListHelp.vue'
 
 const { t } = useI18n()
 
@@ -101,6 +102,8 @@ const questionTypes = [
       <p>{{ t('helpCenter.quiz.typeImageMatchText') }}</p>
       <p>{{ t('helpCenter.quiz.typeImageMatchPaperText') }}</p>
     </HelpSection>
+
+    <QuestionListHelp />
 
     <HelpSection :title="t('helpCenter.quiz.categoriesTitle')">
       <p>{{ t('helpCenter.quiz.categoriesText') }}</p>

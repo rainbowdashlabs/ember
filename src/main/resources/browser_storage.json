@@ -323,6 +323,15 @@
       }
     },
     {
+      "key": "quizCatalog.showAnswers",
+      "necessity": "COMFORT",
+      "retention": "UNTIL_CLEARED",
+      "purpose": {
+        "de": "Ob die Fragenliste eines Fragenkatalogs die Antworten jeder Frage zeigt.",
+        "en": "Whether the question list of a quiz catalog shows the answers of every question."
+      }
+    },
+    {
       "key": "inv-members-show-name",
       "necessity": "COMFORT",
       "retention": "UNTIL_CLEARED",

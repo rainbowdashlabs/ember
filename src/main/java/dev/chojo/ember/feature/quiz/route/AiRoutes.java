@@ -14,6 +14,10 @@ import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiService;
 import dev.chojo.ember.feature.quiz.service.AiService.ModelInfo;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService.BatchConvertRequest;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService.ConvertQuestionRequest;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService.ConvertedQuestion;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
@@ -46,11 +50,14 @@ public class AiRoutes implements Routes {
 
     private final AiService aiService;
     private final QuizGenerationService generationService;
+    private final QuizConversionService conversionService;
 
     @Inject
-    public AiRoutes(AiService aiService, QuizGenerationService generationService) {
+    public AiRoutes(
+            AiService aiService, QuizGenerationService generationService, QuizConversionService conversionService) {
         this.aiService = aiService;
         this.generationService = generationService;
+        this.conversionService = conversionService;
     }
 
     @Override
@@ -66,6 +73,8 @@ public class AiRoutes implements Routes {
                 prefix + "/ai/generate-questions/{jobId}", this::pollGeneration, StationPermission.TEST_CATALOG_EDIT);
         routes.post(
                 prefix + "/ai/batch-generate/{catalogId}", this::batchGenerate, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/convert", this::convertQuestion, StationPermission.TEST_CATALOG_EDIT);
+        routes.post(prefix + "/ai/batch-convert/{catalogId}", this::batchConvert, StationPermission.TEST_CATALOG_EDIT);
     }
 
     @OpenApi(
@@ -241,6 +250,45 @@ public class AiRoutes implements Routes {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(BatchGenerateRequest.class);
         ctx.json(generationService.fillDistractors(
+                session.stationId(), session.accountId(), pathInt(ctx, "catalogId"), request));
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/convert",
+            methods = HttpMethod.POST,
+            summary = "Rewrite one question as another question type, without saving it",
+            tags = {"Quiz AI"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ConvertQuestionRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = ConvertedQuestion.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void convertQuestion(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(ConvertQuestionRequest.class);
+        try {
+            ctx.json(conversionService.propose(session.stationId(), session.accountId(), request));
+        } catch (IllegalArgumentException e) {
+            log.warn("AI conversion was refused", e);
+            throw QuizRefusal.AI_GENERATION_REFUSED.raise();
+        } catch (IllegalStateException e) {
+            log.warn("AI conversion failed", e);
+            throw QuizRefusal.AI_GENERATION_FAILED.raise();
+        }
+    }
+
+    @OpenApi(
+            path = "/api/v1/ai/batch-convert/{catalogId}",
+            methods = HttpMethod.POST,
+            summary = "Rewrite the given questions of a catalog as another question type and save them",
+            tags = {"Quiz AI"},
+            pathParams = @OpenApiParam(name = "catalogId", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BatchConvertRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BatchResult.class)))
+    private void batchConvert(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(BatchConvertRequest.class);
+        ctx.json(conversionService.convertAll(
                 session.stationId(), session.accountId(), pathInt(ctx, "catalogId"), request));
     }
 

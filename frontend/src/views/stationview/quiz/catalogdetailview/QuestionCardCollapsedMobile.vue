@@ -7,9 +7,11 @@
 import QuestionHeadline from '@/components/quiz/QuestionHeadline.vue'
 import { useI18n } from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
+import QuestionSourceBadge from '@/components/quiz/QuestionSourceBadge.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import type { QuizQuestion } from '@/api/generated/schema'
 
@@ -26,6 +28,7 @@ defineProps<{
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
+  convert: []
   delete: []
 }>()
 
@@ -40,12 +43,15 @@ const { t } = useI18n()
         <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
           <InfoBadge>{{ t(`quiz.questionTypes.${question.quizQuestionType}`) }}</InfoBadge>
           <SecondaryBadge>{{ categoryName }}</SecondaryBadge>
+          <QuestionSourceBadge :source="question.source"/>
           <span class="text-xs text-(--text-muted)">{{ question.points }} {{ t('quiz.questions.points') }}</span>
         </div>
         <QuestionHeadline :question="question"/>
       </div>
     </div>
+    <slot name="answers"/>
     <div class="flex items-center justify-end gap-2 border-t border-bg-light-accent dark:border-bg-dark-accent pt-2 mt-2">
+      <MutedIconButton :icon="['fas', 'wand-magic-sparkles']" :label="t('quiz.convert.action')" @click="emit('convert')" />
       <SecondaryButton :icon="['fas', 'pen']" @click="emit('edit')">
         {{ t('common.edit') }}
       </SecondaryButton>
