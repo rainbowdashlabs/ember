@@ -197,6 +197,20 @@ class QuizQuestionSanitizerTest {
                 json(QuizQuestionType.CONNECT, config));
     }
 
+    /** Distractors join their side without being marked, so the view keeps the solution to itself. */
+    @Test
+    void connectAddsDistractorsToTheirSide() {
+        var config = new QuestionConfig.Connect(
+                List.of(new QuestionConfig.Connect.Pair("left1", "right1")),
+                List.of("left2"),
+                QuestionConfig.Connect.Side.LEFT,
+                1);
+
+        assertEquals(
+                "{\"leftItems\":[\"left1\",\"left2\"],\"rightItems\":[\"right1\"]}",
+                json(QuizQuestionType.CONNECT, config));
+    }
+
     @Test
     void connectFallsBackToEmptyColumns() {
         assertEquals(

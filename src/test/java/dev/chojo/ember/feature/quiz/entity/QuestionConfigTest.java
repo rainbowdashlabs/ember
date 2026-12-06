@@ -7,6 +7,8 @@ package dev.chojo.ember.feature.quiz.entity;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class QuestionConfigTest {
@@ -141,5 +143,36 @@ class QuestionConfigTest {
     void emptyConfigReturnsUnknown() {
         var config = QuizQuestionType.ORDERING.parseConfig("");
         assertInstanceOf(QuestionConfig.Unknown.class, config);
+    }
+
+    /** Distractors stand on one side; blank ones and ones repeating an entry of their side are dropped. */
+    @Test
+    void connectDistractorsExtendOneSide() {
+        var config = QuizQuestionType.CONNECT.parseConfig("""
+                {"pairs":[{"left":"LF","right":"Löschfahrzeug"},{"left":"DLK","right":"Drehleiter"}],
+                 "distractors":["Rüstwagen"," ","drehleiter","Rüstwagen","ELW"],"distractorSide":"RIGHT"}
+                """);
+        var connect = assertInstanceOf(QuestionConfig.Connect.class, config);
+
+        assertEquals(List.of("Rüstwagen", "ELW"), connect.distractors());
+        assertEquals(List.of("LF", "DLK"), connect.leftEntries());
+        assertEquals(List.of("Löschfahrzeug", "Drehleiter", "Rüstwagen", "ELW"), connect.rightEntries());
+        assertEquals(2, connect.gradableItemCount());
+    }
+
+    /** Left distractors extend the left side, and a side chosen before any distractor is kept. */
+    @Test
+    void connectDistractorsOnTheLeftAndNone() {
+        var left = (QuestionConfig.Connect) QuizQuestionType.CONNECT.parseConfig("""
+                {"pairs":[{"left":"LF","right":"Löschfahrzeug"}],"distractors":["HLF"],"distractorSide":"LEFT"}
+                """);
+        var none = (QuestionConfig.Connect) QuizQuestionType.CONNECT.parseConfig("""
+                {"pairs":[{"left":"LF","right":"Löschfahrzeug"}],"distractors":[" "],"distractorSide":"LEFT"}
+                """);
+
+        assertEquals(List.of("LF", "HLF"), left.leftEntries());
+        assertEquals(List.of("Löschfahrzeug"), left.rightEntries());
+        assertEquals(QuestionConfig.Connect.Side.LEFT, none.distractorSide());
+        assertEquals(List.of(), none.distractors());
     }
 }

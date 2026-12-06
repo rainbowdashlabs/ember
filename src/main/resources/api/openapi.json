@@ -64335,11 +64335,24 @@
               "$ref" : "#/components/schemas/Pair"
             }
           },
+          "distractors" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "distractorSide" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Side"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "pointsPerCorrect" : {
             "type" : "number"
           }
         },
-        "required" : [ "pairs", "pointsPerCorrect" ]
+        "required" : [ "pairs", "distractors", "distractorSide", "pointsPerCorrect" ]
       },
       "ConnectView" : {
         "type" : "object",
@@ -86518,9 +86531,16 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "left" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         },
-        "required" : [ "questionId", "indices", "terms", "items", "words" ]
+        "required" : [ "questionId", "indices", "terms", "items", "words", "left" ]
       },
       "QueueOrder" : {
         "type" : "string",
@@ -93048,9 +93068,40 @@
             "items" : {
               "$ref" : "#/components/schemas/SheetPair"
             }
+          },
+          "left" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetEntry"
+            }
+          },
+          "right" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetEntry"
+            }
+          },
+          "distractors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "kind", "pairs" ]
+        "required" : [ "kind", "pairs", "left", "right", "distractors" ]
+      },
+      "SheetEntry" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text", "index" ]
       },
       "SheetEnumeration" : {
         "type" : "object",
@@ -93324,13 +93375,9 @@
           },
           "right" : {
             "type" : "string"
-          },
-          "rightIndex" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         },
-        "required" : [ "left", "right", "rightIndex" ]
+        "required" : [ "left", "right" ]
       },
       "SheetPicture" : {
         "type" : "object",
@@ -93362,6 +93409,10 @@
           }
         },
         "required" : [ "kind", "correct" ]
+      },
+      "Side" : {
+        "type" : "string",
+        "enum" : [ "LEFT", "RIGHT" ]
       },
       "SidebarCounts" : {
         "type" : "object",

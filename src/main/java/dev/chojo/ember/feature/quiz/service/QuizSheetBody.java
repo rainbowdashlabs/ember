@@ -208,26 +208,53 @@ public sealed interface QuizSheetBody {
         }
     }
 
-    /** Terms to pair up; the question sheet shuffles the right-hand side. */
+    /**
+     * Terms to pair up. The question sheet shuffles the right-hand side, and the left-hand side too when the
+     * distractors stand there, so their place does not give them away. The solution sheet keeps the written order.
+     *
+     * @param pairs       the pairs in the order they were written, for the solution sheet
+     * @param left        the left entries as printed
+     * @param right       the right entries as printed
+     * @param distractors the entries that pair with nothing, for the solution sheet
+     */
     @JsonTypeName("connect")
-    record SheetConnect(List<SheetPair> pairs) implements QuizSheetBody {
+    record SheetConnect(List<SheetPair> pairs, List<SheetEntry> left, List<SheetEntry> right, List<String> distractors)
+            implements QuizSheetBody {
         static SheetConnect of(QuestionConfig.Connect config, boolean withAnswers, Random random) {
-            var pairs = orEmpty(config.pairs());
-            var left =
-                    texts(pairs.stream().map(QuestionConfig.Connect.Pair::left).toList());
-            var rightTexts =
-                    texts(pairs.stream().map(QuestionConfig.Connect.Pair::right).toList());
-            var indices = new ArrayList<Integer>();
-            for (int i = 0; i < rightTexts.size(); i++) indices.add(i);
-            var right = shuffledUnless(withAnswers, indices, random);
-            var rows = new ArrayList<SheetPair>();
-            for (int i = 0; i < pairs.size(); i++) {
-                rows.add(new SheetPair(left.get(i), rightTexts.get(right.get(i)), right.get(i)));
-            }
-            return new SheetConnect(rows);
+            var leftTexts = texts(config.leftEntries());
+            var rightTexts = texts(config.rightEntries());
+            var right = printed(rightTexts, shuffledUnless(withAnswers, indices(rightTexts.size()), random));
+            boolean leftDistractors = config.sideOrDefault() == QuestionConfig.Connect.Side.LEFT
+                    && !config.distractors().isEmpty();
+            var leftOrder = leftDistractors
+                    ? shuffledUnless(withAnswers, indices(leftTexts.size()), random)
+                    : indices(leftTexts.size());
+            var pairs = orEmpty(config.pairs()).stream()
+                    .map(pair -> new SheetPair(text(pair.left()), text(pair.right())))
+                    .toList();
+            return new SheetConnect(pairs, printed(leftTexts, leftOrder), right, texts(config.distractors()));
         }
 
-        public record SheetPair(String left, String right, int rightIndex) {}
+        private static List<Integer> indices(int size) {
+            var indices = new ArrayList<Integer>();
+            for (int i = 0; i < size; i++) indices.add(i);
+            return indices;
+        }
+
+        private static List<SheetEntry> printed(List<String> texts, List<Integer> order) {
+            return order.stream()
+                    .map(index -> new SheetEntry(texts.get(index), index))
+                    .toList();
+        }
+
+        public record SheetPair(String left, String right) {}
+
+        /**
+         * An entry as printed.
+         *
+         * @param index the entry's place among the entries of its side, which an entered line is mapped back to
+         */
+        public record SheetEntry(String text, int index) {}
     }
 
     /**

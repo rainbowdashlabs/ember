@@ -76359,6 +76359,8 @@ export interface components {
             items?: components["schemas"]["CheckItemResult"][];
         };
         Connect: {
+            distractors: string[] | null;
+            distractorSide: components["schemas"]["Side"] | null;
             pairs: components["schemas"]["Pair"][] | null;
             pointsPerCorrect: number;
         };
@@ -83918,6 +83920,7 @@ export interface components {
         QuestionOrder: {
             indices: number[];
             items: string[];
+            left: number[];
             /** Format: int32 */
             questionId: number;
             terms: string[];
@@ -86073,12 +86076,20 @@ export interface components {
             options: components["schemas"]["SheetOption"][];
         };
         SheetConnect: {
+            distractors: string[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "connect";
+            left: components["schemas"]["SheetEntry"][];
             pairs: components["schemas"]["SheetPair"][];
+            right: components["schemas"]["SheetEntry"][];
+        };
+        SheetEntry: {
+            /** Format: int32 */
+            index: number;
+            text: string;
         };
         SheetEnumeration: {
             answers: string[];
@@ -86194,8 +86205,6 @@ export interface components {
         SheetPair: {
             left: string;
             right: string;
-            /** Format: int32 */
-            rightIndex: number;
         };
         SheetPicture: {
             file: string | null;
@@ -86211,6 +86220,8 @@ export interface components {
              */
             kind: "trueFalse";
         };
+        /** @enum {string} */
+        Side: "LEFT" | "RIGHT";
         SidebarCounts: {
             /** Format: int32 */
             federationRequests: number;
@@ -90113,6 +90124,7 @@ export type ShareSetting = components['schemas']['ShareSetting'];
 export type SheetArea = components['schemas']['SheetArea'];
 export type SheetChoice = components['schemas']['SheetChoice'];
 export type SheetConnect = components['schemas']['SheetConnect'];
+export type SheetEntry = components['schemas']['SheetEntry'];
 export type SheetEnumeration = components['schemas']['SheetEnumeration'];
 export type SheetFreeAnswer = components['schemas']['SheetFreeAnswer'];
 export type SheetGapPart = components['schemas']['SheetGapPart'];
@@ -90129,6 +90141,7 @@ export type SheetOrdering = components['schemas']['SheetOrdering'];
 export type SheetPair = components['schemas']['SheetPair'];
 export type SheetPicture = components['schemas']['SheetPicture'];
 export type SheetTrueFalse = components['schemas']['SheetTrueFalse'];
+export type Side = components['schemas']['Side'];
 export type SidebarCounts = components['schemas']['SidebarCounts'];
 export type SidebarMode = components['schemas']['SidebarMode'];
 export type SidebarPreference = components['schemas']['SidebarPreference'];
@@ -91899,6 +91912,11 @@ export const ShareLevel = {
 export const ShareScope = {
     ALL_PARTNERS: "ALL_PARTNERS",
     SPECIFIC: "SPECIFIC",
+} as const;
+
+export const Side = {
+    LEFT: "LEFT",
+    RIGHT: "RIGHT",
 } as const;
 
 export const SidebarMode = {

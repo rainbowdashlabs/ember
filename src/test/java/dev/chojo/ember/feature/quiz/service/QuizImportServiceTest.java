@@ -337,6 +337,22 @@ class QuizImportServiceTest {
         assertEquals(3, config.lines());
     }
 
+    /** The wrong-answer column adds right entries that pair with nothing. */
+    @Test
+    void takesTheWrongColumnAsRightDistractorsOfAPairing() {
+        String csv = """
+                Frage,Antwort,Falsch,Typ
+                Ordne zu,LF=Löschfahrzeug;DLK=Drehleiter,Rüstwagen,connect
+                """;
+
+        var config = assertInstanceOf(
+                QuestionConfig.Connect.class,
+                configOf(service.draft(csv, mappings("Typ", null)).questions().getFirst()));
+
+        assertEquals(List.of("Rüstwagen"), config.distractors());
+        assertEquals(QuestionConfig.Connect.Side.RIGHT, config.distractorSide());
+    }
+
     @Test
     void buildsConnectPairsFromEqualsSeparatedCells() {
         var config = assertInstanceOf(QuestionConfig.Connect.class, draftOne(QuizQuestionType.CONNECT, "A=1;B"));

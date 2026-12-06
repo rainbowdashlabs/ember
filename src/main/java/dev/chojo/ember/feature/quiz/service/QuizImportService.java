@@ -171,7 +171,7 @@ public class QuizImportService {
             case FREE_ANSWER -> new QuestionConfig.FreeAnswer(parts, FREE_ANSWER_LINES, pointsPerCorrect);
             case FILL_IN_THE_BLANK ->
                 new QuestionConfig.FillInTheBlank("", parts, distractors, !distractors.isEmpty(), pointsPerCorrect);
-            case CONNECT -> connect(parts, pointsPerCorrect);
+            case CONNECT -> connect(parts, distractors, pointsPerCorrect);
             case ORDERING -> new QuestionConfig.Ordering(parts, pointsPerCorrect);
             case IMAGE_TEXT -> new QuestionConfig.ImageText(null, answer.isEmpty() ? null : answer);
             case ENUMERATION ->
@@ -205,12 +205,15 @@ public class QuizImportService {
         return new QuestionConfig.MultipleChoice(options, pointsPerCorrect);
     }
 
-    private QuestionConfig connect(List<String> parts, double pointsPerCorrect) {
+    /**
+     * Pairs written as {@code left=right}; the distractor column adds right entries that pair with nothing.
+     */
+    private QuestionConfig connect(List<String> parts, List<String> distractors, double pointsPerCorrect) {
         var pairs = parts.stream()
                 .map(part -> part.split("=", 2))
                 .map(split -> new QuestionConfig.Connect.Pair(split[0].trim(), split.length > 1 ? split[1].trim() : ""))
                 .toList();
-        return new QuestionConfig.Connect(pairs, pointsPerCorrect);
+        return new QuestionConfig.Connect(pairs, distractors, QuestionConfig.Connect.Side.RIGHT, pointsPerCorrect);
     }
 
     private boolean isAffirmative(String answer) {

@@ -100,13 +100,10 @@ public class QuizQuestionSanitizer {
     }
 
     private QuizQuestionConfigView connect(QuestionConfig config) {
-        var pairs = config instanceof QuestionConfig.Connect connect ? connect.pairs() : null;
-        if (pairs == null) {
+        if (!(config instanceof QuestionConfig.Connect connect)) {
             return new QuizQuestionConfigView.ConnectView(List.of(), List.of());
         }
-        var leftItems = pairs.stream().map(QuestionConfig.Connect.Pair::left).toList();
-        var rightItems = pairs.stream().map(QuestionConfig.Connect.Pair::right).toList();
-        return new QuizQuestionConfigView.ConnectView(leftItems, rightItems);
+        return new QuizQuestionConfigView.ConnectView(connect.leftEntries(), connect.rightEntries());
     }
 
     /**

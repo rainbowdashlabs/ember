@@ -211,4 +211,23 @@ class QuizAnswerGraderTest {
         assertEquals(1, grader.autoGrade(q, "{\"matches\":{\"i1\":\"t1\",\"i2\":\"t3\"}}"));
         assertEquals(0, grader.autoGrade(q, "{\"matches\":{\"i1\":\"t2\",\"i2\":\"t1\"}}"));
     }
+
+    /** Distractors earn nothing and cost nothing beyond the pair that was missed. */
+    @Test
+    void connectDistractorsEarnNothing() {
+        var right = question(
+                QuizQuestionType.CONNECT,
+                "{\"pairs\":[{\"left\":\"A\",\"right\":\"1\"},{\"left\":\"B\",\"right\":\"2\"}],"
+                        + "\"distractors\":[\"9\"],\"distractorSide\":\"RIGHT\",\"pointsPerCorrect\":1}",
+                2);
+        var left = question(
+                QuizQuestionType.CONNECT,
+                "{\"pairs\":[{\"left\":\"A\",\"right\":\"1\"},{\"left\":\"B\",\"right\":\"2\"}],"
+                        + "\"distractors\":[\"C\"],\"distractorSide\":\"LEFT\",\"pointsPerCorrect\":1}",
+                2);
+
+        assertEquals(1, grader.autoGrade(right, "{\"pairs\":{\"0\":\"1\",\"1\":\"9\"}}"));
+        assertEquals(2, grader.autoGrade(left, "{\"pairs\":{\"0\":\"1\",\"1\":\"2\",\"2\":\"1\"}}"));
+        assertEquals(1, grader.autoGrade(left, "{\"pairs\":{\"0\":\"1\",\"2\":\"2\"}}"));
+    }
 }

@@ -48,14 +48,20 @@ public final class QuizAttemptOrder {
                                 .map(QuizSheetBody.SheetChoice.SheetOption::index)
                                 .toList());
             case QuizSheetBody.SheetConnect connect ->
-                QuestionOrder.indices(
+                new QuestionOrder(
                         question.id(),
-                        connect.pairs().stream()
-                                .map(QuizSheetBody.SheetConnect.SheetPair::rightIndex)
+                        connect.right().stream()
+                                .map(QuizSheetBody.SheetConnect.SheetEntry::index)
+                                .toList(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        connect.left().stream()
+                                .map(QuizSheetBody.SheetConnect.SheetEntry::index)
                                 .toList());
             case QuizSheetBody.SheetOrdering ordering -> QuestionOrder.indices(question.id(), ordering.order());
             case QuizSheetBody.SheetGaps gaps ->
-                new QuestionOrder(question.id(), List.of(), List.of(), List.of(), gaps.words());
+                new QuestionOrder(question.id(), List.of(), List.of(), List.of(), gaps.words(), List.of());
             case QuizSheetBody.SheetLabelling labelling ->
                 new QuestionOrder(
                         question.id(),
@@ -63,6 +69,7 @@ public final class QuizAttemptOrder {
                         labelling.terms().stream()
                                 .map(QuizSheetBody.SheetLabelling.SheetLabelTerm::id)
                                 .toList(),
+                        List.of(),
                         List.of(),
                         List.of());
             case QuizSheetBody.SheetMatching matching ->
@@ -75,8 +82,9 @@ public final class QuizAttemptOrder {
                         matching.pictures().stream()
                                 .map(QuizSheetBody.SheetMatching.SheetPicture::itemId)
                                 .toList(),
+                        List.of(),
                         List.of());
-            default -> new QuestionOrder(question.id(), List.of(), List.of(), List.of(), List.of());
+            default -> new QuestionOrder(question.id(), List.of(), List.of(), List.of(), List.of(), List.of());
         };
     }
 
@@ -84,15 +92,22 @@ public final class QuizAttemptOrder {
      * How one question of an attempt is shown.
      *
      * @param questionId the question
-     * @param indices    the config positions of its options, right-hand items or steps in the order shown
+     * @param indices    the config positions of its options, right entries or steps in the order shown
      * @param terms      the ids of its terms in the order shown, for labelling and matching
      * @param items      the ids of its matching pictures in the order shown
      * @param words      the word list of a gap question in the order shown, empty where it has none
+     * @param left       the config positions of the left entries of a matching question in the order shown, empty
+     *                   where it has none
      */
     public record QuestionOrder(
-            int questionId, List<Integer> indices, List<String> terms, List<String> items, List<String> words) {
+            int questionId,
+            List<Integer> indices,
+            List<String> terms,
+            List<String> items,
+            List<String> words,
+            List<Integer> left) {
         static QuestionOrder indices(int questionId, List<Integer> indices) {
-            return new QuestionOrder(questionId, indices, List.of(), List.of(), List.of());
+            return new QuestionOrder(questionId, indices, List.of(), List.of(), List.of(), List.of());
         }
     }
 }
