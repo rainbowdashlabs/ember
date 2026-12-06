@@ -2,11 +2,12 @@
 
 ## v26.27.3
 
-Quiz questions keep their place in the catalog list after being edited. Enumeration, matching and ordering questions start at half a point per correct answer.
+Matching questions can carry entries that match nothing. Enumeration, matching and ordering questions start at half a point per correct answer.
 
 ### Improvements
 
 - **Question sources of quiz tests.** A source of a test section can draw from several categories of its catalog at once, spread evenly over them. The category list only offers categories that hold questions in the chosen catalog. The number of questions is capped at what the catalog and categories hold, and saving refuses a source that asks for more.
+- **Entries that match nothing in matching questions.** A matching question can carry extra entries on the left or the right that pair with nothing, so that side is longer than the other. Joining one of them earns no point. The editor offers them under "Matches nothing" together with a side switch, and the AI can suggest them. Questions written or converted by AI may come with such entries, and the wrong-answer column of an import adds them on the right. Printed sheets show them on their side.
 
 ### Changes
 
@@ -14,6 +15,7 @@ Quiz questions keep their place in the catalog list after being edited. Enumerat
 
 ### Fixes
 
+- **Matching questions entered from paper.** When a paper sheet was entered, its matching questions could score no points even with every pair right. The pairs entered are now graded.
 - **Start and end of new quiz tests.** A start and end time entered while creating a quiz test were not saved, so the test showed no time window afterwards. Both are now kept from the start.
 - **Combining test restrictions with "or".** When a quiz test was created or edited, switching its restrictions to "or" had no effect, and they stayed combined with "and". The choice is now saved and shown again.
 - **Order of quiz questions.** After a question was saved, it could jump to another place in the catalog list, and questions sharing a place showed in changing order. The list is now sorted by category and then by the order the questions were created in.

@@ -451,6 +451,34 @@ test.describe('Quiz question list', () => {
     })
 
     /**
+     * A matching question can carry entries on one side that pair with nothing. The list shows them marked with
+     * their side, and the editor keeps them with the side they stand on.
+     */
+    test('a matching question shows the entries that pair with nothing', async ({managerPage: page}) => {
+        const right = unique('Zuordnung rechts')
+        const left = unique('Zuordnung links')
+        await openCatalogue(page, await createCatalogue(page))
+        const pairs = [{left: 'LF', right: 'Löschfahrzeug'}, {left: 'DLK', right: 'Drehleiter'}]
+        await api(page, 'post', `/quiz/catalogs/${catalogueIdOf(page)}/questions`, {
+            quizQuestionType: 'CONNECT', title: right, config: {pairs, distractors: ['Rüstwagen'], distractorSide: 'RIGHT'},
+        })
+        await api(page, 'post', `/quiz/catalogs/${catalogueIdOf(page)}/questions`, {
+            quizQuestionType: 'CONNECT', title: left, config: {pairs, distractors: ['RW'], distractorSide: 'LEFT'},
+        })
+        await page.reload()
+
+        const listedRight = page.getByTestId('quiz-question-card').filter({hasText: right}).getByTestId('connect-distractor-list')
+        await expect(listedRight).toContainText('Rüstwagen')
+        await expect(listedRight).toContainText('Rechts')
+        const listedLeft = page.getByTestId('quiz-question-card').filter({hasText: left}).getByTestId('connect-distractor-list')
+        await expect(listedLeft).toContainText('RW')
+        await expect(listedLeft).toContainText('Links')
+
+        await page.getByText(left).first().click()
+        await expect(page.getByTestId('connect-distractors').locator('input').first()).toHaveValue('RW')
+    })
+
+    /**
      * A question an AI wrote carries a mark until somebody has checked it; the filter shows the unchecked
      * ones, and marking them as checked in a batch turns the mark green.
      */

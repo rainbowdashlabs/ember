@@ -2,11 +2,12 @@
 
 ## v26.27.3
 
-Quizfragen bleiben nach dem Bearbeiten an ihrem Platz in der Fragenliste. Aufzählungen, Zuordnungen und Reihenfolgen beginnen mit einem halben Punkt je richtiger Antwort.
+Zuordnungsfragen können Einträge haben, die zu nichts passen. Aufzählungen, Zuordnungen und Reihenfolgen beginnen mit einem halben Punkt je richtiger Antwort.
 
 ### Verbesserungen
 
 - **Fragenquellen von Quiztests.** Eine Quelle eines Testabschnitts kann aus mehreren Kategorien ihres Katalogs zugleich ziehen, gleichmäßig verteilt. Die Kategorieauswahl bietet nur Kategorien an, zu denen der gewählte Katalog Fragen enthält. Die Anzahl der Fragen ist auf die Fragen begrenzt, die Katalog und Kategorien enthalten. Eine Quelle, die mehr verlangt, wird beim Speichern abgelehnt.
+- **Einträge, die bei Zuordnungen zu nichts passen.** Eine Zuordnungsfrage kann links oder rechts zusätzliche Einträge haben, die zu nichts passen, sodass diese Seite länger ist als die andere. Wer einen davon verbindet, bekommt dafür keinen Punkt. Der Editor zeigt sie unter „Passt zu nichts“ mit einem Schalter für die Seite, und die KI kann sie vorschlagen. Von der KI geschriebene oder umgewandelte Fragen können solche Einträge mitbringen, und die Spalte für falsche Antworten eines Imports fügt sie rechts hinzu. Gedruckte Bögen zeigen sie auf ihrer Seite.
 
 ### Änderungen
 
@@ -14,6 +15,7 @@ Quizfragen bleiben nach dem Bearbeiten an ihrem Platz in der Fragenliste. Aufzä
 
 ### Fehlerbehebungen
 
+- **Zuordnungen von Papierbögen.** Beim Eintragen eines Papierbogens konnten Zuordnungsfragen trotz richtiger Paare null Punkte bekommen. Die eingetragenen Paare werden jetzt bewertet.
 - **Beginn und Ende neuer Quiztests.** Beim Anlegen eines Quiztests eingetragene Start- und Endzeiten wurden nicht gespeichert, der Test zeigte danach keinen Zeitraum. Beide bleiben jetzt von Anfang an erhalten.
 - **Testbeschränkungen mit „oder“ verknüpfen.** Beim Anlegen oder Bearbeiten eines Quiztests ließ sich die Zugangsbeschränkung nicht auf „oder“ umstellen, sie blieb mit „und“ verknüpft. Die Auswahl wird jetzt gespeichert und wieder angezeigt.
 - **Reihenfolge der Quizfragen.** Nach dem Speichern konnte eine Frage an eine andere Stelle der Fragenliste springen, und Fragen an derselben Stelle wechselten ihre Reihenfolge. Die Liste ist jetzt nach Kategorie und dann nach der Reihenfolge des Anlegens sortiert.
