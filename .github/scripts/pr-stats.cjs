@@ -1,13 +1,16 @@
 /**
  * Keeps one comment on a pull request that counts the lines it adds and removes per area and names the
  * kind of change from the changelog entries it adds, and sets the matching c: labels. Run by
- * actions/github-script from the pull-request-stats workflow.
+ * actions/github-script from the pull-request-stats workflow, in a full checkout of the pull request's
+ * head, since lines are read from git to count comments apart from logic.
  */
+
+const {execFileSync} = require('node:child_process')
 
 const MARKER = '<!-- pr-stats -->'
 
-/** The API lists at most this many files of a pull request. */
-const FILE_LIMIT = 3000
+/** Enough for the diff and the file contents of a large pull request. */
+const GIT_BUFFER = 1024 * 1024 * 1024
 
 /** Files a tool writes: a generated folder, a .generated. file, the API spec and the schema tracking. */
 const GENERATED_FILES = ['src/main/resources/api/openapi.json', 'src/main/resources/data_tracking.json']
@@ -35,14 +38,24 @@ const AREAS = [
     {key: 'other', label: 'Other', matches: () => true},
 ]
 
+/**
+ * Comment lines of every area, counted apart from the area they stand in, so the areas count logic only.
+ * Generated files are not split.
+ */
+const COMMENTS = {key: 'comments', label: 'Comments'}
+
 /** The areas that are counted; generated files are shown apart, as nobody wrote them. */
-const COUNTED = AREAS.map(area => area.key).filter(key => key !== 'generated')
+const COUNTED = [...AREAS.map(area => area.key).filter(key => key !== 'generated'), COMMENTS.key]
+
+/** The areas a file is sorted into; the comments area only gathers lines from them. */
+const FILE_AREAS = COUNTED.filter(key => key !== COMMENTS.key)
 
 /** The rows of the main table, each summing one or more areas. */
 const SUMMARY = [
     {label: 'Frontend logic', areas: ['feLogic']},
     {label: 'Backend logic', areas: ['beLogic']},
     {label: 'Localisation', areas: ['feI18n', 'beI18n']},
+    {label: 'Comments', areas: [COMMENTS.key]},
     {label: 'Frontend', areas: ['feLogic', 'feTests', 'feI18n', 'feOther']},
     {label: 'Backend', areas: ['beLogic', 'beTests', 'beI18n', 'beOther']},
 ]
@@ -59,18 +72,26 @@ const KINDS = [
 const NONE = Object.freeze({files: 0, added: 0, removed: 0})
 
 /**
- * Sums the changed files of a pull request per area.
+ * Sums the changed files of a pull request per area, with their comment lines in the comments area.
  *
- * @param {{filename: string, additions: number, deletions: number}[]} files the changed files
+ * @param {{filename: string, additions: number, deletions: number, commentAdditions?: number,
+ *     commentDeletions?: number}[]} files the changed files, the comment counts being part of the totals
  * @returns {Record<string, {files: number, added: number, removed: number}>} the sums by area key
  */
 function sumByArea(files) {
-    const sums = Object.fromEntries(AREAS.map(area => [area.key, {...NONE}]))
+    const sums = Object.fromEntries([...AREAS, COMMENTS].map(area => [area.key, {...NONE}]))
     for (const file of files) {
+        const commentsAdded = file.commentAdditions ?? 0
+        const commentsRemoved = file.commentDeletions ?? 0
         const sum = sums[AREAS.find(area => area.matches(file.filename)).key]
         sum.files += 1
-        sum.added += file.additions
-        sum.removed += file.deletions
+        sum.added += file.additions - commentsAdded
+        sum.removed += file.deletions - commentsRemoved
+        if (commentsAdded + commentsRemoved > 0) {
+            sums.comments.files += 1
+            sums.comments.added += commentsAdded
+            sums.comments.removed += commentsRemoved
+        }
     }
     return sums
 }
@@ -117,6 +138,172 @@ function entriesOf(text) {
         if (section && title) (entries[section] ??= new Set()).add(title[1].replace(/\.$/, ''))
     }
     return entries
+}
+
+/**
+ * How comments are written in a file, by its extension: line comment starts, block comment pairs, and
+ * whether a line comment needs whitespace or the line start before it (as # in a shell or YAML file).
+ */
+const C_LIKE = {line: ['//'], blocks: [['/*', '*/']], strings: ['"', "'", '`']}
+const SYNTAX = [
+    {test: /\.(java|kt|kts|ts|tsx|js|jsx|cjs|mjs|gradle)$/, ...C_LIKE},
+    {test: /\.(css|scss)$/, line: [], blocks: [['/*', '*/']], strings: ['"', "'"]},
+    {test: /\.vue$/, ...C_LIKE, blocks: [['/*', '*/'], ['<!--', '-->']]},
+    {test: /\.(html|xml|svg)$/, line: [], blocks: [['<!--', '-->']], strings: []},
+    {test: /\.sql$/, line: ['--'], blocks: [['/*', '*/']], strings: ["'"]},
+    {test: /(\.(sh|bash|ya?ml|toml|properties|nix|py)|(^|\/)Dockerfile[^/]*)$/, line: ['#'], blocks: [],
+        strings: ['"', "'"], lineNeedsSpace: true},
+]
+
+/** Strings that may run over several lines: Java text blocks and JavaScript template literals. */
+const MULTILINE_STRINGS = ['"""', '`']
+
+function syntaxOf(path) {
+    return SYNTAX.find(syntax => syntax.test.test(path)) ?? null
+}
+
+/**
+ * The numbers (from 1) of the lines of a file that hold a comment and nothing else. A line with code
+ * and a trailing comment is code; a blank line is neither.
+ *
+ * @param {string} text the file
+ * @param {{line: string[], blocks: string[][], strings: string[], lineNeedsSpace?: boolean}} syntax
+ * @returns {Set<number>} the comment-only lines
+ */
+function commentLines(text, syntax) {
+    const found = new Set()
+    let block = null
+    let string = null
+    text.split('\n').forEach((line, index) => {
+        let code = false
+        let comment = block !== null
+        let at = 0
+        while (at < line.length) {
+            if (block !== null) {
+                const end = line.indexOf(block, at)
+                if (end < 0) break
+                at = end + block.length
+                block = null
+                continue
+            }
+            if (string !== null) {
+                code = true
+                if (line[at] === '\\') {
+                    at += 2
+                } else if (line.startsWith(string, at)) {
+                    at += string.length
+                    string = null
+                } else {
+                    at += 1
+                }
+                continue
+            }
+            const rest = line.slice(at)
+            const char = line[at]
+            if (/\s/.test(char)) {
+                at += 1
+                continue
+            }
+            const opened = syntax.blocks.find(([start]) => rest.startsWith(start))
+            if (opened) {
+                comment = true
+                block = opened[1]
+                at += opened[0].length
+                continue
+            }
+            const spaced = !syntax.lineNeedsSpace || at === 0 || /\s/.test(line[at - 1])
+            if (spaced && syntax.line.some(start => rest.startsWith(start))) {
+                comment = true
+                break
+            }
+            const quote = MULTILINE_STRINGS.find(q => rest.startsWith(q) && syntax.strings.includes(q[0]))
+                ?? syntax.strings.find(q => rest.startsWith(q))
+            code = true
+            if (quote) {
+                string = quote
+                at += quote.length
+            } else {
+                at += 1
+            }
+        }
+        if (string !== null && !MULTILINE_STRINGS.includes(string)) string = null
+        if (comment && !code) found.add(index + 1)
+    })
+    return found
+}
+
+function git(args) {
+    return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {encoding: 'utf8', maxBuffer: GIT_BUFFER})
+}
+
+/**
+ * The changed lines of every file between the merge base and the head, as the pull request shows
+ * them: the line numbers removed from the old file and added to the new one.
+ */
+function changedLines(base, head) {
+    const files = []
+    let file = null
+    let header = false
+    let oldLine = 0
+    let newLine = 0
+    for (const line of git(['diff', '--no-color', '--no-ext-diff', '-M', `${base}...${head}`])
+        .split('\n')) {
+        if (line.startsWith('diff --git ')) {
+            file = {oldPath: null, newPath: null, removed: [], added: []}
+            files.push(file)
+            header = true
+        } else if (file === null) {
+            continue
+        } else if (header && line.startsWith('--- ')) {
+            file.oldPath = line === '--- /dev/null' ? null : line.slice(6)
+        } else if (header && line.startsWith('+++ ')) {
+            file.newPath = line === '+++ /dev/null' ? null : line.slice(6)
+        } else if (header && line.startsWith('rename to ')) {
+            file.newPath ??= line.slice('rename to '.length)
+        } else if (header && line.startsWith('rename from ')) {
+            file.oldPath ??= line.slice('rename from '.length)
+        } else if (line.startsWith('@@ ')) {
+            const hunk = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/)
+            header = false
+            oldLine = Number(hunk[1])
+            newLine = Number(hunk[2])
+        } else if (line.startsWith('-')) {
+            file.removed.push(oldLine++)
+        } else if (line.startsWith('+')) {
+            file.added.push(newLine++)
+        } else if (line.startsWith(' ')) {
+            oldLine++
+            newLine++
+        }
+    }
+    return files
+}
+
+function countIn(sha, path, lines) {
+    const syntax = path ? syntaxOf(path) : null
+    if (syntax === null || isGenerated(path) || lines.length === 0) return 0
+    const comments = commentLines(git(['show', `${sha}:${path}`]), syntax)
+    return lines.filter(line => comments.has(line)).length
+}
+
+/**
+ * The changed files of a pull request read from git, each with its added and removed lines and how
+ * many of them are comment lines.
+ *
+ * @param {string} base the base commit of the pull request
+ * @param {string} head the head commit of the pull request
+ * @returns {{filename: string, additions: number, deletions: number, commentAdditions: number,
+ *     commentDeletions: number}[]} the changed files
+ */
+function changedFiles(base, head) {
+    const mergeBase = git(['merge-base', base, head]).trim()
+    return changedLines(mergeBase, head).map(file => ({
+        filename: file.newPath ?? file.oldPath,
+        additions: file.added.length,
+        deletions: file.removed.length,
+        commentAdditions: countIn(head, file.newPath, file.added),
+        commentDeletions: countIn(mergeBase, file.oldPath, file.removed),
+    }))
 }
 
 /**
@@ -170,7 +357,7 @@ async function ensureLabel(github, owner, repo, kind) {
 }
 
 /** The comment: the kind of change, the main table, then the areas and the changelog entries folded away. */
-function render(sums, kinds, fileCount, headSha) {
+function render(sums, kinds, headSha) {
     const found = kinds.filter(kind => kind.titles.length > 0)
     const summary = found.length > 0
         ? `**Kind:** ${found.map(kind => `${kind.section} (${kind.titles.length})`).join(', ')}`
@@ -180,9 +367,6 @@ function render(sums, kinds, fileCount, headSha) {
             ...found.flatMap(kind => [`**${kind.section}**`, ...kind.titles.map(title => `- ${title}`), '']),
             '</details>']
         : []
-    const capped = fileCount >= FILE_LIMIT
-        ? ['', `> The API lists at most ${FILE_LIMIT} files, so this pull request is counted only in part.`]
-        : []
     return [
         MARKER,
         '### Pull request stats',
@@ -191,17 +375,17 @@ function render(sums, kinds, fileCount, headSha) {
         '',
         ...table([
             ...SUMMARY.map(line => row(line.label, total(sums, line.areas))),
-            row('Total', total(sums, COUNTED), true),
+            row('Total', {...total(sums, COUNTED), files: total(sums, FILE_AREAS).files}, true),
             row('Generated (not counted)', sums.generated),
         ]),
         '',
         '<details><summary>By area</summary>',
         '',
-        ...table(AREAS.filter(area => sums[area.key].files > 0).map(area => row(area.label, sums[area.key]))),
+        ...table([...AREAS, COMMENTS].filter(area => sums[area.key].files > 0)
+            .map(area => row(area.label, sums[area.key]))),
         '',
         '</details>',
         ...changelog,
-        ...capped,
         '',
         `<sub>Updated for ${headSha.slice(0, 9)}.</sub>`,
     ].join('\n')
@@ -227,16 +411,17 @@ async function upsertComment(github, owner, repo, number, body) {
 async function run({github, context}) {
     const {owner, repo} = context.repo
     const pull = context.payload.pull_request
-    const files = await github.paginate(github.rest.pulls.listFiles,
-        {owner, repo, pull_number: pull.number, per_page: 100})
+    const files = changedFiles(pull.base.sha, pull.head.sha)
     const kinds = addedEntries(
         await changelogAt(github, owner, repo, pull.base.sha),
         await changelogAt(github, owner, repo, pull.head.sha))
     await syncLabels(github, owner, repo, pull.number, pull.labels.map(label => label.name), kinds)
-    await upsertComment(github, owner, repo, pull.number, render(sumByArea(files), kinds, files.length, pull.head.sha))
+    await upsertComment(github, owner, repo, pull.number, render(sumByArea(files), kinds, pull.head.sha))
 }
 
 module.exports = run
 module.exports.sumByArea = sumByArea
+module.exports.commentLines = commentLines
+module.exports.changedFiles = changedFiles
 module.exports.addedEntries = addedEntries
 module.exports.render = render
