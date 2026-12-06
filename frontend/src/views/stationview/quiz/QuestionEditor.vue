@@ -62,6 +62,7 @@ const allQuestionTypes: QuizQuestionType[] = [
   QuizQuestionType.MULTIPLE_CHOICE,
   QuizQuestionType.FILL_IN_THE_BLANK,
   QuizQuestionType.FREE_ANSWER,
+  QuizQuestionType.ENUMERATION,
   QuizQuestionType.CONNECT,
   QuizQuestionType.IMAGE_TEXT,
   QuizQuestionType.IMAGE_LABEL,
@@ -90,7 +91,8 @@ const calculatedPoints = computed(() => {
       const ppcFill = (cfg.pointsPerCorrect as number) || 1
       return (answers.length || 1) * ppcFill
     }
-    case QuizQuestionType.FREE_ANSWER: {
+    case QuizQuestionType.FREE_ANSWER:
+    case QuizQuestionType.ENUMERATION: {
       const answers = (cfg.answers as string[]) || []
       const ppcFree = (cfg.pointsPerCorrect as number) || 1
       return (answers.length || 1) * ppcFree

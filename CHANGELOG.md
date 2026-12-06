@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.27.2
+
+Enumeration questions show their question type and points when opened in the editor.
+
+### Fixes
+
+- **Enumeration questions in the editor.** When an enumeration question was opened for editing, the question type field stayed empty and the points showed 1 regardless of the answers. Both now show the right value.
+
 ## v26.27.1
 
 Several pieces of an inventory get a place, a field value or their ids taken away in one step. Ids of pieces are unique within an inventory, and optionally across the whole instance. The fields of a kind show on the piece, and chosen ones reach partner stations in lending. A piece remembers the box it lay in and goes back there on return.

@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.27.2
+
+Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.
+
+### Fehlerbehebungen
+
+- **Aufzählungen im Fragen-Editor.** Beim Bearbeiten einer Aufzählungsfrage blieb das Feld für den Fragetyp leer, und als Punkte stand unabhängig von den Antworten 1 da. Beides stimmt jetzt.
+
 ## v26.27.1
 
 Mehrere Gegenstände eines Inventars bekommen in einem Schritt einen Ort, einen Feldwert oder verlieren ihre Kennung. Kennungen sind innerhalb eines Inventars eindeutig, auf Wunsch auch auf der ganzen Instanz. Die Felder einer Art erscheinen am Gegenstand, ausgewählte auch bei Partnerwachen im Verleih. Ein Gegenstand merkt sich seine Kiste und kommt bei der Rückgabe wieder hinein.
