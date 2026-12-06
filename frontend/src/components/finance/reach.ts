@@ -99,12 +99,13 @@ export function bookableAccounts(reach: FinanceReachView): FinanceAccount[] {
 }
 
 /**
- * The ids of the accounts whose books the reader keeps as a whole, who alone sort the invoice inbox.
+ * The accounts whose books the reader keeps as a whole. Only their keepers sort the invoice inbox, handle
+ * reimbursements and write the station's documents; a keeper of one fund does none of that.
  *
  * @param reach what the reader reaches
  */
-export function wholeBookkeeping(reach: FinanceReachView): number[] {
-    return reach.accounts.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account.id)
+export function wholeBookkeeping(reach: FinanceReachView): FinanceAccount[] {
+    return reach.accounts.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account)
 }
 
 /**

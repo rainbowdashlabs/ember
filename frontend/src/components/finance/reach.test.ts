@@ -28,6 +28,6 @@ describe('reach', () => {
 
     it('books on both accounts, but sorts the inbox only through the whole one', () => {
         expect(bookableAccounts(REACH).map(account => account.id)).toEqual([1, 2])
-        expect(wholeBookkeeping(REACH)).toEqual([1])
+        expect(wholeBookkeeping(REACH).map(account => account.id)).toEqual([1])
     })
 })

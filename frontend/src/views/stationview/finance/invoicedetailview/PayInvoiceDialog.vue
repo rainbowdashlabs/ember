@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {onBeforeUnmount, ref, watch} from 'vue'
+import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceInvoice} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
@@ -14,7 +14,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
-import {getPaymentCode} from '@/api/finance'
+import {usePaymentCodePicture} from '@/composables/usePaymentCodePicture'
 
 /**
  * Pays an open invoice: on the day given, it is booked on the invoice's account with the invoice's
@@ -39,40 +39,16 @@ const {t} = useI18n()
 const paidOn = ref('')
 const purpose = ref('')
 
-const picture = ref<string | null>(null)
-
-function letGo() {
-  if (picture.value) URL.revokeObjectURL(picture.value)
-  picture.value = null
-}
-
-/** Draws the code, and lets it go at once where the dialog has closed by the time it arrives. */
-async function drawCode(path: string) {
-  const code = await getPaymentCode(path, {amountCents: null, text: props.invoice.invoiceNumber}).catch(() => null)
-  if (!code) return
-  const address = URL.createObjectURL(code)
-  if (!open.value) {
-    URL.revokeObjectURL(address)
-    return
-  }
-  letGo()
-  picture.value = address
-}
+const {picture, draw: drawCode, release} = usePaymentCodePicture(open)
 
 const {running, failure, run: pay} = useDialogForm(open, () => {
-  letGo()
+  release()
   paidOn.value = props.today
   purpose.value = props.invoice.invoiceNumber
-  if (props.codePath) void drawCode(props.codePath)
+  if (props.codePath) void drawCode(props.codePath, {amountCents: null, text: props.invoice.invoiceNumber}).catch(() => undefined)
 }, async () => {
   await props.source.payInvoice(props.invoice.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
 }, () => props.onPaid())
-
-watch(open, isOpen => {
-  if (!isOpen) letGo()
-})
-
-onBeforeUnmount(letGo)
 </script>
 
 <template>

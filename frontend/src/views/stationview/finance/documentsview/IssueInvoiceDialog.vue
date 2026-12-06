@@ -18,7 +18,7 @@ import FinanceTemplateSelect from '@/components/finance/FinanceTemplateSelect.vu
 import RecipientFields from '@/components/finance/RecipientFields.vue'
 import {emptyRecipient, recipientChosen, recipientRequest, type RecipientDraft} from '@/components/finance/financeDocuments'
 import {invoiceCategories} from '@/components/finance/invoices'
-import {parseEuro} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
@@ -44,14 +44,13 @@ const accountId = ref<number | null>(null)
 const fundId = ref<number | null>(null)
 const categoryId = ref<number | null>(null)
 const recipient = ref<RecipientDraft>(emptyRecipient())
-const amount = ref('')
+const cents = ref<number | null>(null)
 const purpose = ref('')
 const issuedOn = ref('')
 const dueDate = ref('')
 
 const accountChoices = computed(() => props.accounts.filter(account => !account.archived))
 const categoryChoices = computed(() => invoiceCategories(props.categories, InvoiceDirection.OUTGOING, null))
-const cents = computed(() => parseEuro(amount.value))
 const ready = computed(() => templateId.value !== null && accountId.value !== null && categoryId.value !== null
   && recipientChosen(recipient.value) && cents.value !== null && cents.value > 0 && issuedOn.value !== '')
 
@@ -67,7 +66,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
   accountId.value = only && accountChoices.value.length === 1 ? only.id : null
   categoryId.value = null
   recipient.value = emptyRecipient()
-  amount.value = ''
+  cents.value = null
   purpose.value = ''
   issuedOn.value = props.today
   dueDate.value = ''
@@ -108,7 +107,7 @@ const {running, failure, run: issue} = useDialogForm(open, () => {
         </SelectInput>
       </LabelledField>
       <LabelledField :label="t('finance.bookings.amount')">
-        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-document-amount"/>
+        <MoneyInput v-model="cents" data-testid="finance-document-amount"/>
       </LabelledField>
       <LabelledField :label="t('finance.documents.purpose')" hint>
         <TextInput v-model="purpose" maxlength="200" data-testid="finance-document-purpose"/>

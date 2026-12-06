@@ -10,8 +10,8 @@ import type {FinanceDuesEntry} from '@/api/generated/schema'
 import {changeDuesAmount} from '@/api/finance'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
-import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
+import {formatCents} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
@@ -33,8 +33,7 @@ const props = withDefaults(defineProps<{
 }>(), {minimumCents: 1, save: changeDuesAmount, own: false})
 
 const {t} = useI18n()
-const amount = ref('')
-const cents = computed(() => parseEuro(amount.value))
+const cents = ref<number | null>(null)
 /** The least the member may pay where they set their own amount, or what they chose above the least set here. */
 const hint = computed(() => {
   if (props.own) return t('finance.dues.atLeast', {amount: formatCents(props.minimumCents)})
@@ -44,7 +43,7 @@ const hint = computed(() => {
 const valid = computed(() => cents.value !== null && cents.value > 0 && cents.value >= props.minimumCents)
 
 const {running, failure, run: save} = useDialogForm(open, () => {
-  amount.value = props.entry ? centsAsInput(props.own ? props.entry.amountCents : props.entry.minimumCents) : ''
+  cents.value = props.entry ? (props.own ? props.entry.amountCents : props.entry.minimumCents) : null
 }, async () => {
   if (!props.entry || cents.value === null) return false
   await props.save(props.entry.id, cents.value)
@@ -55,7 +54,7 @@ const {running, failure, run: save} = useDialogForm(open, () => {
   <FormDialog v-model="open" size="sm" :ready="entry !== null" :title="t('finance.dues.changeAmount')" :failure="failure"
               :running="running" :disabled="!valid" submit-testid="finance-dues-amount-save" @submit="save">
     <LabelledField v-if="entry" help-as-hint :label="entry.memberName" :help="hint">
-      <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-amount"/>
+      <MoneyInput v-model="cents" data-testid="finance-dues-amount"/>
     </LabelledField>
   </FormDialog>
 </template>

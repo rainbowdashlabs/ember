@@ -4,15 +4,15 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import type {FinanceYearState} from '@/api/generated/schema'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import {formatCents, parseEuro} from '@/components/finance/money'
+import {formatCents} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 import {apiErrorCode} from '@/util/apiError'
 
@@ -35,12 +35,11 @@ const props = withDefaults(defineProps<{
 }>(), {source: () => localFinanceSource()})
 
 const {t} = useI18n()
-const amount = ref('')
-const cents = computed(() => parseEuro(amount.value))
+const cents = ref<number | null>(null)
 const mismatched = ref(false)
 
 const {running: saving, failure, run: submit} = useDialogForm(open, () => {
-  amount.value = ''
+  cents.value = null
   mismatched.value = false
 }, async () => {
   if (cents.value === null) return false
@@ -61,7 +60,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
       {{ t('finance.yearClose.differs') }} {{ t('finance.yearClose.ledger', {amount: formatCents(state.closingCents)}) }}
     </MutedText>
     <LabelledField :label="t('finance.yearClose.counted')">
-      <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-year-counted"/>
+      <MoneyInput v-model="cents" data-testid="finance-year-counted"/>
     </LabelledField>
   </FormDialog>
 </template>

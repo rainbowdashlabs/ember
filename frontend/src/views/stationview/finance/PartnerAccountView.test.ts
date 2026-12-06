@@ -107,6 +107,8 @@ describe('the page of a shared account', () => {
         expect(wrapper.find('[data-testid="finance-statement-open"]').exists()).toBe(true)
         expect(wrapper.get('[data-testid="finance-partner-document-31"]').text()).toContain('RE-2026-0004')
 
+        await wrapper.get('[data-testid="finance-partner-dues-amount-12"]').setValue('zwanzig')
+        expect(wrapper.get('[data-testid="finance-partner-dues-pay-12"]').attributes('disabled')).toBeDefined()
         await wrapper.get('[data-testid="finance-partner-dues-amount-12"]').setValue('20,00')
         await wrapper.get('[data-testid="finance-partner-dues-pay-12"]').trigger('click')
         await flushPromises()

@@ -4,8 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {Counterparty, CounterpartyDraft} from '@/api/generated/schema'
-import {formatIban} from '@/components/finance/accounts'
-import {compactIban} from '@/components/finance/iban'
+import {compactIban, formatIban} from '@/components/finance/iban'
 import {ColumnTypes, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
 

@@ -7,7 +7,7 @@
 import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {MemberBankDetails} from '@/api/generated/schema'
-import {formatIban} from '@/components/finance/accounts'
+import {formatIban} from '@/components/finance/iban'
 import {formatDate} from '@/util/format'
 
 /** Stored bank details as they read: the account holder, the IBAN in blocks of four, the BIC and when they last changed. */

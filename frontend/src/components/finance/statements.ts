@@ -168,20 +168,6 @@ function splitCsvLine(line: string, delimiter: string): string[] {
 }
 
 /**
- * The text of a statement file: UTF-8 where it reads as such, otherwise the Windows code page most banks still
- * write their CSV files in.
- *
- * @param bytes the bytes of the file
- */
-export function decodeStatement(bytes: ArrayBuffer): string {
-    try {
-        return new TextDecoder('utf-8', {fatal: true}).decode(bytes)
-    } catch {
-        return new TextDecoder('windows-1252').decode(bytes)
-    }
-}
-
-/**
  * Whether a file is a CAMT.053 statement rather than a table, by its first character.
  *
  * @param text the text of the file

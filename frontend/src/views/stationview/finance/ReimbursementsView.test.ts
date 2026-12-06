@@ -7,14 +7,15 @@ import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {AccountAccess, CategoryDirection, ReimbursementStatus, type MemberBankDetails, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceCategory, createFinanceReimbursement} from '@/test/mocks/factories'
+import {AccountAccess, CategoryDirection, ReimbursementStatus, type MemberBankDetails, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {createFinanceAccount, createFinanceCategory, createFinanceFund, createFinanceReimbursement} from '@/test/mocks/factories'
 import ReimbursementsView from './ReimbursementsView.vue'
 
 const api = vi.hoisted(() => ({
     listFunds: vi.fn(async () => []),
     listReimbursements: vi.fn(),
     listReadableAccounts: vi.fn(),
+    listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
     listCategories: vi.fn(),
     approveReimbursement: vi.fn(async () => ({})),
     rejectReimbursement: vi.fn(async () => {}),
@@ -30,6 +31,8 @@ vi.mock('@/composables/useSession', () => ({
 }))
 
 const KASSE = createFinanceAccount({id: 2, name: 'Kasse'})
+const GIRO = createFinanceAccount({id: 5, name: 'Giro'})
+const YOUTH = createFinanceFund({id: 8, accountId: 2, name: 'Jugend'})
 const GEAR = createFinanceCategory({id: 3, name: 'Ausrüstung', direction: CategoryDirection.EXPENSE})
 const DUES = createFinanceCategory({id: 4, name: 'Beiträge', direction: CategoryDirection.INCOME})
 
@@ -40,8 +43,9 @@ afterEach(() => {
     view = null
 })
 
-async function page(accounts: ReadableAccount[]): Promise<VueWrapper> {
+async function page(accounts: ReadableAccount[], funds: ReadableFund[] = []): Promise<VueWrapper> {
     api.listReadableAccounts.mockResolvedValue(accounts)
+    api.listMyFunds.mockResolvedValue(funds)
     view = await mountFinancePage(ReimbursementsView)
     return view
 }
@@ -63,6 +67,23 @@ describe('ReimbursementsView', () => {
         const wrapper = await page([{account: KASSE, access: AccountAccess.VIEWER, fundId: null}])
 
         expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(true)
+    })
+
+    it('shows a reader who keeps the books of one fund only that the page is not theirs', async () => {
+        const wrapper = await page([], [{account: KASSE, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
+
+        expect(wrapper.find('[data-testid="finance-reimbursements-closed"]').exists()).toBe(true)
+    })
+
+    it('names an account the reader keeps one fund of, but approves on whole accounts only', async () => {
+        const wrapper = await page([{account: GIRO, access: AccountAccess.BOOKKEEPER, fundId: null}],
+            [{account: KASSE, fund: YOUTH, access: AccountAccess.BOOKKEEPER}])
+
+        expect(wrapper.text()).toContain('Kasse')
+        await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
+        await flushPromises()
+        const accounts = wrapper.get('[data-testid="finance-reimbursement-approve-account"]').findAll('option').map(option => option.text())
+        expect(accounts).toEqual(['Konto wählen', 'Giro'])
     })
 
     it('approves on an account the reader keeps the books of, under a spending category, showing the member has no bank details', async () => {

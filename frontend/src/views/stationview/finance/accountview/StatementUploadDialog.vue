@@ -14,7 +14,8 @@ import FileUploadField from '@/components/input/FileUploadField.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import {csvHeadings, decodeStatement, isCamt, REQUIRED_MAPPING_FIELDS} from '@/components/finance/statements'
+import {csvHeadings, isCamt, REQUIRED_MAPPING_FIELDS} from '@/components/finance/statements'
+import {readCsvText} from '@/util/csvText'
 import {useDialogForm} from '@/composables/useDialogForm'
 import StatementColumns from './StatementColumns.vue'
 
@@ -54,7 +55,7 @@ const ready = computed(() => file.value !== null && (camt.value || layout.value 
 
 async function pick(picked: File) {
   file.value = picked
-  const text = decodeStatement(await picked.arrayBuffer())
+  const text = await readCsvText(picked)
   camt.value = isCamt(text)
   const found = camt.value ? null : csvHeadings(text)
   headings.value = found?.headings ?? []

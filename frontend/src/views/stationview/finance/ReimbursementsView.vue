@@ -11,14 +11,15 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import {
-  AccountAccess,
   StationModule,
   StationPermission,
   type FinanceCategory,
   type FinanceReimbursement,
   type ReadableAccount,
+  type ReadableFund,
 } from '@/api/generated/schema'
-import {listCategories, listReadableAccounts, listReimbursements} from '@/api/finance'
+import {listCategories, listMyFunds, listReadableAccounts, listReimbursements} from '@/api/finance'
+import {accountNameIn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useDataTable} from '@/composables/useDataTable'
 import {usePermissions} from '@/composables/usePermissions'
@@ -33,8 +34,10 @@ import ReimbursementTable from './reimbursementsview/ReimbursementTable.vue'
 /**
  * The reimbursements members asked for, for the people who keep the books: the submitted ones to approve or
  * reject, the approved ones to pay, and the paid ones. Each is listed where its receipt is read, on its account
- * or in the inbox for whoever sorts it. Anybody who keeps no books is shown that the page is not theirs. One's own
- * reimbursement is listed without actions, since a second person approves, pays or rejects it.
+ * or in the inbox for whoever sorts it. Only the keepers of whole accounts handle them, so a keeper of one fund
+ * alone is shown that the page is not theirs, as is anybody who keeps no books. One's own reimbursement is listed
+ * without actions, since a second person approves, pays or rejects it. An account is named wherever the reader
+ * reaches it, as a whole or through one of its funds.
  */
 const {t} = useI18n()
 const {stationTimezone, sessionInfo} = useSession()
@@ -43,27 +46,30 @@ const {hasPermission, isModuleEnabled} = usePermissions()
 const today = computed(() => stationToday(stationTimezone.value))
 const reimbursements = ref<FinanceReimbursement[]>([])
 const accounts = ref<ReadableAccount[]>([])
+const myFunds = ref<ReadableFund[]>([])
 const categories = ref<FinanceCategory[]>([])
 const target = ref<FinanceReimbursement | null>(null)
 const approveOpen = ref(false)
 const payOpen = ref(false)
 const rejectOpen = ref(false)
 
-const bookkeeping = computed(() => accounts.value.filter(readable => readable.access === AccountAccess.BOOKKEEPER).map(readable => readable.account))
+const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
+const bookkeeping = computed(() => wholeBookkeeping(reach.value))
 const handles = computed(() => bookkeeping.value.length > 0
   || (isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER)))
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
-  const [loaded, readable, loadedCategories] = await Promise.all([
-    listReimbursements(), listReadableAccounts().catch(() => []), listCategories().catch(() => []),
+  const [loaded, readable, loadedFunds, loadedCategories] = await Promise.all([
+    listReimbursements(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []), listCategories().catch(() => []),
   ])
   reimbursements.value = loaded
   accounts.value = readable
+  myFunds.value = loadedFunds
   categories.value = loadedCategories
 })
 
 function accountName(id: number): string {
-  return accounts.value.find(readable => readable.account.id === id)?.account.name ?? t('finance.budgets.someAccount')
+  return accountNameIn(reach.value, id) ?? t('finance.budgets.someAccount')
 }
 
 function open(reimbursement: FinanceReimbursement, dialog: 'approve' | 'pay' | 'reject') {

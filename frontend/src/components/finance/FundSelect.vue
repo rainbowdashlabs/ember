@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {AccountAccess, type FinanceFund} from '@/api/generated/schema'
+import type {FinanceFund} from '@/api/generated/schema'
 import {listMyFunds} from '@/api/finance'
 import {booksOn, loadReach} from './reach'
 import LabelledField from '@/components/input/LabelledField.vue'
@@ -43,8 +43,8 @@ async function keptOf(accountId: number | null, loaded: FinanceFund[]): Promise<
 /** The funds of an account whose books the reader keeps on their own, for a reader who does not read it as a whole. */
 async function ownFunds(accountId: number): Promise<FinanceFund[]> {
   if (props.source.partner) return []
-  const mine = await listMyFunds().catch(() => [])
-  return mine.filter(entry => entry.account.id === accountId && entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.fund)
+  const reach = {accounts: [], funds: await listMyFunds().catch(() => [])}
+  return reach.funds.filter(entry => entry.account.id === accountId && booksOn(reach, accountId, entry.fund.id)).map(entry => entry.fund)
 }
 const funds = ref<FinanceFund[]>([])
 const choices = computed(() => funds.value.filter(fund => !fund.archived || fund.id === fundId.value))

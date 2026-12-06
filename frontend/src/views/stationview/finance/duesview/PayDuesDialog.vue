@@ -14,7 +14,8 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {duesLeft} from '@/components/finance/dues'
-import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
+import {formatCents} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
@@ -31,20 +32,20 @@ const props = defineProps<{
 
 const {t} = useI18n()
 const paidOn = ref('')
-const amount = ref('')
+const cents = ref<number | null>(null)
+const amountInvalid = ref(false)
 const purpose = ref('')
-const cents = computed(() => parseEuro(amount.value))
-const amountError = computed(() => amount.value.trim() !== '' && (cents.value === null || cents.value <= 0) ? t('finance.paymentCode.amountInvalid') : '')
+const amountError = computed(() => amountInvalid.value || (cents.value !== null && cents.value <= 0) ? t('finance.paymentCode.amountInvalid') : '')
 
 const {running, failure, run: pay} = useDialogForm(open, () => {
   paidOn.value = props.today
-  amount.value = props.entry ? centsAsInput(duesLeft(props.entry)) : ''
+  cents.value = props.entry ? duesLeft(props.entry) : null
   purpose.value = props.entry?.planName.slice(0, 140) ?? ''
 }, async () => {
   if (!props.entry) return false
   await ownLedger.payDues(props.entry.id, {
     paidOn: paidOn.value,
-    amountCents: amount.value.trim() === '' ? null : cents.value,
+    amountCents: cents.value,
     purpose: purpose.value.trim() || null,
   })
 }, () => props.onPaid())
@@ -60,7 +61,7 @@ const {running, failure, run: pay} = useDialogForm(open, () => {
         <DateInput v-model="paidOn" data-testid="finance-dues-paid-on"/>
       </LabelledField>
       <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.payAmountHelp')" :error="amountError" hint>
-        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-pay-amount"/>
+        <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-dues-pay-amount"/>
       </LabelledField>
       <LabelledField :label="t('finance.bookings.purpose')" hint class="sm:col-span-2">
         <TextInput v-model="purpose" maxlength="140" data-testid="finance-dues-pay-purpose"/>

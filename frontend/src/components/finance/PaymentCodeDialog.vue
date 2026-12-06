@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import Modal from '@/components/feedback/Modal.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -15,18 +15,16 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import {getPaymentCode} from '@/api/finance'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {centsAsInput, parseEuro} from './money'
+import {usePaymentCodePicture} from '@/composables/usePaymentCodePicture'
+import MoneyInput from './MoneyInput.vue'
 
 /**
  * Draws a payment code, the picture a banking app scans to fill in a transfer, for whoever is to be
  * paid. An amount and a purpose may be filled in first. Scanning pays nothing: the banking app only
  * fills in the transfer, which is checked and sent there.
  *
- * <p>The picture is fetched with the reader's session and shown from a local address, which is given
- * back as soon as another picture replaces it, the dialog closes or the dialog goes away. The address
- * the code is drawn at is a prop, so the address book, reimbursements and dues can all open it, filled
+ * <p>The address the code is drawn at is a prop, so the address book, reimbursements and dues can all open it, filled
  * with what is owed where the caller knows it.
  */
 const open = defineModel<boolean>({required: true})
@@ -44,44 +42,21 @@ const props = defineProps<{
 
 const {t} = useI18n()
 const PURPOSE_LIMIT = 140
-const amount = ref('')
+const cents = ref<number | null>(null)
+const amountInvalid = ref(false)
 const purpose = ref('')
-const picture = ref<string | null>(null)
+const {picture, draw: drawPicture} = usePaymentCodePicture(open)
 
-const cents = computed(() => parseEuro(amount.value))
-const amountError = computed(() => amount.value.trim() !== '' && (cents.value === null || cents.value <= 0) ? t('finance.paymentCode.amountInvalid') : '')
+const amountError = computed(() => amountInvalid.value || (cents.value !== null && cents.value <= 0) ? t('finance.paymentCode.amountInvalid') : '')
 
-function letGo() {
-  if (picture.value) URL.revokeObjectURL(picture.value)
-  picture.value = null
-}
-
-const shown = ref(true)
-
-/** Draws the code, unless the dialog has closed or gone by the time it arrives: then it is let go at once. */
-const {running, failure, run: draw, clearError} = useAsyncAction(async () => {
-  const code = await getPaymentCode(props.path, {amountCents: amount.value.trim() === '' ? null : cents.value, text: purpose.value.trim()})
-  const address = URL.createObjectURL(code)
-  if (!shown.value || !open.value) {
-    URL.revokeObjectURL(address)
-    return
-  }
-  letGo()
-  picture.value = address
-})
+const {running, failure, run: draw, clearError} = useAsyncAction(() => drawPicture(props.path, {amountCents: cents.value, text: purpose.value.trim()}))
 
 watch(open, isOpen => {
-  letGo()
   clearError()
   if (isOpen) {
-    amount.value = props.initialAmountCents ? centsAsInput(props.initialAmountCents) : ''
+    cents.value = props.initialAmountCents || null
     purpose.value = (props.initialPurpose ?? '').slice(0, PURPOSE_LIMIT)
   }
-})
-
-onBeforeUnmount(() => {
-  shown.value = false
-  letGo()
 })
 </script>
 
@@ -91,7 +66,7 @@ onBeforeUnmount(() => {
       <SubHeader>{{ t('finance.paymentCode.title', {payee}) }}</SubHeader>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField :label="t('finance.paymentCode.amount')" :error="amountError" hint>
-          <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-payment-code-amount"/>
+          <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-payment-code-amount"/>
         </LabelledField>
         <LabelledField :label="t('finance.paymentCode.purpose')" hint>
           <TextInput v-model="purpose" :maxlength="PURPOSE_LIMIT" data-testid="finance-payment-code-purpose"/>

@@ -15,8 +15,8 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import YearStepper from '@/components/finance/YearStepper.vue'
 import IssueDocumentDialog, {type IssueOptions} from '@/components/finance/IssueDocumentDialog.vue'
 import {formatCents} from '@/components/finance/money'
+import {bookableAccounts, booksOn, wholeBookkeeping, type FinanceReachView} from '@/components/finance/reach'
 import {
-    AccountAccess,
     StationModule,
     StationPermission,
     FinanceDocumentKind,
@@ -107,12 +107,8 @@ const fundTabs = computed(() => [
   ...(fundOnly.value ? [] : [{key: 'all', label: t('finance.funds.whole')}]),
   ...funds.value.map(fund => ({key: String(fund.id), label: fund.archived ? t('finance.funds.archivedName', {name: fund.name}) : fund.name})),
 ])
-const keepsWhole = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER && !fundOnly.value)
-const bookableFunds = computed(() => {
-  if (keepsWhole.value) return funds.value
-  if (fundOnly.value) return []
-  return myFunds.value.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.fund)
-})
+const keepsWhole = computed(() => wholeBookkeeping(reach.value).length > 0 && !fundOnly.value)
+const bookableFunds = computed(() => fundOnly.value ? [] : funds.value.filter(fund => booksOn(reach.value, accountId.value, fund.id)))
 const today = computed(() => stationToday(stationTimezone.value))
 
 const readable = ref<ReadableAccount | null>(null)
@@ -130,8 +126,8 @@ const {hasPermission, isModuleEnabled} = usePermissions()
 const managesFinances = computed(() => isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 
 const accountId = computed(() => readable.value?.account.id ?? routeAccountId.value)
-const keepsBooks = computed(() => readable.value?.access === AccountAccess.BOOKKEEPER
-  || myFunds.value.some(entry => entry.fund.id === selectedFund.value && entry.access === AccountAccess.BOOKKEEPER))
+const reach = computed<FinanceReachView>(() => ({accounts: readable.value ? [readable.value] : [], funds: myFunds.value}))
+const keepsBooks = computed(() => booksOn(reach.value, accountId.value, selectedFund.value))
 const archived = computed(() => readable.value?.account.archived === true)
 const canRemove = computed(() => keepsBooks.value && summary.value?.closed === false)
 const canBook = computed(() => canRemove.value && !archived.value)
@@ -153,8 +149,7 @@ const {loading, failure} = useAsyncLoader(async () => {
   selectedFund.value = account.fundId ?? null
   startMonth.value = yearStart
   categories.value = loadedCategories
-  const booksSomewhere = account.access === AccountAccess.BOOKKEEPER || myFunds.value.some(entry => entry.access === AccountAccess.BOOKKEEPER)
-  if (booksSomewhere) {
+  if (bookableAccounts(reach.value).length > 0) {
     const whole = keepsWhole.value
     const [loadedMembers, loadedEntries, readables, receiptHolders] = await Promise.all([
       from.members().catch(() => []),
@@ -165,7 +160,7 @@ const {loading, failure} = useAsyncLoader(async () => {
     receiptsAllowed.value = receiptHolders.some(holder => holder.id === account.account.holderId)
     members.value = loadedMembers
     counterparties.value = loadedEntries
-    targets.value = readables.filter(entry => entry.access === AccountAccess.BOOKKEEPER).map(entry => entry.account)
+    targets.value = wholeBookkeeping({accounts: readables, funds: []})
   }
   await loadYear()
 })

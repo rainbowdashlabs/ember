@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import {StatementAction, StatementOutcome, type FinanceStatementLineView} from '@/api/generated/schema'
-import {choiceComplete, choiceOf, csvHeadings, decisionsOf, decodeStatement, isCamt, type StatementChoice} from './statements'
+import {choiceComplete, choiceOf, csvHeadings, decisionsOf, isCamt, type StatementChoice} from './statements'
 
 function line(id: number, suggestion: Partial<NonNullable<FinanceStatementLineView['suggestion']>> | null, outcome: StatementOutcome | null = null): FinanceStatementLineView {
     return {
@@ -62,10 +62,9 @@ describe('csvHeadings', () => {
         expect(csvHeadings('nur eine Zeile').headings).toEqual([])
     })
 
-    it('tells a CAMT.053 file from a table and reads the Windows code page', () => {
+    it('distinguishes a CAMT.053 file from a table', () => {
         expect(isCamt('\uFEFF  <?xml version="1.0"?>')).toBe(true)
         expect(isCamt('Datum;Betrag')).toBe(false)
-        expect(decodeStatement(new Uint8Array([0x4d, 0xe4, 0x72, 0x7a]).buffer)).toBe('März')
     })
 
     it('pays what a partner station expects with a line, sending only the expected payment', () => {

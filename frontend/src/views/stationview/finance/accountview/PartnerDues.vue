@@ -43,6 +43,12 @@ const {reload} = useAsyncLoader(async () => {
   entries.value = await props.source.openDues(props.accountId).catch(() => [])
 })
 
+/** Whether what is typed for an entry pays it: nothing typed pays what is left, anything else has to be an amount. */
+function payable(entryId: number): boolean {
+  const typed = amounts.value[entryId] ?? ''
+  return typed.trim() === '' || parseEuro(typed) !== null
+}
+
 const paying = useAsyncAction(async (entry: FinanceDuesEntry) => {
   const typed = amounts.value[entry.id] ?? ''
   await props.source.payDues(entry.id, {
@@ -85,7 +91,7 @@ const undoing = useAsyncAction(async (entry: FinanceDuesEntry, payment: FinanceD
           <span class="flex items-center gap-2">
             <TextInput v-model="amounts[entry.id]" class="w-28" inputmode="decimal" :placeholder="t('finance.federation.duesAmount')"
                        :data-testid="`finance-partner-dues-amount-${entry.id}`"/>
-            <SecondaryButton :icon="['fas', 'money-bill-wave']" :disabled="paying.running.value" :data-testid="`finance-partner-dues-pay-${entry.id}`"
+            <SecondaryButton :icon="['fas', 'money-bill-wave']" :disabled="paying.running.value || !payable(entry.id)" :data-testid="`finance-partner-dues-pay-${entry.id}`"
                              @click="paying.run(entry)">
               {{ t('finance.federation.duesPay') }}
             </SecondaryButton>

@@ -14,7 +14,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import {centsAsInput, parseEuro} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {INVOICE_MAX_BYTES} from '@/components/finance/uploads'
 import {useDialogForm} from '@/composables/useDialogForm'
 
@@ -35,12 +35,12 @@ const props = defineProps<{
 
 const {t} = useI18n()
 const description = ref('')
-const amount = ref('')
+const cents = ref<number | null>(null)
+const amountInvalid = ref(false)
 const accountId = ref<number | null>(null)
 const file = ref<File | null>(null)
 
-const cents = computed(() => parseEuro(amount.value))
-const amountError = computed(() => amount.value.trim() !== '' && (cents.value === null || cents.value <= 0) ? t('finance.invoices.problem.amount') : '')
+const amountError = computed(() => amountInvalid.value || (cents.value !== null && cents.value <= 0) ? t('finance.invoices.problem.amount') : '')
 const complete = computed(() => description.value.trim() !== '' && cents.value !== null && cents.value > 0 && (props.reimbursement !== null || file.value !== null))
 const choices = computed(() => props.accounts.filter(account => !account.archived || account.id === accountId.value))
 
@@ -51,7 +51,7 @@ const accountValue = computed({
 
 const {running: saving, failure, run: save} = useDialogForm(open, () => {
   description.value = props.reimbursement?.description ?? ''
-  amount.value = props.reimbursement ? centsAsInput(props.reimbursement.amountCents) : ''
+  cents.value = props.reimbursement?.amountCents ?? null
   accountId.value = props.reimbursement?.suggestedAccountId ?? null
   file.value = null
 }, async () => {
@@ -71,7 +71,7 @@ const {running: saving, failure, run: save} = useDialogForm(open, () => {
     </LabelledField>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.bookings.amountInEuro')" :error="amountError">
-        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-reimbursement-amount"/>
+        <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-reimbursement-amount"/>
       </LabelledField>
       <LabelledField v-if="choices.length > 0" :label="t('finance.reimbursements.account')" :help="t('finance.reimbursements.accountHelp')" hint>
         <SelectInput v-model="accountValue" data-testid="finance-reimbursement-account">

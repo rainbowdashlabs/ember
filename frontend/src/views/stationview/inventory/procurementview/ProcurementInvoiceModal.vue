@@ -14,13 +14,13 @@ import Modal from '@/components/feedback/Modal.vue'
 import FileUploadField from '@/components/input/FileUploadField.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {InvoiceDirection, InvoiceStatus, type InvoiceView, type ProcurementResponse} from '@/api/generated/schema'
 import {procurement} from '@/api'
 import {ownLedger} from '@/api/ledger'
-import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
+import {formatCents} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {INVOICE_MAX_BYTES} from '@/components/finance/uploads'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import ProcurementInvoiceLine from './ProcurementInvoiceLine.vue'
@@ -45,12 +45,12 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
-const price = ref('')
+const priceCents = ref<number | null>(null)
+const priceInvalid = ref(false)
 const pickedInvoice = ref('')
 const candidates = ref<InvoiceView[]>([])
 
-const priceCents = computed(() => price.value.trim() === '' ? null : parseEuro(price.value))
-const priceValid = computed(() => price.value.trim() === '' || (priceCents.value !== null && priceCents.value >= 0))
+const priceValid = computed(() => !priceInvalid.value && (priceCents.value === null || priceCents.value >= 0))
 
 /** What an invoice is listed as: who it is from, its number and its amount, as far as they are known. */
 function candidateLabel(view: InvoiceView): string {
@@ -85,7 +85,7 @@ const handIn = (file: File) => run(() => procurement.handInInvoice(props.entry.i
 watch(modelValue, open => {
   if (!open) return
   clearError()
-  price.value = props.entry.priceCents == null ? '' : centsAsInput(props.entry.priceCents)
+  priceCents.value = props.entry.priceCents ?? null
   pickedInvoice.value = ''
   candidates.value = []
   if (props.withFinances) void loadCandidates().catch(() => { candidates.value = [] })
@@ -100,7 +100,7 @@ watch(modelValue, open => {
 
       <LabelledField :label="t('procurement.price')" :help="t('procurement.priceHint')">
         <div class="flex gap-2">
-          <TextInput v-model="price" inputmode="decimal" autocomplete="off" data-testid="procurement-price-input"/>
+          <MoneyInput v-model="priceCents" v-model:invalid="priceInvalid" data-testid="procurement-price-input"/>
           <PrimaryButton :disabled="running || !priceValid" data-testid="procurement-price-save" @click="savePrice">
             {{ t('common.save') }}
           </PrimaryButton>

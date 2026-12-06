@@ -80,7 +80,7 @@ const managesFinances = computed(() => source.value.partner === null
   && isModuleEnabled(StationModule.FINANCE) && hasPermission(StationPermission.FINANCE_MANAGER))
 const myFunds = ref<ReadableFund[]>([])
 const reach = computed<FinanceReachView>(() => ({accounts: accounts.value, funds: myFunds.value}))
-const bookkeeperOf = computed(() => wholeBookkeeping(reach.value))
+const bookkeeperOf = computed(() => wholeBookkeeping(reach.value).map(account => account.id))
 function keepsFund(fundId: number | null | undefined): boolean {
   return fundId != null && myFunds.value.some(entry => entry.fund.id === fundId && entry.access === AccountAccess.BOOKKEEPER)
 }

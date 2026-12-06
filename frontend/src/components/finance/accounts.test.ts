@@ -6,7 +6,8 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import {AccountKind} from '@/api/generated/schema'
-import {formatIban, shownIban} from './accounts'
+import {shownIban} from './accounts'
+import {formatIban} from './iban'
 
 describe('formatIban', () => {
     it('prints an IBAN in blocks of four, whatever spacing it was typed with', () => {

@@ -4,15 +4,14 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
 import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import {centsAsInput, parseEuro} from '@/components/finance/money'
+import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
@@ -38,12 +37,12 @@ const props = withDefaults(defineProps<{
 
 const {t} = useI18n()
 const day = ref('')
-const amount = ref('')
-const cents = computed(() => parseEuro(amount.value))
+const cents = ref<number | null>(null)
+const amountInvalid = ref(false)
 
 const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   day.value = props.openingOn ?? ''
-  amount.value = props.openingCents === null ? '' : centsAsInput(props.openingCents)
+  cents.value = props.openingCents
 }, async () => {
   if (cents.value === null && !props.split) return false
   await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value ?? 0})
@@ -57,8 +56,8 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
       <LabelledField :label="t('finance.opening.day')" hint>
         <DateInput v-model="day" data-testid="finance-opening-day"/>
       </LabelledField>
-      <LabelledField v-if="!split" :label="t('finance.opening.amount')" :error="amount.trim() !== '' && cents === null ? t('finance.budgets.problem.amount') : ''">
-        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-opening-amount"/>
+      <LabelledField v-if="!split" :label="t('finance.opening.amount')" :error="amountInvalid ? t('finance.budgets.problem.amount') : ''">
+        <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-opening-amount"/>
       </LabelledField>
     </div>
     <MutedText v-if="split" tag="p" size="sm" data-testid="finance-opening-split">{{ t('finance.funds.openingSplit') }}</MutedText>
