@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -286,6 +287,22 @@ public class FinanceDuesPeriodService implements TaskSource {
         if (plans.hasPeriod(fee.id(), year)) return false;
         var dueOn = LocalDate.of(year, fee.dueMonth(), fee.dueDay());
         return dues.openPeriod(fee, year, payersOf(fee, year, dueOn)).isPresent();
+    }
+
+    /**
+     * Opens a fee's period of one year at once, whatever its request date and first year say, for the current members
+     * its payers take in. It exists only to seed the demo with a fee and the years it already ran; no route may call
+     * it, and the yearly opening goes through {@link #openDue} instead.
+     *
+     * @param fee      the fee, active
+     * @param year     the year
+     * @param announce whether the payers are told what they owe, as a request to pay for a year still running would;
+     *                 a year gone is seeded without
+     * @return the period, empty where the fee had it already or its target takes no dues
+     */
+    public Optional<FinanceDuesPlan> openYear(FinanceDuesFee fee, int year, boolean announce) {
+        var audience = restrictions.audienceOf(RestrictionType.FINANCE_DUES_FEE_PAYERS, fee.id());
+        return dues.openPeriod(fee, year, restrictions.membersIn(fee.stationId(), audience), announce);
     }
 
     /** The current members the fee's payers take in whose join date lets them pay for the year. */

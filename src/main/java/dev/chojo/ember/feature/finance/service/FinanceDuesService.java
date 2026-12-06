@@ -409,6 +409,20 @@ public class FinanceDuesService {
      * @return the period, empty where it was open already or the target takes no dues
      */
     Optional<FinanceDuesPlan> openPeriod(FinanceDuesFee fee, int year, List<Integer> memberIds) {
+        return openPeriod(fee, year, memberIds, true);
+    }
+
+    /**
+     * Opens one year's period of a standing fee as {@link #openPeriod(FinanceDuesFee, int, List)} does, telling the
+     * payers what they owe only where asked to.
+     *
+     * @param fee       the fee, active
+     * @param year      the year whose period opens
+     * @param memberIds the payers
+     * @param announce  whether the payers are told what they owe
+     * @return the period, empty where it was open already or the target takes no dues
+     */
+    Optional<FinanceDuesPlan> openPeriod(FinanceDuesFee fee, int year, List<Integer> memberIds, boolean announce) {
         if (periodTarget(fee).isEmpty()) return Optional.empty();
         Integer partnerAccountId = fee.partnerAccountId();
         Integer partnerCategoryId = fee.partnerCategoryId();
@@ -434,7 +448,7 @@ public class FinanceDuesService {
         });
         if (stored == null) return Optional.empty();
         collectedChanged(stored.plan());
-        announceOwed(stored.plan(), stored.added());
+        if (announce) announceOwed(stored.plan(), stored.added());
         log.info(
                 "Opened period {} of standing fee {} as dues plan {} for {} member(s)",
                 year,

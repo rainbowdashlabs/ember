@@ -19,14 +19,16 @@ export interface DuesMenuEntry {
 /**
  * What a reader may do to one dues row besides paying, the removal last. The invoice, a changed amount, letting
  * dues go and removing them are for whoever keeps the books, and only on a plan's own page; across plans a row
- * offers its payments only.
+ * offers its payments only. Dues of a standing fee's period are never removed by hand, since the fee's payers decide
+ * who owes; they are let go instead.
  *
  * @param row       the dues
  * @param keeps     whether the reader keeps the books of the plan's account
  * @param linkPlans whether the row stands in a list across plans
  * @param keepsWhole whether the reader keeps the books of the whole account, who alone issues an invoice from a template
+ * @param period    whether the row belongs to a period of a standing fee
  */
-export function duesMenu(row: FinanceDuesEntry, keeps: boolean, linkPlans: boolean, keepsWhole = true): DuesMenuEntry[] {
+export function duesMenu(row: FinanceDuesEntry, keeps: boolean, linkPlans: boolean, keepsWhole = true, period = false): DuesMenuEntry[] {
     const open = row.status === DuesStatus.OPEN
     const manages = keeps && !linkPlans
     const entries: (DuesMenuEntry | false)[] = [
@@ -36,7 +38,7 @@ export function duesMenu(row: FinanceDuesEntry, keeps: boolean, linkPlans: boole
         manages && open && {action: 'amount', icon: 'pen', label: 'finance.dues.changeAmount', testId: 'amount'},
         manages && open && {action: 'waive', icon: 'hand', label: 'finance.dues.waive', testId: 'waive'},
         manages && row.status === DuesStatus.WAIVED && {action: 'unwaive', icon: 'rotate-left', label: 'finance.dues.unwaive', testId: 'unwaive'},
-        manages && row.paidCents === 0 && {action: 'remove', icon: 'trash', label: 'finance.dues.removeEntry', testId: 'remove'},
+        manages && !period && row.paidCents === 0 && {action: 'remove', icon: 'trash', label: 'finance.dues.removeEntry', testId: 'remove'},
     ]
     return entries.filter((entry): entry is DuesMenuEntry => entry !== false)
 }

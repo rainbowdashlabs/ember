@@ -15,11 +15,13 @@ import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.Counterparty;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
-import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
+import dev.chojo.ember.feature.finance.entity.DuesFeeDraft;
+import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
@@ -39,6 +41,8 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceCollectiveReceiptIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDuesInvoiceIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
+import dev.chojo.ember.feature.finance.service.FinanceDuesFeeService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -196,6 +200,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     private final FinanceInvoicePaymentService payments;
     private final FinanceReimbursementService reimbursements;
     private final FinanceDuesService dues;
+    private final FinanceDuesFeeService standingFees;
+    private final FinanceDuesPeriodService periods;
     private final FinanceDocumentService documents;
     private final FinanceStatementService statements;
     private final DocumentTemplateService templates;
@@ -215,6 +221,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             FinanceInvoicePaymentService payments,
             FinanceReimbursementService reimbursements,
             FinanceDuesService dues,
+            FinanceDuesFeeService standingFees,
+            FinanceDuesPeriodService periods,
             FinanceDocumentService documents,
             FinanceStatementService statements,
             DocumentTemplateService templates,
@@ -231,6 +239,8 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         this.payments = payments;
         this.reimbursements = reimbursements;
         this.dues = dues;
+        this.standingFees = standingFees;
+        this.periods = periods;
         this.documents = documents;
         this.statements = statements;
         this.templates = templates;
@@ -285,6 +295,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         private Counterparty bank;
         private FinanceDuesEntry billed;
         private FinanceDuesEntry owing;
+        private FinanceDuesFee membershipFee;
 
         Treasury(DemoStationContext station, String iban) {
             this.station = station;
@@ -450,7 +461,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * Last year from its opening balances to its close: dues, a summer festival, the camp, gear, donations,
+         * Last year from its opening balances to its close: the membership fee's period paid in full, a summer festival, the camp, gear, donations,
          * cash taken to the cash box and the bank's fees every month.
          */
         private void lastYear() {
@@ -460,7 +471,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             for (int month = 1; month <= 12; month++) {
                 book(giro, LocalDate.of(lastYear, month, 28), -790, bankFees, bank, null, "Kontoführung");
             }
-            book(giro, LocalDate.of(lastYear, 3, 15), 148000, fees, null, null, "Mitgliedsbeiträge " + lastYear);
+            membershipFee();
+            var lastPeriod = periods.openYear(membershipFee, lastYear, false).orElseThrow();
+            for (var entry : dues.entries(keeper, lastPeriod)) {
+                dues.pay(keeper, entry, LocalDate.of(lastYear, 3, 15), null, null);
+            }
             book(giro, LocalDate.of(lastYear, 4, 9), -59990, gear, outfitter, null, "Rechnung " + lastYear + "-031");
             book(giro, LocalDate.of(lastYear, 5, 12), 5000, donations, null, donor, "Spende Zeltlager");
             book(giro, LocalDate.of(lastYear, 6, 3), -24000, training, null, null, "Erste-Hilfe-Kurs DRK");
@@ -523,30 +538,44 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         }
 
         /**
-         * This year's dues of the young members, the same for every child and open to paying more, due at the end of
-         * the first quarter: most paid in full, one in part, one waived, and one billed with an invoice.
+         * The standing membership fee of the young members, the same for every child and open to paying more,
+         * requested in the middle of January and due at the end of the first quarter. It started last year, whose
+         * period is opened without telling anybody, a request to pay long answered, and paid with that year's books.
+         */
+        private void membershipFee() {
+            var members = station.members();
+            membershipFee = standingFees.create(
+                    keeper,
+                    FinanceDuesService.DuesTarget.own(giro.id()),
+                    null,
+                    new DuesFeeDraft(
+                            fees.id(),
+                            "Mitgliedsbeitrag",
+                            DUES_PER_CHILD_CENTS,
+                            1,
+                            15,
+                            3,
+                            31,
+                            List.of(),
+                            new RestrictionAudience(
+                                    List.of(),
+                                    List.of(
+                                            members.groupAnfaenger().id(),
+                                            members.groupFortgeschritten().id()),
+                                    List.of(),
+                                    List.of(),
+                                    RestrictionMode.OR),
+                            DuesJoinRule.DUE_DATE_CUTS_OFF,
+                            true,
+                            null));
+        }
+
+        /**
+         * This year's period of the membership fee, whose payers are told what they owe as the yearly plan's were: most
+         * paid in full, one in part, one waived, and one billed with an invoice.
          */
         private void dues() {
-            var members = station.members();
-            var plan = dues.create(
-                    keeper,
-                    giro.id(),
-                    new DuesPlanDraft(
-                            fees.id(),
-                            "Jahresbeitrag " + year,
-                            year,
-                            DUES_PER_CHILD_CENTS,
-                            LocalDate.of(year, 3, 31),
-                            List.of(),
-                            true),
-                    new RestrictionAudience(
-                            List.of(),
-                            List.of(
-                                    members.groupAnfaenger().id(),
-                                    members.groupFortgeschritten().id()),
-                            List.of(),
-                            List.of(),
-                            RestrictionMode.OR));
+            var plan = periods.openYear(membershipFee, year, true).orElseThrow();
             var entries = dues.entries(keeper, plan);
             for (int index = 0; index < PAID_IN_FULL_COUNT; index++) {
                 dues.pay(keeper, entries.get(index), on(1, 2), null, null);

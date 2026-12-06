@@ -7,6 +7,7 @@ import {
     AccountKind,
     CategoryDirection,
     ReceiptKind,
+    DuesJoinRule,
     DuesStatus,
     InvoiceDirection,
     InvoiceStatus,
@@ -24,6 +25,7 @@ import {
     type FinanceCategory,
     type FinanceAccount,
     type FinanceDuesEntry,
+    type FinanceDuesFee,
     type FinanceDuesPlan,
     type FinanceHolder,
     type Counterparty,
@@ -330,7 +332,25 @@ export function createFinanceDuesPlan(overrides: Partial<FinanceDuesPlan> = {}):
     return {
         id: nextId++, stationId: 'test-station', accountId: 1, fundId: null, categoryId: 1, name: 'Beitrag 2026', year: 2026, amountCents: 6000,
         dueOn: '2026-03-31', membersRaise: false, sourceEventId: null, sourceEventDate: null, rates: [], entryCount: 0, openCount: 0, paidCount: 0, missingCents: 0, paidCents: 0,
-        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, partnerCategoryId: null, feeId: null, ...overrides,
+        createdAt: '2026-01-15T10:00:00Z', updatedAt: '2026-01-15T10:00:00Z', partnerAccountId: null, partnerCategoryId: null, feeId: null, overdueSentAt: null, ...overrides,
+    }
+}
+
+/**
+ * A standing membership fee of sixty euros on account 1, requested on the 15th of January and due at the end of
+ * March, every member paying, with this year's period of plan 1 and last year's of plan 2.
+ */
+export function createFinanceDuesFee(overrides: Partial<FinanceDuesFee> = {}): FinanceDuesFee {
+    return {
+        id: nextId++, stationId: 'test-station', accountId: 1, fundId: 1, categoryId: 1, partnerAccountId: null, partnerCategoryId: null,
+        name: 'Mitgliedsbeitrag', amountCents: 6000, requestMonth: 1, requestDay: 15, dueMonth: 3, dueDay: 31, firstYear: 2025,
+        joinRule: DuesJoinRule.DUE_DATE_CUTS_OFF, membersRaise: false, active: true, rates: [],
+        payers: {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: RestrictionMode.AND},
+        periods: [
+            {planId: 1, year: 2026, dueOn: '2026-03-31', entryCount: 3, openCount: 1, paidCount: 2, missingCents: 6000, paidCents: 12000},
+            {planId: 2, year: 2025, dueOn: '2025-03-31', entryCount: 3, openCount: 0, paidCount: 3, missingCents: 0, paidCents: 18000},
+        ],
+        createdAt: '2025-01-02T10:00:00Z', updatedAt: '2025-01-02T10:00:00Z', ...overrides,
     }
 }
 

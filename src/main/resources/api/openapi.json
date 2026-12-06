@@ -78162,9 +78162,16 @@
           "feeId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "overdueSentAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId", "overdueSentAt" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",

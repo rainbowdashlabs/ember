@@ -11,16 +11,17 @@ import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import DuesStatusBadge from '@/components/finance/DuesStatusBadge.vue'
-import {DuesStatus, type FinanceDuesEntry, type FinanceDuesPlan} from '@/api/generated/schema'
+import {DuesStatus, type FinanceDuesEntry, type FinanceDuesFee, type FinanceDuesPlan} from '@/api/generated/schema'
 import {DUES_STATUS_ORDER} from '@/components/finance/dues'
 import {useDataTable} from '@/composables/useDataTable'
-import {duesEntryColumns, duesPlanColumns} from '@/views/stationview/finance/duesview/duesColumns'
+import {duesEntryColumns, duesFeeColumns, duesPlanColumns} from '@/views/stationview/finance/duesview/duesColumns'
 import DuesEntryTable from '@/views/stationview/finance/duesview/DuesEntryTable.vue'
-import {SAMPLE_DUES_ENTRIES, SAMPLE_DUES_PLANS, SAMPLE_SETUPS, SAMPLE_TODAY} from './sampleFinance'
+import {SAMPLE_DUES_ENTRIES, SAMPLE_DUES_FEES, SAMPLE_DUES_PLANS, SAMPLE_SETUPS, SAMPLE_TODAY} from './sampleFinance'
 
 /**
- * The dues page for the people who read the accounts dues are paid into: what a plan is, setting one up with
- * lower rates for groups, the list of who is still missing, what members see, and who is notified of what.
+ * The dues page for the people who read the accounts dues are paid into: standing fees with their yearly periods,
+ * dates, first year, join rule, leavers and reminder; one-off plans with different amounts for groups or tags; the
+ * list of who is still missing, what members see, and who is notified of what.
  * The samples sit in inert blocks.
  */
 const {t} = useI18n()
@@ -34,6 +35,13 @@ const planTable = useDataTable<FinanceDuesPlan>({
   rows: [...SAMPLE_DUES_PLANS],
   columns: computed(() => duesPlanColumns(t, accountName)),
   rowKey: plan => plan.id,
+})
+
+const feeTable = useDataTable<FinanceDuesFee>({
+  id: 'help-finance-dues-fees',
+  rows: [...SAMPLE_DUES_FEES],
+  columns: computed(() => duesFeeColumns(t)),
+  rowKey: fee => fee.id,
 })
 
 const missingTable = useDataTable<FinanceDuesEntry>({
@@ -57,6 +65,17 @@ function keepsBooks(): boolean {
         <DuesStatusBadge v-for="status in DUES_STATUS_ORDER" :key="status" :status="status"/>
         <DuesStatusBadge :status="DuesStatus.OPEN" overdue/>
       </div>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.financeDues.feeTitle')">
+      <p>{{ t('helpCenter.financeDues.feeText') }}</p>
+      <div inert>
+        <RecordTable :table="feeTable" plain test-id="help-finance-dues-fees"/>
+      </div>
+      <p>{{ t('helpCenter.financeDues.feeDatesText') }}</p>
+      <p>{{ t('helpCenter.financeDues.feeJoinText') }}</p>
+      <p>{{ t('helpCenter.financeDues.feeLeaveText') }}</p>
+      <p>{{ t('helpCenter.financeDues.feeReminderText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.financeDues.planTitle')">

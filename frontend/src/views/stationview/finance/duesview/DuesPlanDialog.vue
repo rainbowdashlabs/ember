@@ -26,11 +26,13 @@ import DuesTargetFields from './DuesTargetFields.vue'
 
 /**
  * Sets up or changes a dues plan: its name, year, amount and due date, the account it is paid into and the
- * category of income, and lower amounts for the members of some groups. A new plan also asks who pays; nobody
+ * category of income, and different amounts for the members of some groups or tags. A new plan also asks who pays; nobody
  * chosen means every current member. The account and the payers of an existing plan stay; members join it
  * through adding them on the plan's page. For an appointment date, nobody is chosen: whoever is signed up for it pays.
  * Instead of an own account, the dues may be collected on an account a partner station shares to keep its books: the
- * category is then the partner's, and the partner books what comes in.
+ * category is then the partner's, and the partner books what comes in. A period of a standing fee is corrected here
+ * too, by its amount, due date, rates and whether members may pay more; its name, account and year stay as the fee set
+ * them.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -52,6 +54,7 @@ const {t} = useI18n()
 const draft = ref<DuesPlanDraft>(duesPlanDraft(null, props.today))
 const partnerChoices = computed(() => props.partners ?? [])
 const problem = computed(() => duesPlanProblem(draft.value))
+const period = computed(() => props.plan !== null && props.plan.feeId !== null)
 
 
 const {running, failure, run: save} = useDialogForm(open, reset, async () => props.plan
@@ -78,15 +81,16 @@ function reset() {
 </script>
 
 <template>
-  <FormDialog v-model="open" size="lg" :title="plan ? t('finance.dues.editPlan') : event ? t('finance.dues.event.ask') : t('finance.dues.createPlan')"
+  <FormDialog v-model="open" size="lg"
+              :title="period ? t('finance.dues.fee.editPeriod') : plan ? t('finance.dues.editPlan') : event ? t('finance.dues.event.ask') : t('finance.dues.createPlan')"
               :failure="failure" :running="running" :disabled="problem !== null" submit-testid="finance-dues-plan-save" @submit="save">
     <div class="grid gap-4 sm:grid-cols-2">
-      <LabelledField help-as-hint :label="t('finance.dues.name')" :help="t('finance.dues.nameHelp')" class="sm:col-span-2">
+      <LabelledField v-if="!period" help-as-hint :label="t('finance.dues.name')" :help="t('finance.dues.nameHelp')" class="sm:col-span-2">
         <TextInput v-model="draft.name" maxlength="100" data-testid="finance-dues-plan-name"/>
       </LabelledField>
-      <DuesTargetFields v-model="draft" :plan="plan" :accounts="accounts" :partners="partnerChoices" :categories="categories"/>
-      <LabelledField :label="t('finance.dues.year')">
-        <NumberInput v-model="draft.year" data-testid="finance-dues-plan-year"/>
+      <DuesTargetFields v-if="!period" v-model="draft" :plan="plan" :accounts="accounts" :partners="partnerChoices" :categories="categories"/>
+      <LabelledField help-as-hint :label="t('finance.dues.year')" :help="period ? t('finance.dues.fee.periodYearFixed') : undefined">
+        <NumberInput v-model="draft.year" :disabled="period" data-testid="finance-dues-plan-year"/>
       </LabelledField>
       <LabelledField :label="t('finance.dues.dueDate')">
         <DateInput v-model="draft.dueOn" data-testid="finance-dues-plan-due"/>
@@ -95,7 +99,7 @@ function reset() {
         <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-plan-amount"/>
       </LabelledField>
     </div>
-    <DuesRatesField v-model="draft.rates" :groups="choices.groups"/>
+    <DuesRatesField v-model="draft.rates" :groups="choices.groups" :tags="choices.tags"/>
     <ToggleSetting v-model="draft.membersRaise" :label="t('finance.dues.membersRaise')" :hint="t('finance.dues.membersRaiseHint')"
                    data-testid="finance-dues-plan-members-raise"/>
     <Alert v-if="!plan && event" variant="info" data-testid="finance-dues-plan-event-payers">

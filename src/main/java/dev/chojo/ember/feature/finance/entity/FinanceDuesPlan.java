@@ -35,6 +35,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *                          knows it, or null
  * @param partnerCategoryId the category at the partner station the payments are booked on, or null
  * @param feeId        the standing fee the plan is the period of, for its year, or null for a plan of its own
+ * @param overdueSentAt when the members still owing under a period were reminded after its due date, or null
  */
 public record FinanceDuesPlan(
         int id,
@@ -59,7 +60,8 @@ public record FinanceDuesPlan(
         Instant updatedAt,
         @Nullable Integer partnerAccountId,
         @Nullable Integer partnerCategoryId,
-        @Nullable Integer feeId) {
+        @Nullable Integer feeId,
+        @Nullable Instant overdueSentAt) {
 
     /** Reads a plan row with its totals; the rates are added with {@link #withRates}. */
     public static RowMapping<FinanceDuesPlan> map() {
@@ -86,7 +88,8 @@ public record FinanceDuesPlan(
                 row.get("updated_at", INSTANT_TIMESTAMP),
                 row.getObject("partner_account_id", Integer.class),
                 row.getObject("partner_category_id", Integer.class),
-                row.getObject("fee_id", Integer.class));
+                row.getObject("fee_id", Integer.class),
+                row.get("overdue_sent_at", INSTANT_TIMESTAMP));
     }
 
     /**
@@ -119,7 +122,8 @@ public record FinanceDuesPlan(
                 updatedAt,
                 partnerAccountId,
                 partnerCategoryId,
-                feeId);
+                feeId,
+                overdueSentAt);
     }
 
     /**

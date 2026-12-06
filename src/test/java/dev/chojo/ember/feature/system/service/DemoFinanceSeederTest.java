@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDonationYear;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceReceiptBlocker;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementLine;
 import dev.chojo.ember.feature.finance.entity.Iban;
@@ -26,6 +27,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
@@ -234,7 +236,8 @@ class DemoFinanceSeederTest extends DemoTestBase {
     }
 
     /**
-     * The dues are paid in full and in part, one entry is waived and one billed; the association issued a receipt,
+     * The membership fee is a standing fee with last year's period paid in full and this year's paid in full and in
+     * part, one entry waived and one billed; the association issued a receipt,
      * a collective receipt and the dues invoice; and the statement waits for review with its fee matched.
      */
     @Test
@@ -242,10 +245,26 @@ class DemoFinanceSeederTest extends DemoTestBase {
         for (var station : run.stations()) {
             var stationAccounts = accounts.findByStation(station.stationId());
             var duesRepo = new FinanceDuesRepository();
-            var plan = duesRepo.findPlans(
-                            station.stationId(),
-                            stationAccounts.stream().map(FinanceAccount::id).toList())
-                    .getFirst();
+            var fee =
+                    new FinanceDuesFeeRepository().findFees(station.stationId()).getFirst();
+            var periods = duesRepo.findPeriods(station.stationId(), List.of(fee.id()));
+            assertEquals(
+                    List.of(lastYear() + 1, lastYear()),
+                    periods.stream().map(FinanceDuesPlan::year).toList());
+            assertTrue(duesRepo.findEntries(periods.getLast().id()).stream()
+                    .allMatch(entry -> entry.status() == DuesStatus.PAID));
+            assertTrue(
+                    duesRepo
+                            .findPlans(
+                                    station.stationId(),
+                                    stationAccounts.stream()
+                                            .map(FinanceAccount::id)
+                                            .toList())
+                            .stream()
+                            .noneMatch(
+                                    plan -> plan.feeId() == null && plan.name().startsWith("Jahresbeitrag")),
+                    "membership dues come from the standing fee, not from yearly plans");
+            var plan = periods.getFirst();
             var entries = duesRepo.findEntries(plan.id());
             assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.PAID));
             assertTrue(entries.stream().anyMatch(entry -> entry.status() == DuesStatus.OPEN && entry.paidCents() > 0));

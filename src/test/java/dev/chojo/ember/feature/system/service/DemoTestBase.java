@@ -37,6 +37,8 @@ import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesFeeService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesService;
 import dev.chojo.ember.feature.finance.service.FinanceExpectedService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
@@ -375,6 +377,15 @@ abstract class DemoTestBase extends RepositoryTestBase {
                         handlers,
                         bus),
                 duesService,
+                new FinanceDuesFeeService(
+                        new FinanceDuesFeeRepository(), duesRepo, duesService, restrictionService, stationRepo),
+                new FinanceDuesPeriodService(
+                        new FinanceDuesFeeRepository(),
+                        duesRepo,
+                        duesService,
+                        restrictionService,
+                        stationMemberRepo,
+                        stationRepo),
                 documents,
                 statements,
                 wiring.templates(),

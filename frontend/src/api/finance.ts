@@ -25,6 +25,9 @@ import type {
     FinanceDocumentKind,
     FinanceDocumentMail,
     FinanceDuesEntry,
+    FinanceDuesFee,
+    FinanceDuesFeeChange,
+    FinanceDuesFeeRequest,
     FinanceExpectedPayment,
     FinanceDuesInvoiceIssue,
     FinanceDuesPlan,
@@ -444,6 +447,47 @@ export async function updateDuesPlan(id: number, request: FinanceDuesPlanChange)
 /** Removes a dues plan nothing was paid under. */
 export async function deleteDuesPlan(id: number): Promise<void> {
     await client.delete(`/finance/dues/plans/${id}`)
+}
+
+/** The standing fees paid into the accounts the reader reads, each with the periods it opened, the latest first. */
+export async function listDuesFees(): Promise<FinanceDuesFee[]> {
+    const res = await client.get<FinanceDuesFee[]>('/finance/dues/fees')
+    return res.data
+}
+
+/** One standing fee the reader reads, with its periods. */
+export async function getDuesFee(id: number): Promise<FinanceDuesFee> {
+    const res = await client.get<FinanceDuesFee>(`/finance/dues/fees/${id}`)
+    return res.data
+}
+
+/** Sets up a standing fee that opens one period a year. */
+export async function createDuesFee(request: FinanceDuesFeeRequest): Promise<FinanceDuesFee> {
+    const res = await client.post<FinanceDuesFee>('/finance/dues/fees', request)
+    return res.data
+}
+
+/** Changes a standing fee; the change reaches the next period it opens. */
+export async function updateDuesFee(id: number, change: FinanceDuesFeeChange): Promise<FinanceDuesFee> {
+    const res = await client.put<FinanceDuesFee>(`/finance/dues/fees/${id}`, change)
+    return res.data
+}
+
+/** Archives a standing fee, so it opens no more periods. */
+export async function archiveDuesFee(id: number): Promise<FinanceDuesFee> {
+    const res = await client.post<FinanceDuesFee>(`/finance/dues/fees/${id}/archive`)
+    return res.data
+}
+
+/** Takes an archived standing fee back into use. */
+export async function reactivateDuesFee(id: number): Promise<FinanceDuesFee> {
+    const res = await client.delete<FinanceDuesFee>(`/finance/dues/fees/${id}/archive`)
+    return res.data
+}
+
+/** Removes a standing fee that never opened a period. */
+export async function deleteDuesFee(id: number): Promise<void> {
+    await client.delete(`/finance/dues/fees/${id}`)
 }
 
 /** The dues each member owes under a plan. */

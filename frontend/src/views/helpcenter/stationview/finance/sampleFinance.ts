@@ -8,6 +8,7 @@ import {
     AccountKind,
     CategoryDirection,
     ReceiptKind,
+    DuesJoinRule,
     DuesStatus,
     FinanceDocumentKind,
     FinanceReceiptBlocker,
@@ -30,6 +31,7 @@ import {
     type FinanceCategory,
     type FinanceDocument,
     type FinanceDuesEntry,
+    type FinanceDuesFee,
     type FinanceDuesPlan,
     type FinanceHolder,
     type FinanceInvoice,
@@ -334,14 +336,36 @@ export const SAMPLE_REIMBURSEMENTS: readonly FinanceReimbursement[] = [
     reimbursement(4, ReimbursementStatus.REJECTED, 'Getränke Übung 12. Juni', 4590, {invoiceId: null, rejectReason: 'Schon einmal eingereicht'}),
 ]
 
-/** The membership fee of the year, paid into the current account, with a lower rate for the members of one group. */
+/** The summer camp, a fee asked once, paid into the current account, with a different amount for the members of one group. */
 export const SAMPLE_DUES_PLANS: readonly FinanceDuesPlan[] = [
     {
-        id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true, sourceEventId: null, sourceEventDate: null,
-        rates: [{groupId: 1, tagId: null, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400,
-        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: null,
+        id: 3, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Zeltlager 2026', year: 2026, amountCents: 8000, dueOn: '2026-06-30', membersRaise: false, sourceEventId: null, sourceEventDate: null,
+        rates: [{groupId: 1, tagId: null, amountCents: 6000}], entryCount: 4, openCount: 1, paidCount: 3, missingCents: 8000, paidCents: 22000,
+        createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: null, overdueSentAt: null,
     },
 ]
+
+/** The membership fee, asked every year in the middle of January and due at the end of March, with its last two years. */
+export const SAMPLE_DUES_FEES: readonly FinanceDuesFee[] = [
+    {
+        id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, partnerAccountId: null, partnerCategoryId: null, name: 'Mitgliedsbeitrag', amountCents: 6000,
+        requestMonth: 1, requestDay: 15, dueMonth: 3, dueDay: 31, firstYear: 2025, joinRule: DuesJoinRule.DUE_DATE_CUTS_OFF, membersRaise: true, active: true,
+        rates: [{groupId: 1, tagId: null, amountCents: 2400}, {groupId: null, tagId: 1, amountCents: 3000}],
+        payers: {userTypes: [], groupIds: [], tagIds: [], memberIds: [], mode: RestrictionMode.AND},
+        periods: [
+            {planId: 1, year: 2026, dueOn: '2026-03-31', entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000, paidCents: 10400},
+            {planId: 2, year: 2025, dueOn: '2025-03-31', entryCount: 5, openCount: 0, paidCount: 5, missingCents: 0, paidCents: 26400},
+        ],
+        createdAt: CREATED, updatedAt: CREATED,
+    },
+]
+
+/** This year's period of the membership fee, as its page shows it, reminded the day after it fell due. */
+export const SAMPLE_DUES_PERIOD: FinanceDuesPlan = {
+    id: 1, stationId: STATION, accountId: 1, fundId: 1, categoryId: 1, name: 'Mitgliedsbeitrag 2026', year: 2026, amountCents: 6000, dueOn: '2026-03-31', membersRaise: true,
+    sourceEventId: null, sourceEventDate: null, rates: [{groupId: 1, tagId: null, amountCents: 2400}], entryCount: 5, openCount: 2, paidCount: 3, missingCents: 10000,
+    paidCents: 10400, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, partnerCategoryId: null, feeId: 1, overdueSentAt: '2026-04-01T06:00:00Z',
+}
 
 /** References as the dues of the samples carry them, each with a fitting check character. */
 const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5', 'B5TC7JV', 'B3NE8VM']
@@ -361,6 +385,9 @@ export const SAMPLE_DUES_ENTRIES: readonly FinanceDuesEntry[] = [
     dues(4, 'Jonas Klein', DuesStatus.OPEN, 6000, 0),
     dues(5, 'Erika Braun', DuesStatus.WAIVED, 6000, 0, {waiveReason: 'Ehrenmitglied'}),
 ]
+
+/** This year's dues of the membership fee, the member who paid half no longer among its payers since May. */
+export const SAMPLE_PERIOD_ENTRIES: readonly FinanceDuesEntry[] = SAMPLE_DUES_ENTRIES.map(entry => entry.id === 2 ? {...entry, leftOn: '2026-05-02'} : entry)
 
 /** A member's dues as they read them: this year's still partly open, last year's paid. */
 export const SAMPLE_OWN_DUES: readonly FinanceOwnDues[] = [

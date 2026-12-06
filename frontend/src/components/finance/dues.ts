@@ -9,6 +9,7 @@ import {
     type FinanceDuesPlan,
     type FinanceDuesPlanChange,
     type FinanceDuesPlanRequest,
+    type FinanceDuesRate,
 } from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
 import {emptyRestriction} from '@/components/input/restriction'
@@ -17,10 +18,38 @@ import {centsAsInput, parseEuro} from './money'
 /** The order dues are filtered by: the open ones first. */
 export const DUES_STATUS_ORDER: readonly DuesStatus[] = [DuesStatus.OPEN, DuesStatus.PAID, DuesStatus.WAIVED]
 
-/** A lower amount for the members of a group, as the plan dialog edits it. */
+/** A different amount for the members of a group or the carriers of a tag, as the dues dialogs edit it. */
 export interface DuesRateDraft {
     groupId: number | null
+    tagId: number | null
     amount: string
+}
+
+/**
+ * The rates of a plan or fee as the dues dialogs edit them.
+ *
+ * @param rates the rates as the server sends them
+ */
+export function duesRateDrafts(rates: readonly FinanceDuesRate[]): DuesRateDraft[] {
+    return rates.map(rate => ({groupId: rate.groupId, tagId: rate.tagId, amount: centsAsInput(rate.amountCents)}))
+}
+
+/**
+ * The rates as the server takes them, each for its group or its tag.
+ *
+ * @param rates the rates as edited, each for one group or tag
+ */
+export function duesRates(rates: readonly DuesRateDraft[]): FinanceDuesRate[] {
+    return rates.map(rate => ({groupId: rate.groupId, tagId: rate.tagId, amountCents: parseEuro(rate.amount) ?? 0}))
+}
+
+/**
+ * Whether a rate as edited is missing its group or tag, or an amount above zero.
+ *
+ * @param rate the rate
+ */
+export function duesRateIncomplete(rate: DuesRateDraft): boolean {
+    return (rate.groupId === null && rate.tagId === null) || !positive(rate.amount)
 }
 
 /** A dues plan as the plan dialog edits it; the amounts are typed in euros. */
@@ -41,6 +70,12 @@ export interface DuesPlanDraft {
     partnerAccountId: number | null
 }
 
+/** Where the dues of a plan or fee as edited go: an own account and fund with a category, or a partner's account. */
+export type DuesTargetDraft = Pick<DuesPlanDraft, 'accountId' | 'categoryId' | 'fundId' | 'partnerAccountId'>
+
+/** A stored plan or fee as far as its target goes, whose account stays once it exists. */
+export type DuesTargetOwner = Pick<FinanceDuesPlan, 'accountId' | 'categoryId' | 'partnerCategoryId'>
+
 /** What keeps a plan from being saved, one problem at a time. */
 export type DuesPlanProblem = 'name' | 'account' | 'category' | 'amount' | 'dueOn' | 'rate'
 
@@ -60,7 +95,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
             year: plan.year,
             amount: centsAsInput(plan.amountCents),
             dueOn: plan.dueOn,
-            rates: plan.rates.map(rate => ({groupId: rate.groupId, amount: centsAsInput(rate.amountCents)})),
+            rates: duesRateDrafts(plan.rates),
             payers: emptyRestriction(),
             fundId: plan.fundId ?? null,
             membersRaise: plan.membersRaise,
@@ -94,7 +129,7 @@ export function duesPlanProblem(draft: DuesPlanDraft): DuesPlanProblem | null {
     if (draft.categoryId === null) return 'category'
     if (!positive(draft.amount)) return 'amount'
     if (draft.dueOn === '') return 'dueOn'
-    if (draft.rates.some(rate => rate.groupId === null || !positive(rate.amount))) return 'rate'
+    if (draft.rates.some(duesRateIncomplete)) return 'rate'
     return null
 }
 
@@ -129,7 +164,7 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
         year: draft.year,
         amountCents: parseEuro(draft.amount) ?? 0,
         dueOn: draft.dueOn,
-        rates: draft.rates.map(rate => ({groupId: rate.groupId ?? 0, tagId: null, amountCents: parseEuro(rate.amount) ?? 0})),
+        rates: duesRates(draft.rates),
         membersRaise: draft.membersRaise,
     }
 }

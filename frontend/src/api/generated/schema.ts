@@ -85201,6 +85201,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             openCount: number;
+            overdueSentAt: components["schemas"]["Instant"] | null;
             /** Format: int64 */
             paidCents: number;
             /** Format: int32 */

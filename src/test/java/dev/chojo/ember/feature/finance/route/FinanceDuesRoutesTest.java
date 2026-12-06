@@ -168,6 +168,7 @@ class FinanceDuesRoutesTest {
                         Instant.EPOCH,
                         null,
                         null,
+                        null,
                         null));
         var session = harness.as(TestSessions.member(STATION));
 

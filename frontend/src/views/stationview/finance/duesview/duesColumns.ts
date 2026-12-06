@@ -3,8 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {FinanceDuesEntry, FinanceDuesPlan} from '@/api/generated/schema'
+import type {FinanceDuesEntry, FinanceDuesFee, FinanceDuesPlan} from '@/api/generated/schema'
 import {DUES_STATUS_ORDER, duesLeft} from '@/components/finance/dues'
+import {currentPeriod} from '@/components/finance/duesFees'
 import {formatCents} from '@/components/finance/money'
 import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tableColumn'
 import type {Translate} from '@/util/failure'
@@ -30,6 +31,26 @@ export function duesPlanColumns(t: Translate, accountName: (plan: FinanceDuesPla
         {key: 'open', label: t('finance.dues.openCount'), type: ColumnTypes.NUMBER, value: plan => plan.openCount},
         money('missing', t('finance.dues.missing'), plan => plan.missingCents),
         money('paid', t('finance.dues.paid'), plan => plan.paidCents),
+    ]
+}
+
+/**
+ * The columns of the standing fees: what each is called and asks in full, and where its current period stands: its
+ * year, how many members owe under it, how many are still open, and what is missing and paid.
+ *
+ * @param t translates the labels
+ */
+export function duesFeeColumns(t: Translate): TableColumn<FinanceDuesFee>[] {
+    const current = (fee: FinanceDuesFee) => currentPeriod(fee)
+    return [
+        {key: 'name', label: t('finance.dues.name'), type: ColumnTypes.TEXT, value: fee => fee.name, pinned: true},
+        money('amount', t('finance.dues.amount'), fee => fee.amountCents),
+        {key: 'year', label: t('finance.dues.fee.currentYear'), type: ColumnTypes.NUMBER, value: fee => current(fee)?.year ?? 0,
+            display: fee => String(current(fee)?.year ?? '')},
+        {key: 'members', label: t('finance.dues.members'), type: ColumnTypes.NUMBER, value: fee => current(fee)?.entryCount ?? 0},
+        {key: 'open', label: t('finance.dues.openCount'), type: ColumnTypes.NUMBER, value: fee => current(fee)?.openCount ?? 0},
+        money('missing', t('finance.dues.missing'), fee => current(fee)?.missingCents ?? 0),
+        money('paid', t('finance.dues.paid'), fee => current(fee)?.paidCents ?? 0),
     ]
 }
 

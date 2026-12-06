@@ -207,6 +207,7 @@ class ChecklistRoutesTest {
                 Instant.EPOCH,
                 null,
                 null,
+                null,
                 null);
     }
 }

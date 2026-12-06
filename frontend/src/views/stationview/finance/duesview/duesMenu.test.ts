@@ -32,4 +32,9 @@ describe('duesMenu', () => {
         expect(actions(createFinanceDuesEntry({status: DuesStatus.OPEN, paidCents: 0, documentId: 9}), true, true)).toEqual([])
         expect(actions(createFinanceDuesEntry({status: DuesStatus.OPEN, paidCents: 0, documentId: null}), false, false)).toEqual([])
     })
+
+    it('removes no dues of a period by hand, and still lets them go', () => {
+        expect(actions(createFinanceDuesEntry({status: DuesStatus.OPEN, paidCents: 0, documentId: null}), true, false, true, true))
+            .toEqual(['invoice', 'amount', 'waive'])
+    })
 })

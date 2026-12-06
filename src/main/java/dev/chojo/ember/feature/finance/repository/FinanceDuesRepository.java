@@ -50,7 +50,7 @@ public class FinanceDuesRepository {
             SELECT
                 p.id, p.station_id, p.account_id, p.fund_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
                 p.source_event_id, p.source_event_date,
-                p.partner_account_id, p.partner_category_id, p.fee_id,
+                p.partner_account_id, p.partner_category_id, p.fee_id, p.overdue_sent_at,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,

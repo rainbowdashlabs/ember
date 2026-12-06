@@ -3119,7 +3119,7 @@ volumes:
             title: 'Beiträge',
             subtitle: 'Mitgliedsbeiträge planen und einsammeln',
             whatIs: 'Was ist das?',
-            whatIsText: 'Ein Beitragsplan legt fest, was die Mitglieder für ein Jahr zahlen, bis wann und auf welches Konto. '
+            whatIsText: 'Ein Beitragsplan legt fest, was die Mitglieder einmal zahlen, bis wann und auf welches Konto. '
                 + 'Für jedes Mitglied steht darunter ein Beitrag: offen, bezahlt oder erlassen. Ein offener Beitrag nach '
                 + 'dem Fälligkeitsdatum ist überfällig.',
             whoText: 'Die Seite sieht, wer ein Konto liest, auf das Beiträge gezahlt werden. Wer bei dem Konto die Bücher '
@@ -3128,17 +3128,35 @@ volumes:
             planText: 'Gib dem Plan einen Namen, ein Jahr, einen Betrag und ein Fälligkeitsdatum. Wähle das Konto und die '
                 + 'Kategorie, auf die die Zahlungen gebucht werden. Unter „Wer zahlt“ wählst du Gruppen, Merkmale oder '
                 + 'einzelne Mitglieder; ohne Auswahl zahlen alle aktuellen Mitglieder.',
-            ratesText: 'Mit einem abweichenden Betrag zahlen die Mitglieder einer Gruppe stattdessen einen anderen Betrag, '
-                + 'etwa die Jugend. Wer zu mehreren dieser Gruppen gehört, zahlt den niedrigsten davon. Ein Klick auf den '
-                + 'Namen öffnet den Plan.',
+            ratesText: 'Mit einem abweichenden Betrag zahlen die Mitglieder einer Gruppe oder mit einem Tag stattdessen einen '
+                + 'anderen Betrag, etwa die Jugend. Wer zu mehreren gehört, zahlt den niedrigsten davon, wer zu keiner den vollen '
+                + 'Betrag. Ein Klick auf den Namen öffnet den Plan.',
+            feeTitle: 'Wiederkehrende Beiträge',
+            feeText: 'Einen Mitgliedsbeitrag legst du einmal als wiederkehrenden Beitrag an. Jedes Jahr am Tag der Anforderung '
+                + 'eröffnet er den Zeitraum des Jahres: alle, die dann zahlen, bekommen ihren Beitrag mit Empfänger, IBAN, '
+                + 'Verwendungszweck und Zahlcode. Frühere Jahre bleiben als ihre Zeiträume lesbar.',
+            feeDatesText: 'Tag der Anforderung und Fälligkeitstag gibst du als Tag und Monat an; den 29. Februar gibt es nicht. '
+                + 'Das erste Jahr ist „ab diesem Jahr“ oder „ab nächstem Jahr“. Ist der Tag der Anforderung in diesem Jahr '
+                + 'schon vorbei, beginnt der Beitrag ohne Wahl im nächsten, damit kein Jahr doppelt verlangt wird.',
+            feeJoinText: 'Wer bis zum Fälligkeitstag dazukommt, zahlt im selben Jahr. Für einen späteren Eintritt legt der '
+                + 'Beitrag fest, ob erst ab dem nächsten Jahr oder schon im Jahr des Eintritts gezahlt wird. Es zählt das '
+                + 'Eintrittsdatum des Mitglieds, bei einer neuen Gruppe oder einem neuen Tag der Tag der Änderung. Wer per '
+                + 'Import nach dem Fälligkeitstag dazukommt, zahlt bei „ab dem nächsten Jahr“ nichts, auch mit früherem '
+                + 'Eintrittsdatum.',
+            feeLeaveText: 'Gehört jemand vor dem Fälligkeitstag nicht mehr zu den Zahlenden, wird ein Beitrag ohne Zahlung '
+                + 'erlassen. Ist schon etwas bezahlt, bleibt der Beitrag stehen und zeigt „Nicht mehr zahlend seit …“ mit dem offenen '
+                + 'Rest, den du erlässt oder einforderst. Kommt das Mitglied zurück, gilt der Beitrag wieder.',
+            feeReminderText: 'Am Tag nach dem Fälligkeitstag bekommt jedes Mitglied, das noch etwas schuldet, eine einzige '
+                + 'Erinnerung mit den Zahlungsdaten. Archivierst du einen wiederkehrenden Beitrag, eröffnet er keine Zeiträume '
+                + 'mehr; die bisherigen bleiben.',
             missingTitle: 'Wer noch fehlt',
             missingText: 'Unter „Offene Beiträge“ stehen alle Beiträge aller Pläne, die noch nicht bezahlt sind. Eine '
                 + 'Zahlung buchst du direkt hier mit dem Geldschein.',
             memberTitle: 'Für die Mitglieder',
             memberText: 'Jedes Mitglied sieht seine Beiträge unter Meine Finanzen, mit Empfänger, IBAN, '
                 + 'Verwendungszweck und einem Zahlcode für die Banking-App.',
-            noticeText: 'Ein Mitglied wird benachrichtigt, wenn es einen Beitrag zu zahlen hat und wenn sein Beitrag '
-                + 'ganz bezahlt ist.',
+            noticeText: 'Ein Mitglied wird benachrichtigt, wenn es einen Beitrag zu zahlen hat, mit den Zahlungsdaten, und '
+                + 'wenn sein Beitrag ganz bezahlt ist.',
             tip: 'Hat das Konto des Plans eine IBAN, können die Mitglieder mit dem Zahlcode überweisen, ohne etwas '
                 + 'abzutippen.',
             eventTitle: 'Teilnahmebeiträge',
@@ -3155,6 +3173,30 @@ volumes:
             partnerPaidText: 'Die Partnerwache bucht eine Zahlung mit der Referenz beim Einlesen ihres Kontoauszugs und meldet sie '
                 + 'hierher zurück, dann steht der Beitrag als bezahlt da. Eine Barzahlung trägst du wie gewohnt ein; sie wird bei '
                 + 'der Partnerwache gebucht. Eine Rechnung zu solchen Beiträgen stellt eure Wache nicht aus.',
+        },
+        financeDuesFee: {
+            title: 'Wiederkehrender Beitrag',
+            subtitle: 'Ein Beitrag, der jedes Jahr verlangt wird',
+            whatIs: 'Was zeigt diese Seite?',
+            whatIsText: 'Oben stehen Konto, voller Betrag, Tag der Anforderung und Fälligkeitstag des Beitrags und das erste '
+                + 'Jahr. Darunter wählst du ein Jahr; die Seite öffnet mit dem laufenden. Jedes Jahr zeigt seine Beiträge wie '
+                + 'ein Beitragsplan.',
+            periodTitle: 'Ein Jahr verwalten',
+            periodText: 'Zahlungen buchst du wie bei einem Plan. Wer in einem Jahr zahlt, legen die Zahlenden des Beitrags '
+                + 'fest; Mitglieder fügst du hier nicht von Hand hinzu und entfernst sie nicht. Wer nicht zahlen soll, bekommt '
+                + 'seinen Beitrag erlassen.',
+            leftText: 'Ein Beitrag mit „Nicht mehr zahlend seit …“ gehört zu jemandem, der nicht mehr zu den Zahlenden gehört, aber schon '
+                + 'etwas bezahlt hat. Daneben steht, was noch offen ist. „Erinnert am …“ zeigt, wann die Erinnerung nach dem '
+                + 'Fälligkeitstag verschickt wurde.',
+            changeTitle: 'Den Beitrag ändern',
+            changeText: 'Im Menü bearbeitest du den Beitrag. Eine Änderung gilt ab dem nächsten Zeitraum, der eröffnet wird; eröffnete Jahre behalten '
+                + 'Betrag, abweichende Beträge und Fälligkeit. Das Konto bleibt, das erste Jahr nur, bis ein Jahr eröffnet ist. '
+                + 'Archivieren hält den Beitrag an, „Wieder in Gebrauch nehmen“ setzt ihn fort, und löschen lässt er sich, '
+                + 'solange er kein Jahr eröffnet hat.',
+            periodChangeText: 'Eine Änderung am Beitrag erreicht erst den nächsten Zeitraum. Einen Fehler im laufenden Zeitraum '
+                + 'korrigierst du mit „Zeitraum bearbeiten“ am Zeitraum selbst: Betrag, Fälligkeit, abweichende Beträge und ob '
+                + 'Mitglieder mehr zahlen dürfen; das Jahr bleibt.',
+            tip: 'Ein abweichender Betrag gilt für eine Gruppe oder einen Tag. Wer zu mehreren gehört, zahlt den niedrigsten.',
         },
         financeDuesPlan: {
             title: 'Beitragsplan',

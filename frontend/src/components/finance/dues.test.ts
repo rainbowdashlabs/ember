@@ -25,7 +25,7 @@ describe('dues', () => {
             accountId: 3,
             categoryId: 8,
             amount: '60',
-            rates: [{groupId: 4, amount: '24,50'}],
+            rates: [{groupId: 4, tagId: null, amount: '24,50'}, {groupId: null, tagId: 7, amount: '12'}],
         }
 
         expect(duesPlanProblem(draft)).toBeNull()
@@ -34,7 +34,7 @@ describe('dues', () => {
             categoryId: 8,
             name: 'Beitrag 2027',
             amountCents: 6000,
-            rates: [{groupId: 4, amountCents: 2450}],
+            rates: [{groupId: 4, tagId: null, amountCents: 2450}, {groupId: null, tagId: 7, amountCents: 1200}],
             payers: {memberIds: []},
         })
     })
@@ -47,8 +47,14 @@ describe('dues', () => {
         expect(duesPlanChange(duesPlanDraft(plan, '2027-01-15')).membersRaise).toBe(true)
     })
 
-    it('holds back a rate without a group', () => {
-        const draft = {...duesPlanDraft(null, '2027-01-15'), name: 'B', accountId: 3, categoryId: 8, amount: '60', rates: [{groupId: null, amount: '10'}]}
+    it('keeps a rate of a tag as it is through the dialog', () => {
+        const plan = createFinanceDuesPlan({rates: [{groupId: null, tagId: 7, amountCents: 1200}, {groupId: 4, tagId: null, amountCents: 2400}]})
+
+        expect(duesPlanChange(duesPlanDraft(plan, '2027-01-15')).rates).toEqual(plan.rates)
+    })
+
+    it('holds back a rate without a group or tag', () => {
+        const draft = {...duesPlanDraft(null, '2027-01-15'), name: 'B', accountId: 3, categoryId: 8, amount: '60', rates: [{groupId: null, tagId: null, amount: '10'}]}
 
         expect(duesPlanProblem(draft)).toBe('rate')
     })
