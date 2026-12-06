@@ -13,6 +13,8 @@ import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
+import dev.chojo.ember.feature.federation.contract.Acting;
+import dev.chojo.ember.feature.federation.contract.FederationActor;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
@@ -65,15 +67,12 @@ import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository
 import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceYearRepository;
+import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes.InvoicePaymentRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBookingRequest;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteBudgetRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedEntry;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceAccount;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceActor;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemotePaymentRequest;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -150,7 +149,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     private static FinanceStatementService statementService;
     private static FinanceFederationServer server;
     private static FinanceDocumentService documentService;
-    private static FederatedFinanceRecordsService records;
+    private static ForwardedFinanceCalls forwarded;
     private static final FinanceYearRepository yearRepo = new FinanceYearRepository();
     private static FinanceInvoicePaymentService payments;
     private static final FinanceReimbursementRepository reimbursementRepo = new FinanceReimbursementRepository();
@@ -315,7 +314,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 restrictionService,
                 stationRepo);
         federated = new FederatedFinanceService(partnerService, transport.transport());
-        records = new FederatedFinanceRecordsService(partnerService, transport.transport());
+        forwarded = new ForwardedFinanceCalls(federated);
         setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookingRepo, restrictionService);
 
         association = stationRepo.create("Förderverein Finanzen");
@@ -403,26 +402,26 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertFalse(reached.getFirst().readable().access().books());
         assertEquals(
                 1,
-                federated
+                forwarded
                         .bookings(stationSession(auditor), stationUid, uid, null)
                         .size());
         assertEquals(
                 1500,
-                federated
+                forwarded
                         .summary(stationSession(auditor), stationUid, uid, null)
                         .expenseCents());
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> federated.book(stationSession(warden), stationUid, uid, booking(-200)));
+                () -> forwarded.book(stationSession(warden), stationUid, uid, booking(-200)));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> federated.memberBanks(stationSession(warden), stationUid, uid));
+                () -> forwarded.memberBanks(stationSession(warden), stationUid, uid));
         transport.assertParity(youthSide(), RemoteFinanceRoutes.LIST_ACCOUNTS.at(), null, RemoteFinanceAccount.class);
 
         shares.unshare(youthAccount, associationSide().id());
         assertRefused(
                 FinanceRefusal.SHARED_ACCOUNT_NOT_HERE,
-                () -> federated.bookings(stationSession(auditor), stationUid, uid, null));
+                () -> forwarded.bookings(stationSession(auditor), stationUid, uid, null));
     }
 
     /**
@@ -440,11 +439,11 @@ class FinanceFederationTest extends RepositoryTestBase {
         var stationUid = association.uid();
         var session = stationSession(warden);
 
-        var booked = federated.book(session, stationUid, uid, booking(-250));
+        var booked = forwarded.book(session, stationUid, uid, booking(-250));
         assertEquals(youthAccount.id(), booked.accountId());
         assertNull(booked.createdBy());
-        assertTrue(federated.counterparties(session, stationUid, uid).isEmpty());
-        assertTrue(federated.memberBanks(session, stationUid, uid).isEmpty());
+        assertTrue(forwarded.counterparties(session, stationUid, uid).isEmpty());
+        assertTrue(forwarded.memberBanks(session, stationUid, uid).isEmpty());
 
         var invoice = federated.upload(
                 session,
@@ -453,7 +452,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 TestUploads.of("rechnung.pdf", "application/pdf", PDF),
                 null,
                 InvoiceDirection.INCOMING);
-        var filled = federated.changeInvoice(
+        var filled = forwarded.changeInvoice(
                 session,
                 stationUid,
                 uid,
@@ -473,11 +472,11 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null,
                         null));
         assertEquals(youthAccount.id(), filled.invoice().accountId());
-        federated.approve(session, stationUid, uid, invoice.invoice().id());
-        federated.pay(session, stationUid, uid, invoice.invoice().id(), DAY, null);
+        forwarded.approve(session, stationUid, uid, invoice.invoice().id());
+        forwarded.pay(session, stationUid, uid, invoice.invoice().id(), DAY, null);
         assertEquals(
                 InvoiceStatus.PAID,
-                federated
+                forwarded
                         .invoice(
                                 stationSession(auditor),
                                 stationUid,
@@ -487,7 +486,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         .status());
         assertEquals(
                 PDF.length,
-                federated
+                forwarded
                         .invoiceFile(
                                 stationSession(auditor),
                                 stationUid,
@@ -504,12 +503,12 @@ class FinanceFederationTest extends RepositoryTestBase {
                         .allMatch(entry -> entry.actorName().equals("Session Holder")
                                 && entry.partnerStationUid().equals(youth.uid())),
                 () -> activity.toString());
-        federated.unbook(session, stationUid, uid, booked.id());
+        forwarded.unbook(session, stationUid, uid, booked.id());
 
         federationRepo.upsertCapability(associationSide().id(), CapabilityType.FINANCE_SHARE, Direction.EXPORT, false);
         assertRefused(
                 FinanceRefusal.FINANCE_NOT_SHARED,
-                () -> federated.bookings(stationSession(auditor), stationUid, uid, null));
+                () -> forwarded.bookings(stationSession(auditor), stationUid, uid, null));
     }
 
     /**
@@ -540,16 +539,16 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertEquals(
                 youthAccount.name() + " · Zeltlager", seen.readable().account().name());
         assertEquals(camp.id(), seen.readable().fundId());
-        assertEquals(0, federated.summary(session, stationUid, uid, null).balanceCents());
+        assertEquals(0, forwarded.summary(session, stationUid, uid, null).balanceCents());
 
-        var booked = federated.book(session, stationUid, uid, booking(-250));
+        var booked = forwarded.book(session, stationUid, uid, booking(-250));
         assertEquals(camp.id(), booked.fundId());
         assertEquals(
                 List.of(booked.id()),
-                federated.bookings(session, stationUid, uid, null).stream()
+                forwarded.bookings(session, stationUid, uid, null).stream()
                         .map(line -> line.booking().id())
                         .toList());
-        assertEquals(-250, federated.summary(session, stationUid, uid, null).balanceCents());
+        assertEquals(-250, forwarded.summary(session, stationUid, uid, null).balanceCents());
         var invoice = federated.upload(
                 session,
                 stationUid,
@@ -558,7 +557,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 null,
                 InvoiceDirection.INCOMING);
         assertEquals(camp.id(), invoice.invoice().fundId());
-        var filled = federated.changeInvoice(
+        var filled = forwarded.changeInvoice(
                 session,
                 stationUid,
                 uid,
@@ -578,25 +577,25 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null,
                         null));
         assertEquals(camp.id(), filled.invoice().fundId());
-        assertEquals(1, federated.invoices(session, stationUid, uid).size());
+        assertEquals(1, forwarded.invoices(session, stationUid, uid).size());
         assertRefused(
-                FinanceRefusal.BOOKING_NOT_HERE, () -> federated.unbook(session, stationUid, uid, elsewhere.id()));
-        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> records.statements(session, stationUid, uid));
-        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> records.documents(session, stationUid, uid));
+                FinanceRefusal.BOOKING_NOT_HERE, () -> forwarded.unbook(session, stationUid, uid, elsewhere.id()));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> forwarded.statements(session, stationUid, uid));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> forwarded.documents(session, stationUid, uid));
         assertRefused(
                 FinanceRefusal.BOOKING_NOT_HERE,
-                () -> federated.rebook(session, stationUid, uid, elsewhere.id(), booking(-900)));
+                () -> forwarded.rebook(session, stationUid, uid, elsewhere.id(), booking(-900)));
         assertRefused(
-                FinanceRefusal.SHARED_FUND_ONLY, () -> records.yearState(session, stationUid, uid, DAY.getYear()));
-        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> federated.opening(session, stationUid, uid, DAY, 0));
+                FinanceRefusal.SHARED_FUND_ONLY, () -> forwarded.yearState(session, stationUid, uid, DAY.getYear()));
+        assertRefused(FinanceRefusal.SHARED_FUND_ONLY, () -> forwarded.opening(session, stationUid, uid, DAY, 0));
 
         int otherInvoice = openInvoice(3_300);
-        assertTrue(federated.invoices(session, stationUid, uid).stream()
+        assertTrue(forwarded.invoices(session, stationUid, uid).stream()
                 .noneMatch(view -> view.invoice().id() == otherInvoice));
-        assertRefused(FinanceRefusal.INVOICE_NOT_HERE, () -> federated.invoice(session, stationUid, uid, otherInvoice));
+        assertRefused(FinanceRefusal.INVOICE_NOT_HERE, () -> forwarded.invoice(session, stationUid, uid, otherInvoice));
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_HERE,
-                () -> federated.pay(session, stationUid, uid, otherInvoice, DAY, null));
+                () -> forwarded.pay(session, stationUid, uid, otherInvoice, DAY, null));
 
         var keeper = stationSession(treasurer);
         var otherPlan = duesService.create(
@@ -612,11 +611,12 @@ class FinanceFederationTest extends RepositoryTestBase {
                 only(treasurer));
         assertEquals(
                 List.of(campPlan.id()),
-                records.duesPlans(session, stationUid, uid).stream()
+                forwarded.duesPlans(session, stationUid, uid).stream()
                         .map(FinanceDuesPlan::id)
                         .toList());
         assertRefused(
-                FinanceRefusal.DUES_PLAN_NOT_HERE, () -> records.duesEntries(session, stationUid, uid, otherPlan.id()));
+                FinanceRefusal.DUES_PLAN_NOT_HERE,
+                () -> forwarded.duesEntries(session, stationUid, uid, otherPlan.id()));
 
         var manager = stationSession(treasurer, StationPermission.FINANCE_MANAGER);
         var campBudget = budgets.create(
@@ -643,7 +643,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         budgets.delete(manager, otherBudget);
 
         shares.unshareFund(camp, associationSide().id());
-        assertRefused(FinanceRefusal.SHARED_ACCOUNT_NOT_HERE, () -> federated.bookings(session, stationUid, uid, null));
+        assertRefused(FinanceRefusal.SHARED_ACCOUNT_NOT_HERE, () -> forwarded.bookings(session, stationUid, uid, null));
     }
 
     /** A fund shared to read only is read by the partner's people and takes no booking from them. */
@@ -659,7 +659,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         partnerService.setRoles(youth.id(), shared.getFirst().id(), only(warden), only(auditor));
         var uid = shared.getFirst().accountUid();
 
-        assertTrue(federated
+        assertTrue(forwarded
                 .bookings(stationSession(auditor), association.uid(), uid, null)
                 .isEmpty());
         assertRefused(
@@ -904,12 +904,12 @@ class FinanceFederationTest extends RepositoryTestBase {
         int receipt = invoices.approve(keeper, filled).invoice().id();
         reimbursementRepo.create(association.id(), treasurer.id(), receipt, youthAccount.id(), "Handschuhe", 2_380);
 
-        assertTrue(federated.invoices(stationSession(auditor), stationUid, uid).stream()
+        assertTrue(forwarded.invoices(stationSession(auditor), stationUid, uid).stream()
                 .noneMatch(view -> view.invoice().id() == receipt));
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_HERE,
-                () -> federated.invoice(stationSession(auditor), stationUid, uid, receipt));
-        var seen = federated.invoices(stationSession(warden), stationUid, uid).stream()
+                () -> forwarded.invoice(stationSession(auditor), stationUid, uid, receipt));
+        var seen = forwarded.invoices(stationSession(warden), stationUid, uid).stream()
                 .filter(view -> view.invoice().id() == receipt)
                 .findFirst()
                 .orElseThrow();
@@ -919,16 +919,16 @@ class FinanceFederationTest extends RepositoryTestBase {
                 () -> payments.pay(
                         keeper, invoices.requireOn(association.id(), youthAccount.id(), receipt, true), DAY, null));
 
-        federated.pay(stationSession(warden), stationUid, uid, receipt, DAY, null);
+        forwarded.pay(stationSession(warden), stationUid, uid, receipt, DAY, null);
         assertEquals(
                 InvoiceStatus.PAID,
-                federated
+                forwarded
                         .invoice(stationSession(warden), stationUid, uid, receipt)
                         .invoice()
                         .status());
 
-        var forReader = records.yearFile(stationSession(auditor), stationUid, uid, DAY.getYear(), true);
-        var forKeeper = records.yearFile(stationSession(warden), stationUid, uid, DAY.getYear(), true);
+        var forReader = forwarded.yearFile(stationSession(auditor), stationUid, uid, DAY.getYear(), true);
+        var forKeeper = forwarded.yearFile(stationSession(warden), stationUid, uid, DAY.getYear(), true);
         assertEquals("application/zip", forKeeper.mimeType());
         assertEquals(
                 entriesOf(forReader.data()).size() + 1,
@@ -954,23 +954,23 @@ class FinanceFederationTest extends RepositoryTestBase {
                 only(treasurer));
         var session = stationSession(warden);
 
-        var plans = records.duesPlans(session, stationUid, uid);
+        var plans = forwarded.duesPlans(session, stationUid, uid);
         assertEquals(1, plans.size());
-        var entry = records.duesEntries(
-                        session, stationUid, uid, plans.getFirst().id())
+        var entry = forwarded
+                .duesEntries(session, stationUid, uid, plans.getFirst().id())
                 .getFirst();
         assertEquals(2_400, entry.amountCents());
-        var booking = records.payDues(session, stationUid, uid, entry.id(), DAY, 1_000L, null);
+        var booking = forwarded.payDues(session, stationUid, uid, entry.id(), DAY, 1_000L, null);
         assertEquals(
-                1, records.duesPayments(session, stationUid, uid, entry.id()).size());
+                1, forwarded.duesPayments(session, stationUid, uid, entry.id()).size());
         assertRefused(
                 FinanceRefusal.DUES_OVERPAID,
-                () -> records.payDues(session, stationUid, uid, entry.id(), DAY, 5_000L, null));
-        records.undoDues(session, stationUid, uid, entry.id(), booking.id());
-        assertTrue(records.duesPayments(session, stationUid, uid, entry.id()).isEmpty());
+                () -> forwarded.payDues(session, stationUid, uid, entry.id(), DAY, 5_000L, null));
+        forwarded.undoDues(session, stationUid, uid, entry.id(), booking.id());
+        assertTrue(forwarded.duesPayments(session, stationUid, uid, entry.id()).isEmpty());
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> records.duesPlans(stationSession(auditor), stationUid, uid));
+                () -> forwarded.duesPlans(stationSession(auditor), stationUid, uid));
 
         var actions = shares.activityOf(youthAccount).stream()
                 .map(FinancePartnerActivity::action)
@@ -1001,7 +1001,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;30,00;Zeltlager;%s;\n"
                 .formatted(DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")), entry.memberName());
 
-        var view = records.uploadStatement(
+        var view = federated.uploadStatement(
                 session,
                 stationUid,
                 uid,
@@ -1011,8 +1011,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                 false);
         var line = view.lines().getFirst();
         assertEquals(StatementAction.DUES, line.suggestion().action());
-        assertEquals(1, records.statements(session, stationUid, uid).size());
-        var confirmed = records.confirmStatement(
+        assertEquals(1, forwarded.statements(session, stationUid, uid).size());
+        var confirmed = forwarded.confirmStatement(
                 session,
                 stationUid,
                 uid,
@@ -1023,10 +1023,10 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertEquals(StatementOutcome.DUES, confirmed.lines().getFirst().line().outcome());
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> records.statements(stationSession(auditor), stationUid, uid));
+                () -> forwarded.statements(stationSession(auditor), stationUid, uid));
         assertRefused(
                 FinanceRefusal.PARTNER_FILE_TOO_LARGE,
-                () -> records.uploadStatement(
+                () -> federated.uploadStatement(
                         session,
                         stationUid,
                         uid,
@@ -1051,12 +1051,13 @@ class FinanceFederationTest extends RepositoryTestBase {
         var uid = shared.getFirst().accountUid();
         when(documentService.documentsOn(any())).thenReturn(List.of());
 
-        assertTrue(records.documents(stationSession(warden), association.uid(), uid)
+        assertTrue(forwarded
+                .documents(stationSession(warden), association.uid(), uid)
                 .isEmpty());
         verify(documentService).documentsOn(argThat(account -> account.id() == youthAccount.id()));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> records.documents(stationSession(auditor), association.uid(), uid));
+                () -> forwarded.documents(stationSession(auditor), association.uid(), uid));
     }
 
     /**
@@ -1073,13 +1074,14 @@ class FinanceFederationTest extends RepositoryTestBase {
         var stationUid = association.uid();
         int lastYear = DAY.getYear() - 1;
 
-        var state = records.yearState(stationSession(auditor), stationUid, uid, lastYear);
+        var state = forwarded.yearState(stationSession(auditor), stationUid, uid, lastYear);
         assertTrue(state.over());
         assertFalse(state.closed());
         yearRepo.close(youthAccount.id(), lastYear, treasurer.id(), 0);
-        assertTrue(records.yearState(stationSession(warden), stationUid, uid, lastYear)
+        assertTrue(forwarded
+                .yearState(stationSession(warden), stationUid, uid, lastYear)
                 .closed());
-        var report = records.yearFile(stationSession(auditor), stationUid, uid, lastYear, false);
+        var report = forwarded.yearFile(stationSession(auditor), stationUid, uid, lastYear, false);
         assertEquals("application/pdf", report.mimeType());
         assertTrue(new String(report.data(), 0, 4, StandardCharsets.US_ASCII).startsWith("%PDF"));
     }
@@ -1110,7 +1112,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.VIEWER);
         assertRefused(
                 FinanceRefusal.SHARED_ACCOUNT_READ_ONLY,
-                () -> federated.book(
+                () -> forwarded.book(
                         stationSession(warden),
                         association.uid(),
                         shared.getFirst().accountUid(),
@@ -1169,7 +1171,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 () -> server.unbook(
                         asking,
                         accountParams(Map.of("bookingId", String.valueOf(gift.id())), Map.of()),
-                        new RemoteFinanceActor(warden.uid(), "Wolf Wart")));
+                        new Acting<Void>(wolf(), null)));
 
         int duesInvoice = openInvoice(3_000);
         var dues = new FinanceDuesRepository();
@@ -1200,10 +1202,10 @@ class FinanceFederationTest extends RepositoryTestBase {
                 treasurer.id()));
         dues.setDocument(entry, issuedInvoice);
         var invoice = accountParams(Map.of("invoiceId", String.valueOf(duesInvoice)), Map.of());
-        var actor = new RemoteFinanceActor(warden.uid(), "Wolf Wart");
+        var actor = new FederationActor(warden.uid(), "Wolf Wart");
         assertRefused(
                 FinanceRefusal.INVOICE_SETTLED_BY_DUES,
-                () -> server.pay(asking, invoice, new RemotePaymentRequest(actor, DAY, null)));
+                () -> server.pay(asking, invoice, new Acting<>(actor, new InvoicePaymentRequest(DAY, null))));
         assertRefused(
                 FinanceRefusal.INVOICE_SETTLED_BY_DUES,
                 () -> payments.payOn(
@@ -1214,7 +1216,9 @@ class FinanceFederationTest extends RepositoryTestBase {
                         treasurer.id()));
         var invoiceRepo = new FinanceInvoiceRepository();
         invoiceRepo.markPaid(invoiceRepo.findById(duesInvoice).orElseThrow(), gift.id(), DAY);
-        assertRefused(FinanceRefusal.INVOICE_SETTLED_BY_DUES, () -> server.undoPayment(asking, invoice, actor));
+        assertRefused(
+                FinanceRefusal.INVOICE_SETTLED_BY_DUES,
+                () -> server.undoPayment(asking, invoice, new Acting<Void>(actor, null)));
     }
 
     /** The owners of a budget given to a partner station split it, but never change the given budget itself. */
@@ -1233,15 +1237,17 @@ class FinanceFederationTest extends RepositoryTestBase {
                 () -> server.changePart(
                         asking,
                         new PathParams(Map.of("budgetId", String.valueOf(frame.id())), Map.of()),
-                        new RemoteBudgetRequest(
-                                new RemoteFinanceActor(warden.uid(), "Wolf Wart"),
-                                gear.id(),
-                                youthAccount.id(),
-                                null,
-                                "Gegeben",
-                                DAY.getYear(),
-                                99_000,
-                                0)));
+                        new Acting<>(
+                                wolf(),
+                                new BudgetDraft(
+                                        gear.id(),
+                                        youthAccount.id(),
+                                        null,
+                                        "Gegeben",
+                                        DAY.getYear(),
+                                        99_000,
+                                        0,
+                                        null))));
     }
 
     /**
@@ -1341,16 +1347,12 @@ class FinanceFederationTest extends RepositoryTestBase {
         return new PathParams(path, query);
     }
 
-    private static RemoteBookingRequest bookingRequest(LocalDate day) {
-        return new RemoteBookingRequest(
-                new RemoteFinanceActor(warden.uid(), "Wolf Wart"),
-                day,
-                -250,
-                gear.id(),
-                null,
-                null,
-                "Spender",
-                "Spende");
+    private static Acting<BookingDraft> bookingRequest(LocalDate day) {
+        return new Acting<>(wolf(), new BookingDraft(day, -250, gear.id(), null, null, "Spender", "Spende"));
+    }
+
+    private static FederationActor wolf() {
+        return new FederationActor(warden.uid(), "Wolf Wart");
     }
 
     /** An open invoice on the youth account, approved by the association's treasurer. */

@@ -25,9 +25,9 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinancePartnerAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
+import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes.FinanceDuesPaymentRequest;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteCollectedPayment;
-import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteDuesPayment;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedEntry;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedResult;
 import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteExpectedSync;
@@ -250,7 +250,7 @@ public class FinanceCollectedService implements TaskSource {
         var booking = FederatedFinanceService.call(() -> transport.send(
                 target.partner(),
                 RemoteFinanceRoutes.PAY_EXPECTED.at(target.mirror().remoteUid(), entry.id()),
-                new RemoteDuesPayment(FederatedFinanceService.actorOf(session), paidOn, amountCents, purpose),
+                FederatedFinanceService.acting(session, new FinanceDuesPaymentRequest(paidOn, amountCents, purpose)),
                 FinanceBooking.class));
         boolean paidBefore = dues.findEntry(entry.stationId(), entry.id())
                 .map(current -> current.status() == DuesStatus.PAID)
@@ -278,7 +278,7 @@ public class FinanceCollectedService implements TaskSource {
             transport.deliver(
                     target.partner(),
                     RemoteFinanceRoutes.UNDO_EXPECTED.at(target.mirror().remoteUid(), entry.id(), bookingId),
-                    FederatedFinanceService.actorOf(session));
+                    FederatedFinanceService.acting(session, null));
             return true;
         });
         dues.removeReportedPayment(entry.id(), bookingId);

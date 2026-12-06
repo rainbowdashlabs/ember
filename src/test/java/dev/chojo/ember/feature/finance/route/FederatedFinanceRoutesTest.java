@@ -11,7 +11,9 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceGuards;
 import dev.chojo.ember.feature.finance.service.FederatedFinanceService;
+import dev.chojo.ember.feature.finance.service.FederatedFinanceService.Forwarding;
 import dev.chojo.ember.feature.finance.service.FinancePartnerService;
+import io.javalin.http.HandlerType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,7 +26,6 @@ import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -41,15 +42,17 @@ class FederatedFinanceRoutesTest {
     private final FederatedFinanceService finance = mock(FederatedFinanceService.class);
     private final FinancePartnerService partners = mock(FinancePartnerService.class);
     private final FederatedFinanceGuards guards = mock(FederatedFinanceGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(new FederatedFinanceRoutes(finance, partners, guards));
+    private final RouteHarness harness = RouteHarness.serving(
+            new FederatedFinanceRoutes(finance, partners, guards), new FederatedFinanceForwarder(finance, guards));
 
     /** A member lists the shared accounts they reach and reads an invoice file as it arrives. */
     @Test
     void aMemberReadsSharedAccounts() {
         when(finance.accounts(any())).thenReturn(List.of());
         when(guards.requireSharingStation(any(), eq(PARTNER))).thenReturn(PARTNER);
-        when(finance.invoiceFile(any(), eq(PARTNER), eq(ACCOUNT), eq(7), anyBoolean()))
-                .thenReturn(new FederatedFinanceService.PartnerFile("r.pdf", "application/pdf", new byte[] {1, 2}));
+        when(finance.forward(any(), eq(PARTNER), eq(ACCOUNT), eq(HandlerType.GET), eq("invoices/7/file"), any(), any()))
+                .thenReturn(new Forwarding.File(
+                        new FederatedFinanceService.PartnerFile("r.pdf", "application/pdf", new byte[] {1, 2})));
         var session = harness.as(TestSessions.member(STATION));
 
         var listed = harness.request(client -> client.get(PREFIX + "/federated/finance/accounts", session));
@@ -71,7 +74,7 @@ class FederatedFinanceRoutesTest {
                 client.get(PREFIX + "/federated/finance/" + PARTNER + "/accounts/" + ACCOUNT + "/bookings", session));
 
         assertEquals(FinanceRefusal.FINANCE_NOT_SHARED, refusalOf(refused));
-        verify(finance, never()).bookings(any(), any(), any(), any());
+        verify(finance, never()).forward(any(), any(), any(), any(), any(), any(), any());
     }
 
     /** Naming the people for a shared account takes the finance permission. */

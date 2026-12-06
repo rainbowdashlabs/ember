@@ -12,6 +12,7 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.BodyRefusal;
+import dev.chojo.ember.feature.federation.contract.Acting;
 import dev.chojo.ember.feature.federation.contract.FederationContractVersions;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
@@ -76,7 +77,7 @@ class FederationBodyLimitTest {
         var endpoints = new FederationEndpoints(
                 Set.of(registry -> RemoteFinanceRoutes.CONTRACT.forEach(
                         endpoint -> registry.serve(endpoint, (partner, params, body) -> {
-                            if (body instanceof RemoteInvoiceUpload upload)
+                            if (body instanceof Acting<?> acting && acting.body() instanceof RemoteInvoiceUpload upload)
                                 received.add(upload.data().length());
                             return null;
                         }))),
@@ -135,8 +136,8 @@ class FederationBodyLimitTest {
 
     private static String upload(int dataLength) {
         return """
-                {"actor":{"memberUid":"00000000-0000-0000-0000-000000000005","displayName":"Wolf"},\
-                "fileName":"beleg.pdf","mimeType":"application/pdf","data":"%s","title":null,"direction":"INCOMING"}""".formatted("A".repeat(dataLength));
+                {"actor":{"memberUid":"00000000-0000-0000-0000-000000000005","displayName":"Wolf"},"body":{\
+                "fileName":"beleg.pdf","mimeType":"application/pdf","data":"%s","title":null,"direction":"INCOMING"}}""".formatted("A".repeat(dataLength));
     }
 
     /** A route reading an ordinary JSON body, the way every route outside the federation does. */
