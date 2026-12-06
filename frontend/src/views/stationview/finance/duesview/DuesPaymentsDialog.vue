@@ -7,7 +7,7 @@
 import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceDuesEntry, FinanceDuesPayment} from '@/api/generated/schema'
-import {listDuesPayments, undoDuesPayment} from '@/api/finance'
+import {ownLedger} from '@/api/ledger'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -40,11 +40,11 @@ const {t} = useI18n()
 const payments = ref<FinanceDuesPayment[]>([])
 
 const loader = useAsyncAction(async () => {
-  payments.value = props.entry ? await listDuesPayments(props.entry.id) : []
+  payments.value = props.entry ? await ownLedger.duesPayments(props.entry.id) : []
 })
 
 const {show: undoOpen, request: requestUndo, confirm: confirmUndo, failure: undoFailure} = useConfirmAction<FinanceDuesPayment>({
-  onConfirm: payment => undoDuesPayment(payment.entryId, payment.bookingId),
+  onConfirm: payment => ownLedger.undoDuesPayment(payment.entryId, payment.bookingId),
   onSuccess: async () => {
     await loader.run()
     await props.onChanged()

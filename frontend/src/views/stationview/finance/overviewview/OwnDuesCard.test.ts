@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import PaymentCodeDialog from '@/components/finance/PaymentCodeDialog.vue'
 import {DuesStatus, type FinanceOwnDues} from '@/api/generated/schema'
 import {createFinanceDuesEntry} from '@/test/mocks/factories'
@@ -33,8 +33,7 @@ function own(entry: Parameters<typeof createFinanceDuesEntry>[0], iban: string |
 }
 
 async function card(): Promise<VueWrapper> {
-    view = await mountSuspended(OwnDuesCard, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-    await flushPromises()
+    view = await mountFinancePage(OwnDuesCard)
     return view
 }
 

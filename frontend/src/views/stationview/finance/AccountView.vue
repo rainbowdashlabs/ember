@@ -282,7 +282,7 @@ const table = useDataTable<BookingLine>({
         <OpenInvoices v-if="!fundOnly" :account-id="readable.account.id" :today="today" :source="source"/>
         <PartnerActivity v-if="!shared && !fundOnly" :account-id="readable.account.id"/>
         <InvoiceUpload v-if="shared && keepsBooks" :source="source" :on-uploaded="openUploaded"/>
-        <PartnerDues v-if="source.partner && keepsBooks" :source="source" :partner="source.partner" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
+        <PartnerDues v-if="source.partner && keepsBooks" :source="source" :account-id="readable.account.id" :today="today" :on-changed="yearLoad.reload"/>
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
         <BookingTable :table="table" :invoice-href="source.invoiceHref" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"

@@ -6,18 +6,19 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {localFinanceSource, partnerFinanceSource} from './financeSource'
 
+const client = vi.hoisted(() => ({
+    get: vi.fn(async () => ({data: []})),
+    post: vi.fn(async () => ({data: {}})),
+    put: vi.fn(async () => ({data: {}})),
+    delete: vi.fn(async () => ({})),
+}))
 const local = vi.hoisted(() => ({
-    listBookings: vi.fn(async () => []),
-    createBooking: vi.fn(async () => ({})),
     counterpartyPaymentCodePath: (id: number) => `/finance/counterparties/${id}/payment-code`,
     memberPaymentCodePath: (id: number) => `/finance/members/${id}/payment-code`,
 }))
 const partner = vi.hoisted(() => ({
     getFederatedAccount: vi.fn(async () => ({readable: {account: {id: 9}, access: 'BOOKKEEPER'}})),
-    listFederatedBookings: vi.fn(async () => []),
-    createFederatedBooking: vi.fn(async () => ({})),
     federatedAccountPath: (station: string, account: string) => `/federated/finance/${station}/accounts/${account}`,
-    confirmFederatedStatement: vi.fn(async () => ({})),
     listFederatedDuesPlans: vi.fn(async () => [{id: 1}, {id: 2}]),
     listFederatedDuesEntries: vi.fn(async (_station: string, _account: string, planId: number) => [
         {id: planId * 10, status: 'OPEN'}, {id: planId * 10 + 1, status: 'PAID'},
@@ -26,6 +27,7 @@ const partner = vi.hoisted(() => ({
         `/federated/finance/${station}/accounts/${account}/payment-code?memberId=${payee.memberId}`,
 }))
 
+vi.mock('@/api/client', () => ({default: client}))
 vi.mock('@/api/finance', () => local)
 vi.mock('@/api/financeFederation', () => partner)
 vi.mock('@/api/stationMembers', () => ({listCompletions: vi.fn(async () => [])}))
@@ -41,7 +43,7 @@ describe('the finance sources', () => {
         expect(source.transfers).toBe(true)
         expect(source.invoiceHref(5)).toBe('/station/finance/invoices/5')
         expect(source.paymentCodePath({counterpartyId: 4})).toBe('/finance/counterparties/4/payment-code')
-        expect(local.listBookings).toHaveBeenCalledWith(3, 2026, undefined)
+        expect(client.get).toHaveBeenCalledWith('/finance/accounts/3/bookings', {params: {year: 2026}})
     })
 
     it('reaches a shared account through the partner station, without transfers', async () => {
@@ -55,10 +57,10 @@ describe('the finance sources', () => {
         expect(source.invoiceHref(5)).toBe('/station/finance/partners/st-2/accounts/acc-9/invoices/5')
         expect(source.invoiceFilePath(5, true)).toBe('/federated/finance/st-2/accounts/acc-9/invoices/5/file?original=true')
         expect(source.paymentCodePath({memberId: 7})).toBe('/federated/finance/st-2/accounts/acc-9/payment-code?memberId=7')
-        expect(partner.listFederatedBookings).toHaveBeenCalledWith('st-2', 'acc-9', 2026)
-        expect(partner.createFederatedBooking).toHaveBeenCalledWith('st-2', 'acc-9', expect.objectContaining({amountCents: 100}))
+        expect(client.get).toHaveBeenCalledWith('/federated/finance/st-2/accounts/acc-9/bookings', {params: {year: 2026}})
+        expect(client.post).toHaveBeenCalledWith('/federated/finance/st-2/accounts/acc-9/bookings', expect.objectContaining({amountCents: 100}))
         expect(await source.accounts()).toEqual([{account: {id: 9}, access: 'BOOKKEEPER'}])
-        expect(local.listBookings).not.toHaveBeenCalled()
+        expect(client.get).not.toHaveBeenCalledWith(expect.stringMatching(/^\/finance\//), expect.anything())
     })
 
     it('keeps the statements and dues of a shared account at the partner station, and its years closed there', async () => {
@@ -68,7 +70,7 @@ describe('the finance sources', () => {
 
         expect(source.statementHref(4)).toBe('/station/finance/partners/st-2/accounts/acc-9/statements/4')
         expect(source.closeYear).toBeUndefined()
-        expect(partner.confirmFederatedStatement).toHaveBeenCalledWith('st-2', 'acc-9', 4, [])
+        expect(client.post).toHaveBeenCalledWith('/federated/finance/st-2/accounts/acc-9/statements/4/confirm', {decisions: []})
         expect(open.map(entry => entry.id)).toEqual([10, 20])
     })
 })

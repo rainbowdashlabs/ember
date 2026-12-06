@@ -24,15 +24,19 @@ import StatementView from './StatementView.vue'
 
 const api = vi.hoisted(() => ({
     listFunds: vi.fn(async (): Promise<FinanceFund[]> => []),
-    getStatement: vi.fn(),
     listCategories: vi.fn(),
-    listInvoices: vi.fn(),
     listMissingDues: vi.fn(async (): Promise<unknown[]> => []),
+}))
+
+const ledger = vi.hoisted(() => ({
+    statement: vi.fn(),
+    invoices: vi.fn(),
     confirmStatement: vi.fn(),
     removeStatement: vi.fn(async () => {}),
     undoDuesPayment: vi.fn(async () => {}),
 }))
 
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 vi.mock('vue-router', async original => ({
     ...await original<typeof import('vue-router')>(),
@@ -85,7 +89,7 @@ afterEach(() => {
 })
 
 async function page(loaded: FinanceStatementView): Promise<VueWrapper> {
-    api.getStatement.mockResolvedValue(loaded)
+    ledger.statement.mockResolvedValue(loaded)
     view = await mountSuspended(StatementView)
     await flushPromises()
     return view
@@ -97,7 +101,7 @@ describe('StatementView', () => {
         vi.clearAllMocks()
         api.listFunds.mockResolvedValue([])
         api.listCategories.mockResolvedValue([GEAR, DUES])
-        api.listInvoices.mockResolvedValue([
+        ledger.invoices.mockResolvedValue([
             createInvoiceView({id: 8, status: InvoiceStatus.OPEN, accountId: 1, amountCents: 1190, counterpartyName: 'Ausstatter', invoiceNumber: 'RE-1'}),
         ])
     })
@@ -110,7 +114,7 @@ describe('StatementView', () => {
             line(4, -300, StatementAction.BOOK, {}, StatementOutcome.IGNORED),
         ])
         const wrapper = await page(loaded)
-        api.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
+        ledger.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
 
         expect(wrapper.find('[data-testid="finance-statement-incomplete-2"]').exists()).toBe(true)
         expect(wrapper.get('[data-testid="finance-statement-link-3"]').text()).toContain('2026-7')
@@ -121,7 +125,7 @@ describe('StatementView', () => {
         await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
         await flushPromises()
 
-        const decisions = api.confirmStatement.mock.calls[0]?.[1] ?? []
+        const decisions = ledger.confirmStatement.mock.calls[0]?.[1] ?? []
         expect(decisions.map((decision: {lineId: number}) => decision.lineId)).toEqual([1, 2, 3])
         expect(decisions[1]).toMatchObject({action: StatementAction.BOOK, categoryId: 2})
     })
@@ -134,28 +138,28 @@ describe('StatementView', () => {
         ])
         const loaded = statement([line(1, 4000, StatementAction.DUES, {duesEntryId: 12, memberId: 7, counterpartyName: 'Paul Becker'})])
         const wrapper = await page(loaded)
-        api.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
+        ledger.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
 
         const options = wrapper.findAll('[data-testid="finance-statement-dues-1"] option').map(option => option.attributes('value'))
         expect(options).toEqual(['', '12'])
         await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
         await flushPromises()
 
-        expect(api.confirmStatement.mock.calls[0]?.[1]).toEqual([expect.objectContaining({lineId: 1, action: StatementAction.DUES, duesEntryId: 12, invoiceId: null})])
+        expect(ledger.confirmStatement.mock.calls[0]?.[1]).toEqual([expect.objectContaining({lineId: 1, action: StatementAction.DUES, duesEntryId: 12, invoiceId: null})])
     })
 
     it('books a line of a split account on the fund it starts from or the one chosen', async () => {
         api.listFunds.mockResolvedValue([createFinanceFund({id: 31, name: 'Förderverein'}), createFinanceFund({id: 32, name: 'Jugend'})])
         const loaded = statement([line(1, -500, StatementAction.BOOK, {categoryId: 2, fundId: 32}), line(2, -300, StatementAction.BOOK, {categoryId: 2})])
         const wrapper = await page(loaded)
-        api.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
+        ledger.confirmStatement.mockResolvedValue(statement(loaded.lines, StatementStatus.OPEN))
 
         expect((wrapper.get('[data-testid="finance-statement-fund-1"]').element as HTMLSelectElement).value).toBe('32')
         await wrapper.get('[data-testid="finance-statement-fund-2"]').setValue('32')
         await wrapper.get('[data-testid="finance-statement-confirm"]').trigger('click')
         await flushPromises()
 
-        const decisions = api.confirmStatement.mock.calls[0]?.[1] ?? []
+        const decisions = ledger.confirmStatement.mock.calls[0]?.[1] ?? []
         expect(decisions.map((decision: {fundId: number | null}) => decision.fundId)).toEqual([32, 32])
     })
 
@@ -171,13 +175,13 @@ describe('StatementView', () => {
         const booked = line(4, 3000, StatementAction.DUES, {}, StatementOutcome.DUES)
         const byReference = {...booked, line: {...booked.line, bookingId: 41, byReference: true}, duesEntryId: 9, expectedId: null}
         const wrapper = await page(statement([byReference], StatementStatus.DONE, 0))
-        api.getStatement.mockResolvedValue(statement([line(4, 3000, StatementAction.DUES, {duesEntryId: 9, byReference: true})], StatementStatus.OPEN, 0))
+        ledger.statement.mockResolvedValue(statement([line(4, 3000, StatementAction.DUES, {duesEntryId: 9, byReference: true})], StatementStatus.OPEN, 0))
 
         expect(wrapper.get('[data-testid="finance-statement-by-reference-4"]').text()).toBe('Per Kürzel gebucht')
         await wrapper.get('[data-testid="finance-statement-undo-4"]').trigger('click')
         await flushPromises()
 
-        expect(api.undoDuesPayment).toHaveBeenCalledWith(9, 41)
+        expect(ledger.undoDuesPayment).toHaveBeenCalledWith(9, 41)
         expect(wrapper.find('[data-testid="finance-statement-undo-4"]').exists()).toBe(false)
     })
 })

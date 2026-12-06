@@ -18,7 +18,8 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import {InvoiceDirection, InvoiceStatus, type InvoiceView, type ProcurementResponse} from '@/api/generated/schema'
-import {finance, procurement} from '@/api'
+import {procurement} from '@/api'
+import {ownLedger} from '@/api/ledger'
 import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
 import {INVOICE_MAX_BYTES} from '@/components/finance/uploads'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -61,7 +62,7 @@ function candidateLabel(view: InvoiceView): string {
 
 /** The incoming invoices the reader sees that wait for payment or are paid, the only ones an order may name. */
 async function loadCandidates() {
-  const all = await finance.listInvoices()
+  const all = await ownLedger.invoices()
   candidates.value = all.filter(view => view.invoice.direction === InvoiceDirection.INCOMING
       && (view.invoice.status === InvoiceStatus.OPEN || view.invoice.status === InvoiceStatus.PAID))
 }

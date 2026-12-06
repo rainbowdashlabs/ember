@@ -3,9 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import type {FundSetup} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceFund, createFinanceHolder} from '@/test/mocks/factories'
 import {emptyRestriction} from '@/components/input/restriction'
@@ -30,9 +30,8 @@ function setup(id: number, name: string, holderId: number): FundSetup {
 }
 
 async function dialog() {
-    const view = await mountSuspended(FundsDialog, {
+    const view = await mountFinancePage(FundsDialog, {
         props: {modelValue: true, account: ACCOUNT, holders: HOLDERS, choices: {groups: [], tags: [], members: []}},
-        global: {stubs: {Modal: {template: '<div><slot/></div>'}}},
     })
     await flushPromises()
     return view

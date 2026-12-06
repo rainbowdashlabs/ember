@@ -3,10 +3,10 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, CategoryDirection, ReimbursementStatus, type MemberBankDetails, type ReadableAccount} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceReimbursement} from '@/test/mocks/factories'
 import ReimbursementsView from './ReimbursementsView.vue'
@@ -42,8 +42,7 @@ afterEach(() => {
 
 async function page(accounts: ReadableAccount[]): Promise<VueWrapper> {
     api.listReadableAccounts.mockResolvedValue(accounts)
-    view = await mountSuspended(ReimbursementsView, {global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-    await flushPromises()
+    view = await mountFinancePage(ReimbursementsView)
     return view
 }
 

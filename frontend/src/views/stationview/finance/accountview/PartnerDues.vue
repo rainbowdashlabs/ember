@@ -14,7 +14,6 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {FinanceDuesEntry, FinanceDuesPayment} from '@/api/generated/schema'
-import {listFederatedDuesPayments, payFederatedDues, undoFederatedDuesPayment} from '@/api/financeFederation'
 import type {FinanceSource} from '@/components/finance/financeSource'
 import {formatCents, parseEuro} from '@/components/finance/money'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -29,8 +28,6 @@ import HintIcon from '@/components/typography/HintIcon.vue'
  */
 const props = defineProps<{
   source: FinanceSource
-  /** The partner station keeping the account and the account's public identity. */
-  partner: {stationUid: string, accountUid: string}
   accountId: number
   /** The station's day, which a payment is booked on. */
   today: string
@@ -47,9 +44,8 @@ const {reload} = useAsyncLoader(async () => {
 })
 
 const paying = useAsyncAction(async (entry: FinanceDuesEntry) => {
-  const {stationUid, accountUid} = props.partner
   const typed = amounts.value[entry.id] ?? ''
-  await payFederatedDues(stationUid, accountUid, entry.id, {
+  await props.source.payDues(entry.id, {
     paidOn: props.today, amountCents: typed.trim() === '' ? null : parseEuro(typed), purpose: null,
   })
   amounts.value = {...amounts.value, [entry.id]: ''}
@@ -58,13 +54,11 @@ const paying = useAsyncAction(async (entry: FinanceDuesEntry) => {
 })
 
 const showing = useAsyncAction(async (entry: FinanceDuesEntry) => {
-  const {stationUid, accountUid} = props.partner
-  payments.value = {...payments.value, [entry.id]: await listFederatedDuesPayments(stationUid, accountUid, entry.id)}
+  payments.value = {...payments.value, [entry.id]: await props.source.duesPayments(entry.id)}
 })
 
 const undoing = useAsyncAction(async (entry: FinanceDuesEntry, payment: FinanceDuesPayment) => {
-  const {stationUid, accountUid} = props.partner
-  await undoFederatedDuesPayment(stationUid, accountUid, entry.id, payment.bookingId)
+  await props.source.undoDuesPayment(entry.id, payment.bookingId)
   await showing.run(entry)
   await reload()
   await props.onChanged()

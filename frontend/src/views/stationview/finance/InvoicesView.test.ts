@@ -12,11 +12,15 @@ import InvoicesView from './InvoicesView.vue'
 
 const api = vi.hoisted(() => ({
     listMyFunds: vi.fn(async () => []),
-    listInvoices: vi.fn(),
     listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
+}))
+
+const ledger = vi.hoisted(() => ({
+    invoices: vi.fn(),
     uploadInvoice: vi.fn(async () => ({})),
 }))
 
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 
 const INBOX = createInvoiceView({id: 1, status: InvoiceStatus.INBOX}, {title: 'Scan Juni'})
@@ -27,7 +31,7 @@ const PAID = createInvoiceView({id: 3, status: InvoiceStatus.PAID, counterpartyN
 describe('InvoicesView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        api.listInvoices.mockResolvedValue([INBOX, OVERDUE, PAID])
+        ledger.invoices.mockResolvedValue([INBOX, OVERDUE, PAID])
     })
 
     it('opens on the inbox and shows each tab the invoices of its status', async () => {

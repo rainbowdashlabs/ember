@@ -6,16 +6,13 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {AccountAccess, type FinanceOwnDues, type ReadableAccount} from '@/api/generated/schema'
+import {AccountAccess, type FinanceOwnDues} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceDuesEntry, createFinanceDuesPlan} from '@/test/mocks/factories'
 import EventFeePanel from './EventFeePanel.vue'
 
-const api = vi.hoisted(() => ({
+const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     listFunds: vi.fn(async () => []),
-    listMyFunds: vi.fn(async () => []),
     listEventFees: vi.fn(),
-    listReadableAccounts: vi.fn(async (): Promise<ReadableAccount[]> => []),
-    listCategories: vi.fn(async () => []),
     listOwnDues: vi.fn(async (): Promise<FinanceOwnDues[]> => []),
     createEventFee: vi.fn(),
     createDuesPlan: vi.fn(),

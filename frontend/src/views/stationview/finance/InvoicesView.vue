@@ -11,7 +11,8 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import {AccountAccess, StationModule, StationPermission, type InvoiceView, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
-import {listInvoices, listMyFunds, listReadableAccounts} from '@/api/finance'
+import {listMyFunds, listReadableAccounts} from '@/api/finance'
+import {ownLedger} from '@/api/ledger'
 import {accountNameIn} from '@/components/finance/reach'
 import {INVOICE_TABS, invoicesIn} from '@/components/finance/invoices'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -44,7 +45,7 @@ const mayUpload = computed(() => (isModuleEnabled(StationModule.FINANCE) && hasP
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
   const [loadedInvoices, loadedAccounts, loadedFunds] = await Promise.all([
-    listInvoices(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []),
+    ownLedger.invoices(), listReadableAccounts().catch(() => []), listMyFunds().catch(() => []),
   ])
   invoices.value = loadedInvoices
   accounts.value = loadedAccounts

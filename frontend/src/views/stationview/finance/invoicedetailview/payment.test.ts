@@ -17,14 +17,18 @@ import InvoicePreview from './InvoicePreview.vue'
 import PayInvoiceDialog from './PayInvoiceDialog.vue'
 
 const api = vi.hoisted(() => ({
-    payInvoice: vi.fn(async () => ({})),
-    undoInvoicePayment: vi.fn(async () => {}),
-    getInvoiceFile: vi.fn(),
     getPaymentCode: vi.fn(async (): Promise<Blob> => new Blob(['png'])),
-    invoiceFilePath: (id: number, original = false) => original ? `/finance/invoices/${id}/file?original=true` : `/finance/invoices/${id}/file`,
 }))
 const shown = vi.hoisted(() => ({paths: [] as (string | null | undefined)[]}))
 
+const ledger = vi.hoisted(() => ({
+    payInvoice: vi.fn(async () => ({})),
+    undoInvoicePayment: vi.fn(async () => {}),
+    invoiceFile: vi.fn(),
+    invoiceFilePath: (id: number, original = false) => original ? `/finance/invoices/${id}/file?original=true` : `/finance/invoices/${id}/file`,
+}))
+
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 vi.mock('@/composables/useAuthImage', async () => {
     const {ref, watch} = await import('vue')
@@ -56,7 +60,7 @@ describe('paying an invoice', () => {
         await wrapper.get('[data-testid="finance-payment-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-12', purpose: 'R-17'})
+        expect(ledger.payInvoice).toHaveBeenCalledWith(7, {paidOn: '2026-06-12', purpose: 'R-17'})
         expect(onPaid).toHaveBeenCalled()
     })
 })
@@ -107,17 +111,17 @@ describe('a paid invoice', () => {
         await flushPromises()
         await wrapper.get('[data-testid="finance-payment-undo"]').trigger('click')
 
-        expect(api.undoInvoicePayment).not.toHaveBeenCalled()
+        expect(ledger.undoInvoicePayment).not.toHaveBeenCalled()
         expect(wrapper.findComponent(ConfirmDeleteModal).props('message')).toContain('Die Buchung wird gelöscht')
         await wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
 
-        expect(api.undoInvoicePayment).toHaveBeenCalledWith(7)
+        expect(ledger.undoInvoicePayment).toHaveBeenCalledWith(7)
         expect(onUndone).toHaveBeenCalled()
     })
 
     it('shows why a payment in a closed year stays', async () => {
-        api.undoInvoicePayment.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-049'}}})
+        ledger.undoInvoicePayment.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-049'}}})
         const wrapper = payment()
         await flushPromises()
         await wrapper.get('[data-testid="finance-payment-undo"]').trigger('click')

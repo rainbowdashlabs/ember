@@ -11,18 +11,9 @@ import {createCounterparty, createFinanceAccount, createFinanceCategory, createI
 import InvoiceDetailView from './InvoiceDetailView.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 
-const api = vi.hoisted(() => ({
-    listMyFunds: vi.fn(async () => []),
+const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     listFunds: vi.fn(async () => []),
-    getInvoice: vi.fn(),
-    listReadableAccounts: vi.fn(),
-    listCategories: vi.fn(),
     listCounterparties: vi.fn(async () => []),
-    updateInvoice: vi.fn(),
-    approveInvoice: vi.fn(),
-    setInvoiceCancelled: vi.fn(),
-    removeInvoice: vi.fn(async () => {}),
-    getInvoiceFile: vi.fn(),
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1})),
     createCounterparty: vi.fn(),
     updateCounterparty: vi.fn(),
@@ -31,6 +22,16 @@ const api = vi.hoisted(() => ({
     getPaymentCode: vi.fn(async () => new Blob()),
 }))
 
+const ledger = vi.hoisted(() => ({
+    invoice: vi.fn(),
+    updateInvoice: vi.fn(),
+    approveInvoice: vi.fn(),
+    setInvoiceCancelled: vi.fn(),
+    removeInvoice: vi.fn(async () => {}),
+    invoiceFile: vi.fn(),
+}))
+
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 vi.mock('@/api/stationMembers', () => ({listCompletions: vi.fn(async () => [])}))
 vi.mock('@/composables/useAuthImage', async () => {
@@ -61,7 +62,7 @@ function onTheDay(day: string) {
 }
 
 async function page(invoice: InvoiceView, access: AccountAccess): Promise<VueWrapper> {
-    api.getInvoice.mockResolvedValue(invoice)
+    ledger.invoice.mockResolvedValue(invoice)
     api.listReadableAccounts.mockResolvedValue([{account: ACCOUNT, access, fundId: null}] satisfies ReadableAccount[])
     view = await mountSuspended(InvoiceDetailView)
     await flushPromises()
@@ -71,8 +72,8 @@ async function page(invoice: InvoiceView, access: AccountAccess): Promise<VueWra
 beforeEach(() => {
     vi.clearAllMocks()
     api.listCategories.mockResolvedValue([GEAR])
-    api.updateInvoice.mockImplementation(async (_id: number, request: object) => createInvoiceView({id: 7, ...request}))
-    api.approveInvoice.mockResolvedValue(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}))
+    ledger.updateInvoice.mockImplementation(async (_id: number, request: object) => createInvoiceView({id: 7, ...request}))
+    ledger.approveInvoice.mockResolvedValue(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}))
 })
 
 describe('the invoice page', () => {
@@ -145,7 +146,7 @@ describe('the invoice page', () => {
         await (dialog.props('onSaved') as (entry: Counterparty) => Promise<void>)(createCounterparty({id: 31, iban: reading.iban}))
         await flushPromises()
 
-        expect(api.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({counterpartyId: 31, counterpartyName: null}))
+        expect(ledger.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({counterpartyId: 31, counterpartyName: null}))
         expect(wrapper.find('[data-testid="finance-invoice-add-entry"]').exists()).toBe(false)
     })
 
@@ -175,8 +176,8 @@ describe('the invoice page', () => {
 
         await approve().trigger('click')
         await flushPromises()
-        expect(api.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({accountId: 5, categoryId: 2, amountCents: 11900}))
-        expect(api.approveInvoice).toHaveBeenCalledWith(7)
+        expect(ledger.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({accountId: 5, categoryId: 2, amountCents: 11900}))
+        expect(ledger.approveInvoice).toHaveBeenCalledWith(7)
     })
 
     it('leaves changing, approving, paying and undoing the reader\'s own receipt to somebody else', async () => {
@@ -211,7 +212,7 @@ describe('the invoice page', () => {
         await wrapper.get('[data-testid="finance-invoice-save"]').trigger('click')
         await flushPromises()
 
-        expect(api.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({amountCents: 11900, vatRatePermille: 190, vatCents: 1899}))
+        expect(ledger.updateInvoice).toHaveBeenCalledWith(7, expect.objectContaining({amountCents: 11900, vatRatePermille: 190, vatCents: 1899}))
     })
 
     it('shows an invoice to a reader of its account without anything to change', async () => {
@@ -224,7 +225,7 @@ describe('the invoice page', () => {
     })
 
     it('offers no archived account but the one the invoice already has', async () => {
-        api.getInvoice.mockResolvedValue(createInvoiceView({id: 7}))
+        ledger.invoice.mockResolvedValue(createInvoiceView({id: 7}))
         api.listReadableAccounts.mockResolvedValue([
             {account: ACCOUNT, access: AccountAccess.BOOKKEEPER, fundId: null},
             {account: createFinanceAccount({id: 6, name: 'Altes Konto', archived: true}), access: AccountAccess.BOOKKEEPER, fundId: null},
@@ -238,12 +239,12 @@ describe('the invoice page', () => {
 
     it('reads the invoice again when it moved on before a save', async () => {
         const wrapper = await page(createInvoiceView({id: 7}), AccountAccess.BOOKKEEPER)
-        api.updateInvoice.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-067'}}})
-        api.getInvoice.mockResolvedValueOnce(createInvoiceView({id: 7, status: InvoiceStatus.PAID, accountId: 5}))
+        ledger.updateInvoice.mockRejectedValueOnce({response: {status: 409, data: {code: 'FI-067'}}})
+        ledger.invoice.mockResolvedValueOnce(createInvoiceView({id: 7, status: InvoiceStatus.PAID, accountId: 5}))
         await wrapper.get('[data-testid="finance-invoice-save"]').trigger('click')
         await flushPromises()
 
-        expect(api.getInvoice).toHaveBeenCalledTimes(2)
+        expect(ledger.invoice).toHaveBeenCalledTimes(2)
         expect(wrapper.find('[data-testid="finance-invoice-facts"]').exists()).toBe(true)
         expect(wrapper.text()).toContain('Bezahlt')
     })

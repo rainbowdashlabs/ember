@@ -7,7 +7,7 @@
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceDuesEntry} from '@/api/generated/schema'
-import {payDues} from '@/api/finance'
+import {ownLedger} from '@/api/ledger'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -43,7 +43,7 @@ const amountError = computed(() => amount.value.trim() !== '' && (cents.value ==
 
 const {running, failure, run: pay, clearError} = useAsyncAction(async () => {
   if (!props.entry) return
-  await payDues(props.entry.id, {
+  await ownLedger.payDues(props.entry.id, {
     paidOn: paidOn.value,
     amountCents: amount.value.trim() === '' ? null : cents.value,
     purpose: purpose.value.trim() || null,

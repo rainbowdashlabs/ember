@@ -3,19 +3,23 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {FinanceCsvPreset, StatementFileFormat, StatementStatus} from '@/api/generated/schema'
 import FileUploadField from '@/components/input/FileUploadField.vue'
 import StatementUploadDialog from './StatementUploadDialog.vue'
 
 const api = vi.hoisted(() => ({
-    getStatementFormat: vi.fn(),
-    uploadStatement: vi.fn(),
 }))
 const push = vi.hoisted(() => vi.fn())
 
+const ledger = vi.hoisted(() => ({
+    statementFormat: vi.fn(),
+    uploadStatement: vi.fn(),
+}))
+
+vi.mock('@/api/ledger', async original => ({...await original<typeof import('@/api/ledger')>(), ledgerEndpoints: vi.fn(() => ledger), ownLedger: ledger}))
 vi.mock('@/api/finance', () => api)
 vi.mock('vue-router', async original => ({...await original<typeof import('vue-router')>(), useRouter: () => ({push})}))
 
@@ -27,8 +31,7 @@ afterEach(() => {
 })
 
 async function dialog(): Promise<VueWrapper> {
-    view = await mountSuspended(StatementUploadDialog, {props: {modelValue: true, accountId: 4}, global: {stubs: {Modal: {template: '<div><slot/></div>'}}}})
-    await flushPromises()
+    view = await mountFinancePage(StatementUploadDialog, {props: {modelValue: true, accountId: 4}})
     return view
 }
 
@@ -41,7 +44,7 @@ async function pick(wrapper: VueWrapper, name: string, text: string) {
 describe('StatementUploadDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        api.uploadStatement.mockResolvedValue({
+        ledger.uploadStatement.mockResolvedValue({
             statement: {id: 9, stationId: 's', accountId: 4, fileName: 'a', format: StatementFileFormat.CSV, status: StatementStatus.OPEN,
                 knownLines: 0, createdBy: null, createdAt: '2026-03-01T10:00:00Z', completedAt: null},
             lines: [],
@@ -49,7 +52,7 @@ describe('StatementUploadDialog', () => {
     })
 
     it('reads a CAMT.053 file without asking for a layout and opens its review', async () => {
-        api.getStatementFormat.mockResolvedValue({preset: FinanceCsvPreset.SPARKASSE, mapping: null})
+        ledger.statementFormat.mockResolvedValue({preset: FinanceCsvPreset.SPARKASSE, mapping: null})
         const wrapper = await dialog()
 
         await pick(wrapper, 'auszug.xml', '<?xml version="1.0"?><Document/>')
@@ -57,12 +60,12 @@ describe('StatementUploadDialog', () => {
         await wrapper.get('[data-testid="finance-statement-upload-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.uploadStatement).toHaveBeenCalledWith(4, expect.any(File), {preset: null, mapping: null, detect: false})
+        expect(ledger.uploadStatement).toHaveBeenCalledWith(4, expect.any(File), {preset: null, mapping: null, detect: false})
         expect(push).toHaveBeenCalledWith('/station/finance/statements/9')
     })
 
     it('detects the layout afresh when automatic is chosen, whatever layout the account keeps', async () => {
-        api.getStatementFormat.mockResolvedValue({preset: FinanceCsvPreset.SPARKASSE, mapping: null})
+        ledger.statementFormat.mockResolvedValue({preset: FinanceCsvPreset.SPARKASSE, mapping: null})
         const wrapper = await dialog()
 
         await pick(wrapper, 'auszug.csv', 'Datum;Betrag\n01.03.2026;1,00\n')
@@ -70,11 +73,11 @@ describe('StatementUploadDialog', () => {
         await wrapper.get('[data-testid="finance-statement-upload-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.uploadStatement).toHaveBeenCalledWith(4, expect.any(File), {preset: null, mapping: null, detect: true})
+        expect(ledger.uploadStatement).toHaveBeenCalledWith(4, expect.any(File), {preset: null, mapping: null, detect: true})
     })
 
     it('offers the headings of a CSV file as columns and needs the day and the amount', async () => {
-        api.getStatementFormat.mockResolvedValue({preset: null, mapping: null})
+        ledger.statementFormat.mockResolvedValue({preset: null, mapping: null})
         const wrapper = await dialog()
 
         await pick(wrapper, 'auszug.csv', 'Tag;Wert;Text\n01.03.2026;-5,00;Porto\n')
@@ -87,7 +90,7 @@ describe('StatementUploadDialog', () => {
         await wrapper.get('[data-testid="finance-statement-upload-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.uploadStatement).toHaveBeenCalledWith(4, expect.any(File), {
+        expect(ledger.uploadStatement).toHaveBeenCalledWith(4, expect.any(File), {
             preset: null,
             mapping: {dateColumn: 'Tag', amountColumn: 'Wert'},
             detect: false,
@@ -95,7 +98,7 @@ describe('StatementUploadDialog', () => {
     })
 
     it('starts from the layout kept for the account', async () => {
-        api.getStatementFormat.mockResolvedValue({preset: FinanceCsvPreset.ING, mapping: null})
+        ledger.statementFormat.mockResolvedValue({preset: FinanceCsvPreset.ING, mapping: null})
         const wrapper = await dialog()
 
         await pick(wrapper, 'auszug.csv', 'Buchung;Betrag\n')

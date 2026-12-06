@@ -11,12 +11,9 @@ import {createBudgetSide, createBudgetView, createFinanceCategory, createSession
 import {sessionWriter} from '@/util/sessionState'
 import BudgetsView from './BudgetsView.vue'
 
-const api = vi.hoisted(() => ({
+const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
     listFunds: vi.fn(async () => []),
     listBudgets: vi.fn(),
-    listCategories: vi.fn(),
-    listReadableAccounts: vi.fn(async () => []),
-    getFinanceSettings: vi.fn(),
     copyPreviousBudgetYear: vi.fn(async () => []),
     listAccountSetups: vi.fn(async () => []),
 }))
