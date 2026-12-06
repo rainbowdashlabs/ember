@@ -442,6 +442,8 @@
     "notification.financeReimbursementPaid": "Your reimbursement is paid: {description}",
     "notification.financeReimbursementRejected": "Your reimbursement was rejected: {description}. Reason: {reason}",
     "notification.financeDuesOwed": "You owe dues: {planName}",
+    "notification.financeDuesOwed.TRANSFER": "You owe dues: {planName}. Transfer {amount} to {payee}, IBAN {iban}, purpose: {purpose}",
+    "notification.financeDuesOwed.PAYEE": "You owe dues: {planName}. Pay {amount} to {payee}, purpose: {purpose}",
     "notification.financeDuesPaid": "Your dues are paid: {planName}"
   },
   "push": {

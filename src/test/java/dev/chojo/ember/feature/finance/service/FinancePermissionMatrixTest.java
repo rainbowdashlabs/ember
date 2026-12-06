@@ -51,6 +51,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceExpectedRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
@@ -266,6 +267,7 @@ class FinancePermissionMatrixTest extends RepositoryTestBase {
                 new GuardianPolicy(stationMemberRepo),
                 eventBus,
                 new FinancePartnerRepository(),
+                new FinanceDuesFeeRepository(),
                 collected);
         var statementRepo = new FinanceStatementRepository();
         var expected = new FinanceExpectedService(

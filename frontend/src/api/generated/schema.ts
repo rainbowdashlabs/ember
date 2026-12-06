@@ -85061,6 +85061,8 @@ export interface components {
             /** Format: int32 */
             dueMonth: number;
             /** Format: int32 */
+            firstYear: number;
+            /** Format: int32 */
             fundId: number | null;
             /** Format: int32 */
             id: number;
@@ -85091,6 +85093,8 @@ export interface components {
             dueDay?: number;
             /** Format: int32 */
             dueMonth?: number;
+            /** Format: int32 */
+            firstYear?: number | null;
             joinRule?: components["schemas"]["DuesJoinRule"] | null;
             membersRaise?: boolean | null;
             name?: string | null;
@@ -85112,6 +85116,8 @@ export interface components {
             dueDay?: number;
             /** Format: int32 */
             dueMonth?: number;
+            /** Format: int32 */
+            firstYear?: number | null;
             /** Format: int32 */
             fundId?: number | null;
             joinRule?: components["schemas"]["DuesJoinRule"] | null;

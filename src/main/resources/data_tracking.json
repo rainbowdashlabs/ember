@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:131facc91def2f8355460b4850d090ce7e74056706aa650e731254f4214fec50",
-  "generatedAt": "2026-12-06T15:28:01Z",
+  "schemaHash": "sha256:4b102fb7f97582441ce1e04046be4c2dc52b357afcab1144c8e21cd3b0d47db9",
+  "generatedAt": "2026-12-06T17:42:09Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18435,7 +18435,7 @@
     "finance_dues_fee": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:b19a3af0dc7b3a5943f97c7d159b5ebd380bbd7dd711706434678fcab132bb8e",
+      "tableHash": "sha256:e71618d24052e04bc7569357361ab858c7598c9c7695ed7992adb03cc0ed04d2",
       "columns": [
         {
           "name": "id",
@@ -18527,6 +18527,13 @@
           "nullable": false,
           "verified": true,
           "description": "The day of the month the fee is due. Only days every year has are taken, so the 29th of February is refused."
+        },
+        {
+          "name": "first_year",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The first year the fee opens a period for; no period opens for an earlier year. It changes only while the fee has opened no period."
         },
         {
           "name": "payer_restriction_mode",

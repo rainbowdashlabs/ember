@@ -1285,6 +1285,7 @@ CREATE TABLE ember_schema.finance_dues_fee
     request_day            SMALLINT    NOT NULL,
     due_month              SMALLINT    NOT NULL CHECK (due_month BETWEEN 1 AND 12),
     due_day                SMALLINT    NOT NULL,
+    first_year             INTEGER     NOT NULL CHECK (first_year BETWEEN 1900 AND 2200),
     payer_restriction_mode TEXT        NOT NULL DEFAULT 'AND' CHECK (payer_restriction_mode IN ('AND', 'OR')),
     join_rule              TEXT        NOT NULL DEFAULT 'DUE_DATE_CUTS_OFF'
         CHECK (join_rule IN ('DUE_DATE_CUTS_OFF', 'JOINING_YEAR')),
@@ -1325,6 +1326,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_fee.request_month IS 'The month of t
 COMMENT ON COLUMN ember_schema.finance_dues_fee.request_day IS 'The day of the month the period opens. Only days every year has are taken, so the 29th of February is refused.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.due_month IS 'The month of the day each year the fee is due, never before the request date.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.due_day IS 'The day of the month the fee is due. Only days every year has are taken, so the 29th of February is refused.';
+COMMENT ON COLUMN ember_schema.finance_dues_fee.first_year IS 'The first year the fee opens a period for; no period opens for an earlier year. It changes only while the fee has opened no period.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.payer_restriction_mode IS 'How the payer restrictions combine: AND or OR.';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.join_rule IS 'Whether a member joining after the due date pays from the next year (DUE_DATE_CUTS_OFF) or already in the year of joining (JOINING_YEAR).';
 COMMENT ON COLUMN ember_schema.finance_dues_fee.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the period asks of them.';

@@ -172,6 +172,8 @@ public class FinanceDuesFeeRoutes implements Routes {
      * @param joinRule         whether a member joining after the due date pays in the year of joining; the due date
      *                         cuts off when left out
      * @param membersRaise     whether a member may set their own open dues higher, no when left out
+     * @param firstYear        the first year the fee opens a period for, this year or the next; left out, this year
+     *                         while its request date has not passed, else the next
      */
     public record FinanceDuesFeeRequest(
             @Nullable Integer accountId,
@@ -187,7 +189,8 @@ public class FinanceDuesFeeRoutes implements Routes {
             @Nullable List<FinanceDuesRate> rates,
             @Nullable RestrictionAudience payers,
             @Nullable DuesJoinRule joinRule,
-            @Nullable Boolean membersRaise) {
+            @Nullable Boolean membersRaise,
+            @Nullable Integer firstYear) {
         DuesFeeDraft draft() {
             return new DuesFeeDraft(
                     categoryId,
@@ -200,7 +203,8 @@ public class FinanceDuesFeeRoutes implements Routes {
                     rates,
                     payers,
                     joinRule,
-                    Boolean.TRUE.equals(membersRaise));
+                    Boolean.TRUE.equals(membersRaise),
+                    firstYear);
         }
     }
 
@@ -219,6 +223,8 @@ public class FinanceDuesFeeRoutes implements Routes {
      * @param joinRule     whether a member joining after the due date pays in the year of joining; the due date cuts
      *                     off when left out
      * @param membersRaise whether a member may set their own open dues higher, no when left out
+     * @param firstYear    the first year the fee opens a period for, changeable while it opened none; the year it has
+     *                     when left out
      */
     public record FinanceDuesFeeChange(
             @Nullable Integer categoryId,
@@ -231,7 +237,8 @@ public class FinanceDuesFeeRoutes implements Routes {
             @Nullable List<FinanceDuesRate> rates,
             @Nullable RestrictionAudience payers,
             @Nullable DuesJoinRule joinRule,
-            @Nullable Boolean membersRaise) {
+            @Nullable Boolean membersRaise,
+            @Nullable Integer firstYear) {
         DuesFeeDraft draft() {
             return new DuesFeeDraft(
                     categoryId,
@@ -244,7 +251,8 @@ public class FinanceDuesFeeRoutes implements Routes {
                     rates,
                     payers,
                     joinRule,
-                    Boolean.TRUE.equals(membersRaise));
+                    Boolean.TRUE.equals(membersRaise),
+                    firstYear);
         }
     }
 }

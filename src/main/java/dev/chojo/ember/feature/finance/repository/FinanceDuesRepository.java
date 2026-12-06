@@ -186,7 +186,7 @@ public class FinanceDuesRepository {
      * @param year        the year the dues are for
      * @param amountCents what a member owes
      * @param dueOn       the day the dues are due
-     * @param createdBy   the member who set it up
+     * @param createdBy   the member who set it up, or null where nobody did by hand
      * @return the new plan's id
      */
     public int createPlan(
@@ -197,7 +197,7 @@ public class FinanceDuesRepository {
             int year,
             long amountCents,
             LocalDate dueOn,
-            int createdBy) {
+            @Nullable Integer createdBy) {
         return query("""
                 INSERT
                 INTO
@@ -233,15 +233,46 @@ public class FinanceDuesRepository {
     }
 
     /**
-     * Makes a plan the period of a standing fee for the plan's year.
+     * Makes a plan the period of a standing fee of the plan's own station for the plan's year.
      *
      * @param id    the plan
      * @param feeId the fee, which has no period for that year yet
+     * @return whether the plan took it; false for a fee of another station
      */
-    public void setFee(int id, int feeId) {
-        query("UPDATE finance_dues_plan SET fee_id = :fee_id, updated_at = now() WHERE id = :id;")
+    public boolean setFee(int id, int feeId) {
+        return query("""
+                UPDATE finance_dues_plan p
+                SET fee_id = :fee_id, updated_at = now()
+                WHERE p.id = :id
+                  AND EXISTS (SELECT 1 FROM finance_dues_fee f WHERE f.id = :fee_id AND f.station_id = p.station_id);""")
                 .single(call().bind("id", id).bind("fee_id", feeId))
-                .update();
+                .update()
+                .changed();
+    }
+
+    /**
+     * Whether a standing fee has opened its period of a year.
+     *
+     * @param feeId the fee
+     * @param year  the year
+     * @return true where a plan is that period
+     */
+    public boolean hasPeriod(int feeId, int year) {
+        return exists(
+                "SELECT 1 FROM finance_dues_plan WHERE fee_id = :fee_id AND year = :year;",
+                call().bind("fee_id", feeId).bind("year", year));
+    }
+
+    /**
+     * Holds a standing fee until the end of the transaction, so two runs never open the same period at once.
+     *
+     * @param feeId the fee
+     */
+    public void lockFee(int feeId) {
+        query("SELECT id FROM finance_dues_fee WHERE id = :id FOR UPDATE;")
+                .single(call().bind("id", feeId))
+                .map(row -> 1)
+                .first();
     }
 
     /**

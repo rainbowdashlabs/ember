@@ -31,6 +31,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param requestDay        that day of the month
  * @param dueMonth          the month of the day each year the fee is due
  * @param dueDay            that day of the month
+ * @param firstYear         the first year the fee opens a period for
  * @param joinRule          whether a member joining after the due date pays in the year of joining
  * @param membersRaise      whether a member may set their own open dues higher
  * @param active            whether the fee still opens periods
@@ -52,6 +53,7 @@ public record FinanceDuesFee(
         int requestDay,
         int dueMonth,
         int dueDay,
+        int firstYear,
         DuesJoinRule joinRule,
         boolean membersRaise,
         boolean active,
@@ -77,6 +79,7 @@ public record FinanceDuesFee(
                 row.getInt("request_day"),
                 row.getInt("due_month"),
                 row.getInt("due_day"),
+                row.getInt("first_year"),
                 row.getEnum("join_rule", DuesJoinRule.class),
                 row.getBoolean("members_raise"),
                 row.getBoolean("active"),
@@ -111,6 +114,7 @@ public record FinanceDuesFee(
                 requestDay,
                 dueMonth,
                 dueDay,
+                firstYear,
                 joinRule,
                 membersRaise,
                 active,

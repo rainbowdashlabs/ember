@@ -77777,6 +77777,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "firstYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "joinRule" : {
             "$ref" : "#/components/schemas/DuesJoinRule"
           },
@@ -77808,7 +77812,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "partnerAccountId", "partnerCategoryId", "name", "amountCents", "requestMonth", "requestDay", "dueMonth", "dueDay", "joinRule", "membersRaise", "active", "rates", "payers", "periods", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "partnerAccountId", "partnerCategoryId", "name", "amountCents", "requestMonth", "requestDay", "dueMonth", "dueDay", "firstYear", "joinRule", "membersRaise", "active", "rates", "payers", "periods", "createdAt", "updatedAt" ]
       },
       "FinanceDuesFeeChange" : {
         "type" : "object",
@@ -77862,6 +77866,10 @@
           },
           "membersRaise" : {
             "type" : [ "boolean", "null" ]
+          },
+          "firstYear" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -77929,6 +77937,10 @@
           },
           "membersRaise" : {
             "type" : [ "boolean", "null" ]
+          },
+          "firstYear" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },

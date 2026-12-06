@@ -20,6 +20,8 @@ import dev.chojo.ember.feature.finance.service.FinanceDuesService.DuesTarget;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.feature.station.entity.StationFormat;
+import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -27,7 +29,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Clock;
 import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
 import java.util.Objects;
@@ -43,27 +47,47 @@ import java.util.stream.Collectors;
  * periods, and its bookkeepers set it up, change, archive and take it back into use.
  *
  * <p>The request and due dates are a month and a day, the due date never before the request date, so both fall in
- * the period's own year. A day not every year has, the 29th of February, is refused rather than moved.
+ * the period's own year. A day not every year has, the 29th of February, is refused rather than moved. A fee opens
+ * periods from its first year on, this year or the next, which stays once it opened one. Its name leaves room for
+ * the year its periods add.
  */
 @Singleton
 public class FinanceDuesFeeService {
     private static final Logger log = LoggerFactory.getLogger(FinanceDuesFeeService.class);
+    /** Room in a period's name for the space and the year after the fee's name. */
+    private static final int YEAR_SUFFIX = 5;
 
     private final FinanceDuesFeeRepository fees;
     private final FinanceDuesRepository plans;
     private final FinanceDuesService dues;
     private final RestrictionService restrictions;
+    private final StationRepository stations;
+    private final Clock clock;
 
     @Inject
     public FinanceDuesFeeService(
             FinanceDuesFeeRepository fees,
             FinanceDuesRepository plans,
             FinanceDuesService dues,
-            RestrictionService restrictions) {
+            RestrictionService restrictions,
+            StationRepository stations) {
+        this(fees, plans, dues, restrictions, stations, Clock.systemUTC());
+    }
+
+    /** Builds the service with its own clock, so a test sets the day it is. */
+    FinanceDuesFeeService(
+            FinanceDuesFeeRepository fees,
+            FinanceDuesRepository plans,
+            FinanceDuesService dues,
+            RestrictionService restrictions,
+            StationRepository stations,
+            Clock clock) {
         this.fees = fees;
         this.plans = plans;
         this.dues = dues;
         this.restrictions = restrictions;
+        this.stations = stations;
+        this.clock = clock;
     }
 
     /**
@@ -114,7 +138,7 @@ public class FinanceDuesFeeService {
     public FinanceDuesFee create(
             StationSession session, DuesTarget target, @Nullable Integer fundId, DuesFeeDraft draft) {
         int stationId = session.stationId();
-        var terms = checkedTerms(draft);
+        var terms = checkedTerms(draft, firstYearOfNew(stationId, draft));
         var rates = FinanceDuesService.checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
         var payers = Objects.requireNonNullElse(draft.payers(), RestrictionAudience.empty());
         dues.requirePeople(stationId, rates, payers);
@@ -142,7 +166,7 @@ public class FinanceDuesFeeService {
         requireKeeps(session, fee);
         if (!fee.active()) throw FinanceRefusal.DUES_FEE_ARCHIVED.raise();
         int stationId = session.stationId();
-        var terms = checkedTerms(draft);
+        var terms = checkedTerms(draft, firstYearOfChanged(fee, draft));
         var rates = FinanceDuesService.checkedRates(Objects.requireNonNullElse(draft.rates(), List.of()));
         var payers = Objects.requireNonNullElse(draft.payers(), RestrictionAudience.empty());
         dues.requirePeople(stationId, rates, payers);
@@ -240,14 +264,10 @@ public class FinanceDuesFeeService {
     }
 
     /** Checks the name, the full amount and the two dates of a fee entered. */
-    private static Terms checkedTerms(DuesFeeDraft draft) {
-        String name = FinanceDuesService.checkedName(draft.name());
+    private static Terms checkedTerms(DuesFeeDraft draft, int firstYear) {
+        String name = FinanceDuesService.checkedName(draft.name(), FinanceDuesService.NAME_LIMIT - YEAR_SUFFIX);
         long amount = FinanceAmounts.requirePositive(draft.amountCents());
-        requireEveryYear(draft.requestMonth(), draft.requestDay());
-        requireEveryYear(draft.dueMonth(), draft.dueDay());
-        boolean dueFirst = draft.dueMonth() < draft.requestMonth()
-                || (draft.dueMonth() == draft.requestMonth() && draft.dueDay() < draft.requestDay());
-        if (dueFirst) throw FinanceRefusal.DUES_FEE_DUE_BEFORE_REQUEST.raise();
+        requireDates(draft);
         return new Terms(
                 name,
                 amount,
@@ -256,7 +276,53 @@ public class FinanceDuesFeeService {
                 draft.dueMonth(),
                 draft.dueDay(),
                 Objects.requireNonNullElse(draft.joinRule(), DuesJoinRule.DUE_DATE_CUTS_OFF),
-                draft.membersRaise());
+                draft.membersRaise(),
+                firstYear);
+    }
+
+    /** Refuses request and due dates not every year has, and a due date before the request date. */
+    private static void requireDates(DuesFeeDraft draft) {
+        requireEveryYear(draft.requestMonth(), draft.requestDay());
+        requireEveryYear(draft.dueMonth(), draft.dueDay());
+        boolean dueFirst = draft.dueMonth() < draft.requestMonth()
+                || (draft.dueMonth() == draft.requestMonth() && draft.dueDay() < draft.requestDay());
+        if (dueFirst) throw FinanceRefusal.DUES_FEE_DUE_BEFORE_REQUEST.raise();
+    }
+
+    /**
+     * The first year of a new fee: the one entered, this year or the next; left out, this year while its request
+     * date has not passed at the station, else the next.
+     */
+    private int firstYearOfNew(int stationId, DuesFeeDraft draft) {
+        var today = todayAt(stationId);
+        Integer entered = draft.firstYear();
+        if (entered != null) return requireStartable(entered, today);
+        requireDates(draft);
+        var requested = LocalDate.of(today.getYear(), draft.requestMonth(), draft.requestDay());
+        return today.isAfter(requested) ? today.getYear() + 1 : today.getYear();
+    }
+
+    /** The first year of a changed fee: the one it has unless another is entered while it has opened no period. */
+    private int firstYearOfChanged(FinanceDuesFee fee, DuesFeeDraft draft) {
+        Integer entered = draft.firstYear();
+        if (entered == null || entered == fee.firstYear()) return fee.firstYear();
+        if (!plans.findPeriods(fee.stationId(), List.of(fee.id())).isEmpty()) {
+            throw FinanceRefusal.DUES_FEE_FIRST_YEAR_FIXED.raise();
+        }
+        return requireStartable(entered, todayAt(fee.stationId()));
+    }
+
+    /** Refuses a first year gone already or later than the next. */
+    private static int requireStartable(int firstYear, LocalDate today) {
+        if (firstYear < today.getYear() || firstYear > today.getYear() + 1) {
+            throw FinanceRefusal.DUES_FEE_FIRST_YEAR_OUT_OF_RANGE.raise();
+        }
+        return firstYear;
+    }
+
+    private LocalDate todayAt(int stationId) {
+        var zone = StationFormat.timezoneOf(stations.findById(stationId).orElse(null));
+        return LocalDate.now(clock.withZone(zone));
     }
 
     /** Refuses a month and day that not every year has, the 29th of February among them. */

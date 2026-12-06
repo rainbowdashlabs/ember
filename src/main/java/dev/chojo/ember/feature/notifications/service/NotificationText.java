@@ -19,10 +19,12 @@ import org.jspecify.annotations.Nullable;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.Arrays;
+import java.util.Currency;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,6 +60,8 @@ public class NotificationText {
 
     private static final List<String> DATE_PARAMS = List.of("eventDate", "firstEventDate", "nextDate", "expiresOn");
     private static final Pattern ISO_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+    private static final String AMOUNT_PARAM = "amount";
+    private static final Pattern WHOLE_NUMBER = Pattern.compile("-?\\d{1,18}");
 
     /**
      * Truncates a snippet to {@code maxChars} on a word boundary, appending a Unicode ellipsis
@@ -205,6 +209,7 @@ public class NotificationText {
             params.put("status", registrationStatusWords(locale, p));
         }
         localizeDateParams(locale, params);
+        if (n.type() == NotificationType.FINANCE_DUES_OWED) localizeAmountParam(locale, params);
         localizeChangedParts(locale, params);
 
         String template = templateFor(templates, localeKey, n, params);
@@ -405,6 +410,19 @@ public class NotificationText {
                             ? LocalDate.parse(value).format(format)
                             : value);
         }
+    }
+
+    /**
+     * Writes the amount of owed dues, in euro cents, the way the reader's language writes money, such as {@code 60,00
+     * €} in German and {@code €60.00} in English. A value that is not a whole number is left as it is.
+     */
+    private static void localizeAmountParam(String locale, Map<String, String> params) {
+        params.computeIfPresent(AMOUNT_PARAM, (key, value) -> {
+            if (!WHOLE_NUMBER.matcher(value).matches()) return value;
+            var format = NumberFormat.getCurrencyInstance(Locale.forLanguageTag(locale));
+            format.setCurrency(Currency.getInstance("EUR"));
+            return format.format(Long.parseLong(value) / 100.0);
+        });
     }
 
     /**

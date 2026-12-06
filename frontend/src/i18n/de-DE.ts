@@ -9529,6 +9529,8 @@ export default {
         financeReimbursementPaid: 'Deine Erstattung ist ausgezahlt: {description}',
         financeReimbursementRejected: 'Deine Erstattung wurde abgelehnt: {description}. Grund: {reason}',
         financeDuesOwed: 'Du hast einen Beitrag zu zahlen: {planName}',
+        financeDuesOwedTransfer: 'Du hast einen Beitrag zu zahlen: {planName}. Überweise {amount} an {payee}, IBAN {iban}, Verwendungszweck: {purpose}',
+        financeDuesOwedPayee: 'Du hast einen Beitrag zu zahlen: {planName}. Zahle {amount} an {payee}, Verwendungszweck: {purpose}',
         financeDuesPaid: 'Dein Beitrag ist bezahlt: {planName}',
         nameChangeApproved: 'Dein neuer Name {newName} wurde bestätigt',
         nameChangeDenied: 'Dein neuer Name {requestedName} wurde abgelehnt',

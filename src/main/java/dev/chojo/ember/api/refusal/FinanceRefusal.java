@@ -675,7 +675,20 @@ public enum FinanceRefusal implements Refusal {
 
     /** A standing fee removed after it opened a period, which keeps it; archiving it stops it instead. */
     DUES_FEE_HAS_PERIODS(
-            216, HttpStatus.CONFLICT, "This fee has opened a period, so it stays; archive it to stop it instead");
+            216, HttpStatus.CONFLICT, "This fee has opened a period, so it stays; archive it to stop it instead"),
+
+    /** A change of the year of a standing fee's period, which would let the fee open that year again. */
+    DUES_PERIOD_YEAR_FIXED(217, HttpStatus.CONFLICT, "A period of a standing fee keeps its year"),
+
+    /** A period of a standing fee removed, which would let the fee open it again. */
+    DUES_PERIOD_STAYS(
+            218, HttpStatus.CONFLICT, "A period of a standing fee stays; let single dues go instead of removing it"),
+
+    /** A standing fee starting in a year gone, or later than the next year. */
+    DUES_FEE_FIRST_YEAR_OUT_OF_RANGE(219, HttpStatus.BAD_REQUEST, "A fee starts in this year or the next"),
+
+    /** A change of the first year of a standing fee that opened a period already. */
+    DUES_FEE_FIRST_YEAR_FIXED(220, HttpStatus.CONFLICT, "A fee that opened a period keeps its first year");
 
     private final Definition definition;
 

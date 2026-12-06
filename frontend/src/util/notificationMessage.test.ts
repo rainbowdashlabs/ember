@@ -53,6 +53,35 @@ describe('notificationMessage', () => {
         expect(message.startsWith('notification.eventGroupCancelled')).toBe(true)
     })
 
+    it('shows owed dues with the amount in euros and the transfer details', () => {
+        const message = notificationMessage(t, {
+            type: NotificationType.FINANCE_DUES_OWED,
+            localeKey: 'notification.financeDuesOwed',
+            params: {planName: 'Mitgliedsbeitrag 2027', amount: '6000', payee: 'Förderverein', iban: 'DE89370400440532013000', purpose: 'B7K3F9Q Mitgliedsbeitrag 2027 Anna'},
+        })
+        expect(message.startsWith('notification.financeDuesOwedTransfer')).toBe(true)
+        expect(message).toContain('60,00')
+        expect(message).toContain('B7K3F9Q')
+    })
+
+    it('shows owed dues without an IBAN with the payee and the purpose', () => {
+        const message = notificationMessage(t, {
+            type: NotificationType.FINANCE_DUES_OWED,
+            localeKey: 'notification.financeDuesOwed',
+            params: {planName: 'Zeltlager', amount: '4000', payee: 'Kasse', purpose: 'B4MX2PH Zeltlager Anna'},
+        })
+        expect(message.startsWith('notification.financeDuesOwedPayee')).toBe(true)
+    })
+
+    it('shows an older owed dues notice by the plan only', () => {
+        const message = notificationMessage(t, {
+            type: NotificationType.FINANCE_DUES_OWED,
+            localeKey: 'notification.financeDuesOwed',
+            params: {planName: 'Beitrag 2026'},
+        })
+        expect(message.startsWith('notification.financeDuesOwed {')).toBe(true)
+    })
+
     it('leaves the parameters of other types as they arrived', () => {
         const message = notificationMessage(t, {
             type: NotificationType.WAITLIST_NEW_ENTRY,

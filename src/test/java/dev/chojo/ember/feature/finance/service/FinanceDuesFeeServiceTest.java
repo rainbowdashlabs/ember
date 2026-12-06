@@ -117,7 +117,7 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
                 new GuardianPolicy(stationMemberRepo),
                 new DomainEventBus(Set.of()));
         var feeRepo = new FinanceDuesFeeRepository();
-        fees = new FinanceDuesFeeService(feeRepo, duesRepo, dues, restrictionService);
+        fees = new FinanceDuesFeeService(feeRepo, duesRepo, dues, restrictionService, stationRepo);
         guards = new FinanceDuesFeeGuards(fees, feeRepo);
         setup = new FinanceSetupService(
                 holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class));
@@ -342,7 +342,7 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
 
     /**
      * A fee books on an income category of the station and takes rates only for groups and tags of the station; it
-     * needs a name and an amount.
+     * needs a name, short enough for its periods to add the year, and an amount.
      */
     @Test
     void aFeeBooksOnAnIncomeCategoryOfTheStation() {
@@ -374,6 +374,15 @@ class FinanceDuesFeeServiceTest extends RepositoryTestBase {
                                 1,
                                 31,
                                 List.of(FinanceDuesRate.group(foreignGroup.id(), 100L)))));
+        assertRefused(
+                FinanceRefusal.FINANCE_TEXT_TOO_LONG,
+                () -> fees.create(
+                        session, target, null, draft("x".repeat(96), 7000L, income.id(), 1, 1, 1, 31, List.of())));
+        assertEquals(
+                95,
+                fees.create(session, target, null, draft("y".repeat(95), 7000L, income.id(), 1, 1, 1, 31, List.of()))
+                        .name()
+                        .length());
         assertRefused(
                 FinanceRefusal.DUES_NAME_MISSING,
                 () -> fees.create(session, target, null, draft(" ", 7000L, income.id(), 1, 1, 1, 31, List.of())));

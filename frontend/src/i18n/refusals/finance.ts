@@ -192,4 +192,8 @@ export default {
     'FI-214': 'Ein wiederkehrender Beitrag wird frühestens an dem Tag fällig, an dem er angefordert wird',
     'FI-215': 'Dieser wiederkehrende Beitrag ist archiviert. Zum Ändern muss er wieder in Gebrauch genommen werden',
     'FI-216': 'Dieser wiederkehrende Beitrag hat schon einen Zeitraum eröffnet und bleibt deshalb bestehen. Archiviere ihn, damit er keinen weiteren eröffnet',
+    'FI-217': 'Ein Zeitraum eines wiederkehrenden Beitrags behält sein Jahr',
+    'FI-218': 'Ein Zeitraum eines wiederkehrenden Beitrags bleibt bestehen. Einzelne Beiträge lassen sich stattdessen erlassen',
+    'FI-219': 'Ein wiederkehrender Beitrag beginnt in diesem oder im nächsten Jahr',
+    'FI-220': 'Ein wiederkehrender Beitrag, der schon einen Zeitraum eröffnet hat, behält sein erstes Jahr',
 }

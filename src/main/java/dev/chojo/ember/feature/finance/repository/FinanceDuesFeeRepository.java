@@ -30,7 +30,7 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 public class FinanceDuesFeeRepository {
     private static final String FEE_COLUMNS = """
             f.id, f.station_id, f.account_id, f.fund_id, f.category_id, f.partner_account_id, f.partner_category_id,
-            f.name, f.amount_cents, f.request_month, f.request_day, f.due_month, f.due_day, f.join_rule,
+            f.name, f.amount_cents, f.request_month, f.request_day, f.due_month, f.due_day, f.first_year, f.join_rule,
             f.members_raise, f.active, f.created_at, f.updated_at""";
 
     /**
@@ -44,6 +44,7 @@ public class FinanceDuesFeeRepository {
      * @param dueDay       that day of the month
      * @param joinRule     whether a member joining after the due date pays in the year of joining
      * @param membersRaise whether a member may set their own open dues higher
+     * @param firstYear    the first year the fee opens a period for
      */
     public record Terms(
             String name,
@@ -53,7 +54,8 @@ public class FinanceDuesFeeRepository {
             int dueMonth,
             int dueDay,
             DuesJoinRule joinRule,
-            boolean membersRaise) {}
+            boolean membersRaise,
+            int firstYear) {}
 
     /**
      * Where a fee's dues are paid and booked: an own account, fund and category, or a partner's account and category.
@@ -86,10 +88,10 @@ public class FinanceDuesFeeRepository {
                 INTO
                     finance_dues_fee(station_id, account_id, fund_id, category_id, partner_account_id,
                                      partner_category_id, name, amount_cents, request_month, request_day, due_month,
-                                     due_day, join_rule, members_raise, created_by)
+                                     due_day, first_year, join_rule, members_raise, created_by)
                 VALUES
                     (:station_id, :account_id, :fund_id, :category_id, :partner_account_id, :partner_category_id,
-                     :name, :amount_cents, :request_month, :request_day, :due_month, :due_day, :join_rule,
+                     :name, :amount_cents, :request_month, :request_day, :due_month, :due_day, :first_year, :join_rule,
                      :members_raise, :created_by)
                 RETURNING id;""")
                 .single(withTerms(
@@ -119,7 +121,8 @@ public class FinanceDuesFeeRepository {
                 SET category_id = CASE WHEN account_id IS NULL THEN NULL ELSE :category_id END,
                     partner_category_id = CASE WHEN account_id IS NULL THEN :category_id ELSE NULL END,
                     name = :name, amount_cents = :amount_cents, request_month = :request_month,
-                    request_day = :request_day, due_month = :due_month, due_day = :due_day, join_rule = :join_rule,
+                    request_day = :request_day, due_month = :due_month, due_day = :due_day, first_year = :first_year,
+                    join_rule = :join_rule,
                     members_raise = :members_raise, updated_at = now()
                 WHERE id = :id;""")
                 .single(withTerms(call().bind("id", id).bind("category_id", categoryId), terms))
@@ -133,6 +136,7 @@ public class FinanceDuesFeeRepository {
                 .bind("request_day", terms.requestDay())
                 .bind("due_month", terms.dueMonth())
                 .bind("due_day", terms.dueDay())
+                .bind("first_year", terms.firstYear())
                 .bind("join_rule", terms.joinRule())
                 .bind("members_raise", terms.membersRaise());
     }
@@ -214,6 +218,19 @@ public class FinanceDuesFeeRepository {
                 .single(call().bind("station_id", stationId))
                 .map(FinanceDuesFee.map())
                 .all());
+    }
+
+    /**
+     * The active fees of every station with their rates, the ones that still open periods.
+     *
+     * @return the fees, by station and id
+     */
+    public List<FinanceDuesFee> findActive() {
+        return withRates(
+                query("SELECT %s FROM finance_dues_fee f WHERE f.active ORDER BY f.station_id, f.id;", FEE_COLUMNS)
+                        .single(call())
+                        .map(FinanceDuesFee.map())
+                        .all());
     }
 
     private List<FinanceDuesFee> withRates(List<FinanceDuesFee> fees) {
