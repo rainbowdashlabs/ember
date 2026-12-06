@@ -18,6 +18,7 @@ import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
 import { describeFailure } from '@/util/failure'
 import TestMetadataForm from './testbuilderview/TestMetadataForm.vue'
+import {availableQuestions, offerOf, offeredCategoryIds, type CatalogOffer} from './testbuilderview/catalogOffer'
 import TestRestrictionsForm from './testbuilderview/TestRestrictionsForm.vue'
 import TestSectionsEditor from './testbuilderview/TestSectionsEditor.vue'
 import {moveWithin} from '@/util/reorder'
@@ -60,12 +61,12 @@ const restrictionMode = ref<RestrictionMode>(RestrictionMode.AND)
 const keptMemberIds = ref<number[]>([])
 
 const catalogs = ref<QuizCatalog[]>([])
-const catalogCategories = ref<Map<number, QuizCategory[]>>(new Map())
+const catalogOffers = ref<Map<number, CatalogOffer>>(new Map())
 
 interface SourceDraft {
   key: string
   catalogId: number | null
-  categoryId: number | null
+  categoryIds: number[]
   questionCount: number
 }
 
@@ -108,7 +109,7 @@ function addSource(section: SectionDraft) {
   section.sources.push({
     key: generateKey(),
     catalogId: null,
-    categoryId: null,
+    categoryIds: [],
     questionCount: 5,
   })
 }
@@ -118,25 +119,34 @@ function removeSource(section: SectionDraft, sourceIndex: number) {
 }
 
 async function loadCatalogCategories(catalogId: number) {
-  if (catalogCategories.value.has(catalogId)) return
+  if (catalogOffers.value.has(catalogId)) return
   try {
-    const detail = await quiz.getCatalog(catalogId)
-    catalogCategories.value.set(catalogId, detail.categories)
+    const offer = offerOf(await quiz.getCatalog(catalogId))
+    catalogOffers.value.set(catalogId, offer)
+    for (const section of sections.value) {
+      for (const source of section.sources) {
+        if (source.catalogId === catalogId) source.categoryIds = offeredCategoryIds(offer, source.categoryIds)
+      }
+    }
   } catch {
-    catalogCategories.value.set(catalogId, [])
+    catalogOffers.value.delete(catalogId)
   }
 }
 
 function onCatalogChange(source: SourceDraft, value: string | undefined) {
   const id = value ? Number(value) : null
   source.catalogId = id
-  source.categoryId = null
+  source.categoryIds = []
   if (id) loadCatalogCategories(id)
 }
 
 function getCategoriesForCatalog(catalogId: number | null): QuizCategory[] {
   if (!catalogId) return []
-  return catalogCategories.value.get(catalogId) ?? []
+  return catalogOffers.value.get(catalogId)?.categories ?? []
+}
+
+function availableFor(catalogId: number | null, categoryIds: number[]): number | null {
+  return catalogId ? availableQuestions(catalogOffers.value.get(catalogId), categoryIds) : null
 }
 
 const { loading, failure } = useAsyncLoader(async () => {
@@ -186,7 +196,7 @@ const { loading, failure } = useAsyncLoader(async () => {
       sources: sec.sources.map(src => ({
         key: generateKey(),
         catalogId: src.catalogId,
-        categoryId: src.categoryId,
+        categoryIds: offeredCategoryIds(catalogOffers.value.get(src.catalogId), src.categoryIds),
         questionCount: src.questionCount,
       })),
     }))
@@ -220,7 +230,7 @@ async function saveSections(id: number) {
       .filter(src => src.catalogId !== null)
       .map(src => ({
         catalogId: src.catalogId!,
-        categoryId: src.categoryId,
+        categoryIds: src.categoryIds,
         questionCount: src.questionCount,
       })),
   }))
@@ -294,6 +304,7 @@ async function save() {
             :sections="sections"
             :catalogs="catalogs"
             :get-categories-for-catalog="getCategoriesForCatalog"
+            :available-questions="availableFor"
             :on-catalog-change="onCatalogChange"
             @add-section="addSection"
             @reorder-sections="reorderSections"

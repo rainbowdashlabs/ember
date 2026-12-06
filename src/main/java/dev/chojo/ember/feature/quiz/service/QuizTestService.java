@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestFrozenQuestion;
@@ -250,14 +251,26 @@ public class QuizTestService {
         return testRepository.findSources(sectionId);
     }
 
+    /**
+     * Replaces the sections of a test and their question sources. A source asking for more questions than it
+     * can draw from is refused before anything changes.
+     */
     public void replaceSections(int testId, List<SectionEntry> sections) {
+        for (var entry : sections) {
+            for (var source : entry.sources()) {
+                int available = questionSelector
+                        .poolOf(source.catalogId(), source.categoryIds())
+                        .size();
+                if (source.questionCount() > available) throw QuizRefusal.QUIZ_SOURCE_ASKS_FOR_TOO_MANY.raise();
+            }
+        }
         testRepository.deleteSectionsByTest(testId);
         for (int i = 0; i < sections.size(); i++) {
             var entry = sections.get(i);
             var section = testRepository.createSection(testId, entry.title(), entry.description(), i);
             for (var source : entry.sources()) {
                 testRepository.createSource(
-                        section.id(), source.catalogId(), source.categoryId(), source.questionCount());
+                        section.id(), source.catalogId(), source.categoryIds(), source.questionCount());
             }
         }
         log.info("Replaced sections on quiz test {} with {} sections", testId, sections.size());

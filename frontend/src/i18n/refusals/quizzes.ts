@@ -133,4 +133,5 @@ export default {
     'Q-108': 'Nur bei einer Frage, die eine KI geschrieben hat, lässt sich zwischen geprüft und ungeprüft umstellen, es wurde nichts gespeichert',
     'Q-109': 'Diese Frage gehört zu einem Test, einem Versuch oder einem gedruckten Bogen und behält ihren Fragetyp, es wurde nichts geändert',
     'Q-110': 'Die Antworten passen nicht zum neuen Fragetyp, es wurde nichts geändert',
+    'Q-111': 'Eine Quelle verlangt mehr Fragen, als ihr Katalog und ihre Kategorien enthalten, es wurde nichts gespeichert',
 }

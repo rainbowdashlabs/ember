@@ -4,6 +4,10 @@
 
 Quizfragen bleiben nach dem Bearbeiten an ihrem Platz in der Fragenliste. Aufzählungen, Zuordnungen und Reihenfolgen beginnen mit einem halben Punkt je richtiger Antwort.
 
+### Verbesserungen
+
+- **Fragenquellen von Quiztests.** Eine Quelle eines Testabschnitts kann aus mehreren Kategorien ihres Katalogs zugleich ziehen, gleichmäßig verteilt. Die Kategorieauswahl bietet nur Kategorien an, zu denen der gewählte Katalog Fragen enthält. Die Anzahl der Fragen ist auf die Fragen begrenzt, die Katalog und Kategorien enthalten. Eine Quelle, die mehr verlangt, wird beim Speichern abgelehnt.
+
 ### Änderungen
 
 - **Standardpunkte je richtiger Antwort.** Neue Aufzählungs-, Zuordnungs- und Reihenfolgefragen beginnen mit einem halben Punkt je richtiger Antwort, auch wenn eine KI sie erstellt oder sie importiert werden. Multiple Choice, Lückentext, Freitext, Wahr oder falsch und Bildfragen bleiben bei einem Punkt, importierte Multiple-Choice-Fragen bekommen jetzt einen Punkt statt eines halben. Bestehende Fragen behalten ihre Punkte.

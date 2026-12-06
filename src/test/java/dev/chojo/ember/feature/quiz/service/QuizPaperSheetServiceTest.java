@@ -138,7 +138,7 @@ class QuizPaperSheetServiceTest extends RepositoryTestBase {
         }
         var test = quizTestRepo.create(station.id(), "Papiertest", "", 20, false, false, 0);
         var section = quizTestRepo.createSection(test.id(), "Teil 1", "", 0);
-        quizTestRepo.createSource(section.id(), catalog.id(), category.id(), withQuestions ? 1 : 0);
+        quizTestRepo.createSource(section.id(), catalog.id(), List.of(category.id()), withQuestions ? 1 : 0);
         if (withQuestions) testService.activateTest(test.id());
         return quizTestRepo.findById(test.id()).orElseThrow();
     }

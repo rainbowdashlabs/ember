@@ -5406,7 +5406,7 @@ volumes:
             restrictionsText: 'Du kannst festlegen, welche Mitglieder den Test sehen und schreiben dürfen. Nutze dafür die Einschränkungen nach Gruppen oder Typen.',
             restrictionsHint: 'Hier kannst du den Zugang auf bestimmte Gruppen oder Mitgliedstypen beschränken.',
             sectionsTitle: 'Abschnitte und Quellen',
-            sectionsText: 'Jeder Test besteht aus Abschnitten. Jeder Abschnitt zieht Fragen aus einem Katalog. Du wählst den Katalog, optional eine Kategorie und die Anzahl der Fragen.',
+            sectionsText: 'Jeder Test besteht aus Abschnitten. Jeder Abschnitt zieht Fragen aus einem Katalog. Du wählst den Katalog, optional eine oder mehrere Kategorien und die Anzahl der Fragen. Angeboten werden nur Kategorien, zu denen der Katalog Fragen enthält, und die Anzahl reicht höchstens bis zu den Fragen, die Katalog und Kategorien enthalten.',
             nextTitle: 'Speichern',
             nextText: 'Wenn du alles eingestellt hast, klicke auf Speichern. Du wirst dann zur Detailseite des Tests weitergeleitet.',
             tip: 'Tipp: Du kannst den Test jederzeit bearbeiten, bevor du ihn aktivierst.',

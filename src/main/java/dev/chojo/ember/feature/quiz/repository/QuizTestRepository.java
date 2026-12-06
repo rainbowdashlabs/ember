@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
@@ -22,6 +23,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,7 +46,8 @@ public class QuizTestRepository {
             RestrictionSql.visibleFor(RestrictionType.QUIZ_TEST, "t.id", ":member_id", ":is_manager");
     private static final String QUIZ_TEST_SECTION_COLUMNS = "id, test_id, title, description, position";
     private static final String QUIZ_TEST_SECTION_SOURCE_COLUMNS =
-            "id, section_id, catalog_id, category_id, question_count";
+            "id, section_id, catalog_id, question_count, ARRAY(SELECT c.category_id FROM quiz_test_section_source_category c"
+                    + " WHERE c.source_id = quiz_test_section_source.id ORDER BY c.category_id) AS category_ids";
     private static final String QUIZ_TEST_ATTEMPT_COLUMNS =
             "id, test_id, member_id, status, started_at, submitted_at, graded_at, graded_by, total_points, max_points,"
                     + " EXISTS(SELECT 1 FROM quiz_paper_sheet sheet WHERE sheet.attempt_id = quiz_test_attempt.id)"
@@ -254,19 +257,35 @@ public class QuizTestRepository {
                 .all();
     }
 
+    /**
+     * Creates a question source drawing from the given categories of its catalog, or from the whole catalog
+     * when none are given.
+     */
     public QuizTestSectionSource createSource(
-            int sectionId, int catalogId, @Nullable Integer categoryId, int questionCount) {
-        return insertReturning(
+            int sectionId, int catalogId, List<Integer> categoryIds, int questionCount) {
+        var source = insertReturning(
                 """
-                INSERT INTO quiz_test_section_source(section_id, catalog_id, category_id, question_count)
-                VALUES (:section_id, :catalog_id, :category_id, :question_count)
+                INSERT INTO quiz_test_section_source(section_id, catalog_id, question_count)
+                VALUES (:section_id, :catalog_id, :question_count)
                 RETURNING %s;""",
                 call().bind("section_id", sectionId)
                         .bind("catalog_id", catalogId)
-                        .bind("category_id", categoryId)
                         .bind("question_count", questionCount),
                 QuizTestSectionSource.map(),
                 QUIZ_TEST_SECTION_SOURCE_COLUMNS);
+        if (categoryIds.isEmpty()) return source;
+        query("""
+                INSERT INTO quiz_test_section_source_category(source_id, category_id)
+                SELECT :source_id, category_id FROM unnest(:category_ids) AS category_id;""")
+                .single(call().bind("source_id", source.id())
+                        .bind("category_ids", List.copyOf(new LinkedHashSet<>(categoryIds)), PostgreSqlTypes.INTEGER))
+                .insert();
+        return SqlSupport.findById(
+                        "quiz_test_section_source",
+                        QUIZ_TEST_SECTION_SOURCE_COLUMNS,
+                        source.id(),
+                        QuizTestSectionSource.map())
+                .orElse(source);
     }
 
     public boolean deleteSource(int id) {

@@ -154,6 +154,7 @@ test.describe('Quiz', () => {
         await page.getByRole('button', {name: 'Quelle hinzufügen'}).click()
         await page.locator('select:has(option:text-is("Katalog wählen"))').first()
             .selectOption({label: catalogue})
+        await expect(page.getByText(/höchstens \d+/).first()).toBeVisible()
 
         await page.getByRole('button', {name: 'Speichern'}).click()
 
@@ -270,7 +271,7 @@ async function activeTestOfOne(page: Page): Promise<PaperTest> {
     const title = unique('Papiertest')
     const test = await api<{id: number}>(page, 'post', '/quiz/tests', {title})
     await api(page, 'put', `/quiz/tests/${test.id}/sections`, [
-        {title: unique('Teil'), sources: [{catalogId: catalog.id, categoryId: category.id, questionCount: 1}]},
+        {title: unique('Teil'), sources: [{catalogId: catalog.id, categoryIds: [category.id], questionCount: 1}]},
     ])
     await api(page, 'post', `/quiz/tests/${test.id}/activate`)
     return {id: test.id, title, rightAnswer}
@@ -373,7 +374,7 @@ function catalogueIdOf(page: Page): number {
 async function activeTestOver(page: Page, catalogueId: number): Promise<number> {
     const test = await api<{id: number}>(page, 'post', '/quiz/tests', {title: unique('Lückentest')})
     await api(page, 'put', `/quiz/tests/${test.id}/sections`, [
-        {title: unique('Teil'), sources: [{catalogId: catalogueId, categoryId: null, questionCount: 1}]},
+        {title: unique('Teil'), sources: [{catalogId: catalogueId, categoryIds: [], questionCount: 1}]},
     ])
     await api(page, 'post', `/quiz/tests/${test.id}/activate`)
     return test.id

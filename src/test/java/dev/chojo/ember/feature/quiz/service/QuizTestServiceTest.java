@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
@@ -25,6 +27,8 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -85,7 +89,11 @@ class QuizTestServiceTest extends RepositoryTestBase {
     }
 
     private static List<SectionEntry> oneSection(Integer categoryId, int questionCount) {
-        return List.of(new SectionEntry("Section", "", List.of(new SourceEntry(catalogId, categoryId, questionCount))));
+        return List.of(new SectionEntry(
+                "Section",
+                "",
+                List.of(new SourceEntry(
+                        catalogId, categoryId == null ? List.of() : List.of(categoryId), questionCount))));
     }
 
     @Test
@@ -244,10 +252,59 @@ class QuizTestServiceTest extends RepositoryTestBase {
     @Order(33)
     void generateFrozenQuestionsTakesWholeCatalogWhenCountExceedsPool() {
         var test = service.createTest(station.id(), "WholeCatalog", "", null, false, false, member.id());
-        service.replaceSections(test.id(), oneSection(null, 10));
+        var section = quizTestRepo.createSection(test.id(), "Section", "", 0);
+        quizTestRepo.createSource(section.id(), catalogId, List.of(), 10);
         service.generateFrozenQuestions(test.id());
         assertEquals(1, service.findFrozenQuestions(test.id()).size());
         service.deleteTest(test.id());
+    }
+
+    /** A source asking for more questions than its catalog holds is refused, and the sections stay as they were. */
+    @Test
+    @Order(34)
+    void aSourceAskingForTooManyQuestionsIsRefused() {
+        var test = service.createTest(station.id(), "TooMany", "", null, false, false, member.id());
+        service.replaceSections(test.id(), oneSection(categoryId, 1));
+
+        var refused =
+                assertThrows(RefusalResponse.class, () -> service.replaceSections(test.id(), oneSection(null, 2)));
+
+        assertEquals(QuizRefusal.QUIZ_SOURCE_ASKS_FOR_TOO_MANY, refused.refusal());
+        assertEquals(1, service.findSections(test.id()).size());
+        service.deleteTest(test.id());
+    }
+
+    /** A source naming several categories draws from those alone. */
+    @Test
+    @Order(35)
+    void aSourceDrawsFromItsCategoriesAlone() {
+        int second =
+                quizCatalogRepo.createCategory(station.id(), "SecondCat", "", 2).id();
+        int third =
+                quizCatalogRepo.createCategory(station.id(), "ThirdCat", "", 3).id();
+        int inSecond = createQuestion("In second", second, 8);
+        int inThird = createQuestion("In third", third, 9);
+        var test = service.createTest(station.id(), "Several", "", null, false, false, member.id());
+        service.replaceSections(
+                test.id(),
+                List.of(new SectionEntry(
+                        "Section", "", List.of(new SourceEntry(catalogId, List.of(categoryId, second), 0)))));
+
+        service.generateFrozenQuestions(test.id());
+
+        var drawn = service.findFrozenQuestions(test.id()).stream()
+                .map(frozen -> frozen.questionId())
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(questionId, inSecond), drawn);
+        var stored = service.findSources(
+                        service.findSections(test.id()).getFirst().id())
+                .getFirst();
+        assertEquals(List.of(categoryId, second).stream().sorted().toList(), stored.categoryIds());
+        service.deleteTest(test.id());
+        quizCatalogRepo.deleteQuestion(inSecond);
+        quizCatalogRepo.deleteQuestion(inThird);
+        quizCatalogRepo.deleteCategory(second);
+        quizCatalogRepo.deleteCategory(third);
     }
 
     @Test

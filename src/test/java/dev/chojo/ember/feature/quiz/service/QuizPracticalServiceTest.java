@@ -92,7 +92,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 0);
         var created = quizTestRepo.create(station.id(), "Leistungsabzeichen", "", 20, false, false, 0);
         var section = quizTestRepo.createSection(created.id(), "Teil", "", 0);
-        quizTestRepo.createSource(section.id(), catalog.id(), category.id(), 1);
+        quizTestRepo.createSource(section.id(), catalog.id(), List.of(category.id()), 1);
         testService.activateTest(created.id());
         var protocol = testProtocolRepo.createProtocol(station.id(), "Praxis", "", 5);
         var protocolSection = testProtocolRepo.createSection(protocol.id(), null, "Löschangriff", "", null, 3, 0);

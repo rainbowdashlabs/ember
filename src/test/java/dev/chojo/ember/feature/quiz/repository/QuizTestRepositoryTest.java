@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -149,7 +151,7 @@ class QuizTestRepositoryTest extends RepositoryTestBase {
     @Test
     @Order(13)
     void createSource() {
-        var source = quizTestRepo.createSource(sectionId, catalogId, null, 1);
+        var source = quizTestRepo.createSource(sectionId, catalogId, List.of(), 1);
         assertNotNull(source);
         assertEquals(catalogId, source.catalogId());
 
@@ -275,11 +277,31 @@ class QuizTestRepositoryTest extends RepositoryTestBase {
         assertNotNull(tests);
     }
 
+    /** A source names each of its categories once, however often the request repeats one. */
+    @Test
+    @Order(65)
+    void createSourceKeepsEachCategoryOnce() {
+        var sec = quizTestRepo.createSection(testId, "Categories", "", 98);
+        int first = quizCatalogRepo
+                .createCategory(station.id(), "Repo first", "", 0)
+                .id();
+        int second = quizCatalogRepo
+                .createCategory(station.id(), "Repo second", "", 1)
+                .id();
+
+        var src = quizTestRepo.createSource(sec.id(), catalogId, List.of(second, first, second), 2);
+
+        assertEquals(List.of(Math.min(first, second), Math.max(first, second)), src.categoryIds());
+        quizTestRepo.deleteSection(sec.id());
+        quizCatalogRepo.deleteCategory(first);
+        quizCatalogRepo.deleteCategory(second);
+    }
+
     @Test
     @Order(62)
     void deleteSource() {
         var sec = quizTestRepo.createSection(testId, "TmpSection", "", 99);
-        var src = quizTestRepo.createSource(sec.id(), catalogId, null, 1);
+        var src = quizTestRepo.createSource(sec.id(), catalogId, List.of(), 1);
         assertNotNull(src);
         assertTrue(quizTestRepo.deleteSource(src.id()));
         assertTrue(quizTestRepo.findSources(sec.id()).isEmpty());

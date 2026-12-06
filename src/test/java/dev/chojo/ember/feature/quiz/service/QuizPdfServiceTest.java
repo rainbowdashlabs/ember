@@ -114,7 +114,7 @@ class QuizPdfServiceTest extends RepositoryTestBase {
         }
         var test = quizTestRepo.create(station.id(), "Title " + TRICKY, "", 20, false, false, 0);
         var section = quizTestRepo.createSection(test.id(), "Section " + TRICKY, "", 0);
-        quizTestRepo.createSource(section.id(), catalog.id(), category.id(), questions.size());
+        quizTestRepo.createSource(section.id(), catalog.id(), List.of(category.id()), questions.size());
         testService.activateTest(test.id());
         return test.id();
     }
@@ -235,7 +235,7 @@ class QuizPdfServiceTest extends RepositoryTestBase {
                 position - 1);
         var test = quizTestRepo.create(station.id(), "Bildertest", "", 20, false, false, 0);
         var section = quizTestRepo.createSection(test.id(), "Bilder", "", 0);
-        quizTestRepo.createSource(section.id(), catalog.id(), category.id(), position);
+        quizTestRepo.createSource(section.id(), catalog.id(), List.of(category.id()), position);
         testService.activateTest(test.id());
 
         String questions =

@@ -76359,7 +76359,7 @@ export interface components {
             items?: components["schemas"]["CheckItemResult"][];
         };
         Connect: {
-            distractors: string[] | null;
+            distractors: string[];
             distractorSide: components["schemas"]["Side"] | null;
             pairs: components["schemas"]["Pair"][] | null;
             pointsPerCorrect: number;
@@ -83978,6 +83978,9 @@ export interface components {
         };
         QuizCatalogDetail: {
             categories: components["schemas"]["QuizCategory"][];
+            categoryQuestionCounts: {
+                [key: string]: number;
+            };
             createdAt: components["schemas"]["Instant"];
             description: string;
             /** Format: int32 */
@@ -84117,8 +84120,7 @@ export interface components {
         QuizSourceRequest: {
             /** Format: int32 */
             catalogId?: number;
-            /** Format: int32 */
-            categoryId?: number | null;
+            categoryIds?: number[] | null;
             /** Format: int32 */
             questionCount?: number;
         };
@@ -84238,8 +84240,7 @@ export interface components {
         QuizTestSectionSource: {
             /** Format: int32 */
             catalogId: number;
-            /** Format: int32 */
-            categoryId: number | null;
+            categoryIds: number[];
             /** Format: int32 */
             id: number;
             /** Format: int32 */

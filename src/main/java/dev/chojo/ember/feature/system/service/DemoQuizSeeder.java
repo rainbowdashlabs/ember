@@ -580,10 +580,10 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 createdBy);
         var section1 =
                 quizTestRepository.createSection(test.id(), "Grundwissen", "20 Fragen aus dem Anfänger-Katalog", 0);
-        quizTestRepository.createSource(section1.id(), anfaengerCatalog.id(), null, 20);
+        quizTestRepository.createSource(section1.id(), anfaengerCatalog.id(), List.of(), 20);
         var section2 = quizTestRepository.createSection(
                 test.id(), "Fortgeschrittenen-Wissen", "10 Fragen aus dem Fortgeschrittenen-Katalog", 1);
-        quizTestRepository.createSource(section2.id(), fortCatalog.id(), null, 10);
+        quizTestRepository.createSource(section2.id(), fortCatalog.id(), List.of(), 10);
         quizService.updateTest(
                 test.id(),
                 test.title(),
@@ -604,10 +604,10 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 false,
                 createdBy);
         var draftSection1 = quizTestRepository.createSection(draftTest.id(), "Brandlehre", "Fragen zur Brandlehre", 0);
-        quizTestRepository.createSource(draftSection1.id(), fortCatalog.id(), catBrandlehre.id(), 5);
+        quizTestRepository.createSource(draftSection1.id(), fortCatalog.id(), List.of(catBrandlehre.id()), 5);
         var draftSection2 =
                 quizTestRepository.createSection(draftTest.id(), "Einsatztaktik", "Fragen zur Einsatztaktik", 1);
-        quizTestRepository.createSource(draftSection2.id(), fortCatalog.id(), catTaktik.id(), 5);
+        quizTestRepository.createSource(draftSection2.id(), fortCatalog.id(), List.of(catTaktik.id()), 5);
 
         var showcaseCatalog = quizCatalogRepository.create(
                 stationId, "Showcase-Katalog", "Ein Katalog mit je einer Frage pro Typ", true, CatalogMetadata.none());
@@ -670,7 +670,7 @@ public class DemoQuizSeeder implements DemoPerStationSeeder {
                 createdBy);
         var showcaseSection =
                 quizTestRepository.createSection(showcaseTest.id(), "Alle Typen", "Je eine Frage pro Fragetyp", 0);
-        quizTestRepository.createSource(showcaseSection.id(), showcaseCatalog.id(), null, 0);
+        quizTestRepository.createSource(showcaseSection.id(), showcaseCatalog.id(), List.of(), 0);
         quizService.updateTest(
                 showcaseTest.id(),
                 showcaseTest.title(),

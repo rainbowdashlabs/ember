@@ -90,7 +90,7 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
         quizCatalogRepo.createQuestion(catalog.id(), category.id(), type, "Frage", "", null, points, false, config, 0);
         var test = quizTestRepo.create(station.id(), "Papiertest", "", 20, false, false, 0);
         var section = quizTestRepo.createSection(test.id(), "Teil", "", 0);
-        quizTestRepo.createSource(section.id(), catalog.id(), category.id(), 1);
+        quizTestRepo.createSource(section.id(), catalog.id(), List.of(category.id()), 1);
         testService.activateTest(test.id());
         return quizTestRepo.findById(test.id()).orElseThrow();
     }

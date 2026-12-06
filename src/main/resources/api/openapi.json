@@ -64336,7 +64336,7 @@
             }
           },
           "distractors" : {
-            "type" : [ "array", "null" ],
+            "type" : "array",
             "items" : {
               "type" : "string"
             }
@@ -86749,6 +86749,13 @@
               "format" : "int32"
             }
           },
+          "categoryQuestionCounts" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
           "categories" : {
             "type" : "array",
             "items" : {
@@ -86762,7 +86769,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "questionCount", "questionTypeCounts", "categories", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "categories", "createdAt", "updatedAt" ]
       },
       "QuizCatalogRequest" : {
         "type" : "object",
@@ -87149,9 +87156,12 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "categoryId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+          "categoryIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           },
           "questionCount" : {
             "type" : "integer",
@@ -87529,16 +87539,19 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "categoryId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+          "categoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           },
           "questionCount" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "id", "sectionId", "catalogId", "categoryId", "questionCount" ]
+        "required" : [ "id", "sectionId", "catalogId", "categoryIds", "questionCount" ]
       },
       "QuizTestSummary" : {
         "type" : "object",

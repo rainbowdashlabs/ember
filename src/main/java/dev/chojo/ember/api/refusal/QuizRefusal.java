@@ -403,7 +403,13 @@ public enum QuizRefusal implements Refusal {
 
     /** A question given another type with answers that do not fit that type. */
     QUIZ_QUESTION_TYPE_DOES_NOT_FIT(
-            110, HttpStatus.BAD_REQUEST, "The answers do not fit the new question type, nothing was changed");
+            110, HttpStatus.BAD_REQUEST, "The answers do not fit the new question type, nothing was changed"),
+
+    /** A question source of a test asks for more questions than its catalog and categories hold. */
+    QUIZ_SOURCE_ASKS_FOR_TOO_MANY(
+            111,
+            HttpStatus.BAD_REQUEST,
+            "A source asks for more questions than its catalog and categories hold, nothing was saved");
 
     private final Definition definition;
 

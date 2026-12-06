@@ -230,6 +230,18 @@ public class QuizCatalogRepository {
                 .all();
     }
 
+    /**
+     * The questions of a catalog in any of the given categories, in list order.
+     */
+    public List<QuizQuestion> findQuestionsByCategories(int catalogId, List<Integer> categoryIds) {
+        return query(
+                        "SELECT %s FROM quiz_question WHERE catalog_id = :catalog_id AND category_id = ANY(:category_ids) ORDER BY category_id, id;",
+                        QUIZ_QUESTION_COLUMNS)
+                .single(call().bind("catalog_id", catalogId).bind("category_ids", categoryIds, PostgreSqlTypes.INTEGER))
+                .map(QuizQuestion.map())
+                .all();
+    }
+
     public Optional<QuizQuestion> findQuestionById(int id) {
         return SqlSupport.findById("quiz_question", QUIZ_QUESTION_COLUMNS, id, QuizQuestion.map());
     }

@@ -4,6 +4,10 @@
 
 Quiz questions keep their place in the catalog list after being edited. Enumeration, matching and ordering questions start at half a point per correct answer.
 
+### Improvements
+
+- **Question sources of quiz tests.** A source of a test section can draw from several categories of its catalog at once, spread evenly over them. The category list only offers categories that hold questions in the chosen catalog. The number of questions is capped at what the catalog and categories hold, and saving refuses a source that asks for more.
+
 ### Changes
 
 - **Default points per correct answer.** New enumeration, matching and ordering questions start at half a point per correct answer, also when created by AI or imported. Multiple choice, fill-in-the-blank, free text, true or false and picture questions stay at one point, and imported multiple choice questions now get one point instead of half a point. Existing questions keep their points.

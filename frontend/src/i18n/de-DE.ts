@@ -11605,6 +11605,9 @@ export default {
             selectCatalog: 'Katalog wählen',
             allCategories: 'Alle Kategorien',
             questionCount: 'Anzahl Fragen',
+            maxQuestions: 'höchstens {count}',
+            noQuestions: 'enthält keine Fragen',
+            categoryCount: 'Kategorien: {count}',
         },
         attempt: {
             title: 'Test',
