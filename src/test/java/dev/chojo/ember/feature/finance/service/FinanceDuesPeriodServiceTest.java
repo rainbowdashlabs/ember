@@ -65,6 +65,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -430,19 +431,25 @@ class FinanceDuesPeriodServiceTest extends RepositoryTestBase {
         assertTrue(plans.hasPeriod(fee.id(), 2045));
     }
 
-    /** The task runs hourly, starts a few minutes after the start and opens the due periods of the active fees. */
+    /**
+     * The task runs hourly, starts a few minutes after the start, opens the due periods of the active fees and
+     * reminds the members still owing under the periods past their due date.
+     */
     @Test
     void theTaskOpensTheDuePeriodsHourly() {
         var feeRepo = mock(FinanceDuesFeeRepository.class);
         when(feeRepo.findActive()).thenReturn(List.of());
+        var planRepo = mock(FinanceDuesRepository.class);
+        when(planRepo.findUnremindedPeriods(any())).thenReturn(List.of());
         var task = new FinanceDuesPeriodService(
-                        feeRepo, plans, dues, restrictionService, stationMemberRepo, stationRepo)
+                        feeRepo, planRepo, dues, restrictionService, stationMemberRepo, stationRepo)
                 .scheduledTasks()
                 .getFirst();
 
         task.work().run();
 
         verify(feeRepo).findActive();
+        verify(planRepo).findUnremindedPeriods(any());
         assertEquals("finance-dues-periods", task.name());
         assertEquals(Schedule.fixedDelay(Duration.ofMinutes(3), Duration.ofHours(1)), task.schedule());
     }

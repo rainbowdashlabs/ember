@@ -77,7 +77,7 @@ function duesEntry(id: number, accountId: number, amountCents: number, paidCents
     return {
         id, planId: 1, stationId: 'station', memberId: 7, memberName: 'Paul Becker', amountCents, minimumCents: amountCents, reference: 'B7K3F9Q', paidCents, status: DuesStatus.OPEN, waiveReason: '',
         unregistered: false, amountSet: false, planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId, fundId: null, sourceEventId: null, sourceEventDate: null, documentId: null,
-        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', partnerAccountId: null,
+        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', partnerAccountId: null, leftOn: null,
     }
 }
 

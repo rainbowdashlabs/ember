@@ -9,6 +9,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.DuesOverdue;
 import dev.chojo.ember.event.events.DuesOwed;
 import dev.chojo.ember.event.events.DuesPaid;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
@@ -55,6 +56,7 @@ import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,6 +64,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Membership dues: a plan sets what the members owe for a year, and one entry per member keeps what each owes
@@ -72,6 +75,10 @@ import java.util.Optional;
  * member; several payments add up, and dues are paid once they reach the amount owed. Undoing a payment removes
  * its booking. A booking that paid dues is changed and removed through the dues only. A member reads their own
  * dues with what they need to pay them.
+ *
+ * <p>A member who leaves the payers of a standing fee's period before its due date with nothing paid is freed of the
+ * year, so their dues are let go and an open invoice for them is cancelled, as waiving by hand does. Dues following
+ * an appointment keep an invoice instead, since a sign-up withdrawn is not a release from a fee already billed.
  *
  * <p>Dues may carry an invoice issued for them. Paying the dues in full, or setting their amount to what was paid,
  * settles that invoice with the booking that completed them, and undoing a payment opens it again.
@@ -713,6 +720,7 @@ public class FinanceDuesService {
     public List<FinanceDuesEntry> addMembers(
             StationSession session, FinanceDuesPlan plan, @Nullable RestrictionAudience members) {
         requireKeeps(session, plan);
+        if (plan.feeId() != null) throw FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE.raise();
         var audience = Objects.requireNonNullElse(members, RestrictionAudience.empty());
         requirePeople(session.stationId(), List.of(), audience);
         var memberIds = restrictions.membersIn(session.stationId(), audience);
@@ -895,6 +903,9 @@ public class FinanceDuesService {
      */
     public void removeEntry(StationSession session, FinanceDuesEntry entry) {
         requireKeeps(session, entry);
+        if (requireStored(session.stationId(), entry.planId()).feeId() != null) {
+            throw FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE.raise();
+        }
         Transactions.run(() -> {
             lockTarget(entry.accountId());
             dues.lockEntry(entry.id());
@@ -1259,22 +1270,127 @@ public class FinanceDuesService {
      */
     private void announceOwed(FinanceDuesPlan plan, List<Integer> memberIds) {
         if (memberIds.isEmpty()) return;
-        var payees = new Payees(plan.stationId());
         var wanted = new HashSet<>(memberIds);
+        var owed = owedOf(plan, entry -> wanted.contains(entry.memberId()));
+        if (owed.isEmpty()) return;
+        eventBus.publish(new DuesOwed(plan.stationId(), plan.id(), plan.name(), owed));
+    }
+
+    /**
+     * What the members of some entries of a plan owe and where to pay it: what is left of their dues, the payee, the
+     * IBAN and the purpose with the reference, as their own dues show them. Entries of members gone are left out.
+     */
+    private List<DuesOwed.Owed> owedOf(FinanceDuesPlan plan, Predicate<FinanceDuesEntry> which) {
+        var payees = new Payees(plan.stationId());
         var owed = new ArrayList<DuesOwed.Owed>();
         for (var entry : dues.findEntries(plan.id())) {
             Integer memberId = entry.memberId();
-            if (memberId == null || !wanted.contains(memberId)) continue;
+            if (memberId == null || !which.test(entry)) continue;
             var own = payees.of(entry);
             owed.add(new DuesOwed.Owed(
                     memberId,
-                    entry.amountCents(),
+                    entry.leftCents(),
                     own.payee().isBlank() ? null : own.payee(),
                     own.iban(),
                     own.purpose()));
         }
-        if (owed.isEmpty()) return;
-        eventBus.publish(new DuesOwed(plan.stationId(), plan.id(), plan.name(), List.copyOf(owed)));
+        return List.copyOf(owed);
+    }
+
+    /**
+     * Brings the entries of a period in line with who pays the fee now: the members who came into its payers get
+     * an entry and are told what they owe; the members who come back lose their mark as left, and dues let go
+     * because they left are owed again where nothing was paid; the members who left are marked as left on a day,
+     * with their dues let go for a reason where nothing was paid on them and kept for the bookkeepers where
+     * something was. Dues let go by hand stay as they are. Amounts are not repriced.
+     *
+     * @param period   the period
+     * @param joined   the members who came into its payers and owe
+     * @param returned the members marked as left who belong to its payers again
+     * @param left     the members who left its payers in a way that frees them from it
+     * @param today    the day it is at the station, recorded as the day they left
+     * @param reason   why dues of a member who left are let go, in the station's language
+     */
+    void reconcilePeriod(
+            FinanceDuesPlan period,
+            Collection<Integer> joined,
+            Collection<Integer> returned,
+            Collection<Integer> left,
+            LocalDate today,
+            String reason) {
+        if (joined.isEmpty() && returned.isEmpty() && left.isEmpty()) return;
+        var owedAgain = new ArrayList<Integer>();
+        var added = Transactions.call(() -> {
+            lockTarget(period.accountId());
+            dues.lockEntriesOf(period.id());
+            for (int memberId : returned) {
+                dues.findEntryOf(period.id(), memberId)
+                        .filter(this::comeBack)
+                        .ifPresent(entry -> owedAgain.add(memberId));
+            }
+            for (int memberId : left) {
+                dues.findEntryOf(period.id(), memberId).ifPresent(entry -> leave(entry, today, reason));
+            }
+            return addEntries(requireStored(period.stationId(), period.id()), List.copyOf(joined));
+        });
+        collectedChanged(period);
+        var announced = new ArrayList<>(added);
+        announced.addAll(owedAgain);
+        announceOwed(period, announced);
+        log.info(
+                "Period {} took in {} member(s), welcomed back {} and let {} go",
+                period.id(),
+                added.size(),
+                returned.size(),
+                left.size());
+    }
+
+    /**
+     * Clears the mark of a member who came back, owing again dues let go because they left with nothing paid.
+     *
+     * @return whether the dues are owed again, which the member is told
+     */
+    private boolean comeBack(FinanceDuesEntry entry) {
+        dues.setLeftOn(entry.id(), null);
+        if (entry.status() != DuesStatus.WAIVED || entry.paidCents() != 0) return false;
+        dues.setWaived(entry.id(), false, "");
+        return true;
+    }
+
+    /**
+     * Marks a member as left where something is left to pay: open dues without payments are let go for the reason,
+     * dues paid in part stay owing; dues paid in full or let go before stay unmarked.
+     */
+    private void leave(FinanceDuesEntry entry, LocalDate today, String reason) {
+        if (entry.status() != DuesStatus.OPEN) return;
+        if (entry.paidCents() > 0) {
+            dues.setLeftOn(entry.id(), today);
+            return;
+        }
+        dues.setWaived(entry.id(), true, reason);
+        cancelInvoice(entry);
+        dues.setLeftOn(entry.id(), today);
+    }
+
+    /**
+     * Reminds the members still owing under a period once, after its due date, with what is left and where to pay
+     * it. The reminder is recorded first, in the same transaction, so it goes out once; a plan of its own gets none.
+     *
+     * @param period the period
+     * @return whether this call sent the reminder; false where it went out before
+     */
+    boolean remindOverdue(FinanceDuesPlan period) {
+        if (period.feeId() == null) return false;
+        return Transactions.call(() -> {
+            boolean claimed = dues.claimOverdueReminder(period.id());
+            if (!claimed) return false;
+            var owed = owedOf(period, entry -> entry.status() == DuesStatus.OPEN);
+            if (!owed.isEmpty()) {
+                eventBus.publish(new DuesOverdue(period.stationId(), period.id(), period.name(), owed));
+            }
+            log.info("Reminded {} member(s) still owing under period {}", owed.size(), period.id());
+            return true;
+        });
     }
 
     private FinanceDuesPlan requireStored(int stationId, int planId) {

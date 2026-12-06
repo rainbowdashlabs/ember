@@ -73,6 +73,16 @@ describe('notificationMessage', () => {
         expect(message.startsWith('notification.financeDuesOwedPayee')).toBe(true)
     })
 
+    it('shows overdue dues with the amount in euros and the transfer details', () => {
+        const message = notificationMessage(t, {
+            type: NotificationType.FINANCE_DUES_OVERDUE,
+            localeKey: 'notification.financeDuesOverdue',
+            params: {planName: 'Mitgliedsbeitrag 2027', amount: '2500', payee: 'Förderverein', iban: 'DE89370400440532013000', purpose: 'B7K3F9Q Mitgliedsbeitrag 2027 Anna'},
+        })
+        expect(message.startsWith('notification.financeDuesOverdueTransfer')).toBe(true)
+        expect(message).toContain('25,00')
+    })
+
     it('shows an older owed dues notice by the plan only', () => {
         const message = notificationMessage(t, {
             type: NotificationType.FINANCE_DUES_OWED,

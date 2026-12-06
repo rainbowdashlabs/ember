@@ -3,5 +3,8 @@
     "paid": "Bezahlt am {date}",
     "account": "{account}",
     "booking": "Buchung {year}-{number}"
+  },
+  "dues": {
+    "leftBeforeDue": "Vor dem Fälligkeitstag nicht mehr unter den Zahlenden"
   }
 }

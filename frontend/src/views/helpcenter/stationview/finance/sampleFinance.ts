@@ -349,7 +349,7 @@ const SAMPLE_REFERENCES = ['B7K3F9Q', 'B4MX2PH', 'B8HR5TY', 'B2WD6NH', 'B9QA3K5'
 function dues(id: number, memberName: string, status: DuesStatus, amountCents: number, paidCents: number, parts: Partial<FinanceDuesEntry> = {}): FinanceDuesEntry {
     return {
         id, planId: 1, stationId: STATION, memberId: id, memberName, amountCents, minimumCents: amountCents, reference: SAMPLE_REFERENCES[id % SAMPLE_REFERENCES.length] ?? 'B7K3F9Q', paidCents, status, waiveReason: '', unregistered: false, amountSet: false,
-        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, ...parts,
+        planName: 'Mitgliedsbeitrag 2026', year: 2026, dueOn: '2026-03-31', accountId: 1, fundId: 1, sourceEventId: null, sourceEventDate: null, documentId: null, createdAt: CREATED, updatedAt: CREATED, partnerAccountId: null, leftOn: null, ...parts,
     }
 }
 

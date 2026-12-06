@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -82,6 +83,24 @@ class FinanceDuesRoutesTest {
         assertEquals(FinanceRefusal.DUES_ENTRY_NOT_HERE, refusalOf(outOfReach));
         verify(dues).pay(any(), eq(entry), eq(LocalDate.of(2027, 3, 1)), isNull(), isNull());
         verify(dues).undoPayment(any(), eq(entry), eq(12));
+    }
+
+    /** Adding members to a period or removing their dues answers with the refusal that its payers come from the fee. */
+    @Test
+    void aPeriodRefusesMembersByHand() {
+        var entry = entry();
+        when(guards.requireEntry(any(), eq(5))).thenReturn(entry);
+        when(guards.requirePlan(any(), eq(2))).thenReturn(null);
+        when(dues.addMembers(any(), any(), any())).thenThrow(FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE.raise());
+        doThrow(FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE.raise()).when(dues).removeEntry(any(), eq(entry));
+        var session = harness.as(TestSessions.member(STATION));
+
+        var added = harness.request(client -> client.post(
+                PREFIX + "/finance/dues/plans/2/entries", RouteHarness.body("{\"memberIds\":[4]}"), session));
+        var removed = harness.request(client -> client.delete(PREFIX + "/finance/dues/entries/5", null, session));
+
+        assertEquals(FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE, refusalOf(added));
+        assertEquals(FinanceRefusal.DUES_PERIOD_PAYERS_FROM_FEE, refusalOf(removed));
     }
 
     private static FinanceBooking booking() {
@@ -193,6 +212,7 @@ class FinanceDuesRoutesTest {
                 null,
                 Instant.EPOCH,
                 Instant.EPOCH,
+                null,
                 null);
     }
 }

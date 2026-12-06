@@ -196,4 +196,5 @@ export default {
     'FI-218': 'Ein Zeitraum eines wiederkehrenden Beitrags bleibt bestehen. Einzelne Beiträge lassen sich stattdessen erlassen',
     'FI-219': 'Ein wiederkehrender Beitrag beginnt in diesem oder im nächsten Jahr',
     'FI-220': 'Ein wiederkehrender Beitrag, der schon einen Zeitraum eröffnet hat, behält sein erstes Jahr',
+    'FI-221': 'Wer in einem Zeitraum zahlt, folgt den Zahlenden des wiederkehrenden Beitrags. Ändere sie dort, oder erlasse den Beitrag eines Mitglieds, das nicht zahlen soll',
 }

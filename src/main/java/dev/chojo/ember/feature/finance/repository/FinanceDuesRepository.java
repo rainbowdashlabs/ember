@@ -67,7 +67,7 @@ public class FinanceDuesRepository {
             SELECT
                 e.id, e.plan_id, e.member_id, e.member_name, e.amount_cents, e.minimum_cents, e.reference, e.waived,
                 e.waive_reason, e.unregistered,
-                e.amount_set,
+                e.amount_set, e.left_on,
                 e.document_id, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, p.account_id, p.fund_id, p.source_event_id, p.source_event_date,
                 p.partner_account_id,
@@ -261,6 +261,74 @@ public class FinanceDuesRepository {
         return exists(
                 "SELECT 1 FROM finance_dues_plan WHERE fee_id = :fee_id AND year = :year;",
                 call().bind("fee_id", feeId).bind("year", year));
+    }
+
+    /**
+     * The periods of a year that the active standing fees of a station opened, the ones whose payers still change.
+     *
+     * @param stationId the station
+     * @param year      the year
+     * @return the plans with their rates
+     */
+    public List<FinanceDuesPlan> findOpenPeriods(int stationId, int year) {
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE p.station_id = :station_id
+                  AND p.year = :year
+                  AND EXISTS (SELECT 1 FROM finance_dues_fee f WHERE f.id = p.fee_id AND f.active)
+                GROUP BY p.id
+                ORDER BY p.id;""")
+                .single(call().bind("station_id", stationId).bind("year", year))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
+     * The periods of standing fees, of every station, whose members still owing were not reminded yet and whose due
+     * date lies on or after a day.
+     *
+     * @param dueFrom the earliest due date looked at
+     * @return the plans with their rates
+     */
+    public List<FinanceDuesPlan> findUnremindedPeriods(LocalDate dueFrom) {
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE p.fee_id IS NOT NULL
+                  AND p.overdue_sent_at IS NULL
+                  AND p.due_on >= :due_from
+                GROUP BY p.id
+                ORDER BY p.station_id, p.id;""")
+                .single(call().bind("due_from", dueFrom))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
+     * Records that the members still owing under a period were reminded, unless they were already.
+     *
+     * @param planId the period
+     * @return whether this call recorded it; false where it was recorded before
+     */
+    public boolean claimOverdueReminder(int planId) {
+        var claim = query("""
+                UPDATE finance_dues_plan SET overdue_sent_at = now()
+                WHERE id = :id
+                  AND fee_id IS NOT NULL
+                  AND overdue_sent_at IS NULL;""");
+        var update = claim.single(call().bind("id", planId)).update();
+        return update.changed();
+    }
+
+    /**
+     * Sets or clears the day the member of an entry left the payers of its standing fee.
+     *
+     * @param entryId the entry
+     * @param leftOn  the day they left, or null now that they belong to them again
+     */
+    public void setLeftOn(int entryId, @Nullable LocalDate leftOn) {
+        query("UPDATE finance_dues_entry SET left_on = :left_on, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", entryId).bind("left_on", leftOn))
+                .update();
     }
 
     /**

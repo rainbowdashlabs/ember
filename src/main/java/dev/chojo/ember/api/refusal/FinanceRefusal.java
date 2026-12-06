@@ -688,7 +688,13 @@ public enum FinanceRefusal implements Refusal {
     DUES_FEE_FIRST_YEAR_OUT_OF_RANGE(219, HttpStatus.BAD_REQUEST, "A fee starts in this year or the next"),
 
     /** A change of the first year of a standing fee that opened a period already. */
-    DUES_FEE_FIRST_YEAR_FIXED(220, HttpStatus.CONFLICT, "A fee that opened a period keeps its first year");
+    DUES_FEE_FIRST_YEAR_FIXED(220, HttpStatus.CONFLICT, "A fee that opened a period keeps its first year"),
+
+    /** Members added to or removed from a period of a standing fee by hand, whose payers decide who owes. */
+    DUES_PERIOD_PAYERS_FROM_FEE(
+            221,
+            HttpStatus.CONFLICT,
+            "Who owes under a period follows the fee's payers; change them there, or let a member's dues go");
 
     private final Definition definition;
 

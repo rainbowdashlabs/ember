@@ -7,7 +7,9 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesFee;
+import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -16,21 +18,30 @@ import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.i18n.Localizer;
 import dev.chojo.ember.lifecycle.Schedule;
 import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskSource;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Opens the yearly periods of the standing fees. Each run looks at every active fee on the day it is at the fee's
@@ -42,12 +53,20 @@ import java.util.Map;
  * or before the due date, or, where the fee takes members in the year they join, in that year or earlier. A fee that
  * cannot open now, because its partner does not answer or its target takes no dues, is logged and looked at again
  * on the next run; one fee never keeps the others from opening.
+ *
+ * <p>While a period is open, a change of the station's people or of a member's join date brings its entries in line
+ * with who pays now ({@link #reconcile}). From the day after its due date, the members still owing are reminded
+ * once ({@link #remindDue}); both run in the same task.
  */
 @Singleton
 public class FinanceDuesPeriodService implements TaskSource {
     private static final Logger log = LoggerFactory.getLogger(FinanceDuesPeriodService.class);
     private static final Duration START_DELAY = Duration.ofMinutes(3);
     private static final Duration INTERVAL = Duration.ofHours(1);
+    /** How long after its due date a period still sends its reminder, for a run that was missed. */
+    private static final Period REMINDER_REACH = Period.ofDays(31);
+
+    private static final Localizer LOCALIZER = new Localizer();
 
     private final FinanceDuesFeeRepository fees;
     private final FinanceDuesRepository plans;
@@ -55,6 +74,7 @@ public class FinanceDuesPeriodService implements TaskSource {
     private final RestrictionService restrictions;
     private final StationMemberRepository members;
     private final StationRepository stations;
+    private final Clock clock;
 
     @Inject
     public FinanceDuesPeriodService(
@@ -64,18 +84,154 @@ public class FinanceDuesPeriodService implements TaskSource {
             RestrictionService restrictions,
             StationMemberRepository members,
             StationRepository stations) {
+        this(fees, plans, dues, restrictions, members, stations, Clock.systemUTC());
+    }
+
+    /** Builds the service with its own clock, so a test sets the day it is. */
+    FinanceDuesPeriodService(
+            FinanceDuesFeeRepository fees,
+            FinanceDuesRepository plans,
+            FinanceDuesService dues,
+            RestrictionService restrictions,
+            StationMemberRepository members,
+            StationRepository stations,
+            Clock clock) {
         this.fees = fees;
         this.plans = plans;
         this.dues = dues;
         this.restrictions = restrictions;
         this.members = members;
         this.stations = stations;
+        this.clock = clock;
     }
 
     @Override
     public List<ScheduledTask> scheduledTasks() {
-        return List.of(new ScheduledTask(
-                "finance-dues-periods", Schedule.fixedDelay(START_DELAY, INTERVAL), () -> openDue(Instant.now())));
+        return List.of(new ScheduledTask("finance-dues-periods", Schedule.fixedDelay(START_DELAY, INTERVAL), () -> {
+            var now = Instant.now();
+            openDue(now);
+            remindDue(now);
+        }));
+    }
+
+    /**
+     * Reminds once the members still owing under every period whose due date has passed at its station, from the
+     * day after the due date on. A period that opened after its due date sends none, its members having just been
+     * asked; a period due longer ago than {@link #REMINDER_REACH} is left alone, so a station
+     * that was moved or restored does not remind of old dues.
+     *
+     * @param now the moment
+     * @return how many periods sent their reminder
+     */
+    public int remindDue(Instant now) {
+        var earliest = LocalDate.ofInstant(now, ZoneOffset.UTC).minus(REMINDER_REACH);
+        return remind(plans.findUnremindedPeriods(earliest), now);
+    }
+
+    /**
+     * Reminds once the members still owing under some periods whose due date has passed at their station.
+     *
+     * @param candidates the periods
+     * @param now        the moment
+     * @return how many periods sent their reminder
+     */
+    int remind(List<FinanceDuesPlan> candidates, Instant now) {
+        var zones = new HashMap<Integer, ZoneId>();
+        int reminded = 0;
+        for (var period : candidates) {
+            try {
+                var zone = zones.computeIfAbsent(period.stationId(), this::zoneOf);
+                boolean overdue = LocalDate.ofInstant(now, zone).isAfter(period.dueOn());
+                boolean openedBeforeDue =
+                        !LocalDate.ofInstant(period.createdAt(), zone).isAfter(period.dueOn());
+                if (overdue && openedBeforeDue && dues.remindOverdue(period)) reminded++;
+            } catch (RuntimeException e) {
+                log.warn("Period {} sent no reminder this time", period.id(), e);
+            }
+        }
+        return reminded;
+    }
+
+    /**
+     * Brings the open periods of a station in line with who pays them now, after the station's people or a
+     * member's join date changed. Only the periods of the year it is at the station count, of fees still active.
+     *
+     * <p>A member of the payers without dues in the period came in: they owe where the day they came in allows it
+     * under the fee's join rule. That day is their join date where it lies after the period opened, or where it was
+     * the join date that just changed; otherwise they came in through a group or tag today. A member with dues who
+     * no longer pays left: someone gone from the payers is freed only before the due date, someone whose join date
+     * no longer lets them pay is freed whenever. A member marked as left who pays again came back.
+     *
+     * @param stationId      the station
+     * @param joinDateEdited the member whose join date just changed, or null where the station's people changed
+     */
+    public void reconcile(int stationId, @Nullable Integer joinDateEdited) {
+        var station = stations.findById(stationId).orElse(null);
+        var zone = StationFormat.timezoneOf(station);
+        var today = LocalDate.now(clock.withZone(zone));
+        String reason = LOCALIZER
+                .get("finance", StationFormat.languageOf(station), "dues")
+                .getOrDefault("leftBeforeDue", "");
+        for (var period : plans.findOpenPeriods(stationId, today.getYear())) {
+            try {
+                var fee = fees.findFee(stationId, Objects.requireNonNull(period.feeId()))
+                        .orElse(null);
+                if (fee == null) continue;
+                var openedOn = LocalDate.ofInstant(period.createdAt(), zone);
+                reconcile(period, fee, today, openedOn, joinDateEdited, reason);
+            } catch (RuntimeException e) {
+                log.warn("Period {} was not brought in line with its payers this time", period.id(), e);
+            }
+        }
+    }
+
+    private void reconcile(
+            FinanceDuesPlan period,
+            FinanceDuesFee fee,
+            LocalDate today,
+            LocalDate openedOn,
+            @Nullable Integer joinDateEdited,
+            String reason) {
+        int year = period.year();
+        var dueOn = period.dueOn();
+        var audience = restrictions.audienceOf(RestrictionType.FINANCE_DUES_FEE_PAYERS, fee.id());
+        Set<Integer> payers = new HashSet<>(restrictions.membersIn(fee.stationId(), audience));
+        var entries = plans.findEntries(period.id());
+        var concerned = new HashSet<>(payers);
+        entries.stream()
+                .map(FinanceDuesEntry::memberId)
+                .filter(Objects::nonNull)
+                .forEach(concerned::add);
+        Map<Integer, LocalDate> joined = new HashMap<>();
+        for (StationMember member : members.findByIds(List.copyOf(concerned))) {
+            joined.put(member.id(), member.joinDate());
+        }
+        var withEntry = new HashSet<Integer>();
+        var returned = new ArrayList<Integer>();
+        var left = new ArrayList<Integer>();
+        for (var entry : entries) {
+            Integer memberId = entry.memberId();
+            if (memberId == null) continue;
+            withEntry.add(memberId);
+            var joinDate = joined.get(memberId);
+            boolean paying = payers.contains(memberId);
+            boolean owes = paying && joinDate != null && pays(fee.joinRule(), joinDate, year, dueOn);
+            if (entry.leftOn() != null) {
+                if (owes) returned.add(memberId);
+            } else if (!owes && (paying || today.isBefore(dueOn))) {
+                left.add(memberId);
+            }
+        }
+        var joining = new ArrayList<Integer>();
+        for (int memberId : payers) {
+            var joinDate = joined.get(memberId);
+            if (withEntry.contains(memberId) || joinDate == null) continue;
+            boolean byJoinDate =
+                    joinDate.isAfter(openedOn) || Integer.valueOf(memberId).equals(joinDateEdited);
+            var cameIn = byJoinDate || joinDate.isAfter(today) ? joinDate : today;
+            if (pays(fee.joinRule(), cameIn, year, dueOn)) joining.add(memberId);
+        }
+        dues.reconcilePeriod(period, joining, returned, left, today, reason);
     }
 
     /**

@@ -5,8 +5,12 @@
  */
 package dev.chojo.ember.feature.finance.handler;
 
+import dev.chojo.ember.event.events.DuesOverdue;
 import dev.chojo.ember.event.events.DuesOwed;
 import dev.chojo.ember.event.events.DuesPaid;
+import dev.chojo.ember.event.events.MemberJoinDateChanged;
+import dev.chojo.ember.event.events.StationAudienceChanged;
+import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
 import dev.chojo.ember.feature.notifications.entity.NotificationParams;
@@ -23,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /** Who hears about dues: the members who owe them, and a member whose dues are paid in full. */
@@ -67,6 +72,41 @@ class DuesHandlersTest {
         assertEquals("TRANSFER", transfer.getValue().params().variant());
         assertEquals("PAYEE", cash.getValue().params().variant());
         assertNull(new NotificationParams.DuesOwed("Beitrag 2026").variant());
+    }
+
+    /** Each member still owing after the due date is reminded once, with where to pay. */
+    @Test
+    void overdueDuesGoToEachMemberStillOwing() {
+        new DuesOverdueHandler(notifier)
+                .handle(new DuesOverdue(
+                        STATION,
+                        1,
+                        "Beitrag 2027",
+                        List.of(new DuesOwed.Owed(4, 3000, "Förderverein", "DE89370400440532013000", "B7K3F9Q"))));
+
+        verify(notifier)
+                .notify(
+                        eq(StationAudience.member(4)),
+                        eq(NotificationType.FINANCE_DUES_OVERDUE),
+                        any(NotificationData.class),
+                        eq(Delivery.EVERY_TIME));
+    }
+
+    /**
+     * A change of a station's people brings its open periods in line; a change of an account alone does not, and a
+     * changed join date carries the member.
+     */
+    @Test
+    void peopleAndJoinDatesBringThePeriodsInLine() {
+        var periods = mock(FinanceDuesPeriodService.class);
+
+        new DuesPeopleChangedHandler(() -> periods).handle(StationAudienceChanged.at(STATION));
+        new DuesPeopleChangedHandler(() -> periods).handle(StationAudienceChanged.ofAccount(7));
+        new DuesJoinDateHandler(() -> periods).handle(new MemberJoinDateChanged(STATION, 9));
+
+        verify(periods).reconcile(STATION, null);
+        verify(periods).reconcile(STATION, 9);
+        verify(periods, never()).reconcile(eq(0), any());
     }
 
     /** A member whose dues are paid in full is notified. */

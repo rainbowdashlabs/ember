@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:4b102fb7f97582441ce1e04046be4c2dc52b357afcab1144c8e21cd3b0d47db9",
-  "generatedAt": "2026-12-06T17:42:09Z",
+  "schemaHash": "sha256:09cbcf0057c7738bc16c8344456058fea1fe4430b2b41ffa12b861bd3aed5151",
+  "generatedAt": "2026-12-06T18:03:26Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -18286,7 +18286,7 @@
     "finance_dues_entry": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:5b5527c2350a87ae3a32d79cbba3299dec7e33f18a3fbf1b0621b8475ceb0a57",
+      "tableHash": "sha256:a6fc35a58b2163ce5c033c6a7a4ebc8accd4f1d6b0dfb92e6f29d2270996e303",
       "columns": [
         {
           "name": "id",
@@ -18364,6 +18364,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the amount was set by hand for this member, which a change of the plan's amounts leaves as it is."
+        },
+        {
+          "name": "left_on",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The day the member left the payers of the standing fee whose period the entry is in, NULL while they belong to them. Dues without payments are let go then; dues with payments stay for the bookkeepers. Cleared when the member comes back."
         },
         {
           "name": "created_at",
@@ -18860,7 +18867,7 @@
     "finance_dues_plan": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:6a3ffa06ded6a054a259786f3f741e7ca676f3fbf36ab410f1ca267efbbda690",
+      "tableHash": "sha256:357089128382938131ebd652f8ae304d72a47ac092f47d2b1900d37ceb27446d",
       "columns": [
         {
           "name": "id",
@@ -18924,6 +18931,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether a member may set the amount of their own open dues higher, never below what the plan asks of them."
+        },
+        {
+          "name": "overdue_sent_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the members still owing were reminded once after the due date, for a period of a standing fee; NULL while they were not, and for a plan of its own, which sends no such reminder."
         },
         {
           "name": "source_event_id",

@@ -209,7 +209,9 @@ public class NotificationText {
             params.put("status", registrationStatusWords(locale, p));
         }
         localizeDateParams(locale, params);
-        if (n.type() == NotificationType.FINANCE_DUES_OWED) localizeAmountParam(locale, params);
+        if (n.type() == NotificationType.FINANCE_DUES_OWED || n.type() == NotificationType.FINANCE_DUES_OVERDUE) {
+            localizeAmountParam(locale, params);
+        }
         localizeChangedParts(locale, params);
 
         String template = templateFor(templates, localeKey, n, params);
@@ -413,8 +415,8 @@ public class NotificationText {
     }
 
     /**
-     * Writes the amount of owed dues, in euro cents, the way the reader's language writes money, such as {@code 60,00
-     * €} in German and {@code €60.00} in English. A value that is not a whole number is left as it is.
+     * Writes the amount of owed or overdue dues, in euro cents, the way the reader's language writes money, such as
+     * {@code 60,00 €} in German and {@code €60.00} in English. A value that is not a whole number is left as it is.
      */
     private static void localizeAmountParam(String locale, Map<String, String> params) {
         params.computeIfPresent(AMOUNT_PARAM, (key, value) -> {

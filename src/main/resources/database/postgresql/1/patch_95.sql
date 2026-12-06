@@ -620,6 +620,7 @@ CREATE TABLE ember_schema.finance_dues_plan
     amount_cents      BIGINT      NOT NULL CHECK (amount_cents BETWEEN 1 AND 99999999999),
     due_on            DATE        NOT NULL,
     members_raise     BOOLEAN     NOT NULL DEFAULT FALSE,
+    overdue_sent_at   TIMESTAMPTZ,
     source_event_id   INTEGER REFERENCES ember_schema.station_event (id) ON DELETE SET NULL,
     source_event_date DATE,
     created_by        INTEGER REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
@@ -642,6 +643,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_plan.year IS 'The year the dues are 
 COMMENT ON COLUMN ember_schema.finance_dues_plan.amount_cents IS 'What a member owes in euro cents where none of the rates matches their groups or tags.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.due_on IS 'The day the dues are due.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.members_raise IS 'Whether a member may set the amount of their own open dues higher, never below what the plan asks of them.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.overdue_sent_at IS 'When the members still owing were reminded once after the due date, for a period of a standing fee; NULL while they were not, and for a plan of its own, which sends no such reminder.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.source_event_id IS 'References the appointment whose accepted sign-ups the plan follows as a payment request, or NULL for a plan of its own payers. NULL again once the appointment is removed; the entries stay.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.source_event_date IS 'The date of that appointment whose sign-ups the plan follows, NULL where it follows none.';
 COMMENT ON COLUMN ember_schema.finance_dues_plan.created_by IS 'References the member who set the plan up, NULL when unknown.';
@@ -682,6 +684,7 @@ CREATE TABLE ember_schema.finance_dues_entry
     waive_reason  TEXT        NOT NULL DEFAULT '',
     unregistered  BOOLEAN     NOT NULL DEFAULT FALSE,
     amount_set    BOOLEAN     NOT NULL DEFAULT FALSE,
+    left_on       DATE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (plan_id, member_id),
@@ -705,6 +708,7 @@ COMMENT ON COLUMN ember_schema.finance_dues_entry.minimum_cents IS 'The least th
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waived IS 'Whether the dues were let go, whatever was paid on them so far.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.waive_reason IS 'Why the dues were let go, shown to the bookkeepers and the member; empty otherwise.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.amount_set IS 'Whether the amount was set by hand for this member, which a change of the plan''s amounts leaves as it is.';
+COMMENT ON COLUMN ember_schema.finance_dues_entry.left_on IS 'The day the member left the payers of the standing fee whose period the entry is in, NULL while they belong to them. Dues without payments are let go then; dues with payments stay for the bookkeepers. Cleared when the member comes back.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.created_at IS 'When the entry was made.';
 COMMENT ON COLUMN ember_schema.finance_dues_entry.updated_at IS 'When the entry was last changed.';
 
