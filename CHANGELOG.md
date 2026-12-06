@@ -2,7 +2,11 @@
 
 ## v26.27.2
 
-Enumeration questions show their question type and points when opened in the editor.
+The question list of a quiz catalog shows the answers of every question, wrong ones included. Enumeration questions show their question type and points when opened in the editor.
+
+### Improvements
+
+- **Question list of a quiz catalog.** Every question in the list shows its answers right away, with the wrong options and words marked, so it no longer has to be opened to be read. A switch "Show answers" above the list hides them again and is remembered in the browser. An opened question closes by a click on its header. Closing a question with changes not yet saved asks before they are discarded.
 
 ### Fixes
 

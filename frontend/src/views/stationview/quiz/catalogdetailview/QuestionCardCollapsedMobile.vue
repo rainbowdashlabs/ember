@@ -45,6 +45,7 @@ const { t } = useI18n()
         <QuestionHeadline :question="question"/>
       </div>
     </div>
+    <slot name="answers"/>
     <div class="flex items-center justify-end gap-2 border-t border-bg-light-accent dark:border-bg-dark-accent pt-2 mt-2">
       <SecondaryButton :icon="['fas', 'pen']" @click="emit('edit')">
         {{ t('common.edit') }}

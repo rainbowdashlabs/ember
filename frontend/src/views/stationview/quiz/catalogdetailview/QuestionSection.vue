@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { ref, toRef, watch } from 'vue'
+import { onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirmAction } from '@/composables/useConfirmAction'
 import ReadonlyQuestionList from './ReadonlyQuestionList.vue'
@@ -21,6 +21,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import BatchActionModal from './BatchActionModal.vue'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport } from '@/api/generated/schema'
 import { quiz } from '@/api'
+import { getItem, setItem } from '@/api/storage'
 import type { Failure } from '@/util/failure'
 
 const props = defineProps<{
@@ -57,6 +58,7 @@ const {
   questionHasImage,
   questionConfig,
   questionExists,
+  questionDirty,
   expandNewQuestion,
   expandEditQuestion,
   onQuestionTypeChange,
@@ -79,6 +81,35 @@ const {
   hasSelection,
   selectedHasMc,
 } = useQuestionListState(toRef(props, 'questions'), type => t(`quiz.questionTypes.${type}`))
+
+const {
+  show: showDiscardModal,
+  request: requestDiscard,
+  confirm: discardChanges,
+} = useConfirmAction<() => void>({
+  onConfirm: async leave => leave(),
+  onSuccess: () => emit('updated'),
+})
+
+/**
+ * Leaves the open editor the way asked, after asking first where it holds changes not yet saved.
+ *
+ * <p>Discarding reads the catalog again, because removing the picture of a stored question takes effect
+ * at once and is not undone by discarding.
+ */
+function leaveEditor(leave: () => void) {
+  if (questionDirty.value) requestDiscard(leave)
+  else leave()
+}
+
+const SHOW_ANSWERS_STORAGE_KEY = 'quizCatalog.showAnswers'
+const showAnswers = ref(true)
+
+onMounted(() => {
+  showAnswers.value = getItem(SHOW_ANSWERS_STORAGE_KEY) !== 'false'
+})
+
+watch(showAnswers, shown => setItem(SHOW_ANSWERS_STORAGE_KEY, String(shown)))
 
 const deleteFailure = ref<Failure | null>(null)
 
@@ -122,7 +153,7 @@ function onBatchDone() {
 
 <template>
   <div v-if="!readonly" class="space-y-3">
-    <QuestionSectionToolbar :catalog-id="catalogId" @create="expandNewQuestion" />
+    <QuestionSectionToolbar :catalog-id="catalogId" @create="leaveEditor(expandNewQuestion)" />
 
     <NeutralContainer v-if="expandedQuestion === 'new'">
       <QuestionInlineEditor
@@ -142,7 +173,7 @@ function onBatchDone() {
         @select-image="onImageSelected"
         @remove-image="removeImage"
         @save="saveQuestion"
-        @cancel="collapseQuestion"
+        @cancel="leaveEditor(collapseQuestion)"
       />
     </NeutralContainer>
 
@@ -150,6 +181,7 @@ function onBatchDone() {
       v-if="questions.length > 0"
       v-model:type="filterType"
       v-model:category="filterCategory"
+      v-model:show-answers="showAnswers"
       :categories="categories"
       :type-options="questionTypeOptions"
       :filtered-count="filteredQuestions.length"
@@ -179,6 +211,7 @@ function onBatchDone() {
         v-model:editor-config="questionConfig"
         :question="q"
         :expanded="expandedQuestion === q.id"
+        :show-answers="showAnswers"
         :selected="selectedIds.has(q.id)"
         :reports="reportsFor(q.id)"
         :category-name="getCategoryName(q.categoryId)"
@@ -188,13 +221,13 @@ function onBatchDone() {
         :editor-auth-image-src="questionAuthImageSrc"
         :editor-has-image="questionHasImage"
         @toggle-select="toggleSelect(q.id)"
-        @edit="expandEditQuestion(q)"
+        @edit="leaveEditor(() => expandEditQuestion(q))"
         @delete="confirmDeleteQuestion(q)"
         @update:editor-question-type="onQuestionTypeChange"
         @select-image="onImageSelected"
         @remove-image="removeImage"
         @save="saveQuestion"
-        @cancel="collapseQuestion"
+        @cancel="leaveEditor(collapseQuestion)"
         @report-acknowledged="emit('updated')"
         @report-error="(refused: Failure) => emit('error', refused)"
       />
@@ -208,6 +241,15 @@ function onBatchDone() {
       :title="t('common.delete')"
       :message="t('quiz.questions.deleteConfirm')"
       @confirm="deleteQuestion"
+  />
+
+  <ConfirmDeleteModal
+      v-model="showDiscardModal"
+      :title="t('quiz.questions.discardTitle')"
+      :message="t('quiz.questions.discardMessage')"
+      :confirm-label="t('quiz.questions.discardConfirm')"
+      confirm-test-id="question-discard-confirm"
+      @confirm="discardChanges"
   />
 
   <BatchActionModal

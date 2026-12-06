@@ -5,7 +5,8 @@
  */
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import MutedIconButton from '@/components/button/MutedIconButton.vue'
+import BareButton from '@/components/button/BareButton.vue'
+import AppIcon from '@/components/display/AppIcon.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import QuestionEditor from '../QuestionEditor.vue'
 import type { QuizCategory, QuizQuestionType } from '@/api/generated/schema'
@@ -38,10 +39,17 @@ const { t } = useI18n()
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <SubHeader>{{ isEditing ? t('quiz.questions.edit') : t('quiz.questions.create') }}</SubHeader>
-      <MutedIconButton :icon="['fas', 'xmark']" :label="t('common.close')" hover="error" @click="emit('cancel')" />
-    </div>
+    <SubHeader>
+      <BareButton
+        class="group flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+        :title="t('common.close')"
+        data-testid="question-editor-close"
+        @click="emit('cancel')"
+      >
+        <span>{{ isEditing ? t('quiz.questions.edit') : t('quiz.questions.create') }}</span>
+        <AppIcon :icon="['fas', 'xmark']" class="text-(--text-muted) group-hover:text-error" aria-hidden="true" />
+      </BareButton>
+    </SubHeader>
     <QuestionEditor
       v-model:title="title"
       v-model:description="description"

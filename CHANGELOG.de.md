@@ -2,7 +2,11 @@
 
 ## v26.27.2
 
-Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.
+Die Fragenliste eines Fragenkatalogs zeigt zu jeder Frage die Antworten, die falschen eingeschlossen. Aufzählungsfragen zeigen im Editor ihren Fragetyp und ihre Punkte.
+
+### Verbesserungen
+
+- **Fragenliste eines Fragenkatalogs.** Jede Frage in der Liste zeigt gleich ihre Antworten, falsche Antwortmöglichkeiten und Wörter gekennzeichnet. Zum Lesen muss sie nicht mehr geöffnet werden. Ein Schalter „Antworten anzeigen“ über der Liste blendet sie wieder aus und bleibt im Browser gespeichert. Eine geöffnete Frage schließt sich mit einem Klick auf ihre Kopfzeile. Beim Schließen mit ungespeicherten Änderungen kommt vorher eine Rückfrage.
 
 ### Fehlerbehebungen
 

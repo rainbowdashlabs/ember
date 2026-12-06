@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import { computed, ref, type Ref } from 'vue'
+import { computed, nextTick, ref, type Ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 import { quiz } from '@/api'
@@ -47,6 +47,36 @@ export function useQuestionForm(
   const questionAutoPoints = ref(true)
   const questionConfig = ref<Record<string, unknown>>({})
   const questionExists = computed(() => editingQuestion.value !== null)
+  const pristine = ref<string | null>(null)
+  const questionDirty = computed(() => expandedQuestion.value !== null
+      && pristine.value !== null
+      && pristine.value !== editorState())
+
+  /** Everything the open editor holds that saving would write, as one comparable text. */
+  function editorState(): string {
+    return JSON.stringify([
+      questionTitle.value,
+      questionDescription.value,
+      questionType.value,
+      questionCategoryId.value,
+      questionPoints.value,
+      questionAutoPoints.value,
+      questionConfig.value,
+      image.hasImage.value,
+      image.preview.value,
+      Object.keys(matchPictures.pending.value).sort(),
+    ])
+  }
+
+  /**
+   * Remembers what the editor holds once it has opened. The config editors settle their config while they
+   * mount, so the state is taken after that render and not when the question is loaded.
+   */
+  async function rememberPristine() {
+    pristine.value = null
+    await nextTick()
+    pristine.value = editorState()
+  }
 
   function expandNewQuestion() {
     if (expandedQuestion.value === 'new') {
@@ -64,6 +94,7 @@ export function useQuestionForm(
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
     expandedQuestion.value = 'new'
+    void rememberPristine()
   }
 
   function expandEditQuestion(q: QuizQuestion) {
@@ -82,6 +113,7 @@ export function useQuestionForm(
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
     expandedQuestion.value = q.id
+    void rememberPristine()
   }
 
   function onQuestionTypeChange(val: QuizQuestionType) {
@@ -152,6 +184,7 @@ export function useQuestionForm(
     questionHasImage: image.hasImage,
     questionConfig,
     questionExists,
+    questionDirty,
     expandNewQuestion,
     expandEditQuestion,
     onQuestionTypeChange,

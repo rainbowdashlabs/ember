@@ -11340,6 +11340,10 @@ export default {
             allTypes: 'Alle Fragetypen',
             allCategories: 'Alle Kategorien',
             deleteConfirm: 'Möchtest du diese Frage wirklich löschen?',
+            discardTitle: 'Änderungen verwerfen?',
+            discardMessage: 'Die Frage hat Änderungen, die noch nicht gespeichert sind. Beim Schließen gehen sie verloren.',
+            discardConfirm: 'Verwerfen',
+            showAnswers: 'Antworten anzeigen',
             type: 'Fragetyp',
             config: {
                 options: 'Antwortmöglichkeiten',

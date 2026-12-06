@@ -9,6 +9,7 @@ import QuestionCardCollapsedMobile from './QuestionCardCollapsedMobile.vue'
 import QuestionCardCollapsedDesktop from './QuestionCardCollapsedDesktop.vue'
 import QuestionInlineEditor from './QuestionInlineEditor.vue'
 import QuestionReportList from './QuestionReportList.vue'
+import ReadonlyQuestionAnswers from './ReadonlyQuestionAnswers.vue'
 import type { QuizCategory, QuizQuestion, QuizQuestionReport, QuizQuestionType } from '@/api/generated/schema'
 import type { Failure } from '@/util/failure'
 import { useBreakpoint } from '@/composables/useBreakpoint'
@@ -24,6 +25,7 @@ const editorConfig = defineModel<Record<string, unknown>>('editorConfig', {requi
 defineProps<{
   question: QuizQuestion
   expanded: boolean
+  showAnswers: boolean
   selected: boolean
   reports: QuizQuestionReport[]
   categoryName: string
@@ -59,7 +61,11 @@ const { isMobile } = useBreakpoint()
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
         @delete="emit('delete')"
-      />
+      >
+        <template v-if="showAnswers" #answers>
+          <ReadonlyQuestionAnswers :question="question" show-pictures />
+        </template>
+      </QuestionCardCollapsedMobile>
       <QuestionCardCollapsedDesktop
         v-else
         :question="question"
@@ -68,7 +74,11 @@ const { isMobile } = useBreakpoint()
         @toggle-select="emit('toggleSelect')"
         @edit="emit('edit')"
         @delete="emit('delete')"
-      />
+      >
+        <template v-if="showAnswers" #answers>
+          <ReadonlyQuestionAnswers :question="question" show-pictures />
+        </template>
+      </QuestionCardCollapsedDesktop>
     </template>
     <QuestionInlineEditor
       v-else
