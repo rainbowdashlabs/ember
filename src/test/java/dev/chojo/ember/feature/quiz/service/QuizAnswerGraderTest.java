@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,20 @@ class QuizAnswerGraderTest {
 
     private static QuizQuestion question(QuizQuestionType type, String configJson, double points) {
         return new QuizQuestion(
-                1, 1, null, type, "Question", "", null, points, false, type.parseConfig(configJson), 0, null, null);
+                1,
+                1,
+                null,
+                type,
+                "Question",
+                "",
+                null,
+                points,
+                false,
+                type.parseConfig(configJson),
+                0,
+                null,
+                null,
+                QuizQuestionSource.HUMAN);
     }
 
     @Test

@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.util.sql.SqlSupport;
@@ -36,7 +37,7 @@ public class QuizCatalogRepository {
     private static final String QUIZ_CATEGORY_COLUMNS = "id, station_id, name, description, position";
     private static final String QUIZ_QUESTION_COLUMNS = """
             id, catalog_id, category_id, question_type, title, description, image_url, points, \
-            auto_points, config, position, created_at, updated_at""";
+            auto_points, config, position, created_at, updated_at, source""";
 
     public List<QuizCatalog> findByStation(int stationId) {
         return query("SELECT %s FROM quiz_catalog WHERE station_id = :station_id ORDER BY name;", QUIZ_CATALOG_COLUMNS)
@@ -241,6 +242,9 @@ public class QuizCatalogRepository {
                 .all();
     }
 
+    /**
+     * Creates a question written by a person.
+     */
     public QuizQuestion createQuestion(
             int catalogId,
             @Nullable Integer categoryId,
@@ -252,10 +256,36 @@ public class QuizCatalogRepository {
             boolean autoPoints,
             String config,
             int position) {
+        return createQuestion(
+                catalogId,
+                categoryId,
+                quizQuestionType,
+                title,
+                description,
+                imageUrl,
+                points,
+                autoPoints,
+                config,
+                position,
+                QuizQuestionSource.HUMAN);
+    }
+
+    public QuizQuestion createQuestion(
+            int catalogId,
+            @Nullable Integer categoryId,
+            QuizQuestionType quizQuestionType,
+            String title,
+            String description,
+            @Nullable String imageUrl,
+            double points,
+            boolean autoPoints,
+            String config,
+            int position,
+            QuizQuestionSource source) {
         return insertReturning(
                 """
-                INSERT INTO quiz_question(catalog_id, category_id, question_type, title, description, image_url, points, auto_points, config, position)
-                VALUES (:catalog_id, :category_id, :question_type, :title, :description, :image_url, :points, :auto_points, :config::JSONB, :position)
+                INSERT INTO quiz_question(catalog_id, category_id, question_type, title, description, image_url, points, auto_points, config, position, source)
+                VALUES (:catalog_id, :category_id, :question_type, :title, :description, :image_url, :points, :auto_points, :config::JSONB, :position, :source)
                 RETURNING %s;""",
                 call().bind("catalog_id", catalogId)
                         .bind("category_id", categoryId)
@@ -266,7 +296,8 @@ public class QuizCatalogRepository {
                         .bind("points", points)
                         .bind("auto_points", autoPoints)
                         .bind("config", config)
-                        .bind("position", position),
+                        .bind("position", position)
+                        .bind("source", source.name()),
                 QuizQuestion.map(),
                 QUIZ_QUESTION_COLUMNS);
     }
@@ -298,6 +329,73 @@ public class QuizCatalogRepository {
                         .bind("position", position))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Whether a test's question set, an attempt or a printed sheet holds the question. Those keep only its id, so
+     * they would show a question given another type with its new type.
+     */
+    public boolean isQuestionInUse(int id) {
+        return query("""
+                SELECT EXISTS (SELECT 1 FROM quiz_test_frozen_question WHERE question_id = :id)
+                    OR EXISTS (SELECT 1 FROM quiz_test_attempt_question WHERE question_id = :id)
+                    OR EXISTS (SELECT 1 FROM quiz_test_answer WHERE question_id = :id)
+                    OR EXISTS (SELECT 1
+                                 FROM quiz_paper_sheet sheet,
+                                      jsonb_array_elements(sheet.snapshot -> 'questions') printed
+                                WHERE (printed ->> 'questionId')::INT = :id) AS in_use;""")
+                .single(call().bind("id", id))
+                .map(row -> row.getBoolean("in_use"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
+     * Gives a question another type with the title and config written for it. The main picture is dropped from the
+     * question, since none of the types a question is converted into shows one; its file stays.
+     *
+     * @return whether the question exists
+     */
+    public boolean changeType(int id, QuizQuestionType type, String title, String config) {
+        return query("""
+                UPDATE quiz_question
+                SET question_type = :question_type, title = :title, config = :config::JSONB, image_url = NULL,
+                    updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("question_type", type.name())
+                        .bind("title", title)
+                        .bind("config", config))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Sets the source of one question.
+     *
+     * @return whether the question exists
+     */
+    public boolean updateSource(int id, QuizQuestionSource source) {
+        return query("UPDATE quiz_question SET source = :source, updated_at = now() WHERE id = :id;")
+                .single(call().bind("id", id).bind("source", source.name()))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Marks the unchecked AI questions among the given ones of a catalog as checked. Questions of another
+     * catalog, a person's questions and those already checked stay as they are.
+     *
+     * @return how many questions were marked
+     */
+    public int verifyQuestions(int catalogId, List<Integer> questionIds) {
+        if (questionIds.isEmpty()) return 0;
+        return query("""
+                UPDATE quiz_question SET source = 'AI_GENERATED_VERIFIED', updated_at = now()
+                WHERE catalog_id = :catalog_id AND source = 'AI_GENERATED' AND id = ANY(:ids);""")
+                .single(call().bind("catalog_id", catalogId).bind("ids", questionIds, PostgreSqlTypes.INTEGER))
+                .update()
+                .rows();
     }
 
     public boolean deleteQuestion(int id) {

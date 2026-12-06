@@ -130,4 +130,7 @@ export default {
     'Q-105': 'Dieser Eintrag im Prüfungsdurchgang gehört nicht zu dieser Person, es wurde nichts übernommen',
     'Q-106': 'Dieser Eintrag im Prüfungsdurchgang zählt schon für einen anderen Versuch',
     'Q-107': 'Schreib jede Antwort des Lückentextes in eckigen Klammern an ihre Stelle und ersetze jedes [?] durch sein Wort, es wurde nichts gespeichert',
+    'Q-108': 'Nur bei einer Frage, die eine KI geschrieben hat, lässt sich zwischen geprüft und ungeprüft umstellen, es wurde nichts gespeichert',
+    'Q-109': 'Diese Frage gehört zu einem Test, einem Versuch oder einem gedruckten Bogen und behält ihren Fragetyp, es wurde nichts geändert',
+    'Q-110': 'Die Antworten passen nicht zum neuen Fragetyp, es wurde nichts geändert',
 }

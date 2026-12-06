@@ -3,10 +3,10 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import { computed, ref, type Ref } from 'vue'
+import { computed, nextTick, ref, type Ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
-import { quiz } from '@/api'
+import {QuizQuestionSource, QuizQuestionType, type ConvertedQuestion, type QuizQuestion} from '@/api/generated/schema'
+import { ai, quiz } from '@/api'
 import { defaultConfigFor } from './questionDefaultConfig'
 import { useQuestionImage } from './useQuestionImage'
 import { provideMatchPictures, useMatchPictures } from './useMatchPictures'
@@ -46,7 +46,39 @@ export function useQuestionForm(
   const questionPoints = ref(1)
   const questionAutoPoints = ref(true)
   const questionConfig = ref<Record<string, unknown>>({})
+  const questionSource = ref<QuizQuestionSource>(QuizQuestionSource.HUMAN)
   const questionExists = computed(() => editingQuestion.value !== null)
+  const pristine = ref<string | null>(null)
+  const questionConverted = ref(false)
+  const questionDirty = computed(() => expandedQuestion.value !== null
+      && (questionConverted.value || pristine.value !== null && pristine.value !== editorState()))
+
+  /** Everything the open editor holds that saving would write, as one comparable text. */
+  function editorState(): string {
+    return JSON.stringify([
+      questionTitle.value,
+      questionDescription.value,
+      questionType.value,
+      questionCategoryId.value,
+      questionPoints.value,
+      questionAutoPoints.value,
+      questionConfig.value,
+      questionSource.value,
+      image.hasImage.value,
+      image.preview.value,
+      Object.keys(matchPictures.pending.value).sort(),
+    ])
+  }
+
+  /**
+   * Remembers what the editor holds once it has opened. The config editors settle their config while they
+   * mount, so the state is taken after that render and not when the question is loaded.
+   */
+  async function rememberPristine() {
+    pristine.value = null
+    await nextTick()
+    pristine.value = editorState()
+  }
 
   function expandNewQuestion() {
     if (expandedQuestion.value === 'new') {
@@ -60,10 +92,13 @@ export function useQuestionForm(
     questionCategoryId.value = null
     questionPoints.value = 1
     questionAutoPoints.value = true
+    questionSource.value = QuizQuestionSource.HUMAN
     image.reset()
     matchPictures.reset()
     questionConfig.value = defaultConfigFor(QuizQuestionType.MULTIPLE_CHOICE)
+    questionConverted.value = false
     expandedQuestion.value = 'new'
+    void rememberPristine()
   }
 
   function expandEditQuestion(q: QuizQuestion) {
@@ -78,10 +113,28 @@ export function useQuestionForm(
     questionCategoryId.value = q.categoryId
     questionPoints.value = q.points
     questionAutoPoints.value = q.autoPoints
+    questionSource.value = q.source
     image.hydrate(q)
     matchPictures.reset()
     questionConfig.value = JSON.parse(JSON.stringify(q.config ?? defaultConfigFor(q.quizQuestionType)))
+    questionConverted.value = false
     expandedQuestion.value = q.id
+    void rememberPristine()
+  }
+
+  /**
+   * Opens a question with what an AI rewrote it as: the new type, text and answers, unsaved. It counts as
+   * changed until it is saved, and saving it carries the mark that an AI wrote it, which also lets the type change.
+   * Opening a question that is open already closes it, so an open one is let go of first.
+   */
+  function expandConvertedQuestion(q: QuizQuestion, proposal: ConvertedQuestion) {
+    if (expandedQuestion.value === q.id) expandedQuestion.value = null
+    expandEditQuestion(q)
+    questionType.value = proposal.quizQuestionType
+    questionTitle.value = proposal.title
+    questionConfig.value = ai.generatedConfig(proposal.config)
+    matchPictures.reset()
+    questionConverted.value = true
   }
 
   function onQuestionTypeChange(val: QuizQuestionType) {
@@ -92,6 +145,17 @@ export function useQuestionForm(
 
   function collapseQuestion() {
     expandedQuestion.value = null
+    questionConverted.value = false
+  }
+
+  /**
+   * The source a save sends: a new question's own, and for a stored one only a change made in this editor, so a
+   * question checked elsewhere while the editor was open keeps that mark.
+   */
+  function sourceToSend(): QuizQuestionSource | null {
+    const stored = editingQuestion.value
+    if (!stored) return questionSource.value
+    return questionSource.value !== stored.source ? questionSource.value : null
   }
 
   function removeImage() {
@@ -116,6 +180,8 @@ export function useQuestionForm(
       autoPoints: questionAutoPoints.value,
       imageUrl: image.hasImage.value ? 'uploaded' : null,
       config: questionConfig.value,
+      source: questionConverted.value ? null : sourceToSend(),
+      rewrittenByAi: questionConverted.value || null,
     }
     let questionId: number
     if (editingQuestion.value) {
@@ -129,6 +195,7 @@ export function useQuestionForm(
     await image.upload(questionId)
     await storeMatchPictures(questionId, data)
     expandedQuestion.value = null
+    questionConverted.value = false
     onUpdated()
     return true
   })
@@ -151,7 +218,11 @@ export function useQuestionForm(
     questionAuthImageSrc: image.authSrc,
     questionHasImage: image.hasImage,
     questionConfig,
+    questionSource,
     questionExists,
+    questionDirty,
+    questionConverted,
+    expandConvertedQuestion,
     expandNewQuestion,
     expandEditQuestion,
     onQuestionTypeChange,

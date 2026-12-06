@@ -10,6 +10,7 @@ import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
+import QuestionSourceBadge from '@/components/quiz/QuestionSourceBadge.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type { QuizQuestion } from '@/api/generated/schema'
@@ -27,6 +28,7 @@ defineProps<{
 const emit = defineEmits<{
   toggleSelect: []
   edit: []
+  convert: []
   delete: []
 }>()
 
@@ -34,22 +36,27 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex items-center justify-between gap-4">
-    <div class="flex items-center gap-2 shrink-0" @click.stop>
-      <CheckboxInput :model-value="selected" @update:model-value="emit('toggleSelect')"/>
-    </div>
-    <div class="flex-1 min-w-0 space-y-0.5 cursor-pointer" role="presentation" @click="emit('edit')">
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <InfoBadge>{{ t(`quiz.questionTypes.${question.quizQuestionType}`) }}</InfoBadge>
-        <SecondaryBadge>{{ categoryName }}</SecondaryBadge>
-        <MutedText>{{ question.points }} {{ t('quiz.questions.points') }}</MutedText>
+  <div class="space-y-2">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2 shrink-0" @click.stop>
+        <CheckboxInput :model-value="selected" @update:model-value="emit('toggleSelect')"/>
       </div>
-      <QuestionHeadline :question="question"/>
-      <MutedText v-if="question.description" tag="p" class="truncate">{{ question.description }}</MutedText>
+      <div class="flex-1 min-w-0 space-y-0.5 cursor-pointer" role="presentation" @click="emit('edit')">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <InfoBadge>{{ t(`quiz.questionTypes.${question.quizQuestionType}`) }}</InfoBadge>
+          <SecondaryBadge>{{ categoryName }}</SecondaryBadge>
+          <QuestionSourceBadge :source="question.source"/>
+          <MutedText>{{ question.points }} {{ t('quiz.questions.points') }}</MutedText>
+        </div>
+        <QuestionHeadline :question="question"/>
+        <MutedText v-if="question.description" tag="p" class="truncate">{{ question.description }}</MutedText>
+      </div>
+      <div class="flex items-center gap-2 shrink-0" @click.stop>
+        <MutedIconButton :icon="['fas', 'wand-magic-sparkles']" :label="t('quiz.convert.action')" @click="emit('convert')" />
+        <MutedIconButton :icon="['fas', 'pen']" :label="t('common.edit')" @click="emit('edit')" />
+        <DeleteButton @click="emit('delete')" />
+      </div>
     </div>
-    <div class="flex items-center gap-2 shrink-0" @click.stop>
-      <MutedIconButton :icon="['fas', 'pen']" :label="t('common.edit')" @click="emit('edit')" />
-      <DeleteButton @click="emit('delete')" />
-    </div>
+    <slot name="answers"/>
   </div>
 </template>

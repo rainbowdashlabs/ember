@@ -12,7 +12,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import TrainingQuestionCard from '@/components/quiz/TrainingQuestionCard.vue'
 import * as publicQuiz from '@/api/publicQuiz'
 import {isQuizQuestionOf} from '@/api/quiz'
-import {QuizQuestionType, type PublicQuizQuestion, type QuizQuestion} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type PublicQuizQuestion, type QuizQuestion} from '@/api/generated/schema'
 import {moveWithin} from '@/util/reorder'
 import {renderMarkdown} from '@/util/markdown'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -103,6 +103,7 @@ function asQuizQuestion(q: PublicQuizQuestion): QuizQuestion {
         position: 0,
         createdAt: '',
         updatedAt: '',
+        source: QuizQuestionSource.HUMAN,
     }
 }
 

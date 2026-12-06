@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,20 @@ class QuizAttemptOrderTest {
 
     private static QuizQuestion question(int id, QuizQuestionType type, QuestionConfig config) {
         return new QuizQuestion(
-                id, 0, null, type, "Frage", "", null, 1, false, config, 0, Instant.EPOCH, Instant.EPOCH);
+                id,
+                0,
+                null,
+                type,
+                "Frage",
+                "",
+                null,
+                1,
+                false,
+                config,
+                0,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN);
     }
 
     /** The order on screen is the order a sheet printed with the same seed shows under the same number. */

@@ -11,6 +11,7 @@ import { QuizQuestionType, type QuizQuestion } from '@/api/generated/schema'
 import ReadonlyImageLabel from './ReadonlyImageLabel.vue'
 import GapTextView from '@/components/quiz/GapTextView.vue'
 import ReadonlyImageMatch from './ReadonlyImageMatch.vue'
+import MutedText from '@/components/typography/MutedText.vue'
 
 const props = defineProps<{
   question: QuizQuestion
@@ -45,7 +46,8 @@ const imageText = computed(() => isQuizQuestionOf(props.question, QuizQuestionTy
     </template>
     <template v-else-if="fillBlank">
       <p v-if="fillBlank.text" class="text-sm text-(--text-muted)"><GapTextView :text="fillBlank.text" show-answers/></p>
-      <div v-if="fillBlank.distractors?.length" class="flex flex-wrap gap-1">
+      <div v-if="fillBlank.distractors?.length" class="flex flex-wrap items-center gap-1">
+        <MutedText>{{ t('quiz.questions.config.distractors') }}:</MutedText>
         <span v-for="(a, i) in fillBlank.distractors" :key="i" class="inline-block bg-error/10 text-error rounded px-2 py-0.5 text-xs">{{ a }}</span>
       </div>
     </template>

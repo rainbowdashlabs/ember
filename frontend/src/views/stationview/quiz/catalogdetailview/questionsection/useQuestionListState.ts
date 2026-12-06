@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import { computed, ref, type Ref } from 'vue'
-import {QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
+import {QuizQuestionSource, QuizQuestionType, type QuizQuestion} from '@/api/generated/schema'
 
 /**
  * Owns what the question list currently shows and which of its rows are ticked:
@@ -16,10 +16,12 @@ export function useQuestionListState(
 ) {
   const filterType = ref<string>('')
   const filterCategory = ref<string>('')
+  const filterSource = ref<string>('')
 
   const filteredQuestions = computed(() => {
     return questions.value.filter(q => {
       if (filterType.value && q.quizQuestionType !== filterType.value) return false
+      if (filterSource.value && q.source !== filterSource.value) return false
       if (filterCategory.value === 'none' && q.categoryId !== null) return false
       if (filterCategory.value && filterCategory.value !== 'none' && q.categoryId !== Number(filterCategory.value)) return false
       return true
@@ -50,10 +52,12 @@ export function useQuestionListState(
   const selectedQuestions = computed(() => questions.value.filter(q => selectedIds.value.has(q.id)))
   const hasSelection = computed(() => selectedIds.value.size > 0)
   const selectedHasMc = computed(() => selectedQuestions.value.some(q => q.quizQuestionType === QuizQuestionType.MULTIPLE_CHOICE))
+  const selectedHasUncheckedAi = computed(() => selectedQuestions.value.some(q => q.source === QuizQuestionSource.AI_GENERATED))
 
   return {
     filterType,
     filterCategory,
+    filterSource,
     filteredQuestions,
     questionTypeOptions,
     selectedIds,
@@ -63,5 +67,6 @@ export function useQuestionListState(
     selectedQuestions,
     hasSelection,
     selectedHasMc,
+    selectedHasUncheckedAi,
   }
 }

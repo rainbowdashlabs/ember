@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.storage.service.StorageQuotaService;
 import dev.chojo.ember.util.Json;
@@ -106,7 +107,8 @@ class QuizCatalogTransferServiceTest {
                 new QuestionConfig.TrueFalse(true),
                 position,
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                QuizQuestionSource.HUMAN);
     }
 
     private static JsonNode json(String raw) {
@@ -179,6 +181,7 @@ class QuizCatalogTransferServiceTest {
         assertEquals("12", transfer.categories().getFirst().key());
         assertEquals("12", transfer.questions().getFirst().categoryKey());
         assertEquals(4, transfer.questions().getFirst().position());
+        assertEquals(QuizQuestionSource.HUMAN, transfer.questions().getFirst().sourceOrHuman());
     }
 
     @Test
@@ -394,7 +397,8 @@ class QuizCatalogTransferServiceTest {
                         new QuestionConfig.TrueFalse(true),
                         0,
                         Instant.EPOCH,
-                        Instant.EPOCH)));
+                        Instant.EPOCH,
+                        QuizQuestionSource.HUMAN)));
 
         var transfer = service.export(source);
 
@@ -428,7 +432,8 @@ class QuizCatalogTransferServiceTest {
                         new QuestionConfig.Enumeration(List.of("Mastwurf", "Ankerstich", "Achterknoten"), 3, false, 1),
                         0,
                         Instant.EPOCH,
-                        Instant.EPOCH)));
+                        Instant.EPOCH,
+                        QuizQuestionSource.AI_GENERATED_VERIFIED)));
 
         JsonNode written = Json.MAPPER.valueToTree(service.export(source));
         var outcome = service.importInto(STATION_ID, service.read(written));
@@ -439,5 +444,6 @@ class QuizCatalogTransferServiceTest {
         var config = assertInstanceOf(QuestionConfig.Enumeration.class, command.config());
         assertEquals(List.of("Mastwurf", "Ankerstich", "Achterknoten"), config.answers());
         assertEquals(3, config.requiredCount());
+        assertEquals(QuizQuestionSource.AI_GENERATED_VERIFIED, command.source());
     }
 }

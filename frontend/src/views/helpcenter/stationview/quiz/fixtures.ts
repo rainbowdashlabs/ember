@@ -13,6 +13,7 @@ import type {
     QuizTestAttempt,
 } from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
+import {QuizQuestionSource} from '@/api/generated/schema'
 
 const STATION_ID = '00000000-0000-0000-0000-000000000000'
 const CREATED_AT = '2026-03-02T18:00:00Z'
@@ -53,7 +54,17 @@ function question(id: number, title: string, quizQuestionType: QuizQuestion['qui
         imageUrl: null,
         createdAt: CREATED_AT,
         updatedAt: CREATED_AT,
+        source: QuizQuestionSource.HUMAN,
     }
+}
+
+/** A question as the catalog list shows it: written by an AI and not checked yet, its answers open. */
+export const sampleListQuestion: QuizQuestion = {
+    ...question(4, 'Was kann man mit Sand löschen?', 'MULTIPLE_CHOICE', 1, {
+        options: [{text: 'Metallbrände', correct: true}, {text: 'Brennende Gase', correct: false}],
+        pointsPerCorrect: 1,
+    }),
+    source: QuizQuestionSource.AI_GENERATED,
 }
 
 /** An active test, a draft and a closed one that the reader already sat. */

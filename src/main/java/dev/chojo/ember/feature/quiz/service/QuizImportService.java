@@ -85,6 +85,7 @@ public class QuizImportService {
                             Json.EMPTY_TOLERANT_CONFIG_MAPPER.valueToTree(config),
                             questions.size(),
                             null,
+                            null,
                             null),
                     answer,
                     separator));

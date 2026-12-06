@@ -1,0 +1,139 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.quiz.route;
+
+import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.TestSessions;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.conf.file.elements.Api;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
+import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
+import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.body;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Saving a question keeps its stored type unless the edit carries a question an AI rewrote as another type; then
+ * the type changes first and the question no longer shows its main picture.
+ */
+class QuizQuestionRoutesTest {
+    private static final int STATION = 3;
+    private static final int QUESTION = 7;
+
+    private final QuizQuestionService questions = mock(QuizQuestionService.class);
+    private final QuizConversionService conversion = mock(QuizConversionService.class);
+    private final RouteHarness harness = RouteHarness.serving(new QuizQuestionRoutes(
+            questions,
+            mock(QuizQuestionSanitizer.class),
+            mock(QuizQuestionImageService.class),
+            mock(QuizQuestionPictureService.class),
+            mock(QuizQuestionReportService.class),
+            mock(QuizRouteGuards.class),
+            conversion,
+            mock(Api.class)));
+
+    private final QuizQuestion stored = new QuizQuestion(
+            QUESTION,
+            30,
+            null,
+            QuizQuestionType.FREE_ANSWER,
+            "Wofür steht PSA?",
+            "",
+            "uploaded",
+            1,
+            true,
+            new QuestionConfig.FreeAnswer(List.of("Persönliche Schutzausrüstung"), 1, 1),
+            0,
+            Instant.EPOCH,
+            Instant.EPOCH,
+            QuizQuestionSource.HUMAN);
+
+    @BeforeEach
+    void storedQuestion() {
+        when(questions.findQuestion(QUESTION)).thenReturn(Optional.of(stored));
+        when(questions.updateQuestion(
+                        anyInt(), any(), any(), any(), any(), anyDouble(), anyBoolean(), anyString(), anyInt()))
+                .thenReturn(true);
+    }
+
+    private void save(String json) {
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            assertEquals(
+                    200,
+                    client.put(PREFIX + "/quiz/questions/" + QUESTION, body(json), editor)
+                            .code());
+        });
+    }
+
+    @Test
+    void aReviewedConversionChangesTheTypeAndDropsThePicture() {
+        save("""
+                {"quizQuestionType":"TRUE_FALSE","title":"PSA schützt?","imageUrl":"uploaded",
+                 "config":{"correctAnswer":true},"rewrittenByAi":true}""");
+
+        verify(conversion).changeType(eq(stored), eq(QuizQuestionType.TRUE_FALSE), eq("PSA schützt?"), anyString());
+        verify(questions)
+                .updateQuestion(
+                        eq(QUESTION),
+                        any(),
+                        eq("PSA schützt?"),
+                        any(),
+                        isNull(),
+                        anyDouble(),
+                        anyBoolean(),
+                        anyString(),
+                        anyInt());
+        verify(questions).applyEditedSource(QUESTION, null, true);
+    }
+
+    @Test
+    void anotherTypeWithoutARewriteKeepsTheStoredType() {
+        save("""
+                {"quizQuestionType":"TRUE_FALSE","title":"Wofür steht PSA?","imageUrl":"uploaded",
+                 "config":{"answers":["Persönliche Schutzausrüstung"],"lines":1}}""");
+
+        verify(conversion, never()).changeType(any(), any(), any(), any());
+        verify(questions)
+                .updateQuestion(
+                        eq(QUESTION),
+                        any(),
+                        any(),
+                        any(),
+                        eq("uploaded"),
+                        anyDouble(),
+                        anyBoolean(),
+                        anyString(),
+                        anyInt());
+    }
+}

@@ -1,0 +1,10 @@
+Du wandelst eine bestehende Quizfrage in einen anderen Fragetyp um.
+
+Regeln für die Umwandlung:
+- Behalte das Thema, den Inhalt und den Schwierigkeitsgrad der Frage bei.
+- Was in der bestehenden Frage richtig ist, bleibt in der neuen Frage richtig. Erfinde keine neuen Fakten.
+- Ergänze nur, was der neue Fragetyp braucht, zum Beispiel falsche Antwortmöglichkeiten, Paare, Lücken oder eine Reihenfolge.
+- Erstelle genau eine Frage.
+
+Der neue Fragetyp ist so beschrieben:
+
