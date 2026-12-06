@@ -21,7 +21,7 @@ import TestSectionsList from './TestSectionsList.vue'
 import FrozenQuestionsList from './FrozenQuestionsList.vue'
 import PickQuestionModal from './PickQuestionModal.vue'
 import type {
-    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, UserTag,
+    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, RestrictionMode, UserTag,
 } from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 
@@ -55,6 +55,7 @@ const pickSearch = defineModel<string>('pickSearch', { required: true })
 const selectedUserTypes = defineModel<string[]>('selectedUserTypes', { required: true })
 const selectedGroupIds = defineModel<number[]>('selectedGroupIds', { required: true })
 const selectedTagIds = defineModel<number[]>('selectedTagIds', { required: true })
+const restrictionMode = defineModel<RestrictionMode>('restrictionMode', { required: true })
 
 const emit = defineEmits<{
   activate: []
@@ -84,6 +85,10 @@ function onGroupIdsUpdate(ids: number[]) {
 
 function onTagIdsUpdate(ids: number[]) {
   selectedTagIds.value = ids
+}
+
+function onModeUpdate(mode: RestrictionMode) {
+  restrictionMode.value = mode
 }
 </script>
 
@@ -142,10 +147,12 @@ function onTagIdsUpdate(ids: number[]) {
         :selected-user-types="selectedUserTypes"
         :selected-group-ids="selectedGroupIds"
         :selected-tag-ids="selectedTagIds"
+        :restriction-mode="restrictionMode"
         :restrictions-dirty="canConfigure && restrictionsDirty"
         @update:selected-user-types="canConfigure && onUserTypesUpdate($event)"
         @update:selected-group-ids="canConfigure && onGroupIdsUpdate($event)"
         @update:selected-tag-ids="canConfigure && onTagIdsUpdate($event)"
+        @update:restriction-mode="canConfigure && onModeUpdate($event)"
         @save="emit('save-restrictions')"
     />
 

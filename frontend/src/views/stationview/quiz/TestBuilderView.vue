@@ -12,7 +12,7 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import type { MemberGroup, QuizCatalog, QuizCategory, QuizSectionDetail, UserTag } from '@/api/generated/schema'
+import { RestrictionMode, type MemberGroup, type QuizCatalog, type QuizCategory, type QuizSectionDetail, type UserTag } from '@/api/generated/schema'
 import { quiz, memberGroups, userTags } from '@/api'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
@@ -55,6 +55,7 @@ const allTags = ref<UserTag[]>([])
 const selectedUserTypes = ref<string[]>([])
 const selectedGroupIds = ref<number[]>([])
 const selectedTagIds = ref<number[]>([])
+const restrictionMode = ref<RestrictionMode>(RestrictionMode.AND)
 /** The members the test is put to by name, which this screen does not edit and sends back as read. */
 const keptMemberIds = ref<number[]>([])
 
@@ -174,6 +175,7 @@ const { loading, failure } = useAsyncLoader(async () => {
       selectedUserTypes.value = restrictions.userTypes ?? []
       selectedGroupIds.value = restrictions.groupIds ?? []
       selectedTagIds.value = restrictions.tagIds ?? []
+      restrictionMode.value = restrictions.mode ?? RestrictionMode.AND
       keptMemberIds.value = restrictions.memberIds
     } catch { void 0 }
 
@@ -250,6 +252,7 @@ async function save() {
       groupIds: selectedGroupIds.value,
       tagIds: selectedTagIds.value,
       memberIds: keptMemberIds.value,
+      mode: restrictionMode.value,
     })
   } catch (e) {
     failure.value = {...describeFailure(e, t), message: t('quiz.tests.savedWithoutSections')}
@@ -282,6 +285,7 @@ async function save() {
             v-model:selected-user-types="selectedUserTypes"
             v-model:selected-group-ids="selectedGroupIds"
             v-model:selected-tag-ids="selectedTagIds"
+            v-model:restriction-mode="restrictionMode"
             :groups="allGroups"
             :tags="allTags"
         />

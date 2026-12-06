@@ -10,6 +10,7 @@ Quiz questions keep their place in the catalog list after being edited. Enumerat
 
 ### Fixes
 
+- **Combining test restrictions with "or".** When a quiz test was created or edited, switching its restrictions to "or" had no effect, and they stayed combined with "and". The choice is now saved and shown again.
 - **Order of quiz questions.** After a question was saved, it could jump to another place in the catalog list, and questions sharing a place showed in changing order. The list is now sorted by category and then by the order the questions were created in.
 
 ## v26.27.2

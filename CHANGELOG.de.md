@@ -10,6 +10,7 @@ Quizfragen bleiben nach dem Bearbeiten an ihrem Platz in der Fragenliste. Aufzä
 
 ### Fehlerbehebungen
 
+- **Testbeschränkungen mit „oder“ verknüpfen.** Beim Anlegen oder Bearbeiten eines Quiztests ließ sich die Zugangsbeschränkung nicht auf „oder“ umstellen, sie blieb mit „und“ verknüpft. Die Auswahl wird jetzt gespeichert und wieder angezeigt.
 - **Reihenfolge der Quizfragen.** Nach dem Speichern konnte eine Frage an eine andere Stelle der Fragenliste springen, und Fragen an derselben Stelle wechselten ihre Reihenfolge. Die Liste ist jetzt nach Kategorie und dann nach der Reihenfolge des Anlegens sortiert.
 
 ## v26.27.2

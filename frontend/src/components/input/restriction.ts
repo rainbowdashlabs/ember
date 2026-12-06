@@ -44,13 +44,15 @@ export function toRestriction(audience?: Partial<RestrictionSelection> | null): 
  * <p>Individually named members are optional, because most of these editors do not offer them and
  * would otherwise have to invent a fourth list to pass. A caller that leaves them out gets an empty
  * member list, exactly as before; one that passes them keeps whatever was already stored, rather
- * than dropping it the next time somebody saves.
+ * than dropping it the next time somebody saves. The AND/OR mode is optional for the same reason: a
+ * caller that leaves it out always reads AND, one that passes it keeps the mode that was picked.
  */
 export function toRestrictionSelection(
     userTypes: {value: string[]},
     groupIds: {value: number[]},
     tagIds: {value: number[]},
     memberIds?: {value: number[]},
+    mode?: {value: RestrictionSelection['mode']},
 ): WritableComputedRef<RestrictionSelection> {
     return computed({
         get: (): RestrictionSelection => ({
@@ -58,13 +60,14 @@ export function toRestrictionSelection(
             groupIds: groupIds.value,
             tagIds: tagIds.value,
             memberIds: memberIds?.value ?? [],
-            mode: 'AND',
+            mode: mode?.value ?? 'AND',
         }),
         set: (value: RestrictionSelection) => {
             userTypes.value = value.userTypes
             groupIds.value = value.groupIds
             tagIds.value = value.tagIds
             if (memberIds) memberIds.value = value.memberIds
+            if (mode) mode.value = value.mode
         },
     })
 }
