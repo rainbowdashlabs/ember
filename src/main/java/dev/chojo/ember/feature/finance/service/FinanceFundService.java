@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -309,7 +310,7 @@ public class FinanceFundService {
     }
 
     private static String checkedName(@Nullable String typed, List<FinanceFund> existing, @Nullable Integer self) {
-        String name = Objects.requireNonNullElse(typed, "").strip();
+        String name = Texts.strip(typed);
         if (name.isEmpty() || name.length() > NAME_LIMIT) throw FinanceRefusal.FUND_NAME_INVALID.raise();
         boolean taken = existing.stream()
                 .anyMatch(

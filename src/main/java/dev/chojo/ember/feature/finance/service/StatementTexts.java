@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.feature.finance.entity.Iban;
+import dev.chojo.ember.util.ByteSignature;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.ByteBuffer;
@@ -158,7 +159,7 @@ final class StatementTexts {
      * @return the text, without a byte order mark
      */
     static String decode(byte[] data) {
-        if (data.length >= 3 && (data[0] & 0xff) == 0xef && (data[1] & 0xff) == 0xbb && (data[2] & 0xff) == 0xbf) {
+        if (ByteSignature.hasUtf8Bom(data)) {
             return new String(data, 3, data.length - 3, StandardCharsets.UTF_8);
         }
         try {

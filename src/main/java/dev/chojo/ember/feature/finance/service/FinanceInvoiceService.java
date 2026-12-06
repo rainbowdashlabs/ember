@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
@@ -67,7 +68,6 @@ import java.util.Set;
 @Singleton
 public class FinanceInvoiceService {
     private static final Logger log = LoggerFactory.getLogger(FinanceInvoiceService.class);
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int NUMBER_LIMIT = 100;
     private static final int NOTE_LIMIT = 2000;
     private static final int FIRST_YEAR = 1900;
@@ -609,7 +609,7 @@ public class FinanceInvoiceService {
         }
         Long amount = draft.amountCents();
         if (amount != null && amount <= 0) throw FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE.raise();
-        if (amount != null && amount > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        if (amount != null) FinanceAmounts.requireWithinLimit(amount);
         Integer rate = draft.vatRatePermille();
         Long vat = draft.vatCents();
         if ((rate != null && (rate < 0 || rate > 1000))

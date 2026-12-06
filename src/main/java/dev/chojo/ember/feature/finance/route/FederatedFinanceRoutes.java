@@ -55,6 +55,8 @@ import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.pathUuid;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
+import static dev.chojo.ember.api.RouteSupport.queryLong;
 
 /**
  * The finances partner stations share with this station: their accounts, read and kept from here, their budgets,
@@ -426,15 +428,7 @@ public class FederatedFinanceRoutes implements Routes {
             },
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = InvoiceView.class)))
     private void upload(Context ctx) {
-        String direction = ctx.formParam("direction");
-        InvoiceDirection parsed;
-        try {
-            parsed = direction == null || direction.isBlank()
-                    ? InvoiceDirection.INCOMING
-                    : InvoiceDirection.valueOf(direction);
-        } catch (IllegalArgumentException e) {
-            throw FinanceRefusal.INVOICE_DIRECTION_INVALID.raise();
-        }
+        InvoiceDirection parsed = InvoiceDirection.parse(ctx.formParam("direction"));
         ctx.status(HttpStatus.CREATED)
                 .json(finance.upload(
                         StationSession.from(ctx),
@@ -651,9 +645,9 @@ public class FederatedFinanceRoutes implements Routes {
                 StationSession.from(ctx),
                 stationOf(ctx),
                 accountOf(ctx),
-                queryInt(ctx, "counterpartyId"),
-                queryInt(ctx, "memberId"),
-                queryLong(ctx, "amountCents"),
+                queryInt(ctx, "counterpartyId", FinanceRefusal.FINANCIAL_YEAR_INVALID),
+                queryInt(ctx, "memberId", FinanceRefusal.FINANCIAL_YEAR_INVALID),
+                queryLong(ctx, "amountCents", FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE),
                 ctx.queryParam("text"));
         ctx.contentType(PNG).result(code.data());
     }
@@ -671,27 +665,7 @@ public class FederatedFinanceRoutes implements Routes {
     }
 
     private static @Nullable Integer yearOf(Context ctx) {
-        return queryInt(ctx, "year");
-    }
-
-    private static @Nullable Integer queryInt(Context ctx, String name) {
-        String value = ctx.queryParam(name);
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
-        }
-    }
-
-    private static @Nullable Long queryLong(Context ctx, String name) {
-        String value = ctx.queryParam(name);
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-        }
+        return queryInt(ctx, "year", FinanceRefusal.FINANCIAL_YEAR_INVALID);
     }
 
     /**

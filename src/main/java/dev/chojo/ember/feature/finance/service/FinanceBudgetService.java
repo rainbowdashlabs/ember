@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -774,7 +775,7 @@ public class FinanceBudgetService {
         if (parent != null && !fitsInto(category, accountId, fundId, parent)) {
             throw FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME.raise();
         }
-        String name = Objects.requireNonNullElse(draft.name(), "").strip();
+        String name = Texts.strip(draft.name());
         return new BudgetDraft(
                 category.id(),
                 accountId,

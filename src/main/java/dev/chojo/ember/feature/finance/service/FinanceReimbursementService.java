@@ -14,6 +14,7 @@ import dev.chojo.ember.event.events.ReimbursementSubmitted;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceOverview.FinanceOverviewReimbursements;
@@ -29,6 +30,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.storage.entity.StorageCategory;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import io.javalin.http.UploadedFile;
 import jakarta.inject.Inject;
@@ -60,7 +62,6 @@ import java.util.Set;
 @Singleton
 public class FinanceReimbursementService {
     private static final Logger log = LoggerFactory.getLogger(FinanceReimbursementService.class);
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int DESCRIPTION_LIMIT = 200;
     private static final int REASON_LIMIT = 2000;
     private static final int OVERVIEW_LIMIT = 5;
@@ -380,7 +381,7 @@ public class FinanceReimbursementService {
             throw FinanceRefusal.REIMBURSEMENT_STATE_LOCKED.raise();
         }
         requireNotOwn(session, reimbursement);
-        String text = Objects.requireNonNullElse(reason, "").strip();
+        String text = Texts.strip(reason);
         if (text.isEmpty()) throw FinanceRefusal.REJECT_REASON_MISSING.raise();
         if (text.length() > REASON_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         if (!handles(handlers.of(session), reimbursement)) throw FinanceRefusal.INVOICE_NOT_YOURS.raise();
@@ -487,7 +488,7 @@ public class FinanceReimbursementService {
     }
 
     private static String checkedDescription(@Nullable String description) {
-        String text = Objects.requireNonNullElse(description, "").strip();
+        String text = Texts.strip(description);
         if (text.isEmpty()) throw FinanceRefusal.REIMBURSEMENT_DESCRIPTION_MISSING.raise();
         if (text.length() > DESCRIPTION_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         return text;
@@ -495,7 +496,7 @@ public class FinanceReimbursementService {
 
     private static void requireAmount(long amountCents) {
         if (amountCents <= 0) throw FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE.raise();
-        if (amountCents > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(amountCents);
     }
 
     /**

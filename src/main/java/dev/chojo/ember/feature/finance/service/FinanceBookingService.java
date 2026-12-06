@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.BookingLine;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
@@ -28,6 +29,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -58,7 +60,6 @@ import java.util.UUID;
 public class FinanceBookingService {
     private static final Logger log = LoggerFactory.getLogger(FinanceBookingService.class);
     private static final int PURPOSE_LIMIT = 140;
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int FIRST_YEAR = 1900;
     private static final int LAST_YEAR = 2200;
 
@@ -255,8 +256,7 @@ public class FinanceBookingService {
     public AccountOpening setOpening(ReadableAccount readable, @Nullable LocalDate openingOn, long balanceCents) {
         var account = keptWhole(readable);
         int accountId = account.id();
-        if (balanceCents > AMOUNT_LIMIT_CENTS || balanceCents < -AMOUNT_LIMIT_CENTS)
-            throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(balanceCents);
         if (openingOn != null) requireDayInRange(openingOn);
         return Transactions.call(() -> {
             bookings.lockAccount(accountId);
@@ -722,7 +722,7 @@ public class FinanceBookingService {
         }
         if (from.archived() || to.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         if (draft.amountCents() <= 0) throw FinanceRefusal.TRANSFER_AMOUNT_NOT_POSITIVE.raise();
-        if (draft.amountCents() > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(draft.amountCents());
         LocalDate day = draft.bookedOn();
         if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
         requireDayInRange(day);
@@ -744,8 +744,7 @@ public class FinanceBookingService {
         var account = readable.account();
         Integer fundId = fundFor(readable, draft.fundId(), newOnFund);
         if (draft.amountCents() == 0) throw FinanceRefusal.BOOKING_AMOUNT_ZERO.raise();
-        if (draft.amountCents() > AMOUNT_LIMIT_CENTS || draft.amountCents() < -AMOUNT_LIMIT_CENTS)
-            throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(draft.amountCents());
         LocalDate day = draft.bookedOn();
         if (day == null) throw FinanceRefusal.BOOKING_DATE_MISSING.raise();
         requireDayInRange(day);
@@ -785,7 +784,7 @@ public class FinanceBookingService {
     }
 
     private static String checkedPurpose(@Nullable String typed) {
-        String purpose = Objects.requireNonNullElse(typed, "").strip();
+        String purpose = Texts.strip(typed);
         if (purpose.length() > PURPOSE_LIMIT) throw FinanceRefusal.BOOKING_PURPOSE_TOO_LONG.raise();
         return purpose;
     }

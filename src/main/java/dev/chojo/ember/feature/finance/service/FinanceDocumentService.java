@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -23,6 +24,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentMail;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
+import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -47,6 +49,7 @@ import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.owner.Owner;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -90,7 +93,6 @@ import java.util.stream.Collectors;
 @Singleton
 public class FinanceDocumentService {
     private static final Logger log = LoggerFactory.getLogger(FinanceDocumentService.class);
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
     private static final int PURPOSE_LIMIT = 200;
     private static final int ADDRESS_LIMIT = 500;
     private static final int NAME_LIMIT = 200;
@@ -364,7 +366,7 @@ public class FinanceDocumentService {
         var account = access.requireBookkeeper(session, request.accountId());
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         int categoryId = incomeCategory(session.stationId(), request.categoryId());
-        long amount = checkedAmount(request.amountCents());
+        long amount = FinanceAmounts.requirePositive(request.amountCents());
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.INVOICE);
         var recipient = recipientOf(session.stationId(), request.recipient());
         var issuedOn = issuedOn(session, request.issuedOn());
@@ -620,7 +622,7 @@ public class FinanceDocumentService {
                 null,
                 List.of(),
                 issuerOf(holder),
-                iban == null ? null : grouped(iban),
+                iban == null ? null : new Iban(iban).grouped(),
                 account.bankName());
         var stored = draw(session, template, facts);
         int me = session.member().id();
@@ -895,19 +897,8 @@ public class FinanceDocumentService {
                 holder.vatNote());
     }
 
-    /** An IBAN in groups of four, as printed. */
-    static String grouped(String iban) {
-        return iban.replaceAll("(.{4})(?!$)", "$1 ");
-    }
-
-    private static long checkedAmount(long amountCents) {
-        if (amountCents <= 0) throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
-        if (amountCents > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
-        return amountCents;
-    }
-
     private static String checkedText(@Nullable String typed, int limit) {
-        String text = Objects.requireNonNullElse(typed, "").strip();
+        String text = Texts.strip(typed);
         if (text.length() > limit) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         return text;
     }

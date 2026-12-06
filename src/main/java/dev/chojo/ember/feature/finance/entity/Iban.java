@@ -5,7 +5,9 @@
  */
 package dev.chojo.ember.feature.finance.entity;
 
-import java.math.BigInteger;
+import org.iban4j.Iban4jException;
+import org.iban4j.IbanUtil;
+
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -13,7 +15,8 @@ import java.util.regex.Pattern;
 /**
  * An international bank account number that passed its checksum.
  *
- * <p>The check is the one every IBAN carries (ISO 13616, modulo 97): it catches a mistyped or swapped
+ * <p>The check is the one every IBAN carries (ISO 13616, modulo 97) together with the length and shape its
+ * country prescribes, for the countries the IBAN registry knows: it catches a mistyped, swapped or missing
  * digit, not an account that does not exist. The value is kept in its electronic form, upper case without
  * spaces, and {@link #grouped()} gives the printed form in blocks of four.
  *
@@ -21,7 +24,6 @@ import java.util.regex.Pattern;
  */
 public record Iban(String value) {
     private static final Pattern SHAPE = Pattern.compile("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}");
-    private static final BigInteger NINETY_SEVEN = BigInteger.valueOf(97);
 
     /**
      * Reads an IBAN as somebody typed it, with or without spaces and in any case.
@@ -50,11 +52,11 @@ public record Iban(String value) {
     }
 
     private static boolean checksumHolds(String compact) {
-        String rearranged = compact.substring(4) + compact.substring(0, 4);
-        var digits = new StringBuilder();
-        for (char c : rearranged.toCharArray()) {
-            digits.append(Character.isDigit(c) ? String.valueOf(c) : String.valueOf(c - 'A' + 10));
+        try {
+            IbanUtil.validate(compact);
+            return true;
+        } catch (Iban4jException e) {
+            return false;
         }
-        return new BigInteger(digits.toString()).mod(NINETY_SEVEN).intValue() == 1;
     }
 }

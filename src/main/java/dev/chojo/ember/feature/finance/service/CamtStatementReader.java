@@ -8,23 +8,16 @@ package dev.chojo.ember.feature.finance.service;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.finance.entity.StatementEntry;
+import dev.chojo.ember.util.SafeXml;
 import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
-import org.xml.sax.SAXException;
-import org.xml.sax.helpers.DefaultHandler;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 
 /**
  * Reads a CAMT.053 statement, the XML account statement of the ISO 20022 standard, in any of its versions.
@@ -161,11 +154,11 @@ final class CamtStatementReader {
         if (amount == null) throw FinanceRefusal.STATEMENT_UNREADABLE.raise();
         String currency = amount.getAttribute("Ccy");
         if (!currency.isEmpty() && !"EUR".equals(currency)) throw FinanceRefusal.STATEMENT_CURRENCY.raise();
-        var cents = StatementTexts.cents(amount.getTextContent());
-        if (cents.isEmpty() || cents.getAsLong() < 0) {
+        Long cents = EInvoiceValues.roundedCents(amount.getTextContent());
+        if (cents == null || cents < 0) {
             throw FinanceRefusal.STATEMENT_ROW_UNREADABLE.raise(RefusalDetail.count(lineNumber));
         }
-        return cents.getAsLong();
+        return cents;
     }
 
     private static LocalDate dayOf(Element entry) {
@@ -182,44 +175,21 @@ final class CamtStatementReader {
 
     private static Element parse(byte[] data) {
         try {
-            var factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setErrorHandler(new DefaultHandler());
-            return builder.parse(new ByteArrayInputStream(data)).getDocumentElement();
-        } catch (ParserConfigurationException | SAXException | IOException e) {
+            return SafeXml.parse(data).getDocumentElement();
+        } catch (IOException e) {
             throw FinanceRefusal.STATEMENT_UNREADABLE.raise();
         }
     }
 
     private static List<Element> children(@Nullable Element parent, String name) {
-        var found = new ArrayList<Element>();
-        if (parent == null) return found;
-        for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if (node instanceof Element element && name.equals(element.getLocalName())) found.add(element);
-        }
-        return found;
+        return SafeXml.children(parent, name);
     }
 
     private static @Nullable Element child(@Nullable Element parent, String name) {
-        var found = children(parent, name);
-        return found.isEmpty() ? null : found.getFirst();
+        return SafeXml.child(parent, name);
     }
 
     private static @Nullable String text(@Nullable Element parent, String... path) {
-        @Nullable Element current = parent;
-        for (String name : path) current = child(current, name);
-        if (current == null) return null;
-        String content = current.getTextContent();
-        return content == null || content.isBlank() ? null : content.strip();
+        return SafeXml.text(parent, path);
     }
 }

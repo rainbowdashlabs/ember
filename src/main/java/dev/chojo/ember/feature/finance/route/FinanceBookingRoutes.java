@@ -34,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 
 /**
  * Bookings on a station's accounts, transfers between them and what an account holds. Open to every
@@ -81,13 +82,7 @@ public class FinanceBookingRoutes implements Routes {
     }
 
     private static @Nullable Integer fundOf(Context ctx) {
-        String value = ctx.queryParam("fundId");
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FUND_NOT_HERE.raise();
-        }
+        return queryInt(ctx, "fundId", FinanceRefusal.FUND_NOT_HERE);
     }
 
     @OpenApi(
@@ -224,13 +219,8 @@ public class FinanceBookingRoutes implements Routes {
     }
 
     private int yearOf(Context ctx, StationSession session) {
-        String year = ctx.queryParam("year");
-        if (year == null || year.isBlank()) return bookings.currentYear(session);
-        try {
-            return Integer.parseInt(year);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
-        }
+        Integer year = queryInt(ctx, "year", FinanceRefusal.FINANCIAL_YEAR_INVALID);
+        return year == null ? bookings.currentYear(session) : year;
     }
 
     /**

@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -204,7 +205,7 @@ public class FinanceCategoryService {
     }
 
     private CategoryDraft checked(int stationId, @Nullable Integer selfId, CategoryDraft draft) {
-        String name = Objects.requireNonNullElse(draft.name(), "").strip();
+        String name = Texts.strip(draft.name());
         if (name.isEmpty()) throw FinanceRefusal.CATEGORY_NAME_MISSING.raise();
         CategoryDirection direction = draft.direction();
         if (direction == null) throw FinanceRefusal.CATEGORY_DIRECTION_MISSING.raise();

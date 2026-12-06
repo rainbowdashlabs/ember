@@ -232,6 +232,16 @@ class StatementReadersTest {
         assertTrue(!both.get(2).fingerprint().equals(both.get(1).fingerprint()));
     }
 
+    /** A cell with text after its closing quote, or a quote never closed on the last line, still reads. */
+    @Test
+    void aSloppyQuoteDoesNotCostTheFile() {
+        var rows = CsvStatementReader.rowsOf("\"Ref\" 12;40,00\n\"letzte;1,00", ';', 10);
+
+        assertEquals(2, rows.size());
+        assertEquals(List.of("Ref 12", "40,00"), rows.getFirst());
+        assertTrue(rows.getLast().getFirst().startsWith("letzte"));
+    }
+
     private static CsvStatementReader.Read csv(byte[] data, FinanceCsvMapping mapping, FinanceCsvPreset preset) {
         return CsvStatementReader.read(StatementTexts.decode(data), mapping, preset, 100);
     }
@@ -239,6 +249,22 @@ class StatementReadersTest {
     private static void assertRefused(FinanceRefusal expected, Executable action) {
         var refused = assertThrows(RefusalResponse.class, action);
         assertEquals(expected, refused.refusal());
+    }
+
+    /**
+     * A camt amount is a plain decimal with a point and up to five decimals: a point before three digits is no
+     * thousands separator there, and the amount is rounded half up to cents.
+     */
+    @Test
+    void aCamtAmountIsADecimalRoundedToCents() {
+        String xml = new String(camt(IBAN, "EUR", ""), StandardCharsets.UTF_8).replace(">1190.00<", ">12.345<");
+
+        var entries = CamtStatementReader.read(xml.getBytes(StandardCharsets.UTF_8), IBAN, 100);
+
+        assertEquals(-1235, entries.getFirst().amountCents());
+        assertEquals(1235L, EInvoiceValues.roundedCents("12.345"));
+        assertEquals(1L, EInvoiceValues.roundedCents("0.01499"));
+        assertEquals(null, EInvoiceValues.roundedCents("1.123456"));
     }
 
     private static byte[] camt(String accountIban, String currency, String doctype) {

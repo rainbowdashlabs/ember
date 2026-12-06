@@ -70,6 +70,7 @@ import dev.chojo.ember.feature.members.entity.MemberCompletion;
 import dev.chojo.ember.feature.members.service.StationMemberService;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.Texts;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -1013,9 +1014,7 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     private static String actorName(@Nullable RemoteFinanceActor actor) {
-        return actor == null
-                ? ""
-                : Objects.requireNonNullElse(actor.displayName(), "").strip();
+        return actor == null ? "" : Texts.strip(actor.displayName());
     }
 
     private static String bookingName(FinanceBooking booking) {

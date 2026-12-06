@@ -11,12 +11,11 @@ import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceLine;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
 import dev.chojo.ember.feature.finance.entity.ReadingSource;
+import dev.chojo.ember.util.ByteSignature;
+import dev.chojo.ember.util.SafeXml;
 import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.xml.sax.SAXException;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -25,10 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 
 /**
  * Reads the two syntaxes of the European e-invoice standard (EN 16931): the UN/CEFACT cross industry invoice that
@@ -66,7 +61,7 @@ final class EInvoiceXml {
         Element root;
         try {
             root = parse(xml).getDocumentElement();
-        } catch (ParserConfigurationException | SAXException | IOException e) {
+        } catch (IOException e) {
             return Optional.empty();
         }
         var reading =
@@ -91,7 +86,7 @@ final class EInvoiceXml {
             var root = parse(xml).getDocumentElement();
             return (CII_NAMESPACE.equals(root.getNamespaceURI()) && "CrossIndustryInvoice".equals(root.getLocalName()))
                     || (UBL_NAMESPACE.equals(root.getNamespaceURI()) && "Invoice".equals(root.getLocalName()));
-        } catch (ParserConfigurationException | SAXException | IOException e) {
+        } catch (IOException e) {
             return false;
         }
     }
@@ -103,29 +98,13 @@ final class EInvoiceXml {
      * @return true when the first character past a byte order mark and white space opens a tag
      */
     static boolean looksLikeXml(byte[] data) {
-        int i = data.length >= 3 && (data[0] & 0xFF) == 0xEF && (data[1] & 0xFF) == 0xBB && (data[2] & 0xFF) == 0xBF
-                ? 3
-                : 0;
+        int i = ByteSignature.hasUtf8Bom(data) ? 3 : 0;
         while (i < data.length && Character.isWhitespace(data[i])) i++;
         return i < data.length && data[i] == '<';
     }
 
-    private static org.w3c.dom.Document parse(byte[] xml)
-            throws ParserConfigurationException, SAXException, IOException {
-        var factory = DocumentBuilderFactory.newInstance();
-        factory.setNamespaceAware(true);
-        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-        factory.setXIncludeAware(false);
-        factory.setExpandEntityReferences(false);
-        var builder = factory.newDocumentBuilder();
-        builder.setErrorHandler(null);
-        return builder.parse(new ByteArrayInputStream(xml));
+    private static org.w3c.dom.Document parse(byte[] xml) throws IOException {
+        return SafeXml.parse(xml);
     }
 
     private static InvoiceReading crossIndustry(Element root, InvoiceDirection direction) {
@@ -334,25 +313,14 @@ final class EInvoiceXml {
     }
 
     private static @Nullable Element child(@Nullable Element parent, String localName) {
-        if (parent == null) return null;
-        for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if (node instanceof Element element && localName.equals(element.getLocalName())) return element;
-        }
-        return null;
+        return SafeXml.child(parent, localName);
     }
 
     private static List<Element> children(@Nullable Element parent, String localName) {
-        var found = new ArrayList<Element>();
-        if (parent == null) return found;
-        for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if (node instanceof Element element && localName.equals(element.getLocalName())) found.add(element);
-        }
-        return found;
+        return SafeXml.children(parent, localName);
     }
 
     private static @Nullable String text(@Nullable Element element) {
-        if (element == null) return null;
-        String value = element.getTextContent().strip();
-        return value.isEmpty() ? null : value;
+        return SafeXml.text(element);
     }
 }

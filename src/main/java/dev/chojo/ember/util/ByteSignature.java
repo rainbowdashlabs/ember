@@ -16,6 +16,14 @@ public final class ByteSignature {
     private ByteSignature() {}
 
     /**
+     * @param data the bytes of a text file
+     * @return whether they open with the byte order mark of UTF-8
+     */
+    public static boolean hasUtf8Bom(byte[] data) {
+        return data.length >= 3 && (data[0] & 0xFF) == 0xEF && (data[1] & 0xFF) == 0xBB && (data[2] & 0xFF) == 0xBF;
+    }
+
+    /**
      * @param data      the bytes of a file
      * @param signature the bytes a format starts with
      * @return whether the file starts with them

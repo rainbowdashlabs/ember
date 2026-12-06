@@ -41,6 +41,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 
 /**
@@ -247,13 +248,7 @@ public class FinancePlanningRoutes implements Routes {
     public record BudgetMatchResponse(@Nullable BudgetMatch budget) {}
 
     private static @Nullable Integer yearOf(Context ctx) {
-        String year = ctx.queryParam("year");
-        if (year == null || year.isBlank()) return null;
-        try {
-            return Integer.parseInt(year);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FINANCIAL_YEAR_INVALID.raise();
-        }
+        return queryInt(ctx, "year", FinanceRefusal.FINANCIAL_YEAR_INVALID);
     }
 
     @OpenApi(

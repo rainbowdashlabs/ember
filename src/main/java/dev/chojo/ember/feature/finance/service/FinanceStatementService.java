@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.FingerprintedEntry;
 import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository.SavedFormat;
 import dev.chojo.ember.util.Json;
+import dev.chojo.ember.util.Sha256;
 import dev.chojo.ember.util.sql.Transactions;
 import io.javalin.http.UploadedFile;
 import jakarta.inject.Inject;
@@ -46,13 +47,9 @@ import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -694,17 +691,8 @@ public class FinanceStatementService {
             String key = entry.bookedOn() + "|" + entry.amountCents() + "|"
                     + entry.purpose().toLowerCase(Locale.ROOT) + "|" + entry.bankReference() + "|" + party;
             int occurrence = seen.merge(key, 1, Integer::sum);
-            lines.add(new FingerprintedEntry(entry, sha256(key + "|" + occurrence)));
+            lines.add(new FingerprintedEntry(entry, Sha256.hex(key + "|" + occurrence)));
         }
         return lines;
-    }
-
-    private static String sha256(String text) {
-        try {
-            var digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is part of every Java runtime", e);
-        }
     }
 }

@@ -113,7 +113,7 @@ public class FinanceInvoiceRoutes implements Routes {
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(type = "multipart/form-data")),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = InvoiceView.class)))
     private void upload(Context ctx) {
-        var direction = directionOf(ctx.formParam("direction"));
+        var direction = InvoiceDirection.parse(ctx.formParam("direction"));
         var created =
                 invoices.upload(StationSession.from(ctx), ctx.uploadedFile("file"), ctx.formParam("title"), direction);
         ctx.status(HttpStatus.CREATED).json(created);
@@ -251,15 +251,6 @@ public class FinanceInvoiceRoutes implements Routes {
         var session = StationSession.from(ctx);
         payments.undo(session, guards.requireInvoice(session, pathInt(ctx, "id")));
         ctx.status(HttpStatus.NO_CONTENT);
-    }
-
-    private static InvoiceDirection directionOf(@Nullable String value) {
-        if (value == null || value.isBlank()) return InvoiceDirection.INCOMING;
-        try {
-            return InvoiceDirection.valueOf(value);
-        } catch (IllegalArgumentException e) {
-            throw FinanceRefusal.INVOICE_DIRECTION_INVALID.raise();
-        }
     }
 
     /**

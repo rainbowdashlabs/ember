@@ -34,4 +34,11 @@ class IbanTest {
         assertTrue(Iban.parse("12345").isEmpty());
         assertTrue(Iban.parse("").isEmpty());
     }
+
+    /** An IBAN whose checksum holds but whose length its country does not take is refused. */
+    @Test
+    void aGermanIbanOfTheWrongLengthIsRefusedThoughItsChecksumHolds() {
+        assertTrue(Iban.parse("DE543704004405320130001").isEmpty());
+        assertTrue(Iban.parse("DE89 3704 0044 0532 0130 00").isPresent());
+    }
 }

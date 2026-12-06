@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.BookingDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.FinancialYear;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
@@ -270,8 +271,7 @@ public class FinanceInvoicePaymentService {
      * @return the label
      */
     static String yearLabel(int startMonth, int year) {
-        if (startMonth == 1) return String.valueOf(year);
-        return year + "/" + String.format(Locale.ROOT, "%02d", (year + 1) % 100);
+        return FinancialYear.label(startMonth, year, '/');
     }
 
     private Document document(FinanceInvoice invoice) {

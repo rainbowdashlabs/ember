@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.util.Texts;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -264,7 +265,7 @@ public class FinanceAddressBookService {
 
     private static CounterpartyDraft checked(CounterpartyDraft draft) {
         String name = checkedName(draft.name(), FinanceRefusal.COUNTERPARTY_NAME_MISSING);
-        String typedIban = stripped(draft.iban());
+        String typedIban = Texts.strippedOrNull(draft.iban());
         String iban = typedIban == null
                 ? null
                 : Iban.parse(typedIban)
@@ -274,21 +275,15 @@ public class FinanceAddressBookService {
                 name,
                 iban,
                 Bic.checked(draft.bic()),
-                stripped(draft.address()),
-                stripped(draft.email()),
-                stripped(draft.note()));
+                Texts.strippedOrNull(draft.address()),
+                Texts.strippedOrNull(draft.email()),
+                Texts.strippedOrNull(draft.note()));
     }
 
     private static String checkedName(@Nullable String typed, FinanceRefusal missing) {
-        String name = Objects.requireNonNullElse(typed, "").strip();
+        String name = Texts.strip(typed);
         if (name.isEmpty()) throw missing.raise();
         if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         return name;
-    }
-
-    private static @Nullable String stripped(@Nullable String value) {
-        if (value == null) return null;
-        String result = value.strip();
-        return result.isEmpty() ? null : result;
     }
 }

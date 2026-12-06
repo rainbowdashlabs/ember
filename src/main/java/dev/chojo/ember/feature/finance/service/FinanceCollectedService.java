@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
@@ -65,7 +66,6 @@ public class FinanceCollectedService implements TaskSource {
     private static final Logger log = LoggerFactory.getLogger(FinanceCollectedService.class);
     private static final Duration SWEEP = Duration.ofMinutes(5);
     private static final int REDRAWS = 3;
-    private static final long AMOUNT_LIMIT_CENTS = 99_999_999_999L;
 
     private final FinanceDuesRepository dues;
     private final FinancePartnerRepository partnerAccounts;
@@ -221,7 +221,7 @@ public class FinanceCollectedService implements TaskSource {
         if (report.amountCents() <= 0 || report.paidOn() == null) {
             throw FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE.raise();
         }
-        if (report.amountCents() > AMOUNT_LIMIT_CENTS) throw FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH.raise();
+        FinanceAmounts.requireWithinLimit(report.amountCents());
         boolean paidBefore = entry.status() == DuesStatus.PAID;
         dues.addReportedPayment(entry.id(), report.bookingId(), report.amountCents(), report.paidOn());
         if (!paidBefore) announcePaid(partner.servingStationId(), entry);

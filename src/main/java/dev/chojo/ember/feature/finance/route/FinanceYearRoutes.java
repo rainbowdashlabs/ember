@@ -31,6 +31,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 
 /**
  * The financial years of an account: where a year stands with its close, closing it, reopening it, and the year
@@ -173,13 +174,7 @@ public class FinanceYearRoutes implements Routes {
     }
 
     private static @Nullable Integer fundOf(Context ctx) {
-        String value = ctx.queryParam("fundId");
-        if (value == null || value.isBlank()) return null;
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            throw FinanceRefusal.FUND_NOT_HERE.raise();
-        }
+        return queryInt(ctx, "fundId", FinanceRefusal.FUND_NOT_HERE);
     }
 
     private static void send(Context ctx, String type, ExportedDocument document) {

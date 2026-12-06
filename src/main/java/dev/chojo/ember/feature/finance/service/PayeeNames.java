@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
+import dev.chojo.ember.util.Texts;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -16,7 +17,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * The name a booking or an invoice keeps of whoever the money goes to or comes from: an address book entry, a
@@ -75,7 +75,7 @@ public class PayeeNames {
                     .orElseThrow(FinanceRefusal.MEMBER_NOT_HERE::raise);
             return names.official(memberId);
         }
-        String name = Objects.requireNonNullElse(typed, "").strip();
+        String name = Texts.strip(typed);
         if (name.length() > NAME_LIMIT) throw FinanceRefusal.FINANCE_TEXT_TOO_LONG.raise();
         return name;
     }

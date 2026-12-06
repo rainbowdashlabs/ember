@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceReading;
+import dev.chojo.ember.util.ByteSignature;
 import jakarta.inject.Singleton;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
@@ -94,7 +95,7 @@ public class InvoiceFileReader {
 
     private static Optional<InvoiceReading> readAny(
             byte[] data, @Nullable String mimeType, InvoiceDirection direction) {
-        if (PDF.equals(mimeType) || startsWith(data, PDF_MAGIC)) return fromPdf(data, direction);
+        if (PDF.equals(mimeType) || ByteSignature.startsWith(data, PDF_MAGIC)) return fromPdf(data, direction);
         if (EInvoiceXml.looksLikeXml(data)) return EInvoiceXml.read(data, direction);
         if (direction == InvoiceDirection.INCOMING && mimeType != null && PICTURES.contains(mimeType)) {
             return PaymentCodeScan.fromPicture(data);
@@ -202,13 +203,5 @@ public class InvoiceFileReader {
     private static String nameOf(PDComplexFileSpecification file) {
         String name = file.getFileUnicode() != null ? file.getFileUnicode() : file.getFilename();
         return name == null ? "" : name.strip().toLowerCase(Locale.ROOT);
-    }
-
-    private static boolean startsWith(byte[] data, byte[] prefix) {
-        if (data.length < prefix.length) return false;
-        for (int i = 0; i < prefix.length; i++) {
-            if (data[i] != prefix[i]) return false;
-        }
-        return true;
     }
 }
