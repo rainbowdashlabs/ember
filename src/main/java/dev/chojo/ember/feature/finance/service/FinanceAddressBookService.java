@@ -14,7 +14,6 @@ import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.MemberBankDetails;
 import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
-import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.util.Texts;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -42,18 +41,13 @@ public class FinanceAddressBookService {
 
     private final FinanceAddressBookRepository book;
     private final FinanceAccessService access;
-    private final StationMemberRepository members;
     private final PaymentCodeService codes;
 
     @Inject
     public FinanceAddressBookService(
-            FinanceAddressBookRepository book,
-            FinanceAccessService access,
-            StationMemberRepository members,
-            PaymentCodeService codes) {
+            FinanceAddressBookRepository book, FinanceAccessService access, PaymentCodeService codes) {
         this.book = book;
         this.access = access;
-        this.members = members;
         this.codes = codes;
     }
 
@@ -66,20 +60,6 @@ public class FinanceAddressBookService {
     public List<Counterparty> counterparties(StationSession session) {
         access.requirePays(session);
         return book.findByStation(session.stationId());
-    }
-
-    /**
-     * A counterparty of the caller's station, asked for by somebody who keeps the books of an account there.
-     *
-     * @param session        the caller
-     * @param counterpartyId the counterparty
-     * @return the counterparty
-     */
-    public Counterparty requireCounterparty(StationSession session, int counterpartyId) {
-        access.requirePays(session);
-        return book.findById(counterpartyId)
-                .filter(found -> found.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.COUNTERPARTY_NOT_HERE::raise);
     }
 
     /**
@@ -176,21 +156,6 @@ public class FinanceAddressBookService {
      */
     public void deleteOwnBank(StationSession session) {
         book.deleteBank(session.member().id());
-    }
-
-    /**
-     * A member of the caller's station, asked about by somebody who keeps the books of an account there.
-     *
-     * @param session  the caller
-     * @param memberId the member
-     * @return the member's id
-     */
-    public int requireMemberHere(StationSession session, int memberId) {
-        access.requirePays(session);
-        return members.findById(memberId)
-                .filter(member -> member.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.MEMBER_NOT_HERE::raise)
-                .id();
     }
 
     /**

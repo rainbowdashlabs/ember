@@ -99,7 +99,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     private static final EmailService mail = mock(EmailService.class);
     private static Wiring wiring;
     private static FinanceDocumentService documents;
+    private static FinanceDocumentGuards documentGuards;
     private static FinanceDuesService duesService;
+    private static FinanceDuesGuards duesGuards;
     private static FinanceBookingService bookingService;
     private static FinanceInvoicePaymentService payments;
     private static FinanceSetupService setup;
@@ -131,7 +133,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var duesRepo = new FinanceDuesRepository();
         var holders = new FinanceHolderRepository();
         var addressBook = new FinanceAddressBookRepository();
-        access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var bus = new DomainEventBus(Set.of());
         bookingService = new FinanceBookingService(
@@ -158,6 +161,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 new PaymentCodeService(),
                 new GuardianPolicy(stationMemberRepo),
                 bus);
+        duesGuards = new FinanceDuesGuards(duesService, new FinanceDuesRepository());
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
                 bookingService,
@@ -192,6 +196,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 mail,
                 texts,
                 stationRepo);
+        documentGuards = new FinanceDocumentGuards(documents, new FinanceDocumentRepository(), stationMemberRepo);
         setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
         var statementRepo = new FinanceStatementRepository();
         var reimbursementRepo = new FinanceReimbursementRepository();
@@ -207,12 +212,11 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 new InvoiceInbox(
                         invoiceRepo, accounts, categoryRepo, wiring.documents(), new InvoiceFileReader(), addressBook),
                 reimbursementRepo,
-                new ReimbursementHandlers(access, accounts, restrictionService),
+                new ReimbursementHandlers(accounts, restrictionService),
                 bus);
         statements = new FinanceStatementService(
                 statementRepo,
                 bookings,
-                access,
                 bookingService,
                 invoiceService,
                 payments,
@@ -324,7 +328,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertTrue(wiring.textOf(first.documentId()).contains("Dora Donor"));
         assertEquals("doc-donor@test.com", first.recipientEmail());
         assertRefused(
-                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.requireReadable(session(other), first.id()));
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
+                () -> documentGuards.requireDocument(session(other), first.id()));
         assertTrue(documents.documentsOn(giro).stream().anyMatch(found -> found.id() == first.id()));
         assertEquals(first.id(), documents.requireOn(giro, first.id()).id());
         assertRefused(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.requireOn(plain, first.id()));
@@ -358,12 +363,12 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var view = invoiceView(issued.invoiceId());
         assertRefused(FinanceRefusal.INVOICE_SETTLED_BY_DUES, () -> payments.pay(session(keeper), view, ISSUED, null));
         var booking = duesService.pay(
-                session(keeper), duesService.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
+                session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
         assertEquals(
                 InvoiceStatus.PAID,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
 
-        duesService.undoPayment(session(keeper), duesService.requireEntry(session(keeper), entry.id()), booking.id());
+        duesService.undoPayment(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), booking.id());
         assertEquals(
                 InvoiceStatus.OPEN,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
@@ -381,12 +386,12 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var issued = documents.issueDuesInvoice(
                 session(keeper), entry, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
 
-        duesService.pay(session(keeper), duesService.requireEntry(session(keeper), entry.id()), ISSUED, 2000L, null);
+        duesService.pay(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, 2000L, null);
         assertEquals(
                 InvoiceStatus.OPEN,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
 
-        duesService.changeAmount(session(keeper), duesService.requireEntry(session(keeper), entry.id()), 2000L);
+        duesService.changeAmount(session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), 2000L);
         assertEquals(
                 InvoiceStatus.PAID,
                 invoiceRepo.findById(issued.invoiceId()).orElseThrow().status());
@@ -403,7 +408,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var entry = duesService.entries(session(keeper), plan).getFirst();
         documents.issueDuesInvoice(
                 session(keeper), entry, new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
-        var invoiced = duesService.requireEntry(session(keeper), entry.id());
+        var invoiced = duesGuards.requireEntry(session(keeper), entry.id());
 
         assertFalse(duesService.own(session(donor)).stream()
                 .filter(own -> own.entry().id() == entry.id())
@@ -430,9 +435,10 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         String csv = "Tag;Betrag;Zweck;Name;IBAN\n02.10.2026;45,00;" + issued.reference() + ";Dora Donor;\n";
 
         var statement = statements.upload(
-                session(keeper),
+                financeActor(session(keeper)),
                 access.requireReadable(session(keeper), plain.id()),
-                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                FinanceStatementService.requestFile(
+                        TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8))),
                 null,
                 STATEMENT_COLUMNS,
                 false);
@@ -441,7 +447,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertEquals(entry.id(), line.suggestion().duesEntryId());
 
         var confirmed = statements.confirm(
-                session(keeper),
+                financeActor(session(keeper)),
                 statement.statement(),
                 List.of(new FinanceStatementDecision(
                         line.line().id(), StatementAction.DUES, null, null, null, null, null, null, null, entry.id())));
@@ -571,16 +577,16 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 session(keeper),
                 new FinanceInvoiceIssue(
                         invoiceTemplate, open.id(), fees.id(), recipient(), 1500, "Miete", ISSUED, null, null));
-        var invoiceGuards = new FinanceInvoiceGuards(invoiceService);
+        var invoiceGuards = new FinanceInvoiceGuards(invoiceService, financeAccess());
 
         for (var reader : List.of(other, donor)) {
             assertTrue(documents.documents(session(reader)).stream().noneMatch(found -> found.id() == issued.id()));
             assertRefused(
                     FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
-                    () -> documents.requireReadable(session(reader), issued.id()));
+                    () -> documentGuards.requireDocument(session(reader), issued.id()));
             assertRefused(
                     FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.send(session(reader), issued, null));
-            var row = invoiceService.requireReadable(session(reader), issued.invoiceId());
+            var row = invoiceGuards.requireInvoice(session(reader), issued.invoiceId());
             assertTrue(row.fileWithheld());
             assertEquals("", row.fileName());
             assertEquals(issued.reference(), row.invoice().invoiceNumber());
@@ -590,9 +596,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         }
         assertEquals(
                 issued.id(),
-                documents.requireReadable(session(keeper), issued.id()).id());
-        assertFalse(invoiceService
-                .requireReadable(session(keeper), issued.invoiceId())
+                documentGuards.requireDocument(session(keeper), issued.id()).id());
+        assertFalse(invoiceGuards
+                .requireInvoice(session(keeper), issued.invoiceId())
                 .fileWithheld());
     }
 
@@ -652,10 +658,10 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertRefused(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.requireOn(second, collective.id()));
         assertRefused(
                 FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE,
-                () -> documents.requireReadable(session(half), collective.id()));
+                () -> documentGuards.requireDocument(session(half), collective.id()));
         assertEquals(
                 collective.id(),
-                documents.requireReadable(session(keeper), collective.id()).id());
+                documentGuards.requireDocument(session(keeper), collective.id()).id());
 
         var audited = entriesOf(reports.archive(
                         session(half),
@@ -687,7 +693,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 only(other));
         var entry = duesService.entries(session(keeper), plan).getFirst();
         var paid = duesService.pay(
-                session(keeper), duesService.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
+                session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), ISSUED, null, null);
         documents.issueDonationReceipt(session(keeper), paid, receipt());
 
         assertRefused(
@@ -696,11 +702,11 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertRefused(
                 FinanceRefusal.BOOKING_CONFIRMED_BY_RECEIPT,
                 () -> duesService.undoPayment(
-                        session(keeper), duesService.requireEntry(session(keeper), entry.id()), paid.id()));
+                        session(keeper), duesGuards.requireEntry(session(keeper), entry.id()), paid.id()));
         assertEquals(
                 1,
                 duesService
-                        .payments(duesService.requireEntry(session(keeper), entry.id()))
+                        .payments(duesGuards.requireEntry(session(keeper), entry.id()))
                         .size());
     }
 
@@ -724,12 +730,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 null,
                 "Saalmiete");
 
-        assertRefused(FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.update(session(keeper), view, draft));
-        assertRefused(FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.delete(session(keeper), view));
-        var cancelled = invoiceService.setCancelled(session(keeper), view, true);
+        assertRefused(
+                FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.update(financeActor(session(keeper)), view, draft));
+        assertRefused(FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.delete(financeActor(session(keeper)), view));
+        var cancelled = invoiceService.setCancelled(financeActor(session(keeper)), view, true);
         assertEquals(InvoiceStatus.CANCELLED, cancelled.invoice().status());
         assertRefused(
-                FinanceRefusal.INVOICE_ISSUED, () -> invoiceService.setCancelled(session(keeper), cancelled, false));
+                FinanceRefusal.INVOICE_ISSUED,
+                () -> invoiceService.setCancelled(financeActor(session(keeper)), cancelled, false));
     }
 
     /**
@@ -761,23 +769,23 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         duesService.update(
                 session(keeper),
-                duesService.requirePlan(session(keeper), plan.id()),
+                duesGuards.requirePlan(session(keeper), plan.id()),
                 new DuesPlanDraft(fees.id(), "Beitrag Jugend", 2026, 4500L, ISSUED, List.of()));
         assertEquals(
-                2500L, duesService.requireEntry(session(keeper), billed.id()).amountCents());
-        assertEquals(4500L, duesService.requireEntry(session(keeper), left.id()).amountCents());
+                2500L, duesGuards.requireEntry(session(keeper), billed.id()).amountCents());
+        assertEquals(4500L, duesGuards.requireEntry(session(keeper), left.id()).amountCents());
 
-        duesService.waive(session(keeper), duesService.requireEntry(session(keeper), billed.id()), "Härtefall");
+        duesService.waive(session(keeper), duesGuards.requireEntry(session(keeper), billed.id()), "Härtefall");
         assertEquals(
                 InvoiceStatus.CANCELLED,
                 invoiceRepo.findById(first.invoiceId()).orElseThrow().status());
-        duesService.unwaive(session(keeper), duesService.requireEntry(session(keeper), billed.id()));
+        duesService.unwaive(session(keeper), duesGuards.requireEntry(session(keeper), billed.id()));
         assertEquals(
                 InvoiceStatus.CANCELLED,
                 invoiceRepo.findById(first.invoiceId()).orElseThrow().status());
         var second = documents.issueDuesInvoice(
                 session(keeper),
-                duesService.requireEntry(session(keeper), billed.id()),
+                duesGuards.requireEntry(session(keeper), billed.id()),
                 new FinanceDuesInvoiceIssue(invoiceTemplate, ISSUED, null, null, null));
         assertNotEquals(first.invoiceId(), second.invoiceId());
     }
@@ -925,7 +933,10 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 accountRepo.create("doc-parent@test.com", "Pia", "Parent").id());
         stationMemberRepo.addManager(parent.id(), child.id());
         var readable = new FinanceAccessService(
-                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository())
                 .requireReadable(session(keeper), giro.id());
         int year = ISSUED.getYear() - 1;
         bookingService.create(
@@ -1110,7 +1121,10 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
     private static FinanceBooking bookOnFund(FinanceAccount account, int fundId) {
         var readable = new FinanceAccessService(
-                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository())
                 .requireReadable(session(keeper), account.id());
         return bookingService.create(
                 session(keeper),
@@ -1120,7 +1134,10 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
     private static FinanceBooking book(FinanceAccount account, long cents, FinanceCategory category) {
         var readable = new FinanceAccessService(
-                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService)
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository())
                 .requireReadable(session(keeper), account.id());
         return bookingService.create(
                 session(keeper),

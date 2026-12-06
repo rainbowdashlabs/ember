@@ -551,30 +551,6 @@ public class FinanceBookingService {
     }
 
     /**
-     * A booking on an account the caller reads.
-     *
-     * @param session   the caller
-     * @param bookingId the booking
-     * @return the booking
-     */
-    public FinanceBooking requireReadableBooking(StationSession session, int bookingId) {
-        var booking = bookings.findById(bookingId)
-                .filter(found -> found.stationId() == session.stationId())
-                .orElseThrow(FinanceRefusal.BOOKING_NOT_HERE::raise);
-        var account = account(booking.accountId());
-        int memberId = session.member().id();
-        boolean reads = access.accessOf(account, memberId).reads();
-        Integer fundId = booking.fundId();
-        if (!reads && fundId != null) {
-            reads = funds.findById(fundId)
-                    .map(fund -> access.fundAccessOf(account, fund, memberId).reads())
-                    .orElse(false);
-        }
-        if (!reads) throw FinanceRefusal.BOOKING_NOT_HERE.raise();
-        return booking;
-    }
-
-    /**
      * Refuses a booking that paid an invoice, dues or a payment a partner station expects, which change and go with
      * those only, and a donation a receipt confirms, which stays as confirmed.
      *

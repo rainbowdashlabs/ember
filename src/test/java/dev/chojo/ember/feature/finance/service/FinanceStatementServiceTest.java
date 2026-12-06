@@ -11,6 +11,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -20,6 +21,7 @@ import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceCsvPreset;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
@@ -87,6 +89,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
     private static FinanceStatementService statements;
     private static FinanceStatementGuards guards;
     private static FinanceInvoiceService invoices;
+    private static FinanceInvoiceGuards invoiceGuards;
     private static FinanceBookingService bookingService;
     private static FinanceSetupService setup;
     private static final FinanceBookingRepository bookingRepo = new FinanceBookingRepository();
@@ -113,7 +116,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         var categoryRepo = new FinanceCategoryRepository();
         var invoiceRepo = new FinanceInvoiceRepository();
         var statementRepo = new FinanceStatementRepository();
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var documents = newDocumentService();
         invoices = new FinanceInvoiceService(
@@ -133,8 +137,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         new InvoiceFileReader(),
                         new FinanceAddressBookRepository()),
                 reimbursementRepo,
-                new ReimbursementHandlers(access, accounts, restrictionService),
+                new ReimbursementHandlers(accounts, restrictionService),
                 new DomainEventBus(Set.of()));
+        invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         bookingService = new FinanceBookingService(
                 bookingRepo,
                 accounts,
@@ -173,7 +178,6 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         statements = new FinanceStatementService(
                 statementRepo,
                 bookingRepo,
-                access,
                 bookingService,
                 invoices,
                 payments,
@@ -247,7 +251,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertNull(lines.get(3).suggestion().categoryId());
 
         var confirmed = statements.confirm(
-                session(),
+                financeActor(session()),
                 view.statement(),
                 List.of(
                         pay(lines.get(0).line().id(), invoice),
@@ -266,7 +270,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals(handEntered.id(), confirmed.lines().get(1).line().bookingId());
         assertEquals(
                 InvoiceStatus.PAID,
-                invoices.requireReadable(session(), invoice).invoice().status());
+                invoiceGuards.requireInvoice(session(), invoice).invoice().status());
         var booked = bookingRepo
                 .findById(confirmed.lines().get(2).line().bookingId())
                 .orElseThrow();
@@ -302,7 +306,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 """.formatted(iban));
         var line = view.lines().getFirst();
         var confirmed = statements.confirm(
-                session(),
+                financeActor(session()),
                 view.statement(),
                 List.of(new FinanceStatementDecision(
                         line.line().id(),
@@ -344,15 +348,17 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.REIMBURSEMENT_OWN,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(pay(lines.get(1).line().id(), own))));
         var confirmed = statements.confirm(
-                session(), view.statement(), List.of(pay(lines.get(0).line().id(), theirs)));
+                financeActor(session()),
+                view.statement(),
+                List.of(pay(lines.get(0).line().id(), theirs)));
         assertEquals(StatementOutcome.PAID, confirmed.lines().get(0).line().outcome());
         assertEquals(
                 InvoiceStatus.PAID,
-                invoices.requireReadable(session(), theirs).invoice().status());
+                invoiceGuards.requireInvoice(session(), theirs).invoice().status());
     }
 
     /**
@@ -375,7 +381,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 """);
         assertEquals(StatementAction.BOOK, first.lines().getFirst().suggestion().action());
         statements.confirm(
-                session(),
+                financeActor(session()),
                 first.statement(),
                 List.of(dues(first.lines().getFirst().line().id(), entry.id())));
         var paid = duesRepo.findEntry(station.id(), entry.id()).orElseThrow();
@@ -393,7 +399,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals(StatementAction.BOOK, lines.get(1).suggestion().action());
 
         var confirmed = statements.confirm(
-                session(), second.statement(), List.of(dues(lines.get(0).line().id(), entry.id())));
+                financeActor(session()),
+                second.statement(),
+                List.of(dues(lines.get(0).line().id(), entry.id())));
         assertEquals(StatementOutcome.DUES, confirmed.lines().get(0).line().outcome());
         assertEquals(
                 DuesStatus.PAID,
@@ -443,7 +451,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         duesService.undoPayment(
                 session(), paid, Objects.requireNonNull(lines.get(0).line().bookingId()));
         var again = statements.view(
-                session(), guards.requireStatement(session(), read.statement().id()));
+                financeActor(session()),
+                guards.requireStatement(session(), read.statement().id()));
         var reopened = again.lines().getFirst();
         assertTrue(reopened.line().open());
         assertFalse(reopened.line().byReference());
@@ -473,10 +482,11 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 10.04.2026;20,00;%s;Erika Mustermann;
                 """.formatted(entry.reference(), entry.reference());
 
-        var read = statements.uploadAs(
-                FinanceStatementService.StatementKeeper.partner(readable(account)),
-                csv.getBytes(StandardCharsets.UTF_8),
-                "auszug.csv",
+        var file = new DocumentIntake.Upload("auszug.csv", null, csv.getBytes(StandardCharsets.UTF_8));
+        var read = statements.upload(
+                FinanceActor.ofPartner(station.id(), List.of(readable(account)), List.of(), List.of()),
+                readable(account),
+                () -> file,
                 null,
                 MAPPING,
                 false);
@@ -508,7 +518,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.DUES_OVERPAID,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(
                                 book(view.lines().get(0).line().id(), gear.id(), null),
@@ -531,11 +541,11 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.YEAR_CLOSED,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(book(view.lines().getFirst().line().id(), gear.id(), null))));
         assertTrue(statements
-                .view(session(), view.statement())
+                .view(financeActor(session()), view.statement())
                 .lines()
                 .getFirst()
                 .line()
@@ -552,7 +562,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 02.06.2026;-2,00;B;;
                 """);
         statements.confirm(
-                session(),
+                financeActor(session()),
                 view.statement(),
                 List.of(decision(view.lines().getFirst().line().id(), StatementAction.IGNORE)));
 
@@ -588,13 +598,13 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.STATEMENT_INVOICE_MISMATCH,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(pay(lines.get(0).line().id(), invoice))));
         assertRefused(
                 FinanceRefusal.STATEMENT_DUES_MISMATCH,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(dues(lines.get(1).line().id(), entry.id()))));
 
@@ -607,7 +617,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.STATEMENT_DUES_MISMATCH,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(dues(lines.get(2).line().id(), ownEntry.id()))));
     }
@@ -623,7 +633,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 session(), readable(other), new BookingDraft(day(6, 6), -900, gear.id(), null, null, "Bar", "Porto"));
         var first = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n06.06.2026;-9,00;Porto;;\n");
         statements.confirm(
-                session(),
+                financeActor(session()),
                 first.statement(),
                 List.of(link(first.lines().getFirst().line().id(), booking.id())));
         var second = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n07.06.2026;-9,00;Porto;;\n");
@@ -631,10 +641,12 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 FinanceRefusal.STATEMENT_BOOKING_MISMATCH,
-                () -> statements.confirm(session(), second.statement(), List.of(link(line, booking.id()))));
+                () -> statements.confirm(
+                        financeActor(session()), second.statement(), List.of(link(line, booking.id()))));
         assertRefused(
                 FinanceRefusal.STATEMENT_BOOKING_MISMATCH,
-                () -> statements.confirm(session(), second.statement(), List.of(link(line, elsewhere.id()))));
+                () -> statements.confirm(
+                        financeActor(session()), second.statement(), List.of(link(line, elsewhere.id()))));
     }
 
     /**
@@ -650,7 +662,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.STATEMENT_LINE_NOT_OPEN,
                 () -> statements.confirm(
-                        session(), second.statement(), List.of(decision(firstLine, StatementAction.IGNORE))));
+                        financeActor(session()),
+                        second.statement(),
+                        List.of(decision(firstLine, StatementAction.IGNORE))));
 
         var copy = new FinanceStatementRepository()
                 .create(
@@ -663,12 +677,13 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         List.of(new FinanceStatementRepository.FingerprintedEntry(
                                 entryOf(first.lines().getFirst().line()),
                                 first.lines().getFirst().line().fingerprint())));
-        statements.confirm(session(), first.statement(), List.of(decision(firstLine, StatementAction.IGNORE)));
-        var copied = statements.view(session(), copy);
+        statements.confirm(
+                financeActor(session()), first.statement(), List.of(decision(firstLine, StatementAction.IGNORE)));
+        var copied = statements.view(financeActor(session()), copy);
         assertRefused(
                 FinanceRefusal.STATEMENT_LINE_NOT_OPEN,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         copy,
                         List.of(decision(copied.lines().getFirst().line().id(), StatementAction.IGNORE))));
 
@@ -676,7 +691,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertEquals(StatementStatus.DONE, done.status());
         assertRefused(
                 FinanceRefusal.STATEMENT_DONE,
-                () -> statements.confirm(session(), done, List.of(decision(firstLine, StatementAction.IGNORE))));
+                () -> statements.confirm(
+                        financeActor(session()), done, List.of(decision(firstLine, StatementAction.IGNORE))));
     }
 
     /** A statement of another station is not there for its people, and an archived account takes no statement. */
@@ -693,9 +709,10 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.ACCOUNT_ARCHIVED,
                 () -> statements.upload(
-                        session(),
+                        financeActor(session()),
                         readable(archived),
-                        TestUploads.of("a.csv", "text/csv", "Tag;Betrag\n".getBytes(StandardCharsets.UTF_8)),
+                        FinanceStatementService.requestFile(
+                                TestUploads.of("a.csv", "text/csv", "Tag;Betrag\n".getBytes(StandardCharsets.UTF_8))),
                         null,
                         MAPPING,
                         false));
@@ -712,9 +729,10 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 """;
 
         var view = statements.upload(
-                session(),
+                financeActor(session()),
                 readable(account),
-                TestUploads.of("auszug.csv", "text/csv", sparkasse.getBytes(StandardCharsets.UTF_8)),
+                FinanceStatementService.requestFile(
+                        TestUploads.of("auszug.csv", "text/csv", sparkasse.getBytes(StandardCharsets.UTF_8))),
                 null,
                 null,
                 true);
@@ -747,7 +765,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertNull(line.suggestion().categoryId());
 
         var confirmed = statements.confirm(
-                session(), view.statement(), List.of(book(line.line().id(), gear.id(), supplier.id())));
+                financeActor(session()),
+                view.statement(),
+                List.of(book(line.line().id(), gear.id(), supplier.id())));
         assertEquals(StatementStatus.DONE, confirmed.statement().status());
         var booking = bookingRepo
                 .findById(confirmed.lines().getFirst().line().bookingId())
@@ -755,7 +775,8 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         bookingService.delete(session(), booking);
 
         var again = statements.view(
-                session(), guards.requireStatement(session(), view.statement().id()));
+                financeActor(session()),
+                guards.requireStatement(session(), view.statement().id()));
         assertEquals(StatementStatus.OPEN, again.statement().status());
         assertTrue(again.lines().getFirst().line().open());
         assertNull(again.lines().getFirst().line().bookingId());
@@ -767,7 +788,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         var account = newAccount("Giro people");
         var first = upload(account, "Tag;Betrag;Zweck;Name;IBAN\n14.06.2026;30,00;Beitrag;Anna;\n");
         statements.confirm(
-                session(),
+                financeActor(session()),
                 first.statement(),
                 List.of(decision(first.lines().getFirst().line().id(), StatementAction.IGNORE)));
 
@@ -818,7 +839,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.INVOICE_SETTLED_BY_DUES,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(pay(view.lines().getFirst().line().id(), invoice))));
     }
@@ -833,7 +854,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 10.03.2026;-3,00;Kaffee;;
                 """);
         statements.confirm(
-                session(),
+                financeActor(session()),
                 first.statement(),
                 first.lines().stream()
                         .map(line -> decision(line.line().id(), StatementAction.IGNORE))
@@ -864,7 +885,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.STATEMENT_BOOKING_MISMATCH,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(
                                 book(view.lines().get(0).line().id(), gear.id(), null),
@@ -872,11 +893,11 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.STATEMENT_DECISION_INCOMPLETE,
                 () -> statements.confirm(
-                        session(),
+                        financeActor(session()),
                         view.statement(),
                         List.of(decision(view.lines().get(0).line().id(), StatementAction.BOOK))));
 
-        var after = statements.view(session(), view.statement());
+        var after = statements.view(financeActor(session()), view.statement());
         assertTrue(after.lines().stream().allMatch(line -> line.line().open()));
         assertTrue(bookingRepo.findByAccountAndYear(account.id(), 2026, null).isEmpty());
     }
@@ -893,12 +914,12 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         var format = statements.format(readable(account));
         assertEquals("Tag", format.mapping().dateColumn());
         var view = statements.upload(
-                session(),
+                financeActor(session()),
                 readable(account),
-                TestUploads.of(
+                FinanceStatementService.requestFile(TestUploads.of(
                         "auszug.csv",
                         "text/csv",
-                        "Tag;Betrag;Zweck;Name;IBAN\n15.03.2026;-2,00;B;;\n".getBytes(StandardCharsets.UTF_8)),
+                        "Tag;Betrag;Zweck;Name;IBAN\n15.03.2026;-2,00;B;;\n".getBytes(StandardCharsets.UTF_8))),
                 null,
                 null,
                 false);
@@ -921,9 +942,9 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> statements.upload(
-                        viewerSession,
+                        financeActor(viewerSession),
                         new ReadableAccount(account, dev.chojo.ember.feature.finance.entity.AccountAccess.VIEWER),
-                        TestUploads.of("a.csv", "text/csv", new byte[] {1}),
+                        FinanceStatementService.requestFile(TestUploads.of("a.csv", "text/csv", new byte[] {1})),
                         null,
                         MAPPING,
                         false));
@@ -932,13 +953,19 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                 () -> guards.requireStatement(viewerSession, view.statement().id()));
         assertRefused(
                 FinanceRefusal.STATEMENT_FILE_MISSING,
-                () -> statements.upload(session(), readable(account), null, null, MAPPING, false));
+                () -> statements.upload(
+                        financeActor(session()),
+                        readable(account),
+                        FinanceStatementService.requestFile(null),
+                        null,
+                        MAPPING,
+                        false));
         assertRefused(
                 FinanceRefusal.STATEMENT_MAPPING_INVALID,
                 () -> statements.upload(
-                        session(),
+                        financeActor(session()),
                         readable(account),
-                        TestUploads.of("a.csv", "text/csv", new byte[] {1}),
+                        FinanceStatementService.requestFile(TestUploads.of("a.csv", "text/csv", new byte[] {1})),
                         null,
                         "{",
                         false));
@@ -956,9 +983,10 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
     private static FinanceStatementView upload(FinanceAccount account, String csv) {
         return statements.upload(
-                session(),
+                financeActor(session()),
                 readable(account),
-                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                FinanceStatementService.requestFile(
+                        TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8))),
                 null,
                 MAPPING,
                 false);
@@ -966,9 +994,14 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
 
     private static int openInvoice(FinanceAccount account, long amount, String number) {
         var inbox = invoices.upload(
-                session(), TestUploads.of("rechnung.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+                financeActor(session()),
+                null,
+                null,
+                invoices.requestFile(session().stationId(), TestUploads.of("rechnung.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
         var filled = invoices.update(
-                session(),
+                financeActor(session()),
                 inbox,
                 new InvoiceDraft(
                         InvoiceDirection.INCOMING,
@@ -984,14 +1017,19 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null));
-        return invoices.approve(session(), filled).invoice().id();
+        return invoices.approve(financeActor(session()), filled).invoice().id();
     }
 
     private static int receipt(FinanceAccount account, long amount, StationMember member) {
         var inbox = invoices.upload(
-                session(), TestUploads.of("beleg.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+                financeActor(session()),
+                null,
+                null,
+                invoices.requestFile(session().stationId(), TestUploads.of("beleg.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
         var filled = invoices.update(
-                session(),
+                financeActor(session()),
                 inbox,
                 new InvoiceDraft(
                         InvoiceDirection.INCOMING,
@@ -1007,7 +1045,7 @@ class FinanceStatementServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null));
-        int id = invoices.approve(session(), filled).invoice().id();
+        int id = invoices.approve(financeActor(session()), filled).invoice().id();
         reimbursementRepo.create(station.id(), member.id(), id, account.id(), "Auslage", amount);
         return id;
     }

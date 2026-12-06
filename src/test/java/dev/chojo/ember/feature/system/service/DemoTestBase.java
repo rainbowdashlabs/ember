@@ -163,7 +163,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
         var statementRepo = new FinanceStatementRepository();
         var shareRepo = new FinanceShareRepository();
         var bus = new DomainEventBus(Set.of());
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var bookingService = new FinanceBookingService(
                 bookings,
@@ -212,7 +213,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 bus);
         var inbox = new InvoiceInbox(
                 invoiceRepo, accounts, categoryRepo, wiring.documents(), new InvoiceFileReader(), addressBook);
-        var handlers = new ReimbursementHandlers(access, accounts, restrictionService);
+        var handlers = new ReimbursementHandlers(accounts, restrictionService);
         var invoices = new FinanceInvoiceService(
                 invoiceRepo,
                 categoryRepo,
@@ -257,8 +258,7 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 access,
                 restrictionService,
                 stationRepo);
-        var addressBookService =
-                new FinanceAddressBookService(addressBook, access, stationMemberRepo, new PaymentCodeService());
+        var addressBookService = new FinanceAddressBookService(addressBook, access, new PaymentCodeService());
         var years = new FinanceYearService(
                 new FinanceYearRepository(),
                 bookings,
@@ -279,7 +279,6 @@ abstract class DemoTestBase extends RepositoryTestBase {
         var statements = new FinanceStatementService(
                 statementRepo,
                 bookings,
-                access,
                 bookingService,
                 invoices,
                 payments,

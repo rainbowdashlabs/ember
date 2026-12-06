@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
 import dev.chojo.ember.feature.finance.entity.FinancialYear;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -47,7 +48,8 @@ class FinancePlanningRoutesTest {
 
     private final FinanceCategoryService categories = mock(FinanceCategoryService.class);
     private final FinanceBudgetService budgets = mock(FinanceBudgetService.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinancePlanningRoutes(categories, budgets));
+    private final RouteHarness harness =
+            RouteHarness.serving(new FinancePlanningRoutes(categories, budgets, mock(FinanceAccessService.class)));
 
     /** Every member reads the settings with the financial year today falls in. */
     @Test

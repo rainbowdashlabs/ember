@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
 import dev.chojo.ember.feature.finance.entity.StatementFileFormat;
 import dev.chojo.ember.feature.finance.entity.StatementStatus;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingGuards;
 import dev.chojo.ember.feature.finance.service.FinanceStatementGuards;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
@@ -46,7 +47,8 @@ class FinanceStatementRoutesTest {
     private final FinanceStatementService statements = mock(FinanceStatementService.class);
     private final FinanceStatementGuards guards = mock(FinanceStatementGuards.class);
     private final FinanceBookingGuards accounts = mock(FinanceBookingGuards.class);
-    private final RouteHarness harness = RouteHarness.serving(new FinanceStatementRoutes(statements, guards, accounts));
+    private final RouteHarness harness = RouteHarness.serving(
+            new FinanceStatementRoutes(statements, guards, accounts, mock(FinanceAccessService.class)));
 
     /** An upload passes the file and the chosen layout on and answers created. */
     @Test

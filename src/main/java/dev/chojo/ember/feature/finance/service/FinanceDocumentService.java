@@ -193,14 +193,8 @@ public class FinanceDocumentService {
                 .toList();
     }
 
-    /**
-     * A member of the caller's station a receipt may be addressed to.
-     *
-     * @param session  the caller
-     * @param memberId the member
-     * @return the member's id
-     */
-    public int requireRecipient(StationSession session, int memberId) {
+    /** Refuses a member of another station as the one a receipt is addressed to. */
+    private int requireRecipient(StationSession session, int memberId) {
         return members.findById(memberId)
                 .filter(member -> member.stationId() == session.stationId())
                 .orElseThrow(FinanceRefusal.FINANCE_RECIPIENT_MISSING::raise)
@@ -314,21 +308,6 @@ public class FinanceDocumentService {
      */
     public Set<Integer> bookkeptBy(StationSession session) {
         return bookkeptAccountIds(session);
-    }
-
-    /**
-     * A document the caller reads, keeping the books of every account it concerns.
-     *
-     * @param session    the caller
-     * @param documentId the document
-     * @return the document
-     */
-    public FinanceDocument requireReadable(StationSession session, int documentId) {
-        var document = documents
-                .findById(session.stationId(), documentId)
-                .orElseThrow(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE::raise);
-        if (!keepsBooksOf(session, document)) throw FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE.raise();
-        return document;
     }
 
     /**

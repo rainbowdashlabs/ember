@@ -249,12 +249,12 @@ class DemoFinanceSeederTest extends DemoTestBase {
                                     .get(DemoFinanceSeeder.TREASURER_PLACE)
                                     .id());
             assertTrue(
-                    statementService.view(treasurer, statement).lines().stream()
+                    statementService.view(financeActor(treasurer), statement).lines().stream()
                             .anyMatch(line -> line.suggestion() != null
                                     && line.suggestion().action() == StatementAction.PAY),
                     "a line of the statement pays the open invoice");
             assertTrue(
-                    statementService.view(treasurer, statement).lines().stream()
+                    statementService.view(financeActor(treasurer), statement).lines().stream()
                             .anyMatch(line -> line.line().outcome() == StatementOutcome.DUES
                                     && line.line().byReference()
                                     && line.duesEntryId() != null),

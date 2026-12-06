@@ -67,7 +67,8 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        var access = new FinanceAccessService(FINANCE_ACCOUNTS, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                FINANCE_ACCOUNTS, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         roles = new FinanceRolesService(access, PARTNERS, new FinanceBudgetRepository(), CATEGORY_REPO);
         budgets = new FinanceBudgetService(
                 new FinanceBudgetRepository(),
@@ -133,7 +134,7 @@ class FinanceRolesServiceTest extends RepositoryTestBase {
         var category =
                 categories.create(station.id(), new CategoryDraft(null, "Roles Camp", CategoryDirection.EXPENSE));
         budgets.create(
-                stationSession(manager, StationPermission.FINANCE_MANAGER),
+                financeActor(stationSession(manager, StationPermission.FINANCE_MANAGER)),
                 new BudgetDraft(category.id(), null, null, null, 2026, 1000, 0, only(owner)));
 
         assertEquals(new FinanceRoles(false, false, false, true, true, false), roles.rolesOf(stationSession(owner)));

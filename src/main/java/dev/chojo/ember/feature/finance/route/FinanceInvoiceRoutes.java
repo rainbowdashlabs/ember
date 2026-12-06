@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceGuards;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
@@ -48,17 +49,20 @@ public class FinanceInvoiceRoutes implements Routes {
     private final FinanceInvoicePaymentService payments;
     private final FinanceInvoiceGuards guards;
     private final InvoicePaymentCodes codes;
+    private final FinanceAccessService access;
 
     @Inject
     public FinanceInvoiceRoutes(
             FinanceInvoiceService invoices,
             FinanceInvoicePaymentService payments,
             FinanceInvoiceGuards guards,
-            InvoicePaymentCodes codes) {
+            InvoicePaymentCodes codes,
+            FinanceAccessService access) {
         this.invoices = invoices;
         this.payments = payments;
         this.guards = guards;
         this.codes = codes;
+        this.access = access;
     }
 
     @Override
@@ -113,9 +117,15 @@ public class FinanceInvoiceRoutes implements Routes {
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(type = "multipart/form-data")),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = InvoiceView.class)))
     private void upload(Context ctx) {
+        var session = StationSession.from(ctx);
         var direction = InvoiceDirection.parse(ctx.formParam("direction"));
-        var created =
-                invoices.upload(StationSession.from(ctx), ctx.uploadedFile("file"), ctx.formParam("title"), direction);
+        var created = invoices.upload(
+                access.actorOf(session),
+                null,
+                null,
+                invoices.requestFile(session.stationId(), ctx.uploadedFile("file")),
+                ctx.formParam("title"),
+                direction);
         ctx.status(HttpStatus.CREATED).json(created);
     }
 
@@ -181,7 +191,7 @@ public class FinanceInvoiceRoutes implements Routes {
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var view = guards.requireInvoice(session, pathInt(ctx, "id"));
-        ctx.json(invoices.update(session, view, ctx.bodyAsClass(InvoiceDraft.class)));
+        ctx.json(invoices.update(access.actorOf(session), view, ctx.bodyAsClass(InvoiceDraft.class)));
     }
 
     @OpenApi(
@@ -193,7 +203,8 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = InvoiceView.class)))
     private void approve(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(invoices.approve(session, guards.requireInvoice(session, pathInt(ctx, "id"))));
+        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
+        ctx.json(invoices.approve(access.actorOf(session), view));
     }
 
     @OpenApi(
@@ -208,7 +219,9 @@ public class FinanceInvoiceRoutes implements Routes {
         var session = StationSession.from(ctx);
         var view = guards.requireInvoice(session, pathInt(ctx, "id"));
         ctx.json(invoices.setCancelled(
-                session, view, ctx.bodyAsClass(InvoiceCancelRequest.class).cancelled()));
+                access.actorOf(session),
+                view,
+                ctx.bodyAsClass(InvoiceCancelRequest.class).cancelled()));
     }
 
     @OpenApi(
@@ -220,7 +233,8 @@ public class FinanceInvoiceRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void delete(Context ctx) {
         var session = StationSession.from(ctx);
-        invoices.delete(session, guards.requireInvoice(session, pathInt(ctx, "id")));
+        var view = guards.requireInvoice(session, pathInt(ctx, "id"));
+        invoices.delete(access.actorOf(session), view);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

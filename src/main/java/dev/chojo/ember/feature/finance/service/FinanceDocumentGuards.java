@@ -6,7 +6,10 @@
 package dev.chojo.ember.feature.finance.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
+import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -18,10 +21,15 @@ import jakarta.inject.Singleton;
 @Singleton
 public class FinanceDocumentGuards {
     private final FinanceDocumentService documents;
+    private final FinanceDocumentRepository stored;
+    private final StationMemberRepository members;
 
     @Inject
-    public FinanceDocumentGuards(FinanceDocumentService documents) {
+    public FinanceDocumentGuards(
+            FinanceDocumentService documents, FinanceDocumentRepository stored, StationMemberRepository members) {
         this.documents = documents;
+        this.stored = stored;
+        this.members = members;
     }
 
     /**
@@ -32,7 +40,9 @@ public class FinanceDocumentGuards {
      * @return the document
      */
     public FinanceDocument requireDocument(StationSession session, int documentId) {
-        return documents.requireReadable(session, documentId);
+        return stored.findById(session.stationId(), documentId)
+                .filter(document -> documents.keepsBooksOf(session, document))
+                .orElseThrow(FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE::raise);
     }
 
     /**
@@ -43,6 +53,9 @@ public class FinanceDocumentGuards {
      * @return the member's id
      */
     public int requireRecipient(StationSession session, int memberId) {
-        return documents.requireRecipient(session, memberId);
+        return members.findById(memberId)
+                .filter(member -> member.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.FINANCE_RECIPIENT_MISSING::raise)
+                .id();
     }
 }

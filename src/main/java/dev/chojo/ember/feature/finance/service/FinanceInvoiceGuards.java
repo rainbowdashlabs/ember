@@ -18,10 +18,12 @@ import jakarta.inject.Singleton;
 @Singleton
 public class FinanceInvoiceGuards {
     private final FinanceInvoiceService invoices;
+    private final FinanceAccessService access;
 
     @Inject
-    public FinanceInvoiceGuards(FinanceInvoiceService invoices) {
+    public FinanceInvoiceGuards(FinanceInvoiceService invoices, FinanceAccessService access) {
         this.invoices = invoices;
+        this.access = access;
     }
 
     /**
@@ -32,7 +34,8 @@ public class FinanceInvoiceGuards {
      * @return the invoice with its file
      */
     public InvoiceView requireInvoice(StationSession session, int invoiceId) {
-        return invoices.requireReadable(session, invoiceId);
+        return invoices.findReadable(access.actorOf(session), invoiceId)
+                .orElseThrow(FinanceRefusal.INVOICE_NOT_HERE::raise);
     }
 
     /**
@@ -44,7 +47,7 @@ public class FinanceInvoiceGuards {
      * @return the invoice with its file
      */
     public InvoiceView requireInvoiceFile(StationSession session, int invoiceId) {
-        var view = invoices.requireReadable(session, invoiceId);
+        var view = requireInvoice(session, invoiceId);
         if (view.fileWithheld()) throw FinanceRefusal.INVOICE_NOT_HERE.raise();
         return view;
     }

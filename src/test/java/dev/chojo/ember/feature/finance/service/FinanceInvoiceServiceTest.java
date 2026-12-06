@@ -84,6 +84,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     private static final byte[] PDF = "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
     private static final FinanceInvoiceRepository invoiceRepo = new FinanceInvoiceRepository();
     private static FinanceInvoiceService invoices;
+    private static FinanceInvoiceGuards invoiceGuards;
     private static final ProcurementPrices PRICES = new ProcurementPrices(new ProcurementRepository());
     private static ProcurementInvoiceService procurementInvoices;
     private static FinanceInvoicePaymentService payments;
@@ -112,7 +113,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var accounts = new FinanceAccountRepository();
         var bookings = new FinanceBookingRepository();
         var categoryRepo = new FinanceCategoryRepository();
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         documents = newDocumentService();
         invoices = new FinanceInvoiceService(
                 invoiceRepo,
@@ -131,10 +133,11 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new InvoiceFileReader(),
                         new FinanceAddressBookRepository()),
                 new FinanceReimbursementRepository(),
-                new ReimbursementHandlers(access, accounts, restrictionService),
+                new ReimbursementHandlers(accounts, restrictionService),
                 new DomainEventBus(Set.of(
                         new ProcurementInvoiceApprovedHandler(invoiceRepo, PRICES),
                         new ProcurementInvoiceAmountChangedHandler(invoiceRepo, PRICES))));
+        invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         procurementInvoices = new ProcurementInvoiceService(
                 procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo));
         var bookingService = new FinanceBookingService(
@@ -158,7 +161,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 stationRepo,
                 new FinanceReimbursementRepository(),
                 new DomainEventBus(Set.of()));
-        bookingGuards = new FinanceBookingGuards(access, bookingService);
+        bookingGuards = new FinanceBookingGuards(
+                access, new FinanceBookingRepository(), new FinanceAccountRepository(), new FinanceFundRepository());
         bookingRepo = bookings;
         FinanceInvoiceServiceTest.bookingService = bookingService;
         setup = new FinanceSetupService(new FinanceHolderRepository(), accounts, bookings, restrictionService);
@@ -207,20 +211,30 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void anOpenInvoiceDrawsAPaymentCodeForItsBookkeepers() {
         var codes = new InvoicePaymentCodes(
                 new FinanceAccessService(
-                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository()),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService());
         var arrived = invoices.upload(
-                stationSession(keeper),
-                TestUploads.of(
-                        "code.xml", "application/xml", InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8)),
+                financeActor(stationSession(keeper)),
+                null,
+                null,
+                invoices.requestFile(
+                        stationSession(keeper).stationId(),
+                        TestUploads.of(
+                                "code.xml",
+                                "application/xml",
+                                InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8))),
                 null,
                 InvoiceDirection.INCOMING);
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_PAYABLE, () -> codes.codeFor(stationSession(keeper), arrived, null, null));
 
-        var filled = invoices.update(stationSession(keeper), arrived, draft(account.id(), gear.id(), 5_350L));
-        var open = invoices.approve(stationSession(keeper), filled);
+        var filled =
+                invoices.update(financeActor(stationSession(keeper)), arrived, draft(account.id(), gear.id(), 5_350L));
+        var open = invoices.approve(financeActor(stationSession(keeper)), filled);
 
         assertTrue(codes.codeFor(stationSession(keeper), open, null, null).length > 0);
         assertRefused(
@@ -237,7 +251,10 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void thePaymentCodeTakesTheAddressBookFirst() {
         var codes = new InvoicePaymentCodes(
                 new FinanceAccessService(
-                        new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService),
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository()),
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService());
         var keeperSession = stationSession(keeper);
@@ -247,13 +264,19 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new CounterpartyDraft(
                                 "Code Lieferant", "DE02120300000000202051", "BYLADEM1001", null, null, null));
         var arrived = invoices.upload(
-                keeperSession,
-                TestUploads.of(
-                        "entry.xml", "application/xml", InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8)),
+                financeActor(keeperSession),
+                null,
+                null,
+                invoices.requestFile(
+                        keeperSession.stationId(),
+                        TestUploads.of(
+                                "entry.xml",
+                                "application/xml",
+                                InvoiceSamples.ubl().getBytes(StandardCharsets.UTF_8))),
                 null,
                 InvoiceDirection.INCOMING);
         var named = invoices.update(
-                keeperSession,
+                financeActor(keeperSession),
                 arrived,
                 new InvoiceDraft(
                         InvoiceDirection.INCOMING,
@@ -269,22 +292,23 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null));
-        var open = invoices.approve(keeperSession, named);
+        var open = invoices.approve(financeActor(keeperSession), named);
 
         assertEquals("DE02120300000000202051", codes.payeeOf(open).iban());
         assertTrue(codes.codeFor(keeperSession, open, 1_000L, "Teilzahlung").length > 0);
         assertRefused(FinanceRefusal.PAYMENT_AMOUNT_NOT_POSITIVE, () -> codes.codeFor(keeperSession, open, 0L, null));
 
         var unknown = invoices.approve(
-                keeperSession,
-                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 900L)));
+                financeActor(keeperSession),
+                invoices.update(
+                        financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 900L)));
         assertRefused(FinanceRefusal.PAYEE_WITHOUT_IBAN, () -> codes.codeFor(keeperSession, unknown, null, null));
 
         var sent = upload(keeperSession);
         var outgoing = invoices.approve(
-                keeperSession,
+                financeActor(keeperSession),
                 invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         sent,
                         new InvoiceDraft(
                                 InvoiceDirection.OUTGOING,
@@ -304,9 +328,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
         new FinanceAddressBookRepository().saveBank(member.id(), "Mia Mitglied", "DE75512108001245126199", null);
         var toMember = invoices.approve(
-                keeperSession,
+                financeActor(keeperSession),
                 invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         upload(keeperSession),
                         new InvoiceDraft(
                                 InvoiceDirection.INCOMING,
@@ -331,33 +355,38 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var inbox = upload(stationSession(manager, StationPermission.FINANCE_MANAGER));
         assertEquals(InvoiceStatus.INBOX, inbox.invoice().status());
         assertArrayEquals(PDF, payments.file(inbox, false).orElseThrow());
-        assertRefused(FinanceRefusal.INVOICE_INCOMPLETE, () -> invoices.approve(stationSession(keeper), inbox));
+        assertRefused(
+                FinanceRefusal.INVOICE_INCOMPLETE, () -> invoices.approve(financeActor(stationSession(keeper)), inbox));
 
-        var filled = invoices.update(stationSession(keeper), inbox, draft(account.id(), gear.id(), 11_900L));
+        var filled =
+                invoices.update(financeActor(stationSession(keeper)), inbox, draft(account.id(), gear.id(), 11_900L));
         assertEquals("Lieferant", filled.invoice().counterpartyName());
         assertEquals(InvoiceStatus.INBOX, filled.invoice().status());
-        var open = invoices.approve(stationSession(keeper), filled);
+        var open = invoices.approve(financeActor(stationSession(keeper)), filled);
         assertEquals(InvoiceStatus.OPEN, open.invoice().status());
 
         assertRefused(
                 FinanceRefusal.INVOICE_INCOMPLETE,
-                () -> invoices.update(stationSession(keeper), open, draft(null, gear.id(), 1L)));
-        var cancelled = invoices.setCancelled(stationSession(keeper), open, true);
+                () -> invoices.update(financeActor(stationSession(keeper)), open, draft(null, gear.id(), 1L)));
+        var cancelled = invoices.setCancelled(financeActor(stationSession(keeper)), open, true);
         assertEquals(InvoiceStatus.CANCELLED, cancelled.invoice().status());
         assertRefused(
                 FinanceRefusal.INVOICE_STATE_LOCKED,
-                () -> invoices.setCancelled(stationSession(keeper), cancelled, true));
+                () -> invoices.setCancelled(financeActor(stationSession(keeper)), cancelled, true));
         assertEquals(
                 InvoiceStatus.OPEN,
-                invoices.setCancelled(stationSession(keeper), cancelled, false)
+                invoices.setCancelled(financeActor(stationSession(keeper)), cancelled, false)
                         .invoice()
                         .status());
         var spare =
                 categories.create(station.id(), new CategoryDraft(null, "Nur Rechnungen", CategoryDirection.EXPENSE));
-        invoices.update(stationSession(keeper), upload(stationSession(keeper)), draft(account.id(), spare.id(), 1L));
+        invoices.update(
+                financeActor(stationSession(keeper)),
+                upload(stationSession(keeper)),
+                draft(account.id(), spare.id(), 1L));
         assertRefused(FinanceRefusal.CATEGORY_USED_BY_INVOICES, () -> categories.delete(spare));
         assertRefused(FinanceRefusal.ACCOUNT_HAS_RECORDS, () -> setup.deleteAccount(account.id()));
-        invoices.delete(stationSession(keeper), open);
+        invoices.delete(financeActor(stationSession(keeper)), open);
         assertTrue(memberDocumentRepo.findById(open.invoice().documentId()).isEmpty());
     }
 
@@ -368,34 +397,38 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     @Test
     void invoicesAreReadByTheirAccountsReaders() {
         var inbox = upload(stationSession(keeper));
-        var onAccount = invoices.update(stationSession(keeper), inbox, draft(account.id(), gear.id(), 500L));
+        var onAccount =
+                invoices.update(financeActor(stationSession(keeper)), inbox, draft(account.id(), gear.id(), 500L));
 
         assertTrue(ids(stationSession(viewer)).contains(onAccount.invoice().id()));
         assertEquals(
                 onAccount.invoice().id(),
-                invoices.requireReadable(
+                invoiceGuards
+                        .requireInvoice(
                                 stationSession(viewer), onAccount.invoice().id())
                         .invoice()
                         .id());
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> invoices.update(stationSession(viewer), onAccount, draft(account.id(), gear.id(), 1L)));
+                () -> invoices.update(
+                        financeActor(stationSession(viewer)), onAccount, draft(account.id(), gear.id(), 1L)));
         assertRefused(
-                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> invoices.delete(stationSession(viewer), onAccount));
+                FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
+                () -> invoices.delete(financeActor(stationSession(viewer)), onAccount));
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_HERE,
-                () -> invoices.requireReadable(
+                () -> invoiceGuards.requireInvoice(
                         stationSession(member), onAccount.invoice().id()));
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_HERE,
-                () -> invoices.requireReadable(
+                () -> invoiceGuards.requireInvoice(
                         stationSession(manager, StationPermission.FINANCE_MANAGER),
                         onAccount.invoice().id()));
         assertRefused(FinanceRefusal.INVOICE_NOT_YOURS, () -> upload(stationSession(member)));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_HERE,
                 () -> invoices.update(
-                        stationSession(manager, StationPermission.FINANCE_MANAGER),
+                        financeActor(stationSession(manager, StationPermission.FINANCE_MANAGER)),
                         upload(stationSession(manager, StationPermission.FINANCE_MANAGER)),
                         draft(account.id(), gear.id(), 1L)));
         assertFalse(ids(stationSession(member)).contains(onAccount.invoice().id()));
@@ -409,14 +442,15 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 FinanceRefusal.INVOICE_CATEGORY_DIRECTION,
-                () -> invoices.update(keeperSession, inbox, draft(account.id(), dues.id(), 1L)));
+                () -> invoices.update(financeActor(keeperSession), inbox, draft(account.id(), dues.id(), 1L)));
         assertRefused(
                 FinanceRefusal.PAYMENT_AMOUNT_TOO_HIGH,
-                () -> invoices.update(keeperSession, inbox, draft(account.id(), gear.id(), 100_000_000_000L)));
+                () -> invoices.update(
+                        financeActor(keeperSession), inbox, draft(account.id(), gear.id(), 100_000_000_000L)));
         assertRefused(
                 FinanceRefusal.INVOICE_VAT_INVALID,
                 () -> invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         inbox,
                         new InvoiceDraft(
                                 InvoiceDirection.INCOMING,
@@ -435,7 +469,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.INVOICE_VAT_INVALID,
                 () -> invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         inbox,
                         new InvoiceDraft(
                                 InvoiceDirection.INCOMING,
@@ -454,7 +488,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.BOOKING_DATE_OUT_OF_RANGE,
                 () -> invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         inbox,
                         new InvoiceDraft(
                                 InvoiceDirection.INCOMING,
@@ -473,7 +507,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.FINANCE_TEXT_TOO_LONG,
                 () -> invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         inbox,
                         new InvoiceDraft(
                                 InvoiceDirection.INCOMING,
@@ -490,7 +524,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                                 null,
                                 null)));
         var outgoing = invoices.update(
-                keeperSession,
+                financeActor(keeperSession),
                 inbox,
                 new InvoiceDraft(
                         InvoiceDirection.OUTGOING,
@@ -540,22 +574,26 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     @Test
     void aPaidInvoiceIsKept() {
         var open = invoices.approve(
-                stationSession(keeper),
+                financeActor(stationSession(keeper)),
                 invoices.update(
-                        stationSession(keeper), upload(stationSession(keeper)), draft(account.id(), gear.id(), 900L)));
+                        financeActor(stationSession(keeper)),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), 900L)));
         payments.pay(stationSession(keeper), open, LocalDate.of(2026, 2, 1), null);
-        var paid =
-                invoices.requireReadable(stationSession(keeper), open.invoice().id());
+        var paid = invoiceGuards.requireInvoice(
+                stationSession(keeper), open.invoice().id());
 
         assertRefused(
                 FinanceRefusal.INVOICE_STATE_LOCKED,
-                () -> invoices.update(stationSession(keeper), paid, draft(account.id(), gear.id(), 1L)));
-        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(stationSession(keeper), paid));
+                () -> invoices.update(financeActor(stationSession(keeper)), paid, draft(account.id(), gear.id(), 1L)));
         assertRefused(
-                FinanceRefusal.INVOICE_STATE_LOCKED, () -> invoices.setCancelled(stationSession(keeper), paid, true));
+                FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(financeActor(stationSession(keeper)), paid));
         assertRefused(
                 FinanceRefusal.INVOICE_STATE_LOCKED,
-                () -> invoices.update(stationSession(keeper), open, draft(account.id(), gear.id(), 1L)));
+                () -> invoices.setCancelled(financeActor(stationSession(keeper)), paid, true));
+        assertRefused(
+                FinanceRefusal.INVOICE_STATE_LOCKED,
+                () -> invoices.update(financeActor(stationSession(keeper)), open, draft(account.id(), gear.id(), 1L)));
     }
 
     /**
@@ -586,23 +624,23 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 FinanceRefusal.ACCOUNT_ARCHIVED,
-                () -> invoices.update(keeperSession, inbox, draft(archived.id(), gear.id(), 1L)));
+                () -> invoices.update(financeActor(keeperSession), inbox, draft(archived.id(), gear.id(), 1L)));
         assertRefused(
                 FinanceRefusal.BOOKING_CATEGORY_ARCHIVED,
-                () -> invoices.update(keeperSession, inbox, draft(account.id(), oldCategory.id(), 1L)));
+                () -> invoices.update(financeActor(keeperSession), inbox, draft(account.id(), oldCategory.id(), 1L)));
         assertRefused(
                 FinanceRefusal.INVOICE_DIRECTION_INVALID,
                 () -> invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         inbox,
                         new InvoiceDraft(
                                 null, null, null, null, null, null, null, null, null, null, null, null, null)));
         assertRefused(
                 FinanceRefusal.INVOICE_AMOUNT_NOT_POSITIVE,
-                () -> invoices.update(keeperSession, inbox, draft(account.id(), gear.id(), 0L)));
+                () -> invoices.update(financeActor(keeperSession), inbox, draft(account.id(), gear.id(), 0L)));
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> invoices.update(keeperSession, inbox, draft(elsewhere.id(), gear.id(), 1L)));
+                () -> invoices.update(financeActor(keeperSession), inbox, draft(elsewhere.id(), gear.id(), 1L)));
     }
 
     /**
@@ -613,18 +651,22 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void anInvoiceIsPaidAndThePaymentUndone() throws Exception {
         var keeperSession = stationSession(keeper);
         var uploaded = invoices.upload(
-                keeperSession,
-                TestUploads.of("echt.pdf", "application/pdf", realPdf()),
+                financeActor(keeperSession),
+                null,
+                null,
+                invoices.requestFile(
+                        keeperSession.stationId(), TestUploads.of("echt.pdf", "application/pdf", realPdf())),
                 null,
                 InvoiceDirection.INCOMING);
         var open = invoices.approve(
-                keeperSession, invoices.update(keeperSession, uploaded, draft(account.id(), gear.id(), 4_200L)));
+                financeActor(keeperSession),
+                invoices.update(financeActor(keeperSession), uploaded, draft(account.id(), gear.id(), 4_200L)));
 
         var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 4, 2), null);
 
         assertEquals(-4_200, booking.amountCents());
         assertEquals("4711", booking.purpose());
-        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
         assertEquals(InvoiceStatus.PAID, paid.invoice().status());
         assertEquals(booking.id(), paid.invoice().bookingId());
         assertTrue(paid.invoice().paidCopy());
@@ -636,11 +678,12 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_PAYABLE,
                 () -> payments.pay(keeperSession, paid, LocalDate.of(2026, 4, 2), null));
-        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(keeperSession, paid));
+        assertRefused(FinanceRefusal.INVOICE_RETAINED, () -> invoices.delete(financeActor(keeperSession), paid));
 
         payments.undo(keeperSession, paid);
 
-        var reopened = invoices.requireReadable(keeperSession, open.invoice().id());
+        var reopened =
+                invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
         assertEquals(InvoiceStatus.OPEN, reopened.invoice().status());
         assertFalse(reopened.invoice().paidCopy());
         assertTrue(bookingRepo.findById(booking.id()).isEmpty());
@@ -664,12 +707,15 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var first = funds.findByAccount(split.id()).getFirst();
         var youthFund = funds.create(split.id(), account.holderId(), "Jugend", 0);
         var named = invoices.update(
-                keeperSession, upload(keeperSession), withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
-        var unnamed = invoices.update(keeperSession, upload(keeperSession), draft(split.id(), gear.id(), 300L));
+                financeActor(keeperSession),
+                upload(keeperSession),
+                withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
+        var unnamed =
+                invoices.update(financeActor(keeperSession), upload(keeperSession), draft(split.id(), gear.id(), 300L));
 
-        var kept = invoices.update(keeperSession, named, draft(split.id(), gear.id(), 950L));
-        var booking =
-                payments.pay(keeperSession, invoices.approve(keeperSession, kept), LocalDate.of(2026, 4, 2), null);
+        var kept = invoices.update(financeActor(keeperSession), named, draft(split.id(), gear.id(), 950L));
+        var booking = payments.pay(
+                keeperSession, invoices.approve(financeActor(keeperSession), kept), LocalDate.of(2026, 4, 2), null);
 
         assertEquals(youthFund.id(), kept.invoice().fundId());
         assertEquals(first.id(), unnamed.invoice().fundId());
@@ -677,7 +723,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.FUND_NOT_HERE,
                 () -> invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         upload(keeperSession),
                         withFund(draft(account.id(), gear.id(), 1L), youthFund.id())));
     }
@@ -704,32 +750,35 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 accountRepo.create("invoice-fund@test.com", "Fiona", "Fund").id());
         restrictionService.setAudience(RestrictionType.FINANCE_FUND_BOOKKEEPERS, youthFund.id(), only(fundKeeper));
         var ours = invoices.approve(
-                keeperSession,
+                financeActor(keeperSession),
                 invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         upload(keeperSession),
                         withFund(draft(split.id(), gear.id(), 700L), youthFund.id())));
         var theirs = invoices.approve(
-                keeperSession,
+                financeActor(keeperSession),
                 invoices.update(
-                        keeperSession,
+                        financeActor(keeperSession),
                         upload(keeperSession),
                         withFund(draft(split.id(), gear.id(), 800L), first.id())));
         var fundSession = stationSession(fundKeeper);
 
-        var read = invoices.requireReadable(fundSession, ours.invoice().id());
+        var read = invoiceGuards.requireInvoice(fundSession, ours.invoice().id());
         var booking = payments.pay(fundSession, read, LocalDate.of(2026, 4, 3), null);
 
         assertEquals(youthFund.id(), booking.fundId());
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_HERE,
-                () -> invoices.requireReadable(fundSession, theirs.invoice().id()));
+                () -> invoiceGuards.requireInvoice(fundSession, theirs.invoice().id()));
         var another = invoices.update(
-                keeperSession, upload(keeperSession), withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
-        var mine = invoices.requireReadable(fundSession, another.invoice().id());
+                financeActor(keeperSession),
+                upload(keeperSession),
+                withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
+        var mine = invoiceGuards.requireInvoice(fundSession, another.invoice().id());
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
-                () -> invoices.update(fundSession, mine, withFund(draft(split.id(), gear.id(), 900L), first.id())));
+                () -> invoices.update(
+                        financeActor(fundSession), mine, withFund(draft(split.id(), gear.id(), 900L), first.id())));
     }
 
     /**
@@ -746,16 +795,19 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         only(keeper),
                         RestrictionAudience.empty())
                 .account();
-        var before = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 300L));
+        var before =
+                invoices.update(financeActor(keeperSession), upload(keeperSession), draft(later.id(), gear.id(), 300L));
         var funds = new FinanceFundRepository();
         var first = funds.findByAccount(later.id()).getFirst();
         assertEquals(first.id(), before.invoice().fundId());
         funds.create(later.id(), account.holderId(), "Jugend", 0);
-        var after = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 400L));
+        var after =
+                invoices.update(financeActor(keeperSession), upload(keeperSession), draft(later.id(), gear.id(), 400L));
 
         assertEquals(
                 first.id(),
-                invoices.requireReadable(keeperSession, before.invoice().id())
+                invoiceGuards
+                        .requireInvoice(keeperSession, before.invoice().id())
                         .invoice()
                         .fundId());
         assertEquals(first.id(), after.invoice().fundId());
@@ -784,7 +836,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void paymentsFollowDirectionAndYears() {
         var keeperSession = stationSession(keeper);
         var outgoing = invoices.update(
-                keeperSession,
+                financeActor(keeperSession),
                 upload(keeperSession),
                 new InvoiceDraft(
                         InvoiceDirection.OUTGOING,
@@ -800,7 +852,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null));
-        var open = invoices.approve(keeperSession, outgoing);
+        var open = invoices.approve(financeActor(keeperSession), outgoing);
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> payments.pay(stationSession(viewer), open, LocalDate.of(2025, 5, 1), null));
@@ -808,11 +860,12 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var booking = payments.pay(keeperSession, open, LocalDate.of(2025, 5, 1), "Beitrag");
 
         assertEquals(1_500, booking.amountCents());
-        assertFalse(invoices.requireReadable(keeperSession, open.invoice().id())
+        assertFalse(invoiceGuards
+                .requireInvoice(keeperSession, open.invoice().id())
                 .invoice()
                 .paidCopy());
         bookingRepo.close(account.id(), 2025, keeper.id());
-        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
         assertRefused(FinanceRefusal.YEAR_CLOSED, () -> payments.undo(keeperSession, paid));
     }
 
@@ -821,14 +874,18 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void theStampedCopyGoesWithTheDocument() throws Exception {
         var keeperSession = stationSession(keeper);
         var uploaded = invoices.upload(
-                keeperSession,
-                TestUploads.of("weg.pdf", "application/pdf", realPdf()),
+                financeActor(keeperSession),
+                null,
+                null,
+                invoices.requestFile(
+                        keeperSession.stationId(), TestUploads.of("weg.pdf", "application/pdf", realPdf())),
                 null,
                 InvoiceDirection.INCOMING);
         var open = invoices.approve(
-                keeperSession, invoices.update(keeperSession, uploaded, draft(account.id(), gear.id(), 77L)));
+                financeActor(keeperSession),
+                invoices.update(financeActor(keeperSession), uploaded, draft(account.id(), gear.id(), 77L)));
         payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null);
-        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
         var document = memberDocumentRepo.findById(paid.invoice().documentId()).orElseThrow();
         assertTrue(documents.readPaidCopy(document).isPresent());
 
@@ -842,16 +899,18 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void aChangedInvoiceIsNotMarkedPaid() {
         var keeperSession = stationSession(keeper);
         var open = invoices.approve(
-                keeperSession,
-                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 300L)));
-        invoices.update(keeperSession, open, draft(account.id(), gear.id(), 400L));
+                financeActor(keeperSession),
+                invoices.update(
+                        financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 300L)));
+        invoices.update(financeActor(keeperSession), open, draft(account.id(), gear.id(), 400L));
 
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_PAYABLE,
                 () -> payments.pay(keeperSession, open, LocalDate.of(2026, 3, 3), null));
         assertEquals(
                 InvoiceStatus.OPEN,
-                invoices.requireReadable(keeperSession, open.invoice().id())
+                invoiceGuards
+                        .requireInvoice(keeperSession, open.invoice().id())
                         .invoice()
                         .status());
     }
@@ -861,10 +920,11 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void thePaymentStaysWithTheInvoice() {
         var keeperSession = stationSession(keeper);
         var open = invoices.approve(
-                keeperSession,
-                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 55L)));
+                financeActor(keeperSession),
+                invoices.update(
+                        financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 55L)));
         var booking = payments.pay(keeperSession, open, LocalDate.of(2026, 3, 4), null);
-        var paid = invoices.requireReadable(keeperSession, open.invoice().id());
+        var paid = invoiceGuards.requireInvoice(keeperSession, open.invoice().id());
 
         assertRefused(
                 FinanceRefusal.BOOKING_PAYS_INVOICE,
@@ -882,10 +942,12 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void aPaidInvoiceIsKeptTenYears() {
         var keeperSession = stationSession(keeper);
         var open = invoices.approve(
-                keeperSession,
-                invoices.update(keeperSession, upload(keeperSession), draft(account.id(), gear.id(), 10L)));
+                financeActor(keeperSession),
+                invoices.update(
+                        financeActor(keeperSession), upload(keeperSession), draft(account.id(), gear.id(), 10L)));
         payments.pay(keeperSession, open, LocalDate.of(2026, 6, 1), null);
-        var paid = invoices.requireReadable(keeperSession, open.invoice().id()).invoice();
+        var paid =
+                invoiceGuards.requireInvoice(keeperSession, open.invoice().id()).invoice();
 
         assertTrue(invoices.retainedOn(paid, LocalDate.of(2036, 12, 31)));
         assertFalse(invoices.retainedOn(paid, LocalDate.of(2037, 1, 1)));
@@ -912,18 +974,23 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         new CounterpartyDraft("Müller Lieferant", InvoiceSamples.IBAN, null, null, null, null));
         var keeperSession = stationSession(keeper);
         var arrived = invoices.upload(
-                keeperSession,
-                TestUploads.of(
-                        "rechnung.pdf",
-                        "application/pdf",
-                        InvoiceSamples.facturX(InvoiceSamples.crossIndustryWithLines())),
+                financeActor(keeperSession),
+                null,
+                null,
+                invoices.requestFile(
+                        keeperSession.stationId(),
+                        TestUploads.of(
+                                "rechnung.pdf",
+                                "application/pdf",
+                                InvoiceSamples.facturX(InvoiceSamples.crossIndustryWithLines()))),
                 null,
                 InvoiceDirection.INCOMING);
 
         var invoice = arrived.invoice();
         assertEquals(
                 2,
-                invoices.requireReadable(keeperSession, invoice.id())
+                invoiceGuards
+                        .requireInvoice(keeperSession, invoice.id())
                         .reading()
                         .lines()
                         .size());
@@ -943,9 +1010,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertEquals(ReadingSource.E_INVOICE, arrived.reading().source());
         assertEquals(InvoiceSamples.IBAN, arrived.reading().iban());
 
-        var typed = invoices.update(keeperSession, arrived, draft(null, null, 5_000L));
+        var typed = invoices.update(financeActor(keeperSession), arrived, draft(null, null, 5_000L));
         invoiceRepo.prefill(invoice.id(), arrived.reading(), null, "Jemand anderes");
-        var kept = invoices.requireReadable(keeperSession, invoice.id()).invoice();
+        var kept = invoiceGuards.requireInvoice(keeperSession, invoice.id()).invoice();
         assertEquals(5_000L, kept.amountCents());
         assertEquals("4711", kept.invoiceNumber());
         assertEquals(typed.invoice().counterpartyName(), kept.counterpartyName());
@@ -987,8 +1054,12 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     private static InvoiceView eInvoiceWith(StationSession session, String iban) {
         String xml = InvoiceSamples.crossIndustry("EUR", "19").replace(InvoiceSamples.IBAN, iban);
         return invoices.upload(
-                session,
-                TestUploads.of("rechnung.pdf", "application/pdf", InvoiceSamples.facturX(xml)),
+                financeActor(session),
+                null,
+                null,
+                invoices.requestFile(
+                        session.stationId(),
+                        TestUploads.of("rechnung.pdf", "application/pdf", InvoiceSamples.facturX(xml))),
                 null,
                 InvoiceDirection.INCOMING);
     }
@@ -1004,9 +1075,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var second = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
         var third = procurementRepo.create(station.id(), jackets.id(), null, null, null, null, null, null);
         var open = invoices.approve(
-                stationSession(keeper),
+                financeActor(stationSession(keeper)),
                 invoices.update(
-                        stationSession(keeper),
+                        financeActor(stationSession(keeper)),
                         upload(stationSession(keeper)),
                         draft(account.id(), gear.id(), 10_000L)));
         var buyer = stationSession(member, StationPermission.INVENTORY_PROCUREMENT);
@@ -1059,9 +1130,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var second = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
         var third = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
         var open = invoices.approve(
-                stationSession(keeper),
+                financeActor(stationSession(keeper)),
                 invoices.update(
-                        stationSession(keeper),
+                        financeActor(stationSession(keeper)),
                         upload(stationSession(keeper)),
                         draft(account.id(), gear.id(), 10_000L)));
         int invoiceId = open.invoice().id();
@@ -1104,10 +1175,14 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 () -> procurementInvoices.link(
                         stationSession(keeper), order, inbox.invoice().id()));
         var issuedToUs = invoices.update(
-                stationSession(keeper),
+                financeActor(stationSession(keeper)),
                 invoices.upload(
-                        stationSession(keeper),
-                        TestUploads.of("ausgang.pdf", "application/pdf", PDF),
+                        financeActor(stationSession(keeper)),
+                        null,
+                        null,
+                        invoices.requestFile(
+                                stationSession(keeper).stationId(),
+                                TestUploads.of("ausgang.pdf", "application/pdf", PDF)),
                         null,
                         InvoiceDirection.OUTGOING),
                 new InvoiceDraft(
@@ -1124,7 +1199,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         null,
                         null,
                         null));
-        var outgoing = invoices.approve(stationSession(keeper), issuedToUs);
+        var outgoing = invoices.approve(financeActor(stationSession(keeper)), issuedToUs);
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_LINKABLE,
                 () -> procurementInvoices.link(
@@ -1139,13 +1214,15 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertFalse(seen.named().readable());
 
         var checked = invoices.update(
-                stationSession(keeper),
-                invoices.requireReadable(stationSession(keeper), handedIn.invoiceId()),
+                financeActor(stationSession(keeper)),
+                invoiceGuards.requireInvoice(stationSession(keeper), handedIn.invoiceId()),
                 draft(account.id(), gear.id(), 8_990L));
-        invoices.approve(stationSession(keeper), checked);
+        invoices.approve(financeActor(stationSession(keeper)), checked);
         assertEquals(8990L, procurementRepo.findById(order.id()).orElseThrow().priceCents());
 
-        invoices.delete(stationSession(keeper), invoices.requireReadable(stationSession(keeper), handedIn.invoiceId()));
+        invoices.delete(
+                financeActor(stationSession(keeper)),
+                invoiceGuards.requireInvoice(stationSession(keeper), handedIn.invoiceId()));
         var afterRemoval = procurementRepo.findById(order.id()).orElseThrow();
         assertNull(afterRemoval.invoiceId());
         assertEquals(8990L, afterRemoval.priceCents());
@@ -1159,7 +1236,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     void onlyAnOpenOrPaidPurchaseOfTheStationIsNamed() {
         var gloves = inventoryRepo.create(station.id(), "Handschuhe A10", InventoryType.INTERNAL, false);
         var order = procurementRepo.create(station.id(), gloves.id(), null, null, null, null, null, null);
-        var cancelled = invoices.setCancelled(stationSession(keeper), openInvoice(5_000L), true);
+        var cancelled = invoices.setCancelled(financeActor(stationSession(keeper)), openInvoice(5_000L), true);
         assertRefused(
                 FinanceRefusal.INVOICE_NOT_LINKABLE,
                 () -> procurementInvoices.link(
@@ -1210,8 +1287,8 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         assertEquals(1000L, reloaded(second).priceCents());
 
         invoices.update(
-                stationSession(keeper),
-                invoices.requireReadable(
+                financeActor(stationSession(keeper)),
+                invoiceGuards.requireInvoice(
                         stationSession(keeper), before.invoice().id()),
                 draft(account.id(), gear.id(), 7_500L));
         assertEquals(7500L, reloaded(first).priceCents(), "a changed amount prices the procurement again");
@@ -1219,9 +1296,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
     private static InvoiceView openInvoice(long amountCents) {
         return invoices.approve(
-                stationSession(keeper),
+                financeActor(stationSession(keeper)),
                 invoices.update(
-                        stationSession(keeper),
+                        financeActor(stationSession(keeper)),
                         upload(stationSession(keeper)),
                         draft(account.id(), gear.id(), amountCents)));
     }
@@ -1232,7 +1309,12 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
 
     private static InvoiceView upload(StationSession session) {
         return invoices.upload(
-                session, TestUploads.of("rechnung.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+                financeActor(session),
+                null,
+                null,
+                invoices.requestFile(session.stationId(), TestUploads.of("rechnung.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
     }
 
     private static InvoiceDraft draft(Integer accountId, Integer categoryId, Long amount) {

@@ -79,6 +79,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
     private static final LocalDate DUE = LocalDate.of(2027, 3, 31);
     private static final List<DomainEvent> published = new ArrayList<>();
     private static FinanceDuesService dues;
+    private static FinanceDuesGuards duesGuards;
     private static FinanceBookingService bookingService;
     private static FinanceCategoryService categories;
     private static FinanceSetupService setup;
@@ -110,7 +111,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         var categoryRepo = new FinanceCategoryRepository();
         var duesRepo = new FinanceDuesRepository();
         var holders = new FinanceHolderRepository();
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(new FinanceAddressBookRepository(), stationMemberRepo, memberNameResolver);
         bookingService = new FinanceBookingService(
                 bookings,
@@ -136,6 +138,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 new PaymentCodeService(),
                 new GuardianPolicy(stationMemberRepo),
                 eventBus);
+        duesGuards = new FinanceDuesGuards(dues, new FinanceDuesRepository());
         setup = new FinanceSetupService(holders, accounts, bookings, restrictionService);
         categories = new FinanceCategoryService(
                 categoryRepo,
@@ -273,9 +276,10 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertRefused(FinanceRefusal.DUES_NOT_OPEN, () -> dues.pay(session(keeper), waived, DUE, null, null));
         assertEquals(DuesStatus.OPEN, dues.unwaive(session(keeper), waived).status());
 
-        assertEquals(entry.id(), dues.requireEntry(session(adult), entry.id()).id());
-        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(session(youth), entry.id()));
-        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(session(adult), plan.id()));
+        assertEquals(
+                entry.id(), duesGuards.requireEntry(session(adult), entry.id()).id());
+        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> duesGuards.requireEntry(session(youth), entry.id()));
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> duesGuards.requirePlan(session(adult), plan.id()));
         assertRefused(FinanceRefusal.ACCOUNT_NOT_HERE, () -> dues.waive(session(adult), entry, null));
         assertTrue(dues.plans(session(adult)).isEmpty());
 
@@ -283,7 +287,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         var readded = dues.addMembers(session(keeper), plan, only(adult));
         assertEquals(1, readded.size());
         dues.delete(session(keeper), plan);
-        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(session(keeper), plan.id()));
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> duesGuards.requirePlan(session(keeper), plan.id()));
     }
 
     /**
@@ -433,7 +437,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         var self = session(payingReader);
         assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.pay(self, own, DUE, 100L, null));
         assertRefused(FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU, () -> dues.waive(self, own, null));
-        assertEquals(own.id(), dues.requireEntry(self, own.id()).id());
+        assertEquals(own.id(), duesGuards.requireEntry(self, own.id()).id());
     }
 
     /** Setting up the finances without a role on an account shows no plan, no missing dues and no entry. */
@@ -449,8 +453,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
 
         assertTrue(dues.plans(managing).isEmpty());
         assertTrue(dues.missing(managing).isEmpty());
-        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(managing, plan.id()));
-        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(managing, entry.id()));
+        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> duesGuards.requirePlan(managing, plan.id()));
+        assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> duesGuards.requireEntry(managing, entry.id()));
     }
 
     /** Rates and payers name people of the station only, and never by a private tag. */
@@ -626,13 +630,15 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
             assertEquals(2400L, own.minimumCents());
             assertFalse(ownOf(youth, plan).ward());
             assertEquals(
-                    entry.id(), dues.requireEntry(session(guardian), entry.id()).id());
+                    entry.id(),
+                    duesGuards.requireEntry(session(guardian), entry.id()).id());
             assertTrue(dues.ownCode(session(guardian), entry, null, null).length > 0);
             var raised = dues.setOwnAmount(session(guardian), entry, 3000L);
             assertEquals(3000L, raised.entry().amountCents());
             assertTrue(raised.ward());
             assertRefused(FinanceRefusal.DUES_BELOW_PLAN, () -> dues.setOwnAmount(session(guardian), entry, 2000L));
-            assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(session(adult), entry.id()));
+            assertRefused(
+                    FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> duesGuards.requireEntry(session(adult), entry.id()));
             assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.ownCode(session(adult), entry, null, null));
             assertRefused(FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.setOwnAmount(session(adult), entry, 9000L));
         } finally {
@@ -676,7 +682,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
             assertTrue(dues.own(session(guardian)).stream()
                     .noneMatch(own -> own.entry().id() == childEntry.id()));
             assertRefused(
-                    FinanceRefusal.DUES_ENTRY_NOT_HERE, () -> dues.requireEntry(session(guardian), childEntry.id()));
+                    FinanceRefusal.DUES_ENTRY_NOT_HERE,
+                    () -> duesGuards.requireEntry(session(guardian), childEntry.id()));
         } finally {
             accountRepo.delete(guardianAccount.id());
             accountRepo.delete(childAccount.id());
@@ -1006,7 +1013,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(first.id(), before.fundId());
         funds.create(later.id(), holderId, "Jugend", 0);
 
-        assertEquals(first.id(), dues.requirePlan(session(keeper), before.id()).fundId());
+        assertEquals(
+                first.id(), duesGuards.requirePlan(session(keeper), before.id()).fundId());
     }
 
     /**
@@ -1054,7 +1062,8 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertFalse(seen.contains(theirs.id()));
         assertEquals(youthFund.id(), booking.fundId());
         assertEquals(youthFund.id(), own.fundId());
-        assertRefused(FinanceRefusal.DUES_PLAN_NOT_HERE, () -> dues.requirePlan(session(fundKeeper), theirs.id()));
+        assertRefused(
+                FinanceRefusal.DUES_PLAN_NOT_HERE, () -> duesGuards.requirePlan(session(fundKeeper), theirs.id()));
         var theirEntry = entryOf(dues.entries(session(keeper), theirs), adult);
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_HERE, () -> dues.pay(session(fundKeeper), theirEntry, DUE, null, null));
@@ -1062,7 +1071,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 station.id(),
                 accountRepo.create("dues-fund-viewer@test.com", "Vera", "Fund").id());
         restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(fundViewer));
-        assertEquals(ours.id(), dues.requirePlan(session(fundViewer), ours.id()).id());
+        assertEquals(
+                ours.id(),
+                duesGuards.requirePlan(session(fundViewer), ours.id()).id());
         assertRefused(
                 FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU,
                 () -> dues.waive(session(fundViewer), entryOf(dues.entries(session(fundViewer), ours), adult), null));
@@ -1152,7 +1163,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
     }
 
     private static FinanceDuesEntry reread(FinanceDuesEntry entry) {
-        return dues.requireEntry(session(keeper), entry.id());
+        return duesGuards.requireEntry(session(keeper), entry.id());
     }
 
     private static List<Integer> planIdsOf(List<FinanceDuesPlan> plans) {

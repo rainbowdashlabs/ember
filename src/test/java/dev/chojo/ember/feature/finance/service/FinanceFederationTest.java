@@ -146,6 +146,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                     + "\"ibanColumn\":\"IBAN\"}";
     private static FinanceInvoiceService invoices;
     private static FinanceDuesService duesService;
+    private static FinanceDuesGuards duesGuards;
     private static FinanceStatementService statementService;
     private static FinanceFederationServer server;
     private static FinanceDocumentService documentService;
@@ -163,7 +164,8 @@ class FinanceFederationTest extends RepositoryTestBase {
         var bookingRepo = new FinanceBookingRepository();
         var categoryRepo = new FinanceCategoryRepository();
         var invoiceRepo = new FinanceInvoiceRepository();
-        var access = new FinanceAccessService(accounts, new FinanceFundRepository(), restrictionService);
+        var access = new FinanceAccessService(
+                accounts, new FinanceFundRepository(), restrictionService, new FinanceBudgetRepository());
         var payees = new PayeeNames(addressBook, stationMemberRepo, memberNameResolver);
         var documents = newDocumentService();
         bookingService = new FinanceBookingService(
@@ -189,7 +191,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 stationRepo,
                 new InvoiceInbox(invoiceRepo, accounts, categoryRepo, documents, new InvoiceFileReader(), addressBook),
                 reimbursements,
-                new ReimbursementHandlers(access, accounts, restrictionService),
+                new ReimbursementHandlers(accounts, restrictionService),
                 eventBus);
         payments = new FinanceInvoicePaymentService(
                 invoiceRepo,
@@ -217,8 +219,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 access,
                 restrictionService,
                 stationRepo);
-        var addressBookService =
-                new FinanceAddressBookService(addressBook, access, stationMemberRepo, new PaymentCodeService());
+        var addressBookService = new FinanceAddressBookService(addressBook, access, new PaymentCodeService());
         var duesRepo = new FinanceDuesRepository();
         collectedService = new FinanceCollectedService(
                 duesRepo,
@@ -244,6 +245,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 eventBus,
                 new FinancePartnerRepository(),
                 collectedService);
+        duesGuards = new FinanceDuesGuards(duesService, new FinanceDuesRepository());
         var statementRepo = new FinanceStatementRepository();
         expectedService = new FinanceExpectedService(
                 new FinanceExpectedRepository(),
@@ -256,7 +258,6 @@ class FinanceFederationTest extends RepositoryTestBase {
         statementService = new FinanceStatementService(
                 statementRepo,
                 bookingRepo,
-                access,
                 bookingService,
                 invoices,
                 payments,
@@ -619,10 +620,10 @@ class FinanceFederationTest extends RepositoryTestBase {
 
         var manager = stationSession(treasurer, StationPermission.FINANCE_MANAGER);
         var campBudget = budgets.create(
-                manager,
+                financeActor(manager),
                 new BudgetDraft(gear.id(), youthAccount.id(), null, "Lager", DAY.getYear(), 5_000, 0, null, camp.id()));
         var otherBudget = budgets.create(
-                manager,
+                financeActor(manager),
                 new BudgetDraft(
                         gear.id(), youthAccount.id(), null, "Verein", DAY.getYear(), 5_000, 0, null, first.id()));
         var asking = new ServingPartner(associationSide(), youth.uid());
@@ -638,8 +639,8 @@ class FinanceFederationTest extends RepositoryTestBase {
                         Map.of("books", "true")),
                 true);
         assertFalse(entriesOf(Base64.getDecoder().decode(archive.data())).isEmpty());
-        budgets.delete(manager, campBudget);
-        budgets.delete(manager, otherBudget);
+        budgets.delete(financeActor(manager), campBudget);
+        budgets.delete(financeActor(manager), otherBudget);
 
         shares.unshareFund(camp, associationSide().id());
         assertRefused(FinanceRefusal.SHARED_ACCOUNT_NOT_HERE, () -> forwarded.bookings(session, stationUid, uid, null));
@@ -702,9 +703,10 @@ class FinanceFederationTest extends RepositoryTestBase {
         String csv = "Tag;Betrag;Zweck;Name;IBAN\n%s;40,00;%s Zeltlager;Anke Prüfer;\n"
                 .formatted(DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")), entry.reference());
         var view = statementService.upload(
-                stationSession(treasurer),
+                financeActor(stationSession(treasurer)),
                 onAccount,
-                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                FinanceStatementService.requestFile(
+                        TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8))),
                 null,
                 MAPPING,
                 false);
@@ -715,7 +717,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 .orElseThrow();
         assertEquals(camp.id(), booking.fundId());
         assertEquals(income.id(), booking.categoryId());
-        var paid = duesService.requireEntry(keeper, entry.id());
+        var paid = duesGuards.requireEntry(keeper, entry.id());
         assertEquals(DuesStatus.PAID, paid.status());
         assertTrue(duesService.payments(paid).getFirst().reported());
         assertRefused(
@@ -724,15 +726,15 @@ class FinanceFederationTest extends RepositoryTestBase {
         expectedService.undoOn(onAccount, expectedService.expectedOn(onAccount).getFirst(), booking.id());
         expectedService.reportSoon();
         assertEquals(
-                DuesStatus.OPEN, duesService.requireEntry(keeper, entry.id()).status());
+                DuesStatus.OPEN, duesGuards.requireEntry(keeper, entry.id()).status());
 
-        var byHand = duesService.pay(keeper, duesService.requireEntry(keeper, entry.id()), DAY, 1_000L, null);
+        var byHand = duesService.pay(keeper, duesGuards.requireEntry(keeper, entry.id()), DAY, 1_000L, null);
         assertEquals(camp.id(), byHand.fundId());
-        assertEquals(1_000, duesService.requireEntry(keeper, entry.id()).paidCents());
+        assertEquals(1_000, duesGuards.requireEntry(keeper, entry.id()).paidCents());
         assertEquals(1_000, expectedService.expectedOn(onAccount).getFirst().paidCents());
         assertRefused(FinanceRefusal.DUES_HAVE_PAYMENTS, () -> duesService.delete(keeper, plan));
-        duesService.undoPayment(keeper, duesService.requireEntry(keeper, entry.id()), byHand.id());
-        assertEquals(0, duesService.requireEntry(keeper, entry.id()).paidCents());
+        duesService.undoPayment(keeper, duesGuards.requireEntry(keeper, entry.id()), byHand.id());
+        assertEquals(0, duesGuards.requireEntry(keeper, entry.id()).paidCents());
 
         var own = duesService.create(
                 stationSession(treasurer),
@@ -833,9 +835,10 @@ class FinanceFederationTest extends RepositoryTestBase {
                         DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")),
                         DAY.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")));
         var view = statementService.upload(
-                stationSession(treasurer),
+                financeActor(stationSession(treasurer)),
                 onAccount,
-                TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+                FinanceStatementService.requestFile(
+                        TestUploads.of("auszug.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8))),
                 null,
                 MAPPING,
                 false);
@@ -844,11 +847,11 @@ class FinanceFederationTest extends RepositoryTestBase {
         assertRefused(
                 FinanceRefusal.DUES_OVERPAID,
                 () -> statementService.confirm(
-                        stationSession(treasurer),
+                        financeActor(stationSession(treasurer)),
                         view.statement(),
                         List.of(FinanceStatementDecision.expected(tooMuch.id(), payment.id()))));
         var confirmed = statementService.confirm(
-                stationSession(treasurer),
+                financeActor(stationSession(treasurer)),
                 view.statement(),
                 List.of(FinanceStatementDecision.expected(fitting.id(), payment.id())));
         var line = confirmed.lines().stream()
@@ -857,11 +860,11 @@ class FinanceFederationTest extends RepositoryTestBase {
                 .orElseThrow();
         assertEquals(StatementOutcome.EXPECTED, line.line().outcome());
         assertEquals(payment.id(), line.expectedId());
-        assertEquals(1_500, duesService.requireEntry(keeper, entry.id()).paidCents());
+        assertEquals(1_500, duesGuards.requireEntry(keeper, entry.id()).paidCents());
 
         String before = entry.reference();
         new FinanceDuesRepository().redrawReference(plan.id() + 1, entry.id());
-        assertEquals(before, duesService.requireEntry(keeper, entry.id()).reference());
+        assertEquals(before, duesGuards.requireEntry(keeper, entry.id()).reference());
     }
 
     /**
@@ -878,9 +881,14 @@ class FinanceFederationTest extends RepositoryTestBase {
         var stationUid = association.uid();
         var keeper = stationSession(treasurer);
         var inbox = invoices.upload(
-                keeper, TestUploads.of("beleg.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+                financeActor(keeper),
+                null,
+                null,
+                invoices.requestFile(keeper.stationId(), TestUploads.of("beleg.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
         var filled = invoices.update(
-                keeper,
+                financeActor(keeper),
                 inbox,
                 new InvoiceDraft(
                         InvoiceDirection.INCOMING,
@@ -896,7 +904,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null,
                         null,
                         null));
-        int receipt = invoices.approve(keeper, filled).invoice().id();
+        int receipt = invoices.approve(financeActor(keeper), filled).invoice().id();
         reimbursementRepo.create(association.id(), treasurer.id(), receipt, youthAccount.id(), "Handschuhe", 2_380);
 
         assertTrue(forwarded.invoices(stationSession(auditor), stationUid, uid).stream()
@@ -1222,7 +1230,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         switchOn();
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
         var frame = budgets.create(
-                stationSession(treasurer, StationPermission.FINANCE_MANAGER),
+                financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)),
                 new BudgetDraft(gear.id(), youthAccount.id(), null, "Gegeben", DAY.getYear(), 10_000, 0, null));
         shares.give(frame, List.of(associationSide().id()));
         var asking = new ServingPartner(associationSide(), youth.uid());
@@ -1254,7 +1262,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         switchOn();
         shares.share(youthAccount, associationSide().id(), FinanceShareLevel.MANAGER);
         var frame = budgets.create(
-                stationSession(treasurer, StationPermission.FINANCE_MANAGER),
+                financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)),
                 new BudgetDraft(
                         gear.id(),
                         youthAccount.id(),
@@ -1302,7 +1310,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                 RestrictionAudience.empty(),
                 only(warden));
         var frame = budgets.create(
-                stationSession(treasurer, StationPermission.FINANCE_MANAGER),
+                financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)),
                 new BudgetDraft(gear.id(), youthAccount.id(), null, "Jugend", DAY.getYear(), 10_000, 0, null));
         shares.give(frame, List.of(associationSide().id()));
         var given = partnerService.givenBudgets(youth.id());
@@ -1333,7 +1341,7 @@ class FinanceFederationTest extends RepositoryTestBase {
         federated.removePart(stationSession(warden), association.uid(), part.id());
         assertTrue(shares.budgetActivity(association.id()).stream()
                 .anyMatch(entry -> entry.action() == FinancePartnerAction.BUDGET_PART_REMOVED));
-        budgets.delete(stationSession(treasurer, StationPermission.FINANCE_MANAGER), frame);
+        budgets.delete(financeActor(stationSession(treasurer, StationPermission.FINANCE_MANAGER)), frame);
     }
 
     private PathParams accountParams(Map<String, String> more, Map<String, String> query) {
@@ -1354,9 +1362,14 @@ class FinanceFederationTest extends RepositoryTestBase {
     private static int openInvoice(long cents) {
         var keeper = stationSession(treasurer);
         var inbox = invoices.upload(
-                keeper, TestUploads.of("rechnung.pdf", "application/pdf", PDF), null, InvoiceDirection.INCOMING);
+                financeActor(keeper),
+                null,
+                null,
+                invoices.requestFile(keeper.stationId(), TestUploads.of("rechnung.pdf", "application/pdf", PDF)),
+                null,
+                InvoiceDirection.INCOMING);
         var filled = invoices.update(
-                keeper,
+                financeActor(keeper),
                 inbox,
                 new InvoiceDraft(
                         InvoiceDirection.INCOMING,
@@ -1372,7 +1385,7 @@ class FinanceFederationTest extends RepositoryTestBase {
                         null,
                         null,
                         null));
-        return invoices.approve(keeper, filled).invoice().id();
+        return invoices.approve(financeActor(keeper), filled).invoice().id();
     }
 
     private static List<String> entriesOf(byte[] zip) {

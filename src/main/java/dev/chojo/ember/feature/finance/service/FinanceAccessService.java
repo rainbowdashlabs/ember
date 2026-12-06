@@ -10,11 +10,13 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.finance.entity.AccountAccess;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceFund;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReadableFund;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
@@ -42,13 +44,38 @@ public class FinanceAccessService {
     private final FinanceAccountRepository accounts;
     private final FinanceFundRepository funds;
     private final RestrictionService restrictions;
+    private final FinanceBudgetRepository budgets;
 
     @Inject
     public FinanceAccessService(
-            FinanceAccountRepository accounts, FinanceFundRepository funds, RestrictionService restrictions) {
+            FinanceAccountRepository accounts,
+            FinanceFundRepository funds,
+            RestrictionService restrictions,
+            FinanceBudgetRepository budgets) {
         this.accounts = accounts;
         this.funds = funds;
         this.restrictions = restrictions;
+        this.budgets = budgets;
+    }
+
+    /**
+     * Who a member acts as on the station's finances: the accounts and funds they reach, the budgets they own, and
+     * what holding the finance permissions adds.
+     *
+     * @param session the member
+     * @return the actor
+     */
+    public FinanceActor actorOf(StationSession session) {
+        var readable = readable(session);
+        return new FinanceActor(
+                session.stationId(),
+                session.member().id(),
+                session.hasPermission(StationPermission.FINANCE_MANAGER),
+                readable,
+                readableFunds(session, readable),
+                budgets.ownedBy(session.stationId(), session.member().id()),
+                sortsInbox(session, readable),
+                session.hasPermission(StationPermission.FINANCE_BUDGET_READ));
     }
 
     /**
@@ -215,17 +242,7 @@ public class FinanceAccessService {
      * @return the reach
      */
     public FinanceReach reachOf(StationSession session) {
-        return reachOf(session, readable(session));
-    }
-
-    /**
-     * What a member reaches of the station's finances, for whole accounts already known to be theirs.
-     *
-     * @param session  the member
-     * @param readable the accounts the member reads as a whole
-     * @return the reach
-     */
-    public FinanceReach reachOf(StationSession session, List<ReadableAccount> readable) {
+        var readable = readable(session);
         var accounts = new HashMap<Integer, AccountAccess>();
         readable.forEach(each -> accounts.put(each.account().id(), each.access()));
         var reached = new HashMap<Integer, AccountAccess>();

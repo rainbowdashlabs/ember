@@ -15,7 +15,6 @@ import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.ReimbursementStatus;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
-import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.ReimbursementHandlers;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
@@ -138,8 +137,7 @@ class ReimbursementHandlersTest {
     }
 
     private ReimbursementSubmittedHandler submittedHandler() {
-        return new ReimbursementSubmittedHandler(
-                notifier, new ReimbursementHandlers(mock(FinanceAccessService.class), accounts, restrictions));
+        return new ReimbursementSubmittedHandler(notifier, new ReimbursementHandlers(accounts, restrictions));
     }
 
     private static FinanceAccount account(int id) {

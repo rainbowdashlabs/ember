@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBudget;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
 import dev.chojo.ember.feature.finance.entity.FinanceSettings;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService.BudgetMatch;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
@@ -51,11 +52,14 @@ import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 public class FinancePlanningRoutes implements Routes {
     private final FinanceCategoryService categories;
     private final FinanceBudgetService budgets;
+    private final FinanceAccessService access;
 
     @Inject
-    public FinancePlanningRoutes(FinanceCategoryService categories, FinanceBudgetService budgets) {
+    public FinancePlanningRoutes(
+            FinanceCategoryService categories, FinanceBudgetService budgets, FinanceAccessService access) {
         this.categories = categories;
         this.budgets = budgets;
+        this.access = access;
     }
 
     @Override
@@ -206,7 +210,7 @@ public class FinancePlanningRoutes implements Routes {
                             description = "The financial year, every year when left out"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BudgetView[].class)))
     private void listBudgets(Context ctx) {
-        ctx.json(budgets.budgets(StationSession.from(ctx), yearOf(ctx)));
+        ctx.json(budgets.budgets(access.actorOf(StationSession.from(ctx)), yearOf(ctx)));
     }
 
     @OpenApi(
@@ -261,7 +265,7 @@ public class FinancePlanningRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBudget.class)))
     private void createBudget(Context ctx) {
         var request = ctx.bodyAsClass(BudgetDraft.class);
-        ctx.status(HttpStatus.CREATED).json(budgets.create(StationSession.from(ctx), request));
+        ctx.status(HttpStatus.CREATED).json(budgets.create(access.actorOf(StationSession.from(ctx)), request));
     }
 
     @OpenApi(
@@ -274,7 +278,7 @@ public class FinancePlanningRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBudget.class)))
     private void updateBudget(Context ctx) {
         var budget = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), budgets::findBudget, FinanceBudget::stationId);
-        ctx.json(budgets.update(StationSession.from(ctx), budget, ctx.bodyAsClass(BudgetDraft.class)));
+        ctx.json(budgets.update(access.actorOf(StationSession.from(ctx)), budget, ctx.bodyAsClass(BudgetDraft.class)));
     }
 
     @OpenApi(
@@ -286,7 +290,7 @@ public class FinancePlanningRoutes implements Routes {
             responses = @OpenApiResponse(status = "204"))
     private void deleteBudget(Context ctx) {
         var budget = requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), budgets::findBudget, FinanceBudget::stationId);
-        budgets.delete(StationSession.from(ctx), budget);
+        budgets.delete(access.actorOf(StationSession.from(ctx)), budget);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

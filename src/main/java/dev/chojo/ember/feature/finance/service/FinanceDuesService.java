@@ -222,30 +222,27 @@ public class FinanceDuesService {
     }
 
     /**
-     * A plan paid into an account the caller reads.
+     * Whether the caller reads a plan of their station: one paid into an account or fund they read, or collected on a
+     * partner's account this station names them for.
      *
      * @param session the caller
-     * @param planId  the plan
-     * @return the plan
+     * @param plan    the plan, of the caller's station
+     * @return true when it is theirs to read
      */
-    public FinanceDuesPlan requirePlan(StationSession session, int planId) {
-        var plan = dues.findPlan(session.stationId(), planId).orElseThrow(FinanceRefusal.DUES_PLAN_NOT_HERE::raise);
-        if (!reachOf(session).reads(plan)) throw FinanceRefusal.DUES_PLAN_NOT_HERE.raise();
-        return plan;
+    public boolean reads(StationSession session, FinanceDuesPlan plan) {
+        return reachOf(session).reads(plan);
     }
 
     /**
-     * Dues the caller or a member in their care owes or owed, or dues under a plan the caller reads.
+     * Whether the caller reads dues of their station: owed by them or a member in their care, or under a plan they
+     * read.
      *
      * @param session the caller
-     * @param entryId the entry
-     * @return the entry
+     * @param entry   the entry, of the caller's station
+     * @return true when they are theirs to read
      */
-    public FinanceDuesEntry requireEntry(StationSession session, int entryId) {
-        var entry = dues.findEntry(session.stationId(), entryId).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
-        if (actsFor(session, entry)) return entry;
-        if (!reachOf(session).reads(entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
-        return entry;
+    public boolean reads(StationSession session, FinanceDuesEntry entry) {
+        return actsFor(session, entry) || reachOf(session).reads(entry);
     }
 
     /**
