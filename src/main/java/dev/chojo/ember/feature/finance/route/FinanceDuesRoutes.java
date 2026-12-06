@@ -128,14 +128,15 @@ public class FinanceDuesRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceDuesPlan.class)))
     private void createForEvent(Context ctx) {
         var request = ctx.bodyAsClass(FinanceEventDuesRequest.class);
-        if (request.eventDate() == null) throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
+        LocalDate eventDate = request.eventDate();
+        if (eventDate == null) throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
         ctx.status(HttpStatus.CREATED)
                 .json(eventDues.createFor(
                         StationSession.from(ctx),
                         FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId()),
                         request.draft(),
                         request.eventId(),
-                        request.eventDate()));
+                        eventDate));
     }
 
     @OpenApi(

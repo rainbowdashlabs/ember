@@ -156,9 +156,10 @@ public class FinanceCollectedService implements TaskSource {
         try {
             for (int round = 0; round <= REDRAWS; round++) {
                 var plan = dues.findPlan(stationId, planId).orElse(null);
-                if (plan == null || plan.partnerAccountId() == null || plan.partnerCategoryId() == null) return;
-                var mirror =
-                        partnerAccounts.findAccount(plan.partnerAccountId()).orElse(null);
+                Integer partnerAccountId = plan == null ? null : plan.partnerAccountId();
+                Integer partnerCategoryId = plan == null ? null : plan.partnerCategoryId();
+                if (plan == null || partnerAccountId == null || partnerCategoryId == null) return;
+                var mirror = partnerAccounts.findAccount(partnerAccountId).orElse(null);
                 var partner = mirror == null
                         ? null
                         : federation.findPartnerById(mirror.partnerId()).orElse(null);
@@ -167,7 +168,7 @@ public class FinanceCollectedService implements TaskSource {
                 var result = transport.send(
                         partner,
                         RemoteFinanceRoutes.SYNC_EXPECTED.at(mirror.remoteUid(), planId),
-                        new RemoteExpectedSync(plan.partnerCategoryId(), plan.name(), open),
+                        new RemoteExpectedSync(partnerCategoryId, plan.name(), open),
                         RemoteExpectedResult.class);
                 if (result.takenEntryIds().isEmpty()) {
                     dues.setSyncPending(planId, false);
@@ -341,8 +342,8 @@ public class FinanceCollectedService implements TaskSource {
      */
     private void announcePaid(int stationId, FinanceDuesEntry entry) {
         var current = dues.findEntry(stationId, entry.id()).orElse(null);
-        if (current == null || current.status() != DuesStatus.PAID || current.memberId() == null) return;
-        int memberId = current.memberId();
+        Integer memberId = current == null ? null : current.memberId();
+        if (current == null || current.status() != DuesStatus.PAID || memberId == null) return;
         Transactions.afterCommit(
                 () -> eventBus.publish(new DuesPaid(stationId, current.id(), memberId, current.planName())));
     }

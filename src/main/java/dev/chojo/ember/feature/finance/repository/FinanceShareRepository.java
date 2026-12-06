@@ -282,8 +282,10 @@ public class FinanceShareRepository {
         all.addAll(sharedFunds(partnerId, null));
         all.sort(Comparator.comparing((SharedAccount shared) -> shared.account().archived())
                 .thenComparing(shared -> shared.account().name().toLowerCase(Locale.ROOT))
-                .thenComparing(shared ->
-                        shared.fund() == null ? "" : shared.fund().name().toLowerCase(Locale.ROOT)));
+                .thenComparing(shared -> {
+                    var fund = shared.fund();
+                    return fund == null ? "" : fund.name().toLowerCase(Locale.ROOT);
+                }));
         return all;
     }
 

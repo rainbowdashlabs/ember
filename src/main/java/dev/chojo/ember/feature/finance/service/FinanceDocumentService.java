@@ -415,6 +415,9 @@ public class FinanceDocumentService {
         int id = Transactions.call(() -> {
             bookings.lockAccount(accountId);
             dues.lockEntry(entry.id());
+            Integer planFund = plan.fundId();
+            Integer planCategory = plan.categoryId();
+            if (planCategory == null) throw FinanceRefusal.DUES_INVOICE_PARTNER.raise();
             var current = dues.findEntry(session.stationId(), entry.id())
                     .orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
             requireBillable(current);
@@ -422,8 +425,8 @@ public class FinanceDocumentService {
                     session,
                     template,
                     account,
-                    plan.fundId() != null ? plan.fundId() : access.fundOf(account.id(), null),
-                    plan.categoryId(),
+                    planFund != null ? planFund : access.fundOf(account.id(), null),
+                    planCategory,
                     recipient,
                     current.leftCents(),
                     FinanceDuesService.purposeOf(current),
@@ -469,7 +472,7 @@ public class FinanceDocumentService {
                                 request.address(),
                                 request.email())
                         : new FinanceDocumentRecipient(
-                                guardianOf(booking.memberId(), request.guardianId()),
+                                guardianOf(booking.memberId(), Objects.requireNonNull(request.guardianId())),
                                 null,
                                 null,
                                 request.address(),
@@ -515,13 +518,14 @@ public class FinanceDocumentService {
             throw FinanceRefusal.FINANCE_RECIPIENT_MISSING.raise();
         }
         var template = requireTemplate(session, request.templateId(), FinanceDocumentKind.COLLECTIVE_RECEIPT);
+        Integer guardian = request.guardianId();
         var recipient = recipientOf(
                 session.stationId(),
                 new FinanceDocumentRecipient(
-                        request.guardianId() == null
+                        guardian == null
                                 ? request.memberId()
-                                : guardianOf(request.memberId(), request.guardianId()),
-                        request.guardianId() == null ? request.counterpartyId() : null,
+                                : Integer.valueOf(guardianOf(request.memberId(), guardian)),
+                        guardian == null ? request.counterpartyId() : null,
                         null,
                         request.address(),
                         request.email()));

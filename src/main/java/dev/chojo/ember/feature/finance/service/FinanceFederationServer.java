@@ -224,9 +224,8 @@ public class FinanceFederationServer implements FederationServer {
     }
 
     private static String holderName(SharedAccount shared, Map<Integer, String> holderNames) {
-        int holderId = shared.fund() != null
-                ? shared.fund().holderId()
-                : shared.account().holderId();
+        var fund = shared.fund();
+        int holderId = fund != null ? fund.holderId() : shared.account().holderId();
         return holderNames.getOrDefault(holderId, shared.account().name());
     }
 
@@ -327,23 +326,24 @@ public class FinanceFederationServer implements FederationServer {
         holders.findByStation(partner.servingStationId())
                 .forEach(holder -> holderNames.put(holder.id(), holder.name()));
         return shares.sharedWith(partner.partnerId()).stream()
-                .map(shared -> new RemoteFinanceAccount(
-                        shared.account().id(),
-                        shared.uid(),
-                        shared.fund() == null
-                                ? shared.account().name()
-                                : shared.account().name() + " · "
-                                        + shared.fund().name(),
-                        shared.account().kind(),
-                        shared.account().iban(),
-                        shared.account().bic(),
-                        shared.account().bankName(),
-                        shared.account().archived()
-                                || (shared.fund() != null && shared.fund().archived()),
-                        shared.level(),
-                        shared.fundId(),
-                        holderName(shared, holderNames)))
+                .map(shared -> remoteOf(shared, holderNames))
                 .toList();
+    }
+
+    private static RemoteFinanceAccount remoteOf(SharedAccount shared, Map<Integer, String> holderNames) {
+        var fund = shared.fund();
+        return new RemoteFinanceAccount(
+                shared.account().id(),
+                shared.uid(),
+                fund == null ? shared.account().name() : shared.account().name() + " · " + fund.name(),
+                shared.account().kind(),
+                shared.account().iban(),
+                shared.account().bic(),
+                shared.account().bankName(),
+                shared.account().archived() || (fund != null && fund.archived()),
+                shared.level(),
+                shared.fundId(),
+                holderName(shared, holderNames));
     }
 
     RemoteFinanceSettings settings(ServingPartner partner) {

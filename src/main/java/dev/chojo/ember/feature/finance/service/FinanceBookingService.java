@@ -616,11 +616,10 @@ public class FinanceBookingService {
             if (named != null) throw FinanceRefusal.FUND_NOT_HERE.raise();
             return null;
         }
+        Integer narrowed = readable.fundId();
         Integer wanted = named != null
                 ? named
-                : readable.fundId() != null
-                        ? readable.fundId()
-                        : split.getFirst().id();
+                : narrowed != null ? narrowed : split.getFirst().id();
         var fund = split.stream()
                 .filter(found -> found.id() == wanted)
                 .findFirst()

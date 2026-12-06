@@ -69,7 +69,8 @@ public class InvoicePaymentCodes {
         Integer counterpartyId = view.invoice().counterpartyId();
         if (counterpartyId != null) {
             var entry = book.findById(counterpartyId).orElse(null);
-            if (entry != null && entry.iban() != null) return new Payee(entry.iban(), entry.bic());
+            String iban = entry == null ? null : entry.iban();
+            if (entry != null && iban != null) return new Payee(iban, entry.bic());
         }
         Integer memberId = view.invoice().memberId();
         if (memberId != null) {
@@ -77,7 +78,8 @@ public class InvoicePaymentCodes {
             if (bank != null) return new Payee(bank.iban(), bank.bic());
         }
         var reading = view.reading();
-        if (reading != null && reading.iban() != null) return new Payee(reading.iban(), reading.bic());
+        String readIban = reading == null ? null : reading.iban();
+        if (reading != null && readIban != null) return new Payee(readIban, reading.bic());
         throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
     }
 

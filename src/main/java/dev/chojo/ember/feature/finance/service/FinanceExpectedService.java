@@ -203,7 +203,7 @@ public class FinanceExpectedService implements TaskSource {
      */
     public List<FinanceExpectedPayment> expectedOn(ReadableAccount account) {
         return expected.findOn(account.account().id()).stream()
-                .filter(payment -> account.fundId() == null || account.fundId().equals(payment.fundId()))
+                .filter(payment -> inReach(account, payment))
                 .toList();
     }
 
@@ -217,7 +217,7 @@ public class FinanceExpectedService implements TaskSource {
     public FinanceExpectedPayment requireOn(ReadableAccount account, int expectedId) {
         return expected.findById(expectedId)
                 .filter(payment -> payment.accountId() == account.account().id())
-                .filter(payment -> account.fundId() == null || account.fundId().equals(payment.fundId()))
+                .filter(payment -> inReach(account, payment))
                 .orElseThrow(FinanceRefusal.EXPECTED_PAYMENT_NOT_HERE::raise);
     }
 
@@ -232,7 +232,7 @@ public class FinanceExpectedService implements TaskSource {
     public FinanceExpectedPayment requireOfPartner(ReadableAccount account, int partnerId, int remoteEntryId) {
         return expected.findByEntry(partnerId, remoteEntryId)
                 .filter(payment -> payment.accountId() == account.account().id())
-                .filter(payment -> account.fundId() == null || account.fundId().equals(payment.fundId()))
+                .filter(payment -> inReach(account, payment))
                 .orElseThrow(FinanceRefusal.EXPECTED_PAYMENT_NOT_HERE::raise);
     }
 
@@ -386,5 +386,10 @@ public class FinanceExpectedService implements TaskSource {
                 .findFirst()
                 .map(FinanceFund::id)
                 .orElse(null);
+    }
+
+    private static boolean inReach(ReadableAccount account, FinanceExpectedPayment payment) {
+        Integer only = account.fundId();
+        return only == null || only.equals(payment.fundId());
     }
 }

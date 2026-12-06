@@ -583,9 +583,10 @@ public class FinanceDuesService {
             dues.lockEntriesOf(plan.id());
             var entry = dues.findEntryOf(plan.id(), memberId).orElse(null);
             if (entry == null) {
-                boolean archived = plan.accountId() == null
+                Integer ownAccount = plan.accountId();
+                boolean archived = ownAccount == null
                         ? plan.partnerAccountId() == null
-                        : accounts.findById(plan.accountId())
+                        : accounts.findById(ownAccount)
                                 .map(FinanceAccount::archived)
                                 .orElse(true);
                 if (!accepted || archived) return List.<Integer>of();
@@ -774,11 +775,12 @@ public class FinanceDuesService {
             @Nullable LocalDate paidOn,
             @Nullable Long amountCents,
             @Nullable String purpose) {
-        if (entry.accountId() == null) {
+        Integer accountId = entry.accountId();
+        if (accountId == null) {
             requireKeeps(session, entry);
             return collected().pay(session, entry, paidOn, amountCents, purpose);
         }
-        var account = access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId());
+        var account = access.requireBookkeeperOfFund(session, accountId, entry.fundId());
         return payOn(
                 account, entry, paidOn, amountCents, purpose, session.member().id());
     }
@@ -847,13 +849,14 @@ public class FinanceDuesService {
      * @param bookingId the booking that paid it
      */
     public void undoPayment(StationSession session, FinanceDuesEntry entry, int bookingId) {
-        if (entry.accountId() == null) {
+        Integer accountId = entry.accountId();
+        if (accountId == null) {
             requireKeeps(session, entry);
             collected().undo(session, entry, bookingId);
             return;
         }
         undoOn(
-                access.requireBookkeeperOfFund(session, entry.accountId(), entry.fundId())
+                access.requireBookkeeperOfFund(session, accountId, entry.fundId())
                         .account(),
                 entry,
                 bookingId);
@@ -936,7 +939,8 @@ public class FinanceDuesService {
 
     /** Whether the caller owes these dues or looks after the member who does. */
     private boolean actsFor(StationSession session, FinanceDuesEntry entry) {
-        return entry.memberId() != null && guardians.mayActFor(session.user(), entry.memberId());
+        Integer memberId = entry.memberId();
+        return memberId != null && guardians.mayActFor(session.user(), memberId);
     }
 
     /**
