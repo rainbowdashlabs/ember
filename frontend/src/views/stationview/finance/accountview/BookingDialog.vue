@@ -4,22 +4,17 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {BookingLine, Counterparty, FinanceCategory, FinanceFund, MemberCompletion} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleSwitch from '@/components/input/toggle/ToggleSwitch.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 import {bookingCategories, bookingDraft, bookingProblem, bookingRequest, type BookingFormDraft} from './bookings'
 import PayeeFields from '@/components/finance/PayeeFields.vue'
 
@@ -73,58 +68,44 @@ const categoryId = computed({
   set: (value: string | number | null | undefined) => { draft.value.categoryId = value === null || value === undefined || value === '' ? null : Number(value) },
 })
 
-const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
-  if (problem.value) return
+const {running: saving, failure, run: submit} = useDialogForm(open, () => {
+  draft.value = bookingDraft(props.line, props.today, props.fundId ?? props.funds.find(fund => !fund.archived)?.id ?? null)
+}, async () => {
+  if (problem.value) return false
   const request = bookingRequest(draft.value)
   if (props.line) await props.source.updateBooking(props.line.booking.id, request)
   else await props.source.createBooking(props.accountId, request)
-  open.value = false
-  await props.onSaved()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
-  draft.value = bookingDraft(props.line, props.today, props.fundId ?? props.funds.find(fund => !fund.archived)?.id ?? null)
-}, {immediate: true})
+}, () => props.onSaved())
 </script>
 
 <template>
-  <Modal v-model="open" size="lg">
-    <div class="space-y-4">
-      <SubHeader>{{ line ? t('finance.bookings.edit') : t('finance.bookings.create') }}</SubHeader>
-      <ToggleSwitch v-model="direction" option-a="IN" option-b="OUT" :label-a="t('finance.bookings.income')" :label-b="t('finance.bookings.expense')"
-                    data-testid="finance-booking-direction"/>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.bookings.bookedOn')">
-          <DateInput v-model="draft.bookedOn" data-testid="finance-booking-day"/>
-        </LabelledField>
-        <LabelledField help-as-hint :label="t('finance.bookings.amountInEuro')" :help="t('finance.bookings.amountHelp')">
-          <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-booking-amount"/>
-        </LabelledField>
-      </div>
-      <LabelledField v-if="fundChoices.length > 0" :label="t('finance.funds.fund')">
-        <SelectInput v-model="fundValue" data-testid="finance-booking-fund">
-          <option v-for="fund in fundChoices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
-        </SelectInput>
+  <FormDialog v-model="open" size="lg" :title="line ? t('finance.bookings.edit') : t('finance.bookings.create')"
+              :submit-icon="['fas', 'floppy-disk']" :failure="failure" :running="saving" :disabled="problem !== null"
+              submit-testid="finance-booking-submit" @submit="submit">
+    <ToggleSwitch v-model="direction" option-a="IN" option-b="OUT" :label-a="t('finance.bookings.income')" :label-b="t('finance.bookings.expense')"
+                  data-testid="finance-booking-direction"/>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.bookings.bookedOn')">
+        <DateInput v-model="draft.bookedOn" data-testid="finance-booking-day"/>
       </LabelledField>
-      <LabelledField :label="t('finance.bookings.category')">
-        <SelectInput v-model="categoryId" data-testid="finance-booking-category">
-          <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
-          <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-        </SelectInput>
+      <LabelledField help-as-hint :label="t('finance.bookings.amountInEuro')" :help="t('finance.bookings.amountHelp')">
+        <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-booking-amount"/>
       </LabelledField>
-      <PayeeFields v-model="draft" :members="members" :counterparties="counterparties"/>
-      <LabelledField :label="t('finance.bookings.purpose')" hint>
-        <TextInput v-model="draft.purpose" :maxlength="PURPOSE_LIMIT" data-testid="finance-booking-purpose"/>
-      </LabelledField>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :disabled="saving || problem !== null" :icon="['fas', 'floppy-disk']" data-testid="finance-booking-submit" @click="submit">
-          {{ t('common.save') }}
-        </PrimaryButton>
-      </ButtonRow>
     </div>
-  </Modal>
+    <LabelledField v-if="fundChoices.length > 0" :label="t('finance.funds.fund')">
+      <SelectInput v-model="fundValue" data-testid="finance-booking-fund">
+        <option v-for="fund in fundChoices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
+      </SelectInput>
+    </LabelledField>
+    <LabelledField :label="t('finance.bookings.category')">
+      <SelectInput v-model="categoryId" data-testid="finance-booking-category">
+        <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
+        <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
+      </SelectInput>
+    </LabelledField>
+    <PayeeFields v-model="draft" :members="members" :counterparties="counterparties"/>
+    <LabelledField :label="t('finance.bookings.purpose')" hint>
+      <TextInput v-model="draft.purpose" :maxlength="PURPOSE_LIMIT" data-testid="finance-booking-purpose"/>
+    </LabelledField>
+  </FormDialog>
 </template>

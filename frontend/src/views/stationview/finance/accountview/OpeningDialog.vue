@@ -4,22 +4,16 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {centsAsInput, parseEuro} from '@/components/finance/money'
-import {useAsyncAction} from '@/composables/useAsyncAction'
-import HintIcon from '@/components/typography/HintIcon.vue'
+import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
  * The day an account's books start and the money it held then, for an account that existed before
@@ -47,44 +41,26 @@ const day = ref('')
 const amount = ref('')
 const cents = computed(() => parseEuro(amount.value))
 
-const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
-  if (cents.value === null && !props.split) return
-  await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value ?? 0})
-  open.value = false
-  await props.onSaved()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
+const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   day.value = props.openingOn ?? ''
   amount.value = props.openingCents === null ? '' : centsAsInput(props.openingCents)
-}, {immediate: true})
+}, async () => {
+  if (cents.value === null && !props.split) return false
+  await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value ?? 0})
+}, () => props.onSaved())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div class="space-y-4">
-      <div class="flex items-center gap-1">
-        <SubHeader>{{ t('finance.opening.title') }}</SubHeader>
-        <HintIcon :text="t('finance.opening.hint')"/>
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.opening.day')" hint>
-          <DateInput v-model="day" data-testid="finance-opening-day"/>
-        </LabelledField>
-        <LabelledField v-if="!split" :label="t('finance.opening.amount')" :error="amount.trim() !== '' && cents === null ? t('finance.budgets.problem.amount') : ''">
-          <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-opening-amount"/>
-        </LabelledField>
-      </div>
-      <MutedText v-if="split" tag="p" size="sm" data-testid="finance-opening-split">{{ t('finance.funds.openingSplit') }}</MutedText>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :disabled="saving || (cents === null && !split)" :icon="['fas', 'floppy-disk']" data-testid="finance-opening-submit" @click="submit">
-          {{ t('common.save') }}
-        </PrimaryButton>
-      </ButtonRow>
+  <FormDialog v-model="open" :title="t('finance.opening.title')" :hint="t('finance.opening.hint')" :submit-icon="['fas', 'floppy-disk']"
+              :failure="failure" :running="saving" :disabled="cents === null && !split" submit-testid="finance-opening-submit" @submit="submit">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.opening.day')" hint>
+        <DateInput v-model="day" data-testid="finance-opening-day"/>
+      </LabelledField>
+      <LabelledField v-if="!split" :label="t('finance.opening.amount')" :error="amount.trim() !== '' && cents === null ? t('finance.budgets.problem.amount') : ''">
+        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-opening-amount"/>
+      </LabelledField>
     </div>
-  </Modal>
+    <MutedText v-if="split" tag="p" size="sm" data-testid="finance-opening-split">{{ t('finance.funds.openingSplit') }}</MutedText>
+  </FormDialog>
 </template>

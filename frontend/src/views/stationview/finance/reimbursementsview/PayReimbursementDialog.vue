@@ -4,22 +4,17 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {ref, watch} from 'vue'
+import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceReimbursement} from '@/api/generated/schema'
 import {payReimbursement} from '@/api/finance'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import {formatCents} from '@/components/finance/money'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 import MemberPayout from './MemberPayout.vue'
 
 /**
@@ -38,42 +33,30 @@ const {t} = useI18n()
 const paidOn = ref('')
 const purpose = ref('')
 
-const {running, failure, run: pay, clearError} = useAsyncAction(async () => {
-  if (!props.reimbursement) return
-  await payReimbursement(props.reimbursement.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
-  open.value = false
-  await props.onPaid()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
+const {running, failure, run: pay} = useDialogForm(open, () => {
   paidOn.value = props.today
   purpose.value = props.reimbursement ? t('finance.reimbursements.purpose', {description: props.reimbursement.description}).slice(0, 140) : ''
-}, {immediate: true})
+}, async () => {
+  if (!props.reimbursement) return false
+  await payReimbursement(props.reimbursement.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
+}, () => props.onPaid())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div v-if="reimbursement" class="space-y-4">
-      <SubHeader>{{ t('finance.reimbursements.payTitle') }}</SubHeader>
+  <FormDialog v-model="open" :ready="reimbursement !== null" :title="t('finance.reimbursements.payTitle')" :submit-icon="['fas', 'money-bill-wave']"
+              :submit-label="t('finance.payment.pay')" :failure="failure" :running="running" :disabled="paidOn === ''"
+              submit-testid="finance-reimbursement-pay-submit" @submit="pay">
+    <template v-if="reimbursement">
       <MutedText tag="p">{{ t('finance.reimbursements.summary', {member: reimbursement.memberName, description: reimbursement.description, amount: formatCents(reimbursement.amountCents)}) }}</MutedText>
       <MemberPayout :reimbursement="reimbursement"/>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.payment.paidOn')">
-          <DateInput v-model="paidOn" data-testid="finance-reimbursement-paid-on"/>
-        </LabelledField>
-        <LabelledField :label="t('finance.bookings.purpose')" hint>
-          <TextInput v-model="purpose" maxlength="140" data-testid="finance-reimbursement-purpose"/>
-        </LabelledField>
-      </div>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'money-bill-wave']" :disabled="running || paidOn === ''" data-testid="finance-reimbursement-pay-submit" @click="pay">
-          {{ t('finance.payment.pay') }}
-        </PrimaryButton>
-      </ButtonRow>
+    </template>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.payment.paidOn')">
+        <DateInput v-model="paidOn" data-testid="finance-reimbursement-paid-on"/>
+      </LabelledField>
+      <LabelledField :label="t('finance.bookings.purpose')" hint>
+        <TextInput v-model="purpose" maxlength="140" data-testid="finance-reimbursement-purpose"/>
+      </LabelledField>
     </div>
-  </Modal>
+  </FormDialog>
 </template>

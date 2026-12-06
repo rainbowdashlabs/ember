@@ -11,17 +11,12 @@ import {giveBudget} from '@/api/financeFederation'
 import {localBudgetStore, type BudgetStore} from './budgetStore'
 import BudgetPartnersField from './BudgetPartnersField.vue'
 import FundSelect from './FundSelect.vue'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Alert from '@/components/feedback/Alert.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {budgetCategoryChoices, budgetDraft, budgetProblem, budgetRequest, plannableSides, plannedCents, type BudgetFormDraft} from './budgetDraft'
@@ -127,74 +122,60 @@ const ownsAccount = computed(() => props.accounts.some(account => account.id ===
 watch(ownsAccount, owns => { if (!owns && parentBudget.value?.fundId == null) draft.value.fundId = null })
 const accountId = computed({get: () => draft.value.accountId, set: value => { draft.value.accountId = idOf(value) }})
 
-const {running: saving, failure, run: submit, clearError} = useAsyncAction(async () => {
-  if (problem.value) return
+const {running: saving, failure, run: submit} = useDialogForm(open, () => {
+  draft.value = budgetDraft(budget.value, parentBudget.value, props.year, props.view?.owners)
+  givenTo.value = null
+}, async () => {
+  if (problem.value) return false
   const request = budgetRequest(draft.value, budget.value ? budget.value.parentId : parentBudget.value?.id ?? null, sides.value)
   const saved = budget.value ? await props.store.update(budget.value.id, request) : await props.store.create(request)
   if (props.givable && givenTo.value !== null) await giveBudget(saved.id, givenTo.value)
-  open.value = false
-  await props.onSaved()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
-  draft.value = budgetDraft(budget.value, parentBudget.value, props.year, props.view?.owners)
-  givenTo.value = null
-}, {immediate: true})
+}, () => props.onSaved())
 </script>
 
 <template>
-  <Modal v-model="open" size="lg">
-    <div class="space-y-4">
-      <SubHeader>{{ view ? t('finance.budgets.edit') : parent ? t('finance.budgets.addPart') : t('finance.budgets.create') }}</SubHeader>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField help-as-hint :label="t('finance.budgets.category')" :help="hasParts ? t('finance.budgets.keepsFrame') : undefined">
-          <SelectInput v-model="categoryId" :disabled="hasParts" data-testid="finance-budget-category">
-            <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
-            <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
-          </SelectInput>
-        </LabelledField>
-        <LabelledField help-as-hint :label="t('finance.budgets.account')" :help="parentBudget?.accountId != null ? t('finance.budgets.accountOfFrame') : undefined" hint>
-          <SelectInput v-model="accountId" :disabled="accountFixed" data-testid="finance-budget-account">
-            <option :value="null">{{ t('finance.budgets.stationWide') }}</option>
-            <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
-          </SelectInput>
-        </LabelledField>
-        <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :account-id="draft.accountId" allow-whole
-                    test-id="finance-budget-fund"/>
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField help-as-hint :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>
-          <TextInput v-model="draft.name" maxlength="200" data-testid="finance-budget-name"/>
-        </LabelledField>
-        <LabelledField help-as-hint :label="t('finance.budgets.year')" :help="yearFixed ? (hasParts ? t('finance.budgets.keepsFrame') : t('finance.budgets.yearOfFrame')) : undefined"
-                       :error="yearError">
-          <NumberInput v-model="draft.year" :disabled="yearFixed" data-testid="finance-budget-year"/>
-        </LabelledField>
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField help-as-hint :label="t('finance.budgets.spending')" :help="sides.spending ? t('finance.budgets.spendingHelp') : t('finance.budgets.sideNotTaken')"
-                       :error="spendingError">
-          <TextInput v-model="draft.spending" inputmode="decimal" autocomplete="off" :disabled="!sides.spending" data-testid="finance-budget-spending"/>
-        </LabelledField>
-        <LabelledField help-as-hint :label="t('finance.budgets.income')" :help="sides.income ? t('finance.budgets.incomeHelp') : t('finance.budgets.sideNotTaken')"
-                       :error="incomeError">
-          <TextInput v-model="draft.income" inputmode="decimal" autocomplete="off" :disabled="!sides.income" data-testid="finance-budget-income"/>
-        </LabelledField>
-      </div>
-      <MutedText v-if="balanceLine" tag="p" size="sm" data-testid="finance-budget-balance">{{ balanceLine }}</MutedText>
-      <BudgetOwnersField v-if="store.names" v-model="draft.owners" :choices="choices"/>
-      <BudgetPartnersField v-if="givable" v-model="givenTo" :budget-id="budget?.id ?? null"/>
-      <p v-if="emptyProblem" class="text-sm text-error" role="alert">{{ emptyProblem }}</p>
-      <Alert v-if="overdrawn" variant="error" data-testid="finance-budget-overdrawn">{{ t('finance.budgets.overdrawn') }}</Alert>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :disabled="saving || problem !== null" :icon="['fas', 'floppy-disk']" data-testid="finance-budget-submit" @click="submit">
-          {{ t('common.save') }}
-        </PrimaryButton>
-      </ButtonRow>
+  <FormDialog v-model="open" size="lg" :title="view ? t('finance.budgets.edit') : parent ? t('finance.budgets.addPart') : t('finance.budgets.create')"
+              :submit-icon="['fas', 'floppy-disk']" :failure="failure" :running="saving" :disabled="problem !== null"
+              submit-testid="finance-budget-submit" @submit="submit">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField help-as-hint :label="t('finance.budgets.category')" :help="hasParts ? t('finance.budgets.keepsFrame') : undefined">
+        <SelectInput v-model="categoryId" :disabled="hasParts" data-testid="finance-budget-category">
+          <option :value="null" disabled>{{ t('finance.budgets.pickCategory') }}</option>
+          <option v-for="choice in categoryChoices" :key="choice.id" :value="choice.id">{{ choice.label }}</option>
+        </SelectInput>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.budgets.account')" :help="parentBudget?.accountId != null ? t('finance.budgets.accountOfFrame') : undefined" hint>
+        <SelectInput v-model="accountId" :disabled="accountFixed" data-testid="finance-budget-account">
+          <option :value="null">{{ t('finance.budgets.stationWide') }}</option>
+          <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
+        </SelectInput>
+      </LabelledField>
+      <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :account-id="draft.accountId" allow-whole
+                  test-id="finance-budget-fund"/>
     </div>
-  </Modal>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField help-as-hint :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>
+        <TextInput v-model="draft.name" maxlength="200" data-testid="finance-budget-name"/>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.budgets.year')" :help="yearFixed ? (hasParts ? t('finance.budgets.keepsFrame') : t('finance.budgets.yearOfFrame')) : undefined"
+                     :error="yearError">
+        <NumberInput v-model="draft.year" :disabled="yearFixed" data-testid="finance-budget-year"/>
+      </LabelledField>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField help-as-hint :label="t('finance.budgets.spending')" :help="sides.spending ? t('finance.budgets.spendingHelp') : t('finance.budgets.sideNotTaken')"
+                     :error="spendingError">
+        <TextInput v-model="draft.spending" inputmode="decimal" autocomplete="off" :disabled="!sides.spending" data-testid="finance-budget-spending"/>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.budgets.income')" :help="sides.income ? t('finance.budgets.incomeHelp') : t('finance.budgets.sideNotTaken')"
+                     :error="incomeError">
+        <TextInput v-model="draft.income" inputmode="decimal" autocomplete="off" :disabled="!sides.income" data-testid="finance-budget-income"/>
+      </LabelledField>
+    </div>
+    <MutedText v-if="balanceLine" tag="p" size="sm" data-testid="finance-budget-balance">{{ balanceLine }}</MutedText>
+    <BudgetOwnersField v-if="store.names" v-model="draft.owners" :choices="choices"/>
+    <BudgetPartnersField v-if="givable" v-model="givenTo" :budget-id="budget?.id ?? null"/>
+    <p v-if="emptyProblem" class="text-sm text-error" role="alert">{{ emptyProblem }}</p>
+    <Alert v-if="overdrawn" variant="error" data-testid="finance-budget-overdrawn">{{ t('finance.budgets.overdrawn') }}</Alert>
+  </FormDialog>
 </template>

@@ -4,26 +4,20 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FinanceDocumentKind, type Counterparty, type FinanceReceiptHolder, type MemberCompletion} from '@/api/generated/schema'
 import {issueCollectiveReceipt} from '@/api/finance'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import FinanceTemplateSelect from '@/components/finance/FinanceTemplateSelect.vue'
 import ReceiptDonorSelect from '@/components/finance/ReceiptDonorSelect.vue'
 import RecipientFields from '@/components/finance/RecipientFields.vue'
 import {emptyRecipient, recipientRequest, type RecipientDraft} from '@/components/finance/financeDocuments'
-import {useAsyncAction} from '@/composables/useAsyncAction'
-import HintIcon from '@/components/typography/HintIcon.vue'
+import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
  * Writes a collective donation receipt: every donation of one donor, a member or an address book entry, to a
@@ -62,8 +56,15 @@ const holderValue = computed({
   set: (value: string | number | null | undefined) => { holderId.value = value === null || value === undefined || value === '' ? null : Number(value) },
 })
 
-const {running, failure, run: issue, clearError} = useAsyncAction(async () => {
-  if (templateId.value === null || holderId.value === null) return
+const {running, failure, run: issue} = useDialogForm(open, () => {
+  const [only] = props.holders
+  holderId.value = only && props.holders.length === 1 ? only.id : null
+  donor.value = emptyRecipient()
+  year.value = Number(props.today.slice(0, 4)) - 1
+  issuedOn.value = props.today
+  guardianId.value = null
+}, async () => {
+  if (templateId.value === null || holderId.value === null) return false
   const request = recipientRequest(donor.value)
   await issueCollectiveReceipt({
     templateId: templateId.value,
@@ -76,53 +77,29 @@ const {running, failure, run: issue, clearError} = useAsyncAction(async () => {
     email: request.email,
     guardianId: donorMember.value ? guardianId.value : null,
   })
-  open.value = false
-  await props.onIssued()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
-  const [only] = props.holders
-  holderId.value = only && props.holders.length === 1 ? only.id : null
-  donor.value = emptyRecipient()
-  year.value = Number(props.today.slice(0, 4)) - 1
-  issuedOn.value = props.today
-  guardianId.value = null
-}, {immediate: true})
+}, () => props.onIssued())
 </script>
 
 <template>
-  <Modal v-model="open" size="lg">
-    <div class="space-y-4">
-      <div class="flex items-center gap-1">
-        <SubHeader>{{ t('finance.documents.issueCollective') }}</SubHeader>
-        <HintIcon :text="t('finance.documents.collectiveHint')"/>
-      </div>
-      <FinanceTemplateSelect v-model="templateId" :kind="FinanceDocumentKind.COLLECTIVE_RECEIPT"/>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.documents.holder')">
-          <SelectInput v-model="holderValue" data-testid="finance-document-holder">
-            <option :value="null" disabled>{{ t('finance.documents.pickHolder') }}</option>
-            <option v-for="holder in holders" :key="holder.id" :value="holder.id">{{ holder.name }}</option>
-          </SelectInput>
-        </LabelledField>
-        <LabelledField :label="t('finance.documents.year')">
-          <NumberInput v-model="year" data-testid="finance-document-year"/>
-        </LabelledField>
-      </div>
-      <RecipientFields v-model="donor" :members="members" :counterparties="counterparties"/>
-      <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
-      <LabelledField :label="t('finance.documents.issuedOn')">
-        <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
+  <FormDialog v-model="open" size="lg" :title="t('finance.documents.issueCollective')" :hint="t('finance.documents.collectiveHint')"
+              :submit-label="t('finance.documents.issue')" :submit-icon="['fas', 'receipt']" :failure="failure" :running="running"
+              :disabled="!ready" submit-testid="finance-document-issue" @submit="issue">
+    <FinanceTemplateSelect v-model="templateId" :kind="FinanceDocumentKind.COLLECTIVE_RECEIPT"/>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.documents.holder')">
+        <SelectInput v-model="holderValue" data-testid="finance-document-holder">
+          <option :value="null" disabled>{{ t('finance.documents.pickHolder') }}</option>
+          <option v-for="holder in holders" :key="holder.id" :value="holder.id">{{ holder.name }}</option>
+        </SelectInput>
       </LabelledField>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'receipt']" :disabled="running || !ready" data-testid="finance-document-issue" @click="issue">
-          {{ t('finance.documents.issue') }}
-        </PrimaryButton>
-      </ButtonRow>
+      <LabelledField :label="t('finance.documents.year')">
+        <NumberInput v-model="year" data-testid="finance-document-year"/>
+      </LabelledField>
     </div>
-  </Modal>
+    <RecipientFields v-model="donor" :members="members" :counterparties="counterparties"/>
+    <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
+    <LabelledField :label="t('finance.documents.issuedOn')">
+      <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
+    </LabelledField>
+  </FormDialog>
 </template>

@@ -8,19 +8,13 @@ import {onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceInvoice} from '@/api/generated/schema'
 import {localFinanceSource, type FinanceSource} from '@/components/finance/financeSource'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 import {getPaymentCode} from '@/api/finance'
-import HintIcon from '@/components/typography/HintIcon.vue'
 
 /**
  * Pays an open invoice: on the day given, it is booked on the invoice's account with the invoice's
@@ -45,12 +39,6 @@ const {t} = useI18n()
 const paidOn = ref('')
 const purpose = ref('')
 
-const {running, failure, run: pay, clearError} = useAsyncAction(async () => {
-  await props.source.payInvoice(props.invoice.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
-  open.value = false
-  await props.onPaid()
-})
-
 const picture = ref<string | null>(null)
 
 function letGo() {
@@ -71,44 +59,37 @@ async function drawCode(path: string) {
   picture.value = address
 }
 
-watch(open, isOpen => {
+const {running, failure, run: pay} = useDialogForm(open, () => {
   letGo()
-  if (!isOpen) return
-  clearError()
   paidOn.value = props.today
   purpose.value = props.invoice.invoiceNumber
   if (props.codePath) void drawCode(props.codePath)
-}, {immediate: true})
+}, async () => {
+  await props.source.payInvoice(props.invoice.id, {paidOn: paidOn.value, purpose: purpose.value.trim() || null})
+}, () => props.onPaid())
+
+watch(open, isOpen => {
+  if (!isOpen) letGo()
+})
 
 onBeforeUnmount(letGo)
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div class="space-y-4">
-      <div class="flex items-center gap-1">
-        <SubHeader>{{ t('finance.payment.title') }}</SubHeader>
-        <HintIcon :text="t('finance.payment.hint')"/>
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.payment.paidOn')">
-          <DateInput v-model="paidOn" data-testid="finance-payment-day"/>
-        </LabelledField>
-        <LabelledField :label="t('finance.bookings.purpose')" hint>
-          <TextInput v-model="purpose" maxlength="140" data-testid="finance-payment-purpose"/>
-        </LabelledField>
-      </div>
-      <div v-if="picture" class="flex flex-col items-center gap-2">
-        <img :src="picture" :alt="t('finance.payment.codeAlt')" class="h-48 w-48 rounded bg-white p-2" data-testid="finance-payment-code"/>
-        <MutedText tag="p" size="sm" class="text-center">{{ t('finance.paymentCode.scan') }}</MutedText>
-      </div>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'money-bill-wave']" :disabled="running || paidOn === ''" data-testid="finance-payment-submit" @click="pay">
-          {{ t('finance.payment.pay') }}
-        </PrimaryButton>
-      </ButtonRow>
+  <FormDialog v-model="open" :title="t('finance.payment.title')" :hint="t('finance.payment.hint')" :submit-label="t('finance.payment.pay')"
+              :submit-icon="['fas', 'money-bill-wave']" :failure="failure" :running="running" :disabled="paidOn === ''"
+              submit-testid="finance-payment-submit" @submit="pay">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.payment.paidOn')">
+        <DateInput v-model="paidOn" data-testid="finance-payment-day"/>
+      </LabelledField>
+      <LabelledField :label="t('finance.bookings.purpose')" hint>
+        <TextInput v-model="purpose" maxlength="140" data-testid="finance-payment-purpose"/>
+      </LabelledField>
     </div>
-  </Modal>
+    <div v-if="picture" class="flex flex-col items-center gap-2">
+      <img :src="picture" :alt="t('finance.payment.codeAlt')" class="h-48 w-48 rounded bg-white p-2" data-testid="finance-payment-code"/>
+      <MutedText tag="p" size="sm" class="text-center">{{ t('finance.paymentCode.scan') }}</MutedText>
+    </div>
+  </FormDialog>
 </template>

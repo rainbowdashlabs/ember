@@ -4,21 +4,16 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceDocumentKind} from '@/api/generated/schema'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 import FinanceTemplateSelect from './FinanceTemplateSelect.vue'
 import ReceiptDonorSelect from './ReceiptDonorSelect.vue'
 
@@ -64,8 +59,14 @@ const email = ref('')
 const guardianId = ref<number | null>(null)
 const ready = computed(() => templateId.value !== null && issuedOn.value !== '')
 
-const {running, failure, run, clearError} = useAsyncAction(async () => {
-  if (templateId.value === null) return
+const {running, failure, run} = useDialogForm(open, () => {
+  issuedOn.value = props.today
+  dueDate.value = ''
+  address.value = ''
+  email.value = ''
+  guardianId.value = null
+}, async () => {
+  if (templateId.value === null) return false
   await props.issue({
     templateId: templateId.value,
     issuedOn: issuedOn.value,
@@ -74,49 +75,28 @@ const {running, failure, run, clearError} = useAsyncAction(async () => {
     email: email.value.trim() || null,
     guardianId: guardianId.value,
   })
-  open.value = false
-  await props.onIssued()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
-  issuedOn.value = props.today
-  dueDate.value = ''
-  address.value = ''
-  email.value = ''
-  guardianId.value = null
-}, {immediate: true})
+}, () => props.onIssued())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div class="space-y-4">
-      <SubHeader>{{ title }}</SubHeader>
-      <MutedText tag="p">{{ summary }}</MutedText>
-      <FinanceTemplateSelect v-model="templateId" :kind="kind"/>
-      <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.documents.issuedOn')">
-          <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
-        </LabelledField>
-        <LabelledField v-if="asksDueDate" help-as-hint :label="t('finance.documents.dueDate')" :help="t('finance.documents.duesDueHelp')" hint>
-          <DateInput v-model="dueDate" data-testid="finance-document-due"/>
-        </LabelledField>
-        <LabelledField help-as-hint :label="t('finance.documents.address')" :help="t('finance.documents.addressHelp')" hint>
-          <TextAreaInput v-model="address" :rows="3" maxlength="500" data-testid="finance-document-address"/>
-        </LabelledField>
-        <LabelledField help-as-hint :label="t('finance.documents.email')" :help="t('finance.documents.emailHelp')" hint>
-          <TextInput v-model="email" type="email" maxlength="254" data-testid="finance-document-email"/>
-        </LabelledField>
-      </div>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'receipt']" :disabled="running || !ready" data-testid="finance-document-issue" @click="run">
-          {{ t('finance.documents.issue') }}
-        </PrimaryButton>
-      </ButtonRow>
+  <FormDialog v-model="open" :title="title" :submit-label="t('finance.documents.issue')" :submit-icon="['fas', 'receipt']" :failure="failure"
+              :running="running" :disabled="!ready" submit-testid="finance-document-issue" @submit="run">
+    <MutedText tag="p">{{ summary }}</MutedText>
+    <FinanceTemplateSelect v-model="templateId" :kind="kind"/>
+    <ReceiptDonorSelect v-if="donorMember" v-model="guardianId" :member-id="donorMember.id" :member-name="donorMember.name"/>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.documents.issuedOn')">
+        <DateInput v-model="issuedOn" data-testid="finance-document-issued-on"/>
+      </LabelledField>
+      <LabelledField v-if="asksDueDate" help-as-hint :label="t('finance.documents.dueDate')" :help="t('finance.documents.duesDueHelp')" hint>
+        <DateInput v-model="dueDate" data-testid="finance-document-due"/>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.documents.address')" :help="t('finance.documents.addressHelp')" hint>
+        <TextAreaInput v-model="address" :rows="3" maxlength="500" data-testid="finance-document-address"/>
+      </LabelledField>
+      <LabelledField help-as-hint :label="t('finance.documents.email')" :help="t('finance.documents.emailHelp')" hint>
+        <TextInput v-model="email" type="email" maxlength="254" data-testid="finance-document-email"/>
+      </LabelledField>
     </div>
-  </Modal>
+  </FormDialog>
 </template>

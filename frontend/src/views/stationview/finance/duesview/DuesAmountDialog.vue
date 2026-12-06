@@ -4,20 +4,15 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceDuesEntry} from '@/api/generated/schema'
 import {changeDuesAmount} from '@/api/finance'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import {centsAsInput, formatCents, parseEuro} from '@/components/finance/money'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
  * Changes what one member owes under a plan: whoever keeps the books sets the least the member owes, which a higher
@@ -48,34 +43,19 @@ const hint = computed(() => {
 })
 const valid = computed(() => cents.value !== null && cents.value > 0 && cents.value >= props.minimumCents)
 
-const {running, failure, run: save, clearError} = useAsyncAction(async () => {
-  if (!props.entry || cents.value === null) return
-  await props.save(props.entry.id, cents.value)
-  open.value = false
-  await props.onChanged()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
+const {running, failure, run: save} = useDialogForm(open, () => {
   amount.value = props.entry ? centsAsInput(props.own ? props.entry.amountCents : props.entry.minimumCents) : ''
-}, {immediate: true})
+}, async () => {
+  if (!props.entry || cents.value === null) return false
+  await props.save(props.entry.id, cents.value)
+}, () => props.onChanged())
 </script>
 
 <template>
-  <Modal v-model="open" size="sm">
-    <div v-if="entry" class="space-y-4">
-      <SubHeader>{{ t('finance.dues.changeAmount') }}</SubHeader>
-      <LabelledField help-as-hint :label="entry.memberName" :help="hint">
-        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-amount"/>
-      </LabelledField>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'check']" :disabled="running || !valid" data-testid="finance-dues-amount-save" @click="save">
-          {{ t('common.save') }}
-        </PrimaryButton>
-      </ButtonRow>
-    </div>
-  </Modal>
+  <FormDialog v-model="open" size="sm" :ready="entry !== null" :title="t('finance.dues.changeAmount')" :failure="failure"
+              :running="running" :disabled="!valid" submit-testid="finance-dues-amount-save" @submit="save">
+    <LabelledField v-if="entry" help-as-hint :label="entry.memberName" :help="hint">
+      <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-dues-amount"/>
+    </LabelledField>
+  </FormDialog>
 </template>

@@ -4,19 +4,14 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {BookingLine, FinanceFund} from '@/api/generated/schema'
 import {moveBookingsToFund} from '@/api/finance'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 
 /** Moves a booking of a split account to another of its funds, for whoever keeps the books of the whole account. */
 const open = defineModel<boolean>({required: true})
@@ -36,36 +31,22 @@ const targetValue = computed({
   set: (value: string | number | null | undefined) => { target.value = value === null || value === undefined || value === '' ? null : Number(value) },
 })
 
-const {running, failure, run: move, clearError} = useAsyncAction(async () => {
-  if (!props.line || target.value === null) return
-  await moveBookingsToFund(props.accountId, target.value, [props.line.booking.id])
-  open.value = false
-  await props.onMoved()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
+const {running, failure, run: move} = useDialogForm(open, () => {
   target.value = choices.value[0]?.id ?? null
-})
+}, async () => {
+  if (!props.line || target.value === null) return false
+  await moveBookingsToFund(props.accountId, target.value, [props.line.booking.id])
+}, () => props.onMoved())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div class="space-y-4">
-      <SubHeader>{{ t('finance.funds.moveTitle', {number: line?.booking.number ?? ''}) }}</SubHeader>
-      <LabelledField :label="t('finance.funds.moveTo')">
-        <SelectInput v-model="targetValue" data-testid="finance-booking-move-target">
-          <option v-for="fund in choices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
-        </SelectInput>
-      </LabelledField>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :icon="['fas', 'arrow-right-arrow-left']" :disabled="running || target === null" data-testid="finance-booking-move-submit" @click="move">
-          {{ t('finance.funds.move') }}
-        </PrimaryButton>
-      </ButtonRow>
-    </div>
-  </Modal>
+  <FormDialog v-model="open" :title="t('finance.funds.moveTitle', {number: line?.booking.number ?? ''})" :submit-icon="['fas', 'arrow-right-arrow-left']"
+              :submit-label="t('finance.funds.move')" :failure="failure" :running="running" :disabled="target === null"
+              submit-testid="finance-booking-move-submit" @submit="move">
+    <LabelledField :label="t('finance.funds.moveTo')">
+      <SelectInput v-model="targetValue" data-testid="finance-booking-move-target">
+        <option v-for="fund in choices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
+      </SelectInput>
+    </LabelledField>
+  </FormDialog>
 </template>

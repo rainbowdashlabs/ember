@@ -4,24 +4,19 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {FinanceAccount, FinanceReimbursement} from '@/api/generated/schema'
 import {submitReimbursement, updateReimbursement} from '@/api/finance'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import FileUploadField from '@/components/input/FileUploadField.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import SubHeader from '@/components/typography/SubHeader.vue'
 import {centsAsInput, parseEuro} from '@/components/finance/money'
 import {INVOICE_MAX_BYTES} from '@/components/finance/uploads'
-import {useAsyncAction} from '@/composables/useAsyncAction'
+import {useDialogForm} from '@/composables/useDialogForm'
 
 /**
  * Asks for money laid out for the station back, or changes a request still submitted: what it was for, the
@@ -54,53 +49,39 @@ const accountValue = computed({
   set: (value: string | number | null | undefined) => { accountId.value = value === null || value === undefined || value === '' ? null : Number(value) },
 })
 
-const {running: saving, failure, run: save, clearError} = useAsyncAction(async () => {
-  if (!complete.value || cents.value === null) return
-  const request = {description: description.value.trim(), amountCents: cents.value, accountId: accountId.value}
-  if (props.reimbursement) await updateReimbursement(props.reimbursement.id, request)
-  else if (file.value) await submitReimbursement({...request, file: file.value})
-  open.value = false
-  await props.onSaved()
-})
-
-watch(open, isOpen => {
-  if (!isOpen) return
-  clearError()
+const {running: saving, failure, run: save} = useDialogForm(open, () => {
   description.value = props.reimbursement?.description ?? ''
   amount.value = props.reimbursement ? centsAsInput(props.reimbursement.amountCents) : ''
   accountId.value = props.reimbursement?.suggestedAccountId ?? null
   file.value = null
-}, {immediate: true})
+}, async () => {
+  if (!complete.value || cents.value === null) return false
+  const request = {description: description.value.trim(), amountCents: cents.value, accountId: accountId.value}
+  if (props.reimbursement) await updateReimbursement(props.reimbursement.id, request)
+  else if (file.value) await submitReimbursement({...request, file: file.value})
+}, () => props.onSaved())
 </script>
 
 <template>
-  <Modal v-model="open" size="md">
-    <div class="space-y-4">
-      <SubHeader>{{ reimbursement ? t('finance.reimbursements.edit') : t('finance.reimbursements.create') }}</SubHeader>
-      <LabelledField help-as-hint :label="t('finance.reimbursements.description')" :help="t('finance.reimbursements.descriptionHelp')">
-        <TextInput v-model="description" maxlength="200" data-testid="finance-reimbursement-description"/>
+  <FormDialog v-model="open" :title="reimbursement ? t('finance.reimbursements.edit') : t('finance.reimbursements.create')"
+              :submit-label="reimbursement ? t('common.save') : t('finance.reimbursements.submit')" :submit-icon="['fas', 'paper-plane']"
+              :failure="failure" :running="saving" :disabled="!complete" submit-testid="finance-reimbursement-submit" @submit="save">
+    <LabelledField help-as-hint :label="t('finance.reimbursements.description')" :help="t('finance.reimbursements.descriptionHelp')">
+      <TextInput v-model="description" maxlength="200" data-testid="finance-reimbursement-description"/>
+    </LabelledField>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <LabelledField :label="t('finance.bookings.amountInEuro')" :error="amountError">
+        <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-reimbursement-amount"/>
       </LabelledField>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <LabelledField :label="t('finance.bookings.amountInEuro')" :error="amountError">
-          <TextInput v-model="amount" inputmode="decimal" autocomplete="off" data-testid="finance-reimbursement-amount"/>
-        </LabelledField>
-        <LabelledField v-if="choices.length > 0" :label="t('finance.reimbursements.account')" :help="t('finance.reimbursements.accountHelp')" hint>
-          <SelectInput v-model="accountValue" data-testid="finance-reimbursement-account">
-            <option :value="null">{{ t('finance.reimbursements.noAccount') }}</option>
-            <option v-for="account in choices" :key="account.id" :value="account.id">{{ account.name }}</option>
-          </SelectInput>
-        </LabelledField>
-      </div>
-      <FileUploadField v-if="!reimbursement" :max-size="INVOICE_MAX_BYTES" accept="application/pdf,image/*" :label="t('finance.reimbursements.receipt')"
-                       :hint="t('finance.reimbursements.receiptHint')" droppable data-testid="finance-reimbursement-file" @select="picked => file = picked"/>
-      <MutedText v-else tag="p" size="sm">{{ t('finance.reimbursements.receiptKept') }}</MutedText>
-      <FailureAlert :failure="failure"/>
-      <ButtonRow pair align="end">
-        <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
-        <PrimaryButton :disabled="saving || !complete" :icon="['fas', 'paper-plane']" data-testid="finance-reimbursement-submit" @click="save">
-          {{ reimbursement ? t('common.save') : t('finance.reimbursements.submit') }}
-        </PrimaryButton>
-      </ButtonRow>
+      <LabelledField v-if="choices.length > 0" :label="t('finance.reimbursements.account')" :help="t('finance.reimbursements.accountHelp')" hint>
+        <SelectInput v-model="accountValue" data-testid="finance-reimbursement-account">
+          <option :value="null">{{ t('finance.reimbursements.noAccount') }}</option>
+          <option v-for="account in choices" :key="account.id" :value="account.id">{{ account.name }}</option>
+        </SelectInput>
+      </LabelledField>
     </div>
-  </Modal>
+    <FileUploadField v-if="!reimbursement" :max-size="INVOICE_MAX_BYTES" accept="application/pdf,image/*" :label="t('finance.reimbursements.receipt')"
+                     :hint="t('finance.reimbursements.receiptHint')" droppable data-testid="finance-reimbursement-file" @select="picked => file = picked"/>
+    <MutedText v-else tag="p" size="sm">{{ t('finance.reimbursements.receiptKept') }}</MutedText>
+  </FormDialog>
 </template>
