@@ -7,6 +7,7 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import LetterSheet from '@/components/documents/LetterSheet.vue'
 import ContentBlockEditor from '@/components/content/ContentBlockEditor.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -24,10 +25,11 @@ import type {TemplateDraft} from './templateDraft'
 
 /**
  * The letter as it is laid out on the page: the header, the body and the footer, each rows of up to
- * three columns of texts and pictures, written with the block editor pages use. A block can be meant
- * for some members only and is left out for the others. The header and the footer show as they print
- * until they are clicked. A Word or OpenDocument text fills the body. Each part shows its text in the
- * font the page names for it, where the editor could load that font.
+ * three columns of texts and pictures, written with the block editor pages use, on one white sheet of
+ * paper with the page's margins in every theme. A block can be meant for some members only and is left
+ * out for the others. The header and the footer show as they print until they are clicked. A Word or
+ * OpenDocument text fills the body. Each part shows its text in the font the page sets for it, where
+ * the editor could load that font.
  *
  * <p>The pictures come from the media library of the station the screen acts for: the reader's own
  * station, or the home station of the association whose template this is.
@@ -55,24 +57,26 @@ function imported(rows: ContentRow[]) {
 
 <template>
   <div class="space-y-6">
-    <NeutralContainer>
-      <LetterEdgeEditor v-model="draft.header" :title="t('documentTemplates.header')" :station-uid="stationUid"
-                        :catalogue="catalogue" :family="draft.page.headerFont ?? null" :size-pt="draft.page.fontSizePt"
-                        data-testid="letter-header"/>
-    </NeutralContainer>
     <NeutralContainer class="space-y-4">
       <SubHeader>{{ t('documentTemplates.bodyTitle') }}</SubHeader>
       <MutedText size="sm" tag="p">{{ t('documentTemplates.bodyHint') }}</MutedText>
       <LetterImportField :source="source" @imported="imported"/>
+    </NeutralContainer>
+    <LetterSheet :page="draft.page" whole>
+      <template #header>
+        <LetterEdgeEditor v-model="draft.header" :title="t('documentTemplates.header')" :station-uid="stationUid"
+                          :catalogue="catalogue" :family="draft.page.headerFont ?? null" :size-pt="draft.page.fontSizePt"
+                          data-testid="letter-header"/>
+      </template>
       <div data-testid="letter-body" v-bind="bodyFont">
         <ContentBlockEditor v-model:rows="draft.body" :station-uid="stationUid"/>
       </div>
-    </NeutralContainer>
-    <NeutralContainer>
-      <LetterEdgeEditor v-model="draft.footer" :title="t('documentTemplates.footer')" :station-uid="stationUid"
-                        :catalogue="catalogue" :family="draft.page.footerFont ?? null" :size-pt="draft.page.fontSizePt"
-                        data-testid="letter-footer"/>
-    </NeutralContainer>
+      <template #footer>
+        <LetterEdgeEditor v-model="draft.footer" :title="t('documentTemplates.footer')" :station-uid="stationUid"
+                          :catalogue="catalogue" :family="draft.page.footerFont ?? null" :size-pt="draft.page.fontSizePt"
+                          data-testid="letter-footer"/>
+      </template>
+    </LetterSheet>
     <PageSettings v-model="draft.page" :fonts="catalogue.fonts" :default-family="defaultFamily"/>
   </div>
 </template>
