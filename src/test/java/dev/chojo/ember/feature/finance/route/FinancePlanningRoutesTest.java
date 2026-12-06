@@ -65,20 +65,31 @@ class FinancePlanningRoutesTest {
         assertEquals("2026-07-01", read.get("currentStart").asText());
     }
 
-    /** The budget some money counts against is asked for with its account, category and day. */
+    /**
+     * The budget some money counts against is asked for with its account, category and day, and the fund where one
+     * is named; a fund that is no number is refused before the service is asked.
+     */
     @Test
-    void theBudgetMatchTakesAccountCategoryAndDay() {
-        when(budgets.budgetFor(any(), eq(3), eq(5), eq(LocalDate.of(2026, 6, 1))))
+    void theBudgetMatchTakesAccountFundCategoryAndDay() {
+        when(budgets.budgetFor(any(), eq(3), eq(null), eq(5), eq(LocalDate.of(2026, 6, 1))))
                 .thenReturn(Optional.of(new FinanceBudgetService.BudgetMatch(11, null, "Ausrüstung", 2026)));
+        when(budgets.budgetFor(any(), eq(3), eq(8), eq(5), eq(LocalDate.of(2026, 6, 1))))
+                .thenReturn(Optional.of(new FinanceBudgetService.BudgetMatch(12, null, "Ausrüstung", 2026)));
         var session = harness.as(TestSessions.member(STATION));
 
         var found = json(harness.request(client ->
                 client.get(PREFIX + "/finance/budgets/match?accountId=3&categoryId=5&day=2026-06-01", session)));
         var none = json(harness.request(client ->
                 client.get(PREFIX + "/finance/budgets/match?accountId=3&categoryId=6&day=2026-06-01", session)));
+        var ofFund = json(harness.request(client -> client.get(
+                PREFIX + "/finance/budgets/match?accountId=3&fundId=8&categoryId=5&day=2026-06-01", session)));
+        var malformed = harness.request(client -> client.get(
+                PREFIX + "/finance/budgets/match?accountId=3&fundId=acht&categoryId=5&day=2026-06-01", session));
 
         assertEquals(11, found.get("budget").get("budgetId").asInt());
         assertTrue(none.get("budget").isNull());
+        assertEquals(12, ofFund.get("budget").get("budgetId").asInt());
+        assertEquals(FinanceRefusal.FUND_NOT_HERE, refusalOf(malformed));
     }
 
     /** A day that is no date is refused as no financial year. */

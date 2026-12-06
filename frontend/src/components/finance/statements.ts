@@ -28,7 +28,7 @@ export interface StatementChoice {
     duesEntryId: number | null
     /** The payment a partner station expects that the line pays. */
     expectedId: number | null
-    /** The fund of a split account a new booking goes to, or null for the first fund and on an account that is not split. */
+    /** The fund of its account a new booking goes to, or null for the account's first fund. */
     fundId: number | null
 }
 

@@ -27,7 +27,7 @@ import java.util.Objects;
  * @param duesEntryId      the dues it pays, for {@link StatementAction#DUES}
  * @param duesPlanName     the plan of those dues
  * @param byReference      whether the line carries the reference of those dues, which books it on import
- * @param fundId           the fund of a split account the line goes to, or null for the first fund or none
+ * @param fundId           the fund of the account the line goes to, or null for the first fund
  * @param expectedId      the payment a partner station expects that the line pays, for {@link StatementAction#EXPECTED}
  */
 public record FinanceStatementSuggestion(

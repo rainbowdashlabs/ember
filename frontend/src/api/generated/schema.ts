@@ -36304,7 +36304,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The funds of an account the caller reads as a whole, none when it is not split */
+        /** The funds of an account the caller reads as a whole, the first one first */
         get: {
             parameters: {
                 query?: never;
@@ -37241,13 +37241,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The budget money on a category and an account on a day counts against, where the caller reads it */
+        /** The budget money on a category and an account or fund on a day counts against, where the caller reads it */
         get: {
             parameters: {
                 query: {
                     accountId: number;
                     categoryId: number;
                     day: components["schemas"]["LocalDate"];
+                    fundId?: number;
                 };
                 header?: never;
                 path?: never;
@@ -40234,7 +40235,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Add a fund to a split account */
+        /** Add a fund to an account */
         post: {
             parameters: {
                 query?: never;
@@ -40249,44 +40250,6 @@ export interface paths {
                     "application/json": components["schemas"]["FundRequest"];
                 };
             };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FundSetup"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/setup/accounts/{id}/split": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Split an account into funds; its first fund takes every booking and the opening balance */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
             responses: {
                 /** @description Created */
                 201: {

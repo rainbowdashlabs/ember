@@ -173,8 +173,6 @@ export default {
     'FI-193': 'Ein Topf braucht einen Namen, den kein anderer Topf des Kontos trägt',
     'FI-194': 'Ein Topf mit Buchungen und der erste Topf eines Kontos bleiben bestehen',
     'FI-195': 'Buchungen zwischen Töpfen verschiebt nur, wer die Bücher des ganzen Kontos führt, und nur in offenen Jahren',
-    'FI-196': 'Dieses Konto ist schon in Töpfe aufgeteilt',
-    'FI-197': 'Teile das Konto zuerst auf, dann lassen sich Töpfe hinzufügen',
     'FI-198': 'Geteilt ist nur ein Topf dieses Kontos, und das gehört zum ganzen Konto',
     'FI-199': 'Diese Zahlung wird auf diesem Konto nicht erwartet',
     'FI-200': 'Diese Buchung hat eine Zahlung genommen, die eine Partnerwache erwartet; nimm sie dort zurück',

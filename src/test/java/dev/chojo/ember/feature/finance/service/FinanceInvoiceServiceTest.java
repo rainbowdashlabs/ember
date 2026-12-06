@@ -648,7 +648,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * An invoice of a split account belongs to the fund it names, its first fund when it names none, keeps its fund
+     * An invoice of an account belongs to the fund it names, its first fund when it names none, keeps its fund
      * when changed without naming one, and is paid on that fund; a fund of another account is refused.
      */
     @Test
@@ -661,7 +661,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         only(viewer))
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(split.id(), account.holderId(), "Verein", 0);
+        var first = funds.findByAccount(split.id()).getFirst();
         var youthFund = funds.create(split.id(), account.holderId(), "Jugend", 0);
         var named = invoices.update(
                 keeperSession, upload(keeperSession), withFund(draft(split.id(), gear.id(), 900L), youthFund.id()));
@@ -697,7 +697,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                         RestrictionAudience.empty())
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(split.id(), account.holderId(), "Verein", 0);
+        var first = funds.findByAccount(split.id()).getFirst();
         var youthFund = funds.create(split.id(), account.holderId(), "Jugend", 0);
         var fundKeeper = stationMemberRepo.create(
                 station.id(),
@@ -732,9 +732,12 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 () -> invoices.update(fundSession, mine, withFund(draft(split.id(), gear.id(), 900L), first.id())));
     }
 
-    /** Splitting an account puts its invoices into the first fund, and an invoice placed on it later takes that fund. */
+    /**
+     * An invoice placed on an account with one fund lands in that fund, stays there once another fund is added, and an
+     * invoice placed later without naming a fund takes the first fund too.
+     */
     @Test
-    void anInvoiceOfASplitAccountAlwaysHasAFund() {
+    void anInvoiceOnAnAccountAlwaysHasAFund() {
         var keeperSession = stationSession(keeper);
         var later = setup.createAccount(
                         station.id(),
@@ -745,8 +748,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
                 .account();
         var before = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 300L));
         var funds = new FinanceFundRepository();
-        var first = funds.create(later.id(), account.holderId(), "Verein", 0);
-        funds.assignUnassigned(later.id(), first.id());
+        var first = funds.findByAccount(later.id()).getFirst();
+        assertEquals(first.id(), before.invoice().fundId());
+        funds.create(later.id(), account.holderId(), "Jugend", 0);
         var after = invoices.update(keeperSession, upload(keeperSession), draft(later.id(), gear.id(), 400L));
 
         assertEquals(

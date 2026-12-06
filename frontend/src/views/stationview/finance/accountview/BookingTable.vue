@@ -39,7 +39,7 @@ const props = defineProps<{
   invoiceHref?: (invoiceId: number) => string
   /** Whether transfers are changed here; an account a partner station shares leaves them to that station. */
   transfers?: boolean
-  /** Whether bookings can be moved to another fund of the split account, for whoever keeps the books of all of it. */
+  /** Whether bookings can be moved to another fund of the account, for whoever keeps the books of all of it. */
   movable?: boolean
 }>()
 

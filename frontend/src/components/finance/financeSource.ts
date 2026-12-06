@@ -44,7 +44,7 @@ export interface FinanceSource extends LedgerEndpoints {
     accounts(): Promise<ReadableAccount[]>
     /** The account, or for whoever reads one fund of it only, the account narrowed to that fund. */
     account(accountId: number, fundId?: number | null): Promise<ReadableAccount>
-    /** The funds of a split account the reader reads as a whole; none for an account that is not split. */
+    /** The funds of an account the reader reads as a whole, the first one first. */
     funds(accountId: number): Promise<FinanceFund[]>
     yearStartMonth(): Promise<number>
     categories(): Promise<FinanceCategory[]>

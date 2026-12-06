@@ -7,12 +7,12 @@ import {mountFinancePage} from '@/test/finance'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computed} from 'vue'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
-import {AccountAccess, CategoryDirection, ReimbursementStatus, type MemberBankDetails, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
+import {AccountAccess, CategoryDirection, ReimbursementStatus, type FinanceFund, type MemberBankDetails, type ReadableAccount, type ReadableFund} from '@/api/generated/schema'
 import {createFinanceAccount, createFinanceCategory, createFinanceFund, createFinanceReimbursement} from '@/test/mocks/factories'
 import ReimbursementsView from './ReimbursementsView.vue'
 
 const api = vi.hoisted(() => ({
-    listFunds: vi.fn(async () => []),
+    listFunds: vi.fn(async (): Promise<FinanceFund[]> => [createFinanceFund({id: 7, accountId: 2, name: 'Kasse'})]),
     listReimbursements: vi.fn(),
     listReadableAccounts: vi.fn(),
     listMyFunds: vi.fn(async (): Promise<ReadableFund[]> => []),
@@ -86,7 +86,7 @@ describe('ReimbursementsView', () => {
         expect(accounts).toEqual(['Konto wählen', 'Giro'])
     })
 
-    it('approves on an account the reader keeps the books of, under a spending category, showing the member has no bank details', async () => {
+    it('approves on the one fund of an account the reader keeps the books of, under a spending category, showing the member has no bank details', async () => {
         const wrapper = await page([{account: KASSE, access: AccountAccess.BOOKKEEPER, fundId: null}])
         await wrapper.get('[data-testid="finance-reimbursement-approve-1"]').trigger('click')
         await flushPromises()
@@ -99,7 +99,8 @@ describe('ReimbursementsView', () => {
         await wrapper.get('[data-testid="finance-reimbursement-approve-submit"]').trigger('click')
         await flushPromises()
 
-        expect(api.approveReimbursement).toHaveBeenCalledWith(1, {accountId: 2, categoryId: 3, amountCents: 5000, fundId: null})
+        expect(wrapper.find('[data-testid="finance-reimbursement-approve-fund"]').exists()).toBe(false)
+        expect(api.approveReimbursement).toHaveBeenCalledWith(1, {accountId: 2, categoryId: 3, amountCents: 5000, fundId: 7})
         expect(api.listReimbursements).toHaveBeenCalledTimes(2)
     })
 

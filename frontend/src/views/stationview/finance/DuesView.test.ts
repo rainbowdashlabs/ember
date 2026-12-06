@@ -7,11 +7,11 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, CategoryDirection, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesPlan} from '@/test/mocks/factories'
+import {createFinanceAccount, createFinanceCategory, createFinanceDuesEntry, createFinanceDuesPlan, createFinanceFund} from '@/test/mocks/factories'
 import DuesView from './DuesView.vue'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
-    listFunds: vi.fn(async () => []),
+    listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listDuesPlans: vi.fn(),
     listMissingDues: vi.fn(),
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1, budgetVisibility: 'ACCOUNT_READERS'})),

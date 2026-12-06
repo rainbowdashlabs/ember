@@ -172,7 +172,7 @@ public enum RestrictionType {
             true,
             true),
     /**
-     * Who keeps the books of one fund of a split account without keeping the books of the whole account. Read like
+     * Who keeps the books of one fund of an account without keeping the books of the whole account. Read like
      * the account audiences, without a bypass, so a fund naming nobody is kept only by the account's bookkeepers.
      */
     FINANCE_FUND_BOOKKEEPERS(
@@ -184,7 +184,7 @@ public enum RestrictionType {
             StationPermission.FINANCE_MANAGER,
             true,
             true),
-    /** Who reads one fund of a split account without reading the whole account. Read like the fund bookkeepers. */
+    /** Who reads one fund of an account without reading the whole account. Read like the fund bookkeepers. */
     FINANCE_FUND_VIEWERS(
             "finance_fund_viewer_restriction",
             "fund_id",

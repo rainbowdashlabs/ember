@@ -18,7 +18,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *
  * @param documentId       the document holding its file
  * @param accountId        the account it is paid from or into, null while it is in the inbox without one
- * @param fundId           the fund of the split account the invoice belongs to, which its payment is booked on, or null
+ * @param fundId           the fund of its account the invoice belongs to, which its payment is booked on, or null without an account
  * @param categoryId       what the money is for, null while it is in the inbox without one
  * @param counterpartyName the name of whoever it is from or to as it was when entered
  * @param amountCents      the gross amount, null while it is in the inbox without one

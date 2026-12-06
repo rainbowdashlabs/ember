@@ -7,12 +7,12 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, CategoryDirection, InvoiceStatus, InvoiceDirection, ReadingSource, type Counterparty, type InvoiceView, type ReadableAccount} from '@/api/generated/schema'
-import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView} from '@/test/mocks/factories'
+import {createCounterparty, createFinanceAccount, createFinanceCategory, createInvoiceView, createFinanceFund} from '@/test/mocks/factories'
 import InvoiceDetailView from './InvoiceDetailView.vue'
 import CounterpartyDialog from './addressbookview/CounterpartyDialog.vue'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
-    listFunds: vi.fn(async () => []),
+    listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listCounterparties: vi.fn(async () => []),
     getFinanceSettings: vi.fn(async () => ({yearStartMonth: 1})),
     createCounterparty: vi.fn(),
@@ -251,9 +251,9 @@ describe('the invoice page', () => {
 
     it('names the budget the payment counts against next to the category', async () => {
         onTheDay('2026-12-05')
-        const wrapper = await page(createInvoiceView({id: 7, accountId: 1, categoryId: 1, invoiceDate: '2026-05-02'}), AccountAccess.VIEWER)
+        const wrapper = await page(createInvoiceView({id: 7, accountId: 1, fundId: 3, categoryId: 1, invoiceDate: '2026-05-02'}), AccountAccess.VIEWER)
 
-        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2026-05-02')
+        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2026-05-02', 3)
         expect(wrapper.get('[data-testid="finance-invoice-budget"]').text()).toContain('Ausrüstung (2026)')
     })
 
@@ -265,7 +265,7 @@ describe('the invoice page', () => {
         await wrapper.get('[data-testid="finance-invoice-category"]').setValue(String(GEAR.id))
         await flushPromises()
 
-        expect(api.matchBudget).toHaveBeenLastCalledWith(ACCOUNT.id, GEAR.id, '2026-11-02')
+        expect(api.matchBudget).toHaveBeenLastCalledWith(ACCOUNT.id, GEAR.id, '2026-11-02', expect.any(Number))
         expect(wrapper.get('[data-testid="finance-invoice-budget"]').text()).toContain('Ausrüstung')
     })
 
@@ -273,6 +273,6 @@ describe('the invoice page', () => {
         onTheDay('2027-01-10')
         await page(createInvoiceView({id: 7, accountId: 1, categoryId: 1, invoiceDate: '2026-12-20'}), AccountAccess.VIEWER)
 
-        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2027-01-10')
+        expect(api.matchBudget).toHaveBeenCalledWith(1, 1, '2027-01-10', null)
     })
 })

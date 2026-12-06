@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<{
   onSaved: () => Promise<void> | void
   /** Where the finances come from, the station's own where left out. */
   source?: FinanceSource
-  /** The funds of a split account a booking may go to; none on an account that is not split or where the fund is set. */
+  /** The funds of the account a booking may go to; none where the fund is set. A picker shows only with more than one. */
   funds?: readonly FinanceFund[]
   /** The fund a new booking goes to unless another is chosen, or null for the account's first fund. */
   fundId?: number | null
@@ -92,7 +92,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
         <TextInput v-model="draft.amount" inputmode="decimal" autocomplete="off" data-testid="finance-booking-amount"/>
       </LabelledField>
     </div>
-    <LabelledField v-if="fundChoices.length > 0" :label="t('finance.funds.fund')">
+    <LabelledField v-if="fundChoices.length > 1" :label="t('finance.funds.fund')">
       <SelectInput v-model="fundValue" data-testid="finance-booking-fund">
         <option v-for="fund in fundChoices" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
       </SelectInput>

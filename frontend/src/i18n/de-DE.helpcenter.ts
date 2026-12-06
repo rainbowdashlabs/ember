@@ -2708,11 +2708,11 @@ volumes:
                 + 'Mitgliedstypen und einzelne Mitglieder wählen.',
             nobodyText: 'Ist bei einem Konto niemand eingetragen, sieht es niemand, auch du nicht. Der Dialog '
                 + 'weist dann rot darauf hin, und in der Liste trägt das Konto ein rotes Abzeichen.',
-            fundsTitle: 'Ein Konto in Töpfe aufteilen',
-            fundsText: 'Teilen sich zwei Inhaber ein Konto, etwa Förderverein und Jugendfeuerwehr, teilst du es über das '
-                + 'Topf-Symbol in der Kontenliste in Töpfe auf. Der erste Topf gehört dem Inhaber des Kontos und übernimmt alle '
-                + 'bisherigen Buchungen und den Anfangsbestand. Weitere Töpfe bekommen einen Inhaber und einen Anteil am '
-                + 'Anfangsbestand.',
+            fundsTitle: 'Töpfe eines Kontos',
+            fundsText: 'Jedes Konto hat mindestens einen Topf. Der erste entsteht mit dem Konto, trägt seinen Namen und '
+                + 'gehört seinem Inhaber. Teilen sich zwei Inhaber ein Konto, etwa Förderverein und Jugendfeuerwehr, fügst '
+                + 'du über das Topf-Symbol in der Kontenliste einen weiteren Topf hinzu. Er bekommt einen Inhaber und einen '
+                + 'Anteil am Anfangsbestand. Solange ein Konto nur einen Topf hat, erscheinen auf den übrigen Seiten keine Töpfe.',
             fundsPeopleText: 'Je Topf trägst du Personen ein, die nur diesen Topf führen oder sehen. Sie sehen Stand und '
                 + 'Buchungen, Beitragspläne, Rechnungen und Budgets ihres Topfs, nie den Rest des Kontos. Kontoauszüge liest '
                 + 'nur ein, wer das ganze Konto führt. Wer das ganze Konto führt oder sieht, sieht alle Töpfe. Den '
@@ -2758,7 +2758,7 @@ volumes:
             shareWhoText: 'Wer bei der Partnerwache das Konto einsieht oder die Bücher führt, legt die Partnerwache selbst '
                 + 'fest. Jede Änderung von dort steht auf der Kontoseite unter „Änderungen durch Partnerwachen“, mit '
                 + 'Wache und Person.',
-            shareFundText: 'Ist ein Konto in Töpfe aufgeteilt, teilst du auch einen einzelnen Topf: mit dem Teilen-Symbol '
+            shareFundText: 'Hat ein Konto mehrere Töpfe, teilst du auch einen einzelnen Topf: mit dem Teilen-Symbol '
                 + 'beim Topf im Topf-Dialog. Die Partnerwache sieht dann nur diesen Topf, unter dem Namen von Konto und Topf, '
                 + 'und bucht nur darauf. Kontoauszüge, Anfangsbestand, Jahresabschluss und die ausgestellten Dokumente '
                 + 'bleiben beim ganzen Konto.',
@@ -2881,11 +2881,11 @@ volumes:
             statementText: 'Mit „Kontoauszug einlesen“ holst du die Umsätze aus einer Datei deiner Bank. Kontoauszüge, '
                 + 'die noch geprüft werden, stehen oben auf der Seite, bis alle ihre Zeilen bestätigt sind.',
             fundsTitle: 'Töpfe',
-            fundsText: 'Ist das Konto in Töpfe aufgeteilt, wählst du oben zwischen dem ganzen Konto und einem Topf. Zahlen '
+            fundsText: 'Hat das Konto mehrere Töpfe, wählst du oben zwischen dem ganzen Konto und einem Topf. Zahlen '
                 + 'und Buchungen gelten dann für den gewählten Topf. Jede Buchung gehört zu einem Topf; im Buchungsdialog '
                 + 'wählst du ihn, und eine Umbuchung verschiebt Geld auch zwischen zwei Töpfen desselben Kontos.',
-            fundsRecordsText: 'Beitragspläne, Rechnungen, Budgets und Zeilen eines Kontoauszugs gehören auf einem '
-                + 'aufgeteilten Konto zu einem Topf; ihre Zahlungen werden dort gebucht. Spendenbescheinigungen und Rechnungen '
+            fundsRecordsText: 'Beitragspläne, Rechnungen, Budgets und Zeilen eines Kontoauszugs gehören zu einem Topf '
+                + 'des Kontos; ihre Zahlungen werden dort gebucht. Spendenbescheinigungen und Rechnungen '
                 + 'stellt der Inhaber des Topfs aus, und der Jahresbericht lässt sich für den gewählten Topf herunterladen.',
             fundsMoveText: 'Wer die Bücher des ganzen Kontos führt, verschiebt eine Buchung mit „In Topf verschieben“ in '
                 + 'einen anderen Topf, solange ihr Jahr offen ist. Wer nur einen Topf führt, bucht nur dort und sieht keine '
@@ -3192,11 +3192,11 @@ volumes:
             tip: 'Prüfe vor dem Freigeben den Beleg. Betrag und Zweck sollten zur Quittung passen.',
         },
         financeFunds: {
-            recordText: 'Ist das Konto in Töpfe aufgeteilt, wählst du zusätzlich den Topf. Ohne Wahl gilt der erste Topf des '
+            recordText: 'Hat das Konto mehrere Töpfe, wählst du zusätzlich den Topf. Ohne Wahl gilt der erste Topf des '
                 + 'Kontos, und Zahlungen werden in diesem Topf gebucht.',
-            budgetText: 'Auf einem in Töpfe aufgeteilten Konto gilt ein Budget für das ganze Konto oder für einen Topf; ein '
-                + 'Budget eines Topfs zählt nur dessen Buchungen, und seine Teile bleiben im selben Topf.',
-            statementText: 'Ist das Konto in Töpfe aufgeteilt, wählst du für eine neue Buchung den Topf. Vorgeschlagen wird '
+            budgetText: 'Ein Budget auf einem Konto gilt für einen seiner Töpfe und zählt nur dessen Buchungen. Hat das '
+                + 'Konto mehrere Töpfe, wählst du ihn, sonst gilt der erste. Die Teile eines Budgets bleiben im selben Topf.',
+            statementText: 'Hat das Konto mehrere Töpfe, wählst du für eine neue Buchung den Topf. Vorgeschlagen wird '
                 + 'der Topf der letzten Buchung mit demselben Zahlungspartner.',
         },
         financeBudgets: {

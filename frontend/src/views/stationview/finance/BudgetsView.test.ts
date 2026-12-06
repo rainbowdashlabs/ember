@@ -7,12 +7,12 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {BudgetVisibility, StationPermission} from '@/api/generated/schema'
-import {createBudgetSide, createBudgetView, createFinanceCategory, createSessionInfo} from '@/test/mocks/factories'
+import {createBudgetSide, createBudgetView, createFinanceCategory, createSessionInfo, createFinanceFund} from '@/test/mocks/factories'
 import {sessionWriter} from '@/util/sessionState'
 import BudgetsView from './BudgetsView.vue'
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
-    listFunds: vi.fn(async () => []),
+    listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listBudgets: vi.fn(),
     copyPreviousBudgetYear: vi.fn(async () => []),
     listAccountSetups: vi.fn(async () => []),

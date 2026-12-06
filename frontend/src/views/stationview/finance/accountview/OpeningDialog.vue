@@ -17,8 +17,8 @@ import {useDialogForm} from '@/composables/useDialogForm'
 /**
  * The day an account's books start and the money it held then, for an account that existed before
  * it came into Ember. Bookings before that day are refused, and the day cannot move past bookings
- * already made or a closed year. An amount below zero is an overdrawn account. On an account split into funds only
- * the day is set here: the money held then is the sum of the funds' shares, which are set with the funds.
+ * already made or a closed year. An amount below zero is an overdrawn account. On an account with more than one fund
+ * only the day is set here: the money held then is the sum of the funds' shares, which are set with the funds.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -31,9 +31,9 @@ const props = withDefaults(defineProps<{
   onSaved: () => Promise<void> | void
   /** Where the finances come from, the station's own where left out. */
   source?: FinanceSource
-  /** Whether the account is split into funds, whose shares make up the money held at the start. */
-  split?: boolean
-}>(), {source: () => localFinanceSource(), split: false})
+  /** Whether the account has more than one fund, whose shares make up the money held at the start. */
+  severalFunds?: boolean
+}>(), {source: () => localFinanceSource(), severalFunds: false})
 
 const {t} = useI18n()
 const day = ref('')
@@ -44,22 +44,22 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
   day.value = props.openingOn ?? ''
   cents.value = props.openingCents
 }, async () => {
-  if (cents.value === null && !props.split) return false
+  if (cents.value === null && !props.severalFunds) return false
   await props.source.setOpening(props.accountId, {openingOn: day.value || null, openingBalanceCents: cents.value ?? 0})
 }, () => props.onSaved())
 </script>
 
 <template>
   <FormDialog v-model="open" :title="t('finance.opening.title')" :hint="t('finance.opening.hint')" :submit-icon="['fas', 'floppy-disk']"
-              :failure="failure" :running="saving" :disabled="cents === null && !split" submit-testid="finance-opening-submit" @submit="submit">
+              :failure="failure" :running="saving" :disabled="cents === null && !severalFunds" submit-testid="finance-opening-submit" @submit="submit">
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField :label="t('finance.opening.day')" hint>
         <DateInput v-model="day" data-testid="finance-opening-day"/>
       </LabelledField>
-      <LabelledField v-if="!split" :label="t('finance.opening.amount')" :error="amountInvalid ? t('finance.budgets.problem.amount') : ''">
+      <LabelledField v-if="!severalFunds" :label="t('finance.opening.amount')" :error="amountInvalid ? t('finance.budgets.problem.amount') : ''">
         <MoneyInput v-model="cents" v-model:invalid="amountInvalid" data-testid="finance-opening-amount"/>
       </LabelledField>
     </div>
-    <MutedText v-if="split" tag="p" size="sm" data-testid="finance-opening-split">{{ t('finance.funds.openingSplit') }}</MutedText>
+    <MutedText v-if="severalFunds" tag="p" size="sm" data-testid="finance-opening-funds">{{ t('finance.funds.openingFunds') }}</MutedText>
   </FormDialog>
 </template>

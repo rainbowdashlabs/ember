@@ -100,7 +100,7 @@ public class FinanceAccountRepository {
     }
 
     /**
-     * Adds an account.
+     * Adds an account with its first fund, which is named after it and held by its holder.
      *
      * @param stationId the station keeping it
      * @param draft     its checked values, the IBAN already in its electronic form
@@ -109,12 +109,17 @@ public class FinanceAccountRepository {
     public FinanceAccount create(int stationId, AccountDraft draft) {
         return insertReturning(
                 """
-                INSERT
-                INTO
-                    finance_account(station_id, holder_id, name, kind, iban, bic, bank_name, open_to_members)
-                VALUES
-                    (:station_id, :holder_id, :name, :kind, :iban, :bic, :bank_name, :open_to_members)
-                RETURNING %s;""",
+                WITH account AS (
+                    INSERT
+                    INTO
+                        finance_account(station_id, holder_id, name, kind, iban, bic, bank_name, open_to_members)
+                    VALUES
+                        (:station_id, :holder_id, :name, :kind, :iban, :bic, :bank_name, :open_to_members)
+                    RETURNING *),
+                     first_fund AS (
+                         INSERT INTO finance_fund(account_id, holder_id, name)
+                         SELECT id, holder_id, name FROM account)
+                SELECT %s FROM account;""",
                 call().bind("station_id", stationId)
                         .bind("holder_id", draft.holderId())
                         .bind("name", draft.name())
@@ -128,7 +133,8 @@ public class FinanceAccountRepository {
     }
 
     /**
-     * Replaces the values of an account.
+     * Replaces the values of an account. The only fund of an account follows its name and holder, so the money of an
+     * account with one fund keeps belonging to the account's holder.
      *
      * @param id    the account
      * @param draft its checked values
@@ -136,16 +142,24 @@ public class FinanceAccountRepository {
      */
     public Optional<FinanceAccount> update(int id, AccountDraft draft) {
         return query("""
-                UPDATE finance_account
-                SET holder_id = :holder_id,
-                    name = :name,
-                    kind = :kind,
-                    iban = :iban,
-                    bic = :bic,
-                    bank_name = :bank_name,
-                    open_to_members = :open_to_members
-                WHERE id = :id
-                RETURNING %s;""", COLUMNS)
+                WITH account AS (
+                    UPDATE finance_account
+                    SET holder_id = :holder_id,
+                        name = :name,
+                        kind = :kind,
+                        iban = :iban,
+                        bic = :bic,
+                        bank_name = :bank_name,
+                        open_to_members = :open_to_members
+                    WHERE id = :id
+                    RETURNING *),
+                     only_fund AS (
+                         UPDATE finance_fund f
+                         SET holder_id = a.holder_id, name = a.name
+                         FROM account a
+                         WHERE f.account_id = a.id
+                           AND (SELECT count(*) FROM finance_fund o WHERE o.account_id = a.id) = 1)
+                SELECT %s FROM account;""", COLUMNS)
                 .single(call().bind("id", id)
                         .bind("holder_id", draft.holderId())
                         .bind("name", draft.name())
@@ -215,7 +229,7 @@ public class FinanceAccountRepository {
     }
 
     /**
-     * How many accounts and funds of split accounts belong to a holder.
+     * How many accounts and funds belong to a holder.
      *
      * @param holderId the holder
      * @return the number of accounts and funds, archived ones included

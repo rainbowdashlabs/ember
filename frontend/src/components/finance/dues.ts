@@ -35,7 +35,7 @@ export interface DuesPlanDraft {
     payers: RestrictionSelection
     /** Whether a member may set their own dues higher than the plan asks of them. */
     membersRaise: boolean
-    /** The fund of a split account the dues are paid into, or null for its first fund and on an account that is not split. */
+    /** The fund of its account the dues are paid into, or null for the account's first fund and on a partner's account. */
     fundId: number | null
     /** The account of a partner station the dues are collected on instead of an own account, or null. */
     partnerAccountId: number | null

@@ -627,7 +627,7 @@ public class FinanceInvoiceService {
 
     /**
      * The fund an invoice belongs to once its account is set: the one it names, the one it had where it keeps its
-     * account and names none, else the account's first fund on a split account.
+     * account and names none, else the account's first fund.
      */
     private @Nullable Integer fundFor(FinanceInvoice invoice, InvoiceDraft draft) {
         Integer accountId = draft.accountId();
@@ -702,7 +702,7 @@ public class FinanceInvoiceService {
          * An account whose books the keeper keeps as a whole, or of whose fund the keeper keeps the books.
          *
          * @param accountId the account
-         * @param fundId    the fund a record of the account belongs to, null only on an account that is not split
+         * @param fundId    the fund a record of the account belongs to
          * @return the account
          */
         public FinanceAccount requireKept(int accountId, @Nullable Integer fundId) {

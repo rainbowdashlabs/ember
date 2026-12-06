@@ -133,7 +133,7 @@ public class FinanceBudgetService {
         var owners = budgets.ownersAt(stationId);
         var accountNames = new HashMap<Integer, String>();
         accounts.findByStation(stationId).forEach(account -> accountNames.put(account.id(), account.name()));
-        var fundNames = access.fundNames(stationId);
+        var fundNames = access.distinguishingFundNames(stationId);
         var shown = tree.all().stream()
                 .filter(budget -> visible.contains(budget.id()))
                 .filter(budget -> year == null || budget.year() == year)
@@ -156,29 +156,15 @@ public class FinanceBudgetService {
     }
 
     /**
-     * The budget money booked on a category and an account on a day would count against, by the rule the plan
-     * counts bookings with. Where the caller may not read that budget, the nearest one above it they read is named
-     * instead, since the money counts towards it too. An invoice shows it next to its category.
+     * The budget money booked on a category, an account and one fund of it on a day would count against, by the rule
+     * the plan counts bookings with. Where the caller may not read that budget, the nearest one above it they read is
+     * named instead, since the money counts towards it too. An invoice shows it next to its category.
      *
      * @param session    the caller
      * @param accountId  the account
+     * @param fundId     the fund of the account the money is booked on, or null for the account's first fund
      * @param categoryId the category
      * @param day        the day the money is or would be booked, which decides the financial year
-     * @return the budget with its name and year, empty when none fits or the caller may not read it
-     */
-    public Optional<BudgetMatch> budgetFor(StationSession session, int accountId, int categoryId, LocalDate day) {
-        return budgetFor(session, accountId, null, categoryId, day);
-    }
-
-    /**
-     * The budget money booked on a category, an account and one fund of it on a day would count against, for a reader
-     * of the budget.
-     *
-     * @param session    the caller
-     * @param accountId  the account
-     * @param fundId     the fund of a split account the money is booked on, or null
-     * @param categoryId the category
-     * @param day        the day the money is or would be booked
      * @return the budget with its name and year, empty when none fits or the caller may not read it
      */
     public Optional<BudgetMatch> budgetFor(
@@ -190,8 +176,10 @@ public class FinanceBudgetService {
         categories.findByStation(stationId).forEach(category -> byId.put(category.id(), category));
         var tree = new Tree(budgets.findByStation(stationId));
         var readable = visibleTo(readerOf(session), tree);
+        if (fundId != null) access.requireFundOf(accountId, fundId);
+        Integer bookedOn = fundId != null ? fundId : access.firstFundOf(accountId);
         return new BudgetUsage(tree.all(), byId)
-                .budgetOf(categoryId, accountId, fundId, year)
+                .budgetOf(categoryId, accountId, bookedOn, year)
                 .flatMap(budget -> nearestReadable(tree, budget, readable))
                 .map(budget -> new BudgetMatch(
                         budget.id(),
@@ -766,15 +754,11 @@ public class FinanceBudgetService {
                     .filter(account -> account.stationId() == stationId)
                     .orElseThrow(FinanceRefusal.BUDGET_ACCOUNT_NOT_HERE::raise);
         }
-        Integer fundId = draft.fundId() != null ? draft.fundId() : fallback;
-        if (fundId != null) {
-            if (accountId == null) throw FinanceRefusal.FUND_NOT_HERE.raise();
-            access.requireFundOf(accountId, fundId);
-            if (!fundId.equals(kept) && access.fundArchived(fundId)) throw FinanceRefusal.FUND_ARCHIVED.raise();
-        }
-        if (parent != null && !fitsInto(category, accountId, fundId, parent)) {
+        Integer named = draft.fundId() != null ? draft.fundId() : fallback;
+        if (parent != null && !fitsInto(category, accountId, named, parent)) {
             throw FinanceRefusal.BUDGET_PART_OUTSIDE_FRAME.raise();
         }
+        Integer fundId = fundOf(accountId, named, kept);
         String name = Texts.strip(draft.name());
         return new BudgetDraft(
                 category.id(),
@@ -786,6 +770,20 @@ public class FinanceBudgetService {
                 draft.incomeCents(),
                 draft.owners(),
                 fundId);
+    }
+
+    /**
+     * The fund a budget is kept for: none without an account, else the fund named or the account's first fund. A fund
+     * of another account is refused, and an archived one only stays where the budget already had it.
+     */
+    private @Nullable Integer fundOf(@Nullable Integer accountId, @Nullable Integer named, @Nullable Integer kept) {
+        if (accountId == null) {
+            if (named != null) throw FinanceRefusal.FUND_NOT_HERE.raise();
+            return null;
+        }
+        if (named == null || !named.equals(kept)) return access.fundOf(accountId, named);
+        access.requireFundOf(accountId, named);
+        return named;
     }
 
     private static boolean fitsInto(

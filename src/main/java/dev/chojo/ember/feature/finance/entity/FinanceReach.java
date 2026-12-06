@@ -13,8 +13,7 @@ import java.util.Set;
 /**
  * What a member reaches of a station's finances: the accounts they read or keep the books of as a whole, and the funds
  * they read or keep the books of on accounts they do not keep as a whole. A record of an account, such as a dues plan
- * or an invoice, is reached through its account or through the fund it belongs to; a record without a fund belongs to
- * an account that is not split, since splitting puts every record into a fund.
+ * or an invoice, is reached through its account or through the fund it belongs to.
  *
  * @param accounts the access to each account reached as a whole
  * @param funds    the access to each fund reached on its own

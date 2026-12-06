@@ -8,7 +8,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {BudgetVisibility, StationPermission, CategoryDirection, type BudgetView, type FinanceSettingsResponse} from '@/api/generated/schema'
-import {createFinanceBudget, createSessionInfo, createBudgetSide, createAccountSetup, createAudience, createBudgetView, createFinanceAccount, createFinanceCategory, createGroup} from '@/test/mocks/factories'
+import {createFinanceBudget, createSessionInfo, createBudgetSide, createAccountSetup, createAudience, createBudgetView, createFinanceAccount, createFinanceCategory, createGroup, createFinanceFund} from '@/test/mocks/factories'
 import {sessionWriter} from '@/util/sessionState'
 import BudgetsView from './BudgetsView.vue'
 
@@ -17,7 +17,7 @@ const SETTINGS: FinanceSettingsResponse = {
 }
 
 const api = await vi.hoisted(async () => (await import('@/test/finance')).financeApiMock({
-    listFunds: vi.fn(async () => []),
+    listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listBudgets: vi.fn(),
     listAccountSetups: vi.fn(),
     copyPreviousBudgetYear: vi.fn(async () => []),

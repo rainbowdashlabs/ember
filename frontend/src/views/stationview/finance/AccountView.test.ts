@@ -63,6 +63,8 @@ const LINES: BookingLine[] = [
     createBookingLine({id: 11, number: 2, amountCents: -10000, categoryId: null, transfer: true, counterpartyName: ''}, {otherAccountId: 2, otherAccountName: 'Kasse'}),
 ]
 
+const ONLY_FUND = createFinanceFund({id: 30, accountId: 1, name: 'Girokonto'})
+
 let view: VueWrapper | null = null
 
 afterEach(() => {
@@ -80,7 +82,7 @@ async function page(access: AccountAccess, summary: AccountSummary = SUMMARY): P
 beforeEach(() => {
     vi.clearAllMocks()
     route.query = {}
-    api.listFunds.mockResolvedValue([])
+    api.listFunds.mockResolvedValue([ONLY_FUND])
     api.listMyFunds.mockResolvedValue([])
     api.getFinanceSettings.mockResolvedValue({yearStartMonth: 4, currentYear: 2026, currentStart: '2026-04-01', currentEnd: '2027-04-01', budgetVisibility: BudgetVisibility.ACCOUNT_READERS})
     api.listCategories.mockResolvedValue([DUES, GEAR])
@@ -88,7 +90,7 @@ beforeEach(() => {
     api.listReceiptHolders.mockResolvedValue([])
 })
 
-describe('a split account', () => {
+describe('an account with two funds', () => {
     const FIRST = createFinanceFund({id: 31, name: 'Förderverein'})
     const YOUTH = createFinanceFund({id: 32, name: 'Jugendfeuerwehr'})
 
@@ -178,6 +180,21 @@ describe('the account page', () => {
         await flushPromises()
 
         expect(ledger.createBooking).toHaveBeenCalledWith(1, expect.objectContaining({amountCents: 2500, categoryId: 1, counterpartyId: null, counterpartyName: null}))
+    })
+
+    it('shows no fund tabs, fund column or fund picker on an account with one fund, and books on that fund', async () => {
+        const wrapper = await page(AccountAccess.BOOKKEEPER)
+
+        expect(wrapper.find('[data-testid="finance-account-funds"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-booking-move-10"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-booking-create"]').trigger('click')
+        expect(wrapper.find('[data-testid="finance-booking-fund"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="finance-booking-amount"]').setValue('25')
+        await wrapper.get('[data-testid="finance-booking-category"]').setValue('2')
+        await wrapper.get('[data-testid="finance-booking-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(ledger.createBooking).toHaveBeenCalledWith(1, expect.objectContaining({fundId: 30}))
     })
 
     it('asks before deleting a transfer and names both halves as going', async () => {

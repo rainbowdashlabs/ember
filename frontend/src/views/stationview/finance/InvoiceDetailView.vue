@@ -229,7 +229,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
             <template v-if="handles">
               <InvoiceForm v-model="draft" :source="source" :accounts="accountChoices" :categories="categories" :members="members" :counterparties="counterparties"
                            :current-category="view.invoice.categoryId"/>
-              <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :category-id="draft.categoryId" :day="budgetDay"
+              <InvoiceBudgetLine v-if="source.partner === null" :account-id="draft.accountId" :fund-id="draft.fundId" :category-id="draft.categoryId" :day="budgetDay"
                                  :start-month="startMonth"/>
               <Alert v-if="view.invoice.status === InvoiceStatus.INBOX && !approvable" variant="info" data-testid="finance-invoice-incomplete">
                 {{ t('finance.invoices.incomplete') }}
@@ -245,7 +245,7 @@ const {show: removeOpen, requestDelete, confirm: confirmRemove, failure: removeF
               <InvoicePayment v-if="view.invoice.status === InvoiceStatus.PAID" :view="view" :account-name="accountName" :start-month="startMonth"
                               :keeps-books="keepsAccountBooks" :on-undone="reloadInvoice" :source="source"/>
               <InvoiceFacts :invoice="view.invoice" :categories="categories" :accounts="accounts" :funds="funds"/>
-              <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :category-id="view.invoice.categoryId"
+              <InvoiceBudgetLine v-if="source.partner === null" :account-id="view.invoice.accountId" :fund-id="view.invoice.fundId" :category-id="view.invoice.categoryId"
                                  :day="budgetDay" :start-month="startMonth"/>
             </template>
             <InvoiceProcurements v-if="listsProcurements" :invoice-id="view.invoice.id"/>

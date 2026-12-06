@@ -394,7 +394,7 @@ public class FinanceDuesRoutes implements Routes {
      * @param rates        lower amounts for the members of some groups
      * @param payers       who owes the dues; naming nobody means every current member
      * @param membersRaise whether a member may set their own open dues higher, no when left out
-     * @param fundId       the fund of a split account the dues are paid into, its first fund when left out
+     * @param fundId       the fund of the account the dues are paid into, its first fund when left out
      * @param partnerAccountId the account of a partner station the dues are collected on instead, as this station
      *                         knows it; one shared as manager whose books the caller keeps
      */
@@ -430,7 +430,7 @@ public class FinanceDuesRoutes implements Routes {
      * @param dueOn        the day the fee is due
      * @param rates        lower amounts for the members of some groups
      * @param membersRaise whether a participant may set their own fee higher, no when left out
-     * @param fundId       the fund of a split account the fee is paid into, its first fund when left out
+     * @param fundId       the fund of the account the fee is paid into, its first fund when left out
      * @param partnerAccountId the account of a partner station the fee is collected on instead, as this station
      *                         knows it
      */

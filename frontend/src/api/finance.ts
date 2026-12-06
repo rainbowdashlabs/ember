@@ -196,9 +196,10 @@ export function invoicePaymentCodePath(id: number): string {
  * @param accountId  the account
  * @param categoryId the category
  * @param day        the day as an ISO date, which decides the financial year
+ * @param fundId     the fund of the account the money is booked on, its first fund when left out
  */
-export async function matchBudget(accountId: number, categoryId: number, day: string): Promise<BudgetMatchResponse> {
-    const res = await client.get<BudgetMatchResponse>('/finance/budgets/match', {params: {accountId, categoryId, day}})
+export async function matchBudget(accountId: number, categoryId: number, day: string, fundId?: number | null): Promise<BudgetMatchResponse> {
+    const res = await client.get<BudgetMatchResponse>('/finance/budgets/match', {params: {accountId, categoryId, day, fundId: fundId ?? undefined}})
     return res.data
 }
 
@@ -272,7 +273,7 @@ export async function getReadableAccount(id: number): Promise<ReadableAccount> {
     return res.data
 }
 
-/** The funds of an account the reader reads as a whole, the first one first; none for an account that is not split. */
+/** The funds of an account the reader reads as a whole, the first one first. */
 export async function listFunds(accountId: number): Promise<FinanceFund[]> {
     const res = await client.get<FinanceFund[]>(`/finance/accounts/${accountId}/funds`)
     return res.data
@@ -296,13 +297,7 @@ export async function listFundSetups(accountId: number): Promise<FundSetup[]> {
     return res.data
 }
 
-/** Splits an account into funds; its first fund takes every booking and the opening balance. */
-export async function splitAccount(accountId: number): Promise<FundSetup> {
-    const res = await client.post<FundSetup>(`/finance/setup/accounts/${accountId}/split`)
-    return res.data
-}
-
-/** Adds a fund to a split account. */
+/** Adds a fund to an account, next to the ones it has. */
 export async function createFund(accountId: number, request: FundRequest): Promise<FundSetup> {
     const res = await client.post<FundSetup>(`/finance/setup/accounts/${accountId}/funds`, request)
     return res.data

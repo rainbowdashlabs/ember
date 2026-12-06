@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:d5c0a12778b36297a250351a94657a3b3b91ac7a81e5ed67abeed9bb8126903b",
-  "generatedAt": "2026-12-06T01:59:36Z",
+  "schemaHash": "sha256:380f2b792a80cec4f8bf26f7fe3f15be9cbf22d17b46ae3257163926a94f207c",
+  "generatedAt": "2026-12-06T07:03:25Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -17010,7 +17010,7 @@
     "finance_booking": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:cc0281632006c3615853270c6ab2b68d5c5a787e9c8b26479604dd87eed18458",
+      "tableHash": "sha256:996828847ff0e543ffe700639fcbcfd16a49f155e62ee6e735ef5604d9759990",
       "columns": [
         {
           "name": "id",
@@ -17127,9 +17127,9 @@
         {
           "name": "fund_id",
           "type": "int4",
-          "nullable": true,
+          "nullable": false,
           "verified": true,
-          "description": "References the fund of a split account the booking belongs to. NULL on an account that is not split; every booking of a split account names one. A transfer between two funds of one account is a pair of bookings on that account."
+          "description": "References the fund of its account the booking belongs to. A transfer between two funds of one account is a pair of bookings on that account."
         }
       ],
       "foreignKeys": [
@@ -17344,7 +17344,7 @@
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the fund of the split account the budget is kept for, whose bookings it counts. NULL for a budget of a whole account or of none."
+          "description": "References the fund of the account the budget is kept for, whose bookings it counts. NULL exactly for a budget of no account."
         }
       ],
       "foreignKeys": [
@@ -18530,7 +18530,7 @@
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the fund of the split account the dues are paid into, which their payments are booked on. NULL on an account that is not split; splitting an account puts its plans into the first fund."
+          "description": "References the fund of the account the dues are paid into, which their payments are booked on. NULL exactly for a plan collected on a partner's account."
         },
         {
           "name": "partner_account_id",
@@ -18793,7 +18793,7 @@
     "finance_expected_payment": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:ae7738671ad3299382f4e06d32992b48d7b39b83baa0a2e9b5129f783e0d4ef2",
+      "tableHash": "sha256:8a04d75e48b5d89cadc4526b80d7168dec851e3601a4f4e570a26e562051e51a",
       "columns": [
         {
           "name": "id",
@@ -18819,9 +18819,9 @@
         {
           "name": "fund_id",
           "type": "int4",
-          "nullable": true,
+          "nullable": false,
           "verified": true,
-          "description": "References the fund of the account they are paid into, NULL on an account that is not split."
+          "description": "References the fund of the account they are paid into."
         },
         {
           "name": "category_id",
@@ -18911,7 +18911,7 @@
           "column": "fund_id",
           "refTable": "finance_fund",
           "refColumn": "id",
-          "onDelete": "SET NULL"
+          "onDelete": "CASCADE"
         },
         {
           "column": "partner_id",
@@ -19097,7 +19097,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A part of an account's money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. An account with funds is split: each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only."
+      "description": "A part of an account's money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. Every account has at least one fund, the first named after the account and held by its holder; each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only."
     },
     "finance_fund_bookkeeper_restriction": {
       "feature": "finance",
@@ -19642,7 +19642,7 @@
           "type": "int4",
           "nullable": true,
           "verified": true,
-          "description": "References the fund of the split account the invoice belongs to, which its payment is booked on. NULL without an account and on an account that is not split; an invoice placed on a split account without a fund takes its first fund."
+          "description": "References the fund of its account the invoice belongs to, which its payment is booked on. NULL exactly for an invoice on no account yet; an invoice placed on an account without a fund named takes its first fund."
         }
       ],
       "foreignKeys": [

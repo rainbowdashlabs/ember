@@ -114,22 +114,18 @@ public class FinanceAccessService {
     }
 
     /**
-     * The fund a record of an account, such as a dues plan or an invoice, belongs to: on an account that is not split
-     * none, and naming one is refused; on a split account the fund named, else its first fund. A fund that is archived
-     * takes no new record.
+     * The fund a record of an account, such as a dues plan or an invoice, belongs to: the fund named, else the
+     * account's first fund. A fund of another account is refused, and one that is archived takes no new record.
      *
      * @param accountId the account
      * @param named     the fund named, or null
-     * @return the fund, null on an account that is not split
+     * @return the fund
      */
-    public @Nullable Integer fundOf(int accountId, @Nullable Integer named) {
-        var split = funds.findByAccount(accountId);
-        if (split.isEmpty()) {
-            if (named != null) throw FinanceRefusal.FUND_NOT_HERE.raise();
-            return null;
-        }
-        int wanted = named != null ? named : split.getFirst().id();
-        var fund = split.stream()
+    public int fundOf(int accountId, @Nullable Integer named) {
+        var parts = funds.findByAccount(accountId);
+        if (parts.isEmpty()) throw FinanceRefusal.FUND_NOT_HERE.raise();
+        int wanted = named != null ? named : parts.getFirst().id();
+        var fund = parts.stream()
                 .filter(found -> found.id() == wanted)
                 .findFirst()
                 .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);
@@ -138,8 +134,7 @@ public class FinanceAccessService {
     }
 
     /**
-     * The holder money on an account belongs to: the holder of the fund it sits in on a split account, else the
-     * account's holder.
+     * The holder money on an account belongs to: the holder of the fund it sits in, else the account's holder.
      *
      * @param account the account
      * @param fundId  the fund, or null
@@ -151,7 +146,7 @@ public class FinanceAccessService {
     }
 
     /**
-     * The holders of an account and of the funds it is split into.
+     * The holders of an account and of its funds.
      *
      * @param account the account
      * @return the holders' ids
@@ -164,15 +159,31 @@ public class FinanceAccessService {
     }
 
     /**
-     * The names of every fund of a station's accounts.
+     * The names of the funds of a station's accounts that have more than one fund. The only fund of an account is
+     * the account itself to its readers, so naming it beside the account would only repeat it.
      *
      * @param stationId the station
      * @return the names by fund id
      */
-    public Map<Integer, String> fundNames(int stationId) {
+    public Map<Integer, String> distinguishingFundNames(int stationId) {
+        var byAccount = funds.findByStation(stationId).stream().collect(Collectors.groupingBy(FinanceFund::accountId));
         var names = new HashMap<Integer, String>();
-        funds.findByStation(stationId).forEach(fund -> names.put(fund.id(), fund.name()));
+        byAccount.values().stream()
+                .filter(parts -> parts.size() > 1)
+                .flatMap(List::stream)
+                .forEach(fund -> names.put(fund.id(), fund.name()));
         return names;
+    }
+
+    /**
+     * The first fund of an account, which money on it lands in where no fund is named.
+     *
+     * @param accountId the account
+     * @return the fund, null for an account that is not there
+     */
+    public @Nullable Integer firstFundOf(int accountId) {
+        var parts = funds.findByAccount(accountId);
+        return parts.isEmpty() ? null : parts.getFirst().id();
     }
 
     /**
@@ -248,8 +259,7 @@ public class FinanceAccessService {
 
     /**
      * The account a caller books on, for a booking on one fund of it: whoever keeps the books of the whole account
-     * books on every fund, the people of a fund on that fund only. A fund left out means the account's first fund,
-     * or no fund on an account that is not split.
+     * books on every fund, the people of a fund on that fund only. A fund left out means the account's first fund.
      *
      * @param session   the caller
      * @param accountId the account
@@ -263,10 +273,10 @@ public class FinanceAccessService {
                         account, accessOf(account, session.member().id())))
                 .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
         if (readable.access().books()) return readable;
-        var split = funds.findByAccount(accountId);
+        var parts = funds.findByAccount(accountId);
         Integer target = fundId != null
                 ? fundId
-                : split.isEmpty() ? null : split.getFirst().id();
+                : parts.isEmpty() ? null : parts.getFirst().id();
         if (target == null) {
             if (!readable.access().reads()) throw FinanceRefusal.ACCOUNT_NOT_HERE.raise();
             throw FinanceRefusal.ACCOUNT_NOT_BOOKED_BY_YOU.raise();

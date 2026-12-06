@@ -306,13 +306,13 @@ public class FinanceReimbursementService {
     }
 
     /**
-     * Approves a reimbursement on an account, and on one fund of it where the account is split: its receipt is
-     * checked and waits for payment from that fund, the account's first fund when none is named.
+     * Approves a reimbursement on an account and one fund of it: its receipt is checked and waits for payment from that
+     * fund, the account's first fund when none is named.
      *
      * @param session       the caller, who keeps the books of the account
      * @param reimbursement the reimbursement, still submitted
      * @param accountId     the account it is paid from
-     * @param fundId        the fund of a split account it is paid from, or null for the first fund
+     * @param fundId        the fund of the account it is paid from, or null for the first fund
      * @param categoryId    what the money was for
      * @param amountCents   the amount the caller saw
      * @return the reimbursement

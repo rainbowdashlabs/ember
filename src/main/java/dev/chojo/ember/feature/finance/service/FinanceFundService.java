@@ -32,14 +32,13 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Splitting an account into funds and keeping them: whoever sets up the station's finances splits an account, adds,
- * changes and archives its funds and names their people; whoever keeps the books of the whole account moves bookings
- * between them.
+ * The funds of an account: whoever sets up the station's finances adds, changes and archives them and names their
+ * people; whoever keeps the books of the whole account moves bookings between them.
  *
- * <p>Splitting an account makes a first fund of the account's holder, which takes every booking already on the
- * account and its opening balance, and takes every later booking that names no fund. The first fund is never archived
- * or removed. A booking confirmed by a donation receipt and either half of a transfer between two funds of one account
- * stay on their fund. The account's opening balance is the sum of its funds' shares, kept in step whenever a share changes.
+ * <p>Every account has at least one fund. Its first fund comes with the account, named after it and held by its
+ * holder, and takes every booking that names no fund. The first fund is never archived or removed. A booking
+ * confirmed by a donation receipt and either half of a transfer between two funds of one account stay on their fund.
+ * The account's opening balance is the sum of its funds' shares, kept in step whenever a share changes.
  */
 @Singleton
 public class FinanceFundService {
@@ -70,7 +69,7 @@ public class FinanceFundService {
     }
 
     /**
-     * The funds of an account, the first one first; none for an account that is not split.
+     * The funds of an account, the first one first.
      *
      * @param accountId the account, already known to be read by the caller
      * @return the funds
@@ -90,32 +89,7 @@ public class FinanceFundService {
     }
 
     /**
-     * Splits an account into funds: its first fund belongs to the account's holder, carries its name, and takes every
-     * booking and the opening balance of the account.
-     *
-     * @param account the account, already known to be at the caller's station
-     * @return the first fund
-     */
-    public FundSetup split(FinanceAccount account) {
-        var first = Transactions.call(() -> {
-            bookings.lockAccount(account.id());
-            if (!funds.findByAccount(account.id()).isEmpty()) throw FinanceRefusal.ACCOUNT_ALREADY_SPLIT.raise();
-            var holder = holders.findById(account.holderId()).orElseThrow(FinanceRefusal.HOLDER_NOT_HERE::raise);
-            var opening = accounts.openingOf(account.id());
-            var fund = funds.create(account.id(), holder.id(), holder.name(), opening.balanceCents());
-            int moved = funds.assignUnassigned(account.id(), fund.id());
-            log.info(
-                    "Split finance account {} into funds; the first fund {} took {} bookings",
-                    account.id(),
-                    fund.id(),
-                    moved);
-            return fund;
-        });
-        return setupOf(first);
-    }
-
-    /**
-     * Adds a fund to a split account.
+     * Adds a fund to an account, next to the ones it has.
      *
      * @param account     the account, already known to be at the caller's station
      * @param draft       the fund entered
@@ -131,7 +105,6 @@ public class FinanceFundService {
         var created = Transactions.call(() -> {
             bookings.lockAccount(account.id());
             var existing = funds.findByAccount(account.id());
-            if (existing.isEmpty()) throw FinanceRefusal.ACCOUNT_NOT_SPLIT.raise();
             String name = checkedName(draft.name(), existing, null);
             long share = Objects.requireNonNullElse(draft.openingBalanceCents(), 0L);
             if (share != 0 && bookings.anyClosed(account.id())) throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();

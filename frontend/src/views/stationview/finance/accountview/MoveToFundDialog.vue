@@ -13,7 +13,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import {useDialogForm} from '@/composables/useDialogForm'
 
-/** Moves a booking of a split account to another of its funds, for whoever keeps the books of the whole account. */
+/** Moves a booking of an account with more than one fund to another of its funds, for whoever keeps the books of the whole account. */
 const open = defineModel<boolean>({required: true})
 
 const props = defineProps<{

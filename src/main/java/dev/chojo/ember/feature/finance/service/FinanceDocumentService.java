@@ -955,7 +955,7 @@ public class FinanceDocumentService {
      * @param purpose     what it is for
      * @param issuedOn    the day it is issued, today when left out
      * @param dueDate     the day it is due, or null
-     * @param fundId     the fund of a split account the invoice belongs to and whose holder issues it; the first
+     * @param fundId     the fund of the account the invoice belongs to and whose holder issues it; the first
      *                   fund when left out
      */
     public record FinanceInvoiceIssue(

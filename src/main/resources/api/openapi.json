@@ -29803,7 +29803,7 @@
     },
     "/api/v1/finance/accounts/{id}/funds" : {
       "get" : {
-        "summary" : "The funds of an account the caller reads as a whole, none when it is not split",
+        "summary" : "The funds of an account the caller reads as a whole, the first one first",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -30544,7 +30544,7 @@
     },
     "/api/v1/finance/budgets/match" : {
       "get" : {
-        "summary" : "The budget money on a category and an account on a day counts against, where the caller reads it",
+        "summary" : "The budget money on a category and an account or fund on a day counts against, where the caller reads it",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -30580,6 +30580,13 @@
           "required" : true,
           "schema" : {
             "$ref" : "#/components/schemas/LocalDate"
+          }
+        }, {
+          "name" : "fundId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         } ]
       }
@@ -33088,7 +33095,7 @@
     },
     "/api/v1/finance/setup/accounts/{id}/funds" : {
       "post" : {
-        "summary" : "Add a fund to a split account",
+        "summary" : "Add a fund to an account",
         "tags" : [ "Finance" ],
         "responses" : {
           "201" : {
@@ -33134,33 +33141,6 @@
                   "items" : {
                     "$ref" : "#/components/schemas/FundSetup"
                   }
-                }
-              }
-            }
-          }
-        },
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ]
-      }
-    },
-    "/api/v1/finance/setup/accounts/{id}/split" : {
-      "post" : {
-        "summary" : "Split an account into funds; its first fund takes every booking and the opening balance",
-        "tags" : [ "Finance" ],
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/FundSetup"
                 }
               }
             }

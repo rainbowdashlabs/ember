@@ -72,10 +72,10 @@ import {usePermissions} from '@/composables/usePermissions'
  * close of the year with its report for the cash auditors. A donation offers a receipt only where the account's
  * holder may issue receipts.
  *
- * <p>A split account shows a tab per fund beside the whole account; each fund's figures and bookings are its own, and
- * whoever keeps the books of the whole account moves bookings between funds. Whoever reads or books one fund only sees
- * that fund, without statements, open invoices, the year's close or the account's start. A partner station that one
- * fund is shared with sees it the same way.
+ * <p>An account with more than one fund shows a tab per fund beside the whole account; each fund's figures and
+ * bookings are its own, and whoever keeps the books of the whole account moves bookings between funds. Whoever reads
+ * or books one fund only sees that fund, without statements, open invoices, the year's close or the account's start.
+ * A partner station that one fund is shared with sees it the same way.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -103,10 +103,11 @@ const fundTab = computed({
   get: () => selectedFund.value === null ? 'all' : String(selectedFund.value),
   set: (key: string) => { selectedFund.value = key === 'all' ? null : Number(key) },
 })
-const fundTabs = computed(() => [
+const severalFunds = computed(() => funds.value.length > 1)
+const fundTabs = computed(() => fundOnly.value || severalFunds.value ? [
   ...(fundOnly.value ? [] : [{key: 'all', label: t('finance.funds.whole')}]),
   ...funds.value.map(fund => ({key: String(fund.id), label: fund.archived ? t('finance.funds.archivedName', {name: fund.name}) : fund.name})),
-])
+] : [])
 const keepsWhole = computed(() => wholeBookkeeping(reach.value).length > 0 && !fundOnly.value)
 const bookableFunds = computed(() => fundOnly.value ? [] : funds.value.filter(fund => booksOn(reach.value, accountId.value, fund.id)))
 const today = computed(() => stationToday(stationTimezone.value))
@@ -281,21 +282,21 @@ const table = useDataTable<BookingLine>({
         <PartnerDocuments v-if="source.partner && keepsBooks && !fundOnly" :partner="source.partner"/>
         <PartnerPayees v-if="shared && keepsBooks" :source="source" :counterparties="counterparties" :members="members"/>
         <BookingTable :table="table" :invoice-href="source.invoiceHref" :transfers="source.transfers && keepsWhole" :can-edit="canBook" :can-remove="canRemove"
-                      :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && funds.length > 1"
+                      :donation-categories="keepsWhole && receiptsAllowed ? donationCategories : []" :movable="keepsWhole && severalFunds"
                       @edit="edit" @remove="requestDelete" @receipt="askReceipt" @move="askMove"/>
       </div>
     </AsyncSection>
     <template v-if="readable && keepsBooks">
       <BookingDialog v-model="bookingOpen" :source="source" :account-id="readable.account.id" :line="editing" :categories="categories" :members="members"
                      :counterparties="counterparties" :today="today" :on-saved="yearLoad.reload" :funds="bookableFunds" :fund-id="selectedFund"/>
-      <MoveToFundDialog v-if="keepsWhole && funds.length > 1" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
+      <MoveToFundDialog v-if="keepsWhole && severalFunds" v-model="moveOpen" :account-id="readable.account.id" :line="moving" :funds="funds"
                         :on-moved="yearLoad.reload"/>
       <TransferDialog v-if="source.transfers && keepsWhole" v-model="transferOpen" :account="readable.account" :line="editing" :targets="targets" :today="today"
                       :on-saved="yearLoad.reload" :funds="funds" :fund-id="selectedFund"/>
       <StatementUploadDialog v-model="statementOpen" :account-id="readable.account.id" :source="source"/>
       <IssueDocumentDialog v-if="receiptsAllowed" v-model="receiptOpen" :kind="FinanceDocumentKind.DONATION_RECEIPT" :title="t('finance.documents.issueReceipt')"
                            :summary="receiptSummary" :donor-member="receiptDonor" :today="today" :issue="issueReceipt" :on-issued="yearLoad.reload"/>
-      <OpeningDialog v-model="openingOpen" :split="funds.length > 0" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
+      <OpeningDialog v-model="openingOpen" :several-funds="severalFunds" :source="source" :account-id="readable.account.id" :opening-on="summary?.openingOn ?? null" :opening-cents="openingCents"
                      :on-saved="yearLoad.reload"/>
     </template>
     <ConfirmDeleteModal v-model="removeOpen"

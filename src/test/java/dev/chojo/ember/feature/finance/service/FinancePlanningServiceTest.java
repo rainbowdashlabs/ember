@@ -243,26 +243,68 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var day = LocalDate.of(2026, 6, 1);
         try {
             var match = budgets.budgetFor(
-                            stationSession(reader), readable.account().id(), category.id(), day)
+                            stationSession(reader), readable.account().id(), null, category.id(), day)
                     .orElseThrow();
             assertEquals(part.id(), match.budgetId());
             assertEquals("Matched", match.categoryName());
             assertEquals(2026, match.year());
             assertEquals(
                     hiddenPart.id(),
-                    budgets.budgetFor(manager(), hidden.account().id(), category.id(), day)
+                    budgets.budgetFor(manager(), hidden.account().id(), null, category.id(), day)
                             .orElseThrow()
                             .budgetId());
             assertEquals(
                     frame.id(),
-                    budgets.budgetFor(stationSession(reader), hidden.account().id(), category.id(), day)
+                    budgets.budgetFor(stationSession(reader), hidden.account().id(), null, category.id(), day)
                             .orElseThrow()
                             .budgetId());
-            assertTrue(budgets.budgetFor(manager(), readable.account().id(), category.id(), LocalDate.of(2031, 6, 1))
-                    .isEmpty());
+            assertTrue(
+                    budgets.budgetFor(manager(), readable.account().id(), null, category.id(), LocalDate.of(2031, 6, 1))
+                            .isEmpty());
         } finally {
             budgets.delete(manager(), frame);
         }
+    }
+
+    /**
+     * Money on a fund counts against the budget kept for that fund, and money naming no fund against the budget of the
+     * account's first fund; a fund of another account is refused.
+     */
+    @Test
+    void theBudgetMatchFollowsTheFund() {
+        var category =
+                categories.create(station.id(), new CategoryDraft(null, "Fondstreffer", CategoryDirection.EXPENSE));
+        var holder = setup.createHolder(
+                station.id(), new HolderDraft("Match holder", null, null, null, null, null, null, null));
+        var account = setup.createAccount(station.id(), cash(holder.id(), "Match fund account"), nobody(), nobody())
+                .account();
+        var other = setup.createAccount(station.id(), cash(holder.id(), "Match fund other"), nobody(), nobody())
+                .account();
+        var funds = new FinanceFundRepository();
+        var first = funds.findByAccount(account.id()).getFirst();
+        var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
+        var ours = budgets.create(manager(), inFund(category.id(), account.id(), null, 2027, first.id()));
+        var theirs = budgets.create(manager(), inFund(category.id(), account.id(), null, 2027, youthFund.id()));
+        var day = LocalDate.of(2027, 6, 1);
+
+        assertEquals(
+                ours.id(),
+                budgets.budgetFor(manager(), account.id(), null, category.id(), day)
+                        .orElseThrow()
+                        .budgetId());
+        assertEquals(
+                ours.id(),
+                budgets.budgetFor(manager(), account.id(), first.id(), category.id(), day)
+                        .orElseThrow()
+                        .budgetId());
+        assertEquals(
+                theirs.id(),
+                budgets.budgetFor(manager(), account.id(), youthFund.id(), category.id(), day)
+                        .orElseThrow()
+                        .budgetId());
+        assertRefused(
+                FinanceRefusal.FUND_NOT_HERE,
+                () -> budgets.budgetFor(manager(), other.id(), youthFund.id(), category.id(), day));
     }
 
     /**
@@ -633,7 +675,7 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var other = setup.createAccount(station.id(), cash(holder.id(), "Fund other"), nobody(), nobody())
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var first = funds.findByAccount(account.id()).getFirst();
         var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
         var spare = funds.create(account.id(), holder.id(), "Rücklage", 0);
         funds.setArchived(spare.id(), true);
@@ -676,7 +718,7 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         var account = setup.createAccount(station.id(), cash(holder.id(), "Fund reader account"), nobody(), nobody())
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(account.id(), holder.id(), "Verein", 0);
+        var first = funds.findByAccount(account.id()).getFirst();
         var youthFund = funds.create(account.id(), holder.id(), "Jugend", 0);
         var fundReader = stationMemberRepo.create(
                 station.id(),
@@ -684,7 +726,7 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
         restrictionService.setAudience(RestrictionType.FINANCE_FUND_VIEWERS, youthFund.id(), only(fundReader));
         var ours = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, youthFund.id()));
         var theirs = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, first.id()));
-        var wholeAccount = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, null));
+        var noFundNamed = budgets.create(manager(), inFund(category.id(), account.id(), null, 2028, null));
         var stationWide = budgets.create(manager(), inFund(category.id(), null, null, 2028, null));
 
         var views = budgets.budgets(stationSession(fundReader), 2028);
@@ -692,7 +734,7 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
 
         assertTrue(seen.contains(ours.id()));
         assertFalse(seen.contains(theirs.id()));
-        assertFalse(seen.contains(wholeAccount.id()));
+        assertFalse(seen.contains(noFundNamed.id()));
         assertTrue(seen.contains(stationWide.id()));
         assertNull(viewOf(views, stationWide.id()).spending().usedCents());
         assertNotNull(viewOf(views, ours.id()).spending().usedCents());

@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  * @param bookingId        the booking it is matched to, needed to {@link StatementAction#LINK}
  * @param invoiceId        the invoice it pays, needed to {@link StatementAction#PAY}
  * @param duesEntryId      the dues it pays, needed to {@link StatementAction#DUES}
- * @param fundId           the fund of a split account a new booking goes to, the first fund when left out
+ * @param fundId           the fund of the account a new booking goes to, the first fund when left out
  * @param expectedId       the payment a partner station expects that the line pays, for {@link StatementAction#EXPECTED}
  */
 public record FinanceStatementDecision(

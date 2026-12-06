@@ -150,8 +150,7 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
           <option v-for="account in accountChoices" :key="account.id" :value="account.id">{{ account.name }}</option>
         </SelectInput>
       </LabelledField>
-      <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :account-id="draft.accountId" allow-whole
-                  test-id="finance-budget-fund"/>
+      <FundSelect v-if="ownsAccount && !hasParts && parentBudget?.fundId == null" v-model="draft.fundId" :account-id="draft.accountId" test-id="finance-budget-fund"/>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
       <LabelledField help-as-hint :label="t('finance.budgets.name')" :help="t('finance.budgets.nameHelp')" hint>

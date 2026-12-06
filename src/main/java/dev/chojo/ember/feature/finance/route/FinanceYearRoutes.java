@@ -146,8 +146,7 @@ public class FinanceYearRoutes implements Routes {
                 @OpenApiParam(name = "id", type = Integer.class, required = true),
                 @OpenApiParam(name = "year", type = Integer.class, required = true)
             },
-            queryParams =
-                    @OpenApiParam(name = "fundId", type = Integer.class, description = "One fund of a split account"),
+            queryParams = @OpenApiParam(name = "fundId", type = Integer.class, description = "One fund of the account"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/pdf")))
     private void report(Context ctx) {
         var session = StationSession.from(ctx);
@@ -164,8 +163,7 @@ public class FinanceYearRoutes implements Routes {
                 @OpenApiParam(name = "id", type = Integer.class, required = true),
                 @OpenApiParam(name = "year", type = Integer.class, required = true)
             },
-            queryParams =
-                    @OpenApiParam(name = "fundId", type = Integer.class, description = "One fund of a split account"),
+            queryParams = @OpenApiParam(name = "fundId", type = Integer.class, description = "One fund of the account"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(type = "application/zip")))
     private void archive(Context ctx) {
         var session = StationSession.from(ctx);

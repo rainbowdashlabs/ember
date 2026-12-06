@@ -22,7 +22,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING
  * @param partnerStationUid the collecting station
  * @param partnerName      the collecting station's name as last known, or null
  * @param accountId        the account the dues are paid into
- * @param fundId           the fund they are paid into, or null on an account that is not split
+ * @param fundId           the fund of the account they are paid into
  * @param categoryId       the category the payments are booked on
  * @param remotePlanId     the plan at the collecting station
  * @param remoteEntryId    the dues entry at the collecting station

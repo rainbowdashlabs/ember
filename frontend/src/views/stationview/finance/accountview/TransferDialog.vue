@@ -20,8 +20,9 @@ import {transferDraft, transferRequest, type TransferFormDraft} from './bookings
 /**
  * Moves money from this account to another one the reader keeps the books of, or changes a transfer.
  * A transfer is booked on both accounts at once; changing it changes its day, amount and purpose on
- * both, while the accounts stay. On a split account a new transfer names the fund it leaves and, where the other
- * account is split, the fund it reaches; a split account also moves money between two of its own funds.
+ * both, while the accounts stay. On an account with more than one fund a new transfer names the fund it leaves and,
+ * where the other account has more than one, the fund it reaches; such an account also moves money between two of its
+ * own funds. Where an account has one fund, that fund is taken without a choice.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -33,7 +34,7 @@ const props = defineProps<{
   targets: readonly FinanceAccount[]
   today: string
   onSaved: () => Promise<void> | void
-  /** The funds of this account, none when it is not split. */
+  /** The funds of this account the money may leave. */
   funds?: readonly FinanceFund[]
   /** The fund the money leaves unless another is chosen. */
   fundId?: number | null
@@ -96,13 +97,13 @@ const {running: saving, failure, run: submit} = useDialogForm(open, () => {
         <option v-for="target in choices" :key="target.id" :value="target.id">{{ target.name }}</option>
       </SelectInput>
     </LabelledField>
-    <div v-if="!line && (ownFunds.length > 0 || targetFunds.length > 0)" class="grid gap-4 sm:grid-cols-2">
-      <LabelledField v-if="ownFunds.length > 0" :label="t('finance.funds.from')">
+    <div v-if="!line && (ownFunds.length > 1 || targetFunds.length > 1)" class="grid gap-4 sm:grid-cols-2">
+      <LabelledField v-if="ownFunds.length > 1" :label="t('finance.funds.from')">
         <SelectInput v-model="fromFund" data-testid="finance-transfer-from-fund">
           <option v-for="fund in ownFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
         </SelectInput>
       </LabelledField>
-      <LabelledField v-if="targetFunds.length > 0" :label="t('finance.funds.to')">
+      <LabelledField v-if="targetFunds.length > 1" :label="t('finance.funds.to')">
         <SelectInput v-model="toFund" data-testid="finance-transfer-to-fund">
           <option v-for="fund in targetFunds" :key="fund.id" :value="fund.id">{{ fund.name }}</option>
         </SelectInput>

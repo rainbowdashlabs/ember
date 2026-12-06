@@ -12,8 +12,8 @@ import java.time.Instant;
 import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
 
 /**
- * A part of an account's money that belongs to one holder. An account with funds is split: every booking on it
- * belongs to one fund. Its first fund, the one with the lowest id, takes the bookings that name none.
+ * A part of an account's money that belongs to one holder. Every account has at least one fund, and every booking on
+ * it belongs to one fund. Its first fund, the one with the lowest id, takes the bookings that name none.
  *
  * @param id                  the fund
  * @param accountId           the account it is part of

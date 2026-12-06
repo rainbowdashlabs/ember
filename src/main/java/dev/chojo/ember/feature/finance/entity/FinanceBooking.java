@@ -18,7 +18,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING
 /**
  * One movement of money on one account.
  *
- * @param fundId           the fund of a split account it belongs to, null on an account that is not split
+ * @param fundId           the fund of its account it belongs to
  * @param year             the financial year it falls in
  * @param number           its running number within its account and financial year
  * @param amountCents      above zero for money coming in, below zero for money going out

@@ -73,7 +73,7 @@ export function bookablePartners(reach: FinanceReachView): FinanceReachedPartner
 }
 
 /**
- * Whether the reader keeps the books of a record of an account, kept for a fund or for none: as a keeper of the whole
+ * Whether the reader keeps the books of a record of an account, or of one of its funds: as a keeper of the whole
  * account, or of that fund.
  *
  * @param reach     what the reader reaches

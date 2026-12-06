@@ -81,7 +81,7 @@ export function percentAsInput(permille: number): string {
 export interface InvoiceFormDraft extends PayeeDraft {
     direction: InvoiceDirection
     accountId: number | null
-    /** The fund of a split account the invoice belongs to, or null for the first fund and on an account that is not split. */
+    /** The fund of its account the invoice belongs to, or null for the account's first fund and without an account. */
     fundId: number | null
     categoryId: number | null
     invoiceNumber: string

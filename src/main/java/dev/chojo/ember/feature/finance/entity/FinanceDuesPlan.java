@@ -18,7 +18,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * What the members owe as dues for one year, with how far the entries under it are paid.
  *
  * @param accountId    the own account the dues are paid into, or null where they are collected on a partner's
- * @param fundId       the fund of the split account the dues are paid into, or null for the first fund or none
+ * @param fundId       the fund of the account the dues are paid into, or null where they are collected on a partner's
  * @param categoryId   the category of income the payments are booked on, or null where they are collected on a
  *                     partner's account
  * @param amountCents  what a member owes, unless a rate of one of their groups is lower

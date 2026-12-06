@@ -520,8 +520,7 @@ class FinanceFederationTest extends RepositoryTestBase {
     void aFundSharedOnItsOwnReachesOnlyThatFund() {
         switchOn();
         var fundRepo = new FinanceFundRepository();
-        var first = fundRepo.create(youthAccount.id(), holder.id(), "Förderverein", 0);
-        fundRepo.assignUnassigned(youthAccount.id(), first.id());
+        var first = fundRepo.findByAccount(youthAccount.id()).getFirst();
         var camp = fundRepo.create(youthAccount.id(), holder.id(), "Zeltlager", 0);
         var elsewhere = bookingService.create(
                 stationSession(treasurer),
@@ -651,8 +650,6 @@ class FinanceFederationTest extends RepositoryTestBase {
     void aFundSharedToReadTakesNoBookings() {
         switchOn();
         var fundRepo = new FinanceFundRepository();
-        var first = fundRepo.create(youthAccount.id(), holder.id(), "Förderverein", 0);
-        fundRepo.assignUnassigned(youthAccount.id(), first.id());
         var camp = fundRepo.create(youthAccount.id(), holder.id(), "Zeltlager", 0);
         shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.VIEWER);
         var shared = partnerService.sharedAccounts(youth.id());
@@ -681,8 +678,6 @@ class FinanceFederationTest extends RepositoryTestBase {
     void duesCollectedOnAPartnersFundAreBookedThereAndReportedBack() {
         switchOn();
         var fundRepo = new FinanceFundRepository();
-        var first = fundRepo.create(youthAccount.id(), holder.id(), "Förderverein", 0);
-        fundRepo.assignUnassigned(youthAccount.id(), first.id());
         var camp = fundRepo.create(youthAccount.id(), holder.id(), "Jugendfeuerwehr", 0);
         shares.shareFund(association.id(), camp, associationSide().id(), FinanceShareLevel.MANAGER);
         var shared = partnerService.sharedAccounts(youth.id());

@@ -115,7 +115,9 @@ public class FinanceExpectedRepository {
         query("""
                 INSERT INTO finance_expected_payment(partner_id, account_id, fund_id, category_id, remote_plan_id,
                                                      remote_entry_id, plan_name, reference, amount_cents, purpose)
-                VALUES (:partner_id, :account_id, :fund_id, :category_id, :plan_id, :entry_id, :plan_name,
+                VALUES (:partner_id, :account_id,
+                        COALESCE(CAST(:fund_id AS INTEGER), (SELECT min(f.id) FROM finance_fund f WHERE f.account_id = :account_id)),
+                        :category_id, :plan_id, :entry_id, :plan_name,
                         :reference, :amount, :purpose)
                 ON CONFLICT (partner_id, remote_entry_id) DO UPDATE
                     SET account_id = excluded.account_id, fund_id = excluded.fund_id,

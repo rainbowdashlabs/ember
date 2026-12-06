@@ -23,7 +23,7 @@ export interface BudgetFormDraft {
     income: string
     /** Who owns the budget and so splits it further; nobody unless named. */
     owners: RestrictionSelection
-    /** The fund of a split account the budget is kept for, or null for the whole account. */
+    /** The fund of its account the budget is kept for, or null for the account's first fund and for no account. */
     fundId: number | null
 }
 

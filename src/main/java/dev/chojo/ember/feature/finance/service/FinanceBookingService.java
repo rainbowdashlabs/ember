@@ -245,8 +245,9 @@ public class FinanceBookingService {
     }
 
     /**
-     * Sets the day an account's books start and what it held then. On a split account the balance is the sum of its
-     * funds' shares, which are set with the funds, and only the day is taken from here.
+     * Sets the day an account's books start and what it held then. On an account with one fund the balance is that
+     * fund's share; with several funds it is the sum of their shares, which are set with the funds, and only the day is
+     * taken from here.
      *
      * @param readable     the account, already checked by {@link FinanceBookingGuards}; the caller keeps its books
      * @param openingOn    the day, or null for none
@@ -264,10 +265,14 @@ public class FinanceBookingService {
             if (openingOn != null && bookings.bookedBefore(accountId, openingOn)) {
                 throw FinanceRefusal.OPENING_AFTER_BOOKINGS.raise();
             }
-            var split = funds.findByAccount(accountId);
-            long balance = split.isEmpty()
+            var parts = funds.findByAccount(accountId);
+            if (parts.size() == 1) {
+                var only = parts.getFirst();
+                funds.update(only.id(), only.holderId(), only.name(), balanceCents);
+            }
+            long balance = parts.size() == 1
                     ? balanceCents
-                    : split.stream().mapToLong(FinanceFund::openingBalanceCents).sum();
+                    : parts.stream().mapToLong(FinanceFund::openingBalanceCents).sum();
             accounts.setOpening(accountId, openingOn, balance);
             return accounts.openingOf(account.id());
         });
@@ -601,26 +606,22 @@ public class FinanceBookingService {
     }
 
     /**
-     * The fund a booking on an account goes to. On an account that is not split it is none, and naming one is
-     * refused. On a split account it is the fund named, else the one the caller is narrowed to, else the first fund;
-     * the people of one fund book on that fund only.
+     * The fund a booking on an account goes to: the fund named, else the one the caller is narrowed to, else the
+     * first fund. The people of one fund book on that fund only.
      *
      * @param readable  the account as the caller keeps its books
      * @param named     the fund the booking names, or null
      * @param newOnFund whether the booking newly lands on the fund, which an archived fund refuses
-     * @return the fund, or null on an account that is not split
+     * @return the fund
      */
-    private @Nullable Integer fundFor(ReadableAccount readable, @Nullable Integer named, boolean newOnFund) {
-        var split = funds.findByAccount(readable.account().id());
-        if (split.isEmpty()) {
-            if (named != null) throw FinanceRefusal.FUND_NOT_HERE.raise();
-            return null;
-        }
+    private int fundFor(ReadableAccount readable, @Nullable Integer named, boolean newOnFund) {
+        var parts = funds.findByAccount(readable.account().id());
+        if (parts.isEmpty()) throw FinanceRefusal.FUND_NOT_HERE.raise();
         Integer narrowed = readable.fundId();
         Integer wanted = named != null
                 ? named
-                : narrowed != null ? narrowed : split.getFirst().id();
-        var fund = split.stream()
+                : narrowed != null ? narrowed : parts.getFirst().id();
+        var fund = parts.stream()
                 .filter(found -> found.id() == wanted)
                 .findFirst()
                 .orElseThrow(FinanceRefusal.FUND_NOT_HERE::raise);

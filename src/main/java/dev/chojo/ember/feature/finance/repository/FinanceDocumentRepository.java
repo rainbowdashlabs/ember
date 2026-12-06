@@ -267,7 +267,8 @@ public class FinanceDocumentRepository {
 
     /**
      * The donations of one donor to a holder in a calendar year that no receipt confirms yet: income bookings in
-     * a category of donations on any account of the holder, or in a fund of the holder on a split account, naming the member or the address book entry.
+     * a category of donations in a fund the holder holds, on whichever account, naming the member or the address book
+     * entry.
      *
      * @param holderId       the holder
      * @param memberId       the donor as a member, or null

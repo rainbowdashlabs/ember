@@ -20,7 +20,7 @@ export interface BookingFormDraft extends PayeeDraft {
     amount: string
     categoryId: number | null
     purpose: string
-    /** The fund of a split account the booking goes to, or null for the first fund and on an account that is not split. */
+    /** The fund of its account the booking goes to, or null for the account's first fund. */
     fundId: number | null
 }
 
@@ -115,9 +115,9 @@ export interface TransferFormDraft {
     bookedOn: string
     amount: string
     purpose: string
-    /** The fund of this account the money leaves, on a split account. */
+    /** The fund of this account the money leaves, or null for its first fund. */
     fromFundId: number | null
-    /** The fund of the other account the money reaches, on a split account. */
+    /** The fund of the other account the money reaches, or null for its first fund. */
     toFundId: number | null
 }
 
@@ -178,14 +178,15 @@ export function payeeText(line: BookingLine, t: Translate): string {
 
 /**
  * The columns of an account's bookings: number, day, payee, category, purpose, and the amount with its
- * sign.
+ * sign, led by the fund where the account has more than one.
  *
  * @param t          translates the labels
  * @param categories the station's categories, to name them
+ * @param funds      the account's funds, whose column shows only with more than one
  */
 export function bookingColumns(t: Translate, categories: readonly FinanceCategory[], funds: readonly FinanceFund[] = []): TableColumn<BookingLine>[] {
     const categoryName = (id: number | null) => id === null ? t('finance.bookings.transfer') : categories.find(category => category.id === id)?.name ?? `#${id}`
-    const fundColumn: TableColumn<BookingLine>[] = funds.length === 0 ? [] : [{
+    const fundColumn: TableColumn<BookingLine>[] = funds.length <= 1 ? [] : [{
         key: 'fund',
         label: t('finance.funds.fund'),
         type: ColumnTypes.ENUM,

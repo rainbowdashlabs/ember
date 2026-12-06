@@ -34,7 +34,7 @@ const props = defineProps<{
   dues: readonly FinanceDuesEntry[]
   /** The open payments partner stations expect on the statement's account. */
   expected?: readonly FinanceExpectedPayment[]
-  /** The funds of the statement's account, none when it is not split. */
+  /** The funds of the statement's account. */
   funds?: readonly FinanceFund[]
   /** Whether a payment is being taken back, which disables the button. */
   undoing?: boolean

@@ -938,9 +938,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A plan on a split account is paid into the fund it names, its first fund when it names none, and its payments are
-     * booked there, also once the fund was archived; a new plan on an archived fund, and naming a fund on an account that
-     * is not split, are refused.
+     * A plan on an account is paid into the fund it names, its first fund when it names none, and its payments are
+     * booked there, also once the fund was archived; a new plan on an archived fund, and naming a fund of another
+     * account, are refused.
      */
     @Test
     void aPlanIsPaidIntoItsFund() {
@@ -951,7 +951,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         RestrictionAudience.empty())
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(split.id(), holderId, "Förderverein", 0);
+        var first = funds.findByAccount(split.id()).getFirst();
         var youthFund = funds.create(split.id(), holderId, "Jugend", 0);
 
         var forYouth = dues.create(
@@ -987,9 +987,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         payers(adult)));
     }
 
-    /** Splitting an account puts the plans already on it into its first fund. */
+    /** A plan on an account with one fund lands in that fund, and adding another fund leaves it there. */
     @Test
-    void splittingPutsThePlansIntoTheFirstFund() {
+    void aPlanStaysInTheFirstFundWhenAnotherIsAdded() {
         var later = setup.createAccount(
                         station.id(),
                         new AccountDraft(holderId, "Später geteilt", AccountKind.BANK, null, null, null, false),
@@ -1002,8 +1002,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 new DuesPlanDraft(fees.id(), "Vorher 2049", 2049, 1000L, DUE, List.of()),
                 payers(adult));
         var funds = new FinanceFundRepository();
-        var first = funds.create(later.id(), holderId, "Verein", 0);
-        funds.assignUnassigned(later.id(), first.id());
+        var first = funds.findByAccount(later.id()).getFirst();
+        assertEquals(first.id(), before.fundId());
+        funds.create(later.id(), holderId, "Jugend", 0);
 
         assertEquals(first.id(), dues.requirePlan(session(keeper), before.id()).fundId());
     }
@@ -1021,7 +1022,7 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                         RestrictionAudience.empty())
                 .account();
         var funds = new FinanceFundRepository();
-        var first = funds.create(split.id(), holderId, "Verein", 0);
+        var first = funds.findByAccount(split.id()).getFirst();
         var youthFund = funds.create(split.id(), holderId, "Jugend", 0);
         var fundKeeper = stationMemberRepo.create(
                 station.id(),

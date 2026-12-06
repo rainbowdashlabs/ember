@@ -100,7 +100,7 @@ public class FinanceBookingRoutes implements Routes {
                         name = "fundId",
                         type = Integer.class,
                         description =
-                                "One fund of a split account, for its bookings only; required for whoever reads that fund only")
+                                "One fund of the account, for its bookings only; required for whoever reads that fund only")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BookingLine[].class)))
     private void list(Context ctx) {
@@ -124,7 +124,7 @@ public class FinanceBookingRoutes implements Routes {
                         name = "fundId",
                         type = Integer.class,
                         description =
-                                "One fund of a split account, for its bookings only; required for whoever reads that fund only")
+                                "One fund of the account, for its bookings only; required for whoever reads that fund only")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AccountSummary.class)))
     private void summary(Context ctx) {

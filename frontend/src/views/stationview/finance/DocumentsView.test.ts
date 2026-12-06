@@ -7,11 +7,11 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises, type VueWrapper} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {AccountAccess, CategoryDirection, FinanceDocumentKind, type FinanceDocument, type ReadableAccount} from '@/api/generated/schema'
-import {createFinanceAccount, createFinanceCategory} from '@/test/mocks/factories'
+import {createFinanceAccount, createFinanceCategory, createFinanceFund} from '@/test/mocks/factories'
 import DocumentsView from './DocumentsView.vue'
 
 const api = vi.hoisted(() => ({
-    listFunds: vi.fn(async () => []),
+    listFunds: vi.fn(async (accountId: number) => [createFinanceFund({accountId, name: 'Erster Topf'})]),
     listFinanceDocuments: vi.fn(),
     listReadableAccounts: vi.fn(),
     listCategories: vi.fn(),

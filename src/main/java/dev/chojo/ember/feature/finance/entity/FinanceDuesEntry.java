@@ -31,7 +31,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param year         the year the dues are for
  * @param dueOn        the day the dues are due
  * @param accountId    the own account the dues are paid into, or null where they are collected on a partner's
- * @param fundId          the fund of the split account the dues are paid into, or null
+ * @param fundId          the fund of the account the dues are paid into, or null where they are collected on a partner's
  * @param sourceEventId   the appointment whose sign-ups the plan follows, or null
  * @param sourceEventDate the date of that appointment, or null
  * @param documentId   the invoice issued for the dues, null while none was

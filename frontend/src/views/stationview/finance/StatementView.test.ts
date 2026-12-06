@@ -99,7 +99,7 @@ async function page(loaded: FinanceStatementView): Promise<VueWrapper> {
 describe('StatementView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        api.listFunds.mockResolvedValue([])
+        api.listFunds.mockResolvedValue([createFinanceFund({id: 30, name: 'Girokonto'})])
         api.listCategories.mockResolvedValue([GEAR, DUES])
         ledger.invoices.mockResolvedValue([
             createInvoiceView({id: 8, status: InvoiceStatus.OPEN, accountId: 1, amountCents: 1190, counterpartyName: 'Ausstatter', invoiceNumber: 'RE-1'}),
@@ -148,7 +148,13 @@ describe('StatementView', () => {
         expect(ledger.confirmStatement.mock.calls[0]?.[1]).toEqual([expect.objectContaining({lineId: 1, action: StatementAction.DUES, duesEntryId: 12, invoiceId: null})])
     })
 
-    it('books a line of a split account on the fund it starts from or the one chosen', async () => {
+    it('offers no fund on an account with one fund', async () => {
+        const wrapper = await page(statement([line(1, -500, StatementAction.BOOK, {categoryId: 2})]))
+
+        expect(wrapper.find('[data-testid="finance-statement-fund-1"]').exists()).toBe(false)
+    })
+
+    it('books a line of an account with two funds on the fund it starts from or the one chosen', async () => {
         api.listFunds.mockResolvedValue([createFinanceFund({id: 31, name: 'Förderverein'}), createFinanceFund({id: 32, name: 'Jugend'})])
         const loaded = statement([line(1, -500, StatementAction.BOOK, {categoryId: 2, fundId: 32}), line(2, -300, StatementAction.BOOK, {categoryId: 2})])
         const wrapper = await page(loaded)

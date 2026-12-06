@@ -44,10 +44,9 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * Funds on a split account: splitting takes the account's bookings and opening balance into a first fund, every booking
+ * Funds of an account: an account starts with one fund that takes its bookings and opening balance, every booking
  * belongs to one fund, a fund's own people read and book that fund only, transfers move money between funds of one
  * account, and only whoever keeps the books of the whole account moves bookings between funds of an open year.
  */
@@ -121,23 +120,26 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * Splitting takes every booking and the opening balance into a first fund of the account's holder; a booking naming
-     * no fund lands there, and the account's opening balance follows the shares of its funds.
+     * An account starts with one fund named after it and held by its holder, whose opening balance is the account's and
+     * which takes its bookings; adding a fund needs nothing before it, a booking naming no fund still lands in the
+     * first, and the account's opening balance then follows the shares of its funds.
      */
     @Test
-    void splittingTakesTheBookingsIntoAFirstFund() {
-        var giro = newAccount("Giro Split");
+    void anAccountStartsWithOneFundHoldingItsBookings() {
+        var giro = newAccount("Giro Start");
         var whole = guards.requireAccount(session(keeper), giro.id());
         bookings.setOpening(whole, LocalDate.of(2026, 1, 1), 50_000);
         var before = bookings.create(session(keeper), whole, income(DAY, 1_000, null));
 
-        var first = funds.split(giro).fund();
+        var started = fundRepo.findByAccount(giro.id());
+        assertEquals(1, started.size());
+        var first = started.getFirst();
         var second = funds.create(giro, new FundDraft("Jugendfeuerwehr", youth.id(), 20_000L), nobody(), nobody())
                 .fund();
         var after = bookings.create(session(keeper), whole, income(DAY, 300, null));
 
         assertEquals(association.id(), first.holderId());
-        assertEquals("Förderverein", first.name());
+        assertEquals("Giro Start", first.name());
         assertEquals(50_000, first.openingBalanceCents());
         assertEquals(first.id(), bookingRepo.findById(before.id()).orElseThrow().fundId());
         assertEquals(first.id(), after.fundId());
@@ -147,7 +149,6 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 20_000,
                 bookings.summary(guards.requireAccount(session(keeper), giro.id(), second.id()), 2026)
                         .closingCents());
-        assertRefused(FinanceRefusal.ACCOUNT_ALREADY_SPLIT, () -> funds.split(giro));
         assertRefused(FinanceRefusal.HOLDER_STILL_HOLDS_ACCOUNTS, () -> setup.deleteHolder(youth.id()));
         assertRefused(
                 FinanceRefusal.FUND_NAME_INVALID,
@@ -158,13 +159,13 @@ class FinanceFundServiceTest extends RepositoryTestBase {
 
     /**
      * A fund's own bookkeeper books on that fund and reads its bookings and balance only; another fund and the whole
-     * account stay closed, and a fund of another account or on an account that is not split is refused.
+     * account stay closed, and a fund of another account is refused.
      */
     @Test
     void aFundsPeopleKeepThatFundOnly() {
         var giro = newAccount("Giro People");
         var other = newAccount("Giro Other");
-        var first = funds.split(giro).fund();
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(
                         giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), only(youthReader))
                 .fund();
@@ -210,7 +211,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     @Test
     void aTransferMovesMoneyBetweenFunds() {
         var giro = newAccount("Giro Transfer");
-        var first = funds.split(giro).fund();
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
                 .fund();
         var whole = guards.requireAccount(session(keeper), giro.id());
@@ -241,7 +242,6 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     @Test
     void bookingsMoveBetweenFundsOfAnOpenYear() {
         var giro = newAccount("Giro Move");
-        funds.split(giro);
         var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), nobody())
                 .fund();
         var whole = guards.requireAccount(session(keeper), giro.id());
@@ -262,17 +262,23 @@ class FinanceFundServiceTest extends RepositoryTestBase {
                 () -> funds.moveBookings(session(keeper), giro.id(), youthFund.id(), List.of(old.id())));
     }
 
-    /** An account that is not split books without a fund, and naming one there is refused. */
+    /** A booking naming no fund on an account with one fund lands in that fund, and another fund is added right away. */
     @Test
-    void anAccountThatIsNotSplitTakesNoFund() {
+    void anAccountWithOneFundBooksIntoItAndTakesAnother() {
         var cash = newAccount("Cash Plain");
         var whole = guards.requireAccount(session(keeper), cash.id());
+        var only = fundRepo.findByAccount(cash.id()).getFirst();
 
-        assertNull(
+        assertEquals(
+                only.id(),
                 bookings.create(session(keeper), whole, income(DAY, 10, null)).fundId());
-        assertRefused(
-                FinanceRefusal.ACCOUNT_NOT_SPLIT,
-                () -> funds.create(cash, new FundDraft("Jugend", youth.id(), null), nobody(), nobody()));
+        var added = funds.create(cash, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
+                .fund();
+        assertEquals(
+                List.of(only.id(), added.id()),
+                fundRepo.findByAccount(cash.id()).stream()
+                        .map(fund -> fund.id())
+                        .toList());
     }
 
     /**
@@ -283,7 +289,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     void fundsAndMovesAreChecked() {
         var giro = newAccount("Giro Checked");
         var other = newAccount("Giro Elsewhere");
-        var first = funds.split(giro).fund();
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), null), nobody(), nobody())
                 .fund();
         var spare = funds.create(giro, new FundDraft("Rücklage", association.id(), 3_000L), nobody(), nobody())
@@ -328,7 +334,7 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     @Test
     void aFundsPeopleReachTheirOwnBookingsOnly() {
         var giro = newAccount("Giro Reach");
-        var first = funds.split(giro).fund();
+        var first = fundRepo.findByAccount(giro.id()).getFirst();
         var youthFund = funds.create(
                         giro, new FundDraft("Jugend", youth.id(), null), only(youthKeeper), only(youthReader))
                 .fund();
@@ -355,18 +361,18 @@ class FinanceFundServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * On a split account the start of the books takes its day from the opening, and its balance is the sum of the
-     * funds' shares; a reader of the whole account who keeps one fund's books finds that fund among their funds.
+     * On an account with several funds the start of the books takes its day from the opening, and its balance is the
+     * sum of the funds' shares; a reader of the whole account who keeps one fund's books finds that fund among their
+     * funds.
      */
     @Test
-    void theOpeningOfASplitAccountIsTheSumOfItsShares() {
+    void theOpeningOfAnAccountWithSeveralFundsIsTheSumOfItsShares() {
         var giro = setup.createAccount(
                         station.id(),
                         new AccountDraft(association.id(), "Giro Opening", AccountKind.BANK, null, null, null, false),
                         only(keeper),
                         only(youthKeeper))
                 .account();
-        funds.split(giro);
         var youthFund = funds.create(giro, new FundDraft("Jugend", youth.id(), 1_500L), only(youthKeeper), nobody())
                 .fund();
 

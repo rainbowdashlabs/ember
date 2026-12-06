@@ -213,18 +213,23 @@ public class FinancePlanningRoutes implements Routes {
             path = "/api/v1/finance/budgets/match",
             methods = HttpMethod.GET,
             summary =
-                    "The budget money on a category and an account on a day counts against, where the caller reads it",
+                    "The budget money on a category and an account or fund on a day counts against, where the caller reads it",
             tags = {"Finance"},
             queryParams = {
                 @OpenApiParam(name = "accountId", type = Integer.class, required = true),
                 @OpenApiParam(name = "categoryId", type = Integer.class, required = true),
-                @OpenApiParam(name = "day", type = LocalDate.class, required = true, description = "An ISO date")
+                @OpenApiParam(name = "day", type = LocalDate.class, required = true, description = "An ISO date"),
+                @OpenApiParam(
+                        name = "fundId",
+                        type = Integer.class,
+                        description = "The fund of the account the money is booked on, its first fund when left out")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BudgetMatchResponse.class)))
     private void matchBudget(Context ctx) {
         int accountId = ctx.queryParamAsClass("accountId", Integer.class).get();
         int categoryId = ctx.queryParamAsClass("categoryId", Integer.class).get();
-        var match = budgets.budgetFor(StationSession.from(ctx), accountId, categoryId, dayOf(ctx));
+        Integer fundId = queryInt(ctx, "fundId", FinanceRefusal.FUND_NOT_HERE);
+        var match = budgets.budgetFor(StationSession.from(ctx), accountId, fundId, categoryId, dayOf(ctx));
         ctx.json(new BudgetMatchResponse(match.orElse(null)));
     }
 

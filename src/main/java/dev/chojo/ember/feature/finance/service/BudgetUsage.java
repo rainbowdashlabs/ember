@@ -153,7 +153,7 @@ final class BudgetUsage {
      *
      * @param categoryId the category
      * @param accountId  the account
-     * @param fundId     the fund of a split account the money is booked on, or null
+     * @param fundId     the fund the money is booked on
      * @param year       the financial year
      * @return the most specific budget of that year fitting it, empty when none fits
      */
