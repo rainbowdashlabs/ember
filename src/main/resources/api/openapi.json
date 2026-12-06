@@ -5794,6 +5794,42 @@
         } ]
       }
     },
+    "/api/v1/ai/batch-convert/{catalogId}" : {
+      "post" : {
+        "summary" : "Rewrite the given questions of a catalog as another question type and save them",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchResult"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "catalogId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchConvertRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/batch-generate/{catalogId}" : {
       "post" : {
         "summary" : "Batch generate distractor options for all MC questions in a catalog",
@@ -5824,6 +5860,43 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/BatchGenerateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/convert" : {
+      "post" : {
+        "summary" : "Rewrite one question as another question type, without saving it",
+        "tags" : [ "Quiz AI" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConvertedQuestion"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConvertQuestionRequest"
               }
             }
           }
@@ -60209,6 +60282,31 @@
         },
         "required" : [ "fields" ]
       },
+      "BatchConvertRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "targetType" : {
+            "$ref" : "#/components/schemas/QuizQuestionType"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "BatchCreateRequest" : {
         "type" : "object",
         "properties" : {
@@ -64861,6 +64959,43 @@
       "ConversionStatus" : {
         "type" : "string",
         "enum" : [ "PENDING", "SUCCESS", "FAILED" ]
+      },
+      "ConvertQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "targetType" : {
+            "$ref" : "#/components/schemas/QuizQuestionType"
+          },
+          "provider" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ConvertedQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "quizQuestionType" : {
+            "$ref" : "#/components/schemas/QuizQuestionType"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "config" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "quizQuestionType", "title", "config" ]
       },
       "CorrectItemRequest" : {
         "type" : "object",

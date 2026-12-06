@@ -332,6 +332,45 @@ public class QuizCatalogRepository {
     }
 
     /**
+     * Whether a test's question set, an attempt or a printed sheet holds the question. Those keep only its id, so
+     * they would show a question given another type with its new type.
+     */
+    public boolean isQuestionInUse(int id) {
+        return query("""
+                SELECT EXISTS (SELECT 1 FROM quiz_test_frozen_question WHERE question_id = :id)
+                    OR EXISTS (SELECT 1 FROM quiz_test_attempt_question WHERE question_id = :id)
+                    OR EXISTS (SELECT 1 FROM quiz_test_answer WHERE question_id = :id)
+                    OR EXISTS (SELECT 1
+                                 FROM quiz_paper_sheet sheet,
+                                      jsonb_array_elements(sheet.snapshot -> 'questions') printed
+                                WHERE (printed ->> 'questionId')::INT = :id) AS in_use;""")
+                .single(call().bind("id", id))
+                .map(row -> row.getBoolean("in_use"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
+     * Gives a question another type with the title and config written for it. The main picture is dropped from the
+     * question, since none of the types a question is converted into shows one; its file stays.
+     *
+     * @return whether the question exists
+     */
+    public boolean changeType(int id, QuizQuestionType type, String title, String config) {
+        return query("""
+                UPDATE quiz_question
+                SET question_type = :question_type, title = :title, config = :config::JSONB, image_url = NULL,
+                    updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("question_type", type.name())
+                        .bind("title", title)
+                        .bind("config", config))
+                .update()
+                .changed();
+    }
+
+    /**
      * Sets the source of one question.
      *
      * @return whether the question exists

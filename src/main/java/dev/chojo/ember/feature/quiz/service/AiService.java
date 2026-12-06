@@ -15,7 +15,6 @@ import com.google.genai.types.Part;
 import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
-import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
@@ -188,6 +187,44 @@ public class AiService {
             log.warn("Session-based generation failed: {}", e.getMessage());
             return List.of();
         }
+    }
+
+    /**
+     * Rewrites a question as a question of another type, keeping what it asks and what is right about it.
+     *
+     * @param question the existing question, written out as text with its type and answers
+     * @param target   the type to write it as
+     * @param locale   the language of the prompt templates, German when null
+     * @return the rewritten question
+     * @throws IllegalArgumentException when no API key is available
+     * @throws IllegalStateException    when the provider answered nothing that fits the target type
+     */
+    public GeneratedQuestion convertQuestion(
+            int stationId,
+            int accountId,
+            AiVendor vendor,
+            @Nullable String model,
+            String question,
+            QuizQuestionType target,
+            @Nullable String locale) {
+        String apiKey = storedKey(stationId, accountId, vendor);
+        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
+        String resolvedModel = resolveModel(stationId, vendor, model);
+        String effectiveLocale = locale != null ? locale : "de";
+        String systemPrompt = loadPromptFile("convert", effectiveLocale)
+                + loadPromptFile(target.promptFile(), effectiveLocale).replace("{count}", "1");
+        String userMessage = getPrompt(stationId) + "\n\n" + question;
+        List<GeneratedQuestion> parsed;
+        try {
+            parsed = parseAndValidate(chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage), target);
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("AI conversion failed for provider {}: {}", vendor, e.getMessage());
+            throw new IllegalStateException("AI conversion failed: " + e.getMessage(), e);
+        }
+        if (parsed.isEmpty()) throw new IllegalStateException("The AI answered no question of the type asked for");
+        return parsed.getFirst();
     }
 
     /**
@@ -392,62 +429,7 @@ public class AiService {
     }
 
     private boolean validateConfig(String configJson, QuizQuestionType quizQuestionType) {
-        try {
-            return switch (quizQuestionType) {
-                case MULTIPLE_CHOICE -> {
-                    var options = Json.MAPPER
-                            .readValue(configJson, QuestionConfig.MultipleChoice.class)
-                            .options();
-                    yield options != null
-                            && options.size() >= 2
-                            && options.stream().anyMatch(QuestionConfig.MultipleChoice.ChoiceOption::correct)
-                            && options.stream().allMatch(o -> filled(o.text()));
-                }
-                case TRUE_FALSE -> {
-                    Json.MAPPER.readValue(configJson, QuestionConfig.TrueFalse.class);
-                    yield true;
-                }
-                case FREE_ANSWER -> {
-                    var cfg = Json.MAPPER.readValue(configJson, QuestionConfig.FreeAnswer.class);
-                    yield cfg.lines() > 0;
-                }
-                case FILL_IN_THE_BLANK -> {
-                    var cfg = Json.MAPPER.readValue(configJson, QuestionConfig.FillInTheBlank.class);
-                    var answers = cfg.answers();
-                    yield filled(cfg.text())
-                            && (!QuizGapText.answersOf(cfg.text()).isEmpty() || answers != null && !answers.isEmpty());
-                }
-                case CONNECT -> {
-                    var pairs = Json.MAPPER
-                            .readValue(configJson, QuestionConfig.Connect.class)
-                            .pairs();
-                    yield pairs != null
-                            && pairs.size() >= 2
-                            && pairs.stream().allMatch(p -> filled(p.left()) && filled(p.right()));
-                }
-                case ORDERING -> {
-                    var items = Json.MAPPER
-                            .readValue(configJson, QuestionConfig.Ordering.class)
-                            .items();
-                    yield items != null && items.size() >= 2 && items.stream().allMatch(AiService::filled);
-                }
-                case IMAGE_TEXT -> true;
-                case IMAGE_LABEL, IMAGE_MATCH -> false;
-                case ENUMERATION -> {
-                    var cfg = Json.MAPPER.readTree(configJson);
-                    yield cfg.has("answers")
-                            && cfg.get("answers").isArray()
-                            && !cfg.get("answers").isEmpty();
-                }
-            };
-        } catch (Exception e) {
-            log.debug("Config validation failed for type {}: {}", quizQuestionType, e.getMessage());
-            return false;
-        }
-    }
-
-    private static boolean filled(@Nullable String text) {
-        return text != null && !text.isBlank();
+        return QuizConfigFit.fits(configJson, quizQuestionType);
     }
 
     private String chatOpenAi(AiVendor vendor, String apiKey, String model, String systemPrompt, String userMessage) {

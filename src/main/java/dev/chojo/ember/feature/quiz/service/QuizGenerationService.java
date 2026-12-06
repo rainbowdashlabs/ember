@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.quiz.service;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
-import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
@@ -41,7 +40,6 @@ import java.util.stream.Collectors;
 @Singleton
 public class QuizGenerationService {
     private static final Logger log = LoggerFactory.getLogger(QuizGenerationService.class);
-    private static final AiVendor DEFAULT_PROVIDER = AiVendor.OPENAI;
     private static final int DEFAULT_TOTAL_OPTIONS = 5;
 
     private final ConcurrentHashMap<String, GenerationJob> jobs = new ConcurrentHashMap<>();
@@ -115,7 +113,7 @@ public class QuizGenerationService {
      * carry on.
      */
     public BatchResult fillDistractors(int stationId, int accountId, int catalogId, BatchGenerateRequest request) {
-        ownedCatalog(stationId, catalogId);
+        QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId);
         int targetTotal = Objects.requireNonNullElse(request.targetTotalOptions(), DEFAULT_TOTAL_OPTIONS);
         int generated = 0;
         var errors = new ArrayList<String>();
@@ -123,7 +121,7 @@ public class QuizGenerationService {
             try {
                 if (fillDistractors(stationId, accountId, question, targetTotal, request)) generated++;
             } catch (Exception e) {
-                errors.add(nameOf(question) + ": " + e.getMessage());
+                errors.add(QuizAiSupport.nameOf(question) + ": " + e.getMessage());
             }
         }
         return new BatchResult(generated, errors);
@@ -143,7 +141,7 @@ public class QuizGenerationService {
         var newAnswers = aiService.generate(
                 stationId,
                 accountId,
-                providerOf(request.provider()),
+                QuizAiSupport.providerOf(request.provider()),
                 request.model(),
                 question.title(),
                 String.join(", ", correctParts),
@@ -172,7 +170,7 @@ public class QuizGenerationService {
         var chat = aiService.createQuestionSession(
                 turn.stationId(),
                 turn.accountId(),
-                providerOf(turn.request().provider()),
+                QuizAiSupport.providerOf(turn.request().provider()),
                 turn.request().model(),
                 entry.quizQuestionType(),
                 turn.request().userPrompt(),
@@ -196,32 +194,10 @@ public class QuizGenerationService {
 
     private List<String> existingTitles(int stationId, @Nullable Integer catalogId) {
         if (catalogId == null) return List.of();
-        ownedCatalog(stationId, catalogId);
+        QuizAiSupport.ownedCatalog(catalogService, stationId, catalogId);
         return questionService.findQuestions(catalogId).stream()
-                .map(QuizGenerationService::nameOf)
+                .map(QuizAiSupport::nameOf)
                 .toList();
-    }
-
-    /**
-     * What names a stored question to the AI and in error lines: a gap question by its sentence, since all
-     * of them share one title.
-     */
-    private static String nameOf(QuizQuestion question) {
-        return question.config() instanceof QuestionConfig.FillInTheBlank fill
-                        && QuizGapText.isFixedTitle(question.title())
-                ? QuizGapText.plain(fill.text())
-                : question.title();
-    }
-
-    private QuizCatalog ownedCatalog(int stationId, int catalogId) {
-        return catalogService
-                .findCatalog(catalogId)
-                .filter(catalog -> catalog.stationId() == stationId)
-                .orElseThrow(QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE::raise);
-    }
-
-    private static AiVendor providerOf(@Nullable AiVendor provider) {
-        return Objects.requireNonNullElse(provider, DEFAULT_PROVIDER);
     }
 
     private record Turn(

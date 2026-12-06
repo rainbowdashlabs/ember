@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.service.AiService;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchGenerateRequest;
 import dev.chojo.ember.feature.quiz.service.QuizGenerationService.BatchResult;
@@ -43,7 +44,8 @@ class AiRoutesTest {
 
     private final AiService ai = mock(AiService.class);
     private final QuizGenerationService generation = mock(QuizGenerationService.class);
-    private final RouteHarness harness = RouteHarness.serving(new AiRoutes(ai, generation));
+    private final QuizConversionService conversion = mock(QuizConversionService.class);
+    private final RouteHarness harness = RouteHarness.serving(new AiRoutes(ai, generation, conversion));
 
     @Test
     void aProviderIsNamedAndAnsweredByItsConstant() {
@@ -154,6 +156,36 @@ class AiRoutesTest {
             assertEquals(
                     QuizRefusal.AI_GENERATION_CATALOG_NOT_HERE,
                     refusalOf(client.post(PREFIX + "/ai/batch-generate/31", body("{}"), editor)));
+        });
+    }
+
+    @Test
+    void aConversionTheProviderCannotDoIsRefusedByItsCause() {
+        when(conversion.propose(eq(STATION), eq(TestSessions.ACCOUNT_ID), any()))
+                .thenThrow(new IllegalArgumentException("No API key available"))
+                .thenThrow(new IllegalStateException("nothing fitting"));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var request = body("""
+                    {"questionId":7,"targetType":"MULTIPLE_CHOICE"}""");
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_REFUSED, refusalOf(client.post(PREFIX + "/ai/convert", request, editor)));
+            assertEquals(
+                    QuizRefusal.AI_GENERATION_FAILED, refusalOf(client.post(PREFIX + "/ai/convert", request, editor)));
+        });
+    }
+
+    @Test
+    void aBatchConversionWorksOnTheCatalogOfTheAddress() {
+        when(conversion.convertAll(eq(STATION), eq(TestSessions.ACCOUNT_ID), eq(30), any()))
+                .thenReturn(new BatchResult(2, List.of()));
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var result = json(client.post(PREFIX + "/ai/batch-convert/30", body("""
+                    {"questionIds":[7,8],"targetType":"MULTIPLE_CHOICE"}"""), editor));
+            assertEquals(2, result.get("generatedCount").asInt());
         });
     }
 }

@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionRead;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
@@ -63,6 +64,7 @@ public class QuizQuestionRoutes implements Routes {
     private final QuizQuestionPictureService pictureService;
     private final QuizQuestionReportService reportService;
     private final QuizRouteGuards guards;
+    private final QuizConversionService conversionService;
     private final Api apiConfig;
 
     @Inject
@@ -73,6 +75,7 @@ public class QuizQuestionRoutes implements Routes {
             QuizQuestionPictureService pictureService,
             QuizQuestionReportService reportService,
             QuizRouteGuards guards,
+            QuizConversionService conversionService,
             Api apiConfig) {
         this.questionService = questionService;
         this.sanitizer = sanitizer;
@@ -80,6 +83,7 @@ public class QuizQuestionRoutes implements Routes {
         this.pictureService = pictureService;
         this.reportService = reportService;
         this.guards = guards;
+        this.conversionService = conversionService;
         this.apiConfig = apiConfig;
     }
 
@@ -232,6 +236,23 @@ public class QuizQuestionRoutes implements Routes {
         }
     }
 
+    /**
+     * Gives the question the type the edit sets when an AI rewrote it as another type, as the editor saves a
+     * reviewed conversion. Any other edit keeps the stored type, so a list that has not caught up cannot turn a
+     * question back.
+     *
+     * @return whether the type changed
+     */
+    private boolean changeTypeIfAsked(int id, QuizQuestionRequest req) {
+        if (!Boolean.TRUE.equals(req.rewrittenByAi()) || req.quizQuestionType() == null) return false;
+        var stored =
+                questionService.findQuestion(id).orElseThrow(QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE::raise);
+        if (req.quizQuestionType() == stored.quizQuestionType()) return false;
+        conversionService.changeType(
+                stored, req.quizQuestionType(), Objects.requireNonNullElse(req.title(), ""), req.configString());
+        return true;
+    }
+
     /** Whether a question of this kind is written with a title; a gap question gets its fixed one. */
     private static boolean needsTitle(QuizQuestionType type) {
         return type != QuizQuestionType.FILL_IN_THE_BLANK;
@@ -287,20 +308,22 @@ public class QuizQuestionRoutes implements Routes {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
-        if (req.source() != null) questionService.requireSourceChange(id, req.source());
+        boolean rewrittenByAi = Boolean.TRUE.equals(req.rewrittenByAi());
+        if (req.source() != null && !rewrittenByAi) questionService.requireSourceChange(id, req.source());
+        boolean typeChanged = changeTypeIfAsked(id, req);
         if (!questionService.updateQuestion(
                 id,
                 req.categoryId(),
                 req.title(),
                 Objects.requireNonNullElse(req.description(), ""),
-                req.imageUrl(),
+                typeChanged ? null : req.imageUrl(),
                 Objects.requireNonNullElse(req.points(), 1.0),
                 !Boolean.FALSE.equals(req.autoPoints()),
                 req.configString(),
                 Objects.requireNonNullElse(req.position(), 0))) {
             throw QuizRefusal.QUIZ_QUESTION_NOT_CHANGED.raise();
         }
-        questionService.applyEditedSource(id, req.source(), Boolean.TRUE.equals(req.rewrittenByAi()));
+        questionService.applyEditedSource(id, req.source(), rewrittenByAi);
         questionService.findQuestion(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_QUESTION_NOT_HERE_AFTER_CHANGE.raise();
         });

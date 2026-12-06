@@ -166,6 +166,46 @@ public class QuizQuestionService {
     }
 
     /**
+     * Gives a stored question another type, with the title and config written for that type. A gap question gets
+     * its fixed title and the answers taken from its text. A question a test, an attempt or a printed sheet holds
+     * keeps its type, and a config that does not fit the new type is refused; both before anything is written. The
+     * question no longer shows its main picture, while every picture file stays in place.
+     *
+     * @return the question as it is stored afterwards, empty when there is none
+     * @throws RefusalResponse when the question is in use or the config does not fit the new type
+     */
+    public Optional<QuizQuestion> changeType(int id, QuizQuestionType type, String givenTitle, String givenConfig) {
+        var stored = catalogRepository.findQuestionById(id);
+        if (stored.isEmpty()) return Optional.empty();
+        if (catalogRepository.isQuestionInUse(id)) throw QuizRefusal.QUIZ_QUESTION_IN_USE.raise();
+        boolean gapText = type == QuizQuestionType.FILL_IN_THE_BLANK;
+        String config = gapText ? keptGapConfig(givenConfig, givenTitle) : givenConfig;
+        String title = gapText
+                ? QuizGapText.titleIn(
+                        catalogRepository.findLanguage(stored.get().catalogId()))
+                : givenTitle;
+        requireFittingConfig(id, type, config);
+        if (!QuizConfigFit.fits(config, type)) throw QuizRefusal.QUIZ_QUESTION_TYPE_DOES_NOT_FIT.raise();
+        catalogRepository.changeType(id, type, title, config);
+        log.info("Changed quiz question {} from {} to {}", id, stored.get().quizQuestionType(), type);
+        return catalogRepository.findQuestionById(id);
+    }
+
+    /**
+     * Whether a test's question set, an attempt or a printed sheet holds the question, so it keeps its type.
+     */
+    public boolean isInUse(int id) {
+        return catalogRepository.isQuestionInUse(id);
+    }
+
+    /**
+     * The language a catalog's station writes in, which the AI prompts and the fixed title of a gap question follow.
+     */
+    public String languageOf(int catalogId) {
+        return catalogRepository.findLanguage(catalogId);
+    }
+
+    /**
      * Sets the source an edit of a stored question asks for, once the edit itself is saved. Answers an AI wrote
      * make it an unchecked AI question whatever the edit names; otherwise a named source is set as a person may,
      * and none keeps what is stored.

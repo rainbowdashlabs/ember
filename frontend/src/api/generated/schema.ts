@@ -8167,6 +8167,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/batch-convert/{catalogId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rewrite the given questions of a catalog as another question type and save them */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    catalogId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BatchConvertRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BatchResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/batch-generate/{catalogId}": {
         parameters: {
             query?: never;
@@ -8199,6 +8241,55 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["BatchResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rewrite one question as another question type, without saving it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ConvertQuestionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConvertedQuestion"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
                     };
                 };
             };
@@ -74886,6 +74977,12 @@ export interface components {
         BatchCompleteResponse: {
             fields: components["schemas"]["SigningCompleteResponse"][];
         };
+        BatchConvertRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            questionIds?: number[] | null;
+            targetType?: components["schemas"]["QuizQuestionType"];
+        };
         BatchCreateRequest: {
             /** Format: int32 */
             categoryId?: number | null;
@@ -76450,6 +76547,18 @@ export interface components {
         };
         /** @enum {string} */
         ConversionStatus: "PENDING" | "SUCCESS" | "FAILED";
+        ConvertedQuestion: {
+            config: string;
+            quizQuestionType: components["schemas"]["QuizQuestionType"];
+            title: string;
+        };
+        ConvertQuestionRequest: {
+            model?: string | null;
+            provider?: components["schemas"]["AiVendor"] | null;
+            /** Format: int32 */
+            questionId?: number;
+            targetType?: components["schemas"]["QuizQuestionType"];
+        };
         CorrectionResponse: {
             generatedAt: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -88474,6 +88583,7 @@ export type BackupCodesConfig = components['schemas']['BackupCodesConfig'];
 export type BackupCodesResponse = components['schemas']['BackupCodesResponse'];
 export type BatchCompleteRequest = components['schemas']['BatchCompleteRequest'];
 export type BatchCompleteResponse = components['schemas']['BatchCompleteResponse'];
+export type BatchConvertRequest = components['schemas']['BatchConvertRequest'];
 export type BatchCreateRequest = components['schemas']['BatchCreateRequest'];
 export type BatchFieldChoice = components['schemas']['BatchFieldChoice'];
 export type BatchFieldEntryDto = components['schemas']['BatchFieldEntryDto'];
@@ -88689,6 +88799,8 @@ export type ConversationReadRequest = components['schemas']['ConversationReadReq
 export type ConversationResponse = components['schemas']['ConversationResponse'];
 export type ConversationSummaryResponse = components['schemas']['ConversationSummaryResponse'];
 export type ConversionStatus = components['schemas']['ConversionStatus'];
+export type ConvertedQuestion = components['schemas']['ConvertedQuestion'];
+export type ConvertQuestionRequest = components['schemas']['ConvertQuestionRequest'];
 export type CorrectionResponse = components['schemas']['CorrectionResponse'];
 export type CorrectItemRequest = components['schemas']['CorrectItemRequest'];
 export type CorrectMovementRequest = components['schemas']['CorrectMovementRequest'];
