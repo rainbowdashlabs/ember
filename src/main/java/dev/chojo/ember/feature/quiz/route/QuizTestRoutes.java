@@ -259,6 +259,8 @@ public class QuizTestRoutes implements Routes {
                 req.timeLimit(),
                 Boolean.TRUE.equals(req.shuffle()),
                 Boolean.TRUE.equals(req.forced()),
+                req.startAt(),
+                req.endAt(),
                 session.member().id());
         ctx.status(HttpStatus.CREATED).json(test);
     }

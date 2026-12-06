@@ -100,7 +100,24 @@ public class QuizTestService {
             boolean shuffle,
             boolean forced,
             int createdBy) {
-        var test = testRepository.create(stationId, title, description, timeLimit, shuffle, forced, createdBy);
+        return createTest(stationId, title, description, timeLimit, shuffle, forced, null, null, createdBy);
+    }
+
+    /**
+     * Creates a test open from {@code startAt} until {@code endAt}; either may be left out.
+     */
+    public QuizTest createTest(
+            int stationId,
+            String title,
+            String description,
+            @Nullable Integer timeLimit,
+            boolean shuffle,
+            boolean forced,
+            @Nullable Instant startAt,
+            @Nullable Instant endAt,
+            int createdBy) {
+        var test = testRepository.create(
+                stationId, title, description, timeLimit, shuffle, forced, startAt, endAt, createdBy);
         log.info("Created quiz test {} for station {} (member {})", test.id(), stationId, createdBy);
         return test;
     }

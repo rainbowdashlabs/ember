@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -257,6 +258,21 @@ class QuizTestServiceTest extends RepositoryTestBase {
         service.activateTest(test.id());
         assertTrue(
                 service.findForcedPending(station.id(), member.id()).stream().anyMatch(item -> item.id() == test.id()));
+        service.deleteTest(test.id());
+    }
+
+    /** A test created with a start and an end keeps both. */
+    @Test
+    @Order(42)
+    void aCreatedTestKeepsItsStartAndEnd() {
+        var start = Instant.parse("2026-12-10T08:00:00Z");
+        var end = Instant.parse("2026-12-10T10:00:00Z");
+
+        var test = service.createTest(station.id(), "Timed", "", null, false, false, start, end, member.id());
+
+        var stored = service.findTest(test.id()).orElseThrow();
+        assertEquals(start, stored.startAt());
+        assertEquals(end, stored.endAt());
         service.deleteTest(test.id());
     }
 

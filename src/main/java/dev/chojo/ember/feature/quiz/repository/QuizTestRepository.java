@@ -123,10 +123,26 @@ public class QuizTestRepository {
             boolean shuffle,
             boolean forced,
             int createdBy) {
+        return create(stationId, title, description, timeLimit, shuffle, forced, null, null, createdBy);
+    }
+
+    /**
+     * Creates a test open from {@code startAt} until {@code endAt}; either may be left out.
+     */
+    public QuizTest create(
+            int stationId,
+            String title,
+            String description,
+            @Nullable Integer timeLimit,
+            boolean shuffle,
+            boolean forced,
+            @Nullable Instant startAt,
+            @Nullable Instant endAt,
+            int createdBy) {
         return insertReturning(
                 """
-                INSERT INTO quiz_test(station_id, title, description, time_limit, shuffle, forced, created_by)
-                VALUES (:station_id, :title, :description, :time_limit, :shuffle, :forced, :created_by)
+                INSERT INTO quiz_test(station_id, title, description, time_limit, shuffle, forced, start_at, end_at, created_by)
+                VALUES (:station_id, :title, :description, :time_limit, :shuffle, :forced, :start_at, :end_at, :created_by)
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("title", title)
@@ -134,6 +150,8 @@ public class QuizTestRepository {
                         .bind("time_limit", timeLimit)
                         .bind("shuffle", shuffle)
                         .bind("forced", forced)
+                        .bind("start_at", startAt, INSTANT_TIMESTAMP)
+                        .bind("end_at", endAt, INSTANT_TIMESTAMP)
                         .bind("created_by", createdBy),
                 QuizTest.map(),
                 TEST_COLUMNS_BARE);
